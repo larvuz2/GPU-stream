@@ -7,7 +7,9 @@
 its Storage, with the least that keeps them true to the database's functions,
 whose own behavior is what the migrations' checks hold; `FakeLauncher` records
 what would have reached Modal, `FakeGitHub` what would have reached GitHub and its registry,
-`FakeFal` what would have reached fal, and `ScriptedLoop` (`scripted_loop.py`)
+`FakeFal` what would have reached fal, `Tab` what the studio's page does in a
+browser tab that hosts an engine, through the routes the page has, and
+`ScriptedLoop` (`scripted_loop.py`)
 stands in for the Claude Agent SDK and its child process, answering the agent
 the way a scripted conversation says and recording every request the model
 would have been sent. The same turns run through the real SDK and its real
@@ -24,9 +26,13 @@ own, that it reads an Unreal project's assets from the repository alone, that
 Unreal Engine starts for anyone and brings the editor only to an Epic
 connection the registry lets pull it, with that user's own token, that an
 engine of a linked project clones it with a token no row keeps, that its two
-pictures are linked for the listing page alone, and that the agent brings up a
+pictures are linked for the listing page alone, that the agent brings up a
 project cloned into the engine, opens it (an older one on its own branch), and
-switches the person's screen to it. Run with `pytest moody/control`.
+switches the person's screen to it, and that an engine in the person's browser
+is driven by the same tools through the page: each request claimed once and
+answered once, refused with what the person does where no page takes it, and
+carried to a machine as the project the page saved. Run with
+`pytest moody/control`.
 """
 
 from __future__ import annotations
@@ -64,7 +70,7 @@ from fastapi.testclient import TestClient
 
 from agent import SPECS, TOOL_NAMES, TOOLS, Agent, Result, check_activities, recap, replace_tags, reported_unreal, system_prompt, without_encoded_files
 from agent import media_kind as preview_kind
-from api import create_app
+from api import body_up_to, create_app
 from definitions import (
     agents_directory,
     agents_for,
@@ -85,7 +91,8 @@ from generation import AUDIO_MODELS, IMAGE_MODELS, SPEECH_VOICES, VIDEO_MODELS, 
 import genui
 from github_client import EPIC_FLOW, GitHub, GitHubError, Grant, read_state, seal, sign_state, unseal
 from launcher import ModalLauncher, origin
-from service import OPEN, Catalog, Clone, Config, OwnCopy, Refused, Sessions, Store, User, hash_key
+from service import OPEN, Catalog, Clone, Config, OwnCopy, Refused, Sessions, Store, Taken, User, hash_key
+import browser
 import unreal
 
 CATALOG = Catalog(Path(__file__).resolve().parent.parent / "catalog.json")
@@ -115,6 +122,8 @@ APP_CLIENT, EPIC_CLIENT = "gh-app-client", "epic-client"
 SECRETS = {APP_CLIENT: "gh-app-secret", EPIC_CLIENT: "epic-secret", "": ""}
 SLUG = "moody-studio"
 SERIAL_TABLES = ("project_events", "agent_transcripts")
+# The kinds of event the database keeps one of per request of a project (its unique indexes)
+ONE_PER_REQUEST = ("browser_claim", "browser_result")
 # The tables keyed by their user, one row each
 CONNECTIONS = ("github_connections", "epic_connections")
 DEFAULTS: dict[str, dict[str, Any]] = {
@@ -164,6 +173,8 @@ class FakeStore:
         self.files: dict[str, tuple[bytes, str]] = {}
         self.serial = Counter()
         self.clock = Counter()
+        # Called with each event of a project's log once it is stored: a browser tab open on the project (`Tab`)
+        self.watching: list[Callable[[dict[str, Any]], None]] = []
 
     def stamp(self) -> str:
         """Now, a microsecond later each time, so rows sort in the order they were written."""
@@ -339,7 +350,12 @@ class FakeStore:
             if column in ("order", "limit", "offset", "select"):
                 continue
             operator, _, value = condition.partition(".")
-            if operator == "eq":
+            field, arrow, key = column.partition("->>")
+            if arrow:
+                # A field of a JSON column as text, which is how the Data API spells `data->>request`
+                assert operator == "eq", f"no such filter: {column}={condition}"
+                rows = [r for r in rows if text(r[field].get(key)) == value]
+            elif operator == "eq":
                 rows = [r for r in rows if text(r.get(column)) == value]
             elif operator == "in":
                 rows = [r for r in rows if text(r.get(column)) in value.strip("()").split(",")]
@@ -375,10 +391,19 @@ class FakeStore:
             return dict(row)
         stamp = self.stamp()
         row = {**copy.deepcopy(DEFAULTS[table]), "created_at": stamp, "updated_at": stamp, **copy.deepcopy(row)}
+        if table == "project_events" and row["kind"] in ONE_PER_REQUEST and any(
+            (other["project_id"], other["kind"], other["data"].get("request")) == (row["project_id"], row["kind"], row["data"].get("request"))
+            for other in self.tables[table].values()
+        ):
+            # The database decides who claimed a request and who answered it, so this is refused as it refuses it
+            raise Taken(table)
         row.setdefault("id", next(self.serial) if table in SERIAL_TABLES else str(uuid.uuid4()))
         if table == "assets":
             self.check_unique(row)
         self.tables[table][row["user_id"] if table in CONNECTIONS else row["id"]] = row
+        if table == "project_events":
+            for watcher in list(self.watching):
+                watcher(copy.deepcopy(row))
         return copy.deepcopy(row)
 
     def update(self, table: str, changes: dict[str, Any], **query: str) -> list[dict[str, Any]]:
@@ -4106,6 +4131,624 @@ def test_the_program_that_reads_a_file_for_a_look_gets_nothing_of_the_worker(mon
         picture_of(b"THE-FILE", "image")
 
 
+# An engine in the person's browser
+
+# How a PNG begins, and the picture a tab's app shows of itself
+PNG_START = b"\x89PNG\r\n\x1a\n"
+# What the page answers for a tab that is not in front, where the app gets no frames
+BACKGROUND = "FilmCraft cannot answer while this tab is in the background. Bring it to the front."
+
+
+class Tab:
+    """A browser tab open on a project, as the studio's page behaves in one that hosts an engine.
+
+    It reaches the control plane only by the routes the page has: it reads
+    the project's events from where it left off, claims each request of the
+    agent it finds there, does what the request asks of the app it hosts,
+    uploads the files that makes, and answers. The app is a stand-in that
+    keeps the calls it was given and a file table. The tab reads the log
+    whenever the store takes a request (`FakeStore.watching`), which is the
+    page's poll without the wait, so a tool finds its answer at its first
+    look.
+    """
+
+    class Failed(Exception):
+        """The app could not do what was asked, in the words the page answers with."""
+
+    def __init__(self, studio: SimpleNamespace, project_id: str, name: str = "tab-1", token: str = "alice-token", app: str = "filmcraft") -> None:
+        self.client, self.project_id, self.name, self.token, self.app = studio.client, project_id, name, token, app
+        self.base = f"/v1/projects/{project_id}/browser"
+        self.seen = 0
+        # Whether the tab is in front, and whether it answers what it claims
+        self.front, self.answers = True, True
+        # Every request it claimed, as the log showed it, and the calls that reached the app
+        self.requests: list[dict[str, Any]] = []
+        self.calls: list[tuple[str, Any]] = []
+        self.replies: dict[str, Any] = {}
+        # Whether a file it sends for a request is named apart from every other, which a careful page does
+        self.names_apart = True
+        # The app's own file table, by path, the project file it reopens, and its screen
+        self.table: dict[str, bytes] = {}
+        self.document: str | None = None
+        self.screen = PNG_START + b"the app's screen"
+        studio.store.watching.append(self.noticed)
+
+    def noticed(self, row: dict[str, Any]) -> None:
+        if row["project_id"] == self.project_id and row["kind"] == "browser_request":
+            self.poll()
+
+    def post(self, path: str, **body: Any) -> Any:
+        return self.client.post(f"{self.base}/{path}", headers=auth(self.token), json=body)
+
+    def poll(self) -> None:
+        """Read the log from where this tab left off, and take every request for its app."""
+        for event in events(self.client, self.project_id, self.token, after=self.seen)["events"]:
+            self.seen = event["id"]
+            if event["kind"] == "browser_request" and event["data"]["app"] == self.app:
+                self.take(event["data"])
+
+    def take(self, asked: dict[str, Any]) -> None:
+        claim = self.post(f"requests/{asked['request']}/claim", client=self.name)
+        assert claim.status_code == 200, claim.text
+        if not claim.json()["claimed"]:
+            return
+        self.requests.append(asked)
+        if not self.answers:
+            return
+        try:
+            if not self.front:
+                raise Tab.Failed(BACKGROUND)
+            answer = {"ok": True, **getattr(self, f"do_{asked['op']}")(asked)}
+        except Tab.Failed as failed:
+            answer = {"ok": False, "error": str(failed)}
+        done = self.post(f"requests/{asked['request']}/result", client=self.name, **answer)
+        assert done.status_code == 204, done.text
+
+    def say(self, state: str) -> None:
+        assert self.post("state", app=self.app, state=state).status_code == 204
+
+    def upload(self, name: str, data: bytes, content_type: str = "application/octet-stream") -> str:
+        """Send a file for the app, and return the name it is kept under."""
+        sent = self.client.put(f"{self.base}/{self.app}/files/{name}", headers={**auth(self.token), "Content-Type": content_type}, content=data)
+        assert sent.status_code == 200, sent.text
+        return sent.json()["name"]
+
+    def save(self, document: str, data: bytes, media: list[dict[str, Any]]) -> None:
+        """Keep the project file the app saved, and the manifest of what the project uses, as the page does."""
+        manifest = {"document": self.upload(document, data), "media": media}
+        self.upload("manifest.json", json.dumps(manifest).encode(), "application/json")
+
+    def do_open(self, asked: dict[str, Any]) -> dict[str, Any]:
+        self.say("ready")
+        return {"result": {"state": "ready", "version": "0.20.1", "backend": "webgl2", "document": self.document}}
+
+    def do_close(self, asked: dict[str, Any]) -> dict[str, Any]:
+        self.say("closed")
+        return {"result": {"state": "closed"}}
+
+    def do_call(self, asked: dict[str, Any]) -> dict[str, Any]:
+        self.calls.append((asked["method"], asked["params"]))
+        return {"result": {"result": self.replies.get(asked["method"], {"ok": True, "result": {"method": asked["method"]}})}}
+
+    def do_screenshot(self, asked: dict[str, Any]) -> dict[str, Any]:
+        return {"files": [self.upload(f"screen-{asked['request']}.png", self.screen, "image/png")], "result": {"width": 1280, "height": 720}}
+
+    def do_read(self, asked: dict[str, Any]) -> dict[str, Any]:
+        if asked["path"] not in self.table:
+            raise Tab.Failed(f"FilmCraft has no file {asked['path']}.")
+        data, name = self.table[asked["path"]], PurePosixPath(asked["path"]).name
+        return {"files": [self.upload(f"{asked['request']}-{name}" if self.names_apart else name, data)], "result": {"path": asked["path"], "size": len(data)}}
+
+    def do_import(self, asked: dict[str, Any]) -> dict[str, Any]:
+        imported = []
+        for place, file in enumerate(asked["files"], start=1):
+            self.table[f"/files/{file['name']}"] = f"fetched from {file['url']}".encode()
+            imported.append({"tag": file["tag"], "name": file["name"], "path": f"/files/{file['name']}", "item": f"item-{place}"})
+        return {"result": {"imported": imported, "errors": []}}
+
+
+def log_of(studio: SimpleNamespace, project_id: str, kind: str) -> list[dict[str, Any]]:
+    """The data of a project's events of one kind as the log keeps them, oldest first."""
+    rows = sorted(studio.store.tables["project_events"].values(), key=lambda row: row["id"])
+    return [row["data"] for row in rows if row["project_id"] == project_id and row["kind"] == kind]
+
+
+def entry(client: TestClient, project_id: str, tag: str, *files: tuple[str, bytes, str]) -> dict[str, Any]:
+    """Add an entry to a project's library with files, the last of them its newest; returns the entry."""
+    base = f"/v1/projects/{project_id}/library"
+    made = client.post(base, headers=auth("alice-token"), json={"section": "Shots", "name": tag.lstrip("@"), "tag": tag}).json()["asset"]
+    for name, data, content_type in files:
+        made = client.post(f"{base}/{made['id']}/media", headers=auth("alice-token"), files={"file": (name, data, content_type)}).json()["asset"]
+    return made
+
+
+def test_a_request_to_a_page_is_claimed_once_and_answered_once_by_the_page_that_claimed_it(studio):
+    client, sessions, store = studio.client, studio.sessions, studio.store
+    film, other = new_project(client), new_project(client, name="Other")
+    base = f"/v1/projects/{film['id']}/browser/requests"
+    first, second, third, fourth = (uuid.uuid4().hex for _ in range(4))
+    turn = store.moody_begin_turn(film["id"], ALICE.id, "Cut it", 120)
+    for request in (first, second, third):
+        sessions.add_event(film["id"], turn, "browser_request", {"request": request, "app": "filmcraft", "op": "call", "method": "project.inspect", "params": {}})
+    claim = lambda request, who, token="alice-token", project=base: client.post(f"{project}/{request}/claim", headers=auth(token), json={"client": who})
+    answer = lambda request, who, **body: client.post(f"{base}/{request}/result", headers=auth("alice-token"), json={"client": who, "ok": True, **body})
+
+    # A request is one the project's own log holds, for the project's own person
+    assert claim(uuid.uuid4().hex, "tab-1").status_code == 404 and claim("not-a-request", "tab-1").status_code == 404
+    assert claim(first, "tab-1", "bob-token").status_code == 404
+    assert claim(first, "tab-1", project=f"/v1/projects/{other['id']}/browser/requests").status_code == 404
+    assert claim(first, "").status_code == 400 and claim(first, "x" * 201).status_code == 400
+    assert claim(first, "no-page").status_code == 400, "the name the agent withdraws a request under is no page's to take"
+    assert log_of(studio, film["id"], "browser_claim") == []
+
+    # The first page to claim holds it, is told so again when it asks again, and no other page is
+    assert claim(first, "tab-1").json() == {"claimed": True}
+    assert claim(first, "tab-1").json() == {"claimed": True} and claim(first, "tab-2").json() == {"claimed": False}
+    assert log_of(studio, film["id"], "browser_claim") == [{"request": first, "client": "tab-1"}]
+
+    # Two pages that both found the request unclaimed: the database keeps one claim, and the other page reads whose
+    assert claim(second, "tab-1").json() == {"claimed": True}
+    rows, missed = store.rows, []
+
+    def before_the_claim_landed(table: str, **query: str) -> list[dict[str, Any]]:
+        if query.get("kind") == "eq.browser_claim" and not missed:
+            missed.append(query)
+            return []
+        return rows(table, **query)
+
+    store.rows = before_the_claim_landed
+    assert claim(second, "tab-2").json() == {"claimed": False} and len(missed) == 1
+    store.rows = rows
+    assert log_of(studio, film["id"], "browser_claim")[1:] == [{"request": second, "client": "tab-1"}]
+
+    # Only the page that holds a request answers it, once
+    assert answer(first, "tab-2", result={"stolen": True}).status_code == 409 and answer(third, "tab-1").status_code == 409
+    assert answer(uuid.uuid4().hex, "tab-1").status_code == 404
+    assert answer(first, "tab-1", result={"result": {"ok": True}}, files=["screen (1).png"]).status_code == 204
+    assert answer(first, "tab-1", result={"result": {"ok": False}}).status_code == 409
+    assert log_of(studio, film["id"], "browser_result") == [{"request": first, "ok": True, "result": {"result": {"ok": True}}, "files": ["screen-1-.png"]}]
+
+    # What is kept of an answer is bounded
+    assert answer(second, "tab-1", result={"text": "x" * 300_000}).status_code == 413
+    not_json = client.post(f"{base}/{second}/result", headers={**auth("alice-token"), "Content-Type": "application/json"},
+                           content=b'{"client": "tab-1", "ok": true, "result": NaN}')
+    assert not_json.status_code == 400 and log_of(studio, film["id"], "browser_result")[1:] == []
+    failed = client.post(f"{base}/{second}/result", headers=auth("alice-token"),
+                         json={"client": "tab-1", "ok": False, "error": "e" * 900, "files": [f"../{n}.png" for n in range(20)]})
+    assert failed.status_code == 204
+    kept = log_of(studio, film["id"], "browser_result")[1]
+    assert kept == {"request": second, "ok": False, "error": "e" * 500, "files": [f"{n}.png" for n in range(12)]}
+
+    # A request is there to be taken while the turn that asked for it is the project's running turn, and not after
+    store.moody_end_turn(film["id"], turn)
+    assert claim(third, "tab-1").json() == {"claimed": False} and claim(first, "tab-1").json() == {"claimed": True}, (
+        "a page that reads an old log runs nothing of it, and the page that held a request still reads that it did")
+    later = store.moody_begin_turn(film["id"], ALICE.id, "And then", 120)
+    assert claim(third, "tab-1").json() == {"claimed": False}, "nor does another turn's running bring it back"
+    sessions.add_event(film["id"], later, "browser_request", {"request": fourth, "app": "filmcraft", "op": "open"})
+    store.tables["projects"][film["id"]]["turn_seen_at"] = (moment() - timedelta(seconds=600)).isoformat()
+    assert claim(fourth, "tab-1").json() == {"claimed": False}, "a turn whose worker is gone waits on nothing"
+    assert len(log_of(studio, film["id"], "browser_claim")) == 2
+
+    # What a page says of its engine is an event of the log, for an app that runs in a browser and a state there is
+    state = lambda token="alice-token", **body: client.post(f"/v1/projects/{film['id']}/browser/state", headers=auth(token), json=body)
+    assert state(app="filmcraft", state="ready").status_code == 204
+    assert state(app="filmcraft", state="failed", error="WebGL is off. " * 60).status_code == 204
+    assert state(app="blender", state="ready").status_code == 400 and state(app="filmcraft", state="paused").status_code == 400
+    assert state("bob-token", app="filmcraft", state="ready").status_code == 404
+    said_so = log_of(studio, film["id"], "browser_state")
+    assert said_so[0] == {"app": "filmcraft", "state": "ready"} and len(said_so) == 2
+    assert said_so[1]["state"] == "failed" and len(said_so[1]["error"]) == 500
+
+
+def test_a_page_keeps_its_engines_files_under_the_projects_own_folder_and_reads_them_by_signed_links(studio, monkeypatch):
+    client, store = studio.client, studio.store
+    film = new_project(client)
+    base = f"/v1/projects/{film['id']}/browser"
+    put = lambda name, data, token="alice-token", app="filmcraft", kind="image/png": client.put(
+        f"{base}/{app}/files/{name}", headers={**auth(token), "Content-Type": kind}, content=data)
+    link = lambda name, token="alice-token", app="filmcraft": client.get(f"{base}/{app}/files/{name}", headers=auth(token))
+    folder = f"{ALICE.id}/{film['id']}/browser/filmcraft"
+
+    assert put("My Film (1).fcp", b"a project", kind="application/octet-stream").json() == {"name": "My-Film-1-.fcp", "size": 9}
+    assert store.files == {f"{folder}/My-Film-1-.fcp": (b"a project", "application/octet-stream")}
+    assert put("My Film (1).fcp", b"saved again", kind="application/x-filmcraft").json()["size"] == 11
+    assert store.files == {f"{folder}/My-Film-1-.fcp": (b"saved again", "application/x-filmcraft")}, "a name's file is replaced"
+    assert link("My Film (1).fcp").json() == {"url": f"https://storage.example.test/{folder}/My-Film-1-.fcp?token=signed"}
+
+    assert link("nothing.png").status_code == 404 and link("My Film (1).fcp", app="blender").status_code == 404
+    assert put("empty.png", b"").status_code == 400 and put("frame.png", b"png", app="blender").status_code == 400
+    assert put("frame.png", b"png", token="bob-token").status_code == 404 and link("My Film (1).fcp", token="bob-token").status_code == 404
+    assert client.put(f"{base}/filmcraft/files/frame.png", content=b"png").status_code == 401
+    monkeypatch.setattr("service.MEDIA_LIMIT_BYTES", 1024)
+    monkeypatch.setattr("api.MEDIA_LIMIT_BYTES", 1024)
+    assert put("small.png", b"x" * 1024).status_code == 200
+    large = put("large.png", b"x" * 5000)
+    assert large.status_code == 413 and "up to" in large.json()["detail"]
+    assert sorted(store.files) == [f"{folder}/My-Film-1-.fcp", f"{folder}/small.png"]
+
+    # A file comes as the request's own body, which is read no further than just past the most a file may be
+    chunks = iter([b"x" * 600] * 10)
+
+    class Sent:
+        async def stream(self) -> Any:
+            for chunk in chunks:
+                yield chunk
+
+    assert len(anyio.run(body_up_to, Sent(), 1024)) == 1200 and len(list(chunks)) == 8
+    client.delete(f"/v1/projects/{film['id']}", headers=auth("alice-token"))
+    assert not store.files, "a project's files of its engines in the browser go with it"
+
+
+def test_the_tier_that_is_the_browser_starts_nothing_on_a_machine_and_records_no_session(studio):
+    client, store, launcher = studio.client, studio.store, studio.launcher
+    film = new_project(client)
+    for route, body in ((f"/v1/projects/{film['id']}/engines", {"app": "filmcraft", "tier": "browser"}),
+                        ("/v1/sessions", {"app": "filmcraft", "tier": "browser"}), ("/v1/sessions", {"app": "no-such-app", "tier": "browser"})):
+        refused = client.post(route, headers=auth("alice-token"), json=body)
+        assert refused.status_code == 400 and "starts in the page, not on a machine" in refused.json()["detail"], body
+    assert not store.sessions and not launcher.started
+    assert client.get(f"/v1/projects/{film['id']}/engines", headers=auth("alice-token")).json() == {"engines": []}
+
+
+def test_the_files_a_page_is_asked_to_import_are_signed_at_each_reading_of_the_log(studio):
+    client, sessions, store = studio.client, studio.sessions, studio.store
+    film = new_project(client)
+    take = entry(client, film["id"], "@take", ("take.mp4", b"a take", "video/mp4"))
+    kept = next(iter(store.files))
+    files = [{"name": "take.mp4", "tag": "@take", "path": kept}, {"name": "gone.wav", "tag": "@gone", "path": f"{ALICE.id}/{film['id']}/x/gone.wav"}]
+    sessions.add_event(film["id"], None, "browser_request", {"request": "a" * 32, "app": "filmcraft", "op": "import", "files": files})
+    sessions.add_event(film["id"], None, "browser_request", {"request": "b" * 32, "app": "filmcraft", "op": "open"})
+    asked, opened = [event["data"] for event in events(client, film["id"])["events"] if event["kind"] == "browser_request"]
+    assert asked["files"] == [{"name": "take.mp4", "tag": "@take", "url": f"https://storage.example.test/{kept}?token=signed"}], (
+        "each file under a link signed for this reading, never its path, and one that is gone left out")
+    assert opened == {"request": "b" * 32, "app": "filmcraft", "op": "open"}, "a request that carries no files is shown as it is"
+    assert log_of(studio, film["id"], "browser_request")[0]["files"] == files and take["media"][0]["name"] == "take.mp4"
+
+
+def test_the_agent_starts_drives_and_closes_an_engine_in_the_persons_browser_through_the_page(studio):
+    client, model, store, launcher = studio.client, studio.model, studio.store, studio.launcher
+    film = new_project(client)
+    entry(client, film["id"], "@mara", ("older.png", b"an older sheet", "image/png"), ("sheet.png", b"a sheet", "image/png"))
+    entry(client, film["id"], "@lamp")
+    tab, beside = Tab(studio, film["id"]), Tab(studio, film["id"], name="tab-2")
+    tab.table.update({"/exports/frame.png": b"a frame", "/exports/cut.mov": b"an mjpeg movie", "/exports/notes.txt": b"notes"})
+    tab.replies["project.inspect"] = {"ok": True, "result": {"name": "Mara", "thumb": "QUJD" * 600}}
+    eid = "browser:filmcraft"
+    started = use("engine_start", app="filmcraft", tier="browser")
+    driven = [
+        use("engine_list"),
+        use("filmcraft", engine_id=eid, method="engine.execute", params={"command": "file.save", "params": {}}),
+        use("engine_call", engine_id=eid, method="project.inspect"),
+        use("engine_show", engine_id=eid),
+        use("engine_screenshot", engine_id=eid),
+        use("preview", engine_id=eid, paths=["/exports/frame.png", "/exports/cut.mov"], caption="The frame and the cut", version="v2", look=True),
+        use("preview", engine_id=eid, path="/exports/notes.txt", caption="The notes", look=True),
+        use("preview", engine_id=eid, path="/exports/missing.png", caption="Not there"),
+        use("engine_import", engine_id=eid, tags=["@mara", "@lamp"]),
+    ]
+    model.script(reply(started), reply(*driven), reply(say("FilmCraft is open in your tab.")))
+    message(client, film["id"], "Cut it with me")
+
+    opened = json.loads(tool_results(model.requests[1])[started["id"]]["content"])
+    assert {key: opened[key] for key in ("id", "project_id", "app", "tier", "status", "version", "backend")} == {
+        "id": eid, "project_id": film["id"], "app": "filmcraft", "tier": "browser", "status": "running", "version": "0.20.1", "backend": "webgl2"}
+    for told in ("at no cost", "answers only while that tab is in front", "no shell and no project folder", "does not export H.264 video",
+                 "frames (PNG, JPEG), GIF, WAV, and MJPEG .mov export", "A final H.264 export needs the cloud engine"):
+        assert told in opened["note"], told
+    results = list(tool_results(model.requests[2]).values())
+    assert [r.get("is_error", False) for r in results] == [False, False, False, False, False, False, False, True, False]
+
+    # It is listed while its page says it is ready, and it is no session and no machine
+    (listed,) = json.loads(results[0]["content"])
+    assert {key: listed[key] for key in ("id", "app", "tier", "status", "command_channel")} == {
+        "id": eid, "app": "filmcraft", "tier": "browser", "status": "running", "command_channel": True}
+    assert not store.sessions and not launcher.started and not launcher.commands and not launcher.calls
+    assert "engine" not in kinds(client, film["id"]), "the page keeps the card of the engine it hosts"
+
+    # A call reaches the app in the tab, and its answer is told as an engine's on a machine is
+    assert tab.calls == [("engine.execute", {"command": "file.save", "params": {}}), ("project.inspect", {})]
+    assert json.loads(results[1]["content"]) == {"ok": True, "result": {"method": "engine.execute"}}
+    assert json.loads(results[2]["content"]) == {"ok": True, "result": {"name": "Mara", "thumb": "[2400 characters of base64 left out]"}}
+    assert screens(client, film["id"]) == [{"engine_id": eid, "stream": "Desktop"}]
+
+    # Its screen is the card and the picture a machine's is, under the type the picture has
+    picture, words = results[4]["content"]
+    assert picture["source"]["media_type"] == "image/png" and base64.b64decode(picture["source"]["data"]) == tab.screen
+    assert words["text"] == "FilmCraft's screen now."
+    screen, shown, notes = previews(client, film["id"])
+    assert screen["engine_id"] == eid and screen["caption"] == "FilmCraft's screen"
+    assert [{key: value for key, value in item.items() if key != "url"} for item in screen["items"]] == [
+        {"kind": "image", "name": "screen.png", "width": 1280, "height": 720}]
+
+    # A preview reads the app's own files through the page: shown as they are, and nothing of them measured
+    assert shown["version"] == "v2" and [(item["kind"], item["name"]) for item in shown["items"]] == [("image", "frame.png"), ("file", "cut.mov")]
+    assert not any("edit" in item for item in shown["items"]), "no version's record is looked up where there is no folder to keep one"
+    told = json.loads(results[5]["content"][-1]["text"] if isinstance(results[5]["content"], list) else results[5]["content"])
+    frame, cut = told["files"]
+    assert (frame["path"], frame["kind"], frame["size"]) == ("/exports/frame.png", "image", "1 KB") and "screen" not in told
+    assert frame["note"].endswith("its loudness are not known.") and "seconds" not in frame and "width" not in frame
+    assert cut["kind"] == "video" and cut["note"].endswith("shown as a file to open, since browsers do not play it.")
+    assert json.loads(results[6]["content"])["files"][0]["look"] == "There is no picture of it to give: it is not an image, a video, or a sound."
+    assert [item["kind"] for item in notes["items"]] == ["file"]
+    assert results[7]["content"] == "FilmCraft has no file /exports/missing.png.", "what the page says failed is what the model is told"
+    stored = stored_previews(studio, film["id"])
+    assert stored["frame.png"] == (b"a frame", "image/png") and stored["cut.mov"] == (b"an mjpeg movie", "video/quicktime")
+
+    # Library media reaches the app by link: each entry's newest file, signed for the page that reads the log
+    imports = next(asked for asked in tab.requests if asked["op"] == "import")
+    (sent,) = imports["files"]
+    assert (sent["name"], sent["tag"]) == ("sheet.png", "@mara") and "path" not in sent
+    assert sent["url"].startswith(f"https://storage.example.test/{ALICE.id}/{film['id']}/") and sent["url"].endswith("-sheet.png?token=signed")
+    assert json.loads(results[8]["content"]) == {
+        "imported": [{"tag": "@mara", "name": "sheet.png", "path": "/files/sheet.png", "item": "item-1"}], "errors": [], "no_media": ["@lamp"]}
+
+    # One tab ran every request, each claimed once and answered once, and what the page uploaded for them is gone
+    assert [asked["op"] for asked in tab.requests] == ["open", "call", "call", "screenshot", "read", "read", "read", "read", "import"]
+    assert beside.requests == [], "a second tab on the project runs nothing the first one took"
+    asked = [row["request"] for row in log_of(studio, film["id"], "browser_request")]
+    assert [row["request"] for row in log_of(studio, film["id"], "browser_claim")] == asked
+    assert [row["request"] for row in log_of(studio, film["id"], "browser_result")] == asked
+    assert not [path for path in store.files if f"/{film['id']}/browser/" in path]
+    assert tools_shown(client, film["id"])[:4] == [
+        ("Starting FilmCraft in the browser", "FilmCraft is running in the person's browser", True),
+        ("Checking the engines", "1 running", True),
+        ("FilmCraft: engine.execute", "FilmCraft: engine.execute done", True),
+        ("FilmCraft: project.inspect", "FilmCraft: project.inspect done", True),
+    ]
+
+    # The next turn starts knowing of it, and closing it is asked of the page too
+    stopped = use("engine_stop", engine_id=eid)
+    model.script(reply(stopped, use("engine_list"), use("engine_show", engine_id=eid)), reply(say("Closed.")))
+    message(client, film["id"], "Close it")
+    assert f"- {eid}: FilmCraft (app `filmcraft`), running in the person's own browser tab, tier browser, has a command channel (engine_call)" in (
+        turn_state(model.requests[-2]).splitlines())
+    closed, none, unshown = tool_results(model.requests[-1]).values()
+    assert json.loads(closed["content"]) == {"id": eid, "app": "filmcraft", "tier": "browser", "status": "ended"}
+    assert json.loads(none["content"]) == [] and tab.requests[-1]["op"] == "close"
+    assert unshown["is_error"] and "is not open in the person's browser" in unshown["content"]
+    assert [said_so["state"] for said_so in log_of(studio, film["id"], "browser_state")] == ["ready", "closed"]
+    model.script(reply(say("Nothing runs.")))
+    message(client, film["id"], "What runs?")
+    assert turn_state(model.requests[-1]).splitlines()[-2:] == ["Open engines:", "- (none)"]
+
+
+def test_a_start_in_the_browser_is_the_persons_to_approve_and_says_it_costs_them_nothing(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client, asks=True)
+    tab = Tab(studio, film["id"])
+    started = use("engine_start", app="filmcraft", tier="browser")
+    model.script(reply(started), reply(say("FilmCraft is open in your tab.")))
+    waiter = answering(studio, film["id"], "once")
+    message(client, film["id"], "Open the editor here")
+    waiter.join()
+    asked = next(e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "approval")
+    assert (asked["tool"], asked["title"], asked["detail"]) == ("engine_start", "Starting FilmCraft in the browser", "In your own browser tab: no credits.")
+    assert not tool_results(model.requests[1])[started["id"]].get("is_error") and [one["op"] for one in tab.requests] == ["open"]
+
+
+@looks
+def test_looking_at_a_file_of_an_engine_in_the_browser_is_a_picture_the_turns_worker_makes(studio, media, monkeypatch):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    tab = Tab(studio, film["id"])
+    tab.table.update({"/exports/frame.png": media[".png"], "/exports/mix.wav": media[".wav"], "/exports/broken.png": b"not a picture"})
+    tab.screen = media[".png"]
+    eid = "browser:filmcraft"
+    monkeypatch.setattr("agent.LOOK_BYTES", 1000)
+    model.script(
+        reply(
+            use("preview", engine_id=eid, paths=["/exports/frame.png", "/exports/mix.wav", "/exports/broken.png"], caption="The frame and the mix", look=True),
+            use("engine_screenshot", engine_id=eid),
+        ),
+        reply(say("Seen.")),
+    )
+    message(client, film["id"], "Is it right?")
+    looked, screen = tool_results(model.requests[1]).values()
+    seen = handed(looked["content"])
+    assert [kind for kind, _ in seen] == ["picture", "picture", "text"] and seen[0][1] == (1280, 720) and seen[1][1] == (1280, 320)
+    frame, mix, broken = json.loads(seen[2][1])["files"]
+    assert "look" not in frame and "look" not in mix and broken["look"].startswith("No picture could be made of it: ")
+    assert handed(screen["content"]) == [("picture", (1280, 720)), ("text", "FilmCraft's screen now.")], (
+        "a screen larger than a picture the model is handed arrives as the smaller one the worker makes")
+    assert screen["content"][0]["source"]["media_type"] == "image/jpeg"
+    assert stored_previews(studio, film["id"])["screen.png"] == (media[".png"], "image/png"), "the person is shown the screen itself"
+
+
+def test_what_needs_a_machine_is_refused_for_an_engine_in_the_browser_with_what_works_there(studio):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    film = new_project(client)
+    cut = start_engine(studio, film["id"])
+    tab = Tab(studio, film["id"])
+    eid = "browser:filmcraft"
+    model.script(
+        reply(
+            use("engine_exec", engine_id=eid, command="ls"),
+            use("engine_files", engine_id=eid),
+            use("unreal_projects", engine_id=eid),
+            use("unreal_open", engine_id=eid, path="Game/Game.uproject"),
+            use("show_ui", title="The frame", html="<p>The frame</p>", media=[{"name": "frame", "engine_id": eid, "path": "/exports/frame.png"}]),
+            use("engine_send", from_engine_id=cut["id"], path="exports/master.mp4", to_engine_id=eid),
+            use("engine_start", app="blender", tier="browser"),
+            use("engine_call", engine_id="browser:blender", method="scene.save"),
+            use("filmcraft", engine_id="browser:blender", method="scene.save"),
+            use("engine_show", engine_id=eid, stream="Unreal"),
+            use("preview", engine_id=eid, caption="Nothing named"),
+        ),
+        reply(say("None of that works in a tab.")),
+    )
+    message(client, film["id"], "List its folder")
+    results = list(tool_results(model.requests[1]).values())
+    assert all(r.get("is_error") for r in results)
+    for needs_a_machine in results[:5]:
+        assert needs_a_machine["content"].startswith("An engine in the person's browser has no machine behind it, so no shell and no project folder")
+        assert all(tool in needs_a_machine["content"] for tool in ("engine_call", "engine_screenshot", "preview", "engine_import", "engine_send"))
+    assert results[5]["content"].startswith("Nothing is sent into an engine in the person's browser") and "engine_import" in results[5]["content"]
+    assert all(results[index]["content"] == "Blender has no build that runs in a browser." for index in (6, 7, 8))
+    assert results[9]["content"] == "FilmCraft in the person's browser has one view; leave stream out."
+    assert results[10]["content"] == "Name the file to show, or several, by its path in the app's own file table, like /exports/frame.png."
+    assert tab.requests == [] and not launcher.commands and not launcher.sent, "neither the page nor the machine was asked anything"
+    assert log_of(studio, film["id"], "browser_request") == []
+
+
+def test_a_request_no_page_takes_is_refused_with_what_the_person_does_and_never_runs_later(studio, monkeypatch):
+    client, model, store = studio.client, studio.model, studio.store
+    monkeypatch.setattr("browser.CLAIM_SECONDS", 0.05)
+    monkeypatch.setattr("browser.POLL_SECONDS", 0.005)
+    film = new_project(client)
+    eid = "browser:filmcraft"
+    client.post(f"/v1/projects/{film['id']}/browser/state", headers=auth("alice-token"), json={"app": "filmcraft", "state": "ready"})
+
+    # No page: the tab is closed, or in the background, where it cannot even read the log
+    call = use("engine_call", engine_id=eid, method="timeline.place", params={"item": "a"})
+    model.script(reply(use("engine_list"), call, use("engine_list")), reply(say("Your tab is not answering.")))
+    message(client, film["id"], "Place the take")
+    before, refused, after = tool_results(model.requests[1]).values()
+    assert [engine["id"] for engine in json.loads(before["content"])] == [eid] and json.loads(after["content"]) == []
+    assert refused["is_error"] and refused["content"].startswith("No page answered.")
+    for told in ("closed or in the background", "open the project and keep its tab in front", "engine_start with a machine tier"):
+        assert told in refused["content"], told
+    assert log_of(studio, film["id"], "browser_state")[-1] == {"app": "filmcraft", "state": "closed", "error": "No page answered."}
+    (asked,) = log_of(studio, film["id"], "browser_request")
+    assert log_of(studio, film["id"], "browser_claim") == [{"request": asked["request"], "client": "no-page"}]
+
+    # A page that arrives afterwards finds the request taken, so a call the agent was told had failed never runs
+    late = Tab(studio, film["id"])
+    late.poll()
+    assert late.requests == [] and late.calls == []
+    assert client.post(f"/v1/projects/{film['id']}/browser/requests/{asked['request']}/result", headers=auth("alice-token"),
+                       json={"client": "tab-1", "ok": True}).status_code == 409
+
+    # A tab in the background that still reads the log answers at once that it cannot, in the page's words
+    late.front = False
+    model.script(reply(call), reply(say("Bring the tab to the front.")))
+    message(client, film["id"], "Try again")
+    (told,) = tool_results(model.requests[-1]).values()
+    assert told["is_error"] and told["content"] == BACKGROUND and late.calls == []
+
+    # A page that took a request and does not answer in the time its operation has
+    late.front, late.answers = True, False
+    monkeypatch.setattr("browser.RESULT_SECONDS", {**browser.RESULT_SECONDS, "call": 0.05})
+    model.script(reply(call), reply(say("It is taking long.")))
+    message(client, film["id"], "And again")
+    (slow,) = tool_results(model.requests[-1]).values()
+    assert slow["is_error"] and slow["content"].startswith("The person's page took this and has not answered in 0.05 seconds.")
+    assert "read the result back" in slow["content"] and log_of(studio, film["id"], "browser_state")[-1]["state"] == "closed"
+    assert len(log_of(studio, film["id"], "browser_state")) == 2, "a page that took the request is there: its engine is not recorded as closed again"
+
+    # A claim that lands in the moment the wait runs out stands, and the wait goes on to its answer
+    late.answers = True
+    store.watching.remove(late.noticed)
+    insert = store.insert
+
+    def as_the_wait_runs_out(table: str, row: dict[str, Any]) -> dict[str, Any]:
+        if row.get("kind") == "browser_claim" and row["data"]["client"] == "no-page":
+            store.insert = insert
+            late.poll()
+        return insert(table, row)
+
+    store.insert = as_the_wait_runs_out
+    model.script(reply(call), reply(say("Placed.")))
+    message(client, film["id"], "Once more")
+    assert store.insert == insert, "the agent went to withdraw the request, and the page's claim was there first"
+    (placed,) = tool_results(model.requests[-1]).values()
+    assert not placed.get("is_error") and json.loads(placed["content"])["ok"] is True and late.calls == [("timeline.place", {"item": "a"})]
+    assert log_of(studio, film["id"], "browser_claim")[-1]["client"] == "tab-1" and len(log_of(studio, film["id"], "browser_state")) == 2
+
+
+def test_a_turn_stopped_while_it_waits_on_the_page_is_over_at_once(studio, monkeypatch):
+    client, model = studio.client, studio.model
+    monkeypatch.setattr("browser.POLL_SECONDS", 0.005)
+    film = new_project(client)
+    eid = "browser:filmcraft"
+    for answers in (False, None):
+        # A page that took the request and says nothing, then no page at all
+        tab = Tab(studio, film["id"]) if answers is False else None
+        if tab is not None:
+            tab.answers = False
+        model.script(reply(use("engine_call", engine_id=eid, method="file.exportMedia", params={"wait": True}), use("engine_list")))
+        stopper = threading.Timer(0.1, lambda: client.post(f"/v1/projects/{film['id']}/stop", headers=auth("alice-token")))
+        stopper.start()
+        studio.agent.heartbeat_seconds = 0.02
+        began = time.monotonic()
+        message(client, film["id"], "Export it")
+        stopper.join()
+        assert time.monotonic() - began < 10 and events(client, film["id"])["running"] is False
+        ended = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_end"]
+        assert (ended[-1]["ok"], ended[-1]["summary"]) == (False, "Stopped") and kinds(client, film["id"])[-2:] == ["usage", "turn_end"]
+        if tab is not None:
+            studio.store.watching.remove(tab.noticed)
+    taken, left = log_of(studio, film["id"], "browser_claim")
+    assert taken["client"] == "tab-1" and left["client"] == "no-page", "a request no page took before the stop is out of every page's reach"
+    assert log_of(studio, film["id"], "browser_state") == [], "a stop says nothing of whether a page is there"
+
+
+def test_work_leaves_the_browser_for_a_machine_as_the_saved_project_and_the_library_media_it_uses(studio):
+    client, model, store, launcher = studio.client, studio.model, studio.store, studio.launcher
+    store.moody_ensure_profile(ALICE.id, ALICE.email, 60)["max_sessions"] = 3
+    film = new_project(client)
+    cut = start_engine(studio, film["id"])
+    tab = Tab(studio, film["id"])
+    mara = entry(client, film["id"], "@mara", ("take one.mp4", b"the take", "video/mp4"), ("sheet.png", b"a sheet", "image/png"))
+    score = entry(client, film["id"], "@score", ("score.wav", b"the score", "audio/wav"))
+    eid = "browser:filmcraft"
+    folder = f"/home/ubuntu/workspace/projects/{film['id']}/browser/filmcraft"
+    unsaved = use("engine_send", from_engine_id=eid, to_engine_id=cut["id"])
+    model.script(reply(unsaved), reply(say("Save it first.")))
+    message(client, film["id"], "Export the final H.264")
+    (told,) = tool_results(model.requests[1]).values()
+    assert told["is_error"] and told["content"].startswith("FilmCraft in the person's browser has saved no project to send yet.")
+    assert "file.save" in told["content"] and not launcher.commands
+
+    tab.save("My Film.fcp", b"the project", [
+        {"name": "take one.mp4", "asset": mara["id"]},
+        {"name": "renamed in the app.wav", "asset": score["id"]},
+        {"name": "lost.wav", "asset": str(uuid.uuid4())},
+        {"name": "odd.mov", "asset": "'; rm -rf / #"},
+        {"name": "../../etc/passwd", "asset": mara["id"]},
+        {"name": "take one.mp4", "asset": score["id"]},
+        "not an entry",
+    ])
+    # A page that sends a file under the name of the project it keeps is not believed, so reading it removes nothing
+    tab.table["/projects/My Film.fcp"], tab.names_apart = b"the project", False
+    careless = use("preview", engine_id=eid, path="/projects/My Film.fcp", caption="The project file")
+    one_file, sent, backwards = (
+        use("engine_send", from_engine_id=eid, to_engine_id=cut["id"], path="/exports/master.mov"),
+        use("engine_send", from_engine_id=eid, to_engine_id=cut["id"]),
+        use("engine_send", from_engine_id=eid, to_engine_id=eid),
+    )
+    model.script(reply(careless, one_file, sent, backwards), reply(say("It is in the cloud engine.")))
+    message(client, film["id"], "Now send it")
+    results = tool_results(model.requests[-1])
+    assert results[careless["id"]]["is_error"] and "answered without the file asked of it" in results[careless["id"]]["content"]
+    assert f"{ALICE.id}/{film['id']}/browser/filmcraft/My-Film.fcp" in store.files and not previews(client, film["id"])
+    assert results[one_file["id"]]["is_error"] and "leave path and to_path out" in results[one_file["id"]]["content"]
+    assert results[backwards["id"]]["is_error"] and "Nothing is sent into an engine in the person's browser" in results[backwards["id"]]["content"]
+    carried = json.loads(results[sent["id"]]["content"])
+    assert carried["document"] == f"{folder}/My-Film.fcp" and carried["to"] == {"engine_id": cut["id"], "app": "filmcraft", "folder": folder}
+    assert carried["media"] == [{"name": "take one.mp4", "path": f"{folder}/files/take one.mp4"},
+                                {"name": "renamed in the app.wav", "path": f"{folder}/files/renamed in the app.wav"}]
+    assert carried["not_in_library"] == ["lost.wav", "odd.mov"], "what the library no longer has is said, and an entry that names no file is no entry"
+    for told in ("file.open", "media.relink", "relinkOthers", "/files/<name>", f"{folder}/files"):
+        assert told in carried["note"], told
+    ((sandbox, script),) = launcher.commands
+    lines = script.splitlines()
+    take = next(item["path"] for item in store.tables["assets"][mara["id"]]["media"] if item["name"] == "take one.mp4")
+    wav = store.tables["assets"][score["id"]]["media"][0]["path"]
+    saved = f"{ALICE.id}/{film['id']}/browser/filmcraft/My-Film.fcp"
+    signed = lambda path: f"https://storage.example.test/{path}?token=signed"
+    assert sandbox == "sb-1" and lines == [
+        "set -e",
+        f"mkdir -p {folder}/files",
+        f"curl -fsSL --max-time 600 -o '{folder}/files/take one.mp4' '{signed(take)}'",
+        f"curl -fsSL --max-time 600 -o '{folder}/files/renamed in the app.wav' '{signed(wav)}'",
+        f"curl -fsSL --max-time 600 -o {folder}/My-Film.fcp '{signed(saved)}'",
+    ], "the file of the entry by the name the project knows it under, else the entry's newest, and nothing a manifest could smuggle in"
+    assert [asked["op"] for asked in tab.requests] == ["read"], "the hand-off asks nothing of the tab: what it saved is in storage"
+    assert tools_shown(client, film["id"])[-2] == (
+        "Sending FilmCraft's project to another engine", "FilmCraft's project is in FilmCraft's folder with 2 media files; 2 not in the library", True)
+
+
 def test_the_system_prompt_carries_no_skill_and_says_how_the_agent_works_with_engines_approvals_and_subagents():
     skills = read_skills(skills_directory())
     project = {"id": "p", "discipline": "media", "format": "Film & TV"}
@@ -4123,6 +4766,20 @@ def test_the_system_prompt_carries_no_skill_and_says_how_the_agent_works_with_en
                       "A short exchange gets a short answer in plain sentences, with no headings"):
         assert flat.count(said_once) == 1, said_once
     assert "recap" not in flat and "Keep messages short" not in flat, "how to close is said once, by the kind of work it closes"
+
+    # An engine that also runs in the person's browser is marked, its tier is listed, and when to use which is said once
+    assert "(can be started; also runs in the person's browser)" in next(line for line in prompt.splitlines() if line.startswith("- `filmcraft`"))
+    assert "also runs" not in next(line for line in prompt.splitlines() if line.startswith("- `photocraft`"))
+    assert flat.count("- `browser`, the person's own browser tab: no machine and no credits") == 1
+    for said_once in ("starts in their own tab with tier `browser` and costs nothing", "answers only while their Moody tab is in front",
+                      "prefer it while the person is there and watching",
+                      "use a cloud machine when they are away or the tab is in the background", browser.MEASURED["filmcraft"]):
+        assert flat.count(said_once) == 1, said_once
+    assert "also runs in the person's browser)" in next(
+        line for line in system_prompt(CATALOG, {**project, "discipline": "music"}, frozenset({"cpu"})).splitlines() if line.startswith("- `filmcraft`"))
+    start = SPECS["engine_start"]
+    assert "costs nothing and answers only while that tab is in front" in start["description"] and "browser" in start["input_schema"]["properties"]["tier"]["description"]
+    assert SPECS["engine_send"]["input_schema"]["required"] == ["from_engine_id", "to_engine_id"], "from an engine in the browser no path is named"
     assert "Its kinds: Film & TV, Social Media" in flat and "Kind: " not in flat, "which kind it is can change, so the state says it"
 
     # A project's first turn opens with its kind's card, from the skill the catalog names, where the project has that skill
@@ -4976,6 +5633,14 @@ def test_the_store_speaks_the_data_and_storage_apis():
             return httpx.Response(200, json=[{"id": n} for n in range(offset, min(offset + 1000, 1500))])
         if path == "/rest/v1/github_connections":
             return httpx.Response(201, json=[json.loads(request.content)])
+        if path == "/rest/v1/project_events" and request.method == "POST":
+            kind = json.loads(request.content)["kind"]
+            if kind == "browser_claim":
+                return httpx.Response(409, json={"code": "23505", "message": 'duplicate key value violates unique constraint "project_events_browser_claim"'})
+            if kind == "text":
+                return httpx.Response(409, json={"code": "23503", "message": "violates foreign key constraint"})
+        if path == "/rest/v1/project_events":
+            return httpx.Response(200, json=[])
         return httpx.Response(200, json={})
 
     store = Store("https://project.example.test", "sb_secret_key")
@@ -5001,6 +5666,14 @@ def test_the_store_speaks_the_data_and_storage_apis():
     store.upsert("github_connections", {"user_id": "u", "login": "x"}, on_conflict="user_id")
     assert seen[-1].url.params["on_conflict"] == "user_id"
     assert seen[-1].headers["prefer"] == "resolution=merge-duplicates,return=representation"
+
+    # A row a unique index refuses is told apart from every other refusal, since it is how a race is decided
+    with pytest.raises(Taken):
+        store.insert("project_events", {"project_id": "p", "kind": "browser_claim", "data": {"request": "r", "client": "tab-1"}})
+    with pytest.raises(httpx.HTTPStatusError):
+        store.insert("project_events", {"project_id": "gone", "kind": "text", "data": {}})
+    store.rows("project_events", project_id="eq.p", kind="eq.browser_claim", **{"data->>request": "eq.r"})
+    assert dict(seen[-1].url.params) == {"project_id": "eq.p", "kind": "eq.browser_claim", "data->>request": "eq.r"}
 
 
 def test_fal_runs_a_generation_through_its_queue_and_prices_it():

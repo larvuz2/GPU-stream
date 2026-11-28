@@ -66,7 +66,9 @@ Color, Titles and captions, Delivery.
    price a minute, and your estimate, and call `engine_start("filmcraft", tier)`; the person
    approves the start (the `studio` skill has the rule). Pick the tier from the list in your
    instructions: one with a GPU for a full edit with grading and exports; the one without suits
-   a light assembly, though exports run slower. Then `engine_screenshot` to see it is up.
+   a light assembly, though exports run slower. While the person is there and watching, the
+   tier `browser` runs it in their own tab at no cost
+   ([Where FilmCraft runs](#where-filmcraft-runs)). Then `engine_screenshot` to see it is up.
 2. **Media.** `engine_import(engine_id, tags)` copies the selected takes, music, and stills into
    the project folder and returns their paths; import them with `file.import {paths, bin}`.
 3. **Commands.** Every edit is `filmcraft(engine_id, "engine.execute", {command, params})`,
@@ -168,10 +170,55 @@ screen long enough to read twice.
 
 **Honesty.** Say plainly what failed, what FilmCraft cannot do yet, and what you are unsure of.
 
+## Where FilmCraft runs
+
+On a cloud machine, or in the person's own browser tab: `engine_start("filmcraft", "browser")`,
+whose engine is `browser:filmcraft`. The same tools and the same commands drive both. The tab
+costs nothing, so it is the place to look around, assemble, and rough-cut with the person
+directing; the machine is the place for everything the tab cannot do.
+
+**In the browser** (measured on FilmCraft 0.20.1):
+
+- It answers only while the person's Moody tab is in front. In the background it gets no frames,
+  and a call comes back at once with an error: ask the person to bring the tab forward, and do
+  not retry until they have. When they are away, the work belongs on a machine.
+- There is no shell and no project folder, so `engine_exec` and `engine_files` do not apply. Its
+  files are in a table of its own: `/files/<name>` for imported media, `/exports/...`,
+  `/projects/...`. `engine_import(engine_id, tags)` brings each entry's newest file in and
+  answers with where it is.
+- Frames (`file.exportFrame`, PNG or JPEG), GIF, WAV, and MJPEG `.mov` export there. Export into
+  `/exports/` and show the file with `preview(engine_id, path="/exports/shot04.png", caption)`.
+  It is shown as it is and nothing of it is measured; a `.mov` is a file to open, not a player,
+  so show a cut as a GIF or as frames.
+- H.264 export fails there. A final H.264 export needs the machine, as do proxies, mask
+  tracking, and very large media.
+- `file.save` as on a machine. The page keeps the saved project in Moody's storage, which is
+  what the hand-off below carries.
+
+**From the browser to a machine**, when the cut needs what the tab cannot do:
+
+1. `file.save` in the browser engine.
+2. Start FilmCraft on a machine (`engine_start("filmcraft", tier)`: say the price, the person
+   approves).
+3. `engine_send(from_engine_id="browser:filmcraft", to_engine_id=<the machine's engine>)`, with
+   no path. It puts the saved project and the library media it uses in
+   `<project folder>/browser/filmcraft/`, the media under `files/`, and answers with each path
+   and with any media the library no longer has.
+4. `file.open` the project there. It names its media as `/files/<name>`, which the machine does
+   not have: `media.relink` one item to its file under `browser/filmcraft/files/` with
+   `relinkOthers` (the parameter doc is in `engine.commands`), and the rest in that folder
+   follow. `media.findMissing` says what is still offline.
+5. Export and preview as in [Show your work](#show-your-work), and stop the machine when the
+   export is delivered.
+
+Nothing goes back into the tab this way: what the machine made is shown with `preview` and kept
+in the project folder.
+
 ## Cost and time
 
 The engine costs credits every minute it runs, by its tier; your instructions list the tiers and
-their prices. Say the tier, the price a minute, and your estimate before you start it.
+their prices. Say the tier, the price a minute, and your estimate before you start it. In the
+person's browser it costs nothing.
 
 - Start the engine when there is something to cut, and stop it (`engine_stop(engine_id)`, after
   `file.save`) when the person goes away to decide or the stage's work is done. A new engine
