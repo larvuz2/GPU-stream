@@ -91,11 +91,14 @@ from generation import AUDIO_MODELS, IMAGE_MODELS, SPEECH_VOICES, VIDEO_MODELS, 
 import genui
 from github_client import EPIC_FLOW, GitHub, GitHubError, Grant, read_state, seal, sign_state, unseal
 from launcher import ModalLauncher, origin
+from models import CLAUDE_SDK, LOOPS, MOODY, Models
 from service import OPEN, Catalog, Clone, Config, OwnCopy, Refused, Sessions, Store, Taken, User, hash_key
 import browser
 import unreal
 
 CATALOG = Catalog(Path(__file__).resolve().parent.parent / "catalog.json")
+# The settings of the agent everyone has until they choose: the deployment's loop, and its default model
+AGENT_DEFAULTS = {"agent_loop": "claude_sdk", "agent_model": ""}
 
 
 class Counter:
@@ -1064,7 +1067,7 @@ def test_a_first_visit_makes_a_profile_with_the_sign_up_credits(world):
         "max": {"turn_budget_usd": 100.0, "turn_limit": 1000},
     }
     assert me == {"id": ALICE.id, "email": ALICE.email, "name": "", "credits": CATALOG.signup_credits, "max_sessions": 1, "limits": limits,
-                  "settings": {"video_hyperframes": False, "video_versions": False}}
+                  "settings": {"video_hyperframes": False, "video_versions": False, **AGENT_DEFAULTS}}
 
 
 def test_a_deployment_open_by_invitation_serves_only_the_addresses_on_its_list(world, monkeypatch):
@@ -1109,7 +1112,7 @@ def test_settings_are_the_persons_each_one_of_the_catalogs_and_on_its_default_un
     client, model, store = studio.client, studio.model, studio.store
     mine = lambda token="alice-token": client.get("/v1/me", headers=auth(token)).json()
     change = lambda **body: client.patch("/v1/me", headers=auth("alice-token"), json=body)
-    entry, versions = CATALOG.data["settings"]
+    entry, versions = CATALOG.data["settings"][:2]
     assert versions == {
         "id": "video_versions", "tab": "Video editing", "label": "Keep versions with v2", "help": versions["help"],
         "kind": "toggle", "default": False, "skills": {"on": "v2"},
@@ -1119,17 +1122,17 @@ def test_settings_are_the_persons_each_one_of_the_catalogs_and_on_its_default_un
         "kind": "toggle", "default": False, "apps": {"on": "hyperframes", "off": "cutroom"},
     } and "Cut Room" in entry["help"] and len(entry["help"]) < 140
     assert set(entry["apps"].values()) <= set(CATALOG.apps), "the setting names the engine each of its values stands for"
-    assert (mine()["name"], mine()["settings"]) == ("", {"video_hyperframes": False, "video_versions": False}), "everyone sees it, and it is off"
+    assert (mine()["name"], mine()["settings"]) == ("", {"video_hyperframes": False, "video_versions": False, **AGENT_DEFAULTS}), "everyone sees it, and it is off"
 
     changed = change(name="  Mara   Films ", settings={"video_hyperframes": True})
     assert changed.status_code == 200 and changed.json() == mine(), "the answer is the profile"
-    assert (mine()["name"], mine()["settings"]) == ("Mara Films", {"video_hyperframes": True, "video_versions": False})
-    assert mine("bob-token")["settings"] == {"video_hyperframes": False, "video_versions": False} and mine("bob-token")["name"] == ""
+    assert (mine()["name"], mine()["settings"]) == ("Mara Films", {"video_hyperframes": True, "video_versions": False, **AGENT_DEFAULTS})
+    assert mine("bob-token")["settings"] == {"video_hyperframes": False, "video_versions": False, **AGENT_DEFAULTS} and mine("bob-token")["name"] == ""
     assert change(turn_limit=300).status_code == 200
-    assert (mine()["name"], mine()["settings"], mine()["limits"]["turn_limit"]) == ("Mara Films", {"video_hyperframes": True, "video_versions": False}, 300), (
+    assert (mine()["name"], mine()["settings"], mine()["limits"]["turn_limit"]) == ("Mara Films", {"video_hyperframes": True, "video_versions": False, **AGENT_DEFAULTS}, 300), (
         "what a change leaves out is left as it is"
     )
-    assert change(settings={}).status_code == 200 and mine()["settings"] == {"video_hyperframes": True, "video_versions": False}
+    assert change(settings={}).status_code == 200 and mine()["settings"] == {"video_hyperframes": True, "video_versions": False, **AGENT_DEFAULTS}
     for refused in ({"settings": {"video_hyperframe": True}}, {"settings": {"video_hyperframes": "yes"}}, {"settings": {"video_hyperframes": 1}},
                     {"settings": [True]}, {"name": 7}, {"settings": {"video_hyperframes": False, "nope": True}, "name": "Other"},
                     {"settings": {"video_hyperframes": False, "video_versions": False}, "turn_limit": 0}):
@@ -1139,7 +1142,7 @@ def test_settings_are_the_persons_each_one_of_the_catalogs_and_on_its_default_un
     assert change(settings={"video_hyperframe": True}).json()["detail"] == "There is no setting video_hyperframe."
     assert change(settings={"video_hyperframes": "on"}).json()["detail"] == "video_hyperframes is true or false, or null for its default."
     assert change(settings={"video_hyperframes": None}, name=None).status_code == 200
-    assert (mine()["name"], mine()["settings"], store.profiles[ALICE.id]["settings"]) == ("", {"video_hyperframes": False, "video_versions": False}, {}), (
+    assert (mine()["name"], mine()["settings"], store.profiles[ALICE.id]["settings"]) == ("", {"video_hyperframes": False, "video_versions": False, **AGENT_DEFAULTS}, {}), (
         "null puts a setting back on its default, and the profile keeps only what the person changed"
     )
     assert len(change(name="x" * 200).json()["name"]) == 80
@@ -1148,13 +1151,13 @@ def test_settings_are_the_persons_each_one_of_the_catalogs_and_on_its_default_un
     captions = {"id": "captions", "tab": "Video editing", "label": "Captions", "help": "How a video carries its words.", "kind": "choice",
                 "options": [{"value": "burned", "label": "Burned in"}, {"value": "file", "label": "A file beside it"}], "default": "burned"}
     monkeypatch.setitem(CATALOG.settings, "captions", captions)
-    assert mine()["settings"] == {"video_hyperframes": False, "video_versions": False, "captions": "burned"}
+    assert mine()["settings"] == {"video_hyperframes": False, "video_versions": False, "captions": "burned", **AGENT_DEFAULTS}
     assert change(settings={"captions": "file"}).status_code == 200 and mine()["settings"]["captions"] == "file"
     assert change(settings={"captions": "sung"}).json()["detail"] == "captions is burned, file, or null for its default."
     monkeypatch.setitem(CATALOG.settings, "captions", {**captions, "options": captions["options"][:1]})
     assert mine()["settings"]["captions"] == "burned" and store.profiles[ALICE.id]["settings"] == {"captions": "file"}
     monkeypatch.delitem(CATALOG.settings, "captions")
-    assert mine()["settings"] == {"video_hyperframes": False, "video_versions": False}
+    assert mine()["settings"] == {"video_hyperframes": False, "video_versions": False, **AGENT_DEFAULTS}
 
     # A turn's state names the engine a video is edited by code in, of the engines the catalog has
     film = new_project(client)
@@ -1208,6 +1211,113 @@ def test_a_setting_that_changes_how_the_agent_works_names_the_skill_it_follows_w
     assert asked(film) == [], "off is the default, and off asks for nothing"
     change(video_versions=False, video_hyperframes=True)
     assert asked(film) == [], "nor does a setting that chooses an engine and names no skill"
+
+
+def openrouter_list(*model_ids: str) -> Callable[[str], Any]:
+    """OpenRouter's public list of models as the registry reads it, holding these priced models that call tools."""
+    body = {
+        "data": [
+            {"id": model_id, "name": model_id.title(), "context_length": 200_000, "architecture": {"input_modalities": ["text", "image"]},
+             "pricing": {"prompt": "0.000001", "completion": "0.000004"}, "top_provider": {"max_completion_tokens": 32_000},
+             "supported_parameters": ["tools", "reasoning"]}
+            for model_id in model_ids
+        ]
+    }
+    return lambda url: copy.deepcopy(body)
+
+
+def with_openrouter(sessions: Sessions, *model_ids: str) -> None:
+    """The deployment with OpenRouter's key beside Anthropic's, its list holding these models."""
+    sessions.config = replace(sessions.config, openrouter_key="sk-or-test")
+    sessions.models = Models(CATALOG.data, sessions.config, fetch=openrouter_list(*model_ids))
+
+
+def test_the_loops_and_models_a_person_may_run_their_agent_on_are_listed_for_whoever_is_signed_in(studio):
+    client, sessions = studio.client, studio.sessions
+    listed = lambda token="alice-token": client.get("/v1/agent/models", headers=auth(token)).json()
+    claude = [entry["id"] for entry in CATALOG.data["agent"]["models"] if entry["provider"] == "anthropic"]
+    assert client.get("/v1/agent/models").status_code == 401
+
+    offered = listed()
+    assert [loop["value"] for loop in offered["loops"]] == list(LOOPS) and all(loop["label"] and loop["help"] for loop in offered["loops"])
+    assert (offered["default_loop"], offered["default_model"]) == (CLAUDE_SDK, CATALOG.data["agent"]["default_model"])
+    assert [model["id"] for model in offered["models"]] == claude, "without OpenRouter's key, Anthropic's models alone"
+    first = offered["models"][0]
+    assert set(first) == {"id", "provider", "label", "context", "price", "can", "loops", "featured"} and set(first["price"]) == {"input", "output"}
+    assert (first["provider"], first["loops"], first["featured"]) == ("anthropic", [CLAUDE_SDK, MOODY], True) and "tools" in first["can"]
+    assert listed("bob-token") == offered, "the same for every account"
+
+    with_openrouter(sessions, "zz/late", "anthropic/claude-fable-5.2", "aa/early", "openai/gpt-6.2-astra")
+    offered = listed()
+    assert [model["id"] for model in offered["models"]] == [*claude, "openai/gpt-6.2-astra", "aa/early", "zz/late"], (
+        "the catalog's models first, then the rest by name, and Claude goes to Anthropic directly"
+    )
+    astra, early = offered["models"][len(claude)], offered["models"][len(claude) + 1]
+    assert (astra["provider"], astra["loops"], astra["featured"], early["featured"]) == ("openrouter", [MOODY], True, False)
+    assert early["price"] == {"input": 1.0, "output": 4.0} and early["context"] == 200_000 and "images" in early["can"]
+
+    sessions.config = replace(sessions.config, agent_loops=frozenset({CLAUDE_SDK}))
+    offered = listed()
+    assert [loop["value"] for loop in offered["loops"]] == [CLAUDE_SDK]
+    assert [model["id"] for model in offered["models"]] == claude and all(model["loops"] == [CLAUDE_SDK] for model in offered["models"]), (
+        "with the Moody loop switched off, no model only it runs is offered"
+    )
+
+
+def test_a_person_chooses_their_agents_engine_and_model_among_those_this_deployment_offers(studio):
+    client, sessions, store = studio.client, studio.sessions, studio.store
+    mine = lambda token="alice-token": client.get("/v1/me", headers=auth(token)).json()["settings"]
+    change = lambda **settings: client.patch("/v1/me", headers=auth("alice-token"), json={"settings": settings})
+    kept = lambda: store.profiles[ALICE.id]["settings"]
+    assert {name: mine()[name] for name in AGENT_DEFAULTS} == AGENT_DEFAULTS
+
+    assert change(agent_model="claude-opus-5-5", agent_loop=MOODY).status_code == 200
+    assert (mine()["agent_model"], mine()["agent_loop"]) == ("claude-opus-5-5", MOODY)
+    assert change(agent_model="").status_code == 200 and mine()["agent_model"] == "", "the deployment's default, chosen"
+    for refused in ({"agent_model": "claude-nothing"}, {"agent_model": 7}, {"agent_model": True}, {"agent_model": ["claude-opus-5-5"]},
+                    {"agent_loop": "own"}, {"agent_loop": [MOODY]}, {"agent_model": "openai/gpt-6.2-astra"}):
+        answer = change(**refused)
+        assert answer.status_code == 400 and answer.json()["detail"], refused
+    assert (mine()["agent_model"], mine()["agent_loop"]) == ("", MOODY), "a refused change changes nothing"
+    assert change(agent_model="claude-nothing").json()["detail"] == "agent_model is the id of a model GET /v1/agent/models lists, or null for its default."
+    assert change(agent_model=None).status_code == 200 and "agent_model" not in kept() and mine()["agent_model"] == ""
+
+    with_openrouter(sessions, "openai/gpt-6.2-astra", "acme/plain")
+    assert change(agent_model="openai/gpt-6.2-astra").status_code == 200, "a model of OpenRouter's once its key is here"
+    assert mine()["agent_model"] == "openai/gpt-6.2-astra"
+    with_openrouter(sessions, "acme/plain")
+    assert mine()["agent_model"] == "" and kept()["agent_model"] == "openai/gpt-6.2-astra", (
+        "a model no longer on offer is back on the default, and the person's row is left as it was"
+    )
+    with_openrouter(sessions, "openai/gpt-6.2-astra")
+    assert mine()["agent_model"] == "openai/gpt-6.2-astra", "and it applies again once it is offered again"
+
+    sessions.config = replace(sessions.config, agent_loops=frozenset({CLAUDE_SDK}))
+    assert (mine()["agent_loop"], mine()["agent_model"]) == (CLAUDE_SDK, ""), (
+        "a loop switched off reads as the deployment's, and a model only it runs as the default"
+    )
+    assert (kept()["agent_loop"], kept()["agent_model"]) == (MOODY, "openai/gpt-6.2-astra")
+    assert change(agent_loop=MOODY).json()["detail"] == "agent_loop is claude_sdk, or null for its default."
+    assert change(agent_model="openai/gpt-6.2-astra").status_code == 400
+    assert change(agent_loop=CLAUDE_SDK, agent_model="claude-sonnet-5-5").status_code == 200
+
+    sessions.config = replace(sessions.config, agent_loops=frozenset(LOOPS), agent_loop=MOODY)
+    assert mine("bob-token")["agent_loop"] == MOODY, "the deployment's loop is the default of whoever has not chosen"
+    assert mine()["agent_loop"] == CLAUDE_SDK, "and not of whoever has"
+    assert client.get("/v1/agent/models", headers=auth("bob-token")).json()["default_loop"] == MOODY
+
+
+def test_a_deployment_is_refused_at_startup_where_no_turn_could_run_on_the_loops_it_allows():
+    for changes in (
+        {"agent_loops": frozenset()},
+        {"agent_loops": frozenset({CLAUDE_SDK, "sdk"})},
+        {"anthropic_key": "sk-ant-test", "agent_loops": frozenset({MOODY})},
+        {"openrouter_key": "sk-or-test"},
+    ):
+        with pytest.raises(ValueError, match="MOODY_AGENT_LOOP"):
+            config(**changes)
+    assert config(openrouter_key="sk-or-test", agent_loops=frozenset({MOODY}), agent_loop=MOODY).agent, "OpenRouter's key alone runs the Moody loop"
+    assert config(anthropic_key="sk-ant-test", agent_loops=frozenset({CLAUDE_SDK})).agent and not config().agent
 
 
 def test_what_a_turn_may_spend_and_how_many_steps_it_may_take_are_the_persons_own_settings(studio):

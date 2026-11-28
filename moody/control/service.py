@@ -45,9 +45,12 @@ which the person can also set and clear (`update_project`). What one turn
 may spend on the model and how many steps it may take are settings of the
 person's account (`limits`, `change_me`): the deployment's default where
 they set none, and never above the deployment's ceiling. The account's other
-settings are the catalog's (`catalog.json`, `settings`): each is a switch or a
-choice with a default, the profile keeps what the person changed, and
-`settings` answers every one with the value that applies. What a project's
+settings are the catalog's (`catalog.json`, `settings`): each is a switch, a
+choice, or a model with a default, the profile keeps what the person changed,
+and `settings` answers every one with the value that applies. Two choose what
+the agent runs on: its loop, among those the deployment allows, and its model,
+among those the deployment's keys reach (`models.Models`), which the page
+lists with what each costs and can do (`agent_models`). What a project's
 agent can use beyond its tools is listed for the page (`connectors`). The
 user's GitHub account is connected through a GitHub App whose
 user token, and the refresh token that renews it, are kept sealed
@@ -122,6 +125,7 @@ import httpx
 
 import genui
 from github_client import EPIC_FLOW, EPIC_SCOPE, GitHub, GitHubError, Grant, read_state, seal, sign_state, unseal
+from models import CAN, CLAUDE_SDK, LOOPS, MOODY, Model, Models
 import unreal
 
 IDLE_SECONDS = 600
@@ -207,6 +211,8 @@ KIND_FIELD = "format"
 NAME_LIMIT = 80
 # The limits of one turn an account sets for itself, as `profiles` and `Config` name them
 LIMITS = ("turn_budget_usd", "turn_limit")
+# The catalog's setting of the loop an agent's turns run on, whose default is the deployment's (`Sessions.settings`)
+AGENT_LOOP_SETTING = "agent_loop"
 ASSET_FIELDS = ("id", "section", "name", "tag", "description", "metadata", "created_at", "updated_at")
 EVENT_FIELDS = ("id", "turn_id", "kind", "data", "created_at")
 PLAN_STATUSES = ("pending", "active", "done", "blocked")
@@ -303,9 +309,17 @@ class Config:
     tiers: frozenset[str]
     # Whether a chosen region is pinned on Modal, which bills a pinned Sandbox at a higher rate
     pin_regions: bool
-    # The Anthropic API key the agent runs on, and the model it runs where not the default (`agent.py`)
+    # The Anthropic API key the agent runs Claude on, and the model, of either provider, a turn runs on where its person
+    # chose none; empty is the catalog's `agent.default_model` (`Models.default`)
     anthropic_key: str = ""
     agent_model: str = ""
+    # OpenRouter's API key, with which the Moody loop runs the models of OpenRouter's list (`models.py`)
+    openrouter_key: str = ""
+    # The loops a person may choose for their agent's turns (`models.LOOPS`): `claude_sdk` alone switches the Moody
+    # loop off for everyone
+    agent_loops: frozenset[str] = frozenset(LOOPS)
+    # The loop a turn runs on where the person chose none, or one `agent_loops` does not allow (`Sessions.settings`)
+    agent_loop: str = CLAUDE_SDK
     # fal.ai's key, for image and video generation
     fal_key: str = ""
     # The GitHub App users connect their accounts through: its client, and its name in its pages' address
@@ -361,11 +375,31 @@ class Config:
     loop_cli: str = ""
 
     def __post_init__(self) -> None:
-        """Refuse limits of a turn that are none: a default or a ceiling of zero would end every turn as it began."""
+        """Refuse a configuration under which no turn could run, at startup rather than at a person's first message.
+
+        The limits of a turn are refused where they are none, since a default
+        or a ceiling of zero would end every turn as it began. The loops are
+        refused where they name a loop there is none of, allow none, leave the
+        deployment's own loop out, or allow the Claude Agent SDK's on a
+        deployment whose agent is on without the Anthropic key, which is the
+        only key that loop runs on.
+        """
         if min(self.turn_budget_usd, self.turn_budget_max_usd) <= 0:
             raise ValueError("MOODY_TURN_BUDGET_USD and MOODY_TURN_BUDGET_MAX_USD are positive numbers of dollars")
         if min(self.turn_limit, self.turn_limit_max) <= 0:
             raise ValueError("MOODY_TURN_LIMIT and MOODY_TURN_LIMIT_MAX are positive numbers of steps")
+        unknown = sorted(self.agent_loops - set(LOOPS))
+        if unknown or not self.agent_loops:
+            named = f"names {', '.join(unknown)}" if unknown else "names no loop"
+            raise ValueError(f"MOODY_AGENT_LOOPS {named}; it is a comma list of {', '.join(LOOPS)}")
+        if self.agent_loop not in self.agent_loops:
+            allowed = ", ".join(loop for loop in LOOPS if loop in self.agent_loops)
+            raise ValueError(f"MOODY_AGENT_LOOP is {self.agent_loop!r}, and MOODY_AGENT_LOOPS allows {allowed}")
+        if self.agent and CLAUDE_SDK in self.agent_loops and not self.anthropic_key:
+            raise ValueError(
+                f"MOODY_AGENT_LOOPS allows {CLAUDE_SDK}, which runs on ANTHROPIC_API_KEY alone: set the key, "
+                f"or set MOODY_AGENT_LOOPS and MOODY_AGENT_LOOP to {MOODY}"
+            )
 
     @property
     def supabase(self) -> bool:
@@ -379,8 +413,8 @@ class Config:
 
     @property
     def agent(self) -> bool:
-        """Whether a project's agent can run."""
-        return bool(self.anthropic_key)
+        """Whether a project's agent can run: on Anthropic's models, OpenRouter's, or both."""
+        return bool(self.anthropic_key or self.openrouter_key)
 
     @property
     def generation(self) -> bool:
@@ -802,6 +836,7 @@ class Sessions:
         launcher: Launcher,
         jobs: Jobs,
         github: GitHub | None = None,
+        models: Models | None = None,
     ) -> None:
         self.config = config
         self.catalog = catalog
@@ -809,6 +844,8 @@ class Sessions:
         self.launcher = launcher
         self.jobs = jobs
         self.github = github or GitHub()
+        # The models the deployment's keys reach, which a person's `agent_model` is one of and a turn runs on
+        self.models = models or Models(catalog.data, config)
         # Access tokens seen in the last minute, so a polling page costs the auth server one call a minute
         self._seen: dict[str, tuple[float, User]] = {}
 
@@ -875,24 +912,103 @@ class Sessions:
             "settings": self.settings(profile),
         }
 
-    @staticmethod
-    def offered(setting: dict[str, Any], value: Any) -> bool:
-        """Whether a value is one a setting of the catalog may have: on or off for a toggle, one of a choice's options."""
+    def offered(self, setting: dict[str, Any], value: Any) -> bool:
+        """Whether a value is one a setting of the catalog may have here.
+
+        A toggle is on or off, and a choice one of its options; the choice of
+        the agent's loop (`AGENT_LOOP_SETTING`) is also one the deployment
+        allows (`Config.agent_loops`). A model (kind `model`) is `""`, the
+        deployment's default, or a model on offer (`offered_model`).
+        """
         if setting["kind"] == "toggle":
             return isinstance(value, bool)
-        return any(value == option["value"] for option in setting.get("options", []))
+        if setting["kind"] == "model":
+            return value == "" or (isinstance(value, str) and self.offered_model(value) is not None)
+        if not any(value == option["value"] for option in setting.get("options", [])):
+            return False
+        return setting["id"] != AGENT_LOOP_SETTING or value in self.config.agent_loops
+
+    def offered_model(self, model_id: str) -> Model | None:
+        """A model a person may choose for their agent: one the registry offers, on a loop the deployment allows.
+
+        Every model runs on some loop, so with both loops allowed this is the
+        registry's word (`Models.get`); with the Moody loop switched off, it
+        leaves out the models only that loop runs, which no turn here could.
+        """
+        model = self.models.get(model_id)
+        return model if model is not None and model.loops & self.config.agent_loops else None
+
+    def default_setting(self, setting: dict[str, Any]) -> Any:
+        """The value of a setting for a person who has none of their own: the catalog's, but for the agent's loop.
+
+        Which loop a turn runs on unchosen is the deployment's to say
+        (`Config.agent_loop`), so an operator who makes the Moody loop the
+        default makes it everyone's who has not chosen.
+        """
+        return self.config.agent_loop if setting["id"] == AGENT_LOOP_SETTING else setting["default"]
 
     def settings(self, profile: dict[str, Any]) -> dict[str, Any]:
         """Every setting of the catalog with the value that applies to this person: their own, or its default.
 
-        A value kept from before the catalog stopped offering it does not
-        apply, so a choice whose option was removed is back on its default
-        without anyone's row being rewritten.
+        A value kept from before it stopped being offered does not apply, so
+        a choice whose option was removed, a model no longer on offer, or a
+        loop the deployment switched off is back on its default without
+        anyone's row being rewritten, and comes back if it is offered again.
+        What this answers is what applies, so the page shows the loop and the
+        model a turn will run on and a turn reads its person's from here: the
+        loop of one who chose none, or one switched off, is the deployment's
+        (`default_setting`), and a model of `""` is the deployment's default
+        (`Models.default`).
         """
         own = profile.get("settings") or {}
         return {
-            name: own[name] if name in own and self.offered(setting, own[name]) else setting["default"]
+            name: own[name] if name in own and self.offered(setting, own[name]) else self.default_setting(setting)
             for name, setting in self.catalog.settings.items()
+        }
+
+    def wanted(self, setting: dict[str, Any]) -> str:
+        """What a setting may be set to here, as a refusal names it: the values `offered` takes."""
+        if setting["kind"] == "toggle":
+            return "true or false"
+        if setting["kind"] == "model":
+            return "the id of a model GET /v1/agent/models lists"
+        return ", ".join(str(option["value"]) for option in setting["options"] if self.offered(setting, option["value"]))
+
+    def agent_models(self) -> dict[str, Any]:
+        """What a person may run their agent on here: the loops the deployment allows, its defaults, and the models on offer.
+
+        The loops are the catalog's (`agent.loops`), each with its help, that
+        `Config.agent_loops` allows. The models are the registry's in the order
+        the page shows them (`Models.available`), each with what it costs per
+        million tokens of input and output, what it can do (`CAN`), and the
+        allowed loops that run it; a model no allowed loop runs is left out, as
+        `offered_model` refuses it. `default_model` is the model of a person
+        whose `agent_model` is `""`, or `""` where no provider has a key.
+        """
+        allowed = self.config.agent_loops
+        default = self.models.default()
+
+        def described(model: Model) -> dict[str, Any]:
+            return {
+                "id": model.id,
+                "provider": model.provider,
+                "label": model.label,
+                "context": model.context,
+                "price": {"input": model.price.input, "output": model.price.output},
+                "can": [name for name in CAN if name in model.can],
+                "loops": [loop for loop in LOOPS if loop in model.loops and loop in allowed],
+                "featured": model.featured,
+            }
+
+        return {
+            "loops": [
+                {key: loop[key] for key in ("value", "label", "help")}
+                for loop in self.catalog.data["agent"]["loops"]
+                if loop["value"] in allowed
+            ],
+            "default_loop": self.config.agent_loop,
+            "default_model": default.id if default is not None else "",
+            "models": [described(model) for model in self.models.available() if model.loops & allowed],
         }
 
     def limits(self, profile: dict[str, Any]) -> dict[str, Any]:
@@ -922,7 +1038,8 @@ class Sessions:
         Raises:
             Refused: 400 for a limit that is not a positive number, a number of steps that is not whole, or
                 one over the deployment's ceiling; for a name that is not text; for settings that are
-                not an object, an id the catalog does not have, or a value it does not offer.
+                not an object, an id the catalog does not have, or a value not offered here (`offered`):
+                one the catalog does not have, a loop the deployment switched off, or a model not on offer.
         """
         config = self.config
         kept: dict[str, Any] = {}
@@ -941,8 +1058,7 @@ class Sessions:
                 if setting is None:
                     raise Refused(400, f"There is no setting {name}.")
                 if value is not None and not self.offered(setting, value):
-                    wanted = "true or false" if setting["kind"] == "toggle" else ", ".join(str(option["value"]) for option in setting["options"])
-                    raise Refused(400, f"{name} is {wanted}, or null for its default.")
+                    raise Refused(400, f"{name} is {self.wanted(setting)}, or null for its default.")
         for name, value in changes.items():
             if name not in LIMITS:
                 continue
