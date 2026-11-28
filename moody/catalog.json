@@ -654,7 +654,11 @@
         "media",
         "animation"
       ],
-      "source": "https://github.com/storytold/filmcraft"
+      "source": "https://github.com/storytold/filmcraft",
+      "browser": {
+        "version": "0.20.1",
+        "sha256": "1cf3072e3f3b6535fcd024d6f6ab2a16cf7776345d868037dc630de0ad0dbbb8"
+      }
     },
     {
       "id": "cutroom",
