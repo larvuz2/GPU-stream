@@ -3,14 +3,25 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """A project's agent: its tools, what it is told, and one turn of it, run as a job the message route spawns.
 
-The agent's loop is the Claude Agent SDK's (`loop.py`): it asks the model,
-decides the next step, runs it, checks the result, and goes on, with
-subagents, skills loaded when the work calls for them, and the conversation
-summarized as it grows. Moody is everything around the loop and is here: the
-tools (`TOOLS`, `Agent.tool_<name>`), the system prompt (`system_prompt`),
-the project's state at the start of each turn (`Agent.state`), which skills
-and subagents a project is offered (`definitions.py`), the person's approvals
-(`Agent.approved`), and the turn itself (`Agent.run`, `Agent.converse`).
+The agent's loop asks the model, decides the next step, runs it, checks the
+result, and goes on, with subagents, skills loaded when the work calls for
+them, and the conversation summarized as it grows. A turn runs on one of two:
+the Claude Agent SDK's (`loop.py`), which runs Claude models alone, or
+Moody's own (`own_loop.py`), which runs any model the deployment's keys reach;
+both share what a turn is given and the events it writes (`turn.py`). Moody
+is everything around the loop and is here: the tools (`TOOLS`,
+`Agent.tool_<name>`), the system prompt (`system_prompt`), the project's state
+at the start of each turn (`Agent.state`), which skills and subagents a
+project is offered (`definitions.py`), the person's approvals
+(`Agent.approved`), and the turn itself (`Agent.run`, `Agent.converse`,
+`Agent.work`).
+
+Which loop and which model a turn runs on is the person's to choose in their
+settings, as far as the deployment allows (`Agent.chosen`): the loop they
+chose where `Config.agent_loops` holds it, else `Config.agent_loop`, and the
+model they chose where it is on offer (`models.Models`) and runs on that
+loop, else the deployment's default model (`Models.default`). Both are read
+as the turn begins, so a change reaches the next turn.
 
 A turn appends events to the project's log in the order things happen
 (`thinking`, `text`, `tool_start`, `tool_end`, `ask`, `plan`, `library`,
@@ -25,8 +36,12 @@ editor opens. An event a subagent caused carries its `agent_id`
 
 A project's conversation is one session of the loop
 (`projects.agent_session`), whose transcript the loop mirrors to the database
-as it writes it (`transcript.py`), so the next turn resumes it on whichever
-machine runs it. Nothing of the conversation is kept here. What a turn adds to
+as it writes it (`transcript.py`; the Moody loop's through `history.py`, under
+a key of its own), so the next turn resumes it on whichever machine runs it.
+A session is resumed only by the loop whose transcript has it, so a person who
+switches loops starts a new session on the other one, told what was said
+before (`recap`), and never resumes a transcript the other loop wrote.
+Nothing of the conversation is kept here. What a turn adds to
 it is the person's message followed by the project's state (`Agent.prompt`):
 its name, kind, plan, library, engines, and GitHub link, which change between
 turns and so are no part of the system prompt. The kind is among them because
@@ -64,13 +79,16 @@ most, after which it records the approval as expired and tells the model to
 end its turn and ask. The answer is recorded in the database once
 (`moody_resolve_approval`), whoever is first.
 
-The model is `MOODY_AGENT_MODEL`, Claude Fable 5.2 by default, with summarized
-thinking, which the page shows; effort is configuration (`loop_settings`). A
-subagent runs on the tier its definition names, which the deployment maps to
-a model. What one turn may spend on the model and how many steps it may take
-are its person's own settings (`Sessions.limits`), read as the turn begins;
-a turn that reaches one ends with an `error` event that names the limit, so
-the page can offer the setting where it tells the person.
+The deployment's default model is `MOODY_AGENT_MODEL`, else the catalog's
+`agent.default_model`, with summarized thinking, which the page shows;
+effort is configuration (`loop_settings`, `own_settings`). A subagent runs on
+the tier its definition names: on the SDK's loop the deployment maps it to a
+Claude model, on Moody's to a model of the agent's own provider
+(`Models.tier`). What one turn may spend on the model and how many steps it
+may take are its person's own settings (`Sessions.limits`), read as the turn
+begins; a turn that reaches one ends with an `error` event that names the
+limit, so the page can offer the setting where it tells the person, and its
+`usage` names the loop and the model that answered.
 
 The turn's worker beats every `HEARTBEAT_SECONDS` on a thread of its own
 (`moody_turn_alive`), which both shows the turn is alive, so a turn whose
@@ -221,8 +239,15 @@ import browser
 import edits
 import genui
 from looking import LOOK_BYTES, NoPicture, look_arguments, picture_of
-from loop import BUILT_INS, PREFIX, Brief, Loop, Settings, Subagent, ToolSpec, TurnLoop, Workspace, sdk_loop
+from history import PROJECT_KEY, History, shaped
+from loop import PREFIX, Brief, Loop, Settings, TurnLoop, Workspace, sdk_loop
+from models import ANTHROPIC, CLAUDE_SDK, OPENROUTER, Model
+from own_loop import OwnSettings, OwnTurn
+from provider_anthropic import AnthropicProvider
+from provider_openrouter import OpenRouterProvider
+from providers import Provider
 from service import (
+    AGENT_LOOP_SETTING,
     BROWSER_FILES,
     DESKTOP,
     KIND_FIELD,
@@ -248,9 +273,11 @@ from service import (
     setting_skill,
 )
 from transcript import Transcript
+from turn import BUILT_INS, Job, Subagent, ToolSpec
 import unreal
 
-DEFAULT_MODEL = "claude-fable-5-2"
+# The catalog's setting of the model a person's agent runs on, beside the loop's (`service.AGENT_LOOP_SETTING`)
+AGENT_MODEL_SETTING = "agent_model"
 HEARTBEAT_SECONDS = 20
 ENGINE_START_SECONDS = 300
 ENGINE_POLL_SECONDS = 3
@@ -386,7 +413,9 @@ def project_folder(project_id: str) -> str:
     return f"{WORKSPACE}/projects/{project_id}"
 
 
-def system_prompt(catalog: Catalog, project: dict[str, Any], tiers: frozenset[str], skills: Collection[str] = ()) -> str:
+def system_prompt(
+    catalog: Catalog, project: dict[str, Any], tiers: frozenset[str], skills: Collection[str] = (), loop: str = CLAUDE_SDK
+) -> str:
     """The project's system prompt: what does not change with the work.
 
     It is built from the project's discipline, the catalog, and the machine
@@ -398,7 +427,9 @@ def system_prompt(catalog: Catalog, project: dict[str, Any], tiers: frozenset[st
     skills the project is offered: a discipline whose kinds each open with a
     card of their own names the skill that holds those cards
     (`opening_skill` in the catalog), and the prompt sends the agent to it
-    only where the project has that skill.
+    only where the project has that skill. `loop` is the loop the turn runs
+    on: the SDK's serves Moody's tools under a prefix, which the prompt says,
+    and Moody's own offers them by their names.
     """
     brand = catalog.data["brand"]
     discipline = catalog.disciplines.get(project["discipline"], {"name": project["discipline"], "blurb": "", "engines": []})
@@ -449,6 +480,13 @@ def system_prompt(catalog: Catalog, project: dict[str, Any], tiers: frozenset[st
   person is there and watching, and use a cloud machine when they are away or the tab is in the background.
   {measured}"""
     folder = project_folder(project["id"])
+    named = (
+        """
+- Your own tools are named `mcp__moody__<name>` in your tool list; this prompt and the skills call each by its
+  `<name>`."""
+        if loop == CLAUDE_SDK
+        else ""
+    )
     return f"""You are the {brand} agent, a person's creative assistant in {brand} Studio. You work with one person on one
 creative project, and you make it with them step by step: you plan, write, generate images and video, open creative
 engines on cloud machines and drive them, and you ask the person at every decision that is theirs to make.
@@ -527,9 +565,7 @@ Where an engine runs (`tier`):
   the person does not see; tell them what matters of it. Hand over what is self-contained and would crowd this
   conversation (research, a survey of the library, a long run of commands in one engine), and start several in
   one step when their jobs do not depend on each other. Do yourself what is quick, and everything that needs the
-  person: a subagent cannot ask them.
-- Your own tools are named `mcp__moody__<name>` in your tool list; this prompt and the skills call each by its
-  `<name>`.
+  person: a subagent cannot ask them.{named}
 - The project's state (its name, plan, library, engines, and GitHub link) follows the person's message at the
   start of each turn, in a `<project_state>` block that {brand} writes, not the person. Trust it over what you
   remember of earlier turns.
@@ -549,9 +585,10 @@ the decisions that are theirs, what you need from them, and what you do not know
 most important first, and only the headings that have content."""
 
 
-# What a subagent is told beside its own prompt
-SUBAGENT_NOTE = """Your tools are named `mcp__moody__<name>` in your tool list; your instructions and the skills call each by its
-`<name>`. You work for the project's agent, not for the person: you cannot ask the person anything, and they do not
+# What a subagent is told beside its own prompt: on the SDK's loop, how its tools are named there first
+SUBAGENT_NAMES = """Your tools are named `mcp__moody__<name>` in your tool list; your instructions and the skills call each by its
+`<name>`. """
+SUBAGENT_NOTE = """You work for the project's agent, not for the person: you cannot ask the person anything, and they do not
 see what you write. Your last message is your report to the agent. Make it stand on its own: what you did, what you
 found, the ids, tags, and paths the agent needs to go on, and anything you could not do and why."""
 
@@ -1042,18 +1079,27 @@ def check_activities(catalog: Catalog) -> None:
         raise ValueError(f"these tools name activities catalog.json does not have: {unknown}")
 
 
-def loop_settings(config: Config, limits: dict[str, Any]) -> Settings:
-    """What the deployment configures of the loop, and the limits of the person whose turn it runs (`Sessions.limits`).
+def checked_effort(config: Config) -> str:
+    """The configured effort, which both loops take in the SDK's levels.
 
     Raises:
         ValueError: The configured effort is none the loop knows.
     """
     if config.agent_effort not in get_args(EffortLevel):
         raise ValueError(f"MOODY_AGENT_EFFORT is {config.agent_effort!r}; the loop takes {', '.join(get_args(EffortLevel))}")
+    return config.agent_effort
+
+
+def loop_settings(config: Config, limits: dict[str, Any], model: Model) -> Settings:
+    """What the deployment configures of the SDK's loop, the turn's model, and its person's limits (`Sessions.limits`).
+
+    Raises:
+        ValueError: The configured effort is none the loop knows.
+    """
     return Settings(
         key=config.anthropic_key,
-        model=config.agent_model or DEFAULT_MODEL,
-        effort=config.agent_effort,
+        model=model.id,
+        effort=checked_effort(config),
         thinking=config.agent_thinking,
         fallback_model=config.agent_fallback_model,
         budget_usd=float(limits["turn_budget_usd"]),
@@ -1062,6 +1108,47 @@ def loop_settings(config: Config, limits: dict[str, Any]) -> Settings:
         passed=config.loop_env,
         cli=config.loop_cli,
     )
+
+
+def own_settings(config: Config, limits: dict[str, Any], model: Model, fallback: Model | None) -> OwnSettings:
+    """What the deployment configures of the Moody loop, the turn's model and fallback, and its person's limits.
+
+    The fallback is `Config.agent_fallback_model` where it is on offer and of
+    the model's own provider, which the turn's provider reaches; else none.
+
+    Raises:
+        ValueError: The configured effort is none the loop knows.
+    """
+    return OwnSettings(
+        model=model,
+        fallback=fallback if fallback is not None and fallback.provider == model.provider and fallback.id != model.id else None,
+        effort=checked_effort(config),
+        thinking=config.agent_thinking,
+        budget_usd=float(limits["turn_budget_usd"]),
+        turn_limit=int(limits["turn_limit"]),
+    )
+
+
+def deployed_providers(sessions: Sessions) -> Callable[[Model], Provider]:
+    """What makes the provider a turn on the Moody loop asks its model through: the one that serves the model.
+
+    A provider is made for each turn, from the keys and addresses the
+    deployment is configured with as the turn begins: Anthropic's with its
+    key and the address the SDK's loop also uses, OpenRouter's with its key,
+    the address its entry in the catalog gives, and the site's address and
+    the brand, which OpenRouter credits the requests to.
+    """
+
+    def provider(model: Model) -> Provider:
+        config = sessions.config
+        if model.provider == ANTHROPIC:
+            return AnthropicProvider(config.anthropic_key, config.anthropic_base_url)
+        if model.provider == OPENROUTER:
+            entry = sessions.models.provider(OPENROUTER)
+            return OpenRouterProvider(config.openrouter_key, entry["base_url"], config.site_url, sessions.catalog.data["brand"])
+        raise ValueError(f"{model.id} is served by {model.provider}, which no provider here reaches")
+
+    return provider
 
 
 def recap(events: list[dict[str, Any]]) -> str:
@@ -1277,14 +1364,16 @@ def reported_unreal(history: list[dict[str, Any]]) -> set[str]:
     """The `.uproject` paths that a conversation's `unreal_projects` calls returned to the model.
 
     `history` is the session's messages as the Messages API has them, each a
-    role and its content.
+    role and its content. The tool is named as the loop that wrote the
+    session names it: under the SDK's prefix, or plainly on Moody's own.
     """
+    names = ("unreal_projects", f"{PREFIX}unreal_projects")
     calls = {
         block.get("id")
         for message in history
         if message["role"] == "assistant" and isinstance(message["content"], list)
         for block in message["content"]
-        if block.get("type") == "tool_use" and block.get("name") == f"{PREFIX}unreal_projects"
+        if block.get("type") == "tool_use" and block.get("name") in names
     }
     paths: set[str] = set()
     for message in history:
@@ -1325,8 +1414,10 @@ class Turn:
         self.turn_id = turn_id
         profile = sessions.me(User(id=project["user_id"], email=""))
         self.user = User(id=project["user_id"], email=profile["email"])
-        # What this turn may spend and how many steps it may take: its person's limits as the turn began
+        # What this turn may spend and how many steps it may take, and the loop and model it runs on: its person's
+        # limits and settings as the turn began
         self.limits: dict[str, Any] = profile["limits"]
+        self.settings: dict[str, Any] = profile["settings"]
         self.stopped = threading.Event()
         self.done = threading.Event()
         self.heartbeat_seconds = heartbeat_seconds
@@ -1382,8 +1473,11 @@ class Agent:
     input's fields, which the loop checked against its schema before the call
     (`run_tool`); what it does is its definition's description in `TOOLS`,
     and it answers with a `Result` or raises `Refused` with what to tell the
-    model. `loop` is what runs a turn: the Claude Agent SDK, or what a test
-    puts in its place.
+    model. `loop` is what runs a turn on the SDK's loop: the Claude Agent
+    SDK, or what a test puts in its place. `providers` makes the provider a
+    turn on the Moody loop asks its model through, for the model it runs on
+    (`deployed_providers`, or a test's stand-in); without it that loop
+    cannot run.
     """
 
     def __init__(
@@ -1394,10 +1488,12 @@ class Agent:
         skills: list[Skill],
         agents: list[AgentSpec] | None = None,
         derived: list[AgentSpec] | None = None,
+        providers: Callable[[Model], Provider] | None = None,
     ) -> None:
         check_activities(sessions.catalog)
         self.sessions = sessions
         self.loop = loop
+        self.providers = providers
         self.generator = generator
         self.skills = skills
         # The subagents defined in files, and the operators derived from the apps that have a skill
@@ -1417,7 +1513,7 @@ class Agent:
 
     @classmethod
     def for_deployment(cls, sessions: Sessions) -> Agent:
-        """The agent as the deployment configures it: the loop, fal where there is a key, the skills, and the subagents."""
+        """The agent as the deployment configures it: the loops, fal where there is a key, the skills, and the subagents."""
         skills = read_skills(skills_directory())
         return cls(
             sessions,
@@ -1426,6 +1522,7 @@ class Agent:
             skills,
             read_agents(agents_directory()),
             operators(agents_directory(), sessions.catalog, skills),
+            deployed_providers(sessions),
         )
 
     @property
@@ -1462,49 +1559,115 @@ class Agent:
             return
         anyio.run(self.work, turn, opening[0]["data"])
 
+    def chosen(self, turn: Turn) -> tuple[str, Model]:
+        """The loop and the model a turn runs on: its person's choice where the deployment allows it, else its default.
+
+        The loop is the person's where `Config.agent_loops` holds it, else
+        `Config.agent_loop`. The model is the person's where it is on offer
+        and that loop runs it, else the deployment's default model: so a
+        person on the SDK's loop who chose a model only the Moody loop runs
+        is on the default, which is Claude.
+
+        Raises:
+            ValueError: No model on offer runs on the loop, which is the deployment's configuration to fix.
+        """
+        config, models = self.sessions.config, self.sessions.models
+        wanted = turn.settings.get(AGENT_LOOP_SETTING)
+        loop = wanted if wanted in config.agent_loops else config.agent_loop
+        model = models.get(turn.settings.get(AGENT_MODEL_SETTING) or "")
+        if model is None or loop not in model.loops:
+            model = models.default()
+        if model is None or loop not in model.loops:
+            raise ValueError(f"no model on offer here runs on the {loop} loop, which is the loop this turn is on")
+        return loop, model
+
     async def work(self, turn: Turn, said: dict[str, Any]) -> None:
-        """One turn on the loop: its working directory, its session, what it is told, and the run itself."""
+        """One turn: the loop and model it runs on, its session, what it is told, and the run itself.
+
+        What a turn is given is one `turn.Job`, whichever loop runs it; the
+        loops part in where they keep their sessions and how they run. The
+        SDK's works in a directory of the project's own (`Workspace`) and
+        keeps its session under that directory's key; Moody's keeps its own
+        (`history.py`) and asks its model through the provider of the model
+        it runs on, which it lets go of when the turn is over.
+
+        Raises:
+            ValueError: The deployment's configuration leaves the turn no model or no effort to run with.
+            RuntimeError: The turn is on the Moody loop and this agent was made without providers.
+        """
         config, catalog, project = self.sessions.config, self.sessions.catalog, turn.project
+        loop, model = self.chosen(turn)
         offered = skills_for(self.skills, catalog, project["discipline"])
         store = Transcript(self.store, turn.project_id)
-        with Workspace(config.loop_root, turn.project_id) as workspace:
-            session, resume = await anyio.to_thread.run_sync(self.session, turn, store, workspace)
-            prompt = await anyio.to_thread.run_sync(self.prompt, turn, said, store, session, resume, workspace)
-            unasked = [
-                name
-                for name, definition in SPECS.items()
-                if definition["approval"] != APPROVAL_ASK or project["permissions"].get(name) == ALWAYS
-            ]
-            brief = Brief(
-                system=system_prompt(catalog, project, config.tiers, [skill.name for skill in offered]),
+        unasked = [
+            name
+            for name, definition in SPECS.items()
+            if definition["approval"] != APPROVAL_ASK or project["permissions"].get(name) == ALWAYS
+        ]
+        activities = {name: definition["activity"] for name, definition in SPECS.items()}
+
+        def job(prompt: list[dict[str, Any]]) -> Job:
+            return Job(
+                system=system_prompt(catalog, project, config.tiers, [skill.name for skill in offered], loop),
                 prompt=prompt,
                 tools=[
                     ToolSpec(name, definition["description"], definition["input_schema"], definition["activity"], definition["read_only"])
                     for name, definition in SPECS.items()
                 ],
                 unasked=unasked,
-                subagents=self.subagents(project, offered),
+                subagents=self.subagents(project, offered, loop),
                 skills=[(skill.name, skill.directory) for skill in offered],
-                session=session,
-                resume=resume,
-                store=store,
-                workspace=workspace,
             )
-            activities = {name: definition["activity"] for name, definition in SPECS.items()}
-            await TurnLoop(self, turn, brief, loop_settings(config, turn.limits), activities).run(self.loop)
 
-    def session(self, turn: Turn, store: Transcript, workspace: Workspace) -> tuple[str, bool]:
+        if loop == CLAUDE_SDK:
+            with Workspace(config.loop_root, turn.project_id) as workspace:
+                session, resume = await anyio.to_thread.run_sync(
+                    self.session, turn, store, project_key_for_directory(workspace.directory)
+                )
+
+                def history() -> list[dict[str, Any]]:
+                    messages = anyio.from_thread.run(get_session_messages_from_store, store, session, str(workspace.directory))
+                    return [
+                        {"role": message.type, "content": message.message.get("content") if isinstance(message.message, dict) else None}
+                        for message in messages
+                    ]
+
+                prompt = await anyio.to_thread.run_sync(self.prompt, turn, said, resume, history)
+                brief = Brief(**vars(job(prompt)), session=session, resume=resume, store=store, workspace=workspace)
+                await TurnLoop(self, turn, brief, loop_settings(config, turn.limits, model), activities).run(self.loop)
+            return
+        if self.providers is None:
+            raise RuntimeError("this agent was made without providers, so no turn can run on the Moody loop")
+        session, resume = await anyio.to_thread.run_sync(self.session, turn, store, PROJECT_KEY)
+        conversation = History(store, session)
+        messages = await conversation.load() if resume else []
+        prompt = await anyio.to_thread.run_sync(self.prompt, turn, said, resume, lambda: shaped(messages))
+        models = self.sessions.models
+        settings = own_settings(config, turn.limits, model, models.get(config.agent_fallback_model))
+        provider = self.providers(model)
+        try:
+            await OwnTurn(
+                self, turn, job(prompt), settings, activities, provider, conversation, messages, models.tier, models.get
+            ).run()
+        finally:
+            with anyio.CancelScope(shield=True):
+                await provider.aclose()
+
+    def session(self, turn: Turn, store: Transcript, project_key: str) -> tuple[str, bool]:
         """The loop's session that is the project's conversation, and whether it is resumed or begins now.
 
         A project keeps one session. It is resumed where its transcript is in
-        the database under this turn's working directory, and otherwise a new
-        one is named and kept before the turn runs, so what the turn writes is
-        found by the next one whatever happens to this one's machine.
+        the database under the project key of the loop the turn runs on (the
+        SDK's spelling of the turn's working directory, or the Moody loop's
+        own, `history.PROJECT_KEY`), and otherwise a new one is named and kept
+        before the turn runs, so what the turn writes is found by the next one
+        whatever happens to this one's machine. So a session is never resumed
+        by the loop that did not write it: a turn on the other loop begins a
+        new one.
         """
         project = turn.project
         session = project.get("agent_session")
-        key = project_key_for_directory(workspace.directory)
-        if session and store.has({"project_key": key, "session_id": session}):
+        if session and store.has({"project_key": project_key, "session_id": session}):
             return session, True
         session = str(uuid.uuid4())
         self.store.update("projects", {"agent_session": session}, id=f"eq.{turn.project_id}")
@@ -1512,14 +1675,16 @@ class Agent:
         return session, False
 
     def prompt(
-        self, turn: Turn, said: dict[str, Any], store: Transcript, session: str, resume: bool, workspace: Workspace
+        self, turn: Turn, said: dict[str, Any], resume: bool, history: Callable[[], list[dict[str, Any]]]
     ) -> list[dict[str, Any]]:
         """The turn's message as the model reads it: the person's words, then the project's state as Moody's own block.
 
         Where the message locks in an interactive card, a line after the
         person's words says which card and with which values. A session that
         begins now, in a project whose log already has turns, is first told
-        what was said in them (`recap`).
+        what was said in them (`recap`). `history` gives the session's
+        messages so far as the Messages API has them, whichever loop kept
+        them, and is asked only where the state depends on them.
         """
         words = said.get("text", "")
         locked = said.get("ui")
@@ -1532,17 +1697,7 @@ class Agent:
             else:
                 line = f"[The person locked in the card {title} (ui_id {locked['ui_id']}) with these values: {json.dumps(locked.get('value'))}]"
             words = "\n\n".join(filter(None, (words, line)))
-
-        def history() -> list[dict[str, Any]]:
-            if not resume:
-                return []
-            messages = anyio.from_thread.run(get_session_messages_from_store, store, session, str(workspace.directory))
-            return [
-                {"role": message.type, "content": message.message.get("content") if isinstance(message.message, dict) else None}
-                for message in messages
-            ]
-
-        state = self.state(turn, history)
+        state = self.state(turn, history if resume else list)
         if not resume:
             earlier = self.store.every("project_events", project_id=f"eq.{turn.project_id}", order="id.asc")
             before = recap([row for row in earlier if row["turn_id"] != turn.turn_id])
@@ -1553,13 +1708,16 @@ class Agent:
                 )
         return [{"type": "text", "text": words}, {"type": "text", "text": f"<project_state>\n{state}\n</project_state>"}]
 
-    def subagents(self, project: dict[str, Any], offered: list[Skill]) -> list[Subagent]:
-        """The subagents a project is offered, as the loop takes them.
+    def subagents(self, project: dict[str, Any], offered: list[Skill], loop: str = CLAUDE_SDK) -> list[Subagent]:
+        """The subagents a project is offered, as the loop the turn runs on takes them.
 
         A definition's tools are Moody's names or patterns over them, and may
         name the loop's own web search and fetch; a tool kept to the agent
         itself is left out, since a subagent cannot speak to the person. Its
-        model is the tier its definition names, as the deployment maps it.
+        model is the tier its definition names: as the deployment maps it for
+        the SDK's loop, and by name for Moody's, which maps it on the agent's
+        own provider (`Models.tier`). On the SDK's loop it is also told how
+        its tools are named there.
 
         Raises:
             ValueError: A definition names a tool there is none of.
@@ -1573,10 +1731,11 @@ class Agent:
                 name=agent.name,
                 title=agent.title,
                 description=agent.description,
-                prompt=f"{agent.prompt}\n\n{SUBAGENT_NOTE}",
+                prompt=f"{agent.prompt}\n\n{SUBAGENT_NAMES if loop == CLAUDE_SDK else ''}{SUBAGENT_NOTE}",
                 tools=tuple(matching(agent.tools, named)) if agent.tools else (),
                 skills=agent.skills,
                 model=models[agent.model],
+                tier=agent.model,
             )
             for agent in agents_for(self.agents, self.derived, offered, self.sessions.catalog, project["discipline"])
         ]
@@ -1732,7 +1891,7 @@ class Agent:
                 )
         return lines
 
-    # What the loop asks of the agent (`loop.Host`)
+    # What the loop asks of the agent (`turn.Host`)
 
     def run_tool(self, turn: Turn, name: str, arguments: dict[str, Any], call_id: str, agent_id: str | None) -> Result:
         """Run one call with its `tool_end` event, and return its result for the model.

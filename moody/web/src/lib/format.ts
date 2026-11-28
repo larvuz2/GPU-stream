@@ -5,14 +5,21 @@
  */
 
 /**
- * How the pages write money, credits, durations, dates, and a catalog name inside a sentence.
+ * How the pages write money, credits, tokens, durations, dates, and a catalog name inside a sentence.
  * @module
  */
 
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const wholeDollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+const fineDollars = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 3,
+});
 const count = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+const windowSize = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 0 });
 const dateTime = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -66,6 +73,41 @@ export function creditCount(credits: number): string {
  */
 export function tokenCount(tokens: number): string {
   return compact.format(tokens);
+}
+
+/**
+ * Writes what a million tokens cost, to the cent, or to a tenth of one where the price is under a
+ * dollar, since that is where models differ.
+ *
+ * @param amount The price in US dollars.
+ * @returns Text such as `$15.00`, `$0.57`, or `$0.051`, and `Free` for nothing.
+ */
+export function tokenPrice(amount: number): string {
+  if (amount === 0) {
+    return 'Free';
+  }
+  return amount < 1 ? fineDollars.format(amount) : dollars.format(amount);
+}
+
+/**
+ * Writes how many tokens a model reads at once, as its maker names it.
+ *
+ * A window is a round number of thousands (400,000 tokens is "400K") or a power of two that its
+ * maker calls by the round number it is close to (262,144 tokens is "256K", 1,048,576 is "1M"),
+ * so a size that is no whole number of thousands but a whole number of 1,024s is written in
+ * those, and any other in thousands.
+ *
+ * @param tokens The window, in tokens.
+ * @returns Text such as `256K`, `1M`, or `1.05M`.
+ */
+export function contextText(tokens: number): string {
+  const binary = tokens % 1000 !== 0 && tokens % 1024 === 0;
+  const thousand = binary ? 1024 : 1000;
+  const millions = tokens / thousand / thousand;
+  if (millions >= 1) {
+    return `${windowSize.format(millions)}M`;
+  }
+  return `${windowSize.format(Math.round(tokens / thousand))}K`;
 }
 
 /** The units a size on disk is written in, each a thousand of the one before. */

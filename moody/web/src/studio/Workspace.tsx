@@ -36,6 +36,7 @@ import {
   BROWSER_TIER,
   browserEngineId,
   isActive,
+  type AgentModels,
   type ControlPlane,
   type Project,
   type Session,
@@ -86,6 +87,8 @@ interface WorkspaceProps {
   project: Project;
   /** The account and what the control plane can do. */
   account: Account;
+  /** The loops and models the agent can run on, which name each turn's in the conversation; `null` until read. */
+  agent: AgentModels | null;
   /** The projects, which the open one reports its changes to. */
   projects: Projects;
   /** The GitHub connection. */
@@ -444,6 +447,7 @@ export function Workspace(props: WorkspaceProps) {
           }}
           onUpload={upload}
           onSuggest={setDraft}
+          agent={props.agent}
         />
         <Composer
           value={draft}

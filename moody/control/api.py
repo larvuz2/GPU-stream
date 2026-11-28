@@ -17,7 +17,8 @@ in an interactive card; the answer to an approval the agent waits on; and what
 the project's agent can use: its connectors, subagents, and skills), the
 page's side of an engine that runs in the person's browser (what it is, the
 requests of the agent it claims and answers, and its files), the
-GitHub connection, and the Epic connection. Two routes take no credential: GitHub's callbacks, one for
+GitHub connection, the Epic connection, and the loops and models a person may
+run their agent on. Two routes take no credential: GitHub's callbacks, one for
 the GitHub App and one for the Epic OAuth App, which a browser reaches by
 redirect and whose signed `state` names the user instead
 (`Sessions.github_callback`, `Sessions.epic_callback`).
@@ -435,6 +436,16 @@ def create_app(
     @app.patch("/v1/me")
     def change_me(body: Account, who: Who) -> dict[str, Any]:
         return service().change_me(who, {name: getattr(body, name) for name in body.model_fields_set})
+
+    @app.get("/v1/agent/models")
+    def agent_models(who: Who) -> dict[str, Any]:
+        """The loops and models a person may run their agent on (`Sessions.agent_models`), the same for every account.
+
+        It reads OpenRouter's list the first time in an hour that one of its
+        models is needed, which waits on the network, so like every route that
+        blocks it is a plain function, which the server runs on a thread.
+        """
+        return service().agent_models()
 
     @app.get("/v1/sessions")
     def list_sessions(who: Who) -> dict[str, Any]:

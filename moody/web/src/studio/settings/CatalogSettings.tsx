@@ -9,8 +9,17 @@
  *
  * A setting is data (`Setting` in `lib/catalog.ts`): its label, a line of help, and its kind,
  * which picks the control from {@link CONTROLS}: a switch for a `toggle`, one of its options for a
- * `choice`. So a setting added to the catalog is drawn with no code here, and a kind this page
- * does not know yet is left out, since a control that cannot hold its value would only mislead.
+ * `choice`, and a searchable list of models for a `model`. So a setting added to the catalog is
+ * drawn with no code here, and a kind this page does not know yet is left out, since a control
+ * that cannot hold its value would only mislead.
+ *
+ * The agent's engine and model are settings too, but what they offer is the control plane's
+ * rather than the catalog's: which loops the deployment allows and which providers it has a key
+ * for (`AgentChoices`, read from `GET /v1/agent/models`). So the engine's choice is drawn by a
+ * control of its own ({@link OWN_CONTROLS}) that offers only the loops the control plane returns,
+ * and the model's list holds only the models that engine runs (`AgentEngine.tsx`). The model
+ * follows the engine as the person changes it, before the control plane has taken the change,
+ * which is why every control is handed the values of the whole tab as they are shown.
  *
  * A change is saved at once, with no button: the control shows the new value while the control
  * plane takes it, and goes back to the value that applies where it refuses, with its refusal
@@ -20,11 +29,13 @@
  */
 import { useId, useState, type ComponentType } from 'react';
 import type { SettingValue } from '../../lib/api';
-import type { Setting } from '../../lib/catalog';
+import { AGENT_LOOP_SETTING, type Setting } from '../../lib/catalog';
 import { ErrorNotice } from '../Notice';
+import type { AgentChoices } from '../useAccount';
+import { EngineControl, ModelControl } from './AgentEngine';
 
 /** Props of a setting's control. */
-interface ControlProps {
+export interface ControlProps {
   /** The setting. */
   setting: Setting;
   /** The value shown. */
@@ -33,6 +44,13 @@ interface ControlProps {
   busy: boolean;
   /** Saves a new value. */
   onChange: (value: SettingValue) => void;
+  /**
+   * The value shown of every setting of the tab, by id, for a control whose offer depends on
+   * another setting's value, as the model's does on the engine's.
+   */
+  shown: Readonly<Record<string, SettingValue>>;
+  /** What the control plane offers the agent to run on, on the tab that chooses it; `null` elsewhere. */
+  agent: AgentChoices | null;
 }
 
 /**
@@ -114,7 +132,40 @@ function Choice({ setting, value, busy, onChange }: ControlProps) {
 }
 
 /** The control each kind of setting is drawn with. */
-const CONTROLS: Readonly<Record<string, ComponentType<ControlProps>>> = { toggle: Toggle, choice: Choice };
+const CONTROLS: Readonly<Record<string, ComponentType<ControlProps>>> = {
+  toggle: Toggle,
+  choice: Choice,
+  model: ModelControl,
+};
+
+/** The settings drawn by a control of their own rather than their kind's, by id: the agent's engine. */
+const OWN_CONTROLS: Readonly<Record<string, ComponentType<ControlProps>>> = {
+  [AGENT_LOOP_SETTING]: EngineControl,
+};
+
+/**
+ * The control a setting is drawn with.
+ *
+ * @param setting The setting.
+ * @returns Its own control or its kind's, or `undefined` for a kind this page does not know.
+ */
+function controlOf(setting: Setting): ComponentType<ControlProps> | undefined {
+  if (Object.hasOwn(OWN_CONTROLS, setting.id)) {
+    return OWN_CONTROLS[setting.id];
+  }
+  return Object.hasOwn(CONTROLS, setting.kind) ? CONTROLS[setting.kind] : undefined;
+}
+
+/**
+ * Leaves one setting out of a record kept by setting.
+ *
+ * @param record The record.
+ * @param id The setting.
+ * @returns A copy without it.
+ */
+function without<T>(record: Readonly<Record<string, T>>, id: string): Record<string, T> {
+  return Object.fromEntries(Object.entries(record).filter(([key]) => key !== id));
+}
 
 /** Props of {@link CatalogSettings}. */
 interface CatalogSettingsProps {
@@ -124,92 +175,72 @@ interface CatalogSettingsProps {
   values: Readonly<Record<string, SettingValue>> | undefined;
   /** Saves a setting's new value. Rejects with an `ApiError`, 400 for one the control plane refuses. */
   onChange: (id: string, value: SettingValue) => Promise<void>;
+  /** What the control plane offers the agent to run on, on the tab that chooses it. */
+  agent?: AgentChoices | null;
 }
 
 /**
- * Renders the settings of a tab.
+ * Renders the settings of a tab, and saves each change of one at once.
  *
  * @param props The component's props.
- * @returns The settings, or a placeholder of their size while the account loads.
+ * @returns The settings, each with the control plane's refusal under it where its last change was
+ *   refused, or a placeholder of their size while the account loads.
  */
-export function CatalogSettings({ settings, values, onChange }: CatalogSettingsProps) {
+export function CatalogSettings({ settings, values, onChange, agent = null }: CatalogSettingsProps) {
+  // The values being saved, by setting, which the controls show until the control plane has answered.
+  const [saving, setSaving] = useState<Readonly<Record<string, SettingValue>>>({});
+  const [errors, setErrors] = useState<Readonly<Record<string, unknown>>>({});
   if (values === undefined) {
     return <div className="h-16 animate-pulse rounded-xl bg-white/[0.04]" aria-label="Loading your settings" />;
   }
-  return (
-    <ul className="settings-rows">
-      {settings.map((setting) => {
-        const Control = Object.hasOwn(CONTROLS, setting.kind) ? CONTROLS[setting.kind] : undefined;
-        return Control === undefined ? null : (
-          <li key={setting.id}>
-            <SettingRow
-              setting={setting}
-              Control={Control}
-              value={values[setting.id] ?? setting.default}
-              onChange={onChange}
-            />
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-/** Props of {@link SettingRow}. */
-interface SettingRowProps {
-  /** The setting. */
-  setting: Setting;
-  /** The control its kind is drawn with. */
-  Control: ComponentType<ControlProps>;
-  /** The value that applies. */
-  value: SettingValue;
-  /** Saves a setting's new value. */
-  onChange: (id: string, value: SettingValue) => Promise<void>;
-}
-
-/**
- * Renders one setting and saves each change of it at once.
- *
- * @param props The component's props.
- * @returns The setting, with the control plane's refusal under it where the last change was refused.
- */
-function SettingRow({ setting, Control, value, onChange }: SettingRowProps) {
-  // The value being saved, which the control shows until the control plane has answered.
-  const [saving, setSaving] = useState<{ value: SettingValue } | null>(null);
-  const [error, setError] = useState<unknown>(null);
+  const shown: Readonly<Record<string, SettingValue>> = {
+    ...Object.fromEntries(settings.map((setting) => [setting.id, values[setting.id] ?? setting.default])),
+    ...saving,
+  };
 
   /**
-   * Saves a new value.
+   * Saves a setting's new value.
    *
+   * @param id The setting.
    * @param next The value.
    */
-  async function change(next: SettingValue): Promise<void> {
-    setSaving({ value: next });
-    setError(null);
+  async function change(id: string, next: SettingValue): Promise<void> {
+    setSaving((previous) => ({ ...previous, [id]: next }));
+    setErrors((previous) => without(previous, id));
     try {
-      await onChange(setting.id, next);
+      await onChange(id, next);
     } catch (failure) {
-      setError(failure);
+      setErrors((previous) => ({ ...previous, [id]: failure }));
     } finally {
-      setSaving(null);
+      setSaving((previous) => without(previous, id));
     }
   }
 
   return (
-    <div data-setting={setting.id}>
-      <Control
-        setting={setting}
-        value={saving?.value ?? value}
-        busy={saving !== null}
-        onChange={(next) => {
-          void change(next);
-        }}
-      />
-      {error === null ? null : (
-        <div className="mt-3">
-          <ErrorNotice error={error} />
-        </div>
-      )}
-    </div>
+    <ul className="settings-rows">
+      {settings.map((setting) => {
+        const Control = controlOf(setting);
+        const error = Object.hasOwn(errors, setting.id) ? errors[setting.id] : null;
+        return Control === undefined ? null : (
+          <li key={setting.id} data-setting={setting.id}>
+            <Control
+              setting={setting}
+              value={shown[setting.id] ?? setting.default}
+              busy={Object.hasOwn(saving, setting.id)}
+              onChange={(next) => {
+                void change(setting.id, next);
+              }}
+              shown={shown}
+              agent={agent}
+            />
+            {error === null || error === undefined ? null : (
+              <div className="mt-3">
+                <ErrorNotice error={error} />
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

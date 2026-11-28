@@ -25,7 +25,7 @@ holds its worker for that long and no other.
 
 Everything the deployment is configured with is the environment of the Modal
 Secret `moody`, read once per container (`config`). The Supabase secret key,
-the Anthropic and fal keys, the GitHub App's and the Epic OAuth App's client
+the Anthropic, OpenRouter, and fal keys, the GitHub App's and the Epic OAuth App's client
 secrets, and the secret that seals GitHub's tokens live only there; Modal's own credentials are the function's identity,
 so this app starts Sandboxes without holding a Modal token.
 
@@ -62,6 +62,13 @@ MODULES = (
     "api.py",
     "agent.py",
     "loop.py",
+    "turn.py",
+    "own_loop.py",
+    "history.py",
+    "providers.py",
+    "provider_anthropic.py",
+    "provider_openrouter.py",
+    "models.py",
     "transcript.py",
     "definitions.py",
     "looking.py",
@@ -141,6 +148,7 @@ def config() -> Any:
             anthropic_base_url="ANTHROPIC_BASE_URL",
             loop_root="MOODY_LOOP_ROOT",
             loop_cli="MOODY_LOOP_CLI",
+            agent_loop="MOODY_AGENT_LOOP",
         ),
         **given(
             float,
@@ -150,7 +158,7 @@ def config() -> Any:
         ),
         **given(int, turn_limit="MOODY_TURN_LIMIT", turn_limit_max="MOODY_TURN_LIMIT_MAX"),
         **given(switch, agent_thinking="MOODY_AGENT_THINKING", invite_only="MOODY_INVITE_ONLY"),
-        **given(listed, loop_env="MOODY_LOOP_ENV"),
+        **given(listed, loop_env="MOODY_LOOP_ENV", agent_loops="MOODY_AGENT_LOOPS"),
         supabase_url=os.environ.get("SUPABASE_URL", ""),
         supabase_key=os.environ.get("SUPABASE_SECRET_KEY", ""),
         stripe_key=os.environ.get("STRIPE_SECRET_KEY", ""),
@@ -160,6 +168,7 @@ def config() -> Any:
         tiers=frozenset(filter(None, os.environ.get("MOODY_TIERS", "cpu").split(","))),
         pin_regions=os.environ.get("MOODY_PIN_REGIONS", "true").lower() == "true",
         anthropic_key=os.environ.get("ANTHROPIC_API_KEY", ""),
+        openrouter_key=os.environ.get("OPENROUTER_API_KEY", ""),
         agent_model=os.environ.get("MOODY_AGENT_MODEL", ""),
         fal_key=os.environ.get("FAL_KEY", ""),
         github_app_client_id=os.environ.get("GITHUB_APP_CLIENT_ID", ""),

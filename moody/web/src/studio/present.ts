@@ -6,16 +6,19 @@
 
 /**
  * How the studio presents what the catalog and the control plane name: a discipline's name, an
- * app's status, the plan's progress, a limit of a turn, a library tag, how long ago something
- * happened, and opening a stream in a new tab.
+ * app's status, the plan's progress, a limit of a turn, the agent's loops and models, a library
+ * tag, how long ago something happened, and opening a stream in a new tab.
  * @module
  */
-import type { PlanItem, TurnLimit } from '../lib/api';
+import type { AgentModels, PlanItem, TurnLimit } from '../lib/api';
 import {
   brand,
   catalog,
+  featuredModel,
   findApp,
   findDiscipline,
+  findLoop,
+  findProvider,
   isOwnLicense,
   ownLicenseLabel,
   settingApp,
@@ -120,6 +123,42 @@ export function planProgress(items: PlanItem[]): string | undefined {
  */
 export function limitText(limit: TurnLimit, value: number): string {
   return limit === 'budget' ? usd(value) : `${creditCount(value)} ${value === 1 ? 'step' : 'steps'}`;
+}
+
+/**
+ * What the page calls a loop of the agent.
+ *
+ * @param value The loop, by the value of its setting.
+ * @param offer What the control plane offers, where it has answered.
+ * @returns The control plane's label, else the catalog's, else the value itself.
+ */
+export function loopName(value: string, offer: AgentModels | null): string {
+  return offer?.loops.find((loop) => loop.value === value)?.label ?? findLoop(value)?.label ?? value;
+}
+
+/**
+ * What the page calls a model.
+ *
+ * The control plane's list names every model it offers; a model it no longer offers (one of a
+ * log written before its provider's key was taken away) still reads by the catalog's label where
+ * the catalog features it.
+ *
+ * @param id The model's identifier.
+ * @param offer What the control plane offers, where it has answered.
+ * @returns The model's label, or its identifier where neither names it.
+ */
+export function modelName(id: string, offer: AgentModels | null): string {
+  return offer?.models.find((model) => model.id === id)?.label ?? featuredModel(id)?.label ?? id;
+}
+
+/**
+ * What the page calls a provider of models.
+ *
+ * @param id The provider's identifier, as a model names it.
+ * @returns The catalog's label, or the identifier for a provider it does not list.
+ */
+export function providerName(id: string): string {
+  return findProvider(id)?.label ?? id;
 }
 
 /**

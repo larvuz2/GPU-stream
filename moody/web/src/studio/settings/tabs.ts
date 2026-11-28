@@ -36,7 +36,7 @@ export interface SettingsTab {
 export const PROFILE: SettingsTab = { id: 'profile', name: 'Profile' };
 /** The credit balance, what a credit is worth, and buying more. */
 export const BILLING: SettingsTab = { id: 'billing', name: 'Billing' };
-/** What one turn of the agent may spend and take. */
+/** What the agent runs on, and what one turn of it may spend and take. */
 export const AGENT: SettingsTab = { id: 'agent', name: 'Agent' };
 /** The accounts the studio is connected to. */
 export const CONNECTIONS: SettingsTab = { id: 'connections', name: 'Connections' };

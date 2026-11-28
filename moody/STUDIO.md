@@ -584,6 +584,84 @@ usage            {input_tokens, output_tokens, cost_usd, seconds, agents}   once
                                             the cache too, `agents` the subagents the turn started
 ```
 
+## Contract: the agent on Moody's own loop
+
+The agent has two loops, and a person chooses between them in Settings,
+Agent: "Agent engine" is Claude Code (the SDK's loop above, the default) or
+Moody, and "Model" is any model on offer that the chosen engine runs. Claude
+Code runs Claude models alone; the Moody loop runs Claude through
+Anthropic's API and any model on OpenRouter that calls tools. Everything the
+agent is (its tools, approvals, skills, subagents, system prompt, events,
+and the page) is the same on both: only what asks the model and runs the
+calls differs.
+
+- **What both loops share** is `moody/control/turn.py`: the job a turn is
+  given (`Job`: system prompt, the turn's message, tools, the tools it may run
+  unasked, subagents, skills), the checks on a call (a skill's files alone,
+  public addresses alone), the blocks of the answer and the subagents' cards,
+  and the events, which the two write the same way. `loop.py` is the SDK's
+  loop on top of it; `own_loop.py` is the Moody loop.
+- **The models** are `moody/control/models.py`: Anthropic's from the
+  catalog (`agent.models`, priced there), OpenRouter's from its public list
+  (`agent.providers`' `models_url`), read when first needed and kept an hour,
+  the last good copy kept when a refresh fails. Only models that call tools
+  are offered, only a provider whose key the deployment holds, and Claude
+  through Anthropic directly where its key is set. The catalog's own entries
+  are featured first.
+- **The Moody loop** asks its model through a provider
+  (`moody/control/providers.py`, the neutral form of a request and its
+  streamed reply; `provider_anthropic.py`, `provider_openrouter.py`, the wire
+  formats). A turn is a cycle: ask, run the calls, give the results back in
+  one message in the calls' order, ask again, until the model answers with
+  no call, a call's result ends the turn (a question), or a limit is
+  reached. Read-only calls of one reply run together. Each call's input is
+  checked against its tool's schema before it runs, and a tool the person
+  approves asks them exactly as on the SDK's loop. `Skill`, `Read`, and
+  `Agent` are the loop's own tools under the SDK's names, since the prompt
+  and the skills name them so; `Read` reads an offered skill's files alone,
+  by `/skills/<name>/...` or a path relative to the skill opened last. Web
+  search and web fetch are the provider's own tools (Anthropic's, or
+  OpenRouter's for any model), so a fetch is made on the provider's
+  machines and never from the turn's. A subagent is the same cycle nested,
+  on its tier's model of the parent's provider; only its final words return.
+  Failures are retried with backoff, then the deployment's fallback model is
+  tried once (`MOODY_AGENT_FALLBACK_MODEL`, where it is the same provider's),
+  then the person is told. A refusal, a step limit, and a spending limit end
+  the turn with the same words as on the SDK's loop.
+- **The conversation** of the Moody loop is `moody/control/history.py`: rows
+  of `agent_transcripts` under the project key `moody`, appended and never
+  edited, since a provider checks that replayed reasoning belongs to the
+  conversation and its cache is a prefix. A reply whose calls never got
+  results (a worker that died between) is answered with errors when the
+  conversation is next read. A conversation that grows past most of its
+  model's context is summarized by that model and goes on from the summary;
+  Claude compacts on Anthropic's side where the model can. A model's
+  reasoning is sent back only to the model and provider that wrote it.
+- **Switching** loop between turns starts a new session on the other loop,
+  told what was said before from the project's log (`recap`), so neither
+  loop resumes a conversation that missed turns. Switching model within the
+  Moody loop keeps the conversation.
+- **The deployment** chooses which engines a person may pick
+  (`MOODY_AGENT_LOOPS`, a comma list; `claude_sdk` alone turns the Moody loop
+  off for everyone) and the one a turn falls back to where a person's choice
+  is not allowed (`MOODY_AGENT_LOOP`). OpenRouter's models are offered once
+  the Modal Secret `moody` holds `OPENROUTER_API_KEY`.
+
+Additions to the API and the events:
+
+```text
+GET    /v1/agent/models                    -> {loops: [{value, label, help}], default_loop, default_model,
+                                           models: [{id, provider, label, context, price: {input, output},
+                                           can: [string], loops: [string], featured}]}: the engines the
+                                           deployment allows and the models on offer, prices in dollars
+                                           per million tokens
+PATCH  /v1/me                              settings.agent_loop: "claude_sdk" | "moody"; settings.agent_model:
+                                           "" for the default or an id the route above lists; 400 otherwise
+usage            also {loop: "claude_sdk" | "moody", model}: the loop the turn ran on and the model that
+                 answered. On the Moody loop, `cost_usd` is the provider's own figure where it gives one
+                 (OpenRouter), else the tokens at the catalog's prices
+```
+
 ## Contract: starting a project by its kind
 
 A project of a discipline is of one of that discipline's formats, its kind:

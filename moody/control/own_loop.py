@@ -1,0 +1,1057 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+"""Moody's own agent loop: a turn as a cycle of asking a model, running the calls it makes, and asking again.
+
+The Claude Agent SDK's loop (`loop.py`) runs Claude Code as a child process
+and so runs Claude alone. This one runs in the turn's own worker and asks any
+model a `providers.Provider` reaches: it sends the conversation, streams the
+reply, runs the calls the reply makes, keeps their results in one message,
+and asks again, until a reply makes no call (`OwnTurn.cycle`). What a turn is
+given, the events it writes, and how it closes are shared with the SDK's loop
+(`turn.py`), so the page draws a turn of either the same way; what is here is
+the part the SDK's child process does there.
+
+What the model is offered (`OwnTurn.definitions`): Moody's tools by their own
+names, and three of the loop's, by the names the SDK gives them because the
+system prompt and the skills say "the Skill tool", "the Read tool", and "the
+Agent tool". `Skill` opens one of the skills the project is offered, listed in
+its description by name and what each is for, and answers with its text and
+the base directory its reference files are under, `/skills/<name>`. `Read`
+reads a file under an offered skill's directory and nothing else: the path,
+under `/skills/<name>/` or relative to the base of the skill opened last, is
+mapped to the skill's own directory, made canonical, and has to stay under it
+(`located`, `turn.inside`), so a link or a `..` out of a skill reads nothing.
+`Agent` hands a job to a subagent. Web search and fetch, where the model's
+provider runs them (`can` holds `search` and `fetch`), are the provider's
+server tools (`Request.server_tools`): they run on the provider's machines,
+never this one, so no address the model names is fetched from here.
+
+A reply's calls run as the SDK runs them: consecutive calls that only read
+(`ToolSpec.read_only`, `Skill`, `Read`) at once, consecutive `Agent` calls at
+once, anything else alone and in order, each of Moody's tools on a thread
+(`Host.run_tool`), since they block on Supabase and Modal. Their results go
+back in one message, in the order of the calls. Before a call runs, its input
+is checked against its tool's schema (`jsonschema`), and an input that fails,
+or that was not JSON at all, is answered with what is wrong; a call of a tool
+the person approves first, and has not said `always` for, waits for the
+person (`Host.approved`). A call whose result ends the turn (a question for
+the person) is the turn's last: the reply's results are kept and nothing more
+is asked, so the person's answer begins the next turn.
+
+A subagent is the same cycle, nested (`OwnTurn.delegate`): its own prompt,
+its own tools (its definition's, with `Skill` and `Read` where it has skills,
+never `Agent`), and the model its tier names on the agent's provider
+(`models.Models.tier`), in a conversation of its own kept under the session's
+(`agents/<agent id>`). Only its last words go back as the call's result. Its
+text and reasoning are shown whole, marked as its own, and its card follows
+what it does, as on the SDK's loop.
+
+What the loop decides without the model, and how it says so in the SDK
+path's own words (`turn.BaseTurn`):
+
+- The person's limits: `turn_limit` counts the agent's own requests, as the
+  SDK's `max_turns` does, and `budget_usd` the cost of every request of the
+  turn, its subagents' included (`providers.priced`). A turn at either stops
+  before its next request.
+- A model that cannot be reached: a failure that passes (`rate_limit`,
+  `overloaded`, `server`, `network`) is tried again after a wait that doubles,
+  or the one the provider names, up to `TRIES` times, then once on the
+  deployment's fallback model where there is one, which the rest of the turn
+  keeps; a conversation too long for the model is compacted and sent again
+  once (`history.py`); any other failure ends the turn at once.
+- A reply cut off at its length is told to go on; one the provider paused is
+  sent again as it stands; one the model refused ends the turn.
+- A turn about to end with engines of the project still open is told so once,
+  in the words the SDK's loop uses, and goes on (`OwnTurn.nudge`).
+- The person stopping the turn cancels the reply being streamed (`watch`); a
+  tool already running runs to its own end, since the tools look at the stop
+  themselves between their steps, and its events belong to the turn.
+
+The conversation is the session's transcript in the database (`history.py`),
+appended to as it grows; a turn that is cut short keeps the results its calls
+had and says of the rest that they did not run, so the next turn sends a
+conversation the provider accepts.
+"""
+
+from __future__ import annotations
+
+import os
+import posixpath
+import time
+import traceback
+import uuid
+from contextlib import aclosing
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable
+
+import anyio
+import jsonschema
+
+from definitions import front_matter, prose
+from history import History, calls_of, rendered, results, text_part, user, words
+from models import MOODY, Model
+from providers import (
+    SERVER_TOOLS,
+    Began,
+    Closed,
+    Ended,
+    Grew,
+    ImagePart,
+    Message,
+    Opened,
+    Part,
+    Provider,
+    ProviderError,
+    Request,
+    ServerAnswered,
+    ServerCalled,
+    TextPart,
+    ToolCallPart,
+    ToolDefinition,
+    ToolResultPart,
+    priced,
+)
+from turn import (
+    BUILT_INS,
+    RESULT_CHARACTERS,
+    WATCH_SECONDS,
+    BaseTurn,
+    Host,
+    Job,
+    Subagent,
+    engines_note,
+    inside,
+)
+
+# The loop's own tools, by the names the model knows them by
+SKILL_TOOL = BUILT_INS["skill"].name
+READ_TOOL = BUILT_INS["read"].name
+SUBAGENT_TOOL = "Agent"
+# Where the skills a turn is offered are, as the model is told of them: `/skills/<name>/...`
+SKILLS_ROOT = "/skills"
+# What a model has to be able to do for its provider to run each of the server tools
+SERVER_CAN = {"web_search": "search", "web_fetch": "fetch"}
+# How a model that does not answer is tried: as often as this on the same model, waiting as long as the provider
+# says or this much doubled each time, and never longer than the longest wait
+TRIES = 3
+BACKOFF_SECONDS = 2.0
+LONGEST_WAIT_SECONDS = 30.0
+RETRIED = frozenset({"rate_limit", "overloaded", "server", "network"})
+# The share of the model's context the last request's input may fill before the conversation is compacted
+COMPACT_SHARE = 0.7
+# The most one read gives: lines, characters of one line, and characters in all
+READ_LINES = 2000
+READ_LINE_CHARACTERS = 2000
+READ_CHARACTERS = 100_000
+# The longest summary a tool's end shows
+SUMMARY_CHARACTERS = 200
+# What the model is told, in Moody's words, where the loop answers in its place
+READ_REFUSED = "Only the files of a skill can be read: the paths its text gives, under its base directory."
+CUT_OFF = (
+    "Your last reply was cut off at the most a reply may hold. Go on from where it stopped; a call whose input was "
+    "cut off did not run, so make it again whole."
+)
+NOT_RUN_STOPPED = "This call did not run: the person stopped the turn."
+NOT_RUN_ENDED = "This call did not run: an earlier call of the same reply ended the turn."
+NO_PICTURES = "[A picture was left out here: this model does not read pictures.]"
+NO_REPORT = "The subagent ended without a report."
+SUBAGENT_BROKE = "The subagent stopped on an error on Moody's side, before it was done."
+# How the conversation is summarized where it outgrows the model
+SUMMARY_SYSTEM = """You summarize a conversation between a creative assistant (the agent) and the person it works \
+with, so that the agent can go on from your summary alone: what came before it will be gone.
+
+Keep everything the work depends on:
+- The person's goals and wishes, in their own words where the words matter, and what they asked for last.
+- Every decision made, and who made it.
+- The names, tags, ids, paths, links, and versions of everything made, used, or started (library entries, engines, \
+files, branches), each exactly as it was written.
+- What was done, what is in progress, what is still open, and the next step the agent was on.
+- Anything the person is waiting for, or was promised.
+
+Leave out greetings, repetition, and the detail of finished steps that changed nothing that matters. Write plain \
+text, under short headings where that helps, in at most about 1500 words."""
+SUMMARY_ASK = "The conversation so far:\n\n<conversation>\n{conversation}\n</conversation>\n\nWrite the summary."
+
+
+@dataclass(frozen=True)
+class OwnSettings:
+    """What one turn on the Moody loop runs with: its model and fallback, how hard it works, and its person's limits."""
+
+    model: Model
+    fallback: Model | None
+    effort: str
+    thinking: bool
+    budget_usd: float
+    turn_limit: int
+
+
+@dataclass
+class Actor:
+    """Whoever runs one cycle of the turn: the agent itself (`agent_id` of `None`), or one of its subagents.
+
+    Each has its own prompt, tools, model, and conversation. `skill` is the
+    skill it opened last, which a relative path it reads is taken from.
+    `waiting` is the calls of its last kept reply whose results are not kept
+    yet, and `answered` the results they have so far, which a cycle cut short
+    keeps in its place.
+    """
+
+    agent_id: str | None
+    system: str
+    model: Model
+    tools: list[ToolDefinition]
+    server_tools: frozenset[str]
+    skills: dict[str, Path]
+    conversation: History
+    messages: list[Message] = field(default_factory=list)
+    requests: int = 0
+    tokens: int = 0
+    last_input: int = 0
+    final: str = ""
+    skill: str | None = None
+    began: float = field(default_factory=time.monotonic)
+    waiting: list[ToolCallPart] = field(default_factory=list)
+    answered: dict[str, ToolResultPart] = field(default_factory=dict)
+    ending: set[str] = field(default_factory=set)
+    validators: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def offered(self) -> dict[str, ToolDefinition]:
+        """The tools this actor was offered, by name."""
+        return {tool.name: tool for tool in self.tools}
+
+
+class Unanswered(Exception):
+    """The model could not be asked, after every try there was: `kind` is the last failure's (`ProviderError`)."""
+
+    def __init__(self, kind: str) -> None:
+        super().__init__(kind)
+        self.kind = kind
+
+
+def summary_of(text: str) -> str:
+    """What a call's end shows of what it gave back: its words on one line, cut short."""
+    return " ".join(text.split())[:SUMMARY_CHARACTERS] or "Done"
+
+
+def failure(call_id: str, text: str) -> ToolResultPart:
+    """A result that says a call did not do what it was asked."""
+    return {"type": "tool_result", "id": call_id, "content": [text_part(text)], "is_error": True}
+
+
+def result_parts(content: str | list[dict[str, Any]]) -> list[TextPart | ImagePart]:
+    """A tool's result as the conversation keeps it: its words, cut at `RESULT_CHARACTERS` with a note, and pictures.
+
+    A tool answers with text, or with the Messages API's blocks where it hands
+    the model pictures (`Agent.picture_block`): text blocks and base64 image
+    blocks, which become the neutral parts every provider takes.
+    """
+    blocks = [{"type": "text", "text": content}] if isinstance(content, str) else content
+    parts: list[TextPart | ImagePart] = []
+    left = RESULT_CHARACTERS
+    for block in blocks:
+        if block.get("type") == "image":
+            source = block.get("source") or {}
+            parts.append(
+                {
+                    "type": "image",
+                    "media_type": source.get("media_type", "image/jpeg"),
+                    "data": source.get("data", ""),
+                }
+            )
+            continue
+        said = str(block.get("text", ""))
+        if len(said) > left:
+            said = f"{said[:left]}\n\n[{len(said) - left} more characters of this result were left out.]"
+        left = max(left - len(said), 0)
+        parts.append(text_part(said))
+    return parts or [text_part("")]
+
+
+def seen_by(messages: list[Message], model: Model) -> list[Message]:
+    """The conversation as a model is sent it: as kept, but with pictures said to be left out for one that reads none.
+
+    The kept messages are not changed, and the same conversation always
+    becomes the same request, so the provider's cache of it still holds.
+    """
+    if "images" in model.can:
+        return messages
+
+    def plain(parts: list[Any]) -> list[Any]:
+        return [text_part(NO_PICTURES) if part["type"] == "image" else part for part in parts]
+
+    seen: list[Message] = []
+    for kept in messages:
+        parts: list[Part] = []
+        for part in kept["parts"]:
+            if part["type"] == "image":
+                parts.append(text_part(NO_PICTURES))
+            elif part["type"] == "tool_result":
+                parts.append({**part, "content": plain(part["content"])})
+            else:
+                parts.append(part)
+        seen.append({**kept, "parts": parts})
+    return seen
+
+
+def skill_text(directory: Path) -> str:
+    """A skill's text as the agent reads it when it opens the skill: its `SKILL.md` after the front matter and header."""
+    _, body = front_matter((directory / "SKILL.md").read_text())
+    return prose(body)
+
+
+def skill_description(directory: Path) -> str:
+    """What a skill is for, from its front matter, on one line."""
+    fields, _ = front_matter((directory / "SKILL.md").read_text())
+    return " ".join(fields.get("description", "").split())
+
+
+def located(path: str, skills: dict[str, Path], opened: str | None) -> Path | None:
+    """The file of an offered skill a path names, made canonical, or nothing where it names none.
+
+    A path is `/skills/<name>/...`, or relative to the base of the skill
+    opened last (`opened`), else to `/skills`. It is made plain before the
+    skill is read off it, then mapped to that skill's own directory and made
+    canonical there, links followed, and has to be under that directory
+    still (`turn.inside`): no path reaches a skill the turn is not offered,
+    the directory itself, or anything outside it.
+    """
+    named = path if path.startswith("/") else posixpath.join(SKILLS_ROOT, opened or "", path)
+    parts = posixpath.normpath(named).split("/")
+    if len(parts) < 4 or parts[:2] != ["", SKILLS_ROOT.strip("/")] or parts[2] not in skills:
+        return None
+    source, rest = skills[parts[2]], "/".join(parts[3:])
+    if not inside(rest, source, source):
+        return None
+    return Path(os.path.realpath(os.path.join(source, rest)))
+
+
+def read_lines(path: Path, offset: int, limit: int) -> tuple[bool, str]:
+    """A file's lines from `offset` on, numbered from 1, as many as `limit` and the caps allow; and whether it was read.
+
+    A line longer than `READ_LINE_CHARACTERS` is cut, and a read that
+    would pass `READ_CHARACTERS` stops there, with a note of where to read
+    on from.
+    """
+    if not path.is_file():
+        return False, "File does not exist."
+    lines = path.read_text(errors="replace").splitlines()
+    if not lines:
+        return True, "(The file is empty.)"
+    first = max(offset, 1)
+    if first > len(lines):
+        return True, f"(The file has {len(lines)} lines, so there is nothing from line {first} on.)"
+    shown, size, last = [], 0, first - 1
+    for number in range(first, min(first - 1 + min(limit, READ_LINES), len(lines)) + 1):
+        line = lines[number - 1]
+        if len(line) > READ_LINE_CHARACTERS:
+            line = f"{line[:READ_LINE_CHARACTERS]} [line cut short]"
+        numbered = f"{number:>6}\t{line}"
+        if shown and size + len(numbered) > READ_CHARACTERS:
+            break
+        shown.append(numbered)
+        size, last = size + len(numbered) + 1, number
+    if last < len(lines):
+        shown.append(f"[The file goes on past line {last}, to line {len(lines)}: read on with offset {last + 1}.]")
+    return True, "\n".join(shown)
+
+
+class OwnTurn(BaseTurn):
+    """One turn on Moody's own loop: its model, its conversation, its calls, and the events it becomes.
+
+    `provider` reaches the turn's model, its fallback, and its subagents'
+    models, which are all of one provider. `conversation` is the session's
+    transcript and `messages` the conversation as it was read back.
+    `tier` gives the model a subagent of a tier runs on under the turn's own
+    (`models.Models.tier`), and `known` the model of an id where it is on
+    offer (`models.Models.get`), by which a reply another model answered
+    (a provider's own fallback) is priced.
+    """
+
+    loop = MOODY
+
+    def __init__(
+        self,
+        host: Host,
+        turn: Any,
+        job: Job,
+        settings: OwnSettings,
+        activities: dict[str, str],
+        provider: Provider,
+        conversation: History,
+        messages: list[Message],
+        tier: Callable[[Model, str], Model],
+        known: Callable[[str], Model | None],
+    ) -> None:
+        super().__init__(
+            host, turn, job.subagents, activities, settings.turn_limit, settings.budget_usd
+        )
+        self.job = job
+        self.settings = settings
+        self.provider = provider
+        self.tier = tier
+        self.known = known
+        self.specs = {spec.name: spec for spec in job.tools}
+        self.unasked = frozenset(job.unasked)
+        self.subagents = {subagent.name: subagent for subagent in job.subagents}
+        self.skills = {name: Path(directory) for name, directory in job.skills}
+        self.main = Actor(
+            agent_id=None,
+            system=job.system,
+            model=settings.model,
+            tools=self.definitions(list(self.specs), self.skills, spawns=True),
+            server_tools=frozenset(SERVER_TOOLS),
+            skills=self.skills,
+            conversation=conversation,
+            messages=list(messages),
+        )
+        self.cost = 0.0
+        self.input_tokens = 0
+        self.output_tokens = 0
+        # The model the agent's last answer came from: the turn's own, or its fallback
+        self.answered_by = settings.model.id
+        # Why the turn stopped, where that is not the agent finishing: an `error` event's data
+        self.problem: dict[str, Any] | None = None
+        self.nudged = False
+        self.crashed = False
+        # The first wait before a model that did not answer is asked again, doubled for each try after
+        self.backoff_seconds = BACKOFF_SECONDS
+
+    # What the model is offered
+
+    def definitions(
+        self, names: list[str], skills: dict[str, Path], spawns: bool
+    ) -> list[ToolDefinition]:
+        """The tools of an actor as the model is told of them: Moody's it has, then `Skill` and `Read`, then `Agent`."""
+        offered = [
+            ToolDefinition(spec.name, spec.description, spec.input_schema)
+            for name in names
+            if (spec := self.specs.get(name)) is not None
+        ]
+        if skills:
+            offered += [self.skill_tool(skills), self.read_tool()]
+        if spawns and self.subagents:
+            offered.append(self.agent_tool())
+        return offered
+
+    @staticmethod
+    def skill_tool(skills: dict[str, Path]) -> ToolDefinition:
+        """`Skill`, which lists the skills an actor has, each by its name and what it is for."""
+        listed = "\n".join(f"- {name}: {skill_description(directory)}" for name, directory in skills.items())
+        return ToolDefinition(
+            SKILL_TOOL,
+            "Open one of your skills: it answers with the skill's text, which holds the craft and the commands of the "
+            "work it covers, and the base directory its reference files are under, which you read with the Read tool. "
+            f"Open a skill before the work it covers, not before. Your skills:\n{listed}",
+            {
+                "type": "object",
+                "properties": {
+                    "skill": {"type": "string", "enum": list(skills), "description": "The skill's name."}
+                },
+                "required": ["skill"],
+            },
+        )
+
+    @staticmethod
+    def read_tool() -> ToolDefinition:
+        """`Read`, which reads a file of a skill and nothing else."""
+        return ToolDefinition(
+            READ_TOOL,
+            "Read a file of one of your skills: a reference its text names, by its path under the skill's base "
+            f"directory (`{SKILLS_ROOT}/<skill>/...`), or relative to the base of the skill you opened last. It reads "
+            "nothing else. The lines come numbered from 1; read a long file in parts with offset and limit.",
+            {
+                "type": "object",
+                "properties": {
+                    "file_path": {"type": "string", "description": "The file's path."},
+                    "offset": {"type": "integer", "minimum": 1, "description": "The line to start at."},
+                    "limit": {"type": "integer", "minimum": 1, "description": "How many lines to read."},
+                },
+                "required": ["file_path"],
+            },
+        )
+
+    def agent_tool(self) -> ToolDefinition:
+        """`Agent`, which hands a job to one of the subagents the project is offered, each listed with what it does."""
+        listed = "\n".join(f"- {name}: {subagent.description}" for name, subagent in self.subagents.items())
+        return ToolDefinition(
+            SUBAGENT_TOOL,
+            "Hand one self-contained job to a subagent. It works with its own tools and comes back with a report that "
+            "only you see. It knows nothing of this conversation, so the prompt has to stand on its own. Several "
+            f"calls in one reply run at the same time. The subagents:\n{listed}",
+            {
+                "type": "object",
+                "properties": {
+                    "subagent_type": {
+                        "type": "string",
+                        "enum": list(self.subagents),
+                        "description": "Which subagent does the job.",
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "The job in a few words, which the person sees on the subagent's card.",
+                    },
+                    "prompt": {"type": "string", "description": "The job, whole, as the subagent reads it."},
+                },
+                "required": ["subagent_type", "description", "prompt"],
+            },
+        )
+
+    def request(self, actor: Actor, model: Model) -> Request:
+        """The request that asks an actor's model for its next reply: the conversation as it stands."""
+        return Request(
+            model=model,
+            system=actor.system,
+            messages=seen_by(actor.messages, model),
+            tools=actor.tools,
+            server_tools=frozenset(tool for tool in actor.server_tools if SERVER_CAN[tool] in model.can),
+            effort=self.settings.effort,
+            thinking=self.settings.thinking and "thinking" in model.can,
+            compact="compaction" in model.can,
+        )
+
+    # The turn
+
+    async def run(self) -> None:
+        """Run the turn until the agent is done, a limit or a failure stops it, or the person does, and write its cost."""
+        try:
+            opening = user([text_part(block["text"]) for block in self.job.prompt if block.get("type") == "text"])
+            await self.keep(self.main, [opening])
+            async with anyio.create_task_group() as tasks:
+                tasks.start_soon(self.watch, tasks.cancel_scope)
+                await self.cycle(self.main)
+                tasks.cancel_scope.cancel()
+        except BaseException:
+            self.crashed = True
+            raise
+        finally:
+            with anyio.CancelScope(shield=True):
+                await self.finish()
+
+    async def watch(self, scope: anyio.CancelScope) -> None:
+        """Cancel the turn's work once the turn is stopped, which its heartbeat learns."""
+        while not self.turn.stopped.is_set():
+            await anyio.sleep(WATCH_SECONDS)
+        scope.cancel()
+
+    async def finish(self) -> None:
+        """Close what the turn left open, say why it stopped where that is not the answer itself, and write its cost.
+
+        A block of the answer the person stopped while it was written is
+        shown whole as far as it got, so the page does not keep it as one
+        still being written.
+        """
+        await self.blocks.settle()
+        stopped = await self.close()
+        await self.report(
+            None if stopped or self.crashed else self.problem,
+            input_tokens=self.input_tokens,
+            output_tokens=self.output_tokens,
+            cost_usd=self.cost,
+            model=self.answered_by,
+        )
+
+    async def keep(self, actor: Actor, messages: list[Message]) -> None:
+        """Add messages to an actor's conversation, and to its transcript."""
+        actor.messages.extend(messages)
+        await actor.conversation.append(messages)
+
+    async def cycle(self, actor: Actor) -> tuple[str, bool]:
+        """Run an actor's conversation until it is done: ask, run the reply's calls, give back their results, ask again.
+
+        Returns the actor's last words, or what stopped it, and whether it
+        finished: a cycle the person stopped did not. Where the agent itself is stopped by a limit or a failure,
+        `problem` says which. A reply's calls whose results are not kept when
+        the cycle ends, however it ends, are answered with the results they
+        have and a note for the rest.
+        """
+        try:
+            while True:
+                limited = self.limited(actor)
+                if limited is not None:
+                    return self.halt(actor, limited)
+                try:
+                    if self.outgrown(actor):
+                        await self.compact(actor)
+                    ended = await self.ask(actor)
+                except Unanswered as unanswered:
+                    return self.halt(actor, self.failed(unanswered.kind))
+                reply = ended.message
+                await self.keep(actor, [reply])
+                said = words(reply["parts"]).strip()
+                actor.final = said or actor.final
+                if ended.stop == "refusal":
+                    return self.halt(actor, self.declined())
+                notes = [text_part(CUT_OFF)] if ended.stop == "max_tokens" else []
+                calls = calls_of(reply)
+                if calls:
+                    actor.waiting, actor.answered = calls, {}
+                    ends = await self.answer(actor, reply, calls)
+                    answer = results(calls, actor.answered, NOT_RUN_STOPPED)
+                    answer["parts"] += notes
+                    await self.keep(actor, [answer])
+                    actor.waiting = []
+                    if ends or self.turn.stopped.is_set():
+                        return actor.final, not self.turn.stopped.is_set()
+                elif notes:
+                    await self.keep(actor, [user(notes)])
+                elif ended.stop != "pause" and not await self.nudge(actor):
+                    return actor.final, True
+        finally:
+            if actor.waiting:
+                with anyio.CancelScope(shield=True):
+                    await self.keep(actor, [results(actor.waiting, actor.answered, NOT_RUN_STOPPED)])
+                actor.waiting = []
+
+    def limited(self, actor: Actor) -> dict[str, Any] | None:
+        """What keeps an actor from asking again, or nothing: the person's limit of steps, or of spending.
+
+        A subagent's requests are not the turn's steps, but a subagent takes
+        no more of them than the turn may, so none runs on without end.
+        """
+        if actor.requests >= self.turn_limit:
+            if actor.agent_id is None:
+                return self.steps_reached()
+            return {
+                "message": f"The subagent took {self.turn_limit} steps, the most a turn may, and stopped before it was done."
+            }
+        if self.cost >= self.budget_usd:
+            return self.budget_reached()
+        return None
+
+    def halt(self, actor: Actor, problem: dict[str, Any]) -> tuple[str, bool]:
+        """Stop an actor for a reason: the turn's, where it is the agent; the report, where it is a subagent."""
+        if actor.agent_id is None:
+            self.problem = problem
+            return actor.final, False
+        return problem["message"], False
+
+    async def nudge(self, actor: Actor) -> bool:
+        """As the agent is about to end the turn: tell it once which engines are still open, and whether it was told."""
+        if actor.agent_id is not None or self.nudged or self.turn.stopped.is_set():
+            return False
+        self.nudged = True
+        engines = await anyio.to_thread.run_sync(self.host.open_engines, self.turn)
+        if not engines:
+            return False
+        await self.keep(actor, [user([text_part(engines_note(engines))])])
+        return True
+
+    # Asking the model
+
+    async def ask(self, actor: Actor) -> Ended:
+        """An actor's next reply, as its model gives it, tried again, fallen back, and compacted for as the failure says.
+
+        Raises:
+            Unanswered: No try got a reply, and the last failure is one that ends the turn.
+        """
+        compacted = False
+        tries = 0
+        fell_back = False
+        while True:
+            model = actor.model
+            try:
+                ended = await self.attempt(actor, self.request(actor, model))
+            except ProviderError as error:
+                await self.cut_short(actor)
+                print(f"own_loop: {model.id} did not answer ({error.kind}): {error}")
+                if error.kind == "context" and not compacted:
+                    compacted = True
+                    await self.compact(actor)
+                    continue
+                if error.kind not in RETRIED:
+                    raise Unanswered(error.kind) from error
+                tries += 1
+                wait = self.backoff_seconds * 2 ** (tries - 1) if error.retry_after is None else error.retry_after
+                if tries < TRIES and wait <= LONGEST_WAIT_SECONDS:
+                    await anyio.sleep(wait)
+                    continue
+                fallback = self.settings.fallback
+                if fell_back or fallback is None or fallback.id == model.id:
+                    raise Unanswered(error.kind) from error
+                # One try on the fallback, which the rest of the turn keeps where it answers
+                fell_back, tries, actor.model = True, TRIES - 1, fallback
+                continue
+            await self.spent(actor, model, ended)
+            if ended.stop == "context":
+                if compacted:
+                    raise Unanswered("context")
+                compacted = True
+                await self.compact(actor)
+                continue
+            return ended
+
+    async def attempt(self, actor: Actor, request: Request) -> Ended:
+        """Stream one reply, showing it as it comes: the agent's words a block at a time, a subagent's whole.
+
+        A call of a server tool the provider runs shows as a call of the
+        loop's own does, from its start to its answer.
+
+        Raises:
+            ProviderError: The provider did not answer, or the reply stopped before it was over.
+        """
+        main = actor.agent_id is None
+        drafts: dict[int, list[str]] = {}
+        served: list[str] = []
+        ended: Ended | None = None
+        async with aclosing(self.provider.stream(request)) as steps:
+            async for step in steps:
+                if isinstance(step, Began):
+                    if main:
+                        self.blocks.begin(step.message_id)
+                elif isinstance(step, Opened):
+                    if main:
+                        self.blocks.open(step.index, step.kind)
+                    else:
+                        drafts[step.index] = [step.kind, ""]
+                elif isinstance(step, Grew):
+                    if main:
+                        await self.blocks.grow(step.index, step.text)
+                    elif step.index in drafts:
+                        drafts[step.index][1] += step.text
+                elif isinstance(step, Closed):
+                    if main:
+                        await self.blocks.close(step.index)
+                    elif step.index in drafts:
+                        await self.spoke(actor, *drafts.pop(step.index))
+                elif isinstance(step, ServerCalled):
+                    built = BUILT_INS.get(step.tool)
+                    served.append(step.id)
+                    await self.start_call(
+                        step.id,
+                        step.tool,
+                        built.title(step.arguments) if built else step.tool,
+                        built.activity if built else "searching",
+                        actor.agent_id,
+                    )
+                elif isinstance(step, ServerAnswered):
+                    if not step.ok:
+                        await self.cards.doing(actor.agent_id, "confused", step.summary or "A search failed")
+                    await self.end_call(step.id, step.ok, summary_of(step.summary))
+                elif isinstance(step, Ended):
+                    ended = step
+        if ended is None:
+            raise ProviderError("network", "the reply stopped before it was over")
+        if main:
+            await self.blocks.settle()
+        for index in sorted(drafts):
+            await self.spoke(actor, *drafts[index])
+        for call_id in served:
+            await self.end_call(call_id, True, "Done")
+        return ended
+
+    async def spoke(self, actor: Actor, kind: str, text: str) -> None:
+        """Show a block a subagent wrote, whole and marked as its own, and have its card say what it is at."""
+        if text.strip():
+            await self.emit(kind, self.owned({"text": text}, actor.agent_id))
+            await self.cards.doing(
+                actor.agent_id,
+                "thinking",
+                "Thinking" if kind == "thinking" else text.strip().splitlines()[0],
+            )
+
+    async def cut_short(self, actor: Actor) -> None:
+        """Close what a reply that failed partway left open: its blocks, with what was written, and its server calls."""
+        if actor.agent_id is None:
+            await self.blocks.settle()
+        for call_id, agent_id in list(self.open.items()):
+            if agent_id == actor.agent_id:
+                await self.end_call(call_id, False, "Did not finish")
+
+    async def spent(self, actor: Actor, model: Model, ended: Ended) -> None:
+        """Count a reply toward the turn: its cost, its tokens, and a step of the actor that asked for it.
+
+        A reply is priced at the prices of the model that wrote it, which is
+        the one asked unless the provider answered with another of its own
+        (a server-side fallback), and the turn's `usage` names that model.
+        """
+        usage = ended.usage
+        named = ended.message.get("model") or model.id
+        wrote = model if named == model.id else self.known(named) or model
+        read = usage.input_tokens + usage.cache_read_tokens + usage.cache_write_tokens
+        self.cost += priced(wrote, usage)
+        self.input_tokens += read
+        self.output_tokens += usage.output_tokens
+        actor.requests += 1
+        actor.tokens += read + usage.output_tokens
+        actor.last_input = read
+        if actor.agent_id is None:
+            self.answered_by = named
+        else:
+            await self.cards.progress(actor.agent_id, round(time.monotonic() - actor.began, 1), actor.tokens)
+
+    # Compaction
+
+    def outgrown(self, actor: Actor) -> bool:
+        """Whether an actor's conversation is to be summarized before its next request: its last one filled too much.
+
+        A model whose provider compacts on its own side is left to it.
+        """
+        model = actor.model
+        return (
+            "compaction" not in model.can
+            and model.context > 0
+            and actor.last_input > COMPACT_SHARE * model.context
+        )
+
+    async def compact(self, actor: Actor) -> None:
+        """Summarize an actor's conversation with its own model, keep the summary, and go on from it.
+
+        The model is asked with no tools, for a summary of the conversation
+        rendered as text (`history.rendered`), as much of its end as the
+        model's context holds, since what is summarized has outgrown it.
+
+        Raises:
+            Unanswered: The model could not be asked for the summary, or wrote none.
+        """
+        model = actor.model
+        conversation = rendered(actor.messages)
+        room = max(20_000, int(model.context * COMPACT_SHARE * 3))
+        if len(conversation) > room:
+            conversation = "[The beginning of the conversation is left out.]\n\n" + conversation[-room:]
+        request = Request(
+            model=model,
+            system=SUMMARY_SYSTEM,
+            messages=[user([text_part(SUMMARY_ASK.format(conversation=conversation))])],
+            effort="low",
+            thinking=False,
+        )
+        tries = 0
+        while True:
+            try:
+                ended = await self.attempt_quietly(request)
+                break
+            except ProviderError as error:
+                tries += 1
+                wait = self.backoff_seconds * 2 ** (tries - 1) if error.retry_after is None else error.retry_after
+                if error.kind not in RETRIED or tries >= TRIES or wait > LONGEST_WAIT_SECONDS:
+                    raise Unanswered(error.kind) from error
+                await anyio.sleep(wait)
+        self.cost += priced(model, ended.usage)
+        self.input_tokens += ended.usage.input_tokens + ended.usage.cache_read_tokens + ended.usage.cache_write_tokens
+        self.output_tokens += ended.usage.output_tokens
+        summary = words(ended.message["parts"]).strip()
+        if not summary:
+            raise Unanswered("context")
+        actor.messages = await actor.conversation.compact(summary, model.id)
+        actor.last_input = 0
+
+    async def attempt_quietly(self, request: Request) -> Ended:
+        """Stream one reply that the person is not shown: a summary of the conversation.
+
+        Raises:
+            ProviderError: The provider did not answer, or the reply stopped before it was over.
+        """
+        async with aclosing(self.provider.stream(request)) as steps:
+            async for step in steps:
+                if isinstance(step, Ended):
+                    return step
+        raise ProviderError("network", "the reply stopped before it was over")
+
+    # A reply's calls
+
+    def kind_of(self, call: ToolCallPart) -> str:
+        """How a call runs beside its neighbors: `read` with other reads, `agent` with other subagents, else `alone`."""
+        name = call["name"]
+        spec = self.specs.get(name)
+        if name in (SKILL_TOOL, READ_TOOL) or (spec is not None and spec.read_only):
+            return "read"
+        return "agent" if name == SUBAGENT_TOOL else "alone"
+
+    def groups(self, calls: list[ToolCallPart]) -> list[list[ToolCallPart]]:
+        """A reply's calls in the groups that run together, in order: consecutive reads, consecutive subagents, the rest one by one."""
+        grouped: list[tuple[str, list[ToolCallPart]]] = []
+        for call in calls:
+            kind = self.kind_of(call)
+            if grouped and kind != "alone" and grouped[-1][0] == kind:
+                grouped[-1][1].append(call)
+            else:
+                grouped.append((kind, [call]))
+        return [group for _, group in grouped]
+
+    async def answer(self, actor: Actor, reply: Message, calls: list[ToolCallPart]) -> bool:
+        """Run a reply's calls, a group at a time, into `actor.answered`; and whether one of them ended the turn.
+
+        A call after the one that ended the turn does not run, nor does one
+        after the person stopped it.
+        """
+        for call in calls:
+            if call["name"] == SUBAGENT_TOOL:
+                self.cards.spawned(call["id"], reply["id"])
+        ends = False
+        for group in self.groups(calls):
+            if ends:
+                actor.answered.update({call["id"]: failure(call["id"], NOT_RUN_ENDED) for call in group})
+                continue
+            if self.turn.stopped.is_set():
+                break
+            if self.kind_of(group[0]) == "agent":
+                await self.delegate_all(actor, group)
+            else:
+                async with anyio.create_task_group() as tasks:
+                    for call in group:
+                        tasks.start_soon(self.settle, actor, call)
+            ends = any(call["id"] in actor.ending for call in group)
+        return ends
+
+    async def settle(self, actor: Actor, call: ToolCallPart) -> None:
+        """Run one call and keep its result."""
+        actor.answered[call["id"]] = await self.call(actor, call)
+
+    def invalid(self, actor: Actor, call: ToolCallPart) -> str | None:
+        """What is wrong with a call's input, as the model is told it, or nothing: it was not JSON, or fails its schema."""
+        if "raw" in call:
+            return f"The input was not a JSON object, so the call did not run. It was: {call['raw'][:500]}"
+        name = call["name"]
+        validator = actor.validators.get(name)
+        if validator is None:
+            schema = actor.offered[name].input_schema
+            validator = actor.validators[name] = jsonschema.validators.validator_for(
+                schema, default=jsonschema.Draft202012Validator
+            )(schema)
+        problems = [
+            error.message + (f" (at {'/'.join(map(str, error.absolute_path))})" if error.absolute_path else "")
+            for error in sorted(validator.iter_errors(call["arguments"]), key=lambda error: list(map(str, error.absolute_path)))
+        ]
+        return f"Input validation error: {'; '.join(problems)}" if problems else None
+
+    async def shown(self, name: str, arguments: dict[str, Any]) -> tuple[str, str, str]:
+        """How a call is shown: the name the page knows its tool by, its title, and its activity.
+
+        A title is the agent's to give for its own tools; one it cannot give
+        for the input the model wrote is the tool's name, since a call that
+        is about to be refused for its input still shows.
+        """
+        if name == SKILL_TOOL:
+            built = BUILT_INS["skill"]
+            return "skill", built.title(arguments), built.activity
+        if name == READ_TOOL:
+            built = BUILT_INS["read"]
+            return "read", built.title(arguments), built.activity
+        try:
+            title = await anyio.to_thread.run_sync(self.host.title, self.turn, name, arguments)
+        except Exception:
+            traceback.print_exc()
+            title = name
+        return name, title, self.activities.get(name, "processing")
+
+    async def call(self, actor: Actor, call: ToolCallPart) -> ToolResultPart:
+        """Run one call of an actor's that is not a subagent's job, with its start and end, and return its result.
+
+        A call of a tool the actor was not offered is answered and not shown,
+        as is a read of a path outside the skills; any other call shows from
+        its start, and one whose input is wrong or the person did not approve
+        ends there, failed.
+        """
+        name, arguments, call_id, agent_id = call["name"], call["arguments"], call["id"], actor.agent_id
+        if name not in actor.offered:
+            return failure(call_id, f"There is no tool {name}.")
+        problem = self.invalid(actor, call)
+        source = None
+        if name == READ_TOOL and problem is None:
+            source = located(str(arguments["file_path"]), actor.skills, actor.skill)
+            if source is None:
+                return failure(call_id, READ_REFUSED)
+        tool, title, activity = await self.shown(name, arguments)
+        await self.start_call(call_id, tool, title, activity, agent_id)
+        if problem is not None:
+            await self.cards.doing(agent_id, "confused", problem)
+            await self.end_call(call_id, False, summary_of(problem))
+            return failure(call_id, problem)
+        if name == SKILL_TOOL:
+            return await self.open_skill(actor, call_id, arguments["skill"])
+        if source is not None:
+            return await self.read(actor, call_id, source, arguments)
+        if name not in self.unasked:
+            allowed, told = await anyio.to_thread.run_sync(self.host.approved, self.turn, name, arguments, agent_id)
+            if not allowed:
+                await self.end_call(call_id, False, "Not approved")
+                return failure(call_id, told)
+        outcome = await anyio.to_thread.run_sync(self.host.run_tool, self.turn, name, arguments, call_id, agent_id)
+        # The tool wrote its own `tool_end`
+        self.open.pop(call_id, None)
+        if not outcome.ok:
+            await self.cards.doing(agent_id, "confused", outcome.summary)
+        if outcome.ends_turn and agent_id is None:
+            actor.ending.add(call_id)
+        return {"type": "tool_result", "id": call_id, "content": result_parts(outcome.content), "is_error": not outcome.ok}
+
+    async def open_skill(self, actor: Actor, call_id: str, name: str) -> ToolResultPart:
+        """Open a skill: its text and its base directory, which the actor's relative reads are taken from from now on."""
+        body = await anyio.to_thread.run_sync(skill_text, actor.skills[name])
+        actor.skill = name
+        said = f"Base directory for this skill: {SKILLS_ROOT}/{name}\n\n{body}"
+        await self.end_call(call_id, True, summary_of(said))
+        return {"type": "tool_result", "id": call_id, "content": [text_part(said)], "is_error": False}
+
+    async def read(self, actor: Actor, call_id: str, source: Path, arguments: dict[str, Any]) -> ToolResultPart:
+        """Read a file of a skill that `located` found, a part at a time as the call asks."""
+        ok, said = await anyio.to_thread.run_sync(
+            read_lines, source, int(arguments.get("offset", 1)), int(arguments.get("limit", READ_LINES))
+        )
+        if not ok:
+            await self.cards.doing(actor.agent_id, "confused", said)
+        await self.end_call(call_id, ok, summary_of(said))
+        return {"type": "tool_result", "id": call_id, "content": [text_part(said)], "is_error": not ok}
+
+    # Subagents
+
+    async def delegate_all(self, parent: Actor, group: list[ToolCallPart]) -> None:
+        """Start the subagents of consecutive `Agent` calls together, every card shown before any of them works."""
+        started: list[tuple[ToolCallPart, Subagent, str]] = []
+        for call in group:
+            if SUBAGENT_TOOL not in parent.offered:
+                parent.answered[call["id"]] = failure(call["id"], f"There is no tool {SUBAGENT_TOOL}.")
+                continue
+            problem = self.invalid(parent, call)
+            if problem is not None:
+                parent.answered[call["id"]] = failure(call["id"], problem)
+                continue
+            arguments = call["arguments"]
+            subagent = self.subagents[arguments["subagent_type"]]
+            agent_id = uuid.uuid4().hex[:17]
+            await self.cards.start(call["id"], agent_id, subagent.name, arguments["description"])
+            started.append((call, subagent, agent_id))
+        async with anyio.create_task_group() as tasks:
+            for call, subagent, agent_id in started:
+                tasks.start_soon(self.delegate, parent, call, subagent, agent_id)
+
+    async def delegate(self, parent: Actor, call: ToolCallPart, subagent: Subagent, agent_id: str) -> None:
+        """Run one subagent's job to its report, which is the call's result, and close its card with what it took.
+
+        An error of Moody's side inside the subagent ends the subagent, not
+        the turn: the agent is told it did not finish, and goes on.
+        """
+        began, tokens = time.monotonic(), 0
+        try:
+            skills = {name: self.skills[name] for name in subagent.skills if name in self.skills}
+            actor = Actor(
+                agent_id=agent_id,
+                system=subagent.prompt,
+                model=self.tier(self.settings.model, subagent.tier),
+                tools=self.definitions(list(subagent.tools), skills, spawns=False),
+                server_tools=frozenset(tool for tool in SERVER_TOOLS if tool in subagent.tools),
+                skills=skills,
+                conversation=History(parent.conversation.store, parent.conversation.session, f"agents/{agent_id}"),
+            )
+            await self.keep(actor, [user([text_part(call["arguments"]["prompt"])])])
+            report, finished = await self.cycle(actor)
+            tokens = actor.tokens
+        except Exception:
+            traceback.print_exc()
+            report, finished = SUBAGENT_BROKE, False
+        stopped = self.turn.stopped.is_set()
+        await self.cards.end(
+            agent_id,
+            "completed" if finished else "stopped" if stopped else "failed",
+            round(time.monotonic() - began, 1),
+            tokens,
+        )
+        parent.answered[call["id"]] = {
+            "type": "tool_result",
+            "id": call["id"],
+            "content": [text_part(report or NO_REPORT)],
+            "is_error": not finished,
+        }

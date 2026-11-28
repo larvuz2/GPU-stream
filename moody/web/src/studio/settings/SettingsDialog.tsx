@@ -28,7 +28,7 @@ import { Dialog } from '../../components/Dialog';
 import type { ControlPlane, SettingValue } from '../../lib/api';
 import type { EpicReturn, GitHubReturn } from '../EnvironmentPanel';
 import { useMediaQuery } from '../hooks';
-import { connected, type Account, type Epic, type GitHub } from '../useAccount';
+import { connected, type Account, type AgentChoices, type Epic, type GitHub } from '../useAccount';
 import { LimitsForm } from './Agent';
 import { ApiKeysTab } from './ApiKeys';
 import { BillingTab } from './Billing';
@@ -70,6 +70,8 @@ interface SettingsContent {
   client: ControlPlane | null;
   /** The account and what the control plane can do. */
   account: Account;
+  /** The loops and models the agent can run on, which the Agent tab offers. */
+  agent: AgentChoices;
   /** The email address the person signed in with. */
   email: string;
   /** The GitHub connection. */
@@ -250,6 +252,7 @@ function TabContent({
   onTarget,
   client,
   account,
+  agent,
   email,
   github,
   epic,
@@ -269,6 +272,7 @@ function TabContent({
         settings={settings}
         values={me?.settings}
         onChange={(id: string, value: SettingValue) => change({ settings: { [id]: value } })}
+        agent={tab.id === AGENT.id ? agent : null}
       />
     );
 
@@ -281,9 +285,10 @@ function TabContent({
       return (
         <>
           <TabHeading title={tab.name}>
-            A turn is one message of yours and everything the agent does until it hands back to you. Each limit starts
-            fresh with your next message.
+            What the agent runs on, and what one turn of it may spend and take. A turn is one message of yours and
+            everything the agent does until it hands back to you, and each limit starts fresh with your next message.
           </TabHeading>
+          {catalogSettings === null ? null : <Block>{catalogSettings}</Block>}
           <Block label="Limits for a turn">
             {me === null ? (
               <div className="h-40 animate-pulse rounded-xl bg-white/[0.04] sm:max-w-md" aria-label="Loading your limits" />
@@ -291,7 +296,6 @@ function TabContent({
               <LimitsForm limits={me.limits} reached={target.limit ?? null} onSave={change} />
             )}
           </Block>
-          {catalogSettings === null ? null : <Block>{catalogSettings}</Block>}
         </>
       );
     case CONNECTIONS.id:

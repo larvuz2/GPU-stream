@@ -162,6 +162,10 @@ export type TranscriptItem =
       outputTokens: number;
       costUsd: number;
       agents: number;
+      /** The loop the turn ran on, by the value of its setting, or `null` for a log that does not say. */
+      loop: string | null;
+      /** The model that answered, by its identifier, or `null` for a log that does not say. */
+      model: string | null;
     }
   | {
       type: 'error';
@@ -548,6 +552,8 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
           outputTokens: event.data.output_tokens,
           costUsd: event.data.cost_usd,
           agents: event.data.agents,
+          loop: event.data.loop ?? null,
+          model: event.data.model ?? null,
         });
         break;
       case 'error':
