@@ -123,8 +123,9 @@ ANTHROPIC = "anthropic"
 OPENROUTER = "openrouter"
 # The tiers a subagent's definition names its model by (`definitions.py`); `inherit` is its parent's
 TIERS = ("inherit", "balanced", "light")
-# Reasoning efforts in the order a model's `efforts` keeps them, highest first; OpenRouter's `none` is thinking off
-EFFORTS = ("max", "xhigh", "high", "medium", "low", "minimal")
+# Reasoning efforts in the order a model's `efforts` keeps them, highest first. OpenRouter's `none` turns reasoning
+# off; it is kept where a model lists it, since a model that does not list it reasons whatever it is asked
+EFFORTS = ("max", "xhigh", "high", "medium", "low", "minimal", "none")
 # How long a copy of OpenRouter's list is used before it is read again, and how long after a failed read the next is tried
 LIST_SECONDS = 3600.0
 RETRY_SECONDS = 60.0

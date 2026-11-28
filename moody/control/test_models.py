@@ -158,7 +158,7 @@ def test_a_model_of_the_list_can_do_what_its_entry_says_at_the_prices_it_states(
     assert model is not None and (model.provider, model.label, model.featured) == ("openrouter", "Acme: Seeing", False)
     assert model.price == Price(input=0.3, output=2.5, cache_read=0.03, cache_write=0.375), "per token, in dollars per million, exactly"
     assert model.can == {"tools", "parallel_tools", "images", "thinking", "caching", "search", "fetch"}, "never compaction"
-    assert model.efforts == ("xhigh", "high", "low"), "highest first, and none is not an effort"
+    assert model.efforts == ("xhigh", "high", "low", "none"), "highest first, and none kept: it is how reasoning is turned off"
     assert model.loops == {MOODY}, "the Claude Agent SDK runs Claude alone"
     assert model.context == 400_000 and 0 < model.max_output < model.context, "a model that names no most it writes is given one"
 

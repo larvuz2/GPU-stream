@@ -34,9 +34,11 @@ person.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from email.utils import parsedate_to_datetime
+from time import time
 from typing import Any, AsyncIterator, Literal, NotRequired, Protocol, TypedDict
 
-from models import Model
+from models import EFFORTS, Model
 
 # The tools a provider may run on its own side, by the name Moody gives each (`turn.BUILT_INS`)
 SERVER_TOOLS = ("web_search", "web_fetch")
@@ -299,3 +301,46 @@ def priced(model: Model, usage: Usage) -> float:
         + usage.cache_read_tokens * price.cache_read
         + usage.cache_write_tokens * price.cache_write
     ) / 1_000_000
+
+
+def nearest_effort(effort: str, accepted: tuple[str, ...] | None) -> str | None:
+    """The reasoning effort a model accepts that is nearest the one asked for, the lower of two as near.
+
+    `accepted` is the model's efforts (`Model.efforts`), or `None` where it
+    names none, in which case no effort is sent. `none` turns reasoning off,
+    so it is never chosen as the nearest to a level that reasons.
+    """
+    if not accepted:
+        return None
+    if effort in accepted:
+        return effort
+    ranks = {name: place for place, name in enumerate(reversed(EFFORTS))}
+    wanted = ranks.get(effort, ranks["high"])
+    choices = [name for name in accepted if name in ranks and name != "none"]
+    if not choices:
+        return None
+    return min(choices, key=lambda name: (abs(ranks[name] - wanted), ranks[name]))
+
+
+def retry_after(headers: Any) -> float | None:
+    """How long a provider asks to be left before the next request, in seconds, from its `retry-after-ms` or `Retry-After` header.
+
+    `headers` is a response's headers, of whichever HTTP client the adapter uses.
+    """
+    milliseconds = headers.get("retry-after-ms")
+    if milliseconds:
+        try:
+            return max(float(milliseconds) / 1000, 0.0)
+        except ValueError:
+            pass
+    value = headers.get("retry-after")
+    if not value:
+        return None
+    try:
+        return max(float(value), 0.0)
+    except ValueError:
+        pass
+    try:
+        return max(parsedate_to_datetime(value).timestamp() - time(), 0.0)
+    except (TypeError, ValueError):
+        return None
