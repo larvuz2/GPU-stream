@@ -723,6 +723,37 @@ opens each kind with a card of its own.
   module steps aside while the Screen plays the versions. v2's page in the
   engine (`v2-versions`) is still what a comment on a frame is left on, so
   the agent opens it only when the person wants to mark one up.
+- **FilmCraft runs in the person's own tab.** An app whose catalog entry has
+  `browser` (FilmCraft: the version and the hash of its release's
+  `filmcraft-web-<version>.zip`) can run in the page itself, on the person's
+  computer, with no machine and no credits. The site's build fetches that
+  archive, believes it by its SHA-256 alone, and serves the program from the
+  site's own origin under `/engines/filmcraft/` (`web/scripts/engines.ts`),
+  beside a page of the site's own that loads it (the release's page runs an
+  inline script, which the site's content policy refuses). The site's headers
+  let its own pages frame one another and let a script compile WebAssembly,
+  and nothing more. In the studio such an engine is one of the project's
+  engines, with the tier `browser` and the id `browser:filmcraft`: it is
+  started from the Environment panel, where "This tab" is the first choice
+  for an app that has it, or by the agent; the Screen draws the app in a
+  frame where a cloud engine has its stream; and "open in a new tab" opens
+  the studio there on the same project with the engine taken over. One tab
+  of a browser runs it at a time, held by a lock the browser keeps across
+  tabs (`web/src/studio/browserEngine.ts`). The app is started with its own
+  bridge for a hosting page, so the project's files live with the project
+  and not in the tab: when it is ready the page hands it the library files
+  the project uses and then the saved project, every project it saves is
+  stored under `<user>/<project>/browser/filmcraft/` with a manifest
+  (`manifest.json`: the saved project's name, and each library file by its
+  name in the app and its entry's id), unsaved changes are saved for the
+  person a few seconds after they appear, and a file the person exports is
+  handed to them as a download. Media the person adds from their own
+  computer is not stored and is asked for again after a reload. Measured on
+  FilmCraft 0.20.1: the program is 50 MB (15 MB as the release's archive)
+  and starts in half a second once fetched; it answers nothing while its tab
+  is in the background, since a browser gives such a tab no frames; and it
+  exports frames, GIF, WAV, and MJPEG but not H.264, which still needs the
+  cloud engine.
 
 Additions to the API and the events:
 

@@ -699,6 +699,16 @@ export class BrowserEngine {
     }
   }
 
+  /**
+   * Whether the engine is still coming up as it was at a moment: not closed, broken, or opened anew since.
+   *
+   * @param started When the opening being asked about began, as the engine's `since`.
+   * @returns Whether that opening is still under way.
+   */
+  private loading(started: string | null): boolean {
+    return this.state.phase === 'loading' && this.state.since === started;
+  }
+
   /** Gives the app what the project holds, once the program says it is ready: its media, then its project. */
   private async restore(): Promise<void> {
     const started = this.state.since;
@@ -728,7 +738,15 @@ export class BrowserEngine {
       }
       return;
     }
-    if (this.state.phase !== 'loading' || this.state.since !== started) {
+    if (!this.loading(started)) {
+      return;
+    }
+    // Said before anyone waiting is told: the agent's request to open is answered once the engine is ready, and what
+    // the control plane knows of the engine has to say so by then, or the agent's next look at its engines misses it.
+    await this.client.browserState(this.projectId, this.app.id, 'ready').catch(() => {
+      // The agent finds out when it next asks.
+    });
+    if (!this.loading(started)) {
       return;
     }
     this.set({ phase: 'ready', dirty: false });
@@ -737,9 +755,6 @@ export class BrowserEngine {
     for (const waiter of waiting) {
       waiter(null);
     }
-    void this.client.browserState(this.projectId, this.app.id, 'ready').catch(() => {
-      // The agent finds out when it next asks.
-    });
   }
 
   /**
