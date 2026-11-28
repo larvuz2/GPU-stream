@@ -31,8 +31,18 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Layers, ListChecks, PanelRightClose, PanelRightOpen, Play, Plus, Server } from 'lucide-react';
-import { ALWAYS, isActive, type ControlPlane, type Project, type Session, type TurnLimit } from '../lib/api';
+import {
+  ALWAYS,
+  BROWSER_TIER,
+  browserEngineId,
+  isActive,
+  type ControlPlane,
+  type Project,
+  type Session,
+  type TurnLimit,
+} from '../lib/api';
 import { AUTO_REGION } from '../lib/catalog';
+import { ENGINE_PARAMETER, engineInAddress } from '../lib/engineHost';
 import { Composer } from './Composer';
 import { Conversation } from './Conversation';
 import { AgentEnvironment } from './EnvironmentAgent';
@@ -51,6 +61,7 @@ import type { Uploaded } from './ui/context';
 import { Stage, type StreamStandIn } from './Stage';
 import { buildTranscript, openQuestion, processMedia, versions, type Reveal, type Version } from './transcript';
 import { connected, type Account, type Epic, type GitHub, type Projects } from './useAccount';
+import { useBrowserEngines } from './useBrowserEngine';
 import { useProject } from './useProject';
 
 /** The tabs a narrow screen shows the studio's regions under. */
@@ -119,6 +130,16 @@ interface WorkspaceProps {
  */
 export function Workspace(props: WorkspaceProps) {
   const { client, project, account, projects, github, focus, onFocus, narrow, tab, onTab } = props;
+  // The app this tab was opened to run, from the tab that had it (the Screen's "open in a new tab").
+  const [takenOver] = useState(engineInAddress);
+  const locals = useBrowserEngines(project, client, takenOver);
+  useEffect(() => {
+    const address = new URL(window.location.href);
+    if (address.searchParams.has(ENGINE_PARAMETER)) {
+      address.searchParams.delete(ENGINE_PARAMETER);
+      window.history.replaceState(null, '', address);
+    }
+  }, []);
   const data = useProject(client, project, {
     onProject: projects.accept,
     onTouched: () => {
@@ -129,7 +150,21 @@ export function Workspace(props: WorkspaceProps) {
       setPicked({ engineId: request.engineId, stream: request.stream });
       showEngine(request.engineId, false);
     },
+    onBrowserRequest: (request) => {
+      const local = locals.find((one) => one.engine.app.id === request.app);
+      if (local === undefined) {
+        return;
+      }
+      // The app works only while it is drawn, so what the agent asks of it puts it on screen.
+      if (request.op !== 'close') {
+        setVersionsOver(null);
+        showEngine(local.engine.id, false);
+      }
+      local.engine.handle(request);
+    },
   });
+  // The engines that run in this tab stand among the project's engines, before those in the cloud.
+  const engines = [...locals.flatMap((one) => (one.session === null ? [] : [one.session])), ...data.engines];
   const folds = useFolds(project.id);
   const unfolded = (module: Module): boolean => !folds.folded.has(module);
   // A first message for a project that opened on the card asking its kind waits here, since the
@@ -137,7 +172,7 @@ export function Workspace(props: WorkspaceProps) {
   const [draft, setDraft] = useState(() =>
     props.firstMessage !== null && project.format === '' ? props.firstMessage : '',
   );
-  const [screenId, setScreenId] = useState<string | null>(null);
+  const [screenId, setScreenId] = useState<string | null>(takenOver === null ? null : browserEngineId(takenOver));
   const [picked, setPicked] = useState<Picked | null>(null);
   const [openAssetId, setOpenAssetId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -151,7 +186,7 @@ export function Workspace(props: WorkspaceProps) {
   const firstTaken = useRef(false);
 
   const agentShown = data.screenRequest;
-  const screen = pickScreen(data.engines, screenId ?? agentShown?.engineId ?? null);
+  const screen = pickScreen(engines, screenId ?? agentShown?.engineId ?? null);
   // The versions take the screen where an edit of one is known: while no engine is at work on it,
   // and over the one engine the person chose them over, so another engine put on screen shows itself.
   const tracked = useMemo(() => shown.some((version) => version.edit !== null), [shown]);
@@ -422,7 +457,7 @@ export function Workspace(props: WorkspaceProps) {
       </main>
 
       <Stage
-        engines={data.engines}
+        engines={engines}
         engine={screen}
         onSelect={setScreenId}
         stream={shownPicture}
@@ -431,7 +466,19 @@ export function Workspace(props: WorkspaceProps) {
         onFocus={onFocus}
         open={unfolded('screen')}
         onToggle={toggle('screen')}
-        link={data.link}
+        link={async (id, stream) => {
+          const local = locals.find((one) => one.engine.id === id);
+          if (local === undefined) {
+            return data.link(id, stream);
+          }
+          // In a new tab the app runs in the studio there, on this project, and ends here; what is
+          // unsaved goes to the project first, since the new tab opens what the project holds.
+          await local.engine.saveNow();
+          const address = new URL(window.location.href);
+          address.searchParams.set(ENGINE_PARAMETER, local.engine.app.id);
+          return address.href;
+        }}
+        locals={locals}
         onStartEngine={() => {
           reveal('environment', environmentRef);
         }}
@@ -471,12 +518,12 @@ export function Workspace(props: WorkspaceProps) {
             icon={Server}
             open={unfolded('environment')}
             onToggle={toggle('environment')}
-            badge={countRunning(data.engines)}
+            badge={countRunning(engines)}
           >
             <div className="grid grid-cols-1 gap-5">
               <EngineSection
                 project={project}
-                engines={data.engines}
+                engines={engines}
                 enginesStatus={data.enginesStatus}
                 screenId={screen?.id ?? null}
                 health={account.health}
@@ -484,11 +531,20 @@ export function Workspace(props: WorkspaceProps) {
                 epic={props.epic}
                 epicReturned={props.epicReturned}
                 onStart={async (app, tier) => {
+                  const local = tier === BROWSER_TIER ? locals.find((one) => one.engine.app.id === app) : undefined;
+                  if (local !== undefined) {
+                    local.engine.start();
+                    setVersionsOver(null);
+                    showEngine(local.engine.id);
+                    return;
+                  }
                   const engine = await data.startEngine({ app, tier, region: AUTO_REGION });
                   setScreenId(engine.id);
-                  return engine;
                 }}
-                onStop={data.stopEngine}
+                onStop={async (id) => {
+                  const local = locals.find((one) => one.engine.id === id);
+                  await (local === undefined ? data.stopEngine(id) : local.engine.stop());
+                }}
                 onShow={showEngine}
                 onShowPicture={showPicture}
                 onAddCredits={props.onAddCredits}
@@ -496,6 +552,12 @@ export function Workspace(props: WorkspaceProps) {
                 agentRunning={data.running}
                 canAsk={blocked === null}
                 onAsk={data.send}
+                elsewhere={locals.filter((one) => one.snapshot.phase === 'elsewhere')}
+                onTakeOver={(one) => {
+                  one.engine.takeOver();
+                  setVersionsOver(null);
+                  showEngine(one.engine.id);
+                }}
               />
               <GitHubSection
                 project={project}

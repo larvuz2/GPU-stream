@@ -40,7 +40,7 @@
  * card gallery's for the rest (`ui/gallery/icons.ts`).
  * @module
  */
-import type { PreviewItem, Project, TurnId, UiData, UiMedia } from '../lib/api';
+import type { BrowserRequest, PreviewItem, Project, TurnId, UiData, UiMedia } from '../lib/api';
 import { asksKind, catalog, type Discipline } from '../lib/catalog';
 import { SECOND, type Scheduled, type Script } from './demoKit';
 import { BULB, EXTEND, HAMMER, LAYERS, PAGE, PHOTO, PIN, RULER, SHEET, SPARK, TRAY, WAVE } from './ui/gallery/icons';
@@ -139,6 +139,8 @@ interface Work {
   summary: string;
   /** How long it takes, in seconds. */
   seconds: number;
+  /** What the call asks of an app in the person's tab, which the page then really does. */
+  ask?: Omit<BrowserRequest, 'request'>;
 }
 
 /** A version of the piece the agent shows. */
@@ -293,6 +295,60 @@ const BOARDS: PreviewItem = {
   height: 360,
 };
 
+/** What the film opening asks once the boards are cut together: among it, laying them on a timeline. */
+const FILM_NEXT: Card = {
+  step: 'timeline',
+  title: 'What next?',
+  spec: {
+    type: 'pick',
+    id: 'next',
+    columns: 3,
+    options: [
+      { value: 'timeline', label: 'Lay it on a timeline', note: 'FilmCraft opens here, in your tab.' },
+      { value: 'change', label: 'Change the boards', note: 'Tell me what is off.' },
+      { value: 'other', label: 'Try another take', note: 'The same opening, a different way.' },
+    ],
+  },
+  submit: null,
+};
+
+/**
+ * The film opening's turn in FilmCraft: the app opens in the person's own tab, takes the boards
+ * in, and gets a sequence made of them. The calls are the ones the agent makes, and the page
+ * carries them out in the real app.
+ */
+const FILM_TIMELINE: Step = {
+  work: [
+    {
+      tool: 'engine_start',
+      title: 'Starting FilmCraft in your browser',
+      summary: 'FilmCraft is running',
+      seconds: 4,
+      ask: { app: 'filmcraft', op: 'open' },
+    },
+    {
+      tool: 'engine_import',
+      title: 'Bringing the boards into FilmCraft',
+      summary: 'Imported 1 file',
+      seconds: 3,
+      ask: { app: 'filmcraft', op: 'import', files: [{ name: BOARDS.name, tag: 'boards', url: BOARDS.url }] },
+    },
+    {
+      tool: 'filmcraft',
+      title: 'FilmCraft: file.newSequence',
+      summary: 'FilmCraft: engine.execute done',
+      seconds: 2,
+      ask: {
+        app: 'filmcraft',
+        op: 'call',
+        method: 'engine.execute',
+        params: { command: 'file.newSequence', params: { name: 'Opening', fromItem: 1 } },
+      },
+    },
+  ],
+  says: 'FilmCraft is open on the Screen with the boards on a timeline. It runs in this tab, on your own computer, so it costs no credits. Press the Screen to work in it yourself.',
+};
+
 /** The film opening's last turn: the opening as boards, cut together. */
 const FILM_BOARDS: Step = {
   work: [{ tool: 'generate_image', title: 'Boards for the opening', summary: '2 boards', seconds: 3 }],
@@ -302,7 +358,7 @@ const FILM_BOARDS: Step = {
     item: BOARDS,
   },
   says: 'That is the opening as boards. Play it, and say where it should go from here.',
-  card: NEXT,
+  card: FILM_NEXT,
 };
 
 /** What the agent opens each kind with, by the catalog's name of the kind. */
@@ -598,6 +654,10 @@ const AFTER: Readonly<Record<string, (value: unknown) => Step>> = {
       },
     };
   },
+  timeline: (value) =>
+    answerTo(value, 'next') === 'timeline'
+      ? FILM_TIMELINE
+      : { says: 'Tell me what should change in the boards, and I cut them together again.' },
   script: () => FILM_BOARDS,
   idea: () => FILM_BOARDS,
   direction: () => FILM_BOARDS,
@@ -981,6 +1041,9 @@ function play(project: Project, step: Step, turn: TurnId, start: number): Script
   (step.work ?? []).forEach((work, index) => {
     const call = `${turn}-${index}`;
     add({ turn_id: turn, kind: 'tool_start', data: { call_id: call, tool: work.tool, title: work.title } });
+    if (work.ask !== undefined) {
+      add({ turn_id: turn, kind: 'browser_request', data: { request: call, ...work.ask } }, 0.1);
+    }
     add({ turn_id: turn, kind: 'tool_end', data: { call_id: call, ok: true, summary: work.summary } }, work.seconds);
   });
   [step.shown ?? []].flat().forEach((shown, index) => {

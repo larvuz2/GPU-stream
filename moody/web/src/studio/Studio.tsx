@@ -31,6 +31,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type Poin
 import { FolderOpen, LayoutGrid, MessageSquare, MonitorPlay, Plus } from 'lucide-react';
 import type { ControlPlane, NewProject } from '../lib/api';
 import { asksKind, brand, catalog, shortcutDiscipline, type Shortcut } from '../lib/catalog';
+import { engineInAddress } from '../lib/engineHost';
 import { midSentence } from '../lib/format';
 import { isBoolean, isNumber } from '../lib/narrow';
 import type { EpicReturn, GitHubReturn } from './EnvironmentPanel';
@@ -121,7 +122,8 @@ export function Studio({
   const [creating, setCreating] = useState(draft !== null);
   // What Settings is open on, or `null` while it is closed; a link that names a tab opens it there.
   const [settings, setSettings] = useState<SettingsTarget | null>(targetInAddress);
-  const [focusWanted, setFocusWanted] = useState(false);
+  // A tab opened to run an app in the browser opens on that app, at the Screen's full size.
+  const [focusWanted, setFocusWanted] = useState(() => engineInAddress() !== null);
   const [tab, setTab] = useState<MobileTab>('chat');
   const [firstMessage, setFirstMessage] = useState<{ project: string; text: string } | null>(null);
   const [sideCollapsed, setSideCollapsed] = usePreference('side-collapsed', false, isBoolean);

@@ -1227,6 +1227,19 @@
     }
   }
 
+  /*
+   * Under the versions, where an engine that runs in this tab stays loaded: out of the flow and
+   * out of sight, at the body's own size so its program keeps a real canvas to draw on.
+   */
+  .stream-box[data-covered='true'] {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    aspect-ratio: auto;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
   .stream-box iframe {
     position: absolute;
     inset: 0;

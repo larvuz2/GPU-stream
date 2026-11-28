@@ -62,7 +62,10 @@ import {
   Unlink,
 } from 'lucide-react';
 import {
+  BROWSER_TIER,
+  BROWSER_TIER_NAME,
   DESKTOP_STREAM,
+  inBrowser,
   isActive,
   isMissing,
   type GitHubRepo,
@@ -90,6 +93,7 @@ import { cx } from '../lib/cx';
 import { clock, minutesText, sizeText, timestamp } from '../lib/format';
 import { FoldSection } from './FoldSection';
 import { useNow } from './hooks';
+import type { LocalEngine } from './useBrowserEngine';
 import { GitHubMark, Menu } from './Menu';
 import { describeEndReason, describeError } from './messages';
 import { ErrorNotice, Notice } from './Notice';
@@ -116,7 +120,7 @@ interface EngineSectionProps {
   /** The outcome of a return from connecting Epic, shown once. */
   epicReturned: EpicReturn;
   /** Starts an engine. */
-  onStart: (app: string, tier: string) => Promise<Session>;
+  onStart: (app: string, tier: string) => Promise<void>;
   /** Stops an engine. */
   onStop: (id: string) => Promise<void>;
   /** Puts an engine on screen. */
@@ -133,6 +137,10 @@ interface EngineSectionProps {
   canAsk: boolean;
   /** Asks the agent, as the person's message. */
   onAsk: (text: string) => Promise<void>;
+  /** The engines that run in this browser and are open in another of its tabs. */
+  elsewhere: readonly LocalEngine[];
+  /** Takes such an engine over from the tab that has it. */
+  onTakeOver: (local: LocalEngine) => void;
 }
 
 /**
@@ -159,6 +167,8 @@ export function EngineSection({
   agentRunning,
   canAsk,
   onAsk,
+  elsewhere,
+  onTakeOver,
 }: EngineSectionProps) {
   const active = engines.filter(isActive);
   const ended = engines
@@ -203,6 +213,23 @@ export function EngineSection({
           ))}
         </ul>
       )}
+      {elsewhere.map((one) => (
+        <p
+          key={one.engine.id}
+          className="mt-2 flex items-center gap-2 rounded-xl border border-line bg-white/[0.025] p-2.5 text-xs text-muted"
+        >
+          <span className="min-w-0 flex-1">{one.engine.app.name} is open in another tab of this browser.</span>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm h-7 flex-none px-2.5 text-xs"
+            onClick={() => {
+              onTakeOver(one);
+            }}
+          >
+            Use it here
+          </button>
+        </p>
+      ))}
       {enginesStatus === 'missing' ? null : (
         <StartForm
           project={project}
@@ -314,7 +341,11 @@ function EngineRow({ engine, onScreen, onShow, onStop, children }: EngineRowProp
             <span className="flex items-center gap-1.5 text-xs text-muted">
               <span className={cx('dot dot-live', running ? '' : 'dot-busy')} aria-hidden="true" />
               <span className={cx('truncate tabular-nums', running ? '' : 'text-lavender')}>{state}</span>
-              {tier === undefined ? null : <span className="flex-none text-faint">· {tier.name}</span>}
+              {inBrowser(engine) ? (
+                <span className="flex-none text-faint">· {BROWSER_TIER_NAME}</span>
+              ) : tier === undefined ? null : (
+                <span className="flex-none text-faint">· {tier.name}</span>
+              )}
             </span>
           </span>
         </button>
@@ -360,9 +391,11 @@ function EngineRow({ engine, onScreen, onShow, onStop, children }: EngineRowProp
         <div className="mt-2.5">
           <div className="progress" role="progressbar" aria-label={`${app?.name ?? engine.app} is starting`} />
           <p className="mt-1.5 text-[0.6875rem] text-faint">
-            {engine.status === 'queued'
-              ? 'A machine is being found for it. Nothing is billed until it runs.'
-              : 'Its machine is being built: usually about a minute. Nothing is billed until it runs.'}
+            {inBrowser(engine)
+              ? 'Its program is loading into this tab: a few seconds, longer the first time. It costs no credits.'
+              : engine.status === 'queued'
+                ? 'A machine is being found for it. Nothing is billed until it runs.'
+                : 'Its machine is being built: usually about a minute. Nothing is billed until it runs.'}
           </p>
         </div>
       )}
@@ -626,7 +659,7 @@ interface StartFormProps {
   /** The Epic connection, through which an app on the person's own license is linked. */
   epic: Epic;
   /** Starts an engine. */
-  onStart: (app: string, tier: string) => Promise<Session>;
+  onStart: (app: string, tier: string) => Promise<void>;
   /** Opens Settings on Billing, where credits are bought. */
   onAddCredits: () => void;
 }
@@ -663,9 +696,12 @@ function StartForm({ project, health, me, epic, onStart, onAddCredits }: StartFo
     catalog.tiers.find((candidate) => candidate.id === pickedTier && usable(candidate)) ??
     catalog.tiers.find((candidate) => candidate.gpu !== null && usable(candidate)) ??
     catalog.tiers.find(usable);
+  // An app with a build for the browser starts in this tab unless a machine is asked for: it
+  // costs nothing there, and a machine stays one choice away.
+  const inTab = app?.browser !== undefined && (pickedTier === null || pickedTier === BROWSER_TIER);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const ready = app !== undefined && canStart(app) && tier !== undefined;
+  const ready = app !== undefined && canStart(app) && (inTab || tier !== undefined);
 
   /**
    * Starts the engine the form describes.
@@ -674,13 +710,14 @@ function StartForm({ project, health, me, epic, onStart, onAddCredits }: StartFo
    */
   async function submit(event: SubmitEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (!ready) {
+    const where = inTab ? BROWSER_TIER : tier?.id;
+    if (!ready || where === undefined) {
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      await onStart(app.id, tier.id);
+      await onStart(app.id, where);
     } catch (failure) {
       setError(failure);
     } finally {
@@ -728,11 +765,12 @@ function StartForm({ project, health, me, epic, onStart, onAddCredits }: StartFo
         <select
           id={tierId}
           className="field field-sm"
-          value={tier?.id ?? ''}
+          value={inTab ? BROWSER_TIER : (tier?.id ?? '')}
           onChange={(event) => {
             setPickedTier(event.target.value);
           }}
         >
+          {app?.browser === undefined ? null : <option value={BROWSER_TIER}>{BROWSER_TIER_NAME}</option>}
           {catalog.tiers.map((candidate) => (
             <option key={candidate.id} value={candidate.id} disabled={!usable(candidate)} title={gpuLabel(candidate)}>
               {candidate.name}
@@ -750,9 +788,11 @@ function StartForm({ project, health, me, epic, onStart, onAddCredits }: StartFo
         </button>
       </div>
       <p className="mt-2 px-0.5 text-xs text-faint">
-        {tier === undefined
-          ? 'No tier is switched on right now.'
-          : `${gpuLabel(tier)}${minutes === null ? '' : ` · about ${minutesText(minutes)} on your credits`}`}
+        {inTab
+          ? 'Runs in this tab on your own computer. No credits.'
+          : tier === undefined
+            ? 'No tier is switched on right now.'
+            : `${gpuLabel(tier)}${minutes === null ? '' : ` · about ${minutesText(minutes)} on your credits`}`}
       </p>
       {app !== undefined && isOwnLicense(app) ? <EditorNote app={app} epic={epic} health={health} /> : null}
       {error === null ? null : (

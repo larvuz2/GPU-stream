@@ -38,6 +38,13 @@
  * and a switch in the header brings the versions back over it. While they are shown over a
  * running engine the stream is not loaded, so the engine encodes no picture nobody watches; going
  * back to it connects again. The engine itself runs on, which the stage says.
+ *
+ * An engine that runs in the person's own tab (`browserEngine.ts`) has the app itself in the
+ * stage where another has its stream (`BrowserFrame.tsx`). Its frame is drawn for as long as the
+ * engine is open and only hidden while something else has the screen or the panel is folded,
+ * since taking it away would end the program; so the stage's body stays in the page, hidden,
+ * while such an engine is open. Opening it in a new tab opens the studio there on this project
+ * with the engine taken over, which ends it here.
  * @module
  */
 import { useCallback, useEffect, useState, type ComponentType } from 'react';
@@ -54,6 +61,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { DESKTOP_STREAM, isActive, type EngineStream, type Session } from '../lib/api';
+import { BrowserFrame } from './BrowserFrame';
 import { findApp, findTier, type CatalogApp } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { clock, timestamp } from '../lib/format';
@@ -61,6 +69,7 @@ import { useNow } from './hooks';
 import { describeEndReason, describeError } from './messages';
 import { openStreamTab } from './present';
 import type { Version } from './transcript';
+import type { LocalEngine } from './useBrowserEngine';
 import { VersionsScreen } from './VersionsScreen';
 
 /** How long a frame may take to load before the stage calls it stalled. */
@@ -113,6 +122,8 @@ interface StageProps {
   onVersions: (shown: boolean) => void;
   /** Leads to where a version was shown in the conversation. */
   onShowVersion: (version: Version) => void;
+  /** The project's engines that run in this tab, open or not. */
+  locals: readonly LocalEngine[];
 }
 
 /**
@@ -150,6 +161,7 @@ export function Stage({
   versionsShown,
   onVersions,
   onShowVersion,
+  locals,
 }: StageProps) {
   const [opening, setOpening] = useState(false);
   const [tabError, setTabError] = useState<string | null>(null);
@@ -163,6 +175,10 @@ export function Stage({
   const pictureName = shown?.name ?? appName;
   const choices = engines.filter(isActive);
   const unfolded = open || focus || narrow;
+  // The engines in this tab whose frames are drawn, and the one of them on screen.
+  const framed = locals.filter((one) => one.snapshot.phase === 'loading' || one.snapshot.phase === 'ready');
+  const local = engine === null ? null : (framed.find((one) => one.engine.id === engine.id) ?? null);
+  const elsewhere = locals.filter((one) => one.snapshot.phase === 'elsewhere');
   // By the names alone: the engine list is read again with fresh links, which must not count as
   // new pictures.
   const names = pictures.map((picture) => picture.name).join('\n');
@@ -317,62 +333,68 @@ export function Stage({
         </div>
       </div>
 
-      {!unfolded ? null : versionsShown ? (
-        <div className={cx('flex min-h-0 flex-1 flex-col pb-3', focus ? 'px-4 sm:px-6' : 'px-3')}>
-          <VersionsScreen versions={versions} onShow={onShowVersion} />
-          <p className="mt-2 text-[0.6875rem] text-faint">
-            {engine !== null && isActive(engine) ? (
-              <>
-                Drawn from the project’s saved versions. {appName} is {running ? 'still running' : 'starting'}.{' '}
-                <button
-                  type="button"
-                  className="link"
-                  onClick={() => {
-                    onVersions(false);
+      {!unfolded && framed.length === 0 ? null : (
+        <div
+          className={cx('relative flex min-h-0 flex-1 flex-col pb-3', focus ? 'px-4 sm:px-6' : 'px-3')}
+          hidden={!unfolded}
+        >
+          {versionsShown ? (
+            <>
+              <VersionsScreen versions={versions} onShow={onShowVersion} />
+              <p className="mt-2 text-[0.6875rem] text-faint">
+                {engine !== null && isActive(engine) ? (
+                  <>
+                    Drawn from the project’s saved versions. {appName} is {running ? 'still running' : 'starting'}.{' '}
+                    <button
+                      type="button"
+                      className="link"
+                      onClick={() => {
+                        onVersions(false);
+                      }}
+                    >
+                      Show {appName}
+                    </button>
+                  </>
+                ) : (
+                  'Drawn from the project’s saved versions. No engine is running for this.'
+                )}
+              </p>
+            </>
+          ) : null}
+          {versionsShown && framed.length === 0 ? null : (
+            <div className="stream-box" data-covered={versionsShown}>
+              {framed.map((one) => (
+                <BrowserFrame key={one.engine.id} local={one} shown={!versionsShown && one === local}>
+                  {focus || narrow ? null : (
+                    <FocusLayer
+                      label={one.engine.app.name}
+                      onFocus={() => {
+                        onFocus(true);
+                      }}
+                    />
+                  )}
+                </BrowserFrame>
+              ))}
+              {versionsShown || local !== null ? null : engine === null ? (
+                <Empty
+                  engines={engines}
+                  elsewhere={elsewhere}
+                  onStartEngine={onStartEngine}
+                  onTakeOver={(one) => {
+                    one.engine.takeOver();
+                    onSelect(one.engine.id);
                   }}
-                >
-                  Show {appName}
-                </button>
-              </>
-            ) : (
-              'Drawn from the project’s saved versions. No engine is running for this.'
-            )}
-          </p>
-        </div>
-      ) : (
-        <div className={cx('flex min-h-0 flex-1 flex-col pb-3', focus ? 'px-4 sm:px-6' : 'px-3')}>
-          <div className="stream-box">
-            {engine === null ? (
-              <Empty engines={engines} onStartEngine={onStartEngine} />
-            ) : !running ? (
-              <Waiting engine={engine} appName={appName} />
-            ) : pictures.length === 0 ? (
-              <Stream
-                key={engine.id}
-                engine={engine}
-                picture={null}
-                label={appName}
-                app={app}
-                shown
-                link={link}
-                standIn={standIn}
-                interactive={focus || narrow}
-                onFocus={() => {
-                  onFocus(true);
-                }}
-                onOpenTab={() => {
-                  void openTab();
-                }}
-              />
-            ) : (
-              pictures.map((picture) => (
+                />
+              ) : !running ? (
+                <Waiting engine={engine} appName={appName} />
+              ) : pictures.length === 0 ? (
                 <Stream
-                  key={`${engine.id} ${picture.name}`}
+                  key={engine.id}
                   engine={engine}
-                  picture={picture}
-                  label={picture.name}
+                  picture={null}
+                  label={appName}
                   app={app}
-                  shown={picture.name === shown?.name}
+                  shown
                   link={link}
                   standIn={standIn}
                   interactive={focus || narrow}
@@ -383,10 +405,32 @@ export function Stage({
                     void openTab();
                   }}
                 />
-              ))
-            )}
-          </div>
-          {running && standIn === undefined ? (
+              ) : (
+                pictures.map((picture) => (
+                  <Stream
+                    key={`${engine.id} ${picture.name}`}
+                    engine={engine}
+                    picture={picture}
+                    label={picture.name}
+                    app={app}
+                    shown={picture.name === shown?.name}
+                    link={link}
+                    standIn={standIn}
+                    interactive={focus || narrow}
+                    onFocus={() => {
+                      onFocus(true);
+                    }}
+                    onOpenTab={() => {
+                      void openTab();
+                    }}
+                  />
+                ))
+              )}
+            </div>
+          )}
+          {versionsShown ? null : local !== null ? (
+            <LocalNote local={local} />
+          ) : running && standIn === undefined ? (
             <p className="mt-2 text-[0.6875rem] text-faint">
               Blank, or asking you to sign in? Your browser may keep the stream out of this page.{' '}
               <button
@@ -480,12 +524,55 @@ function engineDot(engine: Session): string {
   }
 }
 
+/** Props of {@link LocalNote}. */
+interface LocalNoteProps {
+  /** The engine in this tab that is on screen. */
+  local: LocalEngine;
+}
+
+/**
+ * Renders the line under an engine that runs in this tab: what it is doing for the agent, whether
+ * the person's changes have reached the project, and otherwise what running here means.
+ *
+ * @param props The component's props.
+ * @returns The line.
+ */
+function LocalNote({ local }: LocalNoteProps) {
+  const { snapshot, engine } = local;
+  if (snapshot.saveError !== null) {
+    return (
+      <p className="mt-2 text-xs text-bad" role="status">
+        Could not save to the project: {snapshot.saveError} Your changes are still in {engine.app.name}; it is tried
+        again when they change.
+      </p>
+    );
+  }
+  return (
+    <p className="mt-2 flex items-center gap-1.5 text-[0.6875rem] text-faint" role="status">
+      {snapshot.busy !== null ? (
+        <>
+          <span className="dot dot-live dot-busy" aria-hidden="true" />
+          <span className="truncate text-lavender">The agent is at work here: {snapshot.busy}</span>
+        </>
+      ) : snapshot.dirty ? (
+        'Saving your changes to the project…'
+      ) : (
+        'Runs in this tab on your own computer, at no credits, while the tab is in front.'
+      )}
+    </p>
+  );
+}
+
 /** Props of {@link Empty}. */
 interface EmptyProps {
   /** The project's engines. */
   engines: Session[];
+  /** The engines that run in this browser and are open in another of its tabs. */
+  elsewhere: readonly LocalEngine[];
   /** Goes to the Environment panel. */
   onStartEngine: () => void;
+  /** Takes an engine over from the tab that has it. */
+  onTakeOver: (local: LocalEngine) => void;
 }
 
 /**
@@ -494,7 +581,28 @@ interface EmptyProps {
  * @param props The component's props.
  * @returns The placeholder.
  */
-function Empty({ engines, onStartEngine }: EmptyProps) {
+function Empty({ engines, elsewhere, onStartEngine, onTakeOver }: EmptyProps) {
+  const [away] = elsewhere;
+  if (away !== undefined) {
+    return (
+      <div className="absolute inset-0 grid place-items-center p-4 text-center">
+        <div>
+          <MonitorPlay className="mx-auto size-6 text-faint" aria-hidden="true" />
+          <p className="mt-2 text-sm font-medium">{away.engine.app.name} is open in another tab</p>
+          <p className="mt-1 text-xs text-muted">It runs in one tab of this browser at a time.</p>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm mt-3 h-8 px-3 text-xs"
+            onClick={() => {
+              onTakeOver(away);
+            }}
+          >
+            Use it here
+          </button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="absolute inset-0 grid place-items-center p-4 text-center">
       <div>

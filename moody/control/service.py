@@ -85,6 +85,22 @@ page until then). The engines a page lists report both as `streams`, each a
 link minted for that listing as `link` mints one, and the link route mints
 either again (`stream_link`). Links carry the session's credentials, so they
 go to the page that asked and are never written to the event log.
+
+An app whose catalog entry has a `browser` build can also run in the person's
+own browser tab, hosted by the project's page, with no session, no Sandbox,
+and no credits: the tier `browser`, which `start` refuses because nothing of
+it starts here. The agent reaches such an engine through the project's event
+log (`browser.py`), and this module is the page's side of that: the page says
+what its engine is (`browser_state`), takes a request the agent wrote
+(`claim_browser_request`), and answers it (`answer_browser_request`), each an
+event of the log. A request is claimed once and answered once, by the page
+that claimed it, and the database decides both with a unique index, so two
+tabs open on one project never both run a command. What passes between the
+page and the control plane as files (a screenshot or an export the agent
+asked to read, the project file the page saves, the manifest of what it
+holds) is kept in the library bucket under the project's `browser/<app>/`
+folder (`put_browser_file`, `browser_file_link`), which goes when the project
+does.
 """
 
 from __future__ import annotations
@@ -146,7 +162,23 @@ MEDIA_LIMIT_BYTES = 200 * MEGABYTE
 # The folder of a project's files in the bucket that holds the agent's previews, which are not library entries
 PREVIEWS = "previews"
 # The events that carry files, by kind, and the field of each that lists them by their paths in the bucket
-SIGNED_FILES = {"preview": "items", "ui": "media"}
+SIGNED_FILES = {"preview": "items", "ui": "media", "browser_request": "files"}
+# The tier that is no machine: an engine of it runs in the person's own browser tab, hosted by the page
+BROWSER_TIER = "browser"
+# The folder of a project's files in the bucket that holds what its engines in the browser keep and hand over, by app
+BROWSER_FILES = "browser"
+# What a page says of the engine it hosts
+BROWSER_STATES = ("ready", "closed", "failed")
+# How the agent names a request to a page: 32 hexadecimal digits, which is what makes one safe in a filter
+BROWSER_REQUEST = re.compile(r"[0-9a-f]{32}")
+# The longest name a page gives itself when it claims a request, and the one name no page may take: the agent's
+# own, under which it claims a request no page took in time so that none runs it afterwards (`browser.py`)
+BROWSER_CLIENT_CHARACTERS = 200
+BROWSER_NO_PAGE = "no-page"
+# What is kept of a page's answer: the largest result, as JSON, the longest error, and the most files it names
+BROWSER_RESULT_LIMIT_BYTES = 256 * 1024
+BROWSER_ERROR_CHARACTERS = 500
+BROWSER_RESULT_FILES = 12
 MESSAGE_LIMIT = 20000
 # The largest state of an interactive card a message may lock in, as JSON
 UI_VALUE_LIMIT_BYTES = 64 * 1024
@@ -193,6 +225,8 @@ REPO_LIMIT = 1000
 INSTALL_ACTIONS = ("install", "update", "request")
 # What a machine reports of the clone it makes at its start
 CLONE_STATES = ("cloning", "done", "failed")
+# Postgres' code for a row a unique index refused, as the Data API passes it on
+UNIQUE_VIOLATION = "23505"
 
 
 class Refused(Exception):
@@ -202,6 +236,10 @@ class Refused(Exception):
         super().__init__(message)
         self.status = status
         self.message = message
+
+
+class Taken(Exception):
+    """A row the database did not take, because another already holds its place under a unique index."""
 
 
 @dataclass(frozen=True)
@@ -370,6 +408,8 @@ class Catalog:
     def __init__(self, path: Path) -> None:
         self.data: dict[str, Any] = json.loads(path.read_text())
         self.apps = {app["id"]: app for app in self.data["apps"]}
+        # The apps that have a build for the browser (`browser`: its version and hash), in the catalog's order
+        self.browser_apps = [app["id"] for app in self.data["apps"] if isinstance(app.get("browser"), dict)]
         self.disciplines = {discipline["id"]: discipline for discipline in self.data.get("disciplines", [])}
         self.tiers = {tier["id"]: tier for tier in self.data["tiers"]}
         self.regions = {region["id"] for region in self.data["regions"]}
@@ -434,8 +474,15 @@ class Store:
         return response.json()
 
     def insert(self, table: str, row: dict[str, Any]) -> dict[str, Any]:
-        """Insert a row and return it as stored."""
+        """Insert a row and return it as stored.
+
+        Raises:
+            Taken: A unique index of the table already holds the row's place (Postgres' `unique_violation`,
+                which the Data API answers with 409), so whoever wrote first stands.
+        """
         response = self.http.post(f"/rest/v1/{table}", json=row, headers={"Prefer": "return=representation"})
+        if response.status_code == 409 and response.content and response.json().get("code") == UNIQUE_VIOLATION:
+            raise Taken(table)
         response.raise_for_status()
         return response.json()[0]
 
@@ -965,12 +1012,22 @@ class Sessions:
         the user has linked that license (`run_start`); the one such app is
         Unreal Engine, since its license is the only one this service checks.
 
+        The tier `browser` is no machine and is refused: an engine of it is hosted by the
+        project's page in the person's own tab, so no session is ever recorded for one.
+
         Raises:
-            Refused: 400 for an app, tier, or region that is not on offer, or a tier without the GPU
-                the app needs (`requires_gpu`: Unreal's editor renders only on one), 402 without the credits
-                for a first minute, 403 for a team app outside the team, 409 at the user's session limit,
-                with every seat of the app taken, or for a tier that is switched off.
+            Refused: 400 for an app, tier, or region that is not on offer, the tier that runs in the
+                browser, or a tier without the GPU the app needs (`requires_gpu`: Unreal's editor renders
+                only on one), 402 without the credits for a first minute, 403 for a team app outside the
+                team, 409 at the user's session limit, with every seat of the app taken, or for a tier
+                that is switched off.
         """
+        if tier == BROWSER_TIER:
+            raise Refused(
+                400,
+                "An engine in the browser starts in the page, not on a machine: open the project in the studio "
+                "and start it there, or pick a machine tier.",
+            )
         offered = self.catalog.apps.get(app, {})
         if offered.get("status") not in STARTABLE or (offered["status"] == "byol" and app != "unreal"):
             raise Refused(400, "That app is not available yet.")
@@ -1437,6 +1494,183 @@ class Sessions:
             raise Refused(502, f"The engine could not list its projects: {error}") from error
         return [unreal.found_project(raw, version) for raw in found if isinstance(raw, dict)]
 
+    # Engines in the person's browser: the page's side of what `browser.py` asks of it
+
+    def browser_app(self, app: str) -> dict[str, Any]:
+        """The catalog's entry of an app that has a build for the browser (`browser`).
+
+        Raises:
+            Refused: 400 for an app that has none.
+        """
+        if app not in self.catalog.browser_apps:
+            raise Refused(400, f"{self.catalog.apps.get(app, {}).get('name', app)} has no build that runs in a browser.")
+        return self.catalog.apps[app]
+
+    @staticmethod
+    def browser_path(project: dict[str, Any], app: str, name: str) -> str:
+        """Where a file of a project's engine in the browser is kept in the bucket, by the app and the file's name."""
+        return f"{project['user_id']}/{project['id']}/{BROWSER_FILES}/{app}/{safe_name(name)}"
+
+    def browser_state(self, user: User, project_id: str, app: str, state: str, error: str | None = None) -> None:
+        """Record what the page says its engine of an app is: `ready`, `closed`, or `failed`, with why.
+
+        The newest of an app's `browser_state` events is what the agent knows
+        of that engine (`browser.Page.known`).
+
+        Raises:
+            Refused: 400 for an app with no build for the browser or a state that is none of
+                `BROWSER_STATES`, 404 for a project that is not the user's.
+        """
+        project = self.owned_project(user, project_id)
+        self.browser_app(app)
+        if state not in BROWSER_STATES:
+            raise Refused(400, f"An engine in the browser is one of {', '.join(BROWSER_STATES)}.")
+        said: dict[str, Any] = {"app": app, "state": state}
+        if error:
+            said["error"] = error[:BROWSER_ERROR_CHARACTERS]
+        self.add_event(project["id"], None, "browser_state", said)
+
+    def browser_request(self, project: dict[str, Any], request: str) -> dict[str, Any]:
+        """The event by which the agent asked a page of the project for something, by the request's id.
+
+        Raises:
+            Refused: 404 for an id the project's log does not hold.
+        """
+        found = (
+            self.browser_events(project["id"], "eq.browser_request", request) if BROWSER_REQUEST.fullmatch(request) else []
+        )
+        if not found:
+            raise Refused(404, "This project's agent made no such request.")
+        return found[0]
+
+    def browser_events(self, project_id: str, kinds: str, request: str) -> list[dict[str, Any]]:
+        """The events of a project that carry a request's id, of the kinds a filter names, oldest first."""
+        return self.store.rows(
+            "project_events", project_id=f"eq.{project_id}", kind=kinds, order="id.asc", **{"data->>request": f"eq.{request}"}
+        )
+
+    def claim_browser_request(self, user: User, project_id: str, request: str, client: str) -> bool:
+        """Take a request for the page that names itself `client`; returns whether that page holds it.
+
+        A project may be open in several tabs, each polling the same log, and
+        a command must run in one of them. So a page claims a request before
+        it acts on it, and the claim is a `browser_claim` event of which the
+        database keeps one per request (a unique index): whichever insert
+        lands first stands, and this reads back who that was. The same page
+        asking again is told it holds the request, so a claim whose answer
+        was lost on the way is safe to repeat.
+
+        A request is there to be claimed only while the turn that asked is
+        the project's running turn. Once that turn is over its tool is no
+        longer waiting, so an answer would reach nobody, and a page that
+        reads an old log must not run what a turn asked for yesterday. A turn
+        the person has told to stop still runs until its worker hears of it,
+        and its request is claimed like any other: were it refused, the tool
+        that still waits would take the page for gone.
+
+        Raises:
+            Refused: 400 for a client that is not a name a page may take, 404 for a project that is not
+                the user's or a request its log does not hold.
+        """
+        project = self.owned_project(user, project_id)
+        asked = self.browser_request(project, request)
+        if not 0 < len(client) <= BROWSER_CLIENT_CHARACTERS or client == BROWSER_NO_PAGE:
+            raise Refused(400, f"client names the page that claims, in 1 to {BROWSER_CLIENT_CHARACTERS} characters of its own.")
+        held = self.browser_events(project["id"], "eq.browser_claim", request)
+        if not held:
+            if asked["turn_id"] is None or asked["turn_id"] != project.get("turn_id") or not self.turn_running(project):
+                return False
+            try:
+                self.add_event(project["id"], asked["turn_id"], "browser_claim", {"request": request, "client": client})
+                return True
+            except Taken:
+                held = self.browser_events(project["id"], "eq.browser_claim", request)
+        return bool(held) and held[0]["data"].get("client") == client
+
+    def answer_browser_request(
+        self,
+        user: User,
+        project_id: str,
+        request: str,
+        client: str,
+        ok: bool,
+        result: Any = None,
+        error: str | None = None,
+        files: list[str] | None = None,
+    ) -> None:
+        """Record the answer of the page that holds a request, once: a `browser_result` event the agent's tool reads.
+
+        What is kept is bounded, since it goes into the log and from there to
+        the model: the result as JSON, the error's length, and how many files
+        the answer names (the first `BROWSER_RESULT_FILES`), each a name the
+        page uploaded under (`put_browser_file`) and made safe the same way.
+
+        Raises:
+            Refused: 404 for a project that is not the user's or a request its log does not hold, 409
+                for a page that does not hold the request or a request already answered, 400 for a
+                result that is not JSON, 413 for one over `BROWSER_RESULT_LIMIT_BYTES`.
+        """
+        project = self.owned_project(user, project_id)
+        asked = self.browser_request(project, request)
+        held = self.browser_events(project["id"], "eq.browser_claim", request)
+        if not held or client == BROWSER_NO_PAGE or held[0]["data"].get("client") != client:
+            raise Refused(409, "This page does not hold that request: another page claimed it, or none did.")
+        answer: dict[str, Any] = {"request": request, "ok": bool(ok)}
+        if result is not None:
+            try:
+                size = len(json.dumps(result, allow_nan=False).encode())
+            except (TypeError, ValueError):
+                raise Refused(400, "A result is JSON.") from None
+            if size > BROWSER_RESULT_LIMIT_BYTES:
+                raise Refused(413, f"A result can be up to {BROWSER_RESULT_LIMIT_BYTES // 1024} KB; send a file for more.")
+            answer["result"] = result
+        if error is not None:
+            answer["error"] = error[:BROWSER_ERROR_CHARACTERS]
+        if files is not None:
+            answer["files"] = [safe_name(name) for name in files[:BROWSER_RESULT_FILES]]
+        if self.browser_events(project["id"], "eq.browser_result", request):
+            raise Refused(409, "That request is already answered.")
+        try:
+            self.add_event(project["id"], asked["turn_id"], "browser_result", answer)
+        except Taken:
+            raise Refused(409, "That request is already answered.") from None
+
+    def put_browser_file(
+        self, user: User, project_id: str, app: str, name: str, content_type: str, data: bytes
+    ) -> dict[str, Any]:
+        """Keep a file the page sends for its engine of an app, under the name given, replacing what was there.
+
+        The page sends what the agent asked to see (a screenshot, an export),
+        which an answer then names, and what it keeps for itself between
+        visits: the project file it saved and the manifest of what it holds.
+
+        Raises:
+            Refused: 400 for an empty file or an app with no build for the browser, 404 for a project
+                that is not the user's, 413 for a file over `MEDIA_LIMIT_BYTES`.
+        """
+        project = self.owned_project(user, project_id)
+        self.browser_app(app)
+        if not data:
+            raise Refused(400, "That file is empty.")
+        if len(data) > MEDIA_LIMIT_BYTES:
+            raise Refused(413, f"A file of an engine in the browser can be up to {MEDIA_LIMIT_BYTES // MEGABYTE} MB.")
+        self.store.upload(LIBRARY_BUCKET, self.browser_path(project, app, name), data, content_type)
+        return {"name": safe_name(name), "size": len(data)}
+
+    def browser_file_link(self, user: User, project_id: str, app: str, name: str) -> str:
+        """A signed link to a file the page keeps for its engine of an app.
+
+        Raises:
+            Refused: 404 for a project that is not the user's, and where there is no such file, which
+                is also what any file of an app with no build for the browser is.
+        """
+        project = self.owned_project(user, project_id)
+        path = self.browser_path(project, app, name)
+        links = self.store.sign(LIBRARY_BUCKET, [path], SIGNED_URL_SECONDS) if app in self.catalog.browser_apps else {}
+        if path not in links:
+            raise Refused(404, "No such file.")
+        return links[path]
+
     # The library
 
     def public_asset(self, row: dict[str, Any], links: dict[str, str]) -> dict[str, Any]:
@@ -1698,8 +1932,9 @@ class Sessions:
     def event_files(row: dict[str, Any]) -> list[dict[str, Any]]:
         """The files an event of the log shows, each kept by its path in the bucket.
 
-        A `preview`'s items and an interactive card's files (`SIGNED_FILES`),
-        the results under a call (`tool_end`'s `media`), and the files of the
+        A `preview`'s items, an interactive card's files, and the library
+        files a `browser_request` asks a page to import (`SIGNED_FILES`), the
+        results under a call (`tool_end`'s `media`), and the files of the
         entry a `library` event carries.
         """
         data = row["data"]
@@ -1718,20 +1953,22 @@ class Sessions:
         link expires within the hour, and a conversation is what a person
         scrolls back through the next day. So each page of events is signed
         as it is read, in one request for all of its files (`event_files`). A
-        preview's or a card's file, or a call's result, that is gone is left
-        out; a library entry keeps its place with no link, as the library
-        shows it.
+        preview's or a card's file, a file a page is asked to import, or a
+        call's result, that is gone is left out; a library entry keeps its
+        place with no link, as the library shows it. An event of a kind that
+        may carry files and carries none (a `browser_request` that imports
+        nothing) is shown as it is.
         """
         paths = [item["path"] for row in rows for item in self.event_files(row)]
         links = self.store.sign(LIBRARY_BUCKET, paths, SIGNED_URL_SECONDS) if paths else {}
         shown = []
         for row in rows:
             event, data = self.public_event(row), row["data"]
-            if row["kind"] in SIGNED_FILES:
-                held = SIGNED_FILES[row["kind"]]
+            held = SIGNED_FILES.get(row["kind"])
+            if held in data:
                 items = [
                     {**{key: value for key, value in item.items() if key != "path"}, "url": links[item["path"]]}
-                    for item in data.get(held, [])
+                    for item in data[held]
                     if item["path"] in links
                 ]
                 event["data"] = {**data, held: items}

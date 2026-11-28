@@ -146,6 +146,53 @@ the steps that link it: Unreal Engine's editor on the user's Epic account,
   waveform). `engine_screenshot` shows its picture as the same card. Previews
   are files of the bucket under `<user id>/<project id>/previews/`, never
   library entries, and go when the project does.
+- **An engine can run in the person's own browser tab.** An app whose catalog
+  entry has a `browser` object (`{version, sha256}`: FilmCraft's build for the
+  browser, of the release its machine image is built from) also runs inside
+  the studio's page, in a frame of the site, with no machine and no credits.
+  Its tier is `browser` and its id `browser:<app id>` (`browser:filmcraft`).
+  No session is recorded for it, and the route that starts an engine refuses
+  the tier, since the page starts it. The agent's tools run on the server, so
+  they reach the app through the project's event log, which the page already
+  polls every second while a turn runs (`moody/control/browser.py`): a tool
+  writes a `browser_request`, one page claims it (`browser_claim`), does it
+  through the app's own command interface (`window.filmcraft.request`), and
+  answers (`browser_result`), with any file it makes, a screenshot or an
+  export, uploaded beside the answer. A project open in two tabs runs a
+  command once: the database keeps one claim and one result per request. A
+  request no page claims within 15 seconds is withdrawn, so that no page runs
+  it later, the engine is recorded as `closed`, and the agent is told that
+  the person's tab is closed or in the background and what to ask of them. A
+  claimed request has a bound by operation: 120 seconds to open, call, or
+  read, 30 for a screenshot, 300 for an import, and 15 to close. The same
+  tools drive it: `engine_start(app, "browser")` opens it, writes no
+  `engine` event, and is not the person's to approve, since an approval
+  guards their credits and this spends none (`Agent.costs_nothing`);
+  `engine_list` lists it while its page last said `ready`,
+  `engine_call` and `filmcraft` call it, `engine_screenshot` shows its
+  screen, `preview` shows files of the app's own file table as they are (a
+  tab has no ffmpeg, so nothing is measured or encoded lighter, a file a
+  browser does not play is a file to open, and a `look` is made by the
+  turn's worker), `engine_import` has the page fetch each entry's newest file
+  by a signed link, `engine_show` puts it on the Screen, and `engine_stop`
+  closes it. `engine_exec`, `engine_files`, and the Unreal tools need a
+  machine and answer with what works instead. Measured on FilmCraft 0.20.1's
+  build for the browser: it answers only while the person's Moody tab is in
+  front (a tab in the background gets no frames, and the page answers such a
+  request at once with an error), it has no shell and no project folder (its
+  files are in a table of its own: `/files/<name>` for imported media,
+  `/exports/...`, `/projects/...`), and H.264 export fails there, while
+  frames (PNG, JPEG), GIF, WAV, and MJPEG `.mov` export. So the agent
+  prefers it while the person is there and watching, and a final H.264
+  export, proxies, mask tracking, very large media, and work while the person
+  is away go to a cloud engine. `engine_send(from_engine_id:
+  "browser:filmcraft", to_engine_id)` is that hand-off: the page keeps the
+  project file its engine saved and a manifest of the library media the
+  project uses in storage, and the machine downloads both, by signed links,
+  into `<project folder>/browser/filmcraft/` (the media under `files/`), and
+  answers with where each file landed, which media the library no longer has,
+  and how the project is opened and relinked there, since it names its media
+  as `/files/<name>`. Nothing is sent the other way.
 
 ## GitHub
 
@@ -723,6 +770,37 @@ opens each kind with a card of its own.
   module steps aside while the Screen plays the versions. v2's page in the
   engine (`v2-versions`) is still what a comment on a frame is left on, so
   the agent opens it only when the person wants to mark one up.
+- **FilmCraft runs in the person's own tab.** An app whose catalog entry has
+  `browser` (FilmCraft: the version and the hash of its release's
+  `filmcraft-web-<version>.zip`) can run in the page itself, on the person's
+  computer, with no machine and no credits. The site's build fetches that
+  archive, believes it by its SHA-256 alone, and serves the program from the
+  site's own origin under `/engines/filmcraft/` (`web/scripts/engines.ts`),
+  beside a page of the site's own that loads it (the release's page runs an
+  inline script, which the site's content policy refuses). The site's headers
+  let its own pages frame one another and let a script compile WebAssembly,
+  and nothing more. In the studio such an engine is one of the project's
+  engines, with the tier `browser` and the id `browser:filmcraft`: it is
+  started from the Environment panel, where "This tab" is the first choice
+  for an app that has it, or by the agent; the Screen draws the app in a
+  frame where a cloud engine has its stream; and "open in a new tab" opens
+  the studio there on the same project with the engine taken over. One tab
+  of a browser runs it at a time, held by a lock the browser keeps across
+  tabs (`web/src/studio/browserEngine.ts`). The app is started with its own
+  bridge for a hosting page, so the project's files live with the project
+  and not in the tab: when it is ready the page hands it the library files
+  the project uses and then the saved project, every project it saves is
+  stored under `<user>/<project>/browser/filmcraft/` with a manifest
+  (`manifest.json`: the saved project's name, and each library file by its
+  name in the app and its entry's id), unsaved changes are saved for the
+  person a few seconds after they appear, and a file the person exports is
+  handed to them as a download. Media the person adds from their own
+  computer is not stored and is asked for again after a reload. Measured on
+  FilmCraft 0.20.1: the program is 50 MB (15 MB as the release's archive)
+  and starts in half a second once fetched; it answers nothing while its tab
+  is in the background, since a browser gives such a tab no frames; and it
+  exports frames, GIF, WAV, and MJPEG but not H.264, which still needs the
+  cloud engine.
 
 Additions to the API and the events:
 
@@ -739,6 +817,72 @@ preview          also {version?}; an item of a v2 version's render also carries
                  {edit: {message, prompts, changes: [{text, kind?, from?, to?, removed?, src?, type?}],
                  saved_at?, sound?}}
 ```
+
+Additions to the API and the events for an engine in the person's browser
+(`browser:<app id>`, tier `browser`). The routes are the page's side: every
+one is for the project's owner, as the project's other routes are.
+
+```text
+POST   /v1/projects/{pid}/engines          400 for the tier `browser`: an engine in the browser starts in the
+                                           page, not on a machine
+POST   /v1/projects/{pid}/browser/state    {app, state: "ready" | "closed" | "failed", error?} -> 204: what the
+                                           page's engine of an app is; 400 for an app with no build for the
+                                           browser, or another state
+POST   /v1/projects/{pid}/browser/requests/{request}/claim
+                                           {client} -> {claimed}: the page that names itself `client` takes a
+                                           request before it acts on it. True for the first claim and for the
+                                           same client again; false once another client holds it, and for a
+                                           request whose turn is no longer the project's running turn. 404 for a
+                                           request the project's log does not hold; 400 for a client that is
+                                           empty, over 200 characters, or `no-page`, under which the agent
+                                           withdraws a request no page took
+POST   /v1/projects/{pid}/browser/requests/{request}/result
+                                           {client, ok, result?, error?, files?} -> 204: the claiming page's
+                                           answer, once. 409 unless `client` holds the claim, and for a second
+                                           result; 413 for a `result` over 256 KB as JSON. `error` is kept to
+                                           500 characters and `files` to its first 12 names, each made safe as
+                                           a file's name
+PUT    /v1/projects/{pid}/browser/{app}/files/{name}
+                                           the file as the request's body, with its Content-Type ->
+                                           {name, size}: kept in the bucket at <user id>/<project id>/browser/
+                                           <app>/<name made safe>, which is the `name` answered, replacing
+                                           what was there. 400 for an empty body or an app with no build for
+                                           the browser, 413 over 200 MB
+GET    /v1/projects/{pid}/browser/{app}/files/{name}
+                                           {url}: a signed link to that file; 404 where there is none
+```
+
+```text
+browser_request  {request, app, op: "open" | "close" | "call" | "screenshot" | "read" | "import", ...}
+                                            the agent asks the page; `request` is 32 hexadecimal digits.
+                                            `call` adds {method, params}, `read` adds {path} (a path in the
+                                            app's own file table, like /exports/frame.png), and `import` adds
+                                            {files: [{name, tag, url}]}, the library files to bring in, each
+                                            signed for the reading of the log that returned it
+browser_claim    {request, client}          the page that took it; one per request
+browser_result   {request, ok, result?, error?, files?}
+                                            that page's answer; one per request. `files` are the names of
+                                            the files it uploaded for the request (the PUT above), which the
+                                            control plane reads and then removes. `result`, by `op`:
+                                            open        {state: "ready", version, backend, document: name | null}
+                                            close       {state: "closed"}
+                                            call        {result: what the app answered}
+                                            screenshot  {width, height}, with files: [one PNG]
+                                            read        {path, size}, with files: [the file]
+                                            import      {imported: [{tag, name, path, item}], errors: [string]}
+browser_state    {app, state: "ready" | "closed" | "failed", error?}
+                                            what a page says its engine is; the newest per app is what the
+                                            agent knows of it. The control plane writes `closed` itself, with
+                                            `error: "No page answered."`, where no page claimed a request
+```
+
+The page keeps a manifest of what its engine holds at `browser/<app>/
+manifest.json` (through the PUT above): `{document: <the name the saved
+project file is kept under> | null, media: [{name: <the file's name in the
+app's /files/ table>, asset: <the library entry's id>}]}`. It is what
+`engine_send` reads to carry the project to a machine, and it is read as a
+stranger's file: a name that is not a plain file name is dropped, and an
+entry whose `asset` the library no longer has is reported as not brought.
 
 ## What is done when
 

@@ -15,6 +15,8 @@ The Studio's routes (`moody/STUDIO.md`, its contract) are projects, their
 library, their engines, their event log and agent (a message, which may lock
 in an interactive card; the answer to an approval the agent waits on; and what
 the project's agent can use: its connectors, subagents, and skills), the
+page's side of an engine that runs in the person's browser (what it is, the
+requests of the agent it claims and answers, and its files), the
 GitHub connection, and the Epic connection. Two routes take no credential: GitHub's callbacks, one for
 the GitHub App and one for the Epic OAuth App, which a browser reaches by
 redirect and whose signed `state` names the user instead
@@ -47,7 +49,7 @@ from pydantic import BaseModel
 import genui
 from definitions import AgentSpec, Skill, agents_directory, agents_for, operators, read_agents, read_skills, skills_directory, skills_for
 from launcher import origin
-from service import Catalog, Config, Refused, Sessions, User
+from service import MEDIA_LIMIT_BYTES, Catalog, Config, Refused, Sessions, User
 
 START_WAIT_SECONDS = 150
 
@@ -134,6 +136,34 @@ class Approval(BaseModel):
     decision: str
 
 
+class BrowserState(BaseModel):
+    """What `POST /v1/projects/{pid}/browser/state` takes: what the page's engine of an app is, and why where it failed."""
+
+    app: str
+    state: str
+    error: str | None = None
+
+
+class BrowserClaim(BaseModel):
+    """What `POST /v1/projects/{pid}/browser/requests/{request}/claim` takes: the name the claiming page gives itself."""
+
+    client: str
+
+
+class BrowserResult(BaseModel):
+    """What `POST /v1/projects/{pid}/browser/requests/{request}/result` takes: the claiming page's answer.
+
+    `result` is whatever JSON the operation answers with, `error` why it
+    failed, and `files` the names of the files the page uploaded for it.
+    """
+
+    client: str
+    ok: bool
+    result: Any = None
+    error: str | None = None
+    files: list[str] | None = None
+
+
 class NewAsset(BaseModel):
     """What `POST /v1/projects/{pid}/library` takes."""
 
@@ -177,6 +207,22 @@ def bearer(authorization: str | None) -> str:
     if scheme.lower() != "bearer" or not credential.strip():
         raise Refused(401, "Sign in to use this.")
     return credential.strip()
+
+
+async def body_up_to(request: Request, limit: int) -> bytes:
+    """A request's body, read no further than just past `limit` bytes.
+
+    A body sent as it is, with no form around it, is as large as its sender
+    makes it, so the reading stops at the first chunk that takes it over the
+    limit. What comes back is then longer than the limit, which is how the
+    service knows to refuse it, in its own words.
+    """
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > limit:
+            break
+    return bytes(data)
 
 
 def mcp_server(sessions: Sessions | None, catalog: Catalog) -> MCPServer:
@@ -502,6 +548,34 @@ def create_app(
     @app.post("/v1/projects/{project_id}/stop")
     def stop_turn(project_id: str, who: Who) -> dict[str, bool]:
         return {"stopped": service().stop_turn(who, project_id)}
+
+    # Engines in the person's browser: the page's side
+
+    @app.post("/v1/projects/{project_id}/browser/state", status_code=204)
+    def browser_state(project_id: str, body: BrowserState, who: Who) -> Response:
+        service().browser_state(who, project_id, body.app, body.state, body.error)
+        return Response(status_code=204)
+
+    @app.post("/v1/projects/{project_id}/browser/requests/{request_id}/claim")
+    def claim_browser_request(project_id: str, request_id: str, body: BrowserClaim, who: Who) -> dict[str, bool]:
+        return {"claimed": service().claim_browser_request(who, project_id, request_id, body.client)}
+
+    @app.post("/v1/projects/{project_id}/browser/requests/{request_id}/result", status_code=204)
+    def answer_browser_request(project_id: str, request_id: str, body: BrowserResult, who: Who) -> Response:
+        service().answer_browser_request(
+            who, project_id, request_id, body.client, body.ok, body.result, body.error, body.files
+        )
+        return Response(status_code=204)
+
+    @app.put("/v1/projects/{project_id}/browser/{app_id}/files/{name}")
+    async def put_browser_file(project_id: str, app_id: str, name: str, request: Request, who: Who) -> dict[str, Any]:
+        data = await body_up_to(request, MEDIA_LIMIT_BYTES)
+        content_type = request.headers.get("content-type") or "application/octet-stream"
+        return await anyio.to_thread.run_sync(service().put_browser_file, who, project_id, app_id, name, content_type, data)
+
+    @app.get("/v1/projects/{project_id}/browser/{app_id}/files/{name}")
+    def browser_file_link(project_id: str, app_id: str, name: str, who: Who) -> dict[str, str]:
+        return {"url": service().browser_file_link(who, project_id, app_id, name)}
 
     # The library
 

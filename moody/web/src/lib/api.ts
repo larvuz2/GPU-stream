@@ -542,6 +542,91 @@ export interface ScreenData {
   stream: string;
 }
 
+/** The tier of an engine that runs in the person's own tab, on their own computer, with no machine. */
+export const BROWSER_TIER = 'browser';
+
+/** What that tier is called where the catalog's tiers are named. */
+export const BROWSER_TIER_NAME = 'This tab';
+
+/**
+ * The identifier of the engine an app is when it runs in the person's tab.
+ *
+ * A project has at most one such engine of an app, so the app names it, and the agent and the
+ * page mean the same engine by it.
+ *
+ * @param app The app's identifier.
+ * @returns The engine's.
+ */
+export function browserEngineId(app: string): string {
+  return `${BROWSER_TIER}:${app}`;
+}
+
+/**
+ * Whether an engine runs in the person's tab rather than on a machine.
+ *
+ * @param engine The engine.
+ * @returns Whether its tier is the browser's.
+ */
+export function inBrowser(engine: Pick<Session, 'tier'>): boolean {
+  return engine.tier === BROWSER_TIER;
+}
+
+/** What the agent may ask of an app in the person's tab. */
+const BROWSER_OPS = ['open', 'close', 'call', 'screenshot', 'read', 'import'] as const;
+
+/** One thing the agent may ask of an app in the person's tab. */
+export type BrowserOp = (typeof BROWSER_OPS)[number];
+
+/** A file of the library the agent wants brought into an app in the person's tab. */
+export interface BrowserImport {
+  /** The name to give it in the app. */
+  name: string;
+  /** The tag of the library entry it is the newest file of. */
+  tag: string;
+  /** Where it is served from; a signed address that expires. */
+  url: string;
+}
+
+/**
+ * The agent asks something of an app in the person's tab. The page that has the app answers it
+ * through the control plane (`browserClaim`, `browserResult`), since the agent runs on a server
+ * and the app only here.
+ */
+export interface BrowserRequest {
+  /** The request's identifier, which its claim and its result name. */
+  request: string;
+  /** The app. */
+  app: string;
+  /**
+   * What is asked: `open` and `close` the app, `call` a method of its command interface,
+   * `screenshot` its picture, `read` a file of its own file table, `import` library files into it.
+   */
+  op: BrowserOp;
+  /** The method to call, for `call`. */
+  method?: string;
+  /** The method's parameters, for `call`. */
+  params?: Record<string, unknown>;
+  /** The file's path in the app's file table, for `read`. */
+  path?: string;
+  /** The files to bring in, for `import`. */
+  files?: BrowserImport[];
+}
+
+/** What the page answers a {@link BrowserRequest} with. */
+export interface BrowserResult {
+  /** Whether what was asked was done. */
+  ok: boolean;
+  /** What it came to, for one that was. */
+  result?: unknown;
+  /** Why not, in words the agent can act on, for one that was not. */
+  error?: string;
+  /** The names of the files the page stored for this answer (`browserPutFile`). */
+  files?: string[];
+}
+
+/** What a page says of an app in the person's tab: that it runs, was closed, or could not start. */
+export type BrowserState = 'ready' | 'closed' | 'failed';
+
 /** What a change of a version's edit may be: the lanes of its timeline, and a cut, which removes time. */
 export const EDIT_KINDS = ['text', 'captions', 'graphics', 'video', 'voice', 'music', 'sfx', 'cut'] as const;
 
@@ -771,6 +856,7 @@ export type StudioEvent = EventEnvelope &
     | { kind: 'engine'; data: EngineData }
     | { kind: 'screen'; data: ScreenData }
     | { kind: 'preview'; data: PreviewData }
+    | { kind: 'browser_request'; data: BrowserRequest }
     | { kind: 'turn_end'; data: Record<string, unknown> }
     | { kind: 'error'; data: ErrorData }
   );
@@ -987,6 +1073,25 @@ export interface ControlPlane {
   connectEpic(returnTo: string): Promise<string>;
   /** Disconnects Epic. */
   disconnectEpic(): Promise<void>;
+  /** Tells the control plane, and through it the agent, what became of an app in the person's tab. */
+  browserState(projectId: string, app: string, state: BrowserState, error?: string): Promise<void>;
+  /**
+   * Takes one of the agent's requests for this page to answer, so that two pages on one project
+   * never both carry it out.
+   *
+   * @returns Whether the request is this page's: `false` once another page took it.
+   */
+  browserClaim(projectId: string, request: string, client: string): Promise<boolean>;
+  /** Answers a request this page took. */
+  browserResult(projectId: string, request: string, client: string, result: BrowserResult): Promise<void>;
+  /** Stores a file of an app in the person's tab with the project, in place of one of that name. */
+  browserPutFile(projectId: string, app: string, name: string, file: Blob): Promise<void>;
+  /**
+   * Reads a file stored with `browserPutFile`.
+   *
+   * @returns The file, or `null` where no file of that name is stored.
+   */
+  browserReadFile(projectId: string, app: string, name: string): Promise<ArrayBuffer | null>;
 }
 
 /** The status an {@link ApiError} carries when no response arrived at all. */
@@ -1117,6 +1222,21 @@ const isUnrealProject: Guard<UnrealProject> = (value): value is UnrealProject =>
 /** Checks a value into a {@link ScreenData}. */
 const isScreen: Guard<ScreenData> = (value): value is ScreenData =>
   isRecord(value) && isString(value.engine_id) && isString(value.stream);
+
+/** Checks a value into a {@link BrowserImport}. */
+const isBrowserImport: Guard<BrowserImport> = (value): value is BrowserImport =>
+  isRecord(value) && isString(value.name) && isString(value.tag) && isWebUrl(value.url);
+
+/** Checks a value into a {@link BrowserRequest}. */
+const isBrowserRequest: Guard<BrowserRequest> = (value): value is BrowserRequest =>
+  isRecord(value) &&
+  isString(value.request) &&
+  isString(value.app) &&
+  oneOf(BROWSER_OPS)(value.op) &&
+  optional(isString)(value.method) &&
+  optional(isRecord)(value.params) &&
+  optional(isString)(value.path) &&
+  optional(arrayOf(isBrowserImport))(value.files);
 
 /** Checks a value into an {@link ApiKey}. */
 const isApiKey: Guard<ApiKey> = (value): value is ApiKey =>
@@ -1454,6 +1574,8 @@ function parseEvent(value: unknown): StudioEvent | null {
       return isScreen(data) ? { ...envelope, kind: 'screen', data } : null;
     case 'preview':
       return isPreview(data) ? { ...envelope, kind: 'preview', data } : null;
+    case 'browser_request':
+      return isBrowserRequest(data) ? { ...envelope, kind: 'browser_request', data } : null;
     case 'turn_end':
       return { ...envelope, kind: 'turn_end', data };
     case 'error':
@@ -1653,7 +1775,8 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
    *
    * @param method The HTTP method.
    * @param path The path under the base URL.
-   * @param body The JSON body, or a form for a multipart upload, when the request has one.
+   * @param body The JSON body, a form for a multipart upload, or a file sent as it is, when the
+   *   request has one.
    * @param authenticated Whether the request carries the user's token; only the health check
    *   does not.
    * @returns The parsed response body, or `null` for an empty one.
@@ -1666,6 +1789,7 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
       throw new ApiError(401, 'Your sign-in has expired. Sign in again to continue.');
     }
     const form = body instanceof FormData ? body : null;
+    const file = body instanceof Blob ? body : null;
     let response: Response;
     try {
       response = await fetch(`${baseUrl}${path}`, {
@@ -1673,11 +1797,13 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
         headers: {
           Accept: 'application/json',
           ...(token === null ? {} : { Authorization: `Bearer ${token}` }),
-          // A form sets its own multipart type, boundary included.
-          ...(body === undefined || form !== null ? {} : { 'Content-Type': 'application/json' }),
+          // A form sets its own multipart type, boundary included; a file is sent under its own.
+          ...(body === undefined || form !== null
+            ? {}
+            : { 'Content-Type': file === null ? 'application/json' : file.type || 'application/octet-stream' }),
         },
-        body: form ?? (body === undefined ? null : JSON.stringify(body)),
-        signal: AbortSignal.timeout(form === null ? REQUEST_TIMEOUT_MS : UPLOAD_TIMEOUT_MS),
+        body: form ?? file ?? (body === undefined ? null : JSON.stringify(body)),
+        signal: AbortSignal.timeout(form === null && file === null ? REQUEST_TIMEOUT_MS : UPLOAD_TIMEOUT_MS),
       });
     } catch {
       throw new ApiError(NETWORK_ERROR, 'Could not reach the control plane. Check your connection and try again.');
@@ -1700,6 +1826,26 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
    * @returns The path.
    */
   const projectPath = (projectId: string, rest = ''): string => `/v1/projects/${encodeURIComponent(projectId)}${rest}`;
+
+  /**
+   * Builds the path of a route of an app in the person's tab.
+   *
+   * @param projectId The project.
+   * @param rest What follows `/browser`, with its leading slash.
+   * @returns The path.
+   */
+  const browserPath = (projectId: string, rest: string): string => projectPath(projectId, `/browser${rest}`);
+
+  /**
+   * Builds the path of a file stored with the project for an app in the person's tab.
+   *
+   * @param projectId The project.
+   * @param app The app.
+   * @param name The file's name.
+   * @returns The path.
+   */
+  const browserFilePath = (projectId: string, app: string, name: string): string =>
+    browserPath(projectId, `/${encodeURIComponent(app)}/files/${encodeURIComponent(name)}`);
 
   /**
    * Builds the path of an asset's route.
@@ -1832,6 +1978,45 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
       field(await request('POST', '/v1/epic/connect', { return_to: returnTo }), 'url', isWebUrl),
     disconnectEpic: async () => {
       await request('DELETE', '/v1/epic');
+    },
+    browserState: async (projectId, app, state, error) => {
+      await request(
+        'POST',
+        browserPath(projectId, '/state'),
+        error === undefined ? { app, state } : { app, state, error },
+      );
+    },
+    browserClaim: async (projectId, id, client) =>
+      field(
+        await request('POST', browserPath(projectId, `/requests/${encodeURIComponent(id)}/claim`), { client }),
+        'claimed',
+        isBoolean,
+      ),
+    browserResult: async (projectId, id, client, result) => {
+      await request('POST', browserPath(projectId, `/requests/${encodeURIComponent(id)}/result`), {
+        client,
+        ...result,
+      });
+    },
+    browserPutFile: async (projectId, app, name, file) => {
+      await request('PUT', browserFilePath(projectId, app, name), file);
+    },
+    browserReadFile: async (projectId, app, name) => {
+      let url: string;
+      try {
+        url = field(await request('GET', browserFilePath(projectId, app, name)), 'url', isWebUrl);
+      } catch (failure) {
+        if (isMissing(failure)) {
+          return null;
+        }
+        throw failure;
+      }
+      // The address is signed, so it is read as it is, with no sign-in of this page's.
+      const response = await fetch(url, { signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS) }).catch(() => null);
+      if (response?.ok !== true) {
+        throw new ApiError(response?.status ?? NETWORK_ERROR, `Could not read ${name} from the project’s storage.`);
+      }
+      return response.arrayBuffer();
     },
   };
 }
