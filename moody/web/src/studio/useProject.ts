@@ -57,6 +57,7 @@ import {
   type NewAsset,
   type PlanItem,
   type Project,
+  type BrowserRequest,
   type Session,
   type StudioEvent,
   type TurnId,
@@ -171,6 +172,8 @@ export interface ProjectCallbacks {
   onSpent: () => void;
   /** Follows the agent putting an engine on the screen, as it happens. */
   onScreen: (request: ScreenRequest) => void;
+  /** Takes what the agent asks of an app in the person's tab, as it is asked. */
+  onBrowserRequest: (request: BrowserRequest) => void;
 }
 
 /**
@@ -336,6 +339,13 @@ export function useProject(client: ControlPlane | null, project: Project, callba
           setEvents((previous) => [...previous, ...fresh]);
           if (!first) {
             applyLive(fresh);
+            // Only what is asked while this page looks on: a request the log replays was asked of an
+            // earlier page, and was answered or given up on long ago.
+            for (const event of fresh) {
+              if (event.kind === 'browser_request') {
+                latest.current.onBrowserRequest(event.data);
+              }
+            }
           }
           const shown = fresh.findLast((event) => event.kind === 'screen');
           if (shown?.kind === 'screen') {

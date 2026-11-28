@@ -58,6 +58,20 @@ export interface CatalogApp {
   license?: AppLicense;
   /** Whether the app starts only on a tier with a GPU (Unreal's editor renders on nothing else). */
   requires_gpu?: boolean;
+  /**
+   * The app's build for the browser, for one that can run in the person's own tab with no machine:
+   * the release it is taken from and the hash of that release's archive, which the site's build
+   * fetches by (`scripts/engines.ts`).
+   */
+  browser?: BrowserBuild;
+}
+
+/** The pin of an app's build for the browser. */
+export interface BrowserBuild {
+  /** The release's version. */
+  version: string;
+  /** The SHA-256 of the release's archive of the build, in hexadecimal. */
+  sha256: string;
 }
 
 /** What a discipline's opening card says of one of its formats, the project's kind. */

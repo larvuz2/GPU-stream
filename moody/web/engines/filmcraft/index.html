@@ -1,0 +1,36 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<!--
+  The page FilmCraft runs in when it runs in the browser: one canvas, which the program draws on,
+  and the script that loads the program (src/engines/host.ts). The studio frames this page in its
+  Screen panel; the program's own files are beside it, fetched when the site is built
+  (scripts/engines.ts). The canvas's id is the one the program looks for, and it takes away the
+  element with the id "loading" once it runs.
+-->
+<html lang="en" data-app="filmcraft" data-name="FilmCraft">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex" />
+    <title>FilmCraft · %BRAND%</title>
+    <link rel="icon" href="/engines/filmcraft/favicon.png" type="image/png" />
+    <link rel="stylesheet" href="/src/engines/host.css" />
+  </head>
+  <body>
+    <canvas id="filmcraft_canvas"></canvas>
+    <div id="loading" role="status">Loading FilmCraft…</div>
+    <div id="stopped" role="alert" hidden>
+      <div>
+        <h1>FilmCraft stopped working</h1>
+        <p id="stopped-why"></p>
+        <button id="stopped-reload" type="button">Load it again</button>
+      </div>
+    </div>
+    <script type="module" src="/src/engines/host.ts"></script>
+  </body>
+</html>

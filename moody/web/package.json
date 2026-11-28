@@ -7,8 +7,9 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
+    "engines": "node --experimental-strip-types scripts/engines.ts",
+    "dev": "npm run engines && vite",
+    "build": "npm run engines && tsc -b && vite build",
     "typecheck": "tsc -b",
     "lint": "eslint --flag unstable_native_nodejs_ts_config --max-warnings 0 .",
     "preview": "vite preview"

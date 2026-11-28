@@ -1457,6 +1457,8 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
   }
 
   /** Answers after a moment, as a request over the network would. */
+  /** The files apps in the person's tab stored with their projects, by project, app, and name. */
+  const browserFiles = new Map<string, Blob>();
   const soon = <T>(value: () => T, delay = 250): Promise<T> =>
     new Promise((resolve, reject) => {
       window.setTimeout(() => {
@@ -1806,5 +1808,18 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
       soon(() => {
         epic = { ...epic, connected: false, login: null, linked: null, detail: null };
       }),
+    // An app in the person's tab is the real one in the demo too: only what it stores with the
+    // project is kept here, in memory, and every request the demo's agent makes is this page's.
+    browserState: () => soon(() => undefined, 50),
+    browserClaim: () => soon(() => true, 50),
+    browserResult: () => soon(() => undefined, 50),
+    browserPutFile: (projectId, app, name, file) =>
+      soon(() => {
+        browserFiles.set(`${projectId}/${app}/${name}`, file);
+      }, 100),
+    browserReadFile: async (projectId, app, name) => {
+      const file = browserFiles.get(`${projectId}/${app}/${name}`);
+      return file === undefined ? null : file.arrayBuffer();
+    },
   };
 }
