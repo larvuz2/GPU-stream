@@ -1791,7 +1791,8 @@ class Agent:
 
         A tool the person approves first is asked about here, unless the
         project's permissions have come to say `always` for it since the turn
-        began: an `approval` event is written and the person's answer waited
+        began, or this call of it spends nothing of theirs (`costs_nothing`):
+        an `approval` event is written and the person's answer waited
         for, which `Sessions.answer_approval` records. A wait that outlasts
         `Config.approval_seconds` is recorded as expired, unless the answer
         arrived in that same moment, in which case the answer stands. Any
@@ -1800,7 +1801,7 @@ class Agent:
         definition = SPECS.get(name)
         if definition is None:
             return False, f"There is no tool {name}."
-        if definition["approval"] != APPROVAL_ASK:
+        if definition["approval"] != APPROVAL_ASK or self.costs_nothing(name, arguments):
             return True, ""
         project = self.store.rows("projects", id=f"eq.{turn.project_id}")
         if project and project[0]["permissions"].get(name) == ALWAYS:
@@ -1829,12 +1830,22 @@ class Agent:
             )
         return False, "The person declined, so this did not run. Do not call it again; go on another way, or ask what they want."
 
+    @staticmethod
+    def costs_nothing(name: str, arguments: dict[str, Any]) -> bool:
+        """Whether a call of a tool the person approves first spends nothing of theirs, so is not asked about.
+
+        What an approval guards is the person's credits: a machine is billed
+        by the minute and a generation by the piece. An engine started in
+        their own browser tab runs on their computer and is billed nothing,
+        and asking before each one would only stand between the person and
+        the cheaper way to work.
+        """
+        return name == "engine_start" and arguments.get("tier") == browser.TIER
+
     def approval_detail(self, name: str, arguments: dict[str, Any]) -> str:
         """What an approval tells the person beyond the call's title: what it will cost them, as far as that is known."""
         catalog = self.sessions.catalog
         if name == "engine_start":
-            if arguments.get("tier") == browser.TIER:
-                return "In your own browser tab: no credits."
             tier = catalog.tiers.get(arguments.get("tier", ""))
             if tier is None:
                 return ""
@@ -3345,9 +3356,10 @@ class Agent:
             "document": opened,
             "media": landed,
             "not_in_library": gone,
-            "note": f"Open {opened} there (file.open) and relink its media, which the project names as /files/<name>: "
-            f"media.relink one of them to its file under {folder}/files with relinkOthers, and the others in that "
-            "folder follow."
+            "note": f"Open {opened} there (file.open). The project names its media as /files/<name>, which a machine does "
+            f'not have: media.autoRelink with {{"from": "/files", "to": "{folder}/files"}} points every item at where '
+            "its file landed and answers what it relinked and what remains, media.findMissing says what is still "
+            'missing, and media.relink with {"item", "path"} sets one by hand.'
             + (" What is no longer in the library could not be brought." if gone else ""),
         }
         counted = f"{len(landed)} media file{'s' if len(landed) != 1 else ''}"

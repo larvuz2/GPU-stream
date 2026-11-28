@@ -174,8 +174,9 @@ screen long enough to read twice.
 
 On a cloud machine, or in the person's own browser tab: `engine_start("filmcraft", "browser")`,
 whose engine is `browser:filmcraft`. The same tools and the same commands drive both. The tab
-costs nothing, so it is the place to look around, assemble, and rough-cut with the person
-directing; the machine is the place for everything the tab cannot do.
+costs the person nothing and needs no approval, so start there whenever they are in the
+conversation: it is the place to look around, assemble, and rough-cut with them directing. Go to
+a machine only for what the tab cannot do, and say why before you do.
 
 **In the browser** (measured on FilmCraft 0.20.1):
 
@@ -205,9 +206,10 @@ directing; the machine is the place for everything the tab cannot do.
    `<project folder>/browser/filmcraft/`, the media under `files/`, and answers with each path
    and with any media the library no longer has.
 4. `file.open` the project there. It names its media as `/files/<name>`, which the machine does
-   not have: `media.relink` one item to its file under `browser/filmcraft/files/` with
-   `relinkOthers` (the parameter doc is in `engine.commands`), and the rest in that folder
-   follow. `media.findMissing` says what is still offline.
+   not have: `media.autoRelink` with `{"from": "/files", "to": "<project folder>/browser/filmcraft/files"}`
+   points every item at where its file landed, and answers what it relinked and what remains.
+   `media.findMissing` says what is still offline, and `media.relink` with `{"item", "path"}`
+   sets one by hand; it refuses a file whose name differs from the clip's unless `force` is set.
 5. Export and preview as in [Show your work](#show-your-work), and stop the machine when the
    export is delivered.
 

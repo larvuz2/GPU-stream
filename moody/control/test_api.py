@@ -4513,18 +4513,21 @@ def test_the_agent_starts_drives_and_closes_an_engine_in_the_persons_browser_thr
     assert turn_state(model.requests[-1]).splitlines()[-2:] == ["Open engines:", "- (none)"]
 
 
-def test_a_start_in_the_browser_is_the_persons_to_approve_and_says_it_costs_them_nothing(studio):
+def test_a_start_in_the_browser_costs_the_person_nothing_so_it_is_not_asked_about_while_a_machine_still_is(studio):
     client, model = studio.client, studio.model
     film = new_project(client, asks=True)
     tab = Tab(studio, film["id"])
-    started = use("engine_start", app="filmcraft", tier="browser")
-    model.script(reply(started), reply(say("FilmCraft is open in your tab.")))
-    waiter = answering(studio, film["id"], "once")
+    started, machine = use("engine_start", app="filmcraft", tier="browser"), use("engine_start", app="filmcraft", tier="cpu")
+    model.script(reply(started), reply(machine), reply(say("FilmCraft is open in your tab.")))
+    waiter = answering(studio, film["id"], "deny")
     message(client, film["id"], "Open the editor here")
     waiter.join()
-    asked = next(e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "approval")
-    assert (asked["tool"], asked["title"], asked["detail"]) == ("engine_start", "Starting FilmCraft in the browser", "In your own browser tab: no credits.")
+    asked = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "approval"]
+    assert [(one["tool"], one["detail"]) for one in asked] == [("engine_start", "Starter: 1 credit a minute until it is stopped.")], (
+        "only the start that spends credits is the person's to approve"
+    )
     assert not tool_results(model.requests[1])[started["id"]].get("is_error") and [one["op"] for one in tab.requests] == ["open"]
+    assert "declined" in tool_results(model.requests[2])[machine["id"]]["content"]
 
 
 @looks
@@ -4729,7 +4732,7 @@ def test_work_leaves_the_browser_for_a_machine_as_the_saved_project_and_the_libr
     assert carried["media"] == [{"name": "take one.mp4", "path": f"{folder}/files/take one.mp4"},
                                 {"name": "renamed in the app.wav", "path": f"{folder}/files/renamed in the app.wav"}]
     assert carried["not_in_library"] == ["lost.wav", "odd.mov"], "what the library no longer has is said, and an entry that names no file is no entry"
-    for told in ("file.open", "media.relink", "relinkOthers", "/files/<name>", f"{folder}/files"):
+    for told in ("file.open", "media.autoRelink", '"from": "/files"', "media.findMissing", "media.relink", "/files/<name>", f'"to": "{folder}/files"'):
         assert told in carried["note"], told
     ((sandbox, script),) = launcher.commands
     lines = script.splitlines()

@@ -165,8 +165,10 @@ the steps that link it: Unreal Engine's editor on the user's Epic account,
   the person's tab is closed or in the background and what to ask of them. A
   claimed request has a bound by operation: 120 seconds to open, call, or
   read, 30 for a screenshot, 300 for an import, and 15 to close. The same
-  tools drive it: `engine_start(app, "browser")` opens it and writes no
-  `engine` event, `engine_list` lists it while its page last said `ready`,
+  tools drive it: `engine_start(app, "browser")` opens it, writes no
+  `engine` event, and is not the person's to approve, since an approval
+  guards their credits and this spends none (`Agent.costs_nothing`);
+  `engine_list` lists it while its page last said `ready`,
   `engine_call` and `filmcraft` call it, `engine_screenshot` shows its
   screen, `preview` shows files of the app's own file table as they are (a
   tab has no ffmpeg, so nothing is measured or encoded lighter, a file a
