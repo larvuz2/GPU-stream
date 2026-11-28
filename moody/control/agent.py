@@ -14,7 +14,8 @@ and subagents a project is offered (`definitions.py`), the person's approvals
 
 A turn appends events to the project's log in the order things happen
 (`thinking`, `text`, `tool_start`, `tool_end`, `ask`, `plan`, `library`,
-`engine`, `screen`, `preview`, `agent`, `approval`, `usage`, `error`), and the
+`engine`, `screen`, `preview`, `agent`, `approval`, `browser_request`,
+`usage`, `error`), and the
 database ends it with `turn_end` (`moody_end_turn`), so the page that polls
 the log sees the whole turn. A `screen` event puts an engine, and which of its
 pictures, on the person's Screen panel: the agent switches the view to what it
@@ -91,6 +92,22 @@ already running through `engine_send`, which carries the file or folder from
 one machine into the other's folder; an engine started afterwards finds it
 there by itself, since every machine's writes are committed to the Volume
 within seconds.
+
+An app with a build for the browser also runs in the person's own tab, with
+no machine and no credits (`browser.py`: the tier `browser`, the id
+`browser:<app>`, and how a tool's request crosses to the page through the
+project's log). The same tools drive it, and they part in one place: a call
+that names such an engine is run by the tool's `browser_<name>` method in
+place of its `tool_<name>` (`Agent.serving`), which asks the person's page
+for what the other asks a machine for and answers in the same shape. A tool
+with no such method needs a machine and is refused there, with what does
+work. What the two share (how a channel's answer is told, how a preview is
+shown and told) is written once and called by both. Such an engine is listed
+with the open engines while its page last said it is ready, starting one
+writes no `engine` event, since the page keeps its own, and the work leaves
+the tab for a machine through `engine_send`, which carries the project the
+page saved and the library media it uses into a running cloud engine's
+folder.
 
 The agent shows its work as it goes with `preview`: any files an engine wrote
 in the project's folder, of whatever length or size the agent chose to render,
@@ -200,11 +217,13 @@ from generation import (
     video_arguments,
 )
 from github_client import GitHubError
+import browser
 import edits
 import genui
 from looking import LOOK_BYTES, NoPicture, look_arguments, picture_of
 from loop import BUILT_INS, PREFIX, Brief, Loop, Settings, Subagent, ToolSpec, TurnLoop, Workspace, sdk_loop
 from service import (
+    BROWSER_FILES,
     DESKTOP,
     KIND_FIELD,
     LIBRARY_BUCKET,
@@ -316,6 +335,23 @@ PREVIEW_ENCODINGS: dict[str, tuple[str, str, str, list[str]]] = {
 LOOK_PICTURES = 8
 # The largest file of the library the turn's worker reads to make a picture of
 LOOK_SOURCE_BYTES = 256 * MEGABYTE
+# How a picture a page sends begins, by its content type, and the ending its name takes
+PICTURE_SIGNATURES = ((b"\x89PNG\r\n\x1a\n", "image/png", "png"), (b"\xff\xd8\xff", "image/jpeg", "jpg"))
+# The widest and tallest a screen is taken to be where a page says how large its picture is
+SCREEN_PIXELS = 16384
+# What a tool that needs a machine answers for an engine in the person's browser
+NO_MACHINE = (
+    "An engine in the person's browser has no machine behind it, so no shell and no project folder, and this needs "
+    "one. Drive it with engine_call, see it with engine_screenshot, show a file of its own file table with preview, "
+    "and bring library media in with engine_import. For what needs a machine, start the engine on one (engine_start "
+    "with a machine tier) and carry the project over with engine_send."
+)
+# What a start in the browser tells the model of every such engine; what holds for one app's is `browser.MEASURED`
+IN_BROWSER = (
+    "It runs in the person's own browser tab, at no cost, and answers only while that tab is in front: in the "
+    "background it gets no frames and a command comes back at once with an error, so work in it while the person is "
+    "there. It has no shell and no project folder; preview reads a file of its own file table by its path there."
+)
 
 
 class TurnStopped(Exception):
@@ -354,7 +390,8 @@ def system_prompt(catalog: Catalog, project: dict[str, Any], tiers: frozenset[st
     """The project's system prompt: what does not change with the work.
 
     It is built from the project's discipline, the catalog, and the machine
-    tiers the deployment switched on. What changes between turns arrives
+    tiers the deployment switched on, with the tier that is the person's own
+    browser tab where the catalog has an app that runs there. What changes between turns arrives
     with each message (`Agent.prompt`), the project's kind among it, and the
     skills and subagents the project is offered are listed by the loop, which
     loads a skill's text only when the agent opens it. `skills` names the
@@ -385,9 +422,11 @@ def system_prompt(catalog: Catalog, project: dict[str, Any], tiers: frozenset[st
             "byol": "can be started by anyone; the part on the person's own license comes with it once they have "
             "linked that license, and using that part says how if not",
         }.get(app["status"], "not available yet")
-        engines.append(f"- `{app['id']}`, {app['name']}: {app['tagline']} ({status})")
+        tabbed = "; also runs in the person's browser" if app["id"] in catalog.browser_apps else ""
+        engines.append(f"- `{app['id']}`, {app['name']}: {app['tagline']} ({status}{tabbed})")
     other = [
         f"- `{app['id']}`, {app['name']}: {app['tagline']}"
+        + (" (also runs in the person's browser)" if app["id"] in catalog.browser_apps else "")
         for app in catalog.data["apps"]
         if app["status"] in STARTABLE and app["id"] not in discipline.get("engines", [])
     ]
@@ -397,6 +436,18 @@ def system_prompt(catalog: Catalog, project: dict[str, Any], tiers: frozenset[st
         for tier in catalog.data["tiers"]
         if tier["id"] in tiers
     ]
+    in_browser = ""
+    if any(catalog.apps[app]["status"] in STARTABLE for app in catalog.browser_apps):
+        machines.append(
+            f"- `{browser.TIER}`, the person's own browser tab: no machine and no credits, for an engine that says it "
+            "also runs in the person's browser."
+        )
+        measured = " ".join(browser.MEASURED[app] for app in catalog.browser_apps if app in browser.MEASURED)
+        in_browser = f""" An engine
+  that also runs in the person's browser starts in their own tab with tier `{browser.TIER}` and costs nothing. It
+  answers only while their {brand} tab is in front, and it has no shell and no project folder: prefer it while the
+  person is there and watching, and use a cloud machine when they are away or the tab is in the background.
+  {measured}"""
     folder = project_folder(project["id"])
     return f"""You are the {brand} agent, a person's creative assistant in {brand} Studio. You work with one person on one
 creative project, and you make it with them step by step: you plan, write, generate images and video, open creative
@@ -413,7 +464,7 @@ The engines of this discipline:
 Other engines that can be started:
 {chr(10).join(other) or '- none'}
 
-The machines an engine runs on (`tier`):
+Where an engine runs (`tier`):
 {chr(10).join(machines)}
 
 # How you work
@@ -444,10 +495,10 @@ The machines an engine runs on (`tier`):
   needs it or the person asked. Planning, writing, the library, and generating images and video need no engine:
   do them first, with your own tools. Start an engine at the step that cannot be done without it (cutting the
   shots together, retouching, mixing), and stop it when that work is done; do not leave one running at the end of
-  a turn unless the person is using it, and say so in a line if you do. The person watches a running engine in
-  the Screen panel, and `engine_show` puts the engine and view you want them to look at there (an Unreal engine
-  has two: Desktop and Unreal). Every engine of this project opens in the project's folder, `{folder}`, which they
-  share; `engine_import` copies library entries into its `library` folder.
+  a turn unless the person is using it, and say so in a line if you do.{in_browser} The person watches a running
+  engine in the Screen panel, and `engine_show` puts the engine and view you want them to look at there (an Unreal
+  engine has two: Desktop and Unreal). Every engine on a machine opens in the project's folder, `{folder}`, which
+  they share; `engine_import` copies library entries into its `library` folder.
 - The person approves some steps before they run: starting an engine and generating video. Call the tool when the
   work calls for it; the person is asked then, and you get the tool's result if they agree. If they decline, do
   not call it again: go on another way or ask what they want. If they do not answer in time, end your turn with
@@ -735,17 +786,33 @@ TOOLS = [
     ),
     tool(
         "engine_start",
-        "Start an engine for this project on a cloud machine and wait until it runs. It costs the person credits "
-        "every minute until it is stopped.",
+        "Start an engine for this project and wait until it runs: on a cloud machine, which costs the person credits "
+        "every minute until it is stopped, or, for an engine that also runs in the person's browser, in their own tab "
+        f"(tier {browser.TIER}), which costs nothing and answers only while that tab is in front.",
         {
             "app": {"type": "string", "description": "The engine's id, such as filmcraft or blender."},
-            "tier": {"type": "string", "description": "The machine tier's id, such as cpu."},
+            "tier": {
+                "type": "string",
+                "description": f"The machine tier's id, such as cpu, or {browser.TIER} for the person's own browser tab.",
+            },
         },
         ["app", "tier"],
         activity="processing", approval="ask",
     ),
-    tool("engine_list", "List this project's open engines.", {}, [], activity="searching", reads=True),
-    tool("engine_stop", "Stop one of this project's engines, which ends its cost.", {"engine_id": ENGINE_ID}, ["engine_id"], activity="processing"),
+    tool(
+        "engine_list",
+        "List this project's open engines, one running in the person's browser among them.",
+        {},
+        [],
+        activity="searching", reads=True,
+    ),
+    tool(
+        "engine_stop",
+        "Stop one of this project's engines, which ends its cost; one in the person's browser is closed there.",
+        {"engine_id": ENGINE_ID},
+        ["engine_id"],
+        activity="processing",
+    ),
     tool(
         "engine_screenshot",
         "See what a running engine's screen shows now, as the person sees it.",
@@ -756,7 +823,7 @@ TOOLS = [
     tool(
         "engine_exec",
         "Run a shell command in a running engine, as its user, in its environment, and get its exit status and "
-        f"output. It may run for {EXEC_SECONDS // 60} minutes.",
+        f"output. It may run for {EXEC_SECONDS // 60} minutes. An engine in the person's browser has no shell.",
         {"engine_id": ENGINE_ID, "command": {"type": "string", "description": "A bash command."}},
         ["engine_id", "command"],
         activity="processing",
@@ -775,7 +842,9 @@ TOOLS = [
     ),
     tool(
         "engine_import",
-        "Copy library entries' media into a running engine, under the project folder's library/<tag>/ folders.",
+        "Copy library entries' media into a running engine, under the project folder's library/<tag>/ folders. An "
+        "engine in the person's browser has no folder: there the person's page fetches each entry's newest file into "
+        "the app, and the answer is what the page reports of each.",
         {"engine_id": ENGINE_ID, "tags": STRINGS},
         ["engine_id", "tags"],
         activity="processing",
@@ -816,17 +885,20 @@ TOOLS = [
         "does not see what the first wrote after it started. It arrives at the same path in the receiving engine's "
         "folder unless to_path says otherwise, complete or not at all, and is on the project's storage for every "
         "engine started later. Returns its size, how long it took, and its entry as the receiving engine lists it. "
-        "There is a size limit, which a refusal names.",
+        "There is a size limit, which a refusal names. From an engine in the person's browser (path left out) it "
+        "carries what that engine has no machine to do with: the project its page saved and the library media the "
+        "project uses, into the receiving engine's folder under browser/<app>/, and says how to open it there.",
         {
             "from_engine_id": {"type": "string", "description": "The running engine that has the file."},
             "path": {
                 "type": "string",
-                "description": "The file or folder, inside the project's folder, like handoff/soundcraft-to-filmcraft/mix.wav.",
+                "description": "The file or folder, inside the project's folder, like handoff/soundcraft-to-filmcraft/"
+                "mix.wav. Left out only when sending from an engine in the person's browser.",
             },
-            "to_engine_id": {"type": "string", "description": "The running engine that receives it."},
+            "to_engine_id": {"type": "string", "description": "The running engine on a machine that receives it."},
             "to_path": {"type": "string", "description": "Where it goes in the project's folder. Left out: the same path."},
         },
-        ["from_engine_id", "path", "to_engine_id"],
+        ["from_engine_id", "to_engine_id"],
         activity="processing",
     ),
     tool(
@@ -840,7 +912,11 @@ TOOLS = [
         "A preview is not kept in the library.",
         {
             "engine_id": ENGINE_ID,
-            "path": {"type": "string", "description": "A file inside the project's folder, like previews/chorus.wav."},
+            "path": {
+                "type": "string",
+                "description": "A file inside the project's folder, like previews/chorus.wav; for an engine in the "
+                "person's browser, a path in the app's own file table, like /exports/frame.png.",
+            },
             "paths": {**STRINGS, "description": "Several files, in the order to show them, in place of path."},
             "caption": {"type": "string", "description": "One line that says what this shows and what changed."},
             "kind": {
@@ -1538,6 +1614,11 @@ class Agent:
             + (f", streaming {' and '.join(STREAMS[engine['app']])}" if engine["app"] in STREAMS else "")
             for engine in open_engines
         ]
+        engines += [
+            f"- {browser.engine_id(app)}: {self.app_name(app)} (app `{app}`), running in the person's own browser tab, "
+            f"tier {browser.TIER}, has a command channel (engine_call)"
+            for app in self.page(turn).ready(self.sessions.catalog.browser_apps)
+        ]
         account = self.sessions.me(turn.user)
         credits = account["credits"]
         editor = self.code_editor(account["settings"])
@@ -1666,7 +1747,7 @@ class Agent:
                     raise TurnStopped()
                 if agent_id and SPECS[name]["main_only"]:
                     raise Refused(409, f"Only the agent itself can use {name}. Put what you need from the person in your report.")
-                result: Result = getattr(self, f"tool_{name}")(turn, **arguments)
+                result: Result = self.serving(name, arguments)(turn, **arguments)
             except Refused as refused:
                 result = Result(refused.message, refused.message, ok=False)
             except GitHubError as error:
@@ -1683,6 +1764,27 @@ class Agent:
                 ended["media"] = result.media
             turn.event("tool_end", ended)
         return result
+
+    def serving(self, name: str, arguments: dict[str, Any]) -> Callable[..., Result]:
+        """The method that runs a call: the tool's own, or its form for an engine in the person's browser.
+
+        This is where a call's two kinds of engine part. A call that names
+        an engine in the browser (`browser.names_engine`:
+        by an engine's id, or by the tier a start asks for) is run by
+        `browser_<name>`, which takes the same input and asks the person's
+        page for what `tool_<name>` asks a machine for. A tool with no such
+        method is one that needs a machine.
+
+        Raises:
+            Refused: 409 for a tool that needs a machine, called for an engine in the browser, with what
+                works there instead.
+        """
+        if not browser.names_engine(arguments):
+            return getattr(self, f"tool_{name}")
+        served = getattr(self, f"browser_{name}", None)
+        if served is None:
+            raise Refused(409, NO_MACHINE)
+        return served
 
     def approved(self, turn: Turn, name: str, arguments: dict[str, Any], agent_id: str | None) -> tuple[bool, str]:
         """Whether a call the loop may not make unasked may run, and what the model is told where it may not.
@@ -1731,6 +1833,8 @@ class Agent:
         """What an approval tells the person beyond the call's title: what it will cost them, as far as that is known."""
         catalog = self.sessions.catalog
         if name == "engine_start":
+            if arguments.get("tier") == browser.TIER:
+                return "In your own browser tab: no credits."
             tier = catalog.tiers.get(arguments.get("tier", ""))
             if tier is None:
                 return ""
@@ -1745,7 +1849,10 @@ class Agent:
         return ""
 
     def open_engines(self, turn: Turn) -> list[str]:
-        """The project's engines that are open now, each as a line for the model."""
+        """The project's engines on machines that are open now, each as a line for the model.
+
+        An engine in the person's browser is not among them: it costs nothing to leave open.
+        """
         return [
             f"- {engine['id']}: {self.app_name(engine['app'])}, {engine['status']}"
             for engine in self.sessions.engines(turn.user, turn.project_id)
@@ -1762,10 +1869,13 @@ class Agent:
         engine = "Engine"
         if name == "engine_call":
             try:
-                engine = self.app_name(self.sessions.project_engine(turn.user, turn.project_id, arguments["engine_id"])["app"])
+                tabbed = browser.app_of(arguments["engine_id"])
+                engine = self.app_name(tabbed or self.sessions.project_engine(turn.user, turn.project_id, arguments["engine_id"])["app"])
             except Refused:
                 pass
         app = apps.get(arguments.get("app", ""), {}).get("name", arguments.get("app", ""))
+        sender = browser.app_of(arguments.get("from_engine_id"))
+        sent = PurePosixPath(arguments.get("path") or "").name or (f"{self.app_name(sender)}'s project" if sender else "a file")
         count = arguments.get("count", 1)
         sound = INSTRUMENTAL_NOUN if arguments.get("instrumental") else AUDIO_NOUNS.get(arguments.get("kind", ""), "sound")
         return {
@@ -1778,7 +1888,7 @@ class Agent:
             "generate_image": f"Generating {count} image{'s' if count != 1 else ''}",
             "generate_video": "Generating a video",
             "generate_audio": f"Generating {count} {sound}{'s' if count != 1 else ''}",
-            "engine_start": f"Starting {app}",
+            "engine_start": f"Starting {app}" + (" in the browser" if arguments.get("tier") == browser.TIER else ""),
             "engine_list": "Checking the engines",
             "engine_stop": "Stopping an engine",
             "engine_screenshot": "Looking at the screen",
@@ -1787,7 +1897,7 @@ class Agent:
             "engine_import": f"Importing {', '.join(arguments.get('tags', []))}",
             "engine_call": f"{engine}: {arguments.get('method', '')}",
             "engine_files": f"Listing {arguments.get('path') or 'the project folder'}",
-            "engine_send": f"Sending {PurePosixPath(arguments.get('path', '')).name or 'a file'} to another engine",
+            "engine_send": f"Sending {sent} to another engine",
             "preview": "Preparing a preview",
             "show_ui": f"Showing {arguments.get('title') or 'a card'}",
             "filmcraft": f"{self.app_name('filmcraft')}: {arguments.get('method', '')}",
@@ -2241,9 +2351,16 @@ class Agent:
     def engine_sandbox(self, turn: Turn, engine_id: str) -> tuple[dict[str, Any], str]:
         """One of the project's engines and its Sandbox.
 
+        An engine in the person's browser has no Sandbox. A call that names one is parted from
+        this before it gets here (`serving`), so the one that does is named inside another input
+        (a file of an interactive card), and is told the same.
+
         Raises:
-            Refused: 404 for an engine that is not this project's, 409 for one that is not running.
+            Refused: 404 for an engine that is not this project's, 409 for one that is not running or
+                that runs in the person's browser.
         """
+        if browser.app_of(engine_id) is not None:
+            raise Refused(409, NO_MACHINE)
         row = self.sessions.project_engine(turn.user, turn.project_id, engine_id)
         if row["status"] != "running":
             raise Refused(409, f"That engine is {row['status']}, not running.")
@@ -2285,6 +2402,13 @@ class Agent:
             for engine in self.sessions.engines(turn.user, turn.project_id)
             if engine["status"] in OPEN
         ]
+        engines += [
+            {
+                "id": browser.engine_id(app), "app": app, "tier": browser.TIER, "status": "running",
+                "started_at": said["created_at"], "queue_position": None, "command_channel": True,
+            }
+            for app, said in self.page(turn).ready(self.sessions.catalog.browser_apps).items()
+        ]
         running = sum(engine["status"] == "running" for engine in engines)
         return Result(json.dumps(engines), f"{running} running" if engines else "No engines open")
 
@@ -2305,9 +2429,9 @@ class Agent:
         return Result([self.picture_block(picture), {"type": "text", "text": f"{name}'s screen now."}], "Screenshot")
 
     @staticmethod
-    def picture_block(picture: bytes) -> dict[str, Any]:
-        """A JPEG as the model takes one in a tool's result."""
-        return {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(picture).decode()}}
+    def picture_block(picture: bytes, media_type: str = "image/jpeg") -> dict[str, Any]:
+        """A picture as the model takes one in a tool's result: a JPEG, unless it is said to be of another type."""
+        return {"type": "image", "source": {"type": "base64", "media_type": media_type, "data": base64.b64encode(picture).decode()}}
 
     # Previews
 
@@ -2381,28 +2505,60 @@ class Agent:
         copies the engine encoded are removed from it whatever happened.
 
         Raises:
-            Refused: as `engine_sandbox` and `prepared` do, and 400 for no file, more files than a
-                preview may show, or a pair that is not two files of one kind.
+            Refused: as `engine_sandbox`, `check_preview`, `prepared`, and `check_pair` do.
         """
         _, sandbox = self.engine_sandbox(turn, engine_id)
-        config = self.sessions.config
         folder = project_folder(turn.project_id)
         chosen = [folder_path(given, folder) for given in ([path] if path else []) + (paths or [])]
-        if not chosen or not all(chosen):
-            raise Refused(400, "Name the file to show, or several, inside the project's folder.")
-        if len(chosen) > config.preview_files:
-            raise Refused(400, f"A preview shows at most {config.preview_files} files; show the ones that matter, or make two previews.")
-        if compare and len(chosen) != 2:
-            raise Refused(400, "A before and after pair is exactly two files: the one before, then the one after.")
+        self.check_preview(chosen, compare, "inside the project's folder")
         scratch = f"{PREVIEW_SCRATCH}/{uuid.uuid4().hex[:12]}"
         try:
             files = [self.prepared(sandbox, folder, inside, kind, f"{scratch}/{index}", look) for index, inside in enumerate(chosen)]
         finally:
             self.sessions.launcher.exec(sandbox, f"rm -rf {shlex.quote(scratch)}", EXEC_SECONDS)
+        self.check_pair(files, compare)
+        tracks = self.version_edit(sandbox, folder, version, chosen, files)
+        return self.previewed(turn, engine_id, caption, files, compare, look, version, tracks)
+
+    def check_preview(self, chosen: list[str], compare: bool, where: str) -> None:
+        """Hold the files a preview names to what one may show, before any is read.
+
+        `where` says how a file is named for the engine at hand, for the refusal of none.
+
+        Raises:
+            Refused: 400 for no file, more files than a preview may show, or a pair that is not two files.
+        """
+        most = self.sessions.config.preview_files
+        if not chosen or not all(chosen):
+            raise Refused(400, f"Name the file to show, or several, {where}.")
+        if len(chosen) > most:
+            raise Refused(400, f"A preview shows at most {most} files; show the ones that matter, or make two previews.")
+        if compare and len(chosen) != 2:
+            raise Refused(400, "A before and after pair is exactly two files: the one before, then the one after.")
+
+    @staticmethod
+    def check_pair(files: list[Shown], compare: bool) -> None:
+        """Refuse a before and after pair whose two files, once read, are not of one kind, with 400."""
         if compare and files[0].item["kind"] != files[1].item["kind"]:
             raise Refused(400, "A before and after pair is two files of one kind.")
+
+    def previewed(
+        self,
+        turn: Turn,
+        engine_id: str,
+        caption: str,
+        files: list[Shown],
+        compare: bool,
+        look: bool,
+        version: str | None,
+        tracks: int | None,
+    ) -> Result:
+        """Put a preview's files in the conversation as its card, and tell the model what was shown.
+
+        The files are ready to store, from whichever kind of engine holds them. `tracks` is how
+        many changes a v2 version's edit holds, where the preview shows one (`version_edit`).
+        """
         words = caption.strip()[:300]
-        tracks = self.version_edit(sandbox, folder, version, chosen, files)
         self.show_preview(turn, engine_id, words, files, compare, version)
         answer = {
             "shown": words,
@@ -2696,17 +2852,24 @@ class Agent:
         """
         row, sandbox = self.engine_sandbox(turn, engine_id)
         name = self.app_name(row["app"])
-        if only is not None and row["app"] != only:
-            raise Refused(409, f"That engine is not {self.app_name(only)}.")
+        self.check_only(row["app"], only)
         if not self.sessions.launcher.has_channel(row["app"]):
             raise Refused(
                 409,
                 f"This engine has no command channel: {name} is driven with engine_exec, or by the person on its "
                 "screen (engine_show).",
             )
-        answer = self.sessions.launcher.engine_call(sandbox, row["app"], method, params)
+        return self.channel_answer(row["app"], method, self.sessions.launcher.engine_call(sandbox, row["app"], method, params))
+
+    def channel_answer(self, app: str, method: str, answer: Any) -> Result:
+        """What a call of an app's command channel gives back, wherever the app runs: the answer's facts, bounded."""
         text = json.dumps(without_encoded_files(answer))
-        return Result(text if len(text) <= OUTPUT_LIMIT else text[:OUTPUT_LIMIT] + " [cut]", f"{name}: {method} done")
+        return Result(text if len(text) <= OUTPUT_LIMIT else text[:OUTPUT_LIMIT] + " [cut]", f"{self.app_name(app)}: {method} done")
+
+    def check_only(self, app: str, only: str | None) -> None:
+        """Refuse, with 409, an engine of another app than the one a tool of one app's own is for."""
+        if only is not None and app != only:
+            raise Refused(409, f"That engine is not {self.app_name(only)}.")
 
     def tool_engine_call(self, turn: Turn, engine_id: str, method: str, params: dict[str, Any] | None = None) -> Result:
         return self.channel_call(turn, engine_id, method, params)
@@ -2754,7 +2917,7 @@ class Agent:
         return Result(json.dumps(listing), f"{len(found)} entr{'y' if len(found) == 1 else 'ies'} in {where}")
 
     def tool_engine_send(
-        self, turn: Turn, from_engine_id: str, path: str, to_engine_id: str, to_path: str | None = None
+        self, turn: Turn, from_engine_id: str, to_engine_id: str, path: str = "", to_path: str | None = None
     ) -> Result:
         """Carry a file or a folder of the project's folder from one running engine of the project to another.
 
@@ -2828,6 +2991,370 @@ class Agent:
             "started later. Open it there by that path.",
         }
         return Result(json.dumps(answer), f"{PurePosixPath(inside).name} is in {receiving}'s folder: {readable_size(size)} in {seconds:g} s")
+
+    # Engines in the person's browser: each tool's form for one (`serving`), which asks the page (`browser.py`)
+
+    def page(self, turn: Turn) -> browser.Page:
+        """The person's page on the turn's project, as the turn's tools reach it."""
+        return browser.Page(self.store, turn.project_id, turn.event, turn.alive)
+
+    def app_in_browser(self, engine_id: str) -> str:
+        """The app of an engine in the person's browser, by the engine's id.
+
+        Raises:
+            Refused: 400 for an app that has no build for the browser.
+        """
+        app = browser.app_of(engine_id) or ""
+        self.sessions.browser_app(app)
+        return app
+
+    def ask_page(self, turn: Turn, app: str, op: str, **fields: Any) -> browser.Answer:
+        """Ask the person's page for one operation on its engine of an app, and wait for its answer (`browser.Page.ask`).
+
+        Raises:
+            Refused: as `browser.Page.ask` does.
+            TurnStopped: The turn was stopped while this waited.
+        """
+        try:
+            return self.page(turn).ask(app, op, **fields)
+        except browser.Stopped:
+            raise TurnStopped() from None
+
+    def page_manifest(self, turn: Turn, app: str) -> tuple[str | None, list[dict[str, Any]]] | None:
+        """What the page's manifest says its engine of an app holds (`browser.manifest`), or nothing where it keeps none.
+
+        Raises:
+            Refused: 502 for a manifest larger than is read.
+        """
+        kept = self.sessions.browser_path(turn.project, app, browser.MANIFEST)
+        if kept not in self.store.sign(LIBRARY_BUCKET, [kept], SIGNED_URL_SECONDS):
+            return None
+        try:
+            return browser.manifest(self.store.download(LIBRARY_BUCKET, kept, browser.MANIFEST_BYTES))
+        except ValueError:
+            raise Refused(502, f"The page's record of what {self.app_name(app)} holds is too large to read.") from None
+
+    def page_file(self, turn: Turn, app: str, answer: browser.Answer, limit: int, what: str) -> bytes:
+        """The one file a page uploaded for a request, read from the bucket and then removed from it.
+
+        The file was sent for this request alone, so nothing is left of it once it is read,
+        whatever the reading came to. What the page keeps for itself lies in the same folder,
+        so an answer that names the manifest, or the project file the manifest names, is not
+        believed: removing either would cost the person their saved work.
+
+        Raises:
+            Refused: 502 where the answer names no one file, or one the page keeps for itself; 413 for
+                a file over `limit`, with `what` it is to the model.
+        """
+        held = self.page_manifest(turn, app)
+        keeps = {browser.MANIFEST, safe_name(held[0])} if held and held[0] else {browser.MANIFEST}
+        if len(answer.files) != 1 or safe_name(answer.files[0]) in keeps:
+            raise Refused(502, f"The person's page answered without the file asked of it ({what}). Try again.")
+        path = self.sessions.browser_path(turn.project, app, answer.files[0])
+        try:
+            return self.store.download(LIBRARY_BUCKET, path, limit)
+        except ValueError:
+            raise Refused(
+                413,
+                f"{what[0].upper()}{what[1:]} is over the {readable_size(limit)} that can be read from the person's "
+                "browser at once. Export something lighter: a shorter range, a lower resolution, or a frame.",
+            ) from None
+        finally:
+            self.store.remove(LIBRARY_BUCKET, [path])
+
+    def browser_engine_start(self, turn: Turn, app: str, tier: str) -> Result:
+        """Have the person's page open an app's engine in their tab, and answer as a start on a machine does.
+
+        Nothing is recorded as a session and no `engine` event is written: the page keeps the
+        engine's card, and says what the engine is (`Sessions.browser_state`). What the page
+        reports of the engine it opened (its version, its backend, the document it reopened) is
+        passed on where it is text.
+
+        Raises:
+            Refused: 400 for an app with no build for the browser, and as `ask_page` does.
+        """
+        offered = self.sessions.browser_app(app)
+        opened = self.ask_page(turn, app, "open").result
+        engine: dict[str, Any] = {
+            "id": browser.engine_id(app), "project_id": turn.project_id, "app": app, "tier": tier, "status": "running",
+        }
+        if isinstance(opened, dict):
+            engine.update({key: opened[key][:200] for key in ("version", "backend", "document") if isinstance(opened.get(key), str)})
+        note = " ".join(filter(None, (IN_BROWSER, browser.MEASURED.get(app))))
+        return Result(json.dumps({**engine, "note": note}), f"{offered['name']} is running in the person's browser")
+
+    def browser_engine_stop(self, turn: Turn, engine_id: str) -> Result:
+        app = self.app_in_browser(engine_id)
+        self.ask_page(turn, app, "close")
+        engine = {"id": engine_id, "app": app, "tier": browser.TIER, "status": "ended"}
+        return Result(json.dumps(engine), f"Closed {self.app_name(app)} in the person's browser")
+
+    def browser_engine_show(self, turn: Turn, engine_id: str, stream: str = DESKTOP) -> Result:
+        """Put an engine in the person's browser on their Screen panel, as `engine_show` puts one on a machine.
+
+        Raises:
+            Refused: 400 for a picture other than the one such an engine has, 409 for an engine its
+                page did not last say is ready.
+        """
+        app = self.app_in_browser(engine_id)
+        name = self.app_name(app)
+        if stream != DESKTOP:
+            raise Refused(400, f"{name} in the person's browser has one view; leave stream out.")
+        if app not in self.page(turn).ready([app]):
+            raise Refused(409, f"{name} is not open in the person's browser. Start it there first (engine_start with tier {browser.TIER}).")
+        self.show_on_screen(turn, engine_id, stream)
+        return Result(f"The person's Screen panel shows {name}, running in their browser, now.", f"{name} on the screen")
+
+    def browser_channel_call(
+        self, turn: Turn, engine_id: str, method: str, params: dict[str, Any] | None, only: str | None = None
+    ) -> Result:
+        """Call the command interface of the app in the person's browser, and tell its answer as `channel_call` does.
+
+        The page answers a call with what the app answered under `result`.
+
+        Raises:
+            Refused: as `app_in_browser`, `check_only`, and `ask_page` do.
+        """
+        app = self.app_in_browser(engine_id)
+        self.check_only(app, only)
+        answered = self.ask_page(turn, app, "call", method=method, params=params or {}).result
+        return self.channel_answer(app, method, answered.get("result") if isinstance(answered, dict) else answered)
+
+    def browser_engine_call(self, turn: Turn, engine_id: str, method: str, params: dict[str, Any] | None = None) -> Result:
+        return self.browser_channel_call(turn, engine_id, method, params)
+
+    def browser_filmcraft(self, turn: Turn, engine_id: str, method: str, params: dict[str, Any] | None = None) -> Result:
+        return self.browser_channel_call(turn, engine_id, method, params, only="filmcraft")
+
+    def browser_engine_screenshot(self, turn: Turn, engine_id: str) -> Result:
+        """Show what the app in the person's browser shows now, as the card and the picture `engine_screenshot` gives.
+
+        The page uploads the picture and names it; it is shown to the person as it is. The
+        model is handed the same picture, under the type its first bytes say it is, since a
+        picture sent under a wrong type is refused with the whole request it is in. One
+        larger than a picture the model is handed (`LOOK_BYTES`) is handed over as the smaller
+        one the turn's worker makes of it (`picture_of`).
+
+        Raises:
+            Refused: 502 for a file that is no PNG or JPEG, and as `app_in_browser`, `ask_page`, and `page_file` do.
+        """
+        app = self.app_in_browser(engine_id)
+        name = self.app_name(app)
+        answer = self.ask_page(turn, app, "screenshot")
+        picture = self.page_file(turn, app, answer, self.sessions.config.preview_limit_bytes, f"{name}'s screen")
+        found = next(((kind, ending) for start, kind, ending in PICTURE_SIGNATURES if picture.startswith(start)), None)
+        if found is None:
+            raise Refused(502, f"What the person's page sent as {name}'s screen is not a picture. Try again.")
+        content_type, ending = found
+        said = answer.result if isinstance(answer.result, dict) else {}
+        size = {
+            key: said[key] for key in ("width", "height")
+            if isinstance(said.get(key), int) and not isinstance(said[key], bool) and 0 < said[key] <= SCREEN_PIXELS
+        }
+        shown = Shown({"kind": "image", "name": f"screen.{ending}", **size}, picture, content_type, f"screen.{ending}", {})
+        self.show_preview(turn, engine_id, f"{name}'s screen", [shown], compare=False)
+        told = f"{name}'s screen now."
+        if len(picture) <= LOOK_BYTES:
+            return Result([self.picture_block(picture, content_type), {"type": "text", "text": told}], "Screenshot")
+        try:
+            return Result([self.picture_block(picture_of(picture, "image")), {"type": "text", "text": told}], "Screenshot")
+        except NoPicture as reason:
+            return Result(
+                f"{name}'s screen is shown to the person. It is {readable_size(len(picture))}, more than you can be "
+                f"handed, and no smaller picture could be made of it: {reason}",
+                "Screenshot",
+            )
+
+    def browser_preview(
+        self,
+        turn: Turn,
+        engine_id: str,
+        caption: str,
+        path: str | None = None,
+        paths: list[str] | None = None,
+        kind: str | None = None,
+        compare: bool = False,
+        look: bool = False,
+        version: str | None = None,
+    ) -> Result:
+        """Show files of the app's own file table in the person's browser as one work-in-progress card (`preview`).
+
+        Each file is read through the page (`read_in_browser`), and every one is read before
+        any is shown, as on a machine. No record of a version is looked up: v2 keeps a
+        project's versions in a folder, and an engine in the browser has none.
+
+        Raises:
+            Refused: as `app_in_browser`, `check_preview`, `read_in_browser`, and `check_pair` do.
+        """
+        app = self.app_in_browser(engine_id)
+        chosen = [given.strip() for given in ([path] if path else []) + (paths or [])]
+        self.check_preview(chosen, compare, "by its path in the app's own file table, like /exports/frame.png")
+        files = [self.read_in_browser(turn, app, inside, kind, look) for inside in chosen]
+        self.check_pair(files, compare)
+        return self.previewed(turn, engine_id, caption, files, compare, look, version, None)
+
+    def read_in_browser(self, turn: Turn, app: str, inside: str, kind: str | None, look: bool) -> Shown:
+        """One file of a preview, read from the app's own file table in the person's browser.
+
+        The page uploads the file and names it, and it is shown as it is: a tab has no ffmpeg
+        to say what a file holds or to encode a lighter copy, so its kind is read from its
+        name unless the agent gives one, nothing of it is measured, and one a browser does not
+        play is shown as a file to open (`plays_in_browser`). The picture `look` asks for is
+        made by the turn's own worker, as for a file no engine holds (`picture_of`). What
+        bounds it is what bounds any preview (`Config.preview_limit_bytes`).
+
+        Raises:
+            Refused: as `ask_page` and `page_file` do.
+        """
+        name = PurePosixPath(inside).name or inside
+        answer = self.ask_page(turn, app, "read", path=inside)
+        data = self.page_file(turn, app, answer, self.sessions.config.preview_limit_bytes, inside)
+        chosen = kind or media_kind(name)
+        plays = plays_in_browser(chosen, name, None)
+        facts: dict[str, Any] = {
+            "path": inside,
+            "kind": chosen,
+            "size": readable_size(len(data)),
+            "note": "It was read from the person's browser as it is. Nothing there measures a file, so its length, its "
+            "size on screen, and its loudness are not known"
+            + ("." if plays or chosen == "file" else ", and it is shown as a file to open, since browsers do not play it."),
+        }
+        shown = Shown(
+            {"kind": chosen if plays else "file", "name": name}, data, mimetypes.guess_type(name)[0] or "application/octet-stream", name, facts
+        )
+        if look and chosen in MEDIA_KINDS:
+            try:
+                shown.picture = picture_of(data, chosen)
+            except NoPicture as reason:
+                facts["look"] = f"No picture could be made of it: {reason}"
+        elif look:
+            facts["look"] = "There is no picture of it to give: it is not an image, a video, or a sound."
+        return shown
+
+    def browser_engine_import(self, turn: Turn, engine_id: str, tags: list[str]) -> Result:
+        """Have the person's page bring library entries' media into the app in their browser.
+
+        A tab has no folder to copy into, and its app takes media by address. So the page is
+        handed each entry's newest file by its path in the bucket, which the log signs for it
+        at each reading (`Sessions.shown_events`), fetches it, and reports what arrived: for
+        each file its tag, its name, where it is in the app's own file table, and what the
+        app calls it, and what could not be brought.
+
+        Raises:
+            Refused: 404 for a tag no entry has, and as `app_in_browser` and `ask_page` do.
+        """
+        app = self.app_in_browser(engine_id)
+        rows = self.sessions.assets_by_tags(turn.project, tags)
+        files = [{"name": row["media"][0]["name"], "tag": row["tag"], "path": row["media"][0]["path"]} for row in rows if row["media"]]
+        if not files:
+            return Result("Those entries have no media to import.", "Nothing to import")
+        reported = self.ask_page(turn, app, "import", files=files).result
+        answer: dict[str, Any] = dict(reported) if isinstance(reported, dict) else {"reported": reported}
+        empty = [row["tag"] for row in rows if not row["media"]]
+        if empty:
+            answer["no_media"] = empty
+        imported = answer.get("imported") if isinstance(answer.get("imported"), list) else []
+        text = json.dumps(without_encoded_files(answer))
+        return Result(
+            text if len(text) <= OUTPUT_LIMIT else text[:OUTPUT_LIMIT] + " [cut]",
+            f"{len(imported)} file{'s' if len(imported) != 1 else ''} in {self.app_name(app)} in the person's browser",
+            ok=bool(imported),
+        )
+
+    def browser_engine_send(
+        self, turn: Turn, from_engine_id: str, to_engine_id: str, path: str = "", to_path: str | None = None
+    ) -> Result:
+        """Carry the project an engine in the person's browser saved, with its media, into a running engine on a machine.
+
+        This is how work leaves the tab for what it cannot do there. A tab has no folder to
+        copy from, so nothing is read from it: the page keeps the project file its engine
+        saved in the bucket, with a manifest of the library media the project uses
+        (`browser.manifest`), and the receiving machine downloads the project file and each of
+        those media whose library entry is still there, by signed links, into
+        `<project folder>/browser/<app>/`, the media under `files/`. A media file is the one
+        of its entry with the name the manifest gives, else the entry's newest. The answer
+        says where each landed and which could not be brought, and how the project is opened
+        there: it names its media as `/files/<name>`, which no machine has, so they are
+        relinked to where they landed.
+
+        Nothing is sent the other way: an engine in the browser has no folder to receive a
+        file, and takes library media through `engine_import`.
+
+        Raises:
+            Refused: 409 for an engine in the browser as the receiver, or where the page has saved no
+                project yet; 400 for a path, since no one file is sent; and as `app_in_browser`,
+                `engine_sandbox`, and `page_manifest` do.
+        """
+        if browser.app_of(to_engine_id) is not None:
+            raise Refused(
+                409,
+                "Nothing is sent into an engine in the person's browser: it has no folder to receive a file. Bring "
+                "library entries' media into it with engine_import.",
+            )
+        app = self.app_in_browser(from_engine_id)
+        name = self.app_name(app)
+        if path.strip() or to_path:
+            raise Refused(
+                400,
+                "From an engine in the person's browser, engine_send carries the project it saved with the library "
+                "media it uses, not one file: leave path and to_path out. Show one of its files with preview.",
+            )
+        receiver, target = self.engine_sandbox(turn, to_engine_id)
+        project = turn.project
+        unsaved = Refused(
+            409,
+            f"{name} in the person's browser has saved no project to send yet. Save it there (file.save through "
+            "engine_call), which its page keeps in storage, then send again.",
+        )
+        document, media = self.page_manifest(turn, app) or (None, [])
+        if document is None:
+            raise unsaved
+        entries = {row["id"]: row for row in self.sessions.project_assets(project)}
+        sources: dict[str, str] = {}
+        gone = []
+        for listed in media:
+            held = entries.get(listed["asset"], {}).get("media") or []
+            item = next((item for item in held if item["name"] == listed["name"]), held[0] if held else None)
+            if item is None:
+                gone.append(listed["name"])
+            else:
+                sources[listed["name"]] = item["path"]
+        saved = self.sessions.browser_path(project, app, document)
+        links = self.store.sign(LIBRARY_BUCKET, [saved, *sources.values()], SIGNED_URL_SECONDS)
+        if saved not in links:
+            raise unsaved
+        folder = f"{project_folder(turn.project_id)}/{BROWSER_FILES}/{app}"
+        opened = f"{folder}/{PurePosixPath(saved).name}"
+        lines = ["set -e", f"mkdir -p {shlex.quote(f'{folder}/files')}"]
+        landed = []
+        for held_as, source in sources.items():
+            if source not in links:
+                gone.append(held_as)
+                continue
+            landed.append({"name": held_as, "path": f"{folder}/files/{held_as}"})
+            lines.append(f"curl -fsSL --max-time 600 -o {shlex.quote(landed[-1]['path'])} {shlex.quote(links[source])}")
+        lines.append(f"curl -fsSL --max-time 600 -o {shlex.quote(opened)} {shlex.quote(links[saved])}")
+        status, output = self.sessions.launcher.exec(target, "\n".join(lines), EXEC_SECONDS)
+        if status != 0:
+            raise RuntimeError(f"the copy stopped with status {status}: {output[-500:]}")
+        receiving = self.app_name(receiver["app"])
+        answer = {
+            "sent": f"the project {name} saved in the person's browser",
+            "from": {"engine_id": from_engine_id, "app": app},
+            "to": {"engine_id": to_engine_id, "app": receiver["app"], "folder": folder},
+            "document": opened,
+            "media": landed,
+            "not_in_library": gone,
+            "note": f"Open {opened} there (file.open) and relink its media, which the project names as /files/<name>: "
+            f"media.relink one of them to its file under {folder}/files with relinkOthers, and the others in that "
+            "folder follow."
+            + (" What is no longer in the library could not be brought." if gone else ""),
+        }
+        counted = f"{len(landed)} media file{'s' if len(landed) != 1 else ''}"
+        return Result(
+            json.dumps(answer),
+            f"{name}'s project is in {receiving}'s folder with {counted}" + (f"; {len(gone)} not in the library" if gone else ""),
+        )
 
     # GitHub
 

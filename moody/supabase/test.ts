@@ -17,7 +17,9 @@
  * only in its user's project and a seat-capped app stops at its seats, that a
  * project runs one turn at a time and a dead turn does not hold it, that the
  * agent's transcript is kept in the order written with a batch sent twice kept
- * once, that an approval is answered once and "always" is remembered, that an
+ * once, that an approval is answered once and "always" is remembered, that a
+ * request to an engine in the person's browser is claimed once and answered
+ * once per project, that an
  * account's limits of a turn are unset until it sets them and are never zero,
  * that an account has no name and has changed no setting until it does,
  * that an address is invited only by a row of the list, however it is
@@ -268,6 +270,33 @@ check("as one event, in the turn that asked, marked as its subagent's", answered
 check("always is kept for the tool", (await one("select moody_resolve_approval($1,'ap-2','always') d", [pa.id])).d === "always"
   && JSON.stringify((await one("select permissions from projects where id=$1", [pa.id])).permissions) === '{"generate_video":"always"}');
 check("permissions are an object", /check/.test(await refused(`update projects set permissions='[]' where id='${pa.id}'`) ?? ""));
+
+// An engine in the person's browser: a request is claimed once and answered once, whichever page is first.
+/**
+ * Writes one event of a request to a page.
+ * @param project The project whose log it goes to.
+ * @param kind The event's kind.
+ * @param data The event's data, as JSON.
+ * @returns The refusal's message, or `null` where the event was taken.
+ */
+const browserEvent = (project: unknown, kind: string, data: Row): Promise<string | null> =>
+  refused("insert into project_events (project_id,turn_id,kind,data) values ($1,$2,$3,$4)", [project, t4, kind, data]);
+check("the events of an engine in the browser are taken",
+  (await browserEvent(pa.id, "browser_request", { request: "r-1", app: "filmcraft", op: "call", method: "project.inspect", params: {} })) === null
+  && (await browserEvent(pa.id, "browser_request", { request: "r-2", app: "filmcraft", op: "open" })) === null
+  && (await browserEvent(pa.id, "browser_state", { app: "filmcraft", state: "ready" })) === null
+  && (await browserEvent(pa.id, "browser_state", { app: "filmcraft", state: "closed" })) === null);
+check("the first page to claim a request holds it", (await browserEvent(pa.id, "browser_claim", { request: "r-1", client: "tab-1" })) === null);
+check("a second claim of it is refused, the same page's too",
+  /project_events_browser_claim/.test(await browserEvent(pa.id, "browser_claim", { request: "r-1", client: "tab-2" }) ?? "")
+  && /project_events_browser_claim/.test(await browserEvent(pa.id, "browser_claim", { request: "r-1", client: "tab-1" }) ?? ""));
+check("another request, and another project's request of the same id, are claimed on their own",
+  (await browserEvent(pa.id, "browser_claim", { request: "r-2", client: "tab-2" })) === null
+  && (await browserEvent(pb.id, "browser_claim", { request: "r-1", client: "tab-9" })) === null);
+check("a request is answered once", (await browserEvent(pa.id, "browser_result", { request: "r-1", ok: true, result: { result: {} } })) === null
+  && /project_events_browser_result/.test(await browserEvent(pa.id, "browser_result", { request: "r-1", ok: false, error: "late" }) ?? ""));
+check("and its claim and its answer are two events, not one in the other's way",
+  (await one("select count(*)::int n from project_events where project_id=$1 and data->>'request'='r-1'", [pa.id])).n === 3);
 await one("select moody_end_turn($1,$2)", [pa.id, t4]);
 
 // The agent's transcript: entries in the order written, a batch sent twice kept once.

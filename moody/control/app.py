@@ -66,6 +66,7 @@ MODULES = (
     "definitions.py",
     "looking.py",
     "edits.py",
+    "browser.py",
     "genui.py",
     "launcher.py",
     "generation.py",
