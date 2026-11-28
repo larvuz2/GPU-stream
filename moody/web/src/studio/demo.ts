@@ -67,12 +67,21 @@
  * keeps to. It also has a name and the catalog's settings, each on its default until changed:
  * `updateMe` trims the name to its length, refuses a setting or a value the catalog does not
  * offer in the control plane's words, and changes nothing where it refuses anything.
+ *
+ * The agent runs on either of the catalog's loops and on the models of both its providers
+ * ({@link demoModels}): Anthropic's, which either loop runs, and a few of OpenRouter's, as its
+ * public list describes them, which only Moody's loop runs. Every turn's cost line names the loop
+ * and the model it ran on, chosen from the account's settings as the control plane chooses them:
+ * a loop or a model the deployment does not offer, or a model the loop does not run, gives way to
+ * the default.
  * @module
  */
 import {
   ALWAYS,
   ApiError,
   DESKTOP_STREAM,
+  type AgentModel,
+  type AgentModels,
   type ApiKey,
   type Asset,
   type Connector,
@@ -97,7 +106,15 @@ import {
   type TurnLimits,
   type UnrealProject,
 } from '../lib/api';
-import { catalog, defaultSections, findApp, findDiscipline } from '../lib/catalog';
+import {
+  AGENT_LOOP_SETTING,
+  AGENT_MODEL_SETTING,
+  catalog,
+  defaultSections,
+  featuredModel,
+  findApp,
+  findDiscipline,
+} from '../lib/catalog';
 import { creditCount, usd } from '../lib/format';
 import { appImage } from '../lib/media';
 import {
@@ -146,6 +163,109 @@ const NOT_CONFIGURED = 503;
 
 /** The GitHub login the demo is connected as. */
 const LOGIN = 'moody-demo';
+
+/** The loop of the Claude Agent SDK, which runs Anthropic's models alone. */
+const SDK_LOOP = 'claude_sdk';
+
+/** What OpenRouter's list says of one of its models, but for what the demo's control plane adds. */
+type Listed = Omit<AgentModel, 'provider' | 'loops' | 'featured'>;
+
+/**
+ * Describes one of OpenRouter's models as its public list does.
+ *
+ * @param id Its identifier.
+ * @param label Its name.
+ * @param context How many tokens it reads at once.
+ * @param input What a million tokens read cost, in US dollars.
+ * @param output What a million tokens written cost.
+ * @param can What it can do.
+ * @returns The model.
+ */
+function listed(id: string, label: string, context: number, input: number, output: number, can: string[]): Listed {
+  return { id, label, context, price: { input, output }, can };
+}
+
+/** What most of the demo's OpenRouter models can do: call tools, read pictures, and reason. */
+const SEES = ['tools', 'images', 'thinking'];
+
+/** What the others that read pictures can do: that, and call several tools at once. */
+const SEES_PARALLEL = ['tools', 'parallel_tools', 'images', 'thinking'];
+
+/** Of OpenRouter's models, those the demo offers: the catalog's featured ones and a few more. */
+const OPENROUTER_MODELS: readonly Listed[] = [
+  listed('openai/gpt-6.2-astra', 'OpenAI: GPT-6.2 Astra', 1_050_000, 8, 40, SEES),
+  listed('google/gemini-4-carbon', 'Google: Gemini 4 Carbon', 1_048_576, 2, 10, SEES),
+  listed('x-ai/grok-4.7', 'SpaceXSI: Grok 4.7', 500_000, 2, 6, SEES),
+  listed('qwen/qwen4-max', 'Qwen: Qwen4 Max', 1_000_000, 1.425, 4.275, SEES),
+  listed('moonshotai/kimi-k3.1-pro', 'MoonshotAI: Kimi K3.1 Pro', 1_048_576, 0.2403, 8.4023, SEES_PARALLEL),
+  listed('z-ai/glm-5.3', 'Z.ai: GLM 5.3', 1_048_576, 0.0699, 1.4, ['tools', 'parallel_tools', 'thinking']),
+  listed('deepseek/deepseek-v4.1-flash-1017', 'DeepSeek: DeepSeek V4.1 Flash 1017', 1_048_576, 0.15, 0.6, SEES_PARALLEL),
+  listed('mistralai/mistral-large-4-0', 'Mistral: Mistral Large 4', 1_048_576, 0.7, 2.1, SEES),
+  listed('deepseek/deepseek-v4.1-flash', 'DeepSeek: DeepSeek V4.1 Flash', 1_048_576, 0.051, 0.567, SEES_PARALLEL),
+  listed('google/gemini-3.8-flash', 'Google: Gemini 3.8 Flash', 1_048_576, 0.825, 4.125, SEES),
+  listed('openai/gpt-5.6-luna', 'OpenAI: GPT-5.6 Luna', 1_050_000, 0.2, 1.2, SEES),
+  listed('qwen/qwen3.8-flash', 'Qwen: Qwen3.8 Flash', 1_000_000, 0.15, 0.47, SEES),
+  listed('z-ai/glm-5.3-flash', 'Z.ai: GLM 5.3 Flash', 1_048_576, 0.15, 0.5, SEES_PARALLEL),
+  listed('mistralai/mistral-small-2603', 'Mistral: Mistral Small 4', 262_144, 0.15, 0.6, SEES),
+  listed('moonshotai/kimi-k3', 'MoonshotAI: Kimi K3', 1_048_576, 0.192, 16, SEES),
+  listed('x-ai/grok-4.3', 'SpaceXSI: Grok 4.3', 1_000_000, 1.25, 2.5, SEES),
+  listed('openai/gpt-5.4-mini', 'OpenAI: GPT-5.4 Mini', 400_000, 0.75, 4.5, SEES),
+  listed('qwen/qwen3.6-35b-a3b', 'Qwen: Qwen3.6 35B A3B', 262_144, 0.1, 0.89, SEES),
+];
+
+/**
+ * The models the demo's agent can run on, in the order the control plane gives them: the
+ * catalog's featured models in its order, then the rest by name. Anthropic's run on every loop,
+ * OpenRouter's on every loop but the SDK's.
+ *
+ * @returns The models.
+ */
+function demoModels(): AgentModel[] {
+  const loops = catalog.agent.loops.map((loop) => loop.value);
+  const anthropic = catalog.agent.models.flatMap((entry): AgentModel[] =>
+    entry.provider === 'anthropic' && entry.label !== undefined && entry.context !== undefined && entry.price !== undefined
+      ? [
+          {
+            id: entry.id,
+            provider: entry.provider,
+            label: entry.label,
+            context: entry.context,
+            price: { input: entry.price.input, output: entry.price.output },
+            can: entry.can ?? [],
+            loops,
+            featured: true,
+          },
+        ]
+      : [],
+  );
+  const openrouter = OPENROUTER_MODELS.map(
+    (model): AgentModel => ({
+      ...model,
+      provider: 'openrouter',
+      loops: loops.filter((loop) => loop !== SDK_LOOP),
+      featured: featuredModel(model.id) !== undefined,
+    }),
+  );
+  const every = [...anthropic, ...openrouter];
+  const featured = catalog.agent.models.flatMap((entry) => every.filter((model) => model.id === entry.id));
+  const rest = openrouter.filter((model) => !model.featured).sort((a, b) => a.label.localeCompare(b.label));
+  return [...featured, ...rest];
+}
+
+/**
+ * What the demo's agent can run on: both loops, the catalog's default model, and {@link demoModels}.
+ *
+ * @returns The offer, as `GET /v1/agent/models` answers it.
+ */
+function demoAgentModels(): AgentModels {
+  const loopDefault = catalog.settings.find((setting) => setting.id === AGENT_LOOP_SETTING)?.default;
+  return {
+    loops: catalog.agent.loops.map(({ value, label, help }) => ({ value, label, help })),
+    default_loop: typeof loopDefault === 'string' ? loopDefault : SDK_LOOP,
+    default_model: catalog.agent.default_model,
+    models: demoModels(),
+  };
+}
 
 /** An avatar drawn inline, so the demo fetches nothing. */
 const AVATAR = `data:image/svg+xml,${encodeURIComponent(
@@ -1027,6 +1147,14 @@ function reply(
           },
         },
       },
+      {
+        at: at(1.9),
+        event: {
+          turn_id: turn,
+          kind: 'usage',
+          data: { input_tokens: 5240, output_tokens: 61, cost_usd: 0.03, seconds: 1.9, agents: 0 },
+        },
+      },
       { at: at(2), event: { turn_id: turn, kind: 'turn_end', data: {} } },
     ],
   };
@@ -1076,6 +1204,14 @@ function filmOpening(turn: TurnId, at: (seconds: number) => number): Scheduled[]
         data: {
           text: '### Scene 1\n- **1A** Close on @pip’s hands at the bench, the workshop lamp flickering.\n- **1B** The window: Spire City’s towers going dark, block by block.\n- **1C** @beacon on the shelf, cold.\n\nShall I generate 1A to 1C with Seedance, using the references in the library?',
         },
+      },
+    },
+    {
+      at: at(5.9),
+      event: {
+        turn_id: turn,
+        kind: 'usage',
+        data: { input_tokens: 18460, output_tokens: 412, cost_usd: 0.12, seconds: 5.9, agents: 0 },
       },
     },
     { at: at(6), event: { turn_id: turn, kind: 'turn_end', data: {} } },
@@ -1198,6 +1334,27 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
           ),
         }),
   });
+  /** What the agent can run on here. */
+  const agentOffer = demoAgentModels();
+
+  /**
+   * The loop and the model a turn starting now runs on, as the control plane chooses them: the
+   * account's loop where the deployment offers it, else the default loop; the account's model
+   * where it is offered and that loop runs it, else the default model.
+   *
+   * @returns The loop's value and the model's identifier, as a `usage` event names them.
+   */
+  function runsOn(): { loop: string; model: string } {
+    const savedLoop = chosen[AGENT_LOOP_SETTING];
+    const loop =
+      typeof savedLoop === 'string' && agentOffer.loops.some((offered) => offered.value === savedLoop)
+        ? savedLoop
+        : agentOffer.default_loop;
+    const savedModel = chosen[AGENT_MODEL_SETTING];
+    const model = agentOffer.models.find((offered) => offered.id === savedModel && offered.loops.includes(loop));
+    return { loop, model: model?.id ?? agentOffer.default_model };
+  }
+
   const health: Health = {
     ok: true,
     agent: !offline,
@@ -1332,10 +1489,18 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
       pauses.set(projectId, pause);
     }
     simulations = [...simulations, ...engines];
+    // A turn's cost line names what it ran on, as the control plane's does.
+    const engine = runsOn();
+    const written = events.map(
+      (entry): Scheduled =>
+        entry.event.kind === 'usage'
+          ? { ...entry, event: { ...entry.event, data: { ...entry.event.data, ...engine } } }
+          : entry,
+    );
     // The log numbers its events in the order they are written, so a turn goes in by time.
-    events.sort((a, b) => a.at - b.at);
-    log(projectId).push(...events);
-    for (const entry of events) {
+    written.sort((a, b) => a.at - b.at);
+    log(projectId).push(...written);
+    for (const entry of written) {
       window.setTimeout(
         () => {
           apply(projectId, entry);
@@ -1506,6 +1671,12 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
               if (setting === undefined) {
                 throw new ApiError(400, `There is no setting ${id}.`);
               }
+              if (setting.kind === 'model') {
+                if (value !== null && value !== '' && !agentOffer.models.some((model) => model.id === value)) {
+                  throw new ApiError(400, `${id} is the id of a model GET /v1/agent/models lists, or null for its default.`);
+                }
+                continue;
+              }
               const options = (setting.options ?? []).map((option) => option.value);
               const offered = setting.kind === 'toggle' ? typeof value === 'boolean' : options.some((option) => option === value);
               if (value !== null && !offered) {
@@ -1527,6 +1698,7 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
             );
             return me();
           }),
+    agentModels: () => (legacy ? missing() : soon(() => agentOffer)),
     sessionLink: () => Promise.reject(new ApiError(NOT_CONFIGURED, 'The demo has no stream to open.')),
     stopSession: (id) =>
       soon(() => {

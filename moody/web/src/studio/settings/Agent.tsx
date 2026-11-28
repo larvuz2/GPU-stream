@@ -5,8 +5,10 @@
  */
 
 /**
- * The Agent tab of Settings: what one turn may spend on the model, in dollars, and how many steps
- * it may take, as settings of the person's account (`Limits` in `moody/STUDIO.md`).
+ * The limits of the Agent tab of Settings: what one turn may spend on the model, in dollars, and
+ * how many steps it may take, as settings of the person's account (`Limits` in `moody/STUDIO.md`).
+ * Above them the tab offers the engine and the model the agent runs on, which are the catalog's
+ * settings (`AgentEngine.tsx`).
  *
  * Each field shows the number that applies. A limit the person has not set is the deployment's
  * default and says so; one they set says what the default is and offers the way back to it, which

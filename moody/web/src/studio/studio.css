@@ -817,6 +817,183 @@
     cursor: progress;
   }
 
+  /*
+   * The models the Agent tab offers, in a box that scrolls by itself: a row each, its name and
+   * provider, then what a million tokens cost read and written and how many it reads at once, in
+   * columns under a heading that stays in view. On a phone the prices go under the name, each with
+   * its word, since the heading is gone.
+   */
+  .model-list {
+    max-height: 22rem;
+    overflow-y: auto;
+    border: 1px solid var(--color-line);
+    border-radius: 0.75rem;
+    background: var(--color-ink-900);
+  }
+
+  .model-head,
+  .model-row {
+    display: grid;
+    grid-template-columns: 0.9rem minmax(0, 1fr) 4.25rem 4.25rem 3.5rem;
+    grid-template-areas: 'mark name in out context';
+    align-items: center;
+    column-gap: 0.75rem;
+  }
+
+  .model-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 0.55rem 1.05rem;
+    border-bottom: 1px solid var(--color-line);
+    background: var(--color-ink-900);
+    color: var(--color-faint);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .model-group {
+    padding: 0.85rem 1.05rem 0.3rem;
+    color: var(--color-faint);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .model-row {
+    margin-inline: 0.3rem;
+    padding: 0.45rem 0.75rem;
+    border-radius: 0.55rem;
+    font-size: 0.8125rem;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+
+  .model-row:hover {
+    background: rgb(255 255 255 / 0.05);
+  }
+
+  .model-row[aria-selected='true'] {
+    background: var(--selection-bg);
+  }
+
+  /* Inside the box, so the edge that scrolls never clips it. */
+  .model-row:focus-visible {
+    outline-offset: -2px;
+    border-radius: 0.55rem;
+  }
+
+  .model-row[aria-disabled='true'] {
+    cursor: progress;
+  }
+
+  .model-mark {
+    display: grid;
+    grid-area: mark;
+    place-items: center;
+    color: var(--color-lime);
+  }
+
+  .model-mark svg {
+    width: 0.9rem;
+    height: 0.9rem;
+  }
+
+  .model-name {
+    display: flex;
+    min-width: 0;
+    grid-area: name;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+
+  .model-label {
+    overflow: hidden;
+    color: var(--color-fg);
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .model-provider {
+    flex: none;
+    color: var(--color-faint);
+    font-size: 0.75rem;
+  }
+
+  .model-cost {
+    display: contents;
+  }
+
+  .model-in,
+  .model-out,
+  .model-context {
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .model-in {
+    grid-area: in;
+  }
+
+  .model-out {
+    grid-area: out;
+  }
+
+  .model-context {
+    grid-area: context;
+  }
+
+  /* The word after a price, which the heading says on a wide screen. */
+  .model-unit {
+    display: none;
+  }
+
+  @media (max-width: 639.98px) {
+    .model-head {
+      display: none;
+    }
+
+    .model-row {
+      grid-template-columns: 0.9rem minmax(0, 1fr) auto;
+      grid-template-areas:
+        'mark name context'
+        '. cost cost';
+      row-gap: 0.1rem;
+    }
+
+    /* Two names that differ only at their end stay told apart: a long one wraps rather than being cut. */
+    .model-name {
+      flex-wrap: wrap;
+      row-gap: 0;
+    }
+
+    .model-label {
+      white-space: normal;
+    }
+
+    .model-cost {
+      display: flex;
+      grid-area: cost;
+      gap: 0.75rem;
+    }
+
+    .model-in,
+    .model-out {
+      font-size: 0.75rem;
+      text-align: left;
+    }
+
+    .model-unit {
+      display: inline;
+    }
+  }
+
   /* The player of the Latest module, which is what goes full screen. */
   .latest-frame {
     overflow: hidden;

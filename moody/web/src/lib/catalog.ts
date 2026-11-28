@@ -232,7 +232,7 @@ export interface SettingOption {
 }
 
 /**
- * A setting of the person's account that is a plain switch or choice.
+ * A setting of the person's account: a plain switch, a choice, or the model the agent runs on.
  *
  * The control plane reads the same entries: it keeps what a person changed and refuses an id or a
  * value they do not offer, so a new setting is an entry here and the code that reads it.
@@ -246,7 +246,12 @@ export interface Setting {
   label: string;
   /** One line on what it changes. */
   help: string;
-  /** `toggle` for a switch, on or off, or `choice` for one of {@link Setting.options}. */
+  /**
+   * `toggle` for a switch, on or off; `choice` for one of {@link Setting.options}; or `model` for a
+   * model the agent runs on, by its identifier, or the empty string for the deployment's default.
+   * The models a `model` setting offers are the control plane's, not the catalog's, since they
+   * depend on which providers the deployment has a key for (`GET /v1/agent/models`).
+   */
   kind: string;
   /** What a `choice` offers. */
   options?: SettingOption[];
@@ -263,6 +268,83 @@ export interface Setting {
    * setting.
    */
   skills?: Record<string, string>;
+}
+
+/** A loop the agent can run on: the Claude Agent SDK's, or Moody's own. */
+export interface AgentLoop {
+  /** The value the setting that chooses it keeps ({@link AGENT_LOOP_SETTING}). */
+  value: string;
+  /** What the page calls it, such as "Claude Code". */
+  label: string;
+  /** One line on what running on it means. */
+  help: string;
+}
+
+/** What a model costs, in US dollars per million tokens. */
+export interface ModelPrice {
+  /** A million tokens read. */
+  input: number;
+  /** A million tokens written. */
+  output: number;
+  /** A million tokens read from the cache, for a model that caches. */
+  cache_read?: number;
+  /** A million tokens written to the cache. */
+  cache_write?: number;
+}
+
+/** Who serves models: its key, its address, and the model a subagent of each tier runs on. */
+export interface AgentProvider {
+  /** The identifier a model names its provider by. */
+  id: string;
+  /** What the page calls it, such as "Anthropic". */
+  label: string;
+  /**
+   * The model a subagent runs on, by its tier (`balanced`, `light`): an identifier, or `inherit`
+   * for the model of the agent that started it.
+   */
+  tiers: Record<string, string>;
+  /** The provider's API, for one the control plane reaches at an address of its own. */
+  base_url?: string;
+  /** Where the provider lists its models, for one whose list is read live. */
+  models_url?: string;
+}
+
+/**
+ * A model the catalog features, which Settings offers first.
+ *
+ * A model of a provider whose models are listed here alone (Anthropic) is described in full; one
+ * of a provider whose list is read live (OpenRouter) names only its identifier and provider, and
+ * the control plane takes the rest from that list.
+ */
+export interface FeaturedModel {
+  /** The model as its provider names it, such as `claude-sonnet-5-5`. */
+  id: string;
+  /** Its provider, by {@link AgentProvider} identifier. */
+  provider: string;
+  /** What the page calls it, such as "Claude Sonnet 5.5". */
+  label?: string;
+  /** How many tokens it reads at once. */
+  context?: number;
+  /** How many tokens it writes in one answer. */
+  max_output?: number;
+  /** What it costs. */
+  price?: ModelPrice;
+  /** What it can do, such as `tools` or `images`. */
+  can?: string[];
+  /** The reasoning efforts it accepts, highest first. */
+  efforts?: string[];
+}
+
+/** What the agent can run on: its loops, its providers, and the models the catalog features. */
+export interface AgentCatalog {
+  /** The model a turn runs on where the deployment and the person name none. */
+  default_model: string;
+  /** The loops, in the order Settings offers them. */
+  loops: AgentLoop[];
+  /** The providers. */
+  providers: AgentProvider[];
+  /** The featured models, in the order Settings offers them. */
+  models: FeaturedModel[];
 }
 
 /** The shape of `catalog.json`. */
@@ -287,8 +369,10 @@ export interface Catalog {
   apps: CatalogApp[];
   /** Every tier, cheapest first. */
   tiers: Tier[];
-  /** The settings of a person's account that are a plain switch or choice, in the order they are shown. */
+  /** The settings of a person's account, each a switch, a choice, or a model, in the order they are shown. */
   settings: Setting[];
+  /** What the agent can run on. */
+  agent: AgentCatalog;
   /** Every region, the automatic choice among them. */
   regions: Region[];
   /** Every credit pack, smallest first. */
@@ -308,6 +392,42 @@ export const brand: string = catalog.brand;
 
 /** The region that leaves the placement to the control plane, the launch form's default. */
 export const AUTO_REGION = 'auto';
+
+/** The setting that chooses the loop the agent runs on, one of the catalog's {@link AgentCatalog.loops}. */
+export const AGENT_LOOP_SETTING = 'agent_loop';
+
+/** The setting that chooses the model the agent runs on, of kind `model`. */
+export const AGENT_MODEL_SETTING = 'agent_model';
+
+/**
+ * Looks a loop of the agent up by the value its setting keeps.
+ *
+ * @param value The loop's value, as a setting or a `usage` event names it.
+ * @returns The loop, or `undefined` for one the catalog does not list.
+ */
+export function findLoop(value: string): AgentLoop | undefined {
+  return catalog.agent.loops.find((loop) => loop.value === value);
+}
+
+/**
+ * Looks a featured model up by its identifier.
+ *
+ * @param id The model's identifier.
+ * @returns The catalog's entry, or `undefined` for a model the catalog does not feature.
+ */
+export function featuredModel(id: string): FeaturedModel | undefined {
+  return catalog.agent.models.find((model) => model.id === id);
+}
+
+/**
+ * Looks a provider of models up by its identifier.
+ *
+ * @param id The provider's identifier, as a model names it.
+ * @returns The provider, or `undefined` for one the catalog does not list.
+ */
+export function findProvider(id: string): AgentProvider | undefined {
+  return catalog.agent.providers.find((provider) => provider.id === id);
+}
 
 /**
  * Minutes without activity after which a session shuts itself down.

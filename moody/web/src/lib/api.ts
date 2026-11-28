@@ -21,12 +21,14 @@
  * but still moves the cursor past it, so a newer control plane adds kinds without stalling an
  * older page.
  *
- * The agent runs on Anthropic's loop (the contract's "the agent on Anthropic's loop"), which adds
- * to the log what a person watches it do: its reasoning (`thinking`), an answer that grows while
- * it is written (`text` with a `block`), a card per subagent (`agent`), a question before
- * something costly (`approval`, answered through {@link ControlPlane.approve}), an interactive
- * card (`ui`, whose `spec` stays `unknown` here: the card that renders it narrows it), and what
- * the turn cost (`usage`). An event of a subagent names it (`agent_id`), on the event or in its
+ * The agent runs on Anthropic's loop (the contract's "the agent on Anthropic's loop") or on
+ * Moody's own, whichever the person chose of those the deployment allows
+ * ({@link ControlPlane.agentModels}); both add to the log what a person watches it do: its
+ * reasoning (`thinking`), an answer that grows while it is written (`text` with a `block`), a card
+ * per subagent (`agent`), a question before something costly (`approval`, answered through
+ * {@link ControlPlane.approve}), an interactive card (`ui`, whose `spec` stays `unknown` here: the
+ * card that renders it narrows it), and what the turn cost (`usage`), with the loop it ran on and
+ * the model that answered. An event of a subagent names it (`agent_id`), on the event or in its
  * data; both are read into {@link EventEnvelope.agent_id}.
  *
  * {@link ControlPlane} is the interface the studio is written against; {@link createControlPlane}
@@ -835,6 +837,13 @@ export interface UsageData {
   seconds: number;
   /** How many subagents it ran. */
   agents: number;
+  /**
+   * The loop the turn ran on, by the value of its setting (`claude_sdk`, `moody`); absent from a
+   * log written before the agent had a choice of loops.
+   */
+  loop?: string | null;
+  /** The model that answered, by its identifier; absent where `loop` is. */
+  model?: string | null;
 }
 
 /** An event of a project's log, one of the kinds `moody/STUDIO.md` names. */
@@ -981,6 +990,51 @@ export interface Environment {
   skills: SkillInfo[];
 }
 
+/** A loop the person may run the agent on, as the control plane offers it. */
+export interface AgentLoopOption {
+  /** The value the `agent_loop` setting keeps. */
+  value: string;
+  /** What the page calls it, such as "Claude Code". */
+  label: string;
+  /** One line on what running on it means. */
+  help: string;
+}
+
+/** A model the person may run the agent on, as the control plane offers it. */
+export interface AgentModel {
+  /** The model as its provider names it, such as `claude-sonnet-5-5` or `deepseek/deepseek-v4.1-flash`. */
+  id: string;
+  /** Who serves it, by the catalog's provider identifier. */
+  provider: string;
+  /** What the page calls it. */
+  label: string;
+  /** How many tokens it reads at once. */
+  context: number;
+  /** What it costs, in US dollars per million tokens read and written. */
+  price: { input: number; output: number };
+  /** What it can do, in the control plane's words (`tools`, `images`, `thinking`, and the rest). */
+  can: string[];
+  /** The loops that run it, by the values of the `agent_loop` setting. */
+  loops: string[];
+  /** Whether the catalog features it, which Settings offers first. */
+  featured: boolean;
+}
+
+/**
+ * What the person may run the agent on: the loops the deployment allows, and the models of the
+ * providers it has a key for, featured first, then the rest by provider and name.
+ */
+export interface AgentModels {
+  /** The loops, in the order they are offered. */
+  loops: AgentLoopOption[];
+  /** The loop a turn runs on where the person's choice is not allowed. */
+  default_loop: string;
+  /** The model a turn runs on where the person names none, or none that fits its loop. */
+  default_model: string;
+  /** The models. */
+  models: AgentModel[];
+}
+
 /**
  * The operations the studio performs, whatever answers them.
  *
@@ -997,6 +1051,11 @@ export interface ControlPlane {
    * ceiling, and for a setting or a value the catalog does not offer.
    */
   updateMe(changes: AccountChanges): Promise<Me>;
+  /**
+   * Reads the loops and models the person may run the agent on; rejects with status 404 from a
+   * control plane that offers no choice of them.
+   */
+  agentModels(): Promise<AgentModels>;
   /** Mints a fresh link that opens a running session's desktop, or the picture `stream` names. */
   sessionLink(id: string, stream?: string): Promise<string>;
   /** Stops a session. */
@@ -1504,7 +1563,9 @@ const isUsage: Guard<UsageData> = (value): value is UsageData =>
   isNumber(value.output_tokens) &&
   isNumber(value.cost_usd) &&
   isNumber(value.seconds) &&
-  isNumber(value.agents);
+  isNumber(value.agents) &&
+  optional(isNullableString)(value.loop) &&
+  optional(isNullableString)(value.model);
 
 /** Checks a value into a {@link ToolEndData}. */
 const isToolEnd: Guard<ToolEndData> = (value): value is ToolEndData =>
@@ -1707,6 +1768,62 @@ function parseEnvironment(body: unknown): Environment {
   };
 }
 
+/** Checks a value into an {@link AgentLoopOption}. */
+const isAgentLoopOption: Guard<AgentLoopOption> = (value): value is AgentLoopOption =>
+  isRecord(value) && isString(value.value) && isString(value.label) && isString(value.help);
+
+/** Checks a value into an {@link AgentModel}. */
+const isAgentModel: Guard<AgentModel> = (value): value is AgentModel =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.provider) &&
+  isString(value.label) &&
+  isNumber(value.context) &&
+  isRecord(value.price) &&
+  isNumber(value.price.input) &&
+  isNumber(value.price.output) &&
+  isStrings(value.can) &&
+  isStrings(value.loops) &&
+  isBoolean(value.featured);
+
+/**
+ * Reads what the person may run the agent on.
+ *
+ * A loop or a model of a shape this page does not know is left out, as a connector is, so one
+ * odd entry of a provider's live list never empties the choice; the price is kept to what the
+ * page shows, read and written.
+ *
+ * @param body The response body.
+ * @returns The loops and the models.
+ * @throws ApiError With status 502 when the body is not such an answer.
+ */
+function parseAgentModels(body: unknown): AgentModels {
+  if (
+    !isRecord(body) ||
+    !Array.isArray(body.loops) ||
+    !isString(body.default_loop) ||
+    !isString(body.default_model) ||
+    !Array.isArray(body.models)
+  ) {
+    throw new ApiError(502, 'The control plane sent a response this page does not understand.');
+  }
+  return {
+    loops: body.loops.filter(isAgentLoopOption).map(({ value, label, help }) => ({ value, label, help })),
+    default_loop: body.default_loop,
+    default_model: body.default_model,
+    models: body.models.filter(isAgentModel).map((model) => ({
+      id: model.id,
+      provider: model.provider,
+      label: model.label,
+      context: model.context,
+      price: { input: model.price.input, output: model.price.output },
+      can: model.can,
+      loops: model.loops,
+      featured: model.featured,
+    })),
+  };
+}
+
 /**
  * Checks a whole response body into a type.
  *
@@ -1873,6 +1990,7 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     },
     me: async () => expect(await request('GET', '/v1/me'), isMe),
     updateMe: async (changes) => expect(await request('PATCH', '/v1/me', changes), isMe),
+    agentModels: async () => parseAgentModels(await request('GET', '/v1/agent/models')),
     sessionLink: async (id, stream) =>
       field(
         await request(

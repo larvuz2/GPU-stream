@@ -171,6 +171,18 @@ def whole(value: Any) -> int:
     return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else 0
 
 
+def named_once(name: Any) -> str:
+    """A model's name as OpenRouter's list gives it (`Maker: Name`), with the maker left off where the name repeats it.
+
+    `DeepSeek: DeepSeek V4.1 Flash` reads as `DeepSeek V4.1 Flash`, while
+    `OpenAI: GPT-6.2 Astra` keeps its maker, which the rest does not say.
+    """
+    if not isinstance(name, str):
+        return ""
+    maker, colon, rest = name.partition(": ")
+    return rest if colon and rest.casefold().startswith(maker.casefold()) else name
+
+
 def checked(names: Any, known: tuple[str, ...], what: str, model_id: str) -> frozenset[str]:
     """Names of a catalog entry's capabilities or loops, refused where one is not a name this module knows.
 
@@ -271,7 +283,7 @@ def listed(entry: dict[str, Any], featured: frozenset[str]) -> Model | None:
     return Model(
         id=model_id,
         provider=OPENROUTER,
-        label=entry.get("name") or model_id,
+        label=named_once(entry.get("name")) or model_id,
         context=context,
         max_output=whole(top.get("max_completion_tokens")) or min(DEFAULT_MAX_OUTPUT, context),
         price=Price(prompt, completion, cache_read or 0.0, per_million(pricing.get("input_cache_write")) or 0.0),

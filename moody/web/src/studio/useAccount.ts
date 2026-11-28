@@ -6,7 +6,8 @@
 
 /**
  * The studio's account-wide data: the account and its balance, what the control plane can do, the
- * projects, the GitHub connection, and the Epic connection.
+ * projects, the GitHub connection, the Epic connection, and the loops and models the agent can run
+ * on.
  *
  * Each is read once when the studio opens. The balance is re-read when something spends it (an
  * engine changes state, a turn ends), so the sidebar follows the meter without a poll of its own.
@@ -23,6 +24,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   ApiError,
   isMissing,
+  type AgentModels,
   type ControlPlane,
   type EpicStatus,
   type GitHubRepo,
@@ -436,4 +438,67 @@ export function useEpic(client: ControlPlane | null): Epic {
   }, [client]);
 
   return { status, availability, connect, refresh, disconnect };
+}
+
+/** The loops and models the person may run the agent on, as the control plane offers them. */
+export interface AgentChoices {
+  /** The offer, or `null` until it has loaded. */
+  offer: AgentModels | null;
+  /** How far it has come. */
+  availability: Availability;
+  /** Why it failed to load, while it has. */
+  error: unknown;
+  /** Reads it again, as after a failure. */
+  reload: () => void;
+}
+
+/**
+ * Loads the loops and models the agent can run on.
+ *
+ * It is read once when the studio opens, as the account is, since the conversation names each
+ * turn's engine and model by it as well as Settings offering them, and again when the person asks
+ * after a failure. The models of a provider whose list is read live change by the hour at most,
+ * and the control plane keeps that list, so nothing here reads it on a timer.
+ *
+ * @param client The control plane, or `null` when none is connected.
+ * @returns The offer.
+ */
+export function useAgentChoices(client: ControlPlane | null): AgentChoices {
+  const [offer, setOffer] = useState<AgentModels | null>(null);
+  const [availability, setAvailability] = useState<Availability>(client === null ? 'offline' : 'loading');
+  const [error, setError] = useState<unknown>(null);
+  const [reading, setReading] = useState(0);
+
+  useEffect(() => {
+    if (client === null) {
+      return;
+    }
+    let current = true;
+    client
+      .agentModels()
+      .then((next) => {
+        if (current) {
+          setOffer(next);
+          setAvailability('ready');
+          setError(null);
+        }
+      })
+      .catch((failure: unknown) => {
+        if (current) {
+          setAvailability(isMissing(failure) ? 'missing' : 'failed');
+          setError(failure);
+        }
+      });
+    return () => {
+      current = false;
+    };
+  }, [client, reading]);
+
+  const reload = useCallback((): void => {
+    setAvailability('loading');
+    setError(null);
+    setReading((previous) => previous + 1);
+  }, []);
+
+  return { offer, availability, error, reload };
 }

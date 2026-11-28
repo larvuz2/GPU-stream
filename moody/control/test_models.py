@@ -22,7 +22,7 @@ from typing import Any
 
 import pytest
 
-from models import CLAUDE_SDK, LIST_SECONDS, MOODY, RETRY_SECONDS, Model, Models, Price
+from models import CLAUDE_SDK, LIST_SECONDS, MOODY, RETRY_SECONDS, Model, Models, Price, named_once
 from service import Catalog, Config
 
 CATALOG = Catalog(Path(__file__).resolve().parent.parent / "catalog.json")
@@ -338,3 +338,9 @@ def test_the_catalogs_own_models_are_claudes_priced_and_a_few_of_openrouters_fea
     assert not any(model_id.endswith(":batch") or model_id.startswith("anthropic/") for model_id in featured)
     loops = [setting for setting in CATALOG.data["settings"] if setting["id"] == "agent_loop"]
     assert [option["value"] for option in loops[0]["options"]] == [loop["value"] for loop in CATALOG.data["agent"]["loops"]]
+
+
+def test_a_listed_name_that_repeats_its_maker_shows_it_once_and_one_that_does_not_keeps_it():
+    assert named_once("DeepSeek: DeepSeek V4.1 Flash") == "DeepSeek V4.1 Flash"
+    assert named_once("OpenAI: GPT-6.2 Astra") == "OpenAI: GPT-6.2 Astra", "the maker is said nowhere else"
+    assert (named_once("Plain"), named_once(None)) == ("Plain", "")

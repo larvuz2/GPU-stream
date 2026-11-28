@@ -44,7 +44,7 @@ import { AGENT, BILLING, PROFILE, targetInAddress, writeTabToAddress, type Setti
 import { Sidebar } from './Sidebar';
 import type { StreamStandIn } from './Stage';
 import { Uninvited } from './Uninvited';
-import { connected, useAccount, useEpic, useGitHub, useProjects } from './useAccount';
+import { connected, useAccount, useAgentChoices, useEpic, useGitHub, useProjects } from './useAccount';
 import { Workspace, type MobileTab } from './Workspace';
 
 /** The query parameter that names the open project. */
@@ -115,6 +115,7 @@ export function Studio({
   const projects = useProjects(client);
   const github = useGitHub(client);
   const epic = useEpic(client);
+  const agent = useAgentChoices(client);
   const narrow = useMediaQuery(NARROW);
 
   const [selectedId, setSelectedId] = useState<string | null>(projectInAddress);
@@ -268,6 +269,7 @@ export function Studio({
           client={client}
           project={selected}
           account={account}
+          agent={agent.offer}
           projects={projects}
           github={github}
           githubReturned={githubReturned}
@@ -322,6 +324,7 @@ export function Studio({
         }}
         client={client}
         account={account}
+        agent={agent}
         email={email}
         github={github}
         epic={epic}

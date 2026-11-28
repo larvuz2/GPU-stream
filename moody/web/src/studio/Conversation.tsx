@@ -18,10 +18,11 @@
  * it in the gutter while it is being written, and its answer grows while it is written, ending
  * in a caret until it is whole. Before a tool that costs or changes something it asks, as a card
  * with three answers (`ApprovalCard.tsx`), and a turn ends on one small line of what it took:
- * time, tokens, cost, and subagents. A turn that stopped at one of the person's own limits (an
- * `error` that names the `limit`) is no failure: its line is a caution, not an error, and offers
- * the dialog where that limit is set, beside the message where both fit on a line and under it on
- * a phone.
+ * time, tokens, cost, the engine and the model it ran on where its `usage` names them (by the
+ * names the control plane offers them under, `AgentModels`), and subagents. A turn that stopped
+ * at one of the person's own limits (an `error` that names the `limit`) is no failure: its line is
+ * a caution, not an error, and offers the dialog where that limit is set, beside the message where
+ * both fit on a line and under it on a phone.
  *
  * An interactive card (`ui`) is drawn by `ui/UiCard.tsx`. This module decides when it can be
  * answered (it is the newest thing the agent showed, no turn is running, and it is not locked
@@ -61,7 +62,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { ArrowDown, Check, ChevronRight, CircleAlert, ListChecks, Lock, MonitorPlay } from 'lucide-react';
 import { MoodyFace } from '../components/Moody';
 import { MoodyEyes } from '../components/MoodyEyes';
-import type { ApprovalDecision, Asset, PlanItem, Project, Session, TurnLimit, UiData } from '../lib/api';
+import type { AgentModels, ApprovalDecision, Asset, PlanItem, Project, Session, TurnLimit, UiData } from '../lib/api';
 import { findApp, findTier, startersFor } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { midSentence, price, spanText, tokenCount } from '../lib/format';
@@ -70,7 +71,7 @@ import { AgentsBlock } from './AgentsBlock';
 import { ApprovalCard } from './ApprovalCard';
 import { ErrorNotice, Notice } from './Notice';
 import { DisciplineIcon } from '../components/DisciplineIcon';
-import { disciplineName } from './present';
+import { disciplineName, loopName, modelName } from './present';
 import { PreviewCard } from './PreviewCard';
 import { Prose } from './Prose';
 import { ThinkingEyes, ThinkingNote } from './ThinkingNote';
@@ -181,6 +182,8 @@ interface ConversationProps {
   onUpload: UploadFile;
   /** Puts a suggestion in the composer. */
   onSuggest: (text: string) => void;
+  /** The loops and models the control plane offers, which name a turn's in its cost line; `null` until read. */
+  agent: AgentModels | null;
 }
 
 /**
@@ -506,20 +509,25 @@ function UiEntry({ ui, locked, live, onLock, onUpload }: UiEntryProps) {
 interface UsageLineProps {
   /** What the turn took. */
   usage: Extract<TranscriptItem, { type: 'usage' }>;
+  /** The loops and models the control plane offers, which name the turn's; `null` until read. */
+  agent: AgentModels | null;
 }
 
 /**
- * Renders what a turn took, as one line of small print at its end.
+ * Renders what a turn took, as one line of small print at its end: its time, tokens, and cost,
+ * the engine and the model that answered where the log names them, and its subagents.
  *
  * @param props The component's props.
  * @returns The list item.
  */
-function UsageLine({ usage }: UsageLineProps) {
+function UsageLine({ usage, agent }: UsageLineProps) {
   const tokens = usage.inputTokens + usage.outputTokens;
   const parts = [
     spanText(usage.seconds * 1000),
     `${tokenCount(tokens)} tokens`,
     price(usage.costUsd),
+    usage.loop === null ? null : loopName(usage.loop, agent),
+    usage.model === null ? null : modelName(usage.model, agent),
     usage.agents === 0 ? null : `${usage.agents} ${usage.agents === 1 ? 'subagent' : 'subagents'}`,
   ].filter((part) => part !== null);
   return (
@@ -612,6 +620,7 @@ function Entry({
   onLock,
   onUpload,
   reveal,
+  agent,
 }: EntryProps) {
   switch (item.type) {
     case 'user':
@@ -663,7 +672,7 @@ function Entry({
       );
     }
     case 'usage':
-      return <UsageLine usage={item} />;
+      return <UsageLine usage={item} agent={agent} />;
     case 'tool':
       return (
         <AgentRow first={item.first} entry={item.key}>
