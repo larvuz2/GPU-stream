@@ -84,9 +84,10 @@ from definitions import (
     skills_for,
 )
 from looking import NoPicture, picture_of
-from loop import BUILT_INS, PREFIX, SDK_VARIABLES, Blocks, Settings, Workspace, child_environment, fetchable, inside, loop_name
+from loop import PREFIX, SDK_VARIABLES, Settings, Workspace, child_environment, loop_name
 from scripted_loop import Reply, ScriptedLoop
 from transcript import Transcript
+from turn import BUILT_INS, Blocks, fetchable, inside
 from generation import AUDIO_MODELS, IMAGE_MODELS, SPEECH_VOICES, VIDEO_MODELS, Fal, GenerationStopped, audio_arguments, audio_units, video_kilotokens
 import genui
 from github_client import EPIC_FLOW, GitHub, GitHubError, Grant, read_state, seal, sign_state, unseal
@@ -2032,7 +2033,8 @@ def test_the_agent_works_through_its_tools_and_its_conversation_is_one_session_i
     assert starts[2]["title"] == "Generating 2 images" and starts[2]["activity"] == "creating"
     assert [start["call_id"] for start in starts] == [end["call_id"] for end in ends], "each call's end follows its own start"
     usage = next(e["data"] for e in log["events"] if e["kind"] == "usage")
-    assert usage == {"input_tokens": 600, "output_tokens": 120, "cost_usd": 0.006, "seconds": usage["seconds"], "agents": 0}
+    assert usage == {"input_tokens": 600, "output_tokens": 120, "cost_usd": 0.006, "seconds": usage["seconds"], "agents": 0,
+                     "loop": "claude_sdk", "model": "claude-fable-5-2"}, "the cost line names the loop and the model that answered"
 
     # fal was asked for the right models, the references as positional names and signed links
     (sheet_model, sheet), (still_model, still), (shot_model, shot) = fal.calls
@@ -2413,7 +2415,9 @@ def stored_previews(studio: SimpleNamespace, project_id: str) -> dict[str, tuple
 
 
 def with_config(studio: SimpleNamespace, **changes: Any) -> None:
+    """Configure the deployment anew, and its registry of models, which keeps the configuration it was made with."""
     studio.sessions.config = replace(studio.sessions.config, **changes)
+    studio.sessions.models = Models(CATALOG.data, studio.sessions.config)
 
 
 def test_a_preview_shows_each_kind_of_file_as_a_card_and_tells_the_model_only_its_facts(studio):

@@ -1,0 +1,646 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+"""What one turn of the agent is, whichever loop runs it: what it is given, what it decides, and what it shows.
+
+A turn runs on one of two loops, which the person chooses: the Claude Agent
+SDK's (`loop.py`), which runs Claude Code as a child process, and Moody's own
+(`own_loop.py`), which asks a model of any provider through `providers.py`.
+The page draws both from the same events and cannot tell them apart but by
+the line that names the loop and the model, so everything a turn shows, and
+everything about a call that is decided without the model, is written once
+here; each loop is only the part that speaks to its model and turns what comes
+back into calls of this module.
+
+- What a turn is given (`Job`): the system prompt, the person's message,
+  Moody's tools (`ToolSpec`) and which of them run unasked, the subagents
+  (`Subagent`), and the skills. What it asks of the agent whose turn it is
+  (`Host`): to run one of Moody's tools, which answers with an `Outcome`; a
+  line that titles a call; the person's approval; the engines still open.
+- The loop's own tools the agent keeps (`BUILT_INS`), by the names the system
+  prompt and the skills give them, and the checks every read and fetch passes
+  before it runs (`inside`, `fetchable`).
+- The events: the answer as it is written, a block at a time (`Blocks`); each
+  subagent as a card that follows what it is doing (`Cards`); each call's
+  start and end (`BaseTurn.start_call`, `BaseTurn.end_call`); and how a turn
+  closes (`BaseTurn.close`, `BaseTurn.report`): the calls and cards it left
+  open ended, why it stopped where that is not the answer itself, in the same
+  words on either loop, and what it cost, with the loop and the model that
+  answered.
+
+The line between this module and a loop's is drawn at the loop's own types:
+nothing here knows the SDK's messages or a provider's steps. `Blocks` and
+`Cards` take neutral calls (a message begins, a block opens, grows, closes; a
+card starts, progresses, ends), and `Blocks.stream` is the one adapter kept
+here, for the Anthropic-shaped stream events the SDK reports, because the
+neutral calls are named after them and the adapter is a few lines that both
+the SDK path and its test read.
+"""
+
+from __future__ import annotations
+
+import ipaddress
+import os
+import time
+import uuid
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable, Protocol
+from urllib.parse import urlsplit
+
+import anyio
+
+# The largest result of a tool, in characters, that the conversation keeps whole; a longer one is cut, with a note
+RESULT_CHARACTERS = 400_000
+# How often a block of the answer is shown again while it is still being written
+SNAPSHOT_SECONDS = 1.0
+# How often a turn looks whether it was stopped
+WATCH_SECONDS = 0.25
+# What a subagent's task ends as, by what the loop reports
+CARD_STATES = {
+    "completed": "completed",
+    "failed": "failed",
+    "stopped": "stopped",
+    "killed": "stopped",
+}
+# What the person is told when the model could not be asked, by the kind of failure a loop names: the SDK's
+# (`AssistantMessage.error`) and Moody's own (`providers.ProviderError.kind`)
+API_FAILURES = {
+    "rate_limit": "The model is busy right now. Try again in a minute.",
+    "overloaded": "The model is busy right now. Try again in a minute.",
+    "authentication_failed": "The agent's model is not available right now.",
+    "auth": "The agent's model is not available right now.",
+    "billing_error": "The agent's model is not available right now.",
+    "billing": "The agent's model is not available right now.",
+    "invalid_request": "The model refused the request. Send a message to try again.",
+    "invalid": "The model refused the request. Send a message to try again.",
+    "context": "This conversation has grown too long for the model, even summarized. Choose a model with a longer "
+    "context in your settings, or start a new project.",
+}
+API_FAILURE = "The model could not be reached. Try again."
+# What the person is told of a turn that ended some other way than the agent finishing
+DECLINED = "The model declined to go on with this. Try asking another way."
+BROKE = "Something went wrong on our side, and this turn stopped."
+
+
+@dataclass(frozen=True)
+class BuiltIn:
+    """One of the loop's own tools the agent keeps: its name there, how it looks while it runs, and its title."""
+
+    name: str
+    activity: str
+    title: Callable[[dict[str, Any]], str]
+
+
+def host(url: str) -> str:
+    """The host of an address, or the address itself where it has none."""
+    return urlsplit(url).hostname or url
+
+
+# The loop's own tools that stay on, by the name Moody gives each; the name the model knows each by is the SDK's,
+# on either loop, since the system prompt and the skills say "the Skill tool" and "the Read tool"
+BUILT_INS: dict[str, BuiltIn] = {
+    "web_search": BuiltIn(
+        "WebSearch",
+        "searching",
+        lambda given: f"Searching the web for {given.get('query', '')}",
+    ),
+    "web_fetch": BuiltIn(
+        "WebFetch", "analyzing", lambda given: f"Reading {host(given.get('url', ''))}"
+    ),
+    "skill": BuiltIn(
+        "Skill",
+        "analyzing",
+        lambda given: f"Opening the {given.get('skill', '')} skill",
+    ),
+    "read": BuiltIn(
+        "Read",
+        "analyzing",
+        lambda given: f"Reading {Path(given.get('file_path', '')).name or 'a file'}",
+    ),
+}
+BUILT_IN_NAMES = {built_in.name: name for name, built_in in BUILT_INS.items()}
+
+
+@dataclass(frozen=True)
+class ToolSpec:
+    """One of Moody's tools as the loop is told of it."""
+
+    name: str
+    description: str
+    input_schema: dict[str, Any]
+    activity: str
+    read_only: bool
+
+
+@dataclass(frozen=True)
+class Subagent:
+    """A subagent as the loop is given it: Moody's tool names resolved, and its model named.
+
+    `tier` is the model tier its definition names (`definitions.MODEL_TIERS`),
+    which the Moody loop maps to a model of the agent's own provider;
+    `model` is that tier as the deployment maps it for the SDK, a Claude
+    model's id or `inherit`.
+    """
+
+    name: str
+    title: str
+    description: str
+    prompt: str
+    tools: tuple[str, ...]
+    skills: tuple[str, ...]
+    model: str
+    tier: str
+
+
+@dataclass
+class Job:
+    """Everything of one turn a loop is handed, whichever loop it is."""
+
+    system: str
+    # The person's message as content blocks, the project's state after their words
+    prompt: list[dict[str, Any]]
+    tools: list[ToolSpec]
+    # The tools the loop may run without asking
+    unasked: list[str]
+    subagents: list[Subagent]
+    # The skills the project is offered: each a name and the directory it is copied from
+    skills: list[tuple[str, Path]]
+
+
+class Outcome(Protocol):
+    """What a tool gives back, as the agent's `Result` has it."""
+
+    content: str | list[dict[str, Any]]
+    summary: str
+    ok: bool
+    ends_turn: bool
+
+
+class Host(Protocol):
+    """What the loop asks of the agent whose turn it runs."""
+
+    def run_tool(
+        self,
+        turn: Any,
+        name: str,
+        arguments: dict[str, Any],
+        call_id: str,
+        agent_id: str | None,
+    ) -> Outcome:
+        """Run one of Moody's tools, with its `tool_end` event, and return its result."""
+
+    def title(self, turn: Any, name: str, arguments: dict[str, Any]) -> str:
+        """A line that says what a call does, for the page."""
+
+    def approved(
+        self, turn: Any, name: str, arguments: dict[str, Any], agent_id: str | None
+    ) -> tuple[bool, str]:
+        """Whether a call that needs the person's approval may run, and what to tell the model where it may not."""
+
+    def open_engines(self, turn: Any) -> list[str]:
+        """The project's engines that are open now, each as a line for the model."""
+
+
+def inside(path: str, root: Path, base: Path) -> bool:
+    """Whether a path the loop is about to read, once canonical, is under a root; a relative one is taken from `base`."""
+    real = os.path.realpath(os.path.join(base, path))
+    return real.startswith(os.path.realpath(root) + os.sep)
+
+
+def fetchable(url: str) -> bool:
+    """Whether an address is one the agent may fetch: a web address whose host is not this machine or a private one.
+
+    The check is on the address as written, which is what keeps a fetch off
+    the turn's own machine and the network it sits in (a metadata service, a
+    neighbor) when the model, or a page it read, names one.
+    """
+    parts = urlsplit(url)
+    name = (parts.hostname or "").rstrip(".").lower()
+    if (
+        parts.scheme not in ("http", "https")
+        or not name
+        or name == "localhost"
+        or name.endswith((".localhost", ".internal", ".local"))
+    ):
+        return False
+    try:
+        address = ipaddress.ip_address(name)
+    except ValueError:
+        return "." in name
+    return address.is_global
+
+
+def engines_note(engines: list[str]) -> str:
+    """What the agent is told, once, when it is about to end a turn with engines of the project still open."""
+    return (
+        "Before this turn ends: these engines of the project are still open, and each costs the person "
+        "credits every minute it runs.\n"
+        + "\n".join(engines)
+        + "\nStop each one the work no longer needs with "
+        "engine_stop. For one that stays open, say in one line why (the person is using it, or the next step needs "
+        "it). Then end your turn."
+    )
+
+
+@dataclass
+class Draft:
+    """A block of the answer while it is written."""
+
+    block: str
+    kind: str
+    text: str = ""
+    shown_at: float = 0.0
+    final: bool = False
+
+
+class Blocks:
+    """The agent's own answer as it streams: its text and thinking blocks, each shown while it is written.
+
+    A loop says when a message begins (`begin`), when a block of it opens at
+    a place (`open`), grows (`grow`), and closes (`close`); the SDK also
+    reports each block whole (`finished`), which arrives before the stream
+    says the block is over. A block is named after its message and its place
+    in it, so the page folds a later event of the same block over the
+    earlier one. A snapshot is written at most once in `SNAPSHOT_SECONDS`
+    while the block grows, and the whole block when it is done; a block that
+    is over within that time is written once.
+    """
+
+    def __init__(
+        self,
+        emit: Callable[[str, dict[str, Any]], Any],
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self.emit = emit
+        self.clock = clock
+        self.message = ""
+        self.drafts: dict[int, Draft] = {}
+        self.extra = 0
+
+    def begin(self, message_id: str | None) -> None:
+        """A message of the answer begins."""
+        self.message = message_id or uuid.uuid4().hex
+        self.drafts = {}
+
+    def open(self, index: int, kind: str) -> None:
+        """A block opens at a place of the message; only words and reasoning are shown."""
+        if kind in ("text", "thinking"):
+            self.drafts[index] = Draft(
+                f"{self.message}:{index}", kind, shown_at=self.clock()
+            )
+
+    async def grow(self, index: int, text: str) -> None:
+        """A block goes on by some text, and is shown as it stands where it has not been for a while."""
+        draft = self.drafts.get(index)
+        if draft is None or draft.final:
+            return
+        draft.text += text
+        if self.clock() - draft.shown_at >= SNAPSHOT_SECONDS and draft.text.strip():
+            draft.shown_at = self.clock()
+            await self.emit(
+                draft.kind,
+                {"text": draft.text, "block": draft.block, "partial": True},
+            )
+
+    async def close(self, index: int) -> None:
+        """A block is over: shown whole with what was written, unless it was taken whole already."""
+        draft = self.drafts.get(index)
+        if draft is not None and not draft.final:
+            await self.whole(draft, draft.text)
+
+    async def settle(self) -> None:
+        """Close every block still being written, as a reply cut short leaves them."""
+        for index in sorted(self.drafts):
+            await self.close(index)
+
+    async def finished(self, message_id: str | None, kind: str, text: str) -> None:
+        """Take a block reported whole: the one being streamed where there is one, else a block of its own."""
+        draft = next(
+            (
+                draft
+                for _, draft in sorted(self.drafts.items())
+                if draft.kind == kind and not draft.final
+            ),
+            None,
+        )
+        if draft is None or (message_id and message_id != self.message):
+            self.extra += 1
+            draft = Draft(
+                f"{message_id or self.message or uuid.uuid4().hex}:whole-{self.extra}",
+                kind,
+            )
+        await self.whole(draft, text)
+
+    async def whole(self, draft: Draft, text: str) -> None:
+        """Show a block whole, once; an empty one is not shown."""
+        draft.final = True
+        if text.strip():
+            await self.emit(draft.kind, {"text": text, "block": draft.block})
+
+    async def stream(self, event: dict[str, Any]) -> None:
+        """Take one event of the model's raw stream as the SDK reports it, in the Messages API's shape."""
+        kind = event.get("type")
+        if kind == "message_start":
+            self.begin(event.get("message", {}).get("id"))
+        elif kind == "content_block_start":
+            self.open(event["index"], event.get("content_block", {}).get("type", ""))
+        elif kind == "content_block_delta":
+            delta = event.get("delta", {})
+            await self.grow(
+                event.get("index", -1),
+                delta.get("text", "")
+                if delta.get("type") == "text_delta"
+                else delta.get("thinking", ""),
+            )
+        elif kind == "content_block_stop":
+            await self.close(event.get("index", -1))
+
+
+@dataclass
+class Card:
+    """A subagent's card: who it is, the job it was handed, and what it is doing now."""
+
+    agent_id: str
+    group: str
+    name: str
+    title: str
+    task: str
+    state: str = "working"
+    activity: str = "thinking"
+    detail: str = ""
+    seconds: float | None = None
+    tokens: int | None = None
+    shown: dict[str, Any] = field(default_factory=dict)
+
+    def event(self) -> dict[str, Any]:
+        """The card as an `agent` event carries it: whole, every time."""
+        card = {
+            "agent_id": self.agent_id,
+            "group": self.group,
+            "name": self.name,
+            "title": self.title,
+            "task": self.task,
+            "state": self.state,
+            "activity": self.activity,
+            "detail": self.detail,
+        }
+        if self.seconds is not None:
+            card["seconds"] = self.seconds
+        if self.tokens is not None:
+            card["tokens"] = self.tokens
+        return card
+
+
+class Cards:
+    """The subagents of one turn, each a card the page shows working.
+
+    A subagent begins as a call of the subagent tool in one of the agent's
+    messages (`spawned`), and its work then starts, progresses, and ends
+    (`start`, `progress`, `end`). The calls of one message are the subagents
+    one step started together, so they share a `group`, the message's id. A
+    card's activity follows what the subagent is doing (`doing`): thinking,
+    the activity of the tool it is running, confused after a call that
+    failed, satisfied once it is done.
+    """
+
+    def __init__(
+        self, emit: Callable[[str, dict[str, Any]], Any], titles: dict[str, str]
+    ) -> None:
+        self.emit = emit
+        self.titles = titles
+        # The message each call of the subagent tool was made in
+        self.groups: dict[str, str] = {}
+        self.by_call: dict[str, Card] = {}
+        self.by_agent: dict[str, Card] = {}
+
+    def spawned(self, call_id: str, message_id: str | None) -> None:
+        """Note the message a call of the subagent tool was made in."""
+        self.groups[call_id] = message_id or call_id
+
+    def agent_of(self, call_id: str | None) -> str | None:
+        """The subagent a call of the subagent tool started, by which its own messages are told apart."""
+        card = self.by_call.get(call_id or "")
+        return card.agent_id if card else None
+
+    async def start(self, call_id: str, agent_id: str, name: str, task: str) -> None:
+        """A subagent starts on the job a call handed it: its card, in the group of the message that made the call."""
+        card = Card(
+            agent_id,
+            self.groups.get(call_id, call_id),
+            name,
+            self.titles.get(name, name),
+            task,
+        )
+        self.by_call[call_id] = self.by_agent[card.agent_id] = card
+        await self.show(card)
+
+    async def progress(
+        self, agent_id: str, seconds: float | None = None, tokens: int | None = None
+    ) -> None:
+        """A working subagent has been at it so long and used so much."""
+        card = self.by_agent.get(agent_id)
+        if card is not None and card.state == "working":
+            self.measure(card, seconds, tokens)
+            await self.show(card)
+
+    async def end(
+        self,
+        agent_id: str,
+        status: str,
+        seconds: float | None = None,
+        tokens: int | None = None,
+    ) -> None:
+        """A subagent is done, as `status` says (`CARD_STATES`), with what it took where that is known."""
+        card = self.by_agent.get(agent_id)
+        if card is None or card.state != "working":
+            return
+        card.state = CARD_STATES.get(status, "failed")
+        card.activity = "satisfied" if card.state == "completed" else "confused"
+        self.measure(card, seconds, tokens)
+        await self.show(card)
+
+    async def doing(self, agent_id: str | None, activity: str, detail: str) -> None:
+        """Set what a working subagent is doing now."""
+        card = self.by_agent.get(agent_id or "")
+        if card is not None and card.state == "working":
+            card.activity, card.detail = activity, detail[:200]
+            await self.show(card)
+
+    async def close(self, state: str) -> None:
+        """End every card still working, as the turn that is over left it."""
+        for card in self.by_agent.values():
+            await self.end(card.agent_id, state)
+
+    @staticmethod
+    def measure(card: Card, seconds: float | None, tokens: int | None) -> None:
+        if seconds is not None:
+            card.seconds = seconds
+        if tokens is not None:
+            card.tokens = tokens
+
+    async def show(self, card: Card) -> None:
+        event = card.event()
+        if event != card.shown:
+            card.shown = event
+            await self.emit("agent", event)
+
+
+@dataclass
+class Call:
+    """A call the loop is about to make: who makes it, and whether the block that makes it has been reported.
+
+    A loop that hears of a call before the block that makes it (the SDK runs
+    its hook before a tool as the block is still being reported) waits on
+    `seen`, so the call's start follows the words the model wrote before it.
+    """
+
+    call_id: str
+    agent_id: str | None = None
+    seen: anyio.Event = field(default_factory=anyio.Event)
+
+
+class BaseTurn:
+    """One turn on either loop: its events, the calls it has open, its subagents' cards, and how it closes.
+
+    `loop` names the loop (`models.LOOPS`), which the turn's `usage` says.
+    `turn_limit` and `budget_usd` are the person's limits of the turn, which
+    a turn that reaches one names when it stops.
+    """
+
+    loop = ""
+
+    def __init__(
+        self,
+        host: Host,
+        turn: Any,
+        subagents: list[Subagent],
+        activities: dict[str, str],
+        turn_limit: int,
+        budget_usd: float,
+    ) -> None:
+        self.host = host
+        self.turn = turn
+        # How each of Moody's tools looks while it runs
+        self.activities = activities
+        self.turn_limit = turn_limit
+        self.budget_usd = budget_usd
+        self.blocks = Blocks(self.emit)
+        self.cards = Cards(
+            self.emit, {subagent.name: subagent.title for subagent in subagents}
+        )
+        # Calls whose `tool_start` is written and whose `tool_end` is not, each with the subagent that made it
+        self.open: dict[str, str | None] = {}
+        self.started = time.monotonic()
+
+    async def emit(self, kind: str, data: dict[str, Any]) -> None:
+        """Write an event of the turn without holding the loop up for the database."""
+        await anyio.to_thread.run_sync(self.turn.event, kind, data)
+
+    async def start_call(
+        self, call_id: str, tool: str, title: str, activity: str, agent_id: str | None
+    ) -> None:
+        """Write a call's `tool_start`, keep it open until its end, and show its subagent doing it."""
+        self.open[call_id] = agent_id
+        await self.emit(
+            "tool_start",
+            self.owned(
+                {
+                    "call_id": call_id,
+                    "tool": tool,
+                    "title": title,
+                    "activity": activity,
+                },
+                agent_id,
+            ),
+        )
+        await self.cards.doing(agent_id, activity, title)
+
+    async def end_call(self, call_id: str, ok: bool, summary: str) -> None:
+        """Write the `tool_end` of a call that is still open: one its own tool did not write."""
+        if call_id in self.open:
+            agent_id = self.open.pop(call_id)
+            await self.emit(
+                "tool_end",
+                self.owned(
+                    {"call_id": call_id, "ok": ok, "summary": summary}, agent_id
+                ),
+            )
+
+    @staticmethod
+    def owned(data: dict[str, Any], agent_id: str | None) -> dict[str, Any]:
+        """An event's data, marked as a subagent's where it is one's."""
+        return {**data, "agent_id": agent_id} if agent_id else data
+
+    async def close(self) -> bool:
+        """End what the turn left open, its calls and its subagents' cards, and say whether the person stopped it."""
+        stopped = self.turn.stopped.is_set()
+        for call_id in list(self.open):
+            await self.end_call(
+                call_id, False, "Stopped" if stopped else "Did not finish"
+            )
+        await self.cards.close("stopped" if stopped else "failed")
+        return stopped
+
+    # Why a turn ended where that is not the agent finishing: an `error` event's data
+
+    def steps_reached(self) -> dict[str, Any]:
+        """A turn that took as many steps as its person allows, named in `limit` so the page offers the setting."""
+        limit = self.turn_limit
+        return {
+            "message": f"This turn reached your limit of {limit} step{'' if limit == 1 else 's'} and stopped. You can change "
+            "the limit in your settings. Send a message to go on.",
+            "limit": "steps",
+        }
+
+    def budget_reached(self) -> dict[str, Any]:
+        """A turn that spent as much as its person allows, named in `limit` so the page offers the setting."""
+        return {
+            "message": f"This turn reached your spending limit of ${self.budget_usd:g} and stopped. You can "
+            "change the limit in your settings. Send a message to go on.",
+            "limit": "budget",
+        }
+
+    @staticmethod
+    def declined() -> dict[str, Any]:
+        """A turn whose model refused to go on."""
+        return {"message": DECLINED}
+
+    @staticmethod
+    def failed(kind: str) -> dict[str, Any]:
+        """A turn whose model could not be asked, by the kind of failure (`API_FAILURES`)."""
+        return {"message": API_FAILURES.get(kind, API_FAILURE)}
+
+    @staticmethod
+    def broken() -> dict[str, Any]:
+        """A turn that broke on Moody's side."""
+        return {"message": BROKE}
+
+    async def report(
+        self,
+        problem: dict[str, Any] | None,
+        *,
+        input_tokens: int,
+        output_tokens: int,
+        cost_usd: float,
+        model: str,
+    ) -> None:
+        """Say why the turn stopped where `problem` gives a reason, then what it cost and which loop and model ran it.
+
+        `input_tokens` counts every kind: read from the cache, written to it,
+        and neither. `model` is the id of the model that answered the agent.
+        """
+        if problem:
+            await self.emit("error", problem)
+        await self.emit(
+            "usage",
+            {
+                "input_tokens": input_tokens,
+                "output_tokens": output_tokens,
+                "cost_usd": round(cost_usd, 4),
+                "seconds": round(time.monotonic() - self.started, 1),
+                "agents": len(self.cards.by_agent),
+                "loop": self.loop,
+                "model": model,
+            },
+        )
