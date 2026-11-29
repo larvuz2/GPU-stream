@@ -9,7 +9,7 @@
  * repositories: its connectors, the subagents it can hand work to, the skills it reads, and the
  * tools the person lets it run without asking.
  *
- * The first three are the control plane's answer for the project (`GET
+ * the control plane's answer for the project (`GET
  * /v1/projects/{pid}/environment`); nothing here lists one. A connector says what it is for by its
  * icon and whether the agent can use it by its state: connected, available once the person
  * connects it, or off on this server. A control plane that does not serve the route shows none of
@@ -18,12 +18,11 @@
  * The last is the project's own `permissions`: each tool the person answered "always allow" for
  * in an approval, with a button that takes the answer back, after which the agent asks again.
  *
- * Each of the four is a section that folds (`FoldSection.tsx`).
+ * Each is a section that folds (`FoldSection.tsx`).
  * @module
  */
 import { useState } from 'react';
 import { FolderGit2, Globe, KeyRound, Plug, ShieldCheck, Sparkles, type LucideIcon } from 'lucide-react';
-import { MoodyEyes } from '../components/MoodyEyes';
 import { ALWAYS, type ConnectorKind, type ConnectorState, type Environment } from '../lib/api';
 import { cx } from '../lib/cx';
 import { FoldSection } from './FoldSection';
@@ -59,7 +58,7 @@ interface AgentEnvironmentProps {
 }
 
 /**
- * Renders the agent's connectors, subagents, and skills, and the tools it may run without asking.
+ * Renders the agent's connectors and skills, and the tools it may run without asking.
  *
  * @param props The component's props.
  * @returns The sections.
@@ -119,32 +118,6 @@ export function AgentEnvironment({ environment, status, permissions, onRevoke }:
                     </li>
                   );
                 })}
-              </ul>
-            )}
-          </FoldSection>
-          <FoldSection
-            id="environment.subagents"
-            label={
-              <>
-                Subagents <Count value={environment.agents.length} />
-              </>
-            }
-          >
-            {environment.agents.length === 0 ? (
-              <p className="mt-2 text-sm text-faint">This project&rsquo;s agent works alone.</p>
-            ) : (
-              <ul className="mt-2 grid grid-cols-1 gap-1.5">
-                {environment.agents.map((agent) => (
-                  <li key={agent.name} className="env-row">
-                    <span className="icon-tile h-8 w-10 rounded-lg">
-                      <MoodyEyes expression="thinking" still />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">{agent.title}</span>
-                      <span className="line-clamp-2 text-xs text-muted">{agent.description}</span>
-                    </span>
-                  </li>
-                ))}
               </ul>
             )}
           </FoldSection>
