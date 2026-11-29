@@ -212,7 +212,7 @@ export function Workspace(props: WorkspaceProps) {
     () =>
       new Set(
         (data.library?.assets ?? []).flatMap((asset) =>
-          asset.tag === null || asset.tag === '' ? [] : [asset.tag.toLowerCase()],
+          asset.tag === null || asset.tag === '' ? [] : [normalizeTag(asset.tag)],
         ),
       ),
     [data.library],
@@ -331,7 +331,7 @@ export function Workspace(props: WorkspaceProps) {
    */
   async function upload(file: File, into: { section: string | null }): Promise<Uploaded> {
     const name = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Upload';
-    const taken = new Set((data.library?.assets ?? []).map((asset) => asset.tag?.replace(/^@/, '') ?? ''));
+    const taken = new Set((data.library?.assets ?? []).map((asset) => normalizeTag(asset.tag ?? '')));
     const stem = normalizeTag(name);
     let tag = stem;
     for (let copy = 2; tag !== '' && taken.has(tag); copy += 1) {
@@ -420,7 +420,9 @@ export function Workspace(props: WorkspaceProps) {
           tags={tags}
           canSend={blocked === null}
           onTag={(tag) => {
-            const asset = data.library?.assets.find((candidate) => candidate.tag?.toLowerCase() === tag.toLowerCase());
+            const asset = data.library?.assets.find(
+              (candidate) => candidate.tag !== null && normalizeTag(candidate.tag) === normalizeTag(tag),
+            );
             if (asset !== undefined) {
               openAsset(asset.id);
             }

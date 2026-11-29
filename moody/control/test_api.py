@@ -2315,6 +2315,33 @@ def test_engine_call_reaches_the_command_channel_of_whichever_app_an_engine_runs
     ]
 
 
+def test_a_command_channel_call_is_titled_by_the_command_engine_execute_runs(studio):
+    client, model, launcher, store = studio.client, studio.model, studio.launcher, studio.store
+    store.moody_ensure_profile(ALICE.id, ALICE.email, 60)["max_sessions"] = 3
+    launcher.channels = {"filmcraft", "soundcraft"}
+    film = new_project(client)
+    cut = start_engine(studio, film["id"])
+    score = start_engine(studio, film["id"], runs="soundcraft")
+    model.script(
+        reply(
+            use("filmcraft", engine_id=cut["id"], method="engine.execute", params={"command": "timeline.place", "params": {"clip": "a"}}),
+            use("engine_call", engine_id=score["id"], method="engine.execute", params={"command": "transport.play"}),
+            use("engine_call", engine_id=cut["id"], method="engine.execute", params={}),
+            use("engine_call", engine_id=cut["id"], method="project.inspect", params={"command": "file.save"}),
+        ),
+        reply(say("Done.")),
+    )
+    message(client, film["id"], "Place it")
+
+    assert [method for _, _, method, _ in launcher.calls] == ["engine.execute"] * 3 + ["project.inspect"], "the calls ran as given"
+    assert tools_shown(client, film["id"]) == [
+        ("FilmCraft: timeline.place", "FilmCraft: timeline.place done", True),
+        ("SoundCraft: transport.play", "SoundCraft: transport.play done", True),
+        ("FilmCraft: engine.execute", "FilmCraft: engine.execute done", True),
+        ("FilmCraft: project.inspect", "FilmCraft: project.inspect done", True),
+    ], "each call is named by the command engine.execute ran, and only engine.execute is read for one"
+
+
 def test_a_command_channels_answer_reaches_the_model_without_the_picture_it_carries(studio):
     client, model, launcher = studio.client, studio.model, studio.launcher
     launcher.channels = {"cadcraft"}
@@ -4711,7 +4738,7 @@ def test_the_agent_starts_drives_and_closes_an_engine_in_the_persons_browser_thr
     assert tools_shown(client, film["id"])[:4] == [
         ("Starting FilmCraft in the browser", "FilmCraft is running in the person's browser", True),
         ("Checking the engines", "1 running", True),
-        ("FilmCraft: engine.execute", "FilmCraft: engine.execute done", True),
+        ("FilmCraft: file.save", "FilmCraft: file.save done", True),
         ("FilmCraft: project.inspect", "FilmCraft: project.inspect done", True),
     ]
 

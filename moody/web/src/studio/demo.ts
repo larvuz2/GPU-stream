@@ -15,9 +15,13 @@
  *
  * The sample is a short animated film part way through the film workflow (`moody/STUDIO.md`): a
  * script written, a bible of characters, environments, and props with reference images, FilmCraft
- * open, and the agent asking how the film should open. Time moves as it would: a message sent
- * here starts a turn whose events arrive over a few seconds, under the studio's own polling, and
- * an engine started here queues, starts, and runs. The images are the site's own artwork.
+ * open, and the agent asking how the film should open. On the way it generated a sound for Cog and
+ * kept the animatic in the library, so the library holds pictures, a sound, and a video, and it cut
+ * that animatic in a dozen FilmCraft commands between two notes of its reasoning, one of them
+ * refused by a locked track, which the conversation folds into one row. Time moves as it would: a
+ * message sent here starts a turn whose events arrive over a few seconds, under the studio's own
+ * polling, and an engine started here queues, starts, and runs. The images are the site's own
+ * artwork.
  *
  * Every question the demo's agents ask names the answer they would give (`recommended`), as the
  * agent on Anthropic's loop does.
@@ -115,7 +119,7 @@ import {
   findApp,
   findDiscipline,
 } from '../lib/catalog';
-import { creditCount, usd } from '../lib/format';
+import { creditCount, tagText, usd } from '../lib/format';
 import { appImage } from '../lib/media';
 import {
   asset,
@@ -142,6 +146,7 @@ import {
   movieTurn,
 } from './demoMovie';
 import { NOT_SERVED } from './messages';
+import { normalizeTag } from './present';
 
 /** The address the demo's account is shown under. */
 export const DEMO_EMAIL = 'you@example.com';
@@ -280,6 +285,12 @@ const PEAKS = still('discipline-experiences.webp', 'ember-peaks-concept.webp');
 const BEACON = still('discipline-art.webp', 'beacon.webp');
 const RUNNERS = still('discipline-fashion.webp', 'runners.webp');
 
+/** Cog's voice, a sound the film's agent generated: the card gallery's bell. */
+const CHIME: Media = { kind: 'audio', url: '/media/card-sfx-bell.m4a', name: 'cog-chime.m4a' };
+
+/** The opening's animatic, which the film's agent kept in the library once it had shown it. */
+const ANIMATIC: Media = { kind: 'video', url: '/media/preview-cut.mp4', name: 'opening-animatic-v1.mp4' };
+
 /** The name of an Unreal engine's second picture, the editor's own stream. */
 const UNREAL_STREAM = 'Unreal';
 
@@ -364,7 +375,7 @@ function filmLibrary(now: number): Asset[] {
         id: 'a-pip',
         section: 'Characters',
         name: 'Pip',
-        tag: 'pip',
+        tag: '@pip',
         description:
           'Twelve, an inventor with more ideas than sleep. Brass goggles pushed up, sleeves rolled, a burn on one thumb he is proud of.',
         metadata: {
@@ -382,7 +393,7 @@ function filmLibrary(now: number): Asset[] {
         id: 'a-mara',
         section: 'Characters',
         name: 'Mara',
-        tag: 'mara',
+        tag: '@mara',
         description:
           'A courier of the violet flats, late forties and sun-creased. She has crossed the flats more times than anyone alive, and says so.',
         metadata: { age: 48, role: 'Guide', palette: 'Dust violet, bone', first_seen: 'Scene 2' },
@@ -395,7 +406,7 @@ function filmLibrary(now: number): Asset[] {
         id: 'a-cog',
         section: 'Characters',
         name: 'Cog',
-        tag: 'cog',
+        tag: '@cog',
         description: 'Pip’s pocket robot, built from a music box. Speaks only in chimes. Reference to come.',
         media: [],
       },
@@ -406,7 +417,7 @@ function filmLibrary(now: number): Asset[] {
         id: 'a-glasshouse',
         section: 'Environments',
         name: 'The glasshouse',
-        tag: 'glasshouse',
+        tag: '@glasshouse',
         description: 'Grandmother Ada’s glasshouse on the sea cliff, the last place that still grows light.',
         metadata: { time_of_day: 'Blue hour', scenes: '3' },
         media: [GLASSHOUSE],
@@ -418,7 +429,7 @@ function filmLibrary(now: number): Asset[] {
         id: 'a-spire',
         section: 'Environments',
         name: 'Spire City',
-        tag: 'spire-city',
+        tag: '@spire-city',
         description: 'A vertical city lit from a single beacon line. When it fails, the fog comes in from below.',
         metadata: { time_of_day: 'Dusk', scenes: '1' },
         media: [SPIRE],
@@ -430,7 +441,7 @@ function filmLibrary(now: number): Asset[] {
         id: 'a-peaks',
         section: 'Environments',
         name: 'The ember peaks',
-        tag: 'ember-peaks',
+        tag: '@ember-peaks',
         description: 'Concept painting of the ridge Pip and Mara cross at sunset, the flats behind them.',
         metadata: { time_of_day: 'Sunset', scenes: '2' },
         media: [PEAKS],
@@ -442,7 +453,7 @@ function filmLibrary(now: number): Asset[] {
         id: 'a-beacon',
         section: 'Props',
         name: 'The beacon',
-        tag: 'beacon',
+        tag: '@beacon',
         description:
           'A heart-shaped lattice around a core of living light. Warm to the touch; it dims when Pip is afraid.',
         media: [BEACON],
@@ -454,11 +465,33 @@ function filmLibrary(now: number): Asset[] {
         id: 'a-runners',
         section: 'Props',
         name: 'Pip’s runners',
-        tag: 'runners',
+        tag: '@runners',
         description: 'Patched, a size too big, laced with copper wire.',
         media: [RUNNERS],
       },
       made,
+    ),
+    asset(
+      {
+        id: 'a-cog-chime',
+        section: 'Sound',
+        name: 'Cog’s chime',
+        tag: '@cog-chime',
+        description: 'A small bell struck twice, a little out of tune: how Cog says yes.',
+        media: [CHIME],
+      },
+      made,
+    ),
+    asset(
+      {
+        id: 'a-animatic',
+        section: 'Cuts',
+        name: 'Animatic v1',
+        tag: '@animatic-v1',
+        description: 'The wide opening: Spire City at dusk, then the violet flats. Six seconds, no sound yet.',
+        media: [ANIMATIC],
+      },
+      now - 2 * MINUTE,
     ),
   ];
 }
@@ -542,21 +575,43 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
       add({ turn_id: t1, kind: 'library', data: { asset: entry } }, SECOND);
     }
   };
-  generate('c2', 'Reference: @pip', ['pip'], 'Two variations; kept the warmer one.');
-  generate('c3', 'Reference: @mara', ['mara'], 'Wide, so her silhouette reads against the door.');
+  generate('c2', 'Reference: @pip', ['@pip'], 'Two variations; kept the warmer one.');
+  generate('c3', 'Reference: @mara', ['@mara'], 'Wide, so her silhouette reads against the door.');
   generate(
     'c4',
     'Environments: the glasshouse and Spire City',
-    ['glasshouse', 'spire-city'],
+    ['@glasshouse', '@spire-city'],
     'Blue hour and dusk, to match the script.',
   );
-  generate('c5', 'Props: @beacon and @runners', ['beacon', 'runners'], 'Hero props, lit as in scene 1.');
+  generate('c5', 'Props: @beacon and @runners', ['@beacon', '@runners'], 'Hero props, lit as in scene 1.');
+  add({
+    turn_id: t1,
+    kind: 'tool_start',
+    data: { call_id: 'c5b', tool: 'generate_audio', title: 'Generating 1 sound' },
+  });
+  add(
+    {
+      turn_id: t1,
+      kind: 'tool_end',
+      data: {
+        call_id: 'c5b',
+        ok: true,
+        summary: '1 sound saved to @cog-chime, about $0.02',
+        // A generated file carries no name of its own, as the control plane's do not.
+        media: [{ kind: 'audio', url: CHIME.url }],
+      },
+    },
+    15 * SECOND,
+  );
+  for (const entry of byTag('@cog-chime')) {
+    add({ turn_id: t1, kind: 'library', data: { asset: entry } }, SECOND);
+  }
   add({ turn_id: t1, kind: 'plan', data: { items: filmPlan('opening') } });
   add({
     turn_id: t1,
     kind: 'text',
     data: {
-      text: 'References are in the library under Characters, Environments, and Props. Have a look and tell me what to change.',
+      text: 'References are in the library under Characters, Environments, and Props, and @cog speaks in the chime under Sound. Have a look and tell me what to change.',
     },
   });
   add({ turn_id: t1, kind: 'turn_end', data: {} }, SECOND);
@@ -589,6 +644,54 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
     },
     5 * SECOND,
   );
+  add({
+    turn_id: t2,
+    kind: 'thinking',
+    data: {
+      text: 'FilmCraft is up with the project folder mounted. No shots exist yet, so the quickest thing to judge is an animatic: the two boards cut on their own for the order, then @spire-city and @ember-peaks three seconds each on a 640 × 360 sequence, with the title over the city.',
+    },
+  });
+  /**
+   * Runs one of FilmCraft's commands the way the agent's `filmcraft` tool does: its call, titled
+   * by the command, and what the channel answered.
+   *
+   * @param call The call's identifier.
+   * @param name The command `engine.execute` ran.
+   * @param failure What FilmCraft refused the command with, for one it refused.
+   */
+  const command = (call: string, name: string, failure?: string): void => {
+    add(
+      { turn_id: t2, kind: 'tool_start', data: { call_id: call, tool: 'filmcraft', title: `FilmCraft: ${name}` } },
+      3 * SECOND,
+    );
+    add(
+      {
+        turn_id: t2,
+        kind: 'tool_end',
+        data: { call_id: call, ok: failure === undefined, summary: failure ?? `FilmCraft: ${name} done` },
+      },
+      2 * SECOND,
+    );
+  };
+  command('f1', 'file.import');
+  command('f2', 'file.newSequence');
+  command('f3', 'timeline.place');
+  command('f4', 'timeline.place');
+  command('f5', 'file.newSequence');
+  command('f6', 'timeline.place');
+  command('f7', 'timeline.place');
+  command('f8', 'timeline.place', 'Track V2 is locked: unlock it with timeline.setTrack first.');
+  command('f9', 'timeline.setTrack');
+  command('f10', 'timeline.place');
+  command('f11', 'sequence.inspect');
+  command('f12', 'file.save');
+  add({
+    turn_id: t2,
+    kind: 'thinking',
+    data: {
+      text: 'Both cuts hold: the boards play in order, and the animatic runs six seconds with the title over the city once V2 was unlocked. Show the boards first, then a frame of shot 2 and the dusk grade, so each step can be judged on its own.',
+    },
+  });
   add({
     turn_id: t2,
     kind: 'text',
@@ -678,9 +781,25 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
   );
   add({
     turn_id: t2,
+    kind: 'tool_start',
+    data: { call_id: 'c14', tool: 'library_keep', title: 'Keeping opening-animatic-v1.mp4 in the library' },
+  });
+  for (const entry of byTag('@animatic-v1')) {
+    add({ turn_id: t2, kind: 'library', data: { asset: entry } }, 2 * SECOND);
+  }
+  add(
+    {
+      turn_id: t2,
+      kind: 'tool_end',
+      data: { call_id: 'c14', ok: true, summary: 'Kept opening-animatic-v1.mp4 in @animatic-v1 (Cuts), 101 KB' },
+    },
+    SECOND,
+  );
+  add({
+    turn_id: t2,
     kind: 'text',
     data: {
-      text: 'That is the wide opening. The other two I can cut the same way once you have seen this one. One decision first:',
+      text: 'That is the wide opening, kept in the library as @animatic-v1. The other two I can cut the same way once you have seen this one. One decision first:',
     },
   });
   add({
@@ -919,8 +1038,15 @@ function scoreEvents(start: number, engine: Session): Scheduled[] {
       kind: 'tool_end',
       data: { call_id: 'm1', ok: true, summary: 'SoundCraft is running' },
     }),
-    ...call(30, 'm2', 'engine_call', 'SoundCraft: engine.execute', 38, 'Tempo 72, A minor, one piano track, 34 notes'),
-    ...call(72, 'm3', 'engine_call', 'SoundCraft: engine.execute', 2, 'previews/theme-bars-1-8.wav · 10.2 s · -19.3 LUFS'),
+    ...call(30, 'm2', 'engine_call', 'SoundCraft: midi.note_add', 38, 'Tempo 72, A minor, one piano track, 34 notes'),
+    ...call(
+      72,
+      'm3',
+      'engine_call',
+      'SoundCraft: file.bounce_mix',
+      2,
+      'previews/theme-bars-1-8.wav · 10.2 s · -19.3 LUFS',
+    ),
     step(76, {
       turn_id: turn,
       kind: 'tool_start',
@@ -968,6 +1094,18 @@ function scoreEvents(start: number, engine: Session): Scheduled[] {
   ];
 }
 
+/**
+ * A tag as the control plane stores it (`normal_tag` in `moody/control/service.py`): `@` and its
+ * name, lowercase, however it was typed.
+ *
+ * @param typed The tag as given, with its `@` or without, or `undefined` for none.
+ * @returns The tag, or `null` for one that comes to nothing.
+ */
+function storedTag(typed: string | undefined): string | null {
+  const name = normalizeTag(typed ?? '');
+  return name === '' ? null : tagText(name);
+}
+
 /** The demo's projects, as the sidebar lists them. */
 function demoProjects(now: number): Project[] {
   const project = (
@@ -991,7 +1129,7 @@ function demoProjects(now: number): Project[] {
         format: 'Film & TV',
         pinned: true,
         github_repo: `${LOGIN}/the-beacon`,
-        library_sections: ['Characters', 'Environments', 'Props'],
+        library_sections: ['Characters', 'Environments', 'Props', 'Sound', 'Cuts'],
         plan: filmPlan('opening'),
       },
       4 * MINUTE,
@@ -1925,7 +2063,7 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
               id: `demo-asset-${counter}`,
               section: fields.section,
               name: fields.name,
-              tag: fields.tag ?? null,
+              tag: storedTag(fields.tag),
               description: fields.description ?? null,
               media: [],
               ...(fields.metadata === undefined ? {} : { metadata: fields.metadata }),

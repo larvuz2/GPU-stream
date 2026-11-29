@@ -23,9 +23,10 @@
  * so that neither the mark nor the color is the only thing that says it.
  *
  * A card unfolds to what the subagent did: its task, and its own tool calls, reasoning, and notes
- * in order, with the media its tools returned. The conversation never shows those itself, since
- * only a subagent's final report is the agent's to use. The whole head of the card is the control,
- * and its arrow is quiet until the pointer or the keyboard is on it.
+ * in order, with the media its tools returned, its runs of calls of one kind folded into a row
+ * each as the conversation folds the agent's (`calls.ts`). The conversation never shows those
+ * itself, since only a subagent's final report is the agent's to use. The whole head of the card
+ * is the control, and its arrow is quiet until the pointer or the keyboard is on it.
  *
  * Only the count is announced as it changes. Each card's line changes with every step its
  * subagent takes, and six of them read aloud at once would say nothing.
@@ -43,7 +44,8 @@ import { loaderOffset, loaderStyle, type LoaderStyle } from '../lib/pixelLoader'
 import { showActivity } from './activity';
 import { Prose } from './Prose';
 import { ThinkingEyes, ThinkingNote } from './ThinkingNote';
-import { ToolCard } from './ToolCard';
+import { groupCalls } from './calls';
+import { CallRunRow, ToolCard } from './ToolCard';
 import type { Reveal, Subagent } from './transcript';
 
 /** How each state of a subagent is said. */
@@ -91,7 +93,10 @@ function countText(agents: readonly Subagent[]): string {
 interface AgentsBlockProps {
   /** The subagents of one group, in the order they were started. */
   agents: Subagent[];
-  /** The library's tags, lowercase, which become references in a subagent's notes. */
+  /**
+   * The library's tags, lowercase and without the `@` (`normalizeTag`), which become references in
+   * a subagent's notes.
+   */
   tags: ReadonlySet<string>;
   /** Opens the asset a tag names. */
   onTag: (tag: string) => void;
@@ -213,17 +218,12 @@ function AgentCard({ agent, loader, open, onToggle, tags, onTag }: AgentCardProp
             </p>
           ) : (
             <ol className="mt-2.5 grid grid-cols-1 gap-2.5" aria-label={`What the ${agent.title} did`}>
-              {agent.entries.map((entry) => (
+              {groupCalls(agent.entries).map((entry) => (
                 <li key={entry.key}>
-                  {entry.type === 'tool' ? (
-                    <ToolCard
-                      title={entry.title}
-                      tool={entry.tool}
-                      state={entry.state}
-                      summary={entry.summary}
-                      media={entry.media}
-                      compact
-                    />
+                  {entry.type === 'calls' ? (
+                    <CallRunRow calls={entry.calls} />
+                  ) : entry.type === 'tool' ? (
+                    <ToolCard call={entry} compact />
                   ) : entry.type === 'thinking' ? (
                     <div className="flex items-start gap-2">
                       {entry.streaming ? <ThinkingEyes /> : null}

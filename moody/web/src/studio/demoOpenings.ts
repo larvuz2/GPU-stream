@@ -331,12 +331,12 @@ const FILM_TIMELINE: Step = {
       title: 'Bringing the boards into FilmCraft',
       summary: 'Imported 1 file',
       seconds: 3,
-      ask: { app: 'filmcraft', op: 'import', files: [{ name: BOARDS.name, tag: 'boards', url: BOARDS.url }] },
+      ask: { app: 'filmcraft', op: 'import', files: [{ name: BOARDS.name, tag: '@boards', url: BOARDS.url }] },
     },
     {
       tool: 'filmcraft',
       title: 'FilmCraft: file.newSequence',
-      summary: 'FilmCraft: engine.execute done',
+      summary: 'FilmCraft: file.newSequence done',
       seconds: 2,
       ask: {
         app: 'filmcraft',

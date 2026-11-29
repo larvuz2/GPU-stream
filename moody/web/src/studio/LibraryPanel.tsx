@@ -12,8 +12,10 @@
  * A film has characters, environments, and props, a commercial products and shots, and the agent
  * adds sections as the work needs them, so nothing here names one: a tab appears when its section
  * does. Each asset is a card of its thumbnail, its `@tag`, and its name; its detail shows its
- * media, description, and metadata, and takes more media. A person adds an asset with a name, a
- * tag, a description, and optionally a first file, in an existing section or a new one.
+ * media, description, and metadata, and takes more media. An asset or a file with no picture of
+ * its own (a sound, a video, a 3D model, a document) is drawn by its kind's icon, as the
+ * conversation's line for a new entry draws it (`AssetThumb.tsx`). A person adds an asset with a
+ * name, a tag, a description, and optionally a first file, in an existing section or a new one.
  *
  * Process is no section and holds no assets: it is every picture, video, and sound the session
  * showed (what the agent's and its subagents' tools returned, previews, an engine's screenshots),
@@ -25,10 +27,11 @@
  * @module
  */
 import { useId, useMemo, useState, type SubmitEvent } from 'react';
-import { ArrowLeft, CornerUpLeft, ImageOff, ImagePlus, Music, Play, Plus, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, CornerUpLeft, ImageOff, ImagePlus, Play, Plus, Trash2, Upload } from 'lucide-react';
 import type { Asset, NewAsset } from '../lib/api';
 import { cx } from '../lib/cx';
-import { shortDateTime } from '../lib/format';
+import { shortDateTime, tagText } from '../lib/format';
+import { AssetThumb, KindIcon, MediaThumb } from './AssetThumb';
 import { MediaView } from './MediaView';
 import { ErrorNotice, Notice } from './Notice';
 import { normalizeTag } from './present';
@@ -62,16 +65,6 @@ interface LibraryBodyProps {
 /** The tab that shows every section, and the tab that shows what the session showed. */
 const ALL_TAB = '\u0000all';
 const PROCESS_TAB = '\u0000process';
-
-/**
- * The image that stands for an asset in a grid.
- *
- * @param asset The asset.
- * @returns Its thumbnail, else its first image, else `null`.
- */
-function thumbnailOf(asset: Asset): string | null {
-  return asset.thumbnail_url ?? asset.media.find((media) => media.kind === 'image')?.url ?? null;
-}
 
 /**
  * Renders the library.
@@ -432,7 +425,7 @@ function ProcessTile({ entry, onShow, onStale }: ProcessTileProps) {
         ) : (
           <>
             <span className="absolute inset-0 grid place-items-center text-lavender">
-              <Music className="size-6" aria-hidden="true" />
+              <KindIcon kind="audio" className="size-6" />
             </span>
             <audio src={media.url} preload="metadata" className="hidden" onError={fail} />
           </>
@@ -471,33 +464,15 @@ interface AssetCardProps {
  * @returns The card.
  */
 function AssetCard({ asset, onOpen }: AssetCardProps) {
-  const [failed, setFailed] = useState(false);
-  const thumbnail = thumbnailOf(asset);
   return (
     <button type="button" className="asset-card w-full" onClick={onOpen}>
-      <span className="asset-thumb block">
-        {thumbnail === null || failed ? (
-          <span className="absolute inset-0 grid place-items-center text-2xl font-semibold text-white/25 uppercase">
-            {asset.name.charAt(0)}
-          </span>
-        ) : (
-          <img
-            src={thumbnail}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            onError={() => {
-              setFailed(true);
-            }}
-          />
-        )}
-      </span>
+      <AssetThumb asset={asset} iconClassName="size-6" />
       <span className="block min-w-0 px-2.5 pt-2 pb-2.5">
         <span className="block truncate text-[0.8125rem] font-medium">{asset.name}</span>
         {asset.tag === null || asset.tag === '' ? (
           <span className="block text-[0.6875rem] text-faint">No tag</span>
         ) : (
-          <span className="mono block truncate text-[0.6875rem] text-fg">@{asset.tag}</span>
+          <span className="mono block truncate text-[0.6875rem] text-fg">{tagText(asset.tag)}</span>
         )}
       </span>
     </button>
@@ -596,7 +571,7 @@ function AssetDetail({ asset, onBack, onUpload, onDelete }: AssetDetailProps) {
         <div className="min-w-0 flex-1">
           <h3 className="text-lg leading-tight font-semibold tracking-tight">{asset.name}</h3>
           {asset.tag === null || asset.tag === '' ? null : (
-            <span className="tag-chip mt-1 inline-block">@{asset.tag}</span>
+            <span className="tag-chip mt-1 inline-block">{tagText(asset.tag)}</span>
           )}
         </div>
       </div>
@@ -624,16 +599,13 @@ function AssetDetail({ asset, onBack, onUpload, onDelete }: AssetDetailProps) {
               <li key={`${index}:${file.url}`}>
                 <button
                   type="button"
-                  className={cx(
-                    'asset-thumb block size-12 rounded-lg border',
-                    index === shown ? 'border-fg' : 'border-line',
-                  )}
+                  className={cx('block size-12 rounded-lg border', index === shown ? 'border-fg' : 'border-line')}
                   aria-label={`Show ${file.name ?? `${file.kind} ${index + 1}`}`}
                   onClick={() => {
                     setShown(index);
                   }}
                 >
-                  {file.kind === 'image' ? <img src={file.url} alt="" loading="lazy" /> : null}
+                  <MediaThumb media={file} className="size-full rounded-[inherit]" iconClassName="size-4" />
                 </button>
               </li>
             ))}

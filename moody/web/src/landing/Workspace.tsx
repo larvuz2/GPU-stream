@@ -39,7 +39,7 @@ import { DisciplineIcon } from '../components/DisciplineIcon';
 import { MoodyFace } from '../components/Moody';
 import { brand, catalog, liveApps, type CatalogApp } from '../lib/catalog';
 import { cx } from '../lib/cx';
-import { creditCount } from '../lib/format';
+import { creditCount, tagText } from '../lib/format';
 import { characterImage, engineImage } from '../lib/media';
 import { SectionHeading } from './SectionHeading';
 
@@ -270,7 +270,7 @@ function Conversation() {
                   className="bloom-image aspect-square w-full rounded-lg border border-line object-cover"
                 />
                 <span className="mono absolute bottom-1 left-1 rounded bg-black/60 px-1 text-[0.625rem] text-fg">
-                  @{character.tag}
+                  {tagText(character.tag)}
                 </span>
               </span>
             ))}
@@ -417,7 +417,7 @@ function Panels() {
                 className="bloom-image aspect-square w-full rounded-lg border border-line object-cover"
               />
               <p className="mt-1 truncate text-[0.6875rem] font-semibold">{character.name}</p>
-              <p className="mono truncate text-[0.625rem] text-faint">@{character.tag}</p>
+              <p className="mono truncate text-[0.625rem] text-faint">{tagText(character.tag)}</p>
             </li>
           ))}
         </ul>

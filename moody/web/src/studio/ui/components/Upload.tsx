@@ -34,6 +34,7 @@
  */
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { FileIcon, Upload as UploadIcon } from 'lucide-react';
+import { tagText } from '../../../lib/format';
 import { CATALOG } from '../catalog';
 import { useCard } from '../context';
 import { text } from '../tree';
@@ -202,7 +203,7 @@ export function Upload({ node }: ViewProps) {
             <FileIcon className="size-3.5 flex-none" aria-hidden="true" />
             {/* A sound's player already carries its name. */}
             {url !== null && value.kind === 'audio' ? null : <span className="ui-upload-name">{value.name}</span>}
-            <span className="ui-upload-tag">In the library as {value.tag}</span>
+            <span className="ui-upload-tag">In the library as {tagText(value.tag)}</span>
           </p>
         </div>
       )}
