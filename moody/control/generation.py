@@ -46,17 +46,127 @@ stands in.
 
 Polling asks the caller whether to go on (`alive`), so a turn that is stopped
 cancels what it queued rather than paying for it to finish.
+
+Beside the presets, any endpoint of fal's catalog runs, and the catalog holds
+over a thousand and changes every week, so it is read live rather than listed
+here. `Fal.models` searches it as fal ranks it (`GET /v1/models?q=&category=`,
+which lists retired endpoints too, with their status), `Fal.endpoint` reads
+one entry (`?endpoint_id=`), and `Fal.schema` reads an endpoint's OpenAPI
+schema into its fields and outputs (`schema_of`). Each answer, and each price,
+is kept for `CATALOG_SECONDS`, so a turn that searches, reads, and runs asks
+fal once. The catalog and the schemas need no key; a price does.
+
+An endpoint id is held to `ENDPOINT_ID` before any URL is made of it, and a
+generation tool runs one only where the catalog has it, active, in a category
+the tool makes (`MADE_CATEGORIES`), refusing anything else with fal's closest
+matches (`fitted`). The tool's arguments go to the endpoint's fields by role
+(`endpoint_input`): the prompt to its prompt field, the references of each
+kind to the field that takes files of that kind, and the count, aspect ratio,
+length, and resolution each to the field that takes it, as that field's type
+and among its choices. References given to an endpoint with no field for them
+go to its sibling that has one, found by fal's naming or by searching beside
+it (`sibling`); with none, the call is refused with endpoints that take them.
+Every other endpoint (3D, upscaling, lip sync) runs with its input as given
+and library files placed in the fields a call names (`file_fields`). Either
+way the whole input is checked against the schema with jsonschema, a field
+the schema does not have included, before anything is spent (`checked`).
+
+What a call made is wherever its endpoint puts it: each object of the result
+with a `url`, and each URL under a name that ends in `url`, is a file
+(`output_files`). Only fal's own hosts are reached (`fal_url`), which both
+clients hold every request to before it is sent, redirects included, and a
+file larger than the caller keeps is not fetched whole (`Fal.download`).
 """
 
 from __future__ import annotations
 
+import mimetypes
+import re
+import threading
 import time
-from typing import Any, Callable, Protocol
+from dataclasses import dataclass
+from typing import Any, Callable, Collection, Iterable, Protocol
+from urllib.parse import urlsplit
 
 import httpx
+import jsonschema
+from referencing.exceptions import Unresolvable
 
 QUEUE_URL = "https://queue.fal.run"
 PLATFORM_URL = "https://api.fal.ai/v1"
+SCHEMA_URL = "https://fal.ai/api/openapi/queue/openapi.json"
+# How long an answer of fal's catalog (a search, an entry, a schema, a price) is kept before fal is asked again
+CATALOG_SECONDS = 3600.0
+# The most answers of the catalog kept at once; past it, the oldest go
+CATALOG_ANSWERS = 1000
+# fal's own hosts, the only ones a call reaches: its APIs, its queue, and its file storage
+FAL_DOMAINS = ("fal.ai", "fal.run", "fal.media")
+# fal's buckets on Google Cloud Storage, where some endpoints keep the files they make
+FAL_BUCKETS = ("falserverless", "fal_cdn")
+# An endpoint id: its owner, then its app and the app's subpaths, in fal's lowercase
+ENDPOINT_ID = re.compile(r"^[a-z0-9][a-z0-9._-]*(/[a-z0-9._-]+)+$")
+# The categories of endpoint each generation tool runs, by what it makes
+MADE_CATEGORIES = {
+    "image": ("text-to-image", "image-to-image"),
+    "video": ("text-to-video", "image-to-video", "video-to-video", "audio-to-video"),
+    "audio": ("text-to-audio", "text-to-speech"),
+}
+# What each makes is called in a refusal
+MADE_NOUNS = {"image": "images", "video": "video", "audio": "sound"}
+# The last part of an endpoint id that takes references beside one that takes none, by fal's naming: an app's
+# `text-to-image` beside its `edit`, or `nano-banana-pro` beside `nano-banana-pro/edit`
+SIBLING_PARTS = {"image": ("edit", "image-to-image"), "video": ("image-to-video", "reference-to-video", "edit")}
+# How many of a search beside an endpoint are read for its sibling, and how many of those have their schema read
+SIBLING_SEARCH = 50
+SIBLING_SCHEMAS = 3
+# How many of fal's closest endpoints a refusal names, from how many of its search
+SUGGESTIONS = 5
+SUGGESTION_SEARCH = 50
+# The words of a field's name that say which kind of file it holds, looked for in this order
+FILE_WORDS = (
+    ("archive", frozenset({"zip", "archive", "data", "dataset"})),
+    ("video", frozenset({"video", "clip", "footage"})),
+    ("audio", frozenset({"audio", "voice", "speech", "sound", "music", "song"})),
+    ("image", frozenset({"image", "img", "photo", "picture", "frame", "mask", "texture", "thumbnail"})),
+    ("model", frozenset({"glb", "gltf", "fbx", "obj", "usdz", "stl", "ply", "mesh", "model", "3d", "blend"})),
+)
+# The last word of a field's name that says it takes a file, though the name does not end in url
+FILE_NOUNS = frozenset({"image", "images", "video", "videos", "audio", "mask", "file", "files"})
+# A field of a kind that is not the reference itself: a mask, the last frame of a clip, a texture
+SECONDARY_FIELD = re.compile(r"(^|_)(mask|end|last|tail|texture|negative)(_|$)")
+# A field that names a path on a machine of its own, which no call here can give
+PATH_FIELD = re.compile(r"(^|_)(path|paths|filepath|dir|directory|folder)$")
+# The fields that take each of the generation tools' arguments, the first an endpoint has
+PROMPT_FIELDS = ("prompt", "text", "text_prompt", "input_text")
+COUNT_FIELDS = ("num_images", "num_outputs", "num_samples", "num_videos", "number_of_images", "n")
+ASPECT_FIELDS = ("aspect_ratio", "image_size")
+DURATION_FIELDS = ("duration", "duration_seconds", "seconds", "length", "duration_ms", "music_length_ms")
+INSTRUMENTAL_FIELDS = ("force_instrumental", "instrumental", "make_instrumental", "is_instrumental")
+STYLE_FIELDS = ("style_instructions", "style", "instructions")
+ROLES = {
+    "count": COUNT_FIELDS,
+    "aspect_ratio": ASPECT_FIELDS,
+    "duration_seconds": DURATION_FIELDS,
+    "resolution": ("resolution",),
+    "lyrics": ("lyrics",),
+    "instrumental": INSTRUMENTAL_FIELDS,
+    "voice": ("voice",),
+    "style": STYLE_FIELDS,
+}
+# The switch by which an endpoint hands its files back inline rather than by URL; where it is a switch, it is off
+SYNC_FIELD = "sync_mode"
+# The limits of a field the model is told, by the schema's keyword
+BOUNDS = {
+    "minimum": "min", "maximum": "max", "exclusiveMinimum": "above", "exclusiveMaximum": "below",
+    "minItems": "min_items", "maxItems": "max_items", "minLength": "min_length", "maxLength": "max_length",
+}
+# The most choices of a field, and characters of a description, the model is told
+SHOWN_CHOICES = 40
+DESCRIPTION_CHARACTERS = 200
+# The most of what is wrong with an input a refusal names
+PROBLEMS = 8
+# A link in what jsonschema says of an input, which is written `<url>` for the model
+LINK = re.compile(r"https?://[^\s'\"]+")
 # A choice's models: from a prompt alone, and with reference images
 IMAGE_MODELS = {
     "best": ("fal-ai/nano-banana-pro", "fal-ai/nano-banana-pro/edit"),
@@ -116,17 +226,193 @@ class GenerationStopped(Exception):
     """The turn that asked for a generation was stopped while it ran; the request was canceled."""
 
 
+class Unfit(ValueError):
+    """An endpoint, or an input for one, that a call cannot use; its message says why and what can be used instead."""
+
+
+class CatalogUnreachable(RuntimeError):
+    """fal's catalog or an endpoint's schema could not be read."""
+
+
+class TooLarge(RuntimeError):
+    """A result's file is larger than the caller keeps, so it was not fetched whole; the message is the file's name."""
+
+
+@dataclass(frozen=True)
+class Endpoint:
+    """An endpoint of fal's catalog, as the catalog lists it.
+
+    `status` is fal's: `active` runs, anything else (`deprecated`) does not.
+    `retires` is the day fal retires an active one, with what replaces it,
+    where fal has said.
+    """
+
+    id: str
+    name: str
+    category: str
+    description: str
+    status: str
+    retires: str | None = None
+
+    @classmethod
+    def listed(cls, model: dict[str, Any]) -> Endpoint:
+        """An endpoint from one model of the catalog's answer, its description cut to a line (`one_line`)."""
+        metadata = model.get("metadata") or {}
+        retires = str(model.get("retires_at") or "")[:10]
+        if retires and model.get("replacement"):
+            retires += f", replaced by {model['replacement']}"
+        return cls(
+            id=str(model["endpoint_id"]),
+            name=" ".join(str(metadata.get("display_name") or model["endpoint_id"]).split()),
+            category=str(metadata.get("category") or "unknown"),
+            description=one_line(str(metadata.get("description") or "")),
+            status=str(metadata.get("status") or "unknown"),
+            retires=retires or None,
+        )
+
+    def named(self) -> str:
+        """The endpoint as a refusal names it: its id, its name, and its category."""
+        return f"{self.id} ({self.name}, {self.category})"
+
+
+@dataclass(frozen=True)
+class Price:
+    """What fal charges for one unit of an endpoint's work: dollars, and the unit in the singular (`image`, `second`)."""
+
+    usd: float
+    unit: str
+
+    def __str__(self) -> str:
+        return f"${self.usd:.6f}".rstrip("0").rstrip(".") + f" per {self.unit}"
+
+
+@dataclass(frozen=True)
+class Field:
+    """One input of an endpoint, as its schema describes it.
+
+    `kind` is its JSON type (`string`, `integer`, `number`, `boolean`,
+    `array`, `object`), the first where it takes several; `choices` are the
+    values it takes where the schema lists them; `takes` is the kind of file
+    it takes a URL of (`FILE_WORDS`, or `file`), nothing for a field that
+    takes none, and `many` says it takes a list. `summary` is what the model
+    is told of it: its type, whether it is required, its choices or default,
+    its limits, and a line of its description.
+    """
+
+    name: str
+    kind: str
+    required: bool
+    choices: tuple[Any, ...] | None
+    takes: str | None
+    many: bool
+    summary: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class Schema:
+    """An endpoint's inputs and outputs, as its OpenAPI schema on fal gives them (`schema_of`).
+
+    `fields` are in the order fal lists them. `outputs` say what each field of
+    a result holds (`list of image files`, `text`), and `makes` the kinds of
+    file among them. `unusable` is why no call here can give the endpoint
+    what it needs, or nothing. `checked` is the input's schema with the
+    components its references reach, which an input is validated against
+    (`problems`).
+    """
+
+    endpoint: str
+    fields: dict[str, Field]
+    outputs: dict[str, str]
+    makes: tuple[str, ...]
+    unusable: str | None
+    checked: dict[str, Any]
+
+    def first(self, names: Iterable[str]) -> Field | None:
+        """The first of these fields the endpoint has."""
+        return next((self.fields[name] for name in names if name in self.fields), None)
+
+    def prompt(self) -> Field | None:
+        """The field a prompt goes to: the first of `PROMPT_FIELDS` that takes text."""
+        return next((field for name in PROMPT_FIELDS if (field := self.fields.get(name)) and field.kind == "string"), None)
+
+    def reference(self, kind: str) -> Field | None:
+        """The field references of a kind go to: a required one before an optional one, then a list before one file.
+
+        A field of the kind that is not the reference itself (a mask, the
+        last frame of a clip, a texture: `SECONDARY_FIELD`) takes none.
+        """
+        taking = [field for field in self.fields.values() if field.takes == kind and not SECONDARY_FIELD.search(field.name)]
+        return min(taking, key=lambda field: (not field.required, not field.many), default=None)
+
+    def roles(self) -> dict[str, Any]:
+        """Which field takes each of the generation tools' arguments, where the endpoint has one (`endpoint_input`)."""
+        found: dict[str, Any] = {}
+        if (prompt := self.prompt()) is not None:
+            found["prompt"] = prompt.name
+        references = {kind: field.name for kind in ("image", "video", "audio") if (field := self.reference(kind))}
+        if references:
+            found["references"] = references
+        for role, names in ROLES.items():
+            if (field := self.first(names)) is not None:
+                found[role] = field.name
+        return found
+
+    def problems(self, arguments: dict[str, Any]) -> list[str]:
+        """What keeps an input from the endpoint, by its schema: the fields it does not have, then what jsonschema refuses.
+
+        A URL in jsonschema's words (a reference's signed link) is written
+        `<url>`, since the model reads these.
+        """
+        found = [f"{name}: {self.endpoint} has no input of this name" for name in arguments if name not in self.fields]
+        try:
+            errors = sorted(
+                jsonschema.Draft202012Validator(self.checked).iter_errors(arguments),
+                key=lambda error: [str(part) for part in error.absolute_path],
+            )
+        except Unresolvable as error:
+            return [*found, f"its schema on fal refers to something it does not hold: {error}"][:PROBLEMS]
+        for error in errors:
+            where = ".".join(str(part) for part in error.absolute_path) or "input"
+            found.append(f"{where}: {LINK.sub('<url>', error.message)[:300]}")
+        return found[:PROBLEMS]
+
+
+@dataclass(frozen=True)
+class Made:
+    """A file in an endpoint's result: where in the result, its URL, its kind as the result tells it, and its pixels."""
+
+    where: str
+    url: str
+    kind: str
+    pixels: int | None = None
+
+
 class Generator(Protocol):
     """What the agent's generation tools need of fal, which a test stands in for."""
 
     def run(self, model: str, arguments: dict[str, Any], alive: Callable[[], bool], limit_seconds: float) -> dict[str, Any]:
         """Run one generation to its end and return fal's result for it."""
 
-    def download(self, url: str) -> tuple[bytes, str]:
-        """A result's bytes and their content type."""
+    def download(self, url: str, limit_bytes: int) -> tuple[bytes, str]:
+        """A result's bytes and their content type, refused over `limit_bytes` (`TooLarge`)."""
 
     def cost(self, model: str, units: dict[str, float]) -> float | None:
         """What fal says a call made of these units costs, in dollars, or nothing where it does not say."""
+
+    def models(self, query: str | None, category: str | None, limit: int) -> list[Endpoint]:
+        """fal's catalog searched for words and a category, in fal's order."""
+
+    def endpoint(self, endpoint: str) -> Endpoint | None:
+        """The catalog's entry for an endpoint id, or nothing where fal has none."""
+
+    def schema(self, endpoint: str) -> Schema:
+        """An endpoint's inputs and outputs, from its schema on fal."""
+
+    def prices(self, endpoints: Collection[str]) -> dict[str, Price]:
+        """fal's price of each of these endpoints that has one."""
+
+    def price(self, endpoint: str) -> Price | None:
+        """fal's price of one endpoint, or nothing where it gives none."""
 
 
 def image_arguments(
@@ -217,22 +503,612 @@ def video_kilotokens(resolution: str, aspect_ratio: str, seconds: float) -> floa
     return pixels * VIDEO_TOKEN_FPS * seconds / 1024 / 1000
 
 
-class Fal:
-    """fal's queue API and pricing API with a key (`FAL_KEY`)."""
+# fal's catalog
 
-    def __init__(self, key: str) -> None:
-        self.http = httpx.Client(timeout=60, headers={"Authorization": f"Key {key}"})
-        # Results are public files on fal's storage: fetched without the key, which goes only to fal's APIs
-        self.files = httpx.Client(timeout=300, follow_redirects=True)
-        self.prices: dict[str, tuple[float, str]] = {}
+
+def is_endpoint(text: str) -> bool:
+    """Whether a text is an endpoint id (`ENDPOINT_ID`) with no part of dots alone, so a URL made of it stays put."""
+    return bool(ENDPOINT_ID.fullmatch(text)) and all(part.strip(".") for part in text.split("/"))
+
+
+def fal_url(url: str) -> bool:
+    """Whether a URL is fal's own, over HTTPS: its APIs, its queue, its file storage, or its buckets on Google Cloud Storage."""
+    try:
+        parts = urlsplit(url)
+        port = parts.port
+    except ValueError:
+        return False
+    host = (parts.hostname or "").lower()
+    if parts.scheme != "https" or port not in (None, 443) or parts.username is not None or parts.password is not None:
+        return False
+    if any(host == domain or host.endswith(f".{domain}") for domain in FAL_DOMAINS):
+        return True
+    segments = parts.path.split("/")
+    return host == "storage.googleapis.com" and len(segments) > 2 and segments[1] in FAL_BUCKETS and ".." not in segments
+
+
+def held_to_fal(request: httpx.Request) -> None:
+    """Refuse a request to any host but fal's before it is sent: the hook both of `Fal`'s clients run on each request.
+
+    Raises:
+        RuntimeError: The request's URL is not fal's (`fal_url`).
+    """
+    if not fal_url(str(request.url)):
+        raise RuntimeError(f"{request.url.host or 'that address'} is not fal's, so nothing was sent there")
+
+
+def one_line(text: str, limit: int = DESCRIPTION_CHARACTERS) -> str:
+    """A description's first sentence on one line, or as much of it as fits `limit`, cut at a word."""
+    flat = " ".join(text.split())
+    sentence = re.match(r"(.+?[.!?])(\s|$)", flat)
+    if sentence and len(sentence.group(1)) <= limit:
+        return sentence.group(1)
+    if len(flat) <= limit:
+        return flat
+    return flat[:limit].rsplit(" ", 1)[0].rstrip(",;:") + "..."
+
+
+def name_words(name: str) -> list[str]:
+    """The words a field's or a type's name is made of, lowercase: `start_image_url` and `ImageFile` alike."""
+    return [word.lower() for word in re.findall(r"[A-Z]?[a-z0-9]+|[A-Z]+(?![a-z])", name)]
+
+
+def file_kind(words: Iterable[str]) -> str:
+    """The kind of file a name's words say it holds (`FILE_WORDS`): an archive, a video, a sound, a picture, a 3D model, else a file."""
+    said = set()
+    for word in words:
+        said.add(word)
+        if word.endswith("s"):
+            said.add(word[:-1])
+    return next((kind for kind, nouns in FILE_WORDS if said & nouns), "file")
+
+
+def typed_kind(content_type: str | None, name: str) -> str | None:
+    """The kind of file its content type says, else its name's ending, or nothing where neither does."""
+    typed = (content_type or "").split(";")[0].strip().lower() or (mimetypes.guess_type(name)[0] or "")
+    family, _, subtype = typed.partition("/")
+    if family in ("image", "video", "audio"):
+        return family
+    if family == "model":
+        return "model"
+    return "archive" if subtype in ("zip", "x-zip-compressed", "x-tar", "gzip") else None
+
+
+def resolved(root: dict[str, Any], node: Any) -> dict[str, Any]:
+    """A schema with its local `$ref` followed and a lone `allOf` taken as its member; `{}` where it leads nowhere."""
+    for _ in range(32):
+        if not isinstance(node, dict):
+            return {}
+        reference = node.get("$ref")
+        if isinstance(reference, str):
+            if not reference.startswith("#/"):
+                return {}
+            target: Any = root
+            for part in reference[2:].split("/"):
+                target = target.get(part) if isinstance(target, dict) else None
+            node = target
+        elif isinstance(node.get("allOf"), list) and len(node["allOf"]) == 1:
+            node = node["allOf"][0]
+        else:
+            return node
+    return {}
+
+
+def alternatives(root: dict[str, Any], node: Any) -> list[dict[str, Any]]:
+    """What a schema allows: each of its `anyOf` or `oneOf` but `null`, resolved, or the schema itself."""
+    node = resolved(root, node)
+    options = node.get("anyOf") or node.get("oneOf")
+    if isinstance(options, list):
+        allowed = [option for option in (resolved(root, one) for one in options) if option.get("type") != "null"]
+        if allowed:
+            return allowed
+    return [node]
+
+
+def json_kind(node: dict[str, Any]) -> str:
+    """A schema's JSON type, the first but `null` where it names several."""
+    kind = node.get("type")
+    if isinstance(kind, list):
+        kind = next((one for one in kind if one != "null"), None)
+    if not kind:
+        return "object" if "properties" in node else "string" if "enum" in node else "any"
+    return str(kind)
+
+
+def type_text(root: dict[str, Any], node: Any, depth: int = 0) -> str:
+    """A field's type in a few words: `string`, `list of string`, `object (width, height) or string`."""
+    texts = []
+    for option in alternatives(root, node):
+        kind = json_kind(option)
+        if kind == "array" and depth < 2:
+            texts.append(f"list of {type_text(root, option.get('items') or {}, depth + 1)}")
+        elif kind == "object" and option.get("properties") and depth < 1:
+            texts.append(f"object ({', '.join(option['properties'])})")
+        else:
+            texts.append(kind)
+    return " or ".join(dict.fromkeys(texts))
+
+
+def file_taken(root: dict[str, Any], name: str, node: dict[str, Any], options: list[dict[str, Any]]) -> str | None:
+    """The kind of file a field takes the URL of, or nothing for a field that takes none.
+
+    A field takes a file where it takes text, or a list of text, and its
+    name ends in `url` or is a file's own noun (`input_image`), or fal marks
+    it (`_fal_ui_field`), or its format is a URI. The file's kind is fal's
+    mark where that is one, else what the rest of the name says
+    (`file_kind`).
+    """
+    def text(option: dict[str, Any]) -> bool:
+        kind = json_kind(option)
+        return kind == "string" or (kind == "array" and json_kind(resolved(root, option.get("items"))) == "string")
+
+    if not all(text(option) for option in options):
+        return None
+    marked = node.get("_fal_ui_field") or next((option["_fal_ui_field"] for option in options if option.get("_fal_ui_field")), None)
+    words = name_words(name)
+    addressed = bool(words) and words[-1] in ("url", "urls", "uri", "uris")
+    if not (addressed or marked or words[-1:] and words[-1] in FILE_NOUNS or any(option.get("format") in ("uri", "data-url") for option in options)):
+        return None
+    if marked in ("image", "video", "audio"):
+        return str(marked)
+    return file_kind(words[:-1] if addressed else words)
+
+
+def field_of(root: dict[str, Any], name: str, node: Any, required: bool) -> Field:
+    """One input of an endpoint, from its property in the schema (`Field`)."""
+    node = node if isinstance(node, dict) else {}
+    options = alternatives(root, node)
+    kind = json_kind(options[0])
+    choices = next((tuple(option["enum"]) for option in options if isinstance(option.get("enum"), list)), None)
+    takes = file_taken(root, name, node, options)
+    summary: dict[str, Any] = {"name": name, "type": type_text(root, node), "required": required}
+    if choices:
+        summary["choices"] = [*choices[:SHOWN_CHOICES], *(["..."] if len(choices) > SHOWN_CHOICES else [])]
+    plain = resolved(root, node)
+    default = next((source["default"] for source in (node, plain) if "default" in source), None)
+    if default is not None:
+        summary["default"] = default
+    for keyword, said in BOUNDS.items():
+        bound = next((option[keyword] for option in options if keyword in option), None)
+        if bound is not None and not isinstance(bound, bool):
+            summary[said] = bound
+    if takes:
+        summary["takes"] = f"{takes} URL" + ("s" if kind == "array" else "")
+    description = one_line(str(node.get("description") or plain.get("description") or ""))
+    if description:
+        summary["description"] = description
+    return Field(name, kind, required, choices, takes, kind == "array", summary)
+
+
+def holds(root: dict[str, Any], name: str, node: Any, depth: int = 0) -> tuple[str, set[str]]:
+    """What a field of an endpoint's result holds, in a few words, and the kinds of file among it.
+
+    An object with a `url` is a file, of the kind its field's name says, else
+    its type's (`ImageFile`); an object whose fields hold files holds files.
+    """
+    option = alternatives(root, node)[0]
+    kind = json_kind(option)
+    if kind == "array":
+        inner, kinds = holds(root, name, option.get("items") or {}, depth + 1)
+        return f"list of {inner}{'s' if inner.endswith('file') else ''}", kinds
+    properties = option.get("properties") if isinstance(option.get("properties"), dict) else {}
+    if "url" in properties:
+        file = file_kind(name_words(name))
+        if file == "file":
+            file = file_kind(name_words(str(option.get("title") or "")))
+        return ("file" if file == "file" else f"{file} file"), {file}
+    if properties and depth < 2:
+        kinds: set[str] = set()
+        for child, inner in properties.items():
+            kinds |= holds(root, child, inner, depth + 1)[1]
+        if kinds:
+            return "files", kinds
+    return {"string": "text", "integer": "number", "number": "number", "boolean": "true or false"}.get(kind, "data"), set()
+
+
+def schema_of(endpoint: str, document: dict[str, Any]) -> Schema:
+    """An endpoint's `Schema` from its OpenAPI document on fal.
+
+    The input is the body of the queue's `POST /<endpoint>`, and the output
+    the answer of its `GET /<endpoint>/requests/{request_id}`. What no call
+    here can give makes the endpoint `unusable`: one with no such `POST`
+    runs in real time over a connection of its own, which the queue does not
+    serve; one whose body is not JSON takes an upload; and one that requires
+    a path on a machine (`PATH_FIELD`) or a file's bytes asks for what a call
+    here gives only as a URL.
+    """
+    paths = document.get("paths") if isinstance(document.get("paths"), dict) else {}
+    root = {"components": document.get("components") or {}}
+    submit = (paths.get(f"/{endpoint}") or {}).get("post")
+    body = ((submit or {}).get("requestBody") or {}).get("content") or {}
+    request = (body.get("application/json") or {}).get("schema") or {}
+    result = (paths.get(f"/{endpoint}/requests/{{request_id}}") or {}).get("get") or {}
+    answer = ((((result.get("responses") or {}).get("200") or {}).get("content") or {}).get("application/json") or {}).get("schema")
+    shape = resolved(root, request)
+    properties = shape.get("properties") if isinstance(shape.get("properties"), dict) else {}
+    required = set(shape.get("required") or ())
+    listed = [name for name in shape.get("x-fal-order-properties") or () if name in properties]
+    ordered = [*listed, *(name for name in properties if name not in listed)]
+    fields = {name: field_of(root, name, properties[name], name in required) for name in ordered}
+    outputs: dict[str, str] = {}
+    makes: set[str] = set()
+    for name, node in (resolved(root, answer).get("properties") or {}).items():
+        outputs[name], kinds = holds(root, name, node)
+        makes |= kinds
+    checked = {**root, "allOf": [request]}
+    unusable = None
+    if submit is None:
+        unusable = "it runs in real time over a connection of its own, which fal's queue does not serve"
+    elif body and "application/json" not in body:
+        unusable = "it takes an upload, not JSON"
+    else:
+        for field in fields.values():
+            plain = resolved(root, properties[field.name])
+            if field.required and field.takes is None and PATH_FIELD.search(field.name):
+                unusable = f"it requires {field.name}, a path on a machine of its own, which no call here can give"
+            elif field.required and (plain.get("format") == "binary" or "contentEncoding" in plain):
+                unusable = f"it requires the bytes of a file in {field.name}, where a call here gives files by URL"
+            if unusable:
+                break
+        try:
+            jsonschema.Draft202012Validator.check_schema(checked)
+        except jsonschema.SchemaError as error:
+            unusable = unusable or f"its schema on fal is not one an input can be checked against ({error.message[:200]})"
+    return Schema(endpoint, fields, outputs, tuple(sorted(makes)), unusable, checked)
+
+
+def closest(fal: Generator, query: str, categories: Collection[str] | None, leave_out: str = "") -> str:
+    """fal's closest active endpoints to a query, among some categories, as a refusal names them.
+
+    They are what fal's own search ranks first for the query, and where none
+    of those fits, the first fal lists of the first category. A catalog that
+    does not answer is said to be out of reach, and never fails the refusal
+    this is part of.
+    """
+    try:
+        found = [
+            endpoint for endpoint in fal.models(query or None, None, SUGGESTION_SEARCH)
+            if endpoint.status == "active" and endpoint.id != leave_out and (categories is None or endpoint.category in categories)
+        ]
+        if not found and categories:
+            found = [endpoint for endpoint in fal.models(None, next(iter(categories)), SUGGESTIONS) if endpoint.status == "active"]
+    except CatalogUnreachable:
+        return "fal's catalog could not be searched just now"
+    return "; ".join(endpoint.named() for endpoint in found[:SUGGESTIONS]) or "none, by that search; fal_models searches by other words"
+
+
+def known(fal: Generator, wanted: str, categories: Collection[str] | None) -> Endpoint:
+    """The catalog's entry for an endpoint id that runs.
+
+    Raises:
+        Unfit: a text that is no endpoint id, or an endpoint fal does not have or does not run, each with fal's
+            closest among `categories`.
+        CatalogUnreachable: fal's catalog could not be read.
+    """
+    if not is_endpoint(wanted):
+        raise Unfit(
+            f"{wanted!r} is not a fal endpoint id, which is lowercase, like openai/gpt-image-2.5/flare/edit. "
+            f"fal's closest: {closest(fal, wanted, categories)}."
+        )
+    endpoint = fal.endpoint(wanted)
+    if endpoint is None:
+        raise Unfit(f"fal has no endpoint {wanted}. Its closest: {closest(fal, wanted, categories)}.")
+    if endpoint.status != "active":
+        raise Unfit(f"{wanted} is {endpoint.status} on fal and does not run. Its closest: {closest(fal, wanted, categories, wanted)}.")
+    return endpoint
+
+
+def sibling(fal: Generator, endpoint: Endpoint, made: str, kinds: Collection[str]) -> tuple[Endpoint, Schema] | None:
+    """The endpoint beside one that takes references of every kind given, with its schema, or nothing.
+
+    fal names an app's endpoints under one path, so the one that takes
+    references is the same id with `/edit`, or with its last part
+    (`text-to-image`) swapped for `edit` or `image-to-image`
+    (`SIBLING_PARTS`). Those are looked for in a search of the catalog for
+    the path they share, ahead of any other active endpoint under it that
+    makes the same; where the search has none of them, each is read by its
+    id. A candidate whose schema has a prompt field and a field for each
+    kind is the sibling.
+    """
+    parts = endpoint.id.split("/")
+    base = "/".join(parts[:-1]) if parts[-1].startswith("text-to-") and len(parts) > 2 else endpoint.id
+    named = [f"{base}/{part}" for part in SIBLING_PARTS.get(made, ())]
+
+    def fits(found: Endpoint | None) -> bool:
+        return found is not None and found.status == "active" and found.id != endpoint.id and found.category in MADE_CATEGORIES[made]
+
+    beside = {found.id: found for found in fal.models(base, None, SIBLING_SEARCH) if fits(found) and found.id.startswith(f"{base}/")}
+    if not any(name in beside for name in named):
+        beside.update({name: found for name in named if is_endpoint(name) and fits(found := fal.endpoint(name)) and found is not None})
+    ranked = sorted(beside.values(), key=lambda found: named.index(found.id) if found.id in named else len(named))
+    for candidate in ranked[:SIBLING_SCHEMAS]:
+        try:
+            schema = fal.schema(candidate.id)
+        except Unfit:
+            continue
+        if not schema.unusable and schema.prompt() is not None and all(schema.reference(kind) for kind in kinds):
+            return candidate, schema
+    return None
+
+
+def fitted(fal: Generator, wanted: str, made: str, kinds: Collection[str]) -> tuple[Endpoint, Schema, str | None]:
+    """The endpoint a generation tool runs for the id it was given, its schema, and a line for the answer where it is another.
+
+    The id must be the catalog's, active, and of a category the tool makes
+    (`MADE_CATEGORIES`), and the endpoint must take a prompt. Where
+    references of `kinds` are given and it has no field for one of them, its
+    sibling that has one runs in its place (`sibling`), and the line says so.
+
+    Raises:
+        Unfit: as `known` does; an endpoint of another category, one that cannot run here or takes no
+            prompt, or one with no field for the references given and no sibling with one, each with
+            endpoints that fit.
+        CatalogUnreachable: fal's catalog or the endpoint's schema could not be read.
+    """
+    categories = MADE_CATEGORIES[made]
+    endpoint = known(fal, wanted, categories)
+    if endpoint.category not in categories:
+        raise Unfit(
+            f"{endpoint.id} is {endpoint.category}, not an endpoint that makes {MADE_NOUNS[made]}: run it with fal_run, "
+            f"or make them on one of fal's closest: {closest(fal, wanted, categories, wanted)}."
+        )
+    schema = fal.schema(endpoint.id)
+    if schema.unusable:
+        raise Unfit(f"{endpoint.id} cannot run here: {schema.unusable}.")
+    if schema.prompt() is None:
+        raise Unfit(f"{endpoint.id} takes no prompt: run it with fal_run, its input as fal_model lists it.")
+    missing = [kind for kind in kinds if schema.reference(kind) is None]
+    if not missing:
+        return endpoint, schema, None
+    found = sibling(fal, endpoint, made, kinds)
+    if found is None:
+        referenced = [category for category in categories if not category.startswith("text-to-")]
+        raise Unfit(
+            f"{endpoint.id} takes no {' or '.join(missing)} references, and fal has no endpoint beside it that does. "
+            f"These take them: {closest(fal, wanted, referenced, wanted)}."
+        )
+    other, other_schema = found
+    return other, other_schema, f"{endpoint.id} takes no references, so {other.id}, its sibling that does, ran with them."
+
+
+def runnable(fal: Generator, wanted: str) -> tuple[Endpoint, Schema]:
+    """An endpoint `fal_run` runs, of any category, and its schema.
+
+    Raises:
+        Unfit: as `known` does, and for an endpoint that cannot run here (`Schema.unusable`).
+        CatalogUnreachable: fal's catalog or the endpoint's schema could not be read.
+    """
+    endpoint = known(fal, wanted, None)
+    schema = fal.schema(endpoint.id)
+    if schema.unusable:
+        raise Unfit(f"{endpoint.id} cannot run here: {schema.unusable}.")
+    return endpoint, schema
+
+
+def placed(schema: Schema, role: str, value: Any) -> tuple[str, Any] | None:
+    """The field one of a generation tool's arguments goes to, and its value there; nothing where it is left to the endpoint.
+
+    See `endpoint_input` for the rules.
+
+    Raises:
+        Unfit: the endpoint has no field for it, or its field does not take the value.
+    """
+    field = schema.first(ROLES[role])
+    spoken = "length" if role == "duration_seconds" else role.replace("_", " ")
+    if role == "count":
+        if field is None:
+            if value == 1:
+                return None
+            raise Unfit(f"{schema.endpoint} makes one a call and takes no count: call it {value} times.")
+        return field.name, value
+    if role == "aspect_ratio":
+        if value == "auto" and (field is None or field.choices is None or "auto" not in field.choices):
+            return None
+        if field is None:
+            raise Unfit(f"{schema.endpoint} takes no aspect ratio: leave it out, or give its own size field in input.")
+        if field.name == "image_size" and value != "auto":
+            value = SEEDREAM_SIZES.get(value, value)
+    elif role == "duration_seconds" and field is not None:
+        seconds = value * 1000 if field.name.endswith("_ms") else value
+        whole = int(seconds) if float(seconds).is_integer() else seconds
+        if field.choices is not None:
+            value = next((choice for choice in field.choices if str(choice) == str(whole)), str(whole))
+        else:
+            value = {"integer": round(seconds), "string": str(whole)}.get(field.kind, seconds)
+    elif role == "resolution" and field is not None and field.choices is not None:
+        value = next((choice for choice in field.choices if str(choice).lower() == str(value).lower()), value)
+    elif role == "instrumental":
+        value = True
+    if field is None:
+        raise Unfit(f"{schema.endpoint} takes no {spoken}: leave it out, or give its own field for it in input.")
+    if field.choices is not None and value not in field.choices:
+        raise Unfit(f"{schema.endpoint}'s {field.name} is one of {', '.join(map(str, field.choices))}; {value} is not.")
+    return field.name, value
+
+
+def endpoint_input(
+    schema: Schema, prompt: str, urls: dict[str, list[str]], given: dict[str, Any], extra: dict[str, Any] | None
+) -> dict[str, Any]:
+    """The input of a generation tool's call of an endpoint, each of its arguments in the field of the schema that takes it.
+
+    The prompt goes to the prompt field (`Schema.prompt`), and the references
+    of each kind, in their order, to the field that takes files of that kind
+    (`Schema.reference`): a list, or one file where it takes one. Each of
+    `given` the call set (`ROLES`: `count`, `aspect_ratio`,
+    `duration_seconds`, `resolution`, `lyrics`, `instrumental`, `voice`,
+    `style`) goes to the first field of its role the endpoint has, as that
+    field's type and among its choices (`placed`): a count of one, and an
+    `auto` aspect ratio, are left to the endpoint where it has no field for
+    them or its field does not take `auto`; an aspect ratio goes to an
+    `image_size` as the size class nearest it (`SEEDREAM_SIZES`); seconds go
+    to a field in milliseconds (`_ms`) as milliseconds; and a resolution
+    matches its choice whatever its case. `extra` is the call's own `input`,
+    sent over the rest as given, and the whole is held to the schema
+    (`checked`).
+
+    Raises:
+        Unfit: an argument the endpoint has no field for, a value its field does not take, several
+            references for a field that takes one, or an input `checked` refuses.
+    """
+    prompt_field = schema.prompt()
+    if prompt_field is None:
+        raise Unfit(f"{schema.endpoint} takes no prompt: run it with fal_run, its input as fal_model lists it.")
+    arguments: dict[str, Any] = {prompt_field.name: prompt}
+    for kind, sent in urls.items():
+        if not sent:
+            continue
+        field = schema.reference(kind)
+        if field is None:
+            raise Unfit(f"{schema.endpoint} takes no {kind} references.")
+        if not field.many and len(sent) > 1:
+            raise Unfit(
+                f"{schema.endpoint} takes one {kind}, in {field.name}, and {len(sent)} were given: give one, or run it "
+                "with fal_run, which places files field by field."
+            )
+        arguments[field.name] = sent if field.many else sent[0]
+    for role, value in given.items():
+        if value is None or value is False:
+            continue
+        found = placed(schema, role, value)
+        if found is not None:
+            arguments[found[0]] = found[1]
+    return checked(schema, {**arguments, **(extra or {})})
+
+
+def checked(schema: Schema, arguments: dict[str, Any]) -> dict[str, Any]:
+    """An input once its schema finds nothing wrong with it, with the endpoint's files asked for by URL.
+
+    An endpoint whose `sync_mode` is a switch hands its files back inline
+    while it is on, and the files are kept from their URLs, so it is set off.
+
+    Raises:
+        Unfit: an input that turns `sync_mode` on, or one the schema refuses (`Schema.problems`), with
+            each thing wrong with it.
+    """
+    sync = schema.fields.get(SYNC_FIELD)
+    if sync is not None and sync.kind == "boolean":
+        if arguments.get(SYNC_FIELD) is True:
+            raise Unfit("sync_mode hands the files back inline, and they are kept from their URLs: leave it out.")
+        arguments = {**arguments, SYNC_FIELD: False}
+    problems = schema.problems(arguments)
+    if problems:
+        raise Unfit(
+            f"That input does not fit {schema.endpoint}, so nothing was spent: {'; '.join(problems)}. "
+            "fal_model lists its inputs."
+        )
+    return arguments
+
+
+def file_fields(schema: Schema, references: dict[str, list[str]], given: dict[str, Any]) -> dict[str, Field]:
+    """The fields a `fal_run` call places library files in, by name, each one that takes a file's URL.
+
+    Raises:
+        Unfit: a field the endpoint does not have or that takes no file, one the call's `input` sets too, or
+            one given no tags, or several where it takes one file.
+    """
+    fields = {}
+    for name, tags in references.items():
+        field = schema.fields.get(name)
+        if field is None or field.takes is None:
+            taking = ", ".join(f"{one.name} ({one.summary['takes']})" for one in schema.fields.values() if one.takes)
+            raise Unfit(f"references.{name}: {schema.endpoint} has no input of that name that takes a file; those that do: {taking or 'none'}.")
+        if name in given:
+            raise Unfit(f"{name} is in both input and references: give it once.")
+        if not tags or (not field.many and len(tags) > 1):
+            raise Unfit(f"references.{name} takes {'tags' if field.many else 'one tag'}, and {len(tags)} were given.")
+        fields[name] = field
+    return fields
+
+
+def output_files(result: Any, sent: Collection[str] = ()) -> list[Made]:
+    """Every file an endpoint's result holds, wherever its fields put it, once each, in the result's order.
+
+    A file is an object with a `url` (fal's File, whose other fields are not
+    files of their own), or a URL under a name that ends in `url`. Its kind
+    is what its content type or its name's ending says, else the words of
+    where it is (`file_kind`). A URL the call sent (a reference the result
+    repeats) is none of its files.
+    """
+    found: dict[str, Made] = {}
+
+    def add(url: str, where: str, content_type: Any, name: Any, width: Any, height: Any) -> None:
+        if url in found or url in sent:
+            return
+        typed = typed_kind(content_type if isinstance(content_type, str) else None, str(name or urlsplit(url).path))
+        kind = typed or file_kind(word for part in re.split(r"[.\[\]]", where) for word in name_words(part))
+        sized = isinstance(width, int) and isinstance(height, int)
+        found[url] = Made(where, url, kind, width * height if sized else None)
+
+    def walk(node: Any, where: str, name: str) -> None:
+        if isinstance(node, dict):
+            if isinstance(node.get("url"), str):
+                add(node["url"], where, node.get("content_type"), node.get("file_name"), node.get("width"), node.get("height"))
+                return
+            for key, value in node.items():
+                walk(value, f"{where}.{key}" if where else str(key), str(key))
+        elif isinstance(node, list):
+            for place, value in enumerate(node):
+                walk(value, f"{where}[{place}]", name)
+        elif isinstance(node, str) and name_words(name)[-1:] in (["url"], ["urls"]) and node.startswith(("https://", "http://")):
+            add(node, where, None, None, None, None)
+
+    walk(result, "", "")
+    return list(found.values())
+
+
+def made_units(result: Any, files: list[Made]) -> dict[str, float]:
+    """What one call of an endpoint made, in the units fal prices endpoints by, as far as its result says.
+
+    Its pictures and videos are counted, and the pictures' megapixels added
+    up where the result gives each one's size; a length is the result's
+    `duration` in seconds, and in minutes. A call priced in another unit is
+    left to fal's estimate of a call (`Fal.cost`).
+    """
+    units: dict[str, float] = {}
+    for kind in ("image", "video"):
+        count = sum(1 for made in files if made.kind == kind)
+        if count:
+            units[kind] = float(count)
+    sizes = [made.pixels for made in files if made.kind == "image"]
+    if sizes and all(size is not None for size in sizes):
+        units["megapixel"] = sum(size or 0 for size in sizes) / 1_000_000
+    duration = result.get("duration") if isinstance(result, dict) else None
+    if isinstance(duration, (int, float)) and not isinstance(duration, bool) and duration > 0:
+        units["second"] = float(duration)
+        units["minute"] = duration / 60
+    return units
+
+
+class Fal:
+    """fal's queue API, pricing API, and catalog, with a key (`FAL_KEY`).
+
+    Both clients hold every request they make, redirects included, to fal's
+    own hosts (`held_to_fal`). `transport` stands in for the network in a
+    test. What fal says of its catalog is kept for `CATALOG_SECONDS`
+    (`remembered`); two calls that ask at once may both ask fal, and neither
+    waits on the other.
+    """
+
+    def __init__(self, key: str, transport: httpx.BaseTransport | None = None) -> None:
+        hooks = {"request": [held_to_fal]}
+        self.key = key
+        self.http = httpx.Client(timeout=60, headers={"Authorization": f"Key {key}"}, transport=transport, event_hooks=hooks)
+        # Results and schemas are public on fal's hosts: fetched without the key, which goes only to fal's APIs
+        self.files = httpx.Client(timeout=300, follow_redirects=True, transport=transport, event_hooks=hooks)
+        self.answers: dict[tuple[str, ...], tuple[float, Any]] = {}
+        self.lock = threading.Lock()
 
     def run(self, model: str, arguments: dict[str, Any], alive: Callable[[], bool], limit_seconds: float) -> dict[str, Any]:
         """Submit a generation and poll it until it ends.
 
         Raises:
             GenerationStopped: `alive` said to stop; the request was canceled.
-            RuntimeError: fal refused the request, reported it failed, or it outlasted `limit_seconds`.
+            ValueError: `model` is no endpoint id (`is_endpoint`), so no URL was made of it.
+            RuntimeError: fal refused the request, reported it failed, or it outlasted `limit_seconds`; or fal
+                answered with an address that is not its own (`held_to_fal`).
         """
+        if not is_endpoint(model):
+            raise ValueError(f"{model!r} is not a fal endpoint id")
         submitted = self.http.post(f"{QUEUE_URL}/{model}", json=arguments)
         if submitted.status_code >= 400:
             raise RuntimeError(f"fal refused the request: {self._reason(submitted)}")
@@ -250,17 +1126,33 @@ class Fal:
                 raise RuntimeError(f"fal did not finish within {int(limit_seconds)} seconds")
             time.sleep(POLL_SECONDS)
         if status.get("error"):
-            raise RuntimeError(f"fal could not generate it: {status['error']}")
+            raise RuntimeError(f"fal could not generate it: {self.scrubbed(str(status['error']))}")
         result = self.http.get(queued["response_url"])
         if result.status_code >= 400:
             raise RuntimeError(f"fal could not generate it: {self._reason(result)}")
         return result.json()
 
-    def download(self, url: str) -> tuple[bytes, str]:
-        """A result's bytes and their content type, from fal's storage."""
-        response = self.files.get(url)
-        response.raise_for_status()
-        return response.content, response.headers.get("content-type", "application/octet-stream").split(";")[0]
+    def download(self, url: str, limit_bytes: int) -> tuple[bytes, str]:
+        """A result's bytes and their content type, from fal's storage, read no further than `limit_bytes`.
+
+        Raises:
+            TooLarge: the file is larger, by what fal says of it or by what was read; nothing of it is kept.
+            httpx.HTTPError: fal's storage did not hand it over.
+            RuntimeError: the URL, or one it redirects to, is not fal's (`held_to_fal`).
+        """
+        name = urlsplit(url).path.rsplit("/", 1)[-1] or "a file"
+        with self.files.stream("GET", url) as response:
+            response.raise_for_status()
+            declared = response.headers.get("content-length", "")
+            if declared.isdigit() and int(declared) > limit_bytes:
+                raise TooLarge(name)
+            data = bytearray()
+            for chunk in response.iter_bytes():
+                data += chunk
+                if len(data) > limit_bytes:
+                    raise TooLarge(name)
+            content_type = response.headers.get("content-type", "application/octet-stream").split(";")[0]
+        return bytes(data), content_type
 
     def cost(self, model: str, units: dict[str, float]) -> float | None:
         """fal's estimate of a call's cost: its price per unit times the call's units of that kind.
@@ -272,28 +1164,159 @@ class Fal:
         estimate is something to show, never something a generation waits
         on, so a pricing API that does not answer leaves it out.
         """
+        price = self.price(model)
+        if price is None:
+            return None
+        if price.unit in units:
+            return round(price.usd * units[price.unit], 4)
         try:
-            if model not in self.prices:
-                response = self.http.get(f"{PLATFORM_URL}/models/pricing", params={"endpoint_id": model})
-                response.raise_for_status()
-                price = response.json()["prices"][0]
-                self.prices[model] = (float(price["unit_price"]), str(price["unit"]).lower().rstrip("s"))
-            unit_price, unit = self.prices[model]
-            if unit in units:
-                return round(unit_price * units[unit], 4)
             response = self.http.post(
                 f"{PLATFORM_URL}/models/pricing/estimate",
                 json={"estimate_type": "historical_api_price", "endpoints": {model: {"call_quantity": 1}}},
             )
             response.raise_for_status()
             return round(float(response.json()["total_cost"]), 4)
-        except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError):
+        except (httpx.HTTPError, RuntimeError, KeyError, TypeError, ValueError):
             return None
 
-    @staticmethod
-    def _reason(response: httpx.Response) -> str:
+    def models(self, query: str | None, category: str | None, limit: int) -> list[Endpoint]:
+        """fal's catalog searched for words and a category, in fal's order, retired endpoints among them.
+
+        Raises:
+            CatalogUnreachable: fal did not answer with its catalog.
+        """
+        params: dict[str, Any] = {"limit": limit, **({"q": query} if query else {}), **({"category": category} if category else {})}
+
+        def ask() -> list[Endpoint]:
+            listed = self.read(self.http, f"{PLATFORM_URL}/models", params)
+            try:
+                return [Endpoint.listed(model) for model in (listed or {}).get("models") or []]
+            except (AttributeError, KeyError, TypeError) as error:
+                raise CatalogUnreachable(f"fal's catalog answered with something else: {error}") from error
+
+        return self.remembered(("models", query or "", category or "", str(limit)), ask)
+
+    def endpoint(self, endpoint: str) -> Endpoint | None:
+        """The catalog's entry for an endpoint id, whatever its status, or nothing where fal has none.
+
+        Raises:
+            CatalogUnreachable: fal did not answer with its catalog.
+        """
+        if not is_endpoint(endpoint):
+            return None
+
+        def ask() -> Endpoint | None:
+            listed = self.read(self.http, f"{PLATFORM_URL}/models", {"endpoint_id": endpoint})
+            models = (listed or {}).get("models") if isinstance(listed, dict) else None
+            return next((Endpoint.listed(model) for model in models or [] if model.get("endpoint_id") == endpoint), None)
+
+        return self.remembered(("endpoint", endpoint), ask)
+
+    def schema(self, endpoint: str) -> Schema:
+        """An endpoint's inputs and outputs, from its OpenAPI schema on fal (`schema_of`).
+
+        Raises:
+            Unfit: fal has no schema for it.
+            CatalogUnreachable: fal did not answer.
+        """
+        if not is_endpoint(endpoint):
+            raise Unfit(f"{endpoint!r} is not a fal endpoint id.")
+
+        def ask() -> Schema:
+            document = self.read(self.files, SCHEMA_URL, {"endpoint_id": endpoint})
+            if not isinstance(document, dict):
+                raise Unfit(f"fal has no schema for {endpoint}.")
+            return schema_of(endpoint, document)
+
+        return self.remembered(("schema", endpoint), ask)
+
+    def prices(self, endpoints: Collection[str]) -> dict[str, Price]:
+        """fal's price of each of these endpoints that has one, those not known within the hour asked for at once.
+
+        A price is something to show, never something a call waits on, so a
+        pricing API that does not answer leaves them out. fal refuses a
+        request for several where it prices one of them not at all, so such
+        an answer is kept for none of them.
+        """
+        known: dict[str, Price] = {}
+        wanted = []
+        for endpoint in dict.fromkeys(endpoints):
+            kept = self.recalled(("price", endpoint))
+            if kept is not None:
+                if kept[0] is not None:
+                    known[endpoint] = kept[0]
+            elif is_endpoint(endpoint):
+                wanted.append(endpoint)
+        if not wanted:
+            return known
+        try:
+            response = self.http.get(f"{PLATFORM_URL}/models/pricing", params=[("endpoint_id", endpoint) for endpoint in wanted])
+            if response.status_code == 404 and len(wanted) > 1:
+                return known
+            listed = {}
+            if response.status_code != 404:
+                response.raise_for_status()
+                listed = {
+                    str(price["endpoint_id"]): Price(float(price["unit_price"]), str(price["unit"]).lower().rstrip("s"))
+                    for price in response.json()["prices"]
+                }
+        except (httpx.HTTPError, RuntimeError, KeyError, TypeError, ValueError):
+            return known
+        for endpoint in wanted:
+            self.remember(("price", endpoint), listed.get(endpoint))
+            if endpoint in listed:
+                known[endpoint] = listed[endpoint]
+        return known
+
+    def price(self, endpoint: str) -> Price | None:
+        """fal's price of one endpoint, or nothing where it gives none or does not answer (`prices`)."""
+        return self.prices([endpoint]).get(endpoint)
+
+    def read(self, client: httpx.Client, url: str, params: dict[str, Any]) -> Any:
+        """fal's JSON answer to a GET of its catalog, or nothing where it has no such thing (404).
+
+        Raises:
+            CatalogUnreachable: fal did not answer, or not with JSON.
+        """
+        try:
+            response = client.get(url, params=params)
+            if response.status_code == 404:
+                return None
+            response.raise_for_status()
+            return response.json()
+        except (httpx.HTTPError, RuntimeError, ValueError) as error:
+            raise CatalogUnreachable(self.scrubbed(str(error) or type(error).__name__)) from error
+
+    def remembered(self, question: tuple[str, ...], ask: Callable[[], Any]) -> Any:
+        """fal's answer to a question asked within `CATALOG_SECONDS`, else its answer now, kept for the next to ask."""
+        kept = self.recalled(question)
+        if kept is not None:
+            return kept[0]
+        answer = ask()
+        self.remember(question, answer)
+        return answer
+
+    def recalled(self, question: tuple[str, ...]) -> tuple[Any] | None:
+        """fal's answer to a question within `CATALOG_SECONDS`, as a one-element tuple, or nothing where there is none."""
+        with self.lock:
+            kept = self.answers.get(question)
+        return (kept[1],) if kept is not None and time.monotonic() - kept[0] < CATALOG_SECONDS else None
+
+    def remember(self, question: tuple[str, ...], answer: Any) -> None:
+        """Keep fal's answer to a question, the oldest answers going once there are `CATALOG_ANSWERS`."""
+        with self.lock:
+            self.answers[question] = (time.monotonic(), answer)
+            if len(self.answers) > CATALOG_ANSWERS:
+                for stale in sorted(self.answers, key=lambda one: self.answers[one][0])[: len(self.answers) - CATALOG_ANSWERS]:
+                    del self.answers[stale]
+
+    def scrubbed(self, text: str) -> str:
+        """A text fal or the network wrote, with the key left out wherever it was echoed."""
+        return text.replace(self.key, "[key]") if self.key else text
+
+    def _reason(self, response: httpx.Response) -> str:
         try:
             detail = response.json().get("detail")
         except ValueError:
             detail = None
-        return str(detail or response.text[:300] or response.status_code)
+        return self.scrubbed(str(detail or response.text[:300] or response.status_code))

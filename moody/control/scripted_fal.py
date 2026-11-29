@@ -1,0 +1,310 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+"""A stand-in for fal, for tests: its catalog, schemas, prices, queue, and files, answered from a catalog of its own.
+
+A real `generation.Fal` is handed it as its transport (`ScriptedFal.transport`),
+so what is tested is the client's own reading of fal's answers, through the
+requests it makes of fal. The catalog (`ENDPOINTS`) holds GPT Image 2.5's
+Flare text-to-image and edit, its Sunburst edit, Tripo's text-to-3D and
+image-to-3D, a video and a music model, one fal retired, one that runs only in
+real time, and one that wants a path on a machine; each with an OpenAPI
+document shaped as fal serves them (`openapi`), a price, fal's estimate of a
+call, and what a run of it answers. Any other endpoint the queue is sent (a
+preset's) answers with images where it was asked for a number of them, and
+with a song otherwise.
+
+Fal's search is its own; this one ranks an entry by how many of the query's
+words are in its id, name, and description, and lists retired entries as
+fal's does. Every request that arrives is kept (`requests`), and what each run
+was sent (`runs`); a request to a host that is not fal's never arrives, since
+the client refuses it first. `down` makes the catalog and the schemas fail as
+an unreachable fal would, `answers` replaces what a run of an endpoint
+answers, and `refusing` makes the queue refuse one, echoing the request's key
+as a careless server might.
+"""
+
+from __future__ import annotations
+
+import itertools
+import json
+import re
+from typing import Any
+
+import httpx
+
+API = "https://api.fal.ai/v1"
+QUEUE = "https://queue.fal.run"
+FILES = "https://v3.fal.media/files"
+SCHEMAS = "https://fal.ai/api/openapi/queue/openapi.json"
+EDIT = "openai/gpt-image-2.5/flare/edit"
+TEXT_TO_IMAGE = "openai/gpt-image-2.5/flare/text-to-image"
+SUNBURST = "openai/gpt-image-2.5/sunburst/edit"
+TEXT_TO_3D = "tripo3d/h3.1/text-to-3d"
+IMAGE_TO_3D = "tripo3d/h3.1/image-to-3d"
+VIDEO = "kling/v4/text-to-video"
+MUSIC = "elevenlabs/music/v2.5"
+RETIRED = "fal-ai/old-image"
+REALTIME = "decart/live/realtime"
+TRAINER = "someone/trainer"
+SIZE_CLASSES = ["square_hd", "square", "portrait_4_3", "portrait_16_9", "landscape_4_3", "landscape_16_9"]
+FILE = {
+    "type": "object",
+    "title": "File",
+    "required": ["url"],
+    "properties": {"url": {"type": "string"}, "content_type": {"type": "string"}, "file_name": {"type": "string"}},
+}
+IMAGE_FILE = {**FILE, "title": "ImageFile", "properties": {**FILE["properties"], "width": {"type": "integer"}, "height": {"type": "integer"}}}
+IMAGE_SIZE = {"type": "object", "title": "ImageSize", "properties": {"width": {"type": "integer"}, "height": {"type": "integer"}}}
+PROMPT = {"type": "string", "minLength": 1, "maxLength": 32000, "description": "The prompt for image generation."}
+SYNC = {"type": "boolean", "default": False, "description": "If true, the media is returned as a data URI."}
+IMAGES = {"type": "array", "items": {"$ref": "#/components/schemas/ImageFile"}, "description": "The generated images."}
+GPT_INPUTS = {
+    "prompt": PROMPT,
+    "num_images": {"type": "integer", "minimum": 1, "maximum": 10, "default": 1, "description": "Number of images to generate"},
+    "quality": {"type": "string", "enum": ["auto", "low", "medium", "high"], "default": "high"},
+    "sync_mode": SYNC,
+}
+
+
+def openapi(endpoint: str, inputs: dict[str, Any], required: list[str], outputs: dict[str, Any]) -> dict[str, Any]:
+    """An OpenAPI document as fal's queue serves one for an endpoint: its `POST`, its result's `GET`, their schemas."""
+    name = "".join(part.title() for part in re.split(r"[/.-]", endpoint))
+    return {
+        "openapi": "3.1.0",
+        "info": {"title": f"Queue OpenAPI for {endpoint}", "x-fal-metadata": {"endpointId": endpoint}},
+        "components": {
+            "schemas": {
+                f"{name}Input": {"type": "object", "properties": inputs, "required": required, "x-fal-order-properties": list(inputs)},
+                f"{name}Output": {"type": "object", "properties": outputs},
+                "File": FILE,
+                "ImageFile": IMAGE_FILE,
+                "ImageSize": IMAGE_SIZE,
+            }
+        },
+        "paths": {
+            f"/{endpoint}/requests/{{request_id}}/status": {"get": {"responses": {"200": {"description": "The request status."}}}},
+            f"/{endpoint}": {
+                "post": {
+                    "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": f"#/components/schemas/{name}Input"}}}}
+                }
+            },
+            f"/{endpoint}/requests/{{request_id}}": {
+                "get": {"responses": {"200": {"content": {"application/json": {"schema": {"$ref": f"#/components/schemas/{name}Output"}}}}}}
+            },
+        },
+    }
+
+
+def image_size(*classes: str) -> dict[str, Any]:
+    """An `image_size` field as fal's image endpoints have one: a width and a height, or a size class."""
+    return {"anyOf": [{"$ref": "#/components/schemas/ImageSize"}, {"type": "string", "enum": list(classes)}], "default": classes[-1]}
+
+
+# Each endpoint: its catalog entry (name, category, description, status), its price and unit, fal's estimate of a
+# call, and its schema's inputs, required inputs, and outputs
+ENDPOINTS: dict[str, dict[str, Any]] = {
+    TEXT_TO_IMAGE: {
+        "entry": ("GPT Image 2.5 Flare Text to Image", "text-to-image", "OpenAI's default image model. Fast and sharp.", "active"),
+        "price": (1.0, "units"), "estimate": 0.0116,
+        "schema": ({**GPT_INPUTS, "image_size": image_size(*SIZE_CLASSES)}, ["prompt"], {"images": IMAGES}),
+    },
+    EDIT: {
+        "entry": ("GPT Image 2.5 Flare Edit", "image-to-image", "Precise image editing that changes only what's asked.", "active"),
+        "price": (1.0, "units"), "estimate": 0.1086,
+        "schema": (
+            {
+                "prompt": PROMPT,
+                "image_urls": {"type": "array", "items": {"type": "string"}, "maxItems": 16, "description": "The URLs of the images to use as a reference."},
+                "image_size": image_size(*SIZE_CLASSES, "auto"),
+                **{name: field for name, field in GPT_INPUTS.items() if name != "prompt"},
+            },
+            ["prompt", "image_urls"],
+            {"images": IMAGES},
+        ),
+    },
+    SUNBURST: {
+        "entry": ("GPT Image 2.5 Sunburst Edit", "image-to-image", "Editing built for the tightest control.", "active"),
+        "price": (1.0, "units"), "estimate": 0.2,
+        "schema": ({"prompt": PROMPT, "image_urls": {"type": "array", "items": {"type": "string"}}}, ["prompt", "image_urls"], {"images": IMAGES}),
+    },
+    TEXT_TO_3D: {
+        "entry": ("Tripo H3.1 Text to 3D", "text-to-3d", "A textured 3D model from words.", "active"),
+        "price": (0.01, "credits"), "estimate": 0.3,
+        "schema": (
+            {"prompt": PROMPT, "texture": {"type": "boolean", "default": True}, "face_limit": {"type": "integer", "minimum": 1000}},
+            ["prompt"],
+            {
+                "model_mesh": {"$ref": "#/components/schemas/File"},
+                "rendered_image": {"$ref": "#/components/schemas/File"},
+                "model_urls": {"type": "object", "properties": {"glb": {"$ref": "#/components/schemas/File"}}},
+                "task_id": {"type": "string"},
+            },
+        ),
+    },
+    IMAGE_TO_3D: {
+        "entry": ("Tripo H3.1 Image to 3D", "image-to-3d", "A textured 3D model from one picture.", "active"),
+        "price": (0.01, "credits"), "estimate": 0.4,
+        "schema": (
+            {"image_url": {"type": "string", "description": "The picture to make a model of."}, "texture": {"type": "boolean"}},
+            ["image_url"],
+            {"model_mesh": {"$ref": "#/components/schemas/File"}},
+        ),
+    },
+    VIDEO: {
+        "entry": ("Kling 4 Text to Video", "text-to-video", "A clip with sound from words.", "active"),
+        "price": (0.07, "seconds"), "estimate": 0.35,
+        "schema": (
+            {
+                "prompt": PROMPT,
+                "duration": {"type": "integer", "default": 5},
+                "aspect_ratio": {"type": "string", "enum": ["16:9", "9:16", "1:1"], "default": "16:9"},
+                "resolution": {"type": "string", "enum": ["720p", "1080p", "4k"], "default": "1080p"},
+            },
+            [],
+            {"video": {"$ref": "#/components/schemas/File"}},
+        ),
+    },
+    MUSIC: {
+        "entry": ("ElevenLabs Music 2.5", "text-to-audio", "Songs and scores from a description.", "active"),
+        "price": (0.8, "minutes"), "estimate": 0.8,
+        "schema": (
+            {"prompt": PROMPT, "music_length_ms": {"type": "integer", "minimum": 3000}, "force_instrumental": {"type": "boolean", "default": False}},
+            [],
+            {"audio": {"$ref": "#/components/schemas/File"}},
+        ),
+    },
+    RETIRED: {
+        "entry": ("Old Image", "text-to-image", "A model fal no longer runs.", "deprecated"),
+        "schema": ({"prompt": PROMPT}, ["prompt"], {"images": IMAGES}),
+    },
+    REALTIME: {"entry": ("Live Restyle", "video-to-video", "Restyles a stream in real time over WebRTC.", "active"), "price": (0.02, "seconds")},
+    TRAINER: {
+        "entry": ("A Trainer", "training", "Trains a style.", "active"),
+        "price": (2.0, "units"),
+        "schema": ({"dataset_path": {"type": "string"}, "steps": {"type": "integer"}}, ["dataset_path"], {"weights": {"$ref": "#/components/schemas/File"}}),
+    },
+}
+# Prices of the presets, which run here as on fal without being in this catalog
+PRESET_PRICES = {"fal-ai/nano-banana-pro": (0.15, "images"), "fal-ai/nano-banana-pro/edit": (0.15, "images"), "minimax/music-3": (0.002, "seconds")}
+
+
+class ScriptedFal:
+    """fal as `ENDPOINTS` makes it, answering through httpx's `MockTransport`."""
+
+    def __init__(self) -> None:
+        self.requests: list[httpx.Request] = []
+        self.runs: list[tuple[str, dict[str, Any]]] = []
+        self.answers: dict[str, dict[str, Any]] = {}
+        self.refusing: set[str] = set()
+        self.down = False
+        self.results: dict[str, dict[str, Any]] = {}
+        self.ids = itertools.count(1)
+        self.transport = httpx.MockTransport(self.handle)
+
+    def handle(self, request: httpx.Request) -> httpx.Response:
+        """Answer one request as fal would, by its host and path."""
+        self.requests.append(request)
+        url = request.url
+        if url.host in ("api.fal.ai", "fal.ai") and self.down and "pricing" not in url.path:
+            raise httpx.ConnectError("fal is out of reach", request=request)
+        if url.host == "api.fal.ai" and url.path == "/v1/models":
+            return self.catalog(request)
+        if url.host == "api.fal.ai" and url.path == "/v1/models/pricing":
+            return self.pricing(request)
+        if url.host == "api.fal.ai" and url.path == "/v1/models/pricing/estimate":
+            wanted = json.loads(request.content)["endpoints"]
+            total = sum(ENDPOINTS.get(name, {}).get("estimate", 0.0) * asked["call_quantity"] for name, asked in wanted.items())
+            return httpx.Response(200, json={"estimate_type": "historical_api_price", "total_cost": total, "currency": "USD"})
+        if url.host == "fal.ai" and url.path == "/api/openapi/queue/openapi.json":
+            return self.schema(url.params["endpoint_id"])
+        if url.host == "queue.fal.run":
+            return self.queue(request)
+        if url.host == "v3.fal.media":
+            name = url.path.rsplit("/", 1)[-1]
+            types = {".png": "image/png", ".glb": "model/gltf-binary", ".mp4": "video/mp4", ".mp3": "audio/mpeg"}
+            return httpx.Response(200, content=f"file:{name}".encode(), headers={"content-type": types.get(name[name.rfind("."):], "application/octet-stream")})
+        return httpx.Response(404, json={"error": {"type": "not_found"}})
+
+    @staticmethod
+    def listed(endpoint: str) -> dict[str, Any]:
+        """An endpoint as fal's catalog lists it."""
+        name, category, description, status = ENDPOINTS[endpoint]["entry"]
+        metadata = {"display_name": name, "category": category, "description": description, "status": status, "tags": []}
+        return {"endpoint_id": endpoint, "metadata": metadata, "retires_at": None, "replacement": None}
+
+    def catalog(self, request: httpx.Request) -> httpx.Response:
+        """`GET /v1/models`: endpoints by id, else a search by words and a category."""
+        params = request.url.params
+        asked = params.get_list("endpoint_id")
+        if asked:
+            if any(endpoint not in ENDPOINTS for endpoint in asked):
+                return httpx.Response(404, json={"error": {"type": "not_found", "message": "Endpoint(s) not found"}})
+            return httpx.Response(200, json={"models": [self.listed(endpoint) for endpoint in asked], "next_cursor": None, "has_more": False})
+        words = [word for word in re.split(r"[\s/_-]+", params.get("q", "").lower()) if word]
+        ranked = []
+        for endpoint, held in ENDPOINTS.items():
+            name, category, description, _ = held["entry"]
+            if params.get("category") and category != params["category"]:
+                continue
+            text = f"{endpoint} {name} {description}".lower()
+            found = sum(1 for word in words if word in text)
+            if found or not words:
+                ranked.append((-found, endpoint))
+        limit = int(params.get("limit", 20))
+        models = [self.listed(endpoint) for _, endpoint in sorted(ranked, key=lambda one: one[0])[:limit]]
+        return httpx.Response(200, json={"models": models, "next_cursor": None, "has_more": len(ranked) > limit})
+
+    def pricing(self, request: httpx.Request) -> httpx.Response:
+        """`GET /v1/models/pricing`: every endpoint asked for priced, or a 404 where one is not."""
+        if not request.headers.get("authorization", "").startswith("Key "):
+            return httpx.Response(401, json={"error": {"type": "authorization_error"}})
+        prices = {**{endpoint: held["price"] for endpoint, held in ENDPOINTS.items() if "price" in held}, **PRESET_PRICES}
+        asked = request.url.params.get_list("endpoint_id")
+        if any(endpoint not in prices for endpoint in asked):
+            return httpx.Response(404, json={"error": {"type": "not_found", "message": "Endpoint(s) not found"}})
+        listed = [{"endpoint_id": endpoint, "unit_price": prices[endpoint][0], "unit": prices[endpoint][1], "currency": "USD"} for endpoint in asked]
+        return httpx.Response(200, json={"prices": listed, "next_cursor": None, "has_more": False})
+
+    @staticmethod
+    def schema(endpoint: str) -> httpx.Response:
+        """An endpoint's OpenAPI document; one that runs in real time has no queue paths, as fal serves them."""
+        if endpoint == REALTIME:
+            return httpx.Response(200, json={"openapi": "3.1.0", "info": {}, "components": {"schemas": {}}, "paths": {}})
+        if endpoint not in ENDPOINTS or "schema" not in ENDPOINTS[endpoint]:
+            return httpx.Response(404, content=b"null")
+        return httpx.Response(200, json=openapi(endpoint, *ENDPOINTS[endpoint]["schema"]))
+
+    def queue(self, request: httpx.Request) -> httpx.Response:
+        """fal's queue: a run submitted and answered at once, its status, its result, and its cancel."""
+        path = request.url.path.lstrip("/")
+        if request.method == "POST":
+            if path in self.refusing:
+                return httpx.Response(422, json={"detail": f"Bad request from {request.headers.get('authorization')}"})
+            body = json.loads(request.content)
+            self.runs.append((path, body))
+            ran = next(self.ids)
+            owner, app = path.split("/")[:2]
+            base = f"{QUEUE}/{owner}/{app}/requests/r{ran}"
+            self.results[base] = self.answers.get(path) or self.answer(path, body, ran)
+            return httpx.Response(200, json={"request_id": f"r{ran}", "status_url": f"{base}/status", "response_url": base, "cancel_url": f"{base}/cancel"})
+        base = f"{QUEUE}/{path}"
+        if base.endswith("/status"):
+            return httpx.Response(200, json={"status": "COMPLETED"})
+        if base.endswith("/cancel"):
+            return httpx.Response(200, json={"success": True})
+        return httpx.Response(200, json=self.results[base])
+
+    @staticmethod
+    def answer(endpoint: str, body: dict[str, Any], ran: int) -> dict[str, Any]:
+        """What a run of an endpoint answers: the files it makes, on fal's storage, and what else it says."""
+        if endpoint in (TEXT_TO_3D, IMAGE_TO_3D):
+            mesh = {"url": f"{FILES}/boat-{ran}.glb", "content_type": "model/gltf-binary", "file_name": "boat.glb"}
+            return {"model_mesh": mesh, "rendered_image": {"url": f"{FILES}/boat-{ran}.png", "content_type": "image/png"},
+                    "model_urls": {"glb": dict(mesh)}, "task_id": f"task-{ran}"}
+        if endpoint == VIDEO:
+            return {"video": {"url": f"{FILES}/clip-{ran}.mp4", "content_type": "video/mp4"}}
+        if "num_images" in body:
+            return {"images": [{"url": f"{FILES}/picture-{ran}-{n}.png", "content_type": "image/png", "width": 1024, "height": 1024}
+                               for n in range(body["num_images"])], "seed": ran}
+        return {"audio": {"url": f"{FILES}/song-{ran}.mp3", "content_type": "audio/mpeg"}, "duration": 30.0}

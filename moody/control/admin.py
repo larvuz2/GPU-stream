@@ -96,7 +96,7 @@ CLIENTS_REMEMBERED = 10_000
 # The events a turn's figures are read from beyond its message and usage
 TURN_KINDS = ("tool_start", "tool_end", "agent", "error", "turn_end", "engine")
 # The tools that generate, whose results report what fal estimates they cost
-GENERATORS = ("generate_image", "generate_video", "generate_audio")
+GENERATORS = ("generate_image", "generate_video", "generate_audio", "fal_run")
 # The estimate a generation's summary ends with (`agent.Agent.generated`)
 GENERATION_COST = re.compile(r"about \$(\d+(?:\.\d+)?)")
 # The connector of the tools that drive an engine without naming its app
@@ -105,7 +105,7 @@ ENGINES = "engine"
 # `agent.TOOLS`, `turn.BUILT_INS`). A tool not named here reaches nothing outside Moody: the plan, the library, a
 # skill, a card, a question. An engine's tools reach the engine, by its app where the tool is that app's own.
 CONNECTORS: dict[str, str] = {
-    **{name: "fal" for name in GENERATORS},
+    **{name: "fal" for name in (*GENERATORS, "fal_models", "fal_model")},
     "github_save": "github",
     "github_read": "github",
     "unreal_assets": "github",

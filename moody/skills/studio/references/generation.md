@@ -82,12 +82,15 @@ again with `fal_models` before you trust a row.
 
 ## Cost and approval
 
-- **The price comes from fal, before the run.** `fal_models` and `fal_model` give it; quote what
-  you are about to make, on which model, and the total in the line before the call ("Four
-  views on GPT Image 2.5 Edit, at fal's $<price> each: $<total>"). Each result carries fal's
-  estimate (`cost_usd`), which goes into the running total.
-- **Every paid run asks the person's approval** on the page. That approval is the question: do
-  not also ask with `ask_user`. A declined run is not called again; say what you will do instead.
+- **The price comes from fal, before the run.** A model's listed price is per fal's own unit,
+  which is not always one call (GPT Image 2.5 lists "$1 per unit" and costs about $0.11 an
+  edit), so quote `fal_model`'s `call_estimate_usd` times the calls you are about to make
+  ("Four views on GPT Image 2.5 Edit, about $0.44"). Each result carries fal's estimate
+  (`cost_usd`), which goes into the running total.
+- **Video and `fal_run` ask the person's approval** on the page, since each can cost dollars;
+  that approval is the question, so do not also ask with `ask_user`. An image or a sound runs at
+  once, its cost said in the result. A declined run is not called again; say what you will do
+  instead.
 - **Nothing runs that the person did not ask for**: a second model "to compare", a render to feed
   a model, an upscale nobody wanted. Propose it in a line, with its price, and go on with what
   they asked.
