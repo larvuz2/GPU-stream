@@ -25,7 +25,7 @@ The detail lives in five references; read the one a stage needs before you start
 | [references/drafting.md](references/drafting.md) | layers, line weights, text, dimensions, tolerances, title blocks, sheets, views |
 | [references/checking.md](references/checking.md) | calling a design checked: clearances, closing dimensions, fabrication and printing rules |
 | [references/cadcraft-commands.md](references/cadcraft-commands.md) | any `engine_call` to CADCraft: methods, command ids, parameters, units, traps |
-| [references/handoff.md](references/handoff.md) | taking a drawing to Blender (3D, render, STL) or on to Unreal Engine |
+| [references/handoff.md](references/handoff.md) | taking a drawing to Blender (3D, render, STL) or on to Unreal Engine, or to an app in the person's browser |
 
 ## What CADCraft is, and is not yet
 
@@ -137,6 +137,8 @@ from those, and start an engine when the next step works on the drawing. Every e
 project opens in the project's folder, and CADCraft opens the newest `.dxf` or `.dwg` there.
 
 1. `engine_list()`, and reuse a running CADCraft. Otherwise `engine_start("cadcraft", "cpu")`.
+   In the person's tab the steps below do not apply: the page reopens the one drawing it kept
+   for the project ([Where CADCraft runs](#where-cadcraft-runs)).
 2. `engine_files(engine_id)` to see what the folder holds: drawings, `exports/`, `handoff/`,
    `<name>.bak` (the file before its last save).
 3. `drawing.inspect` `{"entities": false}`: which drawing is open (`path`), its layers, styles,
@@ -156,7 +158,8 @@ project opens in the project's folder, and CADCraft opens the newest `.dxf` or `
 
 1. **Engine.** `engine_start("cadcraft", "cpu")`: 1 credit a minute, and enough. CADCraft
    draws on the CPU on every tier (about 1.4 ms a frame for a room plan), so a GPU tier buys
-   nothing.
+   nothing. While the person is there and watching, the tier `browser` runs it in their own tab
+   at no cost ([Where CADCraft runs](#where-cadcraft-runs)).
 2. **Commands.** Every action is `engine_call(engine_id, "engine.execute", {"command": id,
    "params": {…}})`. It never opens a dialog. `engine_call(engine_id, "engine.commands")` lists
    all 517 commands with their parameter docs; the ones you need are in
@@ -232,11 +235,59 @@ preview(engine_id, path="previews/plan-geometry-v2.png", caption="The plan with 
 - Offer your judgment with its reason ("the door swings into the bed's clearance; hinge it on
   the other jamb") and accept the person's call.
 
+## Where CADCraft runs
+
+On a cloud machine, or in the person's own browser tab: `engine_start("cadcraft", "browser")`,
+whose engine is `browser:cadcraft`. The same tools and the same commands drive both. The tab
+costs the person nothing and needs no approval, so start there whenever they are in the
+conversation: drawing a plan or a part with them directing is what it is for. Go to a machine
+only for what the tab cannot do, and say why before you do.
+
+**In the browser** (measured on CADCraft 0.20.1):
+
+- It answers only while the person's Moody tab is in front. In the background it gets no frames,
+  and a call comes back at once with an error: ask the person to bring the tab forward, and do
+  not retry until they have. When they are away, the work belongs on a machine.
+- Its first start in a browser fetches about 11 MB, and it is ready a second or two later.
+- It opens on its Start tab with **no drawing**: a command that needs one answers "no drawing
+  open" until a file is opened or `engine.execute` `new` runs. The page reopens the drawing it
+  kept for the project each time the engine starts again.
+- There is no shell and no project folder, so `engine_exec`, `engine_files`, and paths in the
+  folder do not apply. `engine_import(engine_id, tags)` opens each entry's newest file as a
+  drawing of its own: DXF and SVG. It refuses anything else (a PNG, a PDF) after 30 seconds, so
+  send it only those.
+- The page saves for the person: 5 seconds after a change it stores the drawing **in front**
+  with the project, as DXF, the first time as `/projects/<project name>.dxf`. Only that drawing
+  is kept, so work in one drawing there. DWG is not written in the tab: `saveas` to `.dwg` is
+  refused.
+- `export {"path": "/exports/plan.png"}` (also `.pdf`, `.svg`, `.dxf`) hands the file over, and
+  `preview` or `library_keep` reads it by that path or by its name. Show a stage there with a PNG
+  export; `ui.render` was not tried in the tab.
+- `drawing.inspect {"limit": 0}` is the cheap summary there (title, path, dirty, entity count);
+  read the drawing back as on a machine.
+
+**From the browser to a machine**, for DWG, a picture to draw over, or work while the person is
+away:
+
+1. Let the page save the drawing in front (it does 5 seconds after the last change).
+2. Start CADCraft on a machine (`engine_start("cadcraft", "cpu")`: say the price, the person
+   approves).
+3. `engine_send(from_engine_id="browser:cadcraft", to_engine_id=<the machine's engine>)`, with
+   no path. It puts the kept drawing at `<project folder>/browser/cadcraft/<name>.dxf` and says
+   so. Other drawings open in the tab were never kept and do not travel.
+4. `engine.execute` `open {"path": "browser/cadcraft/<name>.dxf"}` there, `saveas` it as the
+   working drawing, and read it back with `drawing.inspect` before going on: opening a carried
+   drawing on a machine has not been tried yet.
+
+Nothing goes back into the tab this way. A drawing made on a machine reaches it through the
+library: `export` it as DXF, `library_keep` it, and `engine_import` it into the tab.
+
 ## Cost and time
 
 - A CADCraft engine on `cpu` is 1 credit a minute ($0.01). It is ready about 7 s after it
   starts; each command takes about 0.3 s through `engine_call`, so the dimensioned room plan
-  with its A3 sheet and a second part drawing took 129 calls and 38 s.
+  with its A3 sheet and a second part drawing took 129 calls and 38 s. In the person's browser
+  it costs nothing.
 - Blender for the hand-off is another engine: start it when you have the export, stop it when
   the model or render is saved. Say the per-minute cost before you start either.
 - Stop engines you no longer need with `engine_stop(engine_id)`. Stopping saves the drawings

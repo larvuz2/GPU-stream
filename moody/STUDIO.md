@@ -125,6 +125,23 @@ the steps that link it: Unreal Engine's editor on the user's Epic account,
   largest transfer is configuration (`MOODY_TRANSFER_MAX_MB`, 4096 by
   default); beyond it the agent is told to send less or to restart the
   receiver, which then opens on everything the folder holds.
+- **Work also passes through the library, to any app.**
+  `library_keep(engine_id, path, save_to)` keeps a file an engine made as the
+  newest media of a library entry, the reverse of `engine_import`, which then
+  brings it into any app. `save_to` is `{tag}` for an entry there is, or
+  `{section, name, tag}` for a new one, which needs the tag `engine_import`
+  names it by; the entry is held to being one before the file is read, and a
+  new one is made only once the file is in hand. On a machine the file is
+  read from the project's folder after the checks `preview` makes; in the
+  person's tab it is read through the page, as a preview's file is. This is
+  the route into an app in the person's browser, which has no folder for
+  `engine_send` to fill, and out of one for any other app: export,
+  `library_keep`, `engine_import`. The turn's worker holds the file whole
+  while it stores it, so the largest is configuration
+  (`MOODY_LIBRARY_FILE_MAX_MB`, 256 by default); a larger file stays where it
+  is, and the refusal says that `engine_send` carries large files between
+  machines. A file kept from a tab also meets the 200 MB bound of the page's
+  upload first.
 - **The agent shows its work.** `preview(engine_id, path | paths, caption,
   kind?, compare?, look?)` brings files an engine wrote in the project's
   folder into the conversation as a work-in-progress card: a frame, a range
@@ -147,52 +164,79 @@ the steps that link it: Unreal Engine's editor on the user's Epic account,
   are files of the bucket under `<user id>/<project id>/previews/`, never
   library entries, and go when the project does.
 - **An engine can run in the person's own browser tab.** An app whose catalog
-  entry has a `browser` object (`{version, sha256}`: FilmCraft's build for the
-  browser, of the release its machine image is built from) also runs inside
-  the studio's page, in a frame of the site, with no machine and no credits.
-  Its tier is `browser` and its id `browser:<app id>` (`browser:filmcraft`).
+  entry has a `browser` object (`{version, sha256, project?}`: its build for
+  the browser, of the release its machine image is built from, and the ending
+  of its own project file) also runs inside the studio's page, in a frame of
+  the site, with no machine and no credits: FilmCraft, CADCraft, VectorCraft,
+  and LightCraft do. Its tier is `browser` and its id `browser:<app id>`
+  (`browser:filmcraft`).
   No session is recorded for it, and the route that starts an engine refuses
   the tier, since the page starts it. The agent's tools run on the server, so
   they reach the app through the project's event log, which the page already
   polls every second while a turn runs (`moody/control/browser.py`): a tool
   writes a `browser_request`, one page claims it (`browser_claim`), does it
-  through the app's own command interface (`window.filmcraft.request`), and
-  answers (`browser_result`), with any file it makes, a screenshot or an
-  export, uploaded beside the answer. A project open in two tabs runs a
+  through the app's own command interface (its `request`, or LightCraft's
+  `command`), and answers (`browser_result`), with any file it makes, a
+  screenshot or an export, uploaded beside the answer. A project open in two tabs runs a
   command once: the database keeps one claim and one result per request. A
   request no page claims within 15 seconds is withdrawn, so that no page runs
   it later, the engine is recorded as `closed`, and the agent is told that
   the person's tab is closed or in the background and what to ask of them. A
   claimed request has a bound by operation: 120 seconds to open, call, or
-  read, 30 for a screenshot, 300 for an import, and 15 to close. The same
+  read, 30 for a screenshot, 300 for an import and 30 more for each file it
+  brings (an app with no import of its own takes up to 30 seconds to refuse
+  a file it does not read, 10 on LightCraft), and 15 to close. The same
   tools drive it: `engine_start(app, "browser")` opens it, writes no
   `engine` event, and is not the person's to approve, since an approval
   guards their credits and this spends none (`Agent.costs_nothing`);
   `engine_list` lists it while its page last said `ready`,
   `engine_call` and `filmcraft` call it, `engine_screenshot` shows its
-  screen, `preview` shows files of the app's own file table as they are (a
-  tab has no ffmpeg, so nothing is measured or encoded lighter, a file a
-  browser does not play is a file to open, and a `look` is made by the
-  turn's worker), `engine_import` has the page fetch each entry's newest file
-  by a signed link, `engine_show` puts it on the Screen, and `engine_stop`
-  closes it. `engine_exec`, `engine_files`, and the Unreal tools need a
+  screen, `preview` shows files the app holds or exported, by their path or
+  name, as they are (a tab has no ffmpeg, so nothing is measured or encoded
+  lighter, a file a browser does not play is a file to open, and a `look` is
+  made by the turn's worker), `library_keep` keeps one in the library,
+  `engine_import` has the page fetch each entry's newest file by a signed
+  link, `engine_show` puts it on the Screen, and `engine_stop` closes it.
+  FilmCraft takes an imported file into its own file table and answers with
+  its path there; every other app is handed it as a dropped file is (a
+  document of its own, or a photo into LightCraft's library), and the answer
+  says for each file whether the app showed it took it (`opened`), with
+  `path` null and `how` it was done, and lists a refused file under
+  `errors`. `engine_exec`, `engine_files`, and the Unreal tools need a
   machine and answer with what works instead. Measured on FilmCraft 0.20.1's
   build for the browser: it answers only while the person's Moody tab is in
   front (a tab in the background gets no frames, and the page answers such a
   request at once with an error), it has no shell and no project folder (its
   files are in a table of its own: `/files/<name>` for imported media,
   `/exports/...`, `/projects/...`), and H.264 export fails there, while
-  frames (PNG, JPEG), GIF, WAV, and MJPEG `.mov` export. So the agent
-  prefers it while the person is there and watching, and a final H.264
-  export, proxies, mask tracking, very large media, and work while the person
-  is away go to a cloud engine. `engine_send(from_engine_id:
-  "browser:filmcraft", to_engine_id)` is that hand-off: the page keeps the
-  project file its engine saved and a manifest of the library media the
-  project uses in storage, and the machine downloads both, by signed links,
-  into `<project folder>/browser/filmcraft/` (the media under `files/`), and
-  answers with where each file landed, which media the library no longer has,
-  and how the project is opened and relinked there, since it names its media
-  as `/files/<name>`. Nothing is sent the other way.
+  frames (PNG, JPEG), GIF, WAV, and MJPEG `.mov` export. What each app's
+  build does in a tab, as measured on it (FilmCraft 0.20.1, CADCraft 0.20.1,
+  VectorCraft 0.24.1, LightCraft 0.21.1), is told to the model in one wording
+  (`browser.MEASURED`): the system prompt carries it for the discipline's own
+  engines, and a start in the tab answers with it for its app. CADCraft
+  starts with no drawing open, opens DXF and SVG, keeps the drawing in front
+  as DXF, and writes no DWG there; VectorCraft opens SVG, PDF, PNG, and JPEG,
+  each as a document, keeps the document in front, reopens it under the
+  title stored inside it, and keeps an export for the agent only when it is
+  asked with `wait: true`; LightCraft runs commands by id only, with no
+  `ui.*` methods, takes photos only through the page's import, and keeps its
+  library in the browser, one for every project there, with nothing stored
+  with the project. So the agent prefers a tab while the person is there and
+  watching, and what a tab cannot do (FilmCraft's H.264 export, proxies, and
+  mask tracking, CADCraft's DWG, a measured LightCraft render, anything that
+  needs a shell) and work while the person is away go to a cloud engine.
+  `engine_send(from_engine_id: "browser:<app id>", to_engine_id)` is that
+  hand-off: the page keeps the project file its engine saved and a manifest
+  of the library media the project uses in storage, and the machine
+  downloads both, by signed links, into `<project folder>/browser/<app id>/`
+  (the media under `files/`), and answers with where each file landed, which
+  media the library no longer has, and how the project is opened there
+  (`browser.REOPENED`): FilmCraft's names its media as `/files/<name>` and is
+  relinked to where they landed, and every other app's is the one document
+  that was in front. An app the catalog names no project file for
+  (LightCraft) keeps nothing with the project, and a send from it is refused
+  with the library's route. Nothing is sent the other way: a file reaches a
+  tab through the library.
 
 ## GitHub
 
@@ -848,37 +892,80 @@ opens each kind with a card of its own.
   module steps aside while the Screen plays the versions. v2's page in the
   engine (`v2-versions`) is still what a comment on a frame is left on, so
   the agent opens it only when the person wants to mark one up.
-- **FilmCraft runs in the person's own tab.** An app whose catalog entry has
-  `browser` (FilmCraft: the version and the hash of its release's
-  `filmcraft-web-<version>.zip`) can run in the page itself, on the person's
-  computer, with no machine and no credits. The site's build fetches that
-  archive, believes it by its SHA-256 alone, and serves the program from the
-  site's own origin under `/engines/filmcraft/` (`web/scripts/engines.ts`),
-  beside a page of the site's own that loads it (the release's page runs an
-  inline script, which the site's content policy refuses). The site's headers
-  let its own pages frame one another and let a script compile WebAssembly,
-  and nothing more. In the studio such an engine is one of the project's
-  engines, with the tier `browser` and the id `browser:filmcraft`: it is
-  started from the Environment panel, where "This tab" is the first choice
-  for an app that has it, or by the agent; the Screen draws the app in a
-  frame where a cloud engine has its stream; and "open in a new tab" opens
-  the studio there on the same project with the engine taken over. One tab
-  of a browser runs it at a time, held by a lock the browser keeps across
-  tabs (`web/src/studio/browserEngine.ts`). The app is started with its own
-  bridge for a hosting page, so the project's files live with the project
-  and not in the tab: when it is ready the page hands it the library files
-  the project uses and then the saved project, every project it saves is
-  stored under `<user>/<project>/browser/filmcraft/` with a manifest
-  (`manifest.json`: the saved project's name, and each library file by its
-  name in the app and its entry's id), unsaved changes are saved for the
-  person a few seconds after they appear, and a file the person exports is
-  handed to them as a download. Media the person adds from their own
-  computer is not stored and is asked for again after a reload. Measured on
-  FilmCraft 0.20.1: the program is 50 MB (15 MB as the release's archive)
-  and starts in half a second once fetched; it answers nothing while its tab
-  is in the background, since a browser gives such a tab no frames; and it
-  exports frames, GIF, WAV, and MJPEG but not H.264, which still needs the
-  cloud engine.
+- **Four apps run in the person's own tab.** An app whose catalog entry has
+  `browser` (the version and the hash of its release's web archive, and
+  `project`, the ending of its own project file) can run in the page itself,
+  on the person's computer, with no machine and no credits: FilmCraft
+  0.20.1, CADCraft 0.20.1, VectorCraft 0.24.1, and LightCraft 0.21.1, each
+  the release its cloud engine runs. The site's build fetches each archive,
+  believes it by its SHA-256 alone, and serves the program from the site's
+  own origin under `/engines/<app id>/` (`web/scripts/engines.ts`), beside a
+  page of the site's own that loads it (a release's page runs an inline
+  script, which the site's content policy refuses). The releases pack their
+  programs three ways (fixed names, Trunk's hashed names, a page that
+  compiles the program itself), so the build reads each release's own page
+  for how it starts and records that in the build's mark,
+  `public/engines/<app id>/build.json`, as `boot`: the loader and the
+  program, the canvas it draws on, whether the page compiles the program,
+  the export that starts it and its arguments, and what it publishes on the
+  window (`web/src/lib/engineBoot.ts`). The site's page starts every build
+  from those facts, never from its id. The site's headers let its own pages
+  frame one another and let a script compile WebAssembly, and nothing more.
+  In the studio such an engine is one of the project's engines, with the
+  tier `browser` and the id `browser:<app id>`: it is started from the
+  Environment panel, where "This tab" is the first choice for an app that
+  has it, or by the agent; the Screen draws the app in a frame where a cloud
+  engine has its stream, and with two apps open its "Engine on screen"
+  picker switches between them, the other kept running hidden; and "open in
+  a new tab" opens the studio there on the same project with the engine
+  taken over. One tab of a browser runs an app at a time, held by a lock the
+  browser keeps across tabs (`web/src/studio/browserEngine.ts`).
+
+  The page drives each app by what the app has, never by which app it is.
+  An app that announces itself (FilmCraft, CADCraft, LightCraft) is driven
+  by the shared messages of a hosting page; one that sends none but has
+  `openFile` (VectorCraft) is taken as running once its interface answers,
+  is handed files by `openFile`, and has what it saves kept by
+  `captureDownloads` while the page saves or the agent works, read back with
+  `readFile`. A command goes through the app's `request`, else through
+  `command(id, JSON)` (LightCraft, which has engine and interface commands
+  only). A screenshot is the app's own, else `ui.screenshot`, else the page
+  reads the app's canvas. An import uses the app's `importUrl` (FilmCraft),
+  else the page fetches each file and opens it in the app as a file dropped
+  on it opens. A read takes the app's `readFile` (FilmCraft's file table,
+  VectorCraft's kept files), else a table the page keeps of what the app
+  handed over in this run (CADCraft, LightCraft: up to 16 files and 512 MB,
+  emptied when the engine closes). Save and Save As are found in the app's
+  own list of commands; the first save is a Save As to
+  `/projects/<project name>.<browser.project>`, a document the page handed
+  the app is saved by Save As under the name it is kept under, and an app
+  with no Save of its own (LightCraft) keeps nothing with the project.
+
+  So the project's files live with the project and not in the tab: when an
+  app is ready the page hands it the library files the project uses and
+  then the saved project, every project it saves is stored under
+  `<user>/<project>/browser/<app id>/` with a manifest (`manifest.json`: the
+  saved project's name, and each library file by its name in the app and
+  its entry's id), unsaved changes are saved for the person a few seconds
+  after they appear, and a file the person exports is handed to them as a
+  download. Only FilmCraft notes what it imports as the project's media and
+  is given it again before the project; what the other apps open becomes
+  part of the saved document (CADCraft, VectorCraft) or of the browser's
+  own library (LightCraft). Every app but FilmCraft keeps only the document
+  in front. VectorCraft reports no unsaved changes, so the page asks it
+  every 8 seconds while the tab is in front, after every call of the agent,
+  and before the engine closes, and stores a document that changed.
+  LightCraft keeps its library in the browser's own storage for the site:
+  one library for every project in that browser, which a cloud engine
+  cannot be handed. Media the person adds from their own computer is not
+  stored and is asked for again after a reload. Measured on each release,
+  served with the site's headers in headless Chromium: the first start
+  fetches 15.7 MB (FilmCraft), 11.4 MB (CADCraft), 38.3 MB (VectorCraft),
+  and 27.2 MB (LightCraft), each ready 1 to 6 seconds after Start and
+  reloaded from the browser's cache afterwards; none answers while its tab
+  is in the background, since a browser gives such a tab no frames; and
+  FilmCraft exports frames, GIF, WAV, and MJPEG but not H.264, which still
+  needs the cloud engine.
 
 Additions to the API and the events:
 
@@ -933,10 +1020,11 @@ GET    /v1/projects/{pid}/browser/{app}/files/{name}
 ```text
 browser_request  {request, app, op: "open" | "close" | "call" | "screenshot" | "read" | "import", ...}
                                             the agent asks the page; `request` is 32 hexadecimal digits.
-                                            `call` adds {method, params}, `read` adds {path} (a path in the
-                                            app's own file table, like /exports/frame.png), and `import` adds
-                                            {files: [{name, tag, url}]}, the library files to bring in, each
-                                            signed for the reading of the log that returned it
+                                            `call` adds {method, params}, `read` adds {path} (a file the app
+                                            holds or exported, by its path or name, like /exports/frame.png),
+                                            and `import` adds {files: [{name, tag, url}]}, the library files
+                                            to bring in, each signed for the reading of the log that
+                                            returned it
 browser_claim    {request, client}          the page that took it; one per request
 browser_result   {request, ok, result?, error?, files?}
                                             that page's answer; one per request. `files` are the names of
@@ -948,6 +1036,10 @@ browser_result   {request, ok, result?, error?, files?}
                                             screenshot  {width, height}, with files: [one PNG]
                                             read        {path, size}, with files: [the file]
                                             import      {imported: [{tag, name, path, item}], errors: [string]}
+                                                        for an app with an import of its own (FilmCraft);
+                                                        {imported: [{tag, name, path: null, item: null, opened}],
+                                                        errors: [string], how} for any other, `opened` saying
+                                                        whether the app showed in time that it took the file
 browser_state    {app, state: "ready" | "closed" | "failed", error?}
                                             what a page says its engine is; the newest per app is what the
                                             agent knows of it. The control plane writes `closed` itself, with

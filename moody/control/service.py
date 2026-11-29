@@ -347,6 +347,9 @@ class Config:
     preview_files: int = 12
     # The largest file or folder `engine_send` carries from one running engine to another
     transfer_limit_bytes: int = 4096 * MEGABYTE
+    # The largest file `library_keep` keeps in the library from an engine, which the turn's worker holds whole while it
+    # stores it
+    library_file_limit_bytes: int = 256 * MEGABYTE
     # The agent's loop (`loop.py`): how hard the model works, whether it thinks, and the model a request falls
     # back to where the agent's own is overloaded or declines; empty for none
     agent_effort: str = "high"

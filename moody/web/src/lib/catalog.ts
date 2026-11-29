@@ -72,6 +72,13 @@ export interface BrowserBuild {
   version: string;
   /** The SHA-256 of the release's archive of the build, in hexadecimal. */
   sha256: string;
+  /**
+   * The ending of the app's own project file (`fcproj`), which a project's first save in the tab is
+   * named with: the app's Save As writes the format its name ends in, and nothing the running app
+   * says names its own format. Left out for an app with no Save (LightCraft keeps its library in
+   * the browser's storage) and for one whose own Save names an untitled project itself.
+   */
+  project?: string;
 }
 
 /** What a discipline's opening card says of one of its formats, the project's kind. */

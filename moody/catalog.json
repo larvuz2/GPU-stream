@@ -657,7 +657,8 @@
       "source": "https://github.com/storytold/filmcraft",
       "browser": {
         "version": "0.20.1",
-        "sha256": "1cf3072e3f3b6535fcd024d6f6ab2a16cf7776345d868037dc630de0ad0dbbb8"
+        "sha256": "1cf3072e3f3b6535fcd024d6f6ab2a16cf7776345d868037dc630de0ad0dbbb8",
+        "project": "fcproj"
       }
     },
     {
@@ -797,7 +798,11 @@
       "disciplines": [
         "photography"
       ],
-      "source": "https://github.com/storytold/lightcraft"
+      "source": "https://github.com/storytold/lightcraft",
+      "browser": {
+        "version": "0.21.1",
+        "sha256": "57147383a46eaab3b0cc036acf9443b221450c6a19f5dc303ae165bb9678b8cb"
+      }
     },
     {
       "id": "vectorcraft",
@@ -810,7 +815,12 @@
         "design",
         "fashion"
       ],
-      "source": "https://github.com/storytold/vectorcraft"
+      "source": "https://github.com/storytold/vectorcraft",
+      "browser": {
+        "version": "0.24.1",
+        "sha256": "de31befd175476f252e3563b4b1fdc6c887d5842b33fb7d1f5fdf007dc7633aa",
+        "project": "vectorcraft"
+      }
     },
     {
       "id": "texturecraft",
@@ -848,7 +858,12 @@
       "disciplines": [
         "architecture"
       ],
-      "source": "https://github.com/storytold/cadcraft"
+      "source": "https://github.com/storytold/cadcraft",
+      "browser": {
+        "version": "0.20.1",
+        "sha256": "300e870c50b66d371055915ba95e3ddbfd4c45431466d5214743b5dcab95a0e1",
+        "project": "dxf"
+      }
     },
     {
       "id": "figcraft",

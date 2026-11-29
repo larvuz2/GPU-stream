@@ -6,8 +6,9 @@
 
 /*
  * The page an app runs in when it runs in the browser (engines/<app>/index.html): the app's
- * canvas over the whole page, a line while the program loads, and a notice if it stops. The app
- * draws everything else itself.
+ * canvas over the whole page, a line while the program loads (marked `data-loading`, whatever id
+ * the program takes it away by), a line the program speaks through for screen readers where it
+ * has one, and a notice if it stops. The app draws everything else itself.
  */
 html,
 body {
@@ -29,7 +30,7 @@ canvas {
   height: 100%;
 }
 
-#loading,
+[data-loading],
 #stopped {
   position: absolute;
   inset: 0;
@@ -39,14 +40,23 @@ canvas {
   text-align: center;
 }
 
-#loading {
+[data-loading] {
   pointer-events: none;
 }
 
-#loading[data-failed='true'] {
+[data-loading][data-failed='true'] {
   color: #f07878;
   white-space: pre-wrap;
   pointer-events: auto;
+}
+
+.sr-status {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
 
 #stopped {

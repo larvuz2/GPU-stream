@@ -31,8 +31,9 @@ project cloned into the engine, opens it (an older one on its own branch), and
 switches the person's screen to it, and that an engine in the person's browser
 is driven by the same tools through the page: each request claimed once and
 answered once, refused with what the person does where no page takes it, and
-carried to a machine as the project the page saved. Run with
-`pytest moody/control`.
+carried to a machine as the project the page saved, and that a file an engine
+made, on a machine or in a tab, is kept in the library for `engine_import` to
+bring into any other app. Run with `pytest moody/control`.
 """
 
 from __future__ import annotations
@@ -2860,6 +2861,92 @@ def test_engine_send_carries_a_file_between_two_running_engines_of_one_project(s
     assert shown[0] == "Sending mix.wav to another engine" and shown[1].startswith("mix.wav is in FilmCraft's folder: 2 KB in ")
 
 
+def test_a_file_an_engine_made_is_kept_as_an_entrys_newest_media_and_engine_import_brings_it_into_another_app(studio):
+    client, model, launcher, store = studio.client, studio.model, studio.launcher, studio.store
+    store.moody_ensure_profile(ALICE.id, ALICE.email, 60)["max_sessions"] = 3
+    with_config(studio, library_file_limit_bytes=20 * MB)
+    film = new_project(client)
+    cut = start_engine(studio, film["id"])
+    score = start_engine(studio, film["id"], runs="soundcraft")
+    tab = Tab(studio, film["id"])
+    folder = f"/home/ubuntu/workspace/projects/{film['id']}"
+    launcher.files.update({f"{folder}/exports/mix.wav": b"the mix", f"{folder}/exports/mix-v2.wav": b"the second mix"})
+    launcher.answers += [
+        ("stat -c %s ./exports/mix.wav", (0, "7\n")),
+        ("stat -c %s ./exports/mix-v2.wav", (0, "14\n")),
+        ("stat -c %s ./exports/master.mov", (0, f"{300 * MB}\n")),
+        ("./exports/missing.wav ] || exit 44", (44, "")),
+        ("[ -f ./exports ] || exit 45", (45, "")),
+    ]
+    made = use("library_keep", engine_id=score["id"], path="exports/mix.wav", save_to={"section": "Sound", "name": "Mix", "tag": "@mix"})
+    again = use("library_keep", engine_id=score["id"], path=f"{folder}/exports/mix-v2.wav", save_to={"tag": "mix"})
+    refused = [
+        use("library_keep", engine_id=score["id"], path="exports/missing.wav", save_to={"tag": "@mix"}),
+        use("library_keep", engine_id=score["id"], path="exports", save_to={"tag": "@mix"}),
+        use("library_keep", engine_id=score["id"], path="exports/master.mov", save_to={"tag": "@mix"}),
+        use("library_keep", engine_id=score["id"], path="../elsewhere/mix.wav", save_to={"tag": "@mix"}),
+        use("library_keep", engine_id=score["id"], path="exports/mix.wav", save_to={"tag": "@nothing"}),
+        use("library_keep", engine_id=score["id"], path="exports/mix.wav", save_to={}),
+        use("library_keep", engine_id=score["id"], path="exports/mix.wav", save_to={"section": "Sound", "name": "Untagged"}),
+    ]
+    into_cut, into_tab = use("engine_import", engine_id=cut["id"], tags=["@mix"]), use("engine_import", engine_id="browser:filmcraft", tags=["@mix"])
+    model.script(reply(made, again, *refused), reply(into_cut, into_tab), reply(say("The mix is in both cuts.")))
+    message(client, film["id"], "Bring the mix into the cut")
+
+    results = tool_results(model.requests[1])
+    kept = json.loads(results[made["id"]]["content"])
+    assert {key: kept[key] for key in ("tag", "section", "name", "kept")} == {
+        "tag": "@mix", "section": "Sound", "name": "Mix", "kept": {"name": "mix.wav", "kind": "audio", "size": "1 KB"}}
+    assert "engine_import brings it into any app by the entry's tag" in kept["note"]
+    assert json.loads(results[again["id"]]["content"])["kept"] == {"name": "mix-v2.wav", "kind": "audio", "size": "1 KB"}
+    told = [results[call["id"]] for call in refused]
+    assert all(result.get("is_error") for result in told)
+    assert told[0]["content"] == "There is no exports/missing.wav in the project's folder on this engine. Export or render it there first."
+    assert told[1]["content"] == "exports is a folder; name the file in it to keep."
+    assert told[2]["content"].startswith("exports/master.mov is 300.0 MB, over the 20.0 MB the library keeps from an engine. The file stays where it is")
+    assert "engine_send carries large files between machines" in told[2]["content"]
+    assert "outside the project's folder" in told[3]["content"]
+    assert told[4]["content"] == "No library entry is tagged @nothing; give a section and a name to make it."
+    assert told[5]["content"] == "save_to names an entry by its tag, or gives a section and a name for a new one."
+    assert told[6]["content"].startswith("A new entry needs a tag, which is how engine_import names it")
+
+    # Only the files kept were read, and a call refused for its entry or its path asked the engine nothing
+    assert launcher.reads == [("sb-2", f"{folder}/exports/mix.wav"), ("sb-2", f"{folder}/exports/mix-v2.wav")]
+    assert len([command for sandbox, command in launcher.commands if sandbox == "sb-2"]) == 5
+    (row,) = [asset for asset in store.tables["assets"].values() if asset["project_id"] == film["id"]]
+    assert [item["name"] for item in row["media"]] == ["mix-v2.wav", "mix.wav"], "the newest first, and no entry made by a refused call"
+    assert [store.files[item["path"]] for item in row["media"]] == [(b"the second mix", "audio/x-wav"), (b"the mix", "audio/x-wav")]
+    assert [(said_so["asset"]["tag"], said_so["asset"]["media"]) for said_so in log_of(studio, film["id"], "library")] == [
+        ("@mix", row["media"][1:]), ("@mix", row["media"])], "the person's page is told of the entry each time it changes"
+    assert tools_shown(client, film["id"])[0] == ("Keeping mix.wav in the library", "Kept mix.wav in @mix (Sound), 1 KB", True)
+
+    # The entry is what engine_import takes into any app: a cloud engine's folder, and an app in the person's browser
+    imported = tool_results(model.requests[2])
+    assert json.loads(imported[into_cut["id"]]["content"])["files"] == [f"{folder}/library/mix/02-mix-v2.wav", f"{folder}/library/mix/01-mix.wav"]
+    (script,) = [command for sandbox, command in launcher.commands if sandbox == "sb-1"]
+    assert all(f"https://storage.example.test/{item['path']}?token=signed" in script for item in row["media"])
+    assert [(one["tag"], one["path"]) for one in json.loads(imported[into_tab["id"]]["content"])["imported"]] == [("@mix", "/files/mix-v2.wav")]
+    assert tab.table["/files/mix-v2.wav"] == f"fetched from https://storage.example.test/{row['media'][0]['path']}?token=signed".encode()
+
+
+def test_a_subagent_keeps_a_file_in_the_library_as_the_agent_does(studio):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    song = new_project(client, name="Tide", discipline="music", format="Song")
+    engine = start_engine(studio, song["id"])
+    launcher.answers.append(("stat -c %s ./bounces/chorus.wav", (0, "11\n")))
+    keep = use("library_keep", engine_id=engine["id"], path="bounces/chorus.wav", save_to={"section": "Songs", "name": "Chorus", "tag": "@chorus"})
+    model.script(reply(use("Agent", subagent_type="lyricist", description="Keep the chorus", prompt="Keep the chorus bounce.")), reply(say("Kept.")))
+    model.script_agent("lyricist", reply(keep), reply(say("REPORT: kept as @chorus.")))
+    message(client, song["id"], "Keep the chorus")
+
+    log = events(client, song["id"])["events"]
+    card = next(e["data"] for e in log if e["kind"] == "agent")
+    ended = next(e["data"] for e in log if e["kind"] == "tool_end" and e["data"]["call_id"] == keep["id"])
+    assert ended["ok"] and ended["agent_id"] == card["agent_id"] and ended["summary"] == "Kept chorus.wav in @chorus (Songs), 1 KB"
+    (kept,) = log_of(studio, song["id"], "library")
+    assert kept["agent_id"] == card["agent_id"] and kept["asset"]["tag"] == "@chorus", "what a subagent's tool writes is marked as its own"
+
+
 def test_the_launcher_reads_a_file_and_carries_one_between_two_sandboxes_through_its_module():
     module = FakeSandboxModule()
     launcher = ModalLauncher(module, app="modal-app")
@@ -4285,6 +4372,10 @@ class Tab:
         self.table: dict[str, bytes] = {}
         self.document: str | None = None
         self.screen = PNG_START + b"the app's screen"
+        # For an app with no import of its own (every app but FilmCraft), the endings of the files it opens when handed
+        # one, and the names of those it already holds and so shows no sign of taking
+        self.opens: tuple[str, ...] | None = None
+        self.held: set[str] = set()
         studio.store.watching.append(self.noticed)
 
     def noticed(self, row: dict[str, Any]) -> None:
@@ -4354,11 +4445,24 @@ class Tab:
         return {"files": [self.upload(f"{asked['request']}-{name}" if self.names_apart else name, data)], "result": {"path": asked["path"], "size": len(data)}}
 
     def do_import(self, asked: dict[str, Any]) -> dict[str, Any]:
+        if self.opens is not None:
+            return self.hand_over(asked)
         imported = []
         for place, file in enumerate(asked["files"], start=1):
             self.table[f"/files/{file['name']}"] = f"fetched from {file['url']}".encode()
             imported.append({"tag": file["tag"], "name": file["name"], "path": f"/files/{file['name']}", "item": f"item-{place}"})
         return {"result": {"imported": imported, "errors": []}}
+
+    def hand_over(self, asked: dict[str, Any]) -> dict[str, Any]:
+        """Hand each file to an app with no import of its own, as a dropped file is: what it opened, and what it refused."""
+        imported, errors = [], []
+        for file in asked["files"]:
+            if PurePosixPath(file["name"]).suffix not in (self.opens or ()):
+                errors.append(f"{file['tag']}: did not open {file['name']} within 30 seconds: it does not read such a file.")
+                continue
+            imported.append({"tag": file["tag"], "name": file["name"], "path": None, "item": None, "opened": file["name"] not in self.held})
+        how = "It has no import of its own in the browser: each file was opened as a file dropped on it opens."
+        return {"result": {"imported": imported, "errors": errors, "how": how}}
 
 
 def log_of(studio: SimpleNamespace, project_id: str, kind: str) -> list[dict[str, Any]]:
@@ -4703,7 +4807,7 @@ def test_what_needs_a_machine_is_refused_for_an_engine_in_the_browser_with_what_
     assert results[5]["content"].startswith("Nothing is sent into an engine in the person's browser") and "engine_import" in results[5]["content"]
     assert all(results[index]["content"] == "Blender has no build that runs in a browser." for index in (6, 7, 8))
     assert results[9]["content"] == "FilmCraft in the person's browser has one view; leave stream out."
-    assert results[10]["content"] == "Name the file to show, or several, by its path in the app's own file table, like /exports/frame.png."
+    assert results[10]["content"] == "Name the file to show, or several, by the path or name of a file the app holds or exported, like /exports/frame.png."
     assert tab.requests == [] and not launcher.commands and not launcher.sent, "neither the page nor the machine was asked anything"
     assert log_of(studio, film["id"], "browser_request") == []
 
@@ -4815,7 +4919,7 @@ def test_work_leaves_the_browser_for_a_machine_as_the_saved_project_and_the_libr
     message(client, film["id"], "Export the final H.264")
     (told,) = tool_results(model.requests[1]).values()
     assert told["is_error"] and told["content"].startswith("FilmCraft in the person's browser has saved no project to send yet.")
-    assert "file.save" in told["content"] and not launcher.commands
+    assert "the app's own Save command" in told["content"] and not launcher.commands
 
     tab.save("My Film.fcp", b"the project", [
         {"name": "take one.mp4", "asset": mara["id"]},
@@ -4866,6 +4970,90 @@ def test_work_leaves_the_browser_for_a_machine_as_the_saved_project_and_the_libr
         "Sending FilmCraft's project to another engine", "FilmCraft's project is in FilmCraft's folder with 2 media files; 2 not in the library", True)
 
 
+def test_a_file_an_app_in_the_persons_browser_exported_is_kept_in_the_library_through_the_page_for_any_other_app(studio):
+    client, model, store, launcher = studio.client, studio.model, studio.store, studio.launcher
+    with_config(studio, library_file_limit_bytes=64)
+    film = new_project(client)
+    tab = Tab(studio, film["id"])
+    tab.table.update({"/exports/cut.wav": b"the cut's sound", "/exports/whole.mov": b"x" * 65})
+    eid = "browser:filmcraft"
+    made = use("library_keep", engine_id=eid, path="/exports/cut.wav", save_to={"section": "Sound", "name": "Cut", "tag": "@cut"})
+    missing = use("library_keep", engine_id=eid, path="/exports/missing.wav", save_to={"tag": "@cut"})
+    heavy = use("library_keep", engine_id=eid, path="/exports/whole.mov", save_to={"tag": "@cut"})
+    unnamed = use("library_keep", engine_id=eid, path="/exports/cut.wav", save_to={"tag": "@nothing"})
+    nameless = use("library_keep", engine_id=eid, path=" ", save_to={"tag": "@cut"})
+    model.script(reply(made, missing, heavy, unnamed, nameless), reply(say("The cut's sound is in the library.")))
+    message(client, film["id"], "Keep the cut's sound")
+
+    results = tool_results(model.requests[1])
+    kept = json.loads(results[made["id"]]["content"])
+    assert (kept["tag"], kept["section"], kept["name"], kept["kept"]) == ("@cut", "Sound", "Cut", {"name": "cut.wav", "kind": "audio", "size": "1 KB"})
+    assert results[missing["id"]]["content"] == "FilmCraft has no file /exports/missing.wav.", "what the page says the app cannot read is what the model is told"
+    assert results[heavy["id"]]["content"].startswith(
+        "/exports/whole.mov is over the 1 KB that can be read from the person's browser at once. It stays where it is in the app.")
+    assert "engine_send carries large files between machines" in results[heavy["id"]]["content"]
+    assert results[unnamed["id"]]["content"] == "No library entry is tagged @nothing; give a section and a name to make it."
+    assert results[nameless["id"]]["content"].startswith("Name the file to keep by the path or name of a file the app holds or exported")
+    assert [asked["op"] for asked in tab.requests] == ["read", "read", "read"], "a call refused for its entry or its path asks the tab nothing"
+    (row,) = [asset for asset in store.tables["assets"].values() if asset["project_id"] == film["id"]]
+    (item,) = row["media"]
+    assert item["name"] == "cut.wav" and store.files[item["path"]] == (b"the cut's sound", "audio/x-wav")
+    assert not [path for path in store.files if f"/{film['id']}/browser/" in path], "what the page sent for each read is gone, kept or refused"
+    assert [said_so["asset"]["tag"] for said_so in log_of(studio, film["id"], "library")] == ["@cut"]
+    assert tools_shown(client, film["id"])[0] == ("Keeping cut.wav in the library", "Kept cut.wav in @cut (Sound), 1 KB", True)
+
+    # From the library it reaches an engine on a machine, which no file of the tab could reach before
+    cut = start_engine(studio, film["id"])
+    model.script(reply(use("engine_import", engine_id=cut["id"], tags=["@cut"])), reply(say("It is in the cloud engine.")))
+    message(client, film["id"], "Bring it into the cloud engine")
+    ((sandbox, script),) = launcher.commands
+    assert sandbox == "sb-1" and f"/library/cut/01-cut.wav 'https://storage.example.test/{item['path']}?token=signed'" in script
+
+
+def test_an_app_in_the_browser_is_told_by_what_it_takes_in_and_keeps_and_carries_to_a_machine_only_the_document_it_kept(studio):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    building = new_project(client, name="The Beacon", discipline="architecture", format="Building")
+    machine = start_engine(studio, building["id"], app="cadcraft")
+    cad, lab = Tab(studio, building["id"], app="cadcraft"), Tab(studio, building["id"], name="tab-2", app="lightcraft")
+    cad.opens, lab.opens, lab.held = (".dxf", ".svg"), (".png", ".jpg"), {"shot.jpg"}
+    for tag, name, content_type in (("@plan", "house.dxf", "image/vnd.dxf"), ("@mark", "mark.png", "image/png"), ("@shot", "shot.jpg", "image/jpeg")):
+        entry(client, building["id"], tag, (name, f"the {name}".encode(), content_type))
+    cad.save("The Beacon.dxf", b"the drawing", [])
+    started = use("engine_start", app="cadcraft", tier="browser")
+    drawn, photographed = use("engine_import", engine_id="browser:cadcraft", tags=["@plan", "@mark"]), use("engine_import", engine_id="browser:lightcraft", tags=["@mark", "@shot"])
+    carried, nothing = use("engine_send", from_engine_id="browser:cadcraft", to_engine_id=machine["id"]), use("engine_send", from_engine_id="browser:lightcraft", to_engine_id=machine["id"])
+    model.script(reply(started, drawn, photographed, carried, nothing), reply(say("The drawing is on the machine.")))
+    message(client, building["id"], "Take the drawing to the machine")
+
+    results = tool_results(model.requests[1])
+    ends = {e["data"]["call_id"]: e["data"] for e in events(client, building["id"])["events"] if e["kind"] == "tool_end"}
+    assert browser.MEASURED["cadcraft"] in json.loads(results[started["id"]]["content"])["note"], "a start in the tab says what that app does there"
+
+    # An app with no import of its own opens what it reads; the rest is told apart, never counted as brought
+    opened = json.loads(results[drawn["id"]]["content"])
+    assert opened["imported"] == [{"tag": "@plan", "name": "house.dxf", "path": None, "item": None, "opened": True}]
+    assert opened["errors"] == ["@mark: did not open mark.png within 30 seconds: it does not read such a file."] and opened["how"]
+    assert ends[drawn["id"]]["summary"] == "1 file in CADCraft in the person's browser; 1 not brought"
+    held = json.loads(results[photographed["id"]]["content"])
+    assert [one["opened"] for one in held["imported"]] == [True, False] and "may already hold it" in held["note"]
+    assert ends[photographed["id"]]["summary"] == "1 file in LightCraft in the person's browser; 1 not shown as taken"
+
+    # The project the tab kept is one document, opened there as it is, with nothing of FilmCraft's relinking
+    folder = f"/home/ubuntu/workspace/projects/{building['id']}/browser/cadcraft"
+    sent = json.loads(results[carried["id"]]["content"])
+    assert sent["document"] == f"{folder}/The-Beacon.dxf" and sent["media"] == []
+    assert sent["note"] == browser.REOPENED_ANY.format(document=f"{folder}/The-Beacon.dxf") and "media.autoRelink" not in sent["note"]
+    assert ends[carried["id"]]["summary"] == "CADCraft's project is in CADCraft's folder"
+
+    # LightCraft keeps nothing with the project: there is nothing to carry, and the model is told what works
+    refused = results[nothing["id"]]
+    assert refused["is_error"] and refused["content"].startswith("LightCraft in the person's browser keeps nothing with the project")
+    assert "library_keep" in refused["content"] and "engine_import" in refused["content"]
+    ((sandbox, script),) = launcher.commands
+    assert sandbox == "sb-1" and "browser/cadcraft/The-Beacon.dxf" in script and "lightcraft" not in script
+    assert [asked["op"] for asked in lab.requests] == ["import"], "a hand-off asks nothing of the tab"
+
+
 def test_the_system_prompt_carries_no_skill_and_says_how_the_agent_works_with_engines_approvals_and_subagents():
     skills = read_skills(skills_directory())
     project = {"id": "p", "discipline": "media", "format": "Film & TV"}
@@ -4909,6 +5097,11 @@ def test_the_system_prompt_carries_no_skill_and_says_how_the_agent_works_with_en
     assert designed.count("open the `architecture` skill and show that kind's opening card from it") == 1
     assert "Its kinds: Building, Interior, Product" in designed
 
+    # What an app does in a tab is told for the discipline's own engines; any other app says it when it starts there
+    assert designed.count(browser.MEASURED["cadcraft"]) == 1 and browser.MEASURED["filmcraft"] not in designed
+    assert not any(browser.MEASURED[app] in flat for app in browser.MEASURED if app != "filmcraft")
+    assert "Starting one there tells you what its app does and does not do in a tab." in designed
+
 
 def test_subagents_are_read_from_files_offered_by_discipline_and_given_their_tools_skills_and_model(studio, tmp_path):
     client, model = studio.client, studio.model
@@ -4940,7 +5133,7 @@ def test_subagents_are_read_from_files_offered_by_discipline_and_given_their_too
     assert list(offered) == ["lyricist", "research", "soundcraft"] and offered["research"].model == "claude-opus-5-5"
     lyricist = offered["lyricist"]
     assert lyricist.model == "claude-haiku-5-5" and lyricist.skills == ["songwriting"]
-    assert lyricist.tools == [f"{PREFIX}library_list", f"{PREFIX}library_look", f"{PREFIX}library_upsert", "Read"]
+    assert lyricist.tools == [f"{PREFIX}library_list", f"{PREFIX}library_look", f"{PREFIX}library_upsert", f"{PREFIX}library_keep", "Read"]
 
     # A project with no subagent to offer is offered none, and the definitions say so themselves where they are wrong
     bare = Agent(studio.sessions, model, None, studio.agent.skills)

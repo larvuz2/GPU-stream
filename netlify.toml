@@ -36,11 +36,14 @@
     # none of its media and no engine. Pictures and media also come from `blob:`, which is how a
     # 3D model's own textures are read.
     #
-    # An app that runs in the browser (FilmCraft, under /engines/) is a page of this site that the
-    # studio frames, and its program is WebAssembly. So a script may compile WebAssembly
-    # ('wasm-unsafe-eval', which lets nothing else be evaluated), and the site's own pages may frame
-    # its pages (frame-ancestors and X-Frame-Options), which no other site may. Both hold for every
-    # page because header rules for one path add to these and cannot loosen them.
+    # An app that runs in the browser (FilmCraft, CADCraft, VectorCraft, and LightCraft, under
+    # /engines/) is a page of this site that the studio frames, and its program is WebAssembly. So a
+    # script may compile WebAssembly ('wasm-unsafe-eval', which lets nothing else be evaluated; it
+    # also covers LightCraft's render workers, whose script is the site's own), and the site's own
+    # pages may frame its pages (frame-ancestors and X-Frame-Options), which no other site may. Both
+    # hold for every page because header rules for one path add to these and cannot loosen them. None
+    # of the four uses SharedArrayBuffer, so none needs cross-origin isolation (COOP and COEP), which
+    # would also hold every other page of the studio to it; their hosting notes say so.
     Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self'; connect-src 'self' https:; frame-src 'self' https:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"
     # This host only: a site moved to a domain of its own decides for that domain's other hosts itself
     Strict-Transport-Security = "max-age=31536000"
@@ -55,8 +58,15 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
-# FilmCraft's program and its loader are asked for with the build's version in the address
-# (moody/web/src/engines/host.ts), so each can be cached for good too: a new version is a new address.
+# The apps that run in the browser (moody/web/scripts/engines.ts fetches them into /engines/<id>/).
+# Their pages and each build's mark (build.json) are revalidated, as every file not named here is.
+# A program file is cached for good only where every request for it names the build: the site's
+# page asks for the loader, the program, and the files it hands the program with the build's version
+# in the address (moody/web/src/engines/host.ts), and a Trunk build's file names carry a hash of the
+# build, so a new version is a new address either way. A file the program itself fetches by its bare
+# name is not cached for good under a fixed name, since an old copy would then outlive its version.
+#
+# FilmCraft: fixed names, asked for with the version.
 [[headers]]
   for = "/engines/filmcraft/filmcraft_web_bg.wasm"
   [headers.values]
@@ -64,6 +74,38 @@
 
 [[headers]]
   for = "/engines/filmcraft/filmcraft_web.js"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# CADCraft and VectorCraft: Trunk builds, whose loader and program are named after a hash of the build.
+[[headers]]
+  for = "/engines/cadcraft/cadcraft-web-*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/engines/vectorcraft/vectorcraft-web-*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# VectorCraft fetches its fonts as it starts and checks each one's SHA-256, which also names its
+# folder; its hosting notes ask for them to be served as font/ttf, which a font of another type fails.
+[[headers]]
+  for = "/engines/vectorcraft/fonts/*/*.ttf"
+  [headers.values]
+    Content-Type = "font/ttf"
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# LightCraft: fixed names. Its program and the font its page hands it are asked for with the version
+# alone. Its loader is not cached for good: its render workers (worker.js, also revalidated) import
+# it by its bare name, and an old loader there beside a new program would break them.
+[[headers]]
+  for = "/engines/lightcraft/lightcraft_web_bg.wasm"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/engines/lightcraft/lightcraft_zh_hans.otf"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 

@@ -25,10 +25,11 @@ in turn:
 
 - `browser_request` `{request, app, op, ...}`: what the tool asks. `op` is
   `open` or `close` for the engine itself, `call` for a method of its command
-  interface (`method`, `params`), `screenshot`, `read` for a file of the
-  app's own file table (`path`), or `import` for library files to bring into
-  it (`files`, each kept by its path in the bucket and signed for the page at
-  each reading of the log, `Sessions.shown_events`).
+  interface (`method`, `params`), `screenshot`, `read` for a file the app
+  holds (`path`: in its own file table, or one it exported, by its path or
+  name), or `import` for library files to bring into it (`files`, each kept
+  by its path in the bucket and signed for the page at each reading of the
+  log, `Sessions.shown_events`).
 - `browser_claim` `{request, client}`: a page took the request
   (`Sessions.claim_browser_request`). A project may be open in several tabs,
   and the database keeps one claim per request, so one tab runs it.
@@ -54,21 +55,27 @@ as `closed`, and it refuses with what the person does about it. Should a
 page's claim land in that same moment, the database keeps the page's and the
 wait goes on. A wait for a claim that ends any other way (the turn stopped,
 the log could not be read) withdraws the request the same way. Once claimed,
-the answer has `RESULT_SECONDS` for its operation, and a result that is not
-`ok` is refused with the page's own words. Between looks the wait asks
+the answer has `RESULT_SECONDS` for its operation and `FILE_SECONDS` more
+for each file the request carries (`waits`), and a result that is not `ok`
+is refused with the page's own words. Between looks the wait asks
 whether the turn still runs, so a turn the person stops is over within a
 poll (`Stopped`).
 
 The page also keeps, in that folder of the bucket, the project file its
 engine saved and a manifest of what the engine holds (`MANIFEST`,
 `manifest`), which is how the work leaves the tab for a machine when it needs
-one: the tab has no shell and no folder to copy from.
+one: the tab has no shell and no folder to copy from. The catalog names the
+ending of each app's project file (`browser.project`), under which the page
+saves an app's first project, and every app but FilmCraft keeps only the
+document in front. An app it names none for has no Save of its own in the
+tab and keeps nothing with the project (LightCraft), which is how
+`engine_send` knows there is nothing to carry from it.
 
 Nothing here knows what a method of an app does: what a tool makes of an
 answer is the tool's (`agent.py`). What holds for one app's build for the
 browser and not for every one is listed here, by app and as measured
-(`MEASURED`), so that the model is told it in one wording wherever it is
-told.
+(`MEASURED`, and `REOPENED` for how its saved project opens on a machine), so
+that the model is told it in one wording wherever it is told.
 """
 
 from __future__ import annotations
@@ -94,6 +101,10 @@ CLAIM_SECONDS = 15.0
 # How long a claimed request waits for its answer, by operation: an app's first frame and a long command take time, a
 # screenshot does not, and an import fetches every file it is given
 RESULT_SECONDS = {"open": 120.0, "call": 120.0, "screenshot": 30.0, "read": 120.0, "import": 300.0, "close": 15.0}
+# How much longer a request waits for each file it carries, by operation: an app with no import of its own is handed
+# each file as a dropped file is, and the page waits up to 30 seconds for it to show it took one (10 on LightCraft),
+# which is how long a file it does not read costs
+FILE_SECONDS = {"import": 30.0}
 # Who a request is claimed by when no page claimed it in time, so that none runs it afterwards
 NO_PAGE = BROWSER_NO_PAGE
 # The state a page announces for an engine that is up
@@ -112,14 +123,54 @@ NO_PAGE_ANSWERED = (
 )
 FAILED_UNSAID = "The engine in the person's browser could not do that, and did not say why."
 # What the model is told of one app's build for the browser beyond what holds for every one, by app id: where its
-# files are and what it does not do, as measured on that build (FilmCraft 0.20.1)
+# files are, what it takes in, keeps, and does not do, and what needs its cloud engine, as measured on that build
+# (FilmCraft 0.20.1, CADCraft 0.20.1, VectorCraft 0.24.1, LightCraft 0.21.1)
 MEASURED = {
     "filmcraft": (
         "FilmCraft in the browser keeps its files in a table of its own (/files/<name> for imported media, "
         "/exports/..., /projects/...) and does not export H.264 video: frames (PNG, JPEG), GIF, WAV, and MJPEG .mov "
         "export. A final H.264 export needs the cloud engine, as do proxies, mask tracking, and very large media."
     ),
+    "cadcraft": (
+        "CADCraft in the browser starts with no drawing open: a command that needs one says so until engine_import "
+        "opens a file or new runs. It opens DXF and SVG as drawings and refuses any other file after 30 seconds. "
+        "The project keeps the drawing in front alone, as DXF (it writes no DWG there). An export (export {path}: "
+        "DXF, SVG, PNG, PDF) is read by its path or name. DWG, and anything that needs a shell, need the cloud engine."
+    ),
+    "vectorcraft": (
+        "VectorCraft in the browser opens SVG, PDF, PNG, and JPEG, each as a document of its own, and refuses DXF "
+        "after 30 seconds. The project keeps the document in front alone, as .vectorcraft, and a document reopened "
+        "from it is titled by the title stored inside it. Export with app.export {path, wait: true} and read it by "
+        "its path or name: without wait the file downloads to the person instead. Delivery that needs a shell "
+        "(folders of exports, an .ico) needs the cloud engine."
+    ),
+    "lightcraft": (
+        "LightCraft in the browser runs commands by id only (measured: library.info, catalog.query, photo.inspect, "
+        "develop.set, view.detail, app.export, file.backupLibrary): it has no ui.* methods, so no ui.render, no "
+        "ui.set, and no dismissing the welcome tour, which covers its screen on a browser's first start until the "
+        "person closes it. Photos come in only through engine_import (JPEG, PNG; library.import fails there), and a "
+        "file it does not read or a photo it already has answers opened: false after 10 seconds. Its library is the "
+        "browser's own, one for every project in that browser, and nothing is stored with the project, so "
+        "engine_send has nothing to carry: an export (app.export {path}, read by its name) leaves through "
+        "library_keep. file.backupLibrary also downloads the backup in the person's browser. Measuring a render "
+        "(ui.render, the histogram) needs the cloud engine."
+    ),
 }
+# How the project a page saved opens on a machine once `engine_send` carried it there, by app id where it needs more
+# than the app's own Open command; `{document}` is where the project landed and `{files}` where its media did
+REOPENED = {
+    "filmcraft": (
+        "Open {document} there (file.open). The project names its media as /files/<name>, which a machine does not "
+        'have: media.autoRelink with {{"from": "/files", "to": "{files}"}} points every item at where its file landed '
+        "and answers what it relinked and what remains, media.findMissing says what is still missing, and "
+        'media.relink with {{"item", "path"}} sets one by hand.'
+    ),
+}
+# How every other app's saved project opens there: it is one document
+REOPENED_ANY = (
+    "Open {document} there with the app's own Open command: it is the one document that was in front in the person's "
+    "browser."
+)
 
 
 class Stopped(Exception):
@@ -136,6 +187,12 @@ def app_of(given: Any) -> str | None:
     if isinstance(given, str) and given.startswith(ID_PREFIX) and len(given) > len(ID_PREFIX):
         return given[len(ID_PREFIX) :]
     return None
+
+
+def waits(op: str, fields: dict[str, Any]) -> float:
+    """How long a claimed request of an operation waits for its answer: its own time, and more for each file it carries."""
+    files = fields.get("files")
+    return RESULT_SECONDS[op] + FILE_SECONDS.get(op, 0.0) * (len(files) if isinstance(files, list) else 0)
 
 
 def names_engine(arguments: dict[str, Any]) -> bool:
@@ -217,9 +274,8 @@ class Page:
 
         Raises:
             Refused: 409 where no page claimed the request in `CLAIM_SECONDS` (the engine is then
-                recorded as closed), where the page that claimed it did not answer in the
-                operation's `RESULT_SECONDS`, or where it answered that the operation failed, with
-                its error.
+                recorded as closed), where the page that claimed it did not answer in the time the
+                request has (`waits`), or where it answered that the operation failed, with its error.
             Stopped: The turn was stopped while this waited.
         """
         request = uuid.uuid4().hex
@@ -234,11 +290,12 @@ class Page:
         if not claimed and self.withdraw(request):
             self.write("browser_state", {"app": app, "state": "closed", "error": "No page answered."})
             raise Refused(409, NO_PAGE_ANSWERED)
-        answered = self.until("browser_result", request, RESULT_SECONDS[op])
+        seconds = waits(op, fields)
+        answered = self.until("browser_result", request, seconds)
         if not answered:
             raise Refused(
                 409,
-                f"The person's page took this and has not answered in {RESULT_SECONDS[op]:g} seconds. It may still "
+                f"The person's page took this and has not answered in {seconds:g} seconds. It may still "
                 "finish: read the result back with a call that changes nothing before you repeat it, and if the "
                 "person's tab went to the background, ask them to bring it to the front.",
             )

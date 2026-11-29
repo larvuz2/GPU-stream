@@ -246,6 +246,10 @@ Offer the alternative; never present one of these as working.
 Work moves as files in the project folder, in `handoff/<from>-to-<to>/`, as the studio skill
 says. What is particular to PhotoCraft, each verified:
 
+For an app that runs in the person's browser, which has no folder, keep the export in the
+library instead (`library_keep(engine_id, path, save_to={section, name, tag})`) and the other
+app takes it with `engine_import(engine_id, [tag])`.
+
 **An engine only sees files written before it started, and what it is sent.** A FilmCraft
 engine that had been running for minutes never saw a PhotoCraft export, and the reverse, and
 nothing refreshes a running engine's view. So:

@@ -59,7 +59,7 @@ and role (`metadata`); each typeface with its styles and where it is used.
 
 ### Checkpoints: always ask before
 
-- Starting the engine (it costs credits a minute; see [Cost and time](#cost-and-time)).
+- Starting the engine on a machine (it costs credits a minute; see [Cost and time](#cost-and-time)).
 - Leaving the brief: read it back in five lines and have it confirmed.
 - Picking the direction to refine. Show three directions in black; never refine all three.
 - Adding color, and locking the palette.
@@ -100,7 +100,9 @@ with an id you must read from the answer.
 ### Open the studio
 
 1. Quote the cost and ask. Then `engine_start(app="vectorcraft", tier="cpu")`: VectorCraft draws
-   on the CPU, so a GPU tier adds nothing. `engine_show(engine_id)`.
+   on the CPU, so a GPU tier adds nothing. `engine_show(engine_id)`. While the person is there
+   and watching, the tier `browser` runs it in their own tab at no cost and with no asking
+   ([Where VectorCraft runs](#where-vectorcraft-runs)).
 2. `engine_call(engine_id, "ui.inspect")`. It answers about a second after the engine starts.
    Read `documents`: an empty list is a new project on the welcome screen; a title is the
    project's document, reopened.
@@ -110,13 +112,14 @@ with an id you must read from the answer.
 
 ### Coming back to a project
 
-VectorCraft reopens the project's newest `.vectorcraft` file. If the last session ended with
-changes unsaved, they come back instead, in a document titled `<name> [Recovered]` with `dirty:
-true`: everything is there (objects keep their ids, layers, swatches, artboards), the undo history
-is not. Tell the person what was recovered, then `file.saveAs {path: "<name>.vectorcraft"}` to
-put it back in its file (ask first if they might want the older saved version: it is replaced).
-Never send `file.save {}` to a recovered document: it has no file, so a dialog opens on the
-person's screen.
+On a machine, VectorCraft reopens the project's newest `.vectorcraft` file; in the person's tab,
+the page reopens the one document it kept ([Where VectorCraft runs](#where-vectorcraft-runs)). If
+the last session on a machine ended with changes unsaved, they come back instead, in a document
+titled `<name> [Recovered]` with `dirty: true`: everything is there (objects keep their ids,
+layers, swatches, artboards), the undo history is not. Tell the person what was recovered, then
+`file.saveAs {path: "<name>.vectorcraft"}` to put it back in its file (ask first if they might
+want the older saved version: it is replaced). Never send `file.save {}` to a recovered document:
+it has no file, so a dialog opens on the person's screen.
 
 ### Directions, in black
 
@@ -213,10 +216,61 @@ at length; these are the ones to check on every screenshot.
   close to a known mark. You cannot run a trademark search: tell the person a lawyer does that
   before launch.
 
+## Where VectorCraft runs
+
+On a cloud machine, or in the person's own browser tab: `engine_start("vectorcraft", "browser")`,
+whose engine is `browser:vectorcraft`. The same tools and the same commands drive both. The tab
+costs the person nothing and needs no approval, so start there whenever they are in the
+conversation: directions, the mark, and its versions with them directing are what it is for. Go
+to a machine only for what the tab cannot do, and say why before you do.
+
+**In the browser** (measured on VectorCraft 0.24.1):
+
+- It answers only while the person's Moody tab is in front. In the background it gets no frames,
+  and a call comes back at once with an error: ask the person to bring the tab forward, and do
+  not retry until they have. When they are away, the work belongs on a machine.
+- Its first start in a browser fetches about 38 MB, and it is ready a few seconds later.
+- There is no shell and no project folder, so `engine_exec`, `engine_files`, and paths in the
+  folder do not apply. `engine_import(engine_id, tags)` opens each entry's newest file as a
+  document of its own, titled by the file's name: SVG, PDF, PNG, JPEG. It refuses DXF after 30
+  seconds, so send it only those.
+- The page saves for the person, after each of your calls and every 8 seconds while the tab is in
+  front: it stores the document **in front** with the project, the first time as
+  `/projects/<project name>.vectorcraft`. Only that document is kept, so keep the work in one
+  document, as the recipes do (artboards, not documents). An imported file comes to the front as
+  a document of its own: read `ui.inspect` and `document.activate {index}` the working document
+  again before your next call. Leave saving to the page there. The person's own Ctrl or Cmd+S
+  also downloads a copy to their computer, as on VectorCraft's own site.
+- A document the page reopens is titled by the title stored inside its file, which may not be the
+  project's name, and has no path.
+- Export with `app.export {"path": "/exports/mark.png", "wait": true}` (PNG and SVG measured; PDF
+  per VectorCraft's documentation), then `preview` or `library_keep` it by that path or its name.
+  **Pass `wait: true`**: an export that finishes after the call has answered downloads to the
+  person instead and is not kept for you.
+- Delivery that needs a shell (made folders, an `.ico`, a check of every file's size) needs the
+  machine. Printing was not tried in the tab.
+
+**From the browser to a machine**, for delivery or work while the person is away:
+
+1. Make sure the working document is in front, and let the page save it (it does after your
+   last call).
+2. Start VectorCraft on a machine (`engine_start("vectorcraft", "cpu")`: say the price, the
+   person approves).
+3. `engine_send(from_engine_id="browser:vectorcraft", to_engine_id=<the machine's engine>)`,
+   with no path. It puts the kept document at
+   `<project folder>/browser/vectorcraft/<name>.vectorcraft` and says so. Other documents open in
+   the tab were never kept and do not travel.
+4. `app.open {"path": "browser/vectorcraft/<name>.vectorcraft"}` there, `file.saveAs` it as the
+   working file, and look at it before going on: opening a carried document on a machine has not
+   been tried yet.
+
+Nothing goes back into the tab this way. A file made on a machine reaches it through the
+library: export it, `library_keep` it, and `engine_import` it into the tab.
+
 ## Cost and time
 
 - VectorCraft runs on the Starter tier (`cpu`), 1 credit a minute, $0.60 an hour. It starts in
-  about 6 seconds. No GPU tier makes it faster.
+  about 6 seconds. No GPU tier makes it faster. In the person's browser it costs nothing.
 - A command takes about 0.3 seconds; a whole mark, 60 to 80 commands, under half a minute; an
   export 0.3 to 0.5 seconds. The time goes to looking and deciding, not to drawing: budget a
   logo session at 30 to 60 minutes of engine time (30 to 60 credits) and say so before starting.
@@ -268,6 +322,22 @@ into one).
 Order, always: export, `engine_files` on the VectorCraft engine, **then** get it to the receiving
 engine: `engine_send(vectorcraft_engine, path, receiving_engine)` if that engine is already
 running, or start it now. `engine_files` there, and only then open the file.
+
+An app in the person's browser has no folder, so work reaches it and leaves it through the
+library: export, `library_keep(engine_id, path, save_to={section, name, tag})`, then
+`engine_import(engine_id, [tag])` into the next app, wherever that runs. In a tab VectorCraft
+exports with `app.export {path, wait: true}`, and each app opens only some files, refusing the
+rest after a wait (measured on VectorCraft 0.24.1, CADCraft 0.20.1, LightCraft 0.21.1, FilmCraft
+0.20.1):
+
+| Into, in a tab | Takes | Refuses |
+|---|---|---|
+| VectorCraft | SVG, PDF, PNG, JPEG, each as a document | DXF, after 30 s |
+| CADCraft | SVG, as a drawing; DXF | PNG and other pictures, after 30 s |
+| LightCraft | PNG, JPEG, as library photos | SVG (`opened: false` after 10 s) |
+| FilmCraft | PNG, JPEG, into its `/files/` | SVG |
+
+So a mark goes to CADCraft as SVG, and to LightCraft or FilmCraft as a PNG.
 
 ## Show your work
 

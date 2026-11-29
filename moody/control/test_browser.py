@@ -4,9 +4,10 @@
 """An engine in the person's browser: how one is named, and what is taken of the manifest its page keeps.
 
 What is held here is what needs no page and no store: which ids and which
-inputs name such an engine, that a manifest is read as a stranger's file, and
+inputs name such an engine, that a manifest is read as a stranger's file,
 that the build the catalog names for the browser is the one the cloud engine
-is built from. How a request crosses to the page and back, and what each tool
+is built from, that the model is told what each app the catalog runs there
+does, and that an import waits long enough for every file it carries. How a request crosses to the page and back, and what each tool
 makes of the answer, is held over the fakes of `test_api.py`, through the
 routes a page takes. Run with `pytest moody/control`.
 """
@@ -71,23 +72,37 @@ def test_a_manifest_is_read_as_a_strangers_file():
 
 
 def test_the_build_the_catalog_names_for_the_browser_is_the_one_the_cloud_engine_is_built_from():
-    """FilmCraft's browser build and its Debian package are one release, so a project saved in one opens in the other.
+    """Every app's browser build and its Debian package are one release, so a project saved in one opens in the other.
 
     The launcher's module imports Modal, which a machine that runs these
-    tests need not have, so its version is read from its source.
+    tests need not have, so each app's version is read from its source
+    (`<APP>_VERSION`).
     """
     launcher = ast.parse((MOODY.parent / "addons" / "modal" / "sandbox.py").read_text())
-    pinned = next(
-        ast.literal_eval(node.value) for node in launcher.body
-        if isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id == "FILMCRAFT_VERSION" for target in node.targets)
-    )
+    pinned = {
+        target.id: ast.literal_eval(node.value)
+        for node in launcher.body
+        if isinstance(node, ast.Assign)
+        for target in node.targets
+        if isinstance(target, ast.Name) and target.id.endswith("_VERSION")
+    }
     catalog = Catalog(MOODY / "catalog.json")
-    assert catalog.browser_apps == ["filmcraft"]
-    built = catalog.apps["filmcraft"]["browser"]
-    assert built["version"] == pinned, "the catalog's browser build and addons/modal/sandbox.py name different FilmCraft releases"
-    assert len(built["sha256"]) == 64 and int(built["sha256"], 16) >= 0
+    assert "filmcraft" in catalog.browser_apps
+    for app in catalog.browser_apps:
+        built = catalog.apps[app]["browser"]
+        assert built["version"] == pinned.get(f"{app.upper()}_VERSION"), (
+            f"the catalog's browser build of {app} and addons/modal/sandbox.py name different releases"
+        )
+        assert len(built["sha256"]) == 64 and int(built["sha256"], 16) >= 0
 
 
-def test_every_app_with_measured_limits_in_the_browser_is_one_the_catalog_runs_there():
+def test_every_app_the_catalog_runs_in_the_browser_has_its_measured_limits_and_no_other_app_has_any():
     catalog = Catalog(MOODY / "catalog.json")
-    assert set(browser.MEASURED) <= set(catalog.browser_apps)
+    assert set(browser.MEASURED) == set(catalog.browser_apps), "the model is told what each app in a tab does, and of no app that is not there"
+    assert set(browser.REOPENED) <= set(catalog.browser_apps)
+
+
+def test_an_import_waits_for_each_file_it_carries_as_long_as_an_app_takes_to_refuse_one():
+    """An app with no import of its own is handed each file in turn, and one it does not read is answered after 30 seconds."""
+    files = [{"name": f"mark-{number}.png"} for number in range(12)]
+    assert browser.waits("import", {"files": files}) > 30 * len(files) and browser.waits("import", {"files": files[:1]}) > 30
