@@ -5,7 +5,8 @@
  */
 
 /**
- * How the pages write money, credits, tokens, durations, dates, and a catalog name inside a sentence.
+ * How the pages write money, credits, tokens, durations, dates, a catalog name inside a sentence,
+ * and a library tag.
  * @module
  */
 
@@ -43,6 +44,21 @@ export function usd(amount: number): string {
  */
 export function midSentence(name: string): string {
   return name.charAt(0).toLowerCase() + name.slice(1);
+}
+
+/**
+ * Writes a library tag as the page shows it: one `@` and the name.
+ *
+ * The control plane stores a tag with its `@` (`@mara`, `normal_tag` in `moody/control/service.py`),
+ * while the prose the agent writes, the tags a person types, and the landing page's own examples
+ * name one with or without it, so every tag the page shows is written here and never by putting an
+ * `@` in front of whatever was given, which doubled it on every stored tag.
+ *
+ * @param tag The tag, with its `@` or without.
+ * @returns Text such as `@mara`.
+ */
+export function tagText(tag: string): string {
+  return `@${tag.replace(/^@+/, '')}`;
 }
 
 /**

@@ -20,7 +20,8 @@
  *    events of one `group`), which work at different speeds, change what they are doing as they
  *    go, and finish at different times. Each subagent's own tool calls and notes carry its
  *    `agent_id`, so they show inside its card; the references they generate arrive in the library
- *    as they are made. One of them fails a generation and resolves it. Then, before starting
+ *    as they are made. One of them reads three pages in a row, which its card folds into one row,
+ *    and another fails a generation and resolves it. Then, before starting
  *    FilmCraft, the agent asks (`approval`): the turn waits for the answer, starts the engine or
  *    goes on without it, and ends on a report and what it cost (`usage`).
  * 5. It runs a long job of its own, the first animation tests, which needs no engine, and ends on
@@ -402,7 +403,7 @@ function delegating(turn: TurnId, start: number): Script {
         id: 'm-iris',
         section: 'Characters',
         name: 'Iris',
-        tag: 'iris',
+        tag: '@iris',
         description: 'Nineteen, the last lamplighter of the isles. Braids tied back for the wind, a patient smile, soot on her sleeves.',
         metadata: { age: 19, role: 'Lead', palette: 'Amber, umber, deep violet' },
         media: [IRIS],
@@ -414,7 +415,7 @@ function delegating(turn: TurnId, start: number): Script {
         id: 'm-wick',
         section: 'Characters',
         name: 'Wick',
-        tag: 'wick',
+        tag: '@wick',
         description: 'Her lantern robot, built from a diving helmet. Speaks in clicks, carries the flame, and is afraid of the dark.',
         metadata: { role: 'Companion', palette: 'Rust, brass, lamp orange' },
         media: [WICK],
@@ -426,7 +427,7 @@ function delegating(turn: TurnId, start: number): Script {
         id: 'm-workshop',
         section: 'Environments',
         name: 'The workshop isle',
-        tag: 'workshop-isle',
+        tag: '@workshop-isle',
         description: 'The floating scrap of land where Iris and Wick live: a potter’s wheel, a hundred lanterns, and one rope bridge out.',
         metadata: { time_of_day: 'Dusk', act: '1' },
         media: [WORKSHOP],
@@ -438,7 +439,7 @@ function delegating(turn: TurnId, start: number): Script {
         id: 'm-isles',
         section: 'Environments',
         name: 'The drifting isles',
-        tag: 'drifting-isles',
+        tag: '@drifting-isles',
         description: 'The crossing: islands adrift over a river of fog, the last lamp a speck on the far ridge.',
         metadata: { time_of_day: 'Last light', act: '2' },
         media: [ISLES],
@@ -549,12 +550,13 @@ function delegating(turn: TurnId, start: number): Script {
     summary: '9 results',
   });
   card(7.2, 'research', { activity: 'analyzing', detail: 'Reading 6 sources on lamplight at dusk' });
-  call('research', 7.3, 1.7, {
-    tool: 'web_fetch',
-    title: 'Read: how lantern light falls off in night exteriors',
-    activity: 'analyzing',
-    summary: '3 pages read',
-  });
+  for (const [from, title] of [
+    [7.3, 'Read: how lantern light falls off in night exteriors'],
+    [7.9, 'Read: painting dusk two stops under the lamps'],
+    [8.5, 'Read: why fog carries a violet sky'],
+  ] as const) {
+    call('research', from, 0.5, { tool: 'web_fetch', title, activity: 'analyzing', summary: '1 page read' });
+  }
   line.add(9.2, {
     kind: 'text',
     agent_id: cards.get('research')?.agent_id,

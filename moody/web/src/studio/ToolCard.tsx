@@ -5,68 +5,93 @@
  */
 
 /**
- * A tool call in the conversation: one line that unfolds to what the call came to, with the media
- * it produced below. The agent's own calls and a subagent's, inside its card, are drawn the same,
- * but for the size of the media: `compact` keeps a subagent's small, so its card stays a card.
+ * The agent's tool calls in the conversation: a quiet row per call, or per run of calls of one
+ * kind (`calls.ts`), that unfolds to what the calls came to, with the media a call produced below
+ * its row. The agent's own calls and a subagent's, inside its card, are drawn the same, but for
+ * the size of the media: `compact` keeps a subagent's small, so its card stays a card.
+ *
+ * A row is set as the agent's reasoning is (`ThinkingNote.tsx`), at the size, color, and height of
+ * that line and in its column, with no border or ground of its own: the agent's words and what it
+ * shows are what the person reads, and its calls are how it got there. The mark at its start is
+ * small and muted: a spinner while a call runs, a check in a low tint once it is done, a warning
+ * in a muted amber where one failed, with the word "failed" beside it so the color is not the only
+ * sign, and a stop square for one the turn's end stopped. The tool's own name is left out of the
+ * row, where its monospace was the loudest thing on the line, and kept in the unfolded detail of a
+ * single call, for whoever needs it.
  * @module
  */
-import { Check, ChevronRight, CircleStop, LoaderCircle, X } from 'lucide-react';
+import { Check, ChevronRight, CircleStop, LoaderCircle, TriangleAlert, type LucideIcon } from 'lucide-react';
 import type { Media } from '../lib/api';
 import { cx } from '../lib/cx';
+import { callName, callOutcome, runLabel, runStatus, type Call } from './calls';
 import { MediaView } from './MediaView';
 import type { ToolState } from './transcript';
 
 /** How each state of a tool call is drawn and said. */
-const TOOL_STATES: Readonly<Record<ToolState, { label: string; className: string }>> = {
-  running: { label: 'Running', className: 'text-fg' },
-  ok: { label: 'Done', className: 'text-ok' },
-  failed: { label: 'Failed', className: 'text-bad' },
-  stopped: { label: 'Stopped', className: 'text-faint' },
+const TOOL_STATES: Readonly<Record<ToolState, { label: string; Icon: LucideIcon }>> = {
+  running: { label: 'Running', Icon: LoaderCircle },
+  ok: { label: 'Done', Icon: Check },
+  failed: { label: 'Failed', Icon: TriangleAlert },
+  stopped: { label: 'Stopped', Icon: CircleStop },
 };
+
+/** Props of {@link StateMark}. */
+interface StateMarkProps {
+  /** Where the call, or the run, stands. */
+  state: ToolState;
+}
+
+/**
+ * Renders the small mark that says where a call or a run stands, named for assistive technology.
+ *
+ * @param props The component's props.
+ * @returns The mark.
+ */
+function StateMark({ state }: StateMarkProps) {
+  const { label, Icon } = TOOL_STATES[state];
+  return (
+    <Icon
+      className={cx('tool-mark', state === 'running' && 'animate-spin')}
+      data-state={state}
+      strokeWidth={2.25}
+      role="img"
+      aria-label={label}
+    />
+  );
+}
 
 /** Props of {@link ToolCard}. */
 interface ToolCardProps {
-  /** What the call does. */
-  title: string;
-  /** The tool's name. */
-  tool: string;
-  /** Where the call stands. */
-  state: ToolState;
-  /** What it came to. */
-  summary: string | null;
-  /** What it produced. */
-  media: Media[];
+  /** The call. */
+  call: Call;
   /** Whether its media are shown small. */
   compact?: boolean;
 }
 
 /**
- * Renders a tool call as one line that unfolds to its outcome, with its media below.
+ * Renders one tool call as a quiet row that unfolds to its outcome, with its media below.
  *
  * @param props The component's props.
- * @returns The card.
+ * @returns The row.
  */
-export function ToolCard({ title, tool, state, summary, media, compact = false }: ToolCardProps) {
-  const look = TOOL_STATES[state];
-  const Icon = state === 'running' ? LoaderCircle : state === 'ok' ? Check : state === 'failed' ? X : CircleStop;
+export function ToolCard({ call, compact = false }: ToolCardProps) {
+  const { title, tool, state, media } = call;
+  const outcome = callOutcome(call);
   return (
     <div>
-      <details className="tool-card">
-        <summary className="flex min-h-9 items-center gap-2.5 px-3 py-1.5 text-sm">
-          <Icon
-            className={cx('size-3.5 flex-none', look.className, state === 'running' && 'animate-spin')}
-            aria-label={look.label}
-          />
-          <span className="min-w-0 flex-1 truncate text-fg/90">{title}</span>
-          {tool === '' ? null : <span className="mono hidden truncate text-xs text-faint sm:inline">{tool}</span>}
-          <ChevronRight className="tool-chevron size-3.5 flex-none text-faint" aria-hidden="true" />
+      <details className="tool-row">
+        <summary>
+          <StateMark state={state} />
+          <span className="tool-title">{title}</span>
+          {state === 'failed' ? <span className="tool-failed">· failed</span> : null}
+          <ChevronRight className="tool-chevron" aria-hidden="true" />
         </summary>
-        <div className="border-t border-line px-3 py-2.5 text-sm text-muted">
-          <p className="flex items-center gap-2">
-            <span className={cx('font-medium', look.className)}>{look.label}</span>
-            {tool === '' ? null : <span className="mono text-xs text-faint">{tool}</span>}
+        <div className="tool-body">
+          <p>
+            {TOOL_STATES[state].label}
+            {tool === '' ? null : <span className="mono"> · {tool}</span>}
           </p>
-          {summary === null || summary === '' ? null : <p className="mt-1.5 whitespace-pre-wrap">{summary}</p>}
+          {outcome === null ? null : <p className="tool-outcome">{outcome}</p>}
         </div>
       </details>
       {media.length === 0 ? null : (
@@ -78,6 +103,51 @@ export function ToolCard({ title, tool, state, summary, media, compact = false }
         </div>
       )}
     </div>
+  );
+}
+
+/** Props of {@link CallRunRow}. */
+interface CallRunRowProps {
+  /** The run's calls, in order: two or more of one kind, none with media. */
+  calls: Call[];
+}
+
+/**
+ * Renders a run of calls of one kind as one quiet row: what they did, how many there were, and
+ * how many failed, unfolding to every call with its mark, its name (`callName`), and what it came
+ * to.
+ *
+ * @param props The component's props.
+ * @returns The row.
+ */
+export function CallRunRow({ calls }: CallRunRowProps) {
+  const label = runLabel(calls);
+  const status = runStatus(calls);
+  return (
+    <details className="tool-row">
+      <summary>
+        <StateMark state={status.state} />
+        <span className="tool-title">{label.text}</span>
+        <span className="tool-count">{label.count}</span>
+        {status.failed === 0 ? null : <span className="tool-failed">· {status.failed} failed</span>}
+        {status.stopped === 0 ? null : <span className="tool-count">· {status.stopped} stopped</span>}
+        <ChevronRight className="tool-chevron" aria-hidden="true" />
+      </summary>
+      <ol className="tool-body tool-list" aria-label={`${label.text}, each call`}>
+        {calls.map((call) => {
+          const outcome = callOutcome(call);
+          return (
+            <li key={call.key} data-state={call.state}>
+              <StateMark state={call.state} />
+              <span className="min-w-0">
+                <span className="tool-list-title">{callName(call)}</span>
+                {outcome === null ? null : <span className="tool-outcome"> · {outcome}</span>}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </details>
   );
 }
 

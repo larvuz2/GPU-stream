@@ -2070,11 +2070,23 @@ class Agent:
             if engine["status"] in OPEN
         ]
 
+    @staticmethod
+    def channel_command(method: str, params: Any) -> str:
+        """What a call of an app's command channel runs, by name: the command `engine.execute` is given, else the method.
+
+        Nearly every call an app's skill makes is `engine.execute`, the method that runs any of the
+        app's commands by its id (`params.command`), so the method alone names a dozen different
+        edits alike; the command is what tells the person one call from the next.
+        """
+        command = params.get("command") if method == "engine.execute" and isinstance(params, dict) else None
+        return command if isinstance(command, str) and command else method
+
     def title(self, turn: Turn, name: str, arguments: dict[str, Any]) -> str:
         """A short line that says what a call does, for the page.
 
         A call of an engine's command channel is titled with the engine's app, which is read from
-        the engine the call names; one that names no engine of the project is titled "Engine".
+        the engine the call names (one that names no engine of the project is titled "Engine"),
+        and with the command it runs (`channel_command`), wherever the engine runs.
         """
         apps = self.sessions.catalog.apps
         engine = "Engine"
@@ -2089,6 +2101,7 @@ class Agent:
         sent = PurePosixPath(arguments.get("path") or "").name or (f"{self.app_name(sender)}'s project" if sender else "a file")
         count = arguments.get("count", 1)
         sound = INSTRUMENTAL_NOUN if arguments.get("instrumental") else AUDIO_NOUNS.get(arguments.get("kind", ""), "sound")
+        command = self.channel_command(arguments.get("method", ""), arguments.get("params"))
         return {
             "ask_user": "Asking you",
             "update_plan": "Updating the plan",
@@ -2107,12 +2120,12 @@ class Agent:
             "engine_show": f"Showing {arguments.get('stream') or DESKTOP} on the screen",
             "engine_import": f"Importing {', '.join(arguments.get('tags', []))}",
             "library_keep": f"Keeping {PurePosixPath(arguments.get('path') or '').name or 'a file'} in the library",
-            "engine_call": f"{engine}: {arguments.get('method', '')}",
+            "engine_call": f"{engine}: {command}",
             "engine_files": f"Listing {arguments.get('path') or 'the project folder'}",
             "engine_send": f"Sending {sent} to another engine",
             "preview": "Preparing a preview",
             "show_ui": f"Showing {arguments.get('title') or 'a card'}",
-            "filmcraft": f"{self.app_name('filmcraft')}: {arguments.get('method', '')}",
+            "filmcraft": f"{self.app_name('filmcraft')}: {command}",
             "github_save": f"Saving {arguments.get('path', '')} to the agent's branch on GitHub",
             "github_read": f"Reading {arguments.get('path', '') or 'the repository'} from "
             f"{'the agent' if arguments.get('ref') == 'agent' else 'the default'} branch on GitHub",
@@ -3210,12 +3223,16 @@ class Agent:
                 f"This engine has no command channel: {name} is driven with engine_exec, or by the person on its "
                 "screen (engine_show).",
             )
-        return self.channel_answer(row["app"], method, self.sessions.launcher.engine_call(sandbox, row["app"], method, params))
+        answer = self.sessions.launcher.engine_call(sandbox, row["app"], method, params)
+        return self.channel_answer(row["app"], self.channel_command(method, params), answer)
 
-    def channel_answer(self, app: str, method: str, answer: Any) -> Result:
-        """What a call of an app's command channel gives back, wherever the app runs: the answer's facts, bounded."""
+    def channel_answer(self, app: str, command: str, answer: Any) -> Result:
+        """What a call of an app's command channel gives back, wherever the app runs: the answer's facts, bounded.
+
+        The page's summary names the command the call ran (`channel_command`), as its title does.
+        """
         text = json.dumps(without_encoded_files(answer))
-        return Result(text if len(text) <= OUTPUT_LIMIT else text[:OUTPUT_LIMIT] + " [cut]", f"{self.app_name(app)}: {method} done")
+        return Result(text if len(text) <= OUTPUT_LIMIT else text[:OUTPUT_LIMIT] + " [cut]", f"{self.app_name(app)}: {command} done")
 
     def check_only(self, app: str, only: str | None) -> None:
         """Refuse, with 409, an engine of another app than the one a tool of one app's own is for."""
@@ -3477,7 +3494,8 @@ class Agent:
         app = self.app_in_browser(engine_id)
         self.check_only(app, only)
         answered = self.ask_page(turn, app, "call", method=method, params=params or {}).result
-        return self.channel_answer(app, method, answered.get("result") if isinstance(answered, dict) else answered)
+        result = answered.get("result") if isinstance(answered, dict) else answered
+        return self.channel_answer(app, self.channel_command(method, params), result)
 
     def browser_engine_call(self, turn: Turn, engine_id: str, method: str, params: dict[str, Any] | None = None) -> Result:
         return self.browser_channel_call(turn, engine_id, method, params)

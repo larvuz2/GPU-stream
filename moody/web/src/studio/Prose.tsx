@@ -14,13 +14,15 @@
  * @module
  */
 import { Fragment, useMemo, type ReactNode } from 'react';
+import { tagText } from '../lib/format';
 import { parseMarkdown, type Inline } from './markdown';
+import { normalizeTag } from './present';
 
 /** Props of {@link Prose}. */
 interface ProseProps {
   /** The text, in the Markdown subset. */
   text: string;
-  /** The library's tags, lowercase and without the `@`, which become references. */
+  /** The library's tags, lowercase and without the `@` (`normalizeTag`), which become references. */
   tags?: ReadonlySet<string>;
   /** Opens the asset a tag names. */
   onTag?: (tag: string) => void;
@@ -135,22 +137,22 @@ function InlineRuns({ runs, tags, onTag }: InlineRunsProps) {
           </a>
         );
       case 'tag': {
-        const known = tags?.has(run.tag.toLowerCase()) === true && onTag !== undefined;
+        const known = tags?.has(normalizeTag(run.tag)) === true && onTag !== undefined;
         return known ? (
           <button
             key={index}
             type="button"
             className="tag-chip tag-chip-live"
-            title={`Open @${run.tag} in the library`}
+            title={`Open ${tagText(run.tag)} in the library`}
             onClick={() => {
               onTag(run.tag);
             }}
           >
-            @{run.tag}
+            {tagText(run.tag)}
           </button>
         ) : (
           <span key={index} className="tag-chip">
-            @{run.tag}
+            {tagText(run.tag)}
           </span>
         );
       }

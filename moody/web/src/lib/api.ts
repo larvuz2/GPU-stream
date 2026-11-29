@@ -391,7 +391,10 @@ export interface Asset {
   section: string;
   /** Its display name. */
   name: string;
-  /** The tag prompts name it by, without the `@`, or `null` for one without a tag. */
+  /**
+   * The tag prompts name it by, as the control plane stores it, `@` and a lowercase name (`@mara`), or
+   * `null` for one without a tag. The page writes it with `tagText` and compares it with `normalizeTag`.
+   */
   tag: string | null;
   /** What it is, in prose, or `null`. */
   description: string | null;
@@ -413,7 +416,7 @@ export interface NewAsset {
   section: string;
   /** Its name. */
   name: string;
-  /** Its tag, without the `@`. */
+  /** Its tag, with or without the `@`: the control plane stores it with one. */
   tag?: string;
   /** What it is. */
   description?: string;

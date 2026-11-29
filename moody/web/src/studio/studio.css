@@ -1681,31 +1681,151 @@
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6);
   }
 
-  /* A tool call, folded to one line. */
-  .tool-card {
-    border: 1px solid var(--color-line);
-    border-radius: 0.8rem;
-    background: rgb(255 255 255 / 0.022);
+  /*
+   * The line for an entry the agent put in the library: as quiet as a call's row, with the square
+   * that stands for the entry, and a button that opens it.
+   */
+  .library-line {
+    display: flex;
+    max-width: 100%;
+    min-height: 1.75rem;
+    align-items: center;
+    gap: 0.55rem;
+    border-radius: 0.45rem;
+    color: var(--color-faint);
+    font-size: 0.8125rem;
+    text-align: left;
+    transition: color 0.15s ease;
   }
 
-  .tool-card summary {
+  .library-line:is(:hover, :focus-visible) {
+    color: var(--color-soft);
+  }
+
+  .library-line-name {
+    color: var(--color-muted);
+    font-weight: 500;
+  }
+
+  .library-line:is(:hover, :focus-visible) .library-line-name {
+    color: var(--color-fg);
+  }
+
+  .library-line-tag {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
+
+  /*
+   * A tool call, or a run of calls of one kind: a quiet line set as the agent's reasoning is (its
+   * size, color, height, and column), with no border or ground, that unfolds to what the calls came
+   * to. Its mark is small and muted: a check in a low tint of success, a warning in a muted amber,
+   * and nothing on the line is brighter than the reasoning beside it until the pointer is on it.
+   */
+  .tool-row {
+    color: var(--color-faint);
+    font-size: 0.8125rem;
+  }
+
+  .tool-row summary {
+    display: flex;
+    min-height: 1.5rem;
+    align-items: center;
+    gap: 0.45rem;
+    border-radius: 0.4rem;
     list-style: none;
+    transition: color 0.15s ease;
   }
 
-  .tool-card summary::-webkit-details-marker {
+  .tool-row summary::-webkit-details-marker {
     display: none;
   }
 
-  .tool-card[open] {
-    background: rgb(255 255 255 / 0.035);
+  .tool-row summary:is(:hover, :focus-visible),
+  .tool-row[open] summary {
+    color: var(--color-soft);
   }
 
-  .tool-card[open] .tool-chevron {
+  .tool-mark {
+    width: 0.75rem;
+    height: 0.75rem;
+    flex: none;
+    color: color-mix(in oklab, var(--color-ok) 60%, var(--color-ink-950));
+  }
+
+  .tool-mark[data-state='running'] {
+    color: var(--color-muted);
+  }
+
+  .tool-mark[data-state='failed'],
+  .tool-failed {
+    color: color-mix(in oklab, var(--color-warn) 62%, var(--color-ink-950));
+  }
+
+  .tool-mark[data-state='stopped'] {
+    color: var(--color-faint);
+  }
+
+  .tool-title {
+    overflow: hidden;
+    min-width: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tool-count,
+  .tool-failed {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .tool-row .tool-chevron {
+    width: 0.875rem;
+    height: 0.875rem;
+    flex: none;
+    margin-left: auto;
+  }
+
+  .tool-row[open] .tool-chevron {
     transform: rotate(90deg);
   }
 
   .tool-chevron {
     transition: transform 0.15s ease;
+  }
+
+  .tool-body {
+    margin: 0.3rem 0 0.2rem 0.3rem;
+    padding-left: 0.85rem;
+    border-left: 1px solid var(--color-line);
+    line-height: 1.6;
+  }
+
+  .tool-outcome {
+    white-space: pre-wrap;
+  }
+
+  p.tool-outcome {
+    margin-top: 0.2rem;
+  }
+
+  .tool-list {
+    display: grid;
+    gap: 0.1rem;
+  }
+
+  .tool-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+  }
+
+  .tool-list .tool-mark {
+    margin-top: 0.3rem;
+  }
+
+  .tool-list-title {
+    color: var(--color-muted);
   }
 
   /*

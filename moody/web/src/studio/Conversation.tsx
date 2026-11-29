@@ -8,11 +8,15 @@
  * The center pane's conversation, folded from the project's event log (`transcript.ts`).
  *
  * The person's messages sit on the right; the agent's entries share a gutter on the left, its mark
- * beside the first of each run: its prose, a compact card per tool call that unfolds to what the
- * call came to (`ToolCard.tsx`), a block of cards for the subagents it handed work to
+ * beside the first of each run: its prose, a block of cards for the subagents it handed work to
  * (`AgentsBlock.tsx`), its questions as buttons that answer by sending the choice, the one the
- * agent recommends marked as such, and the media its tools produced, inline. A change the agent made to the plan, the library, or an engine reads
- * as a line that leads to it. A message just sent shows at once, dimmed until the log has it.
+ * agent recommends marked as such, and the media its tools produced, inline. Its tool calls are
+ * quiet rows set as its reasoning is, each unfolding to what the call came to (`ToolCard.tsx`),
+ * and a run of calls of one kind is one row, counted, so a few dozen commands sent to one app read
+ * as one line (`calls.ts`). A change the agent made to the plan, the library, or an engine reads as
+ * a line that leads to it; an entry it added to the library reads as one quiet line with the square
+ * that stands for the entry (`AssetThumb.tsx`), which opens it. A message just sent shows at once,
+ * dimmed until the log has it.
  *
  * What the agent reasons is a quiet note that unfolds (`ThinkingNote.tsx`), with the eyes beside
  * it in the gutter while it is being written, and its answer grows while it is written, ending
@@ -65,17 +69,19 @@ import { MoodyEyes } from '../components/MoodyEyes';
 import type { AgentModels, ApprovalDecision, Asset, PlanItem, Project, Session, TurnLimit, UiData } from '../lib/api';
 import { findApp, findTier, startersFor } from '../lib/catalog';
 import { cx } from '../lib/cx';
-import { midSentence, price, spanText, tokenCount } from '../lib/format';
+import { midSentence, price, spanText, tagText, tokenCount } from '../lib/format';
 import { showActivity } from './activity';
 import { AgentsBlock } from './AgentsBlock';
 import { ApprovalCard } from './ApprovalCard';
+import { AssetThumb } from './AssetThumb';
+import { groupCalls } from './calls';
 import { ErrorNotice, Notice } from './Notice';
 import { DisciplineIcon } from '../components/DisciplineIcon';
 import { disciplineName, loopName, modelName } from './present';
 import { PreviewCard } from './PreviewCard';
 import { Prose } from './Prose';
 import { ThinkingEyes, ThinkingNote } from './ThinkingNote';
-import { ToolCard } from './ToolCard';
+import { CallRunRow, ToolCard } from './ToolCard';
 import type { UploadFile } from './ui/context';
 import { UiCard } from './ui/UiCard';
 import {
@@ -154,7 +160,10 @@ interface ConversationProps {
   reveal: Reveal | null;
   /** Reports that a file of the log failed to load, as an expired address does. */
   onStale: () => void;
-  /** The library's tags, lowercase, which become references in the agent's prose. */
+  /**
+   * The library's tags, lowercase and without the `@` (`normalizeTag`), which become references in
+   * the agent's prose.
+   */
   tags: ReadonlySet<string>;
   /** Whether the agent can take a message now. */
   canSend: boolean;
@@ -197,6 +206,11 @@ export function Conversation(props: ConversationProps) {
   const question = openQuestion(items);
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(() => new Set());
   const folds = useMemo(() => foldPreviews(items, PREVIEWS_IN_VIEW, unfolded), [items, unfolded]);
+  // A folded preview is out of view and ends no run of calls; the line that unfolds them is in view, and does.
+  const shown = useMemo(
+    () => groupCalls(items.filter((item) => !folds.hidden.has(item.key) || folds.lines.has(item.key))),
+    [items, folds],
+  );
   const scroller = useRef<HTMLDivElement>(null);
   const [following, setFollowing] = useState(true);
   const [seen, setSeen] = useState(0);
@@ -353,7 +367,14 @@ export function Conversation(props: ConversationProps) {
             <Welcome project={project} canSend={canSend} onSuggest={props.onSuggest} />
           ) : (
             <ol className="grid grid-cols-1 gap-y-3" aria-label="Conversation">
-              {items.map((item) => {
+              {shown.map((item) => {
+                if (item.type === 'calls') {
+                  return (
+                    <AgentRow key={item.key} first={item.first} entry={item.key}>
+                      <CallRunRow calls={item.calls} />
+                    </AgentRow>
+                  );
+                }
                 const folded = folds.lines.get(item.key);
                 if (item.type === 'preview' && folded !== undefined) {
                   return (
@@ -371,9 +392,7 @@ export function Conversation(props: ConversationProps) {
                     </li>
                   );
                 }
-                return folds.hidden.has(item.key) ? null : (
-                  <Entry key={item.key} item={item} open={item === question} {...props} />
-                );
+                return <Entry key={item.key} item={item} open={item === question} {...props} />;
               })}
               {data.pending === null ? null : data.pending.ui === undefined ? (
                 <li className="mt-5">
@@ -676,7 +695,7 @@ function Entry({
     case 'tool':
       return (
         <AgentRow first={item.first} entry={item.key}>
-          <ToolCard title={item.title} tool={item.tool} state={item.state} summary={item.summary} media={item.media} />
+          <ToolCard call={item} />
         </AgentRow>
       );
     case 'agents':
@@ -928,7 +947,9 @@ interface LibraryLineProps {
 }
 
 /**
- * Renders the line that says the agent put an asset in the library.
+ * Renders the line that says the agent put an asset in the library: a quiet button, set as the
+ * agent's reasoning and its calls are, that opens the entry, beside the square that stands for it,
+ * its picture or the icon of what it is.
  *
  * @param props The component's props.
  * @returns The list item.
@@ -938,17 +959,18 @@ function LibraryLine({ asset, onOpenAsset }: LibraryLineProps) {
     <li className="pl-10">
       <button
         type="button"
-        className="group flex max-w-full items-center gap-2.5 rounded-xl border border-line bg-white/[0.02] py-1.5 pr-3 pl-1.5 text-left text-xs text-muted transition-colors hover:border-white/20"
+        className="library-line"
         onClick={() => {
           onOpenAsset(asset.id);
         }}
       >
-        <span className="asset-thumb size-8 flex-none rounded-lg">
-          {asset.thumbnail_url === null ? null : <img src={asset.thumbnail_url} alt="" loading="lazy" />}
-        </span>
+        <AssetThumb asset={asset} className="size-7 flex-none rounded-md" iconClassName="size-3.5" />
         <span className="min-w-0 truncate">
-          Added <span className="font-medium text-fg">{asset.name}</span>
-          {asset.tag === null ? null : <span className="tag-chip ml-1.5">@{asset.tag}</span>} to {asset.section}
+          Added <span className="library-line-name">{asset.name}</span>
+          {asset.tag === null || asset.tag === '' ? null : (
+            <span className="library-line-tag"> {tagText(asset.tag)}</span>
+          )}{' '}
+          to {asset.section}
         </span>
       </button>
     </li>
