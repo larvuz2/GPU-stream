@@ -31,6 +31,10 @@ agent counts on.
 - A turn stops at its person's own limit of steps or of spending, and says
   which.
 - A project that was asked its kind begins its first turn knowing it.
+- A message the person sends while the turn works reaches the model in the
+  same turn: after the results of the call in flight, or at once, cutting
+  that call short, by the priority the loop hands the program with it; one
+  sent once the turn has answered starts the next turn.
 
 The tests are skipped, with the reason, where the bundled program is not
 there or does not start (an install of the SDK for another platform). Run as
@@ -59,7 +63,7 @@ from fastapi.testclient import TestClient
 from agent import SPECS, TOOL_NAMES, Agent
 from api import create_app
 from definitions import operators, read_agents, read_skills
-from loop import PREFIX, bundled_cli, sdk_loop
+from loop import PREFIX, LoopClient, bundled_cli, sdk_loop
 from scripted_api import ScriptedAPI, system_text
 from scripted_loop import Reply
 from service import Sessions
@@ -80,6 +84,7 @@ from test_api import (
     looks,
     message,
     new_project,
+    queue_on,
     reply,
     say,
     start_engine,
@@ -898,6 +903,119 @@ def test_stopping_a_turn_interrupts_the_program_while_it_answers(studio):
         and len({data["block"] for data in written}) == 1
     ), "the answer was shown while it was written, each snapshot replacing the last"
     assert long.startswith(written[-1]["text"]) and len(written[-1]["text"]) < len(long)
+
+
+class Watched:
+    """The SDK's client as it is, keeping each message a turn hands it, so that a test can wait for one to be handed."""
+
+    def __init__(self, client: LoopClient, sent: list[dict[str, Any]]) -> None:
+        self.client = client
+        self.sent = sent
+
+    async def connect(self) -> None:
+        await self.client.connect()
+
+    async def query(self, prompt: Any) -> None:
+        given = [message async for message in prompt]
+
+        async def again() -> Any:
+            for handed in given:
+                yield handed
+
+        await self.client.query(again())
+        self.sent.extend(given)
+
+    def receive_response(self) -> Any:
+        return self.client.receive_response()
+
+    async def interrupt(self) -> None:
+        await self.client.interrupt()
+
+    async def disconnect(self) -> None:
+        await self.client.disconnect()
+
+
+def watched(studio: SimpleNamespace) -> list[dict[str, Any]]:
+    """Have the studio's turns run on the SDK's client as it is, watched; returns the messages each turn hands it."""
+    sent: list[dict[str, Any]] = []
+    studio.agent.loop = lambda options: Watched(sdk_loop(options), sent)
+    return sent
+
+
+def after(body: dict[str, Any], call_id: str, words: str) -> bool:
+    """Whether a request's conversation says these words after the result of a call, and nowhere before it."""
+    said = spoken(body)
+    result = said.find(f'"tool_use_id": "{call_id}"')
+    return 0 <= result < said.find(words) and said.count(words) == 1
+
+
+def test_a_message_sent_during_a_call_reaches_the_models_next_request_after_its_results_in_the_same_turn(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    sent = watched(studio)
+    upsert = use("library_upsert", section="Characters", name="Mara", tag="@mara")
+    answers = queue_on(studio, film["id"], "library", "Make her older",
+                       until=lambda: any("Make her older" in json.dumps(given) for given in sent))
+    model.script(AGENT, reply(say("Saving Mara."), upsert), reply(say("Older it is.")))
+    first = message(client, film["id"], "Make a film about Mara")
+    assert answers[0].json() == {"turn_id": first.json()["turn_id"], "queued": True}
+    log = events(client, film["id"])
+    assert log["running"] is False and [e["kind"] for e in log["events"]] == [
+        "user_message", "text", "tool_start", "library", "user_message", "tool_end", "message_read", "text", "usage", "turn_end",
+    ], "one turn, the message read once the call it was sent during has its result"
+    queued, read = log["events"][4], log["events"][6]
+    assert queued["data"]["queued"] is True and read["data"] == {"event_id": queued["id"]}
+    asked = model.asked(AGENT)
+    assert len(asked) == 2 and "Make her older" not in spoken(asked[0]) and after(asked[1], upsert["id"], "Make her older")
+    assert '"tag": "@mara"' in json.dumps(asked[1]["messages"]), "the call ran to its result before the message was read"
+    handed = sent[-1]
+    assert handed["priority"] == "next" and handed["message"] == {"role": "user", "content": [{"type": "text", "text": "Make her older"}]}
+
+
+def test_a_message_to_be_read_at_once_cuts_the_call_in_flight_short_which_only_its_priority_tells_the_program(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    sent = watched(studio)
+    upsert = use("library_upsert", section="Characters", name="Mara", tag="@mara")
+    # The call runs on until the model has been asked again, so a result it gave could only be read after
+    answers = queue_on(studio, film["id"], "library", "Stop, no Mara", "now", until=lambda: len(model.asked(AGENT)) >= 2)
+    model.script(AGENT, reply(say("Saving Mara."), upsert), reply(say("No Mara, then.")))
+    message(client, film["id"], "Make a film about Mara")
+    assert answers[0].json()["queued"] is True and [given.get("priority") for given in sent] == [None, "now"]
+    asked = model.asked(AGENT)
+    assert len(asked) == 2 and after(asked[1], upsert["id"], "Stop, no Mara")
+    cut = next(block for entry in asked[1]["messages"] if isinstance(entry["content"], list) for block in entry["content"]
+               if block.get("tool_use_id") == upsert["id"])
+    assert cut.get("is_error") and '"tag": "@mara"' not in json.dumps(cut), (
+        "the program ended the call before its result: a message of priority next would have waited for it")
+    log = events(client, film["id"])["events"]
+    kinds_seen = [e["kind"] for e in log]
+    assert kinds_seen.count("usage") == kinds_seen.count("turn_end") == 1 and "error" not in kinds_seen, (
+        "the program's turn for the message is the person's same turn")
+    queued = next(e for e in log if e["kind"] == "user_message" and e["data"].get("queued"))
+    assert queued["data"]["priority"] == "now" and {"event_id": queued["id"]} in [e["data"] for e in log if e["kind"] == "message_read"]
+    assert [e["data"]["text"] for e in log if e["kind"] == "text"][-1] == "No Mara, then."
+
+
+def test_a_message_sent_after_the_final_answer_starts_a_new_turn(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    answers = queue_on(studio, film["id"], "usage", "And a dog")
+    model.script(AGENT, reply(say("A film about Mara.")), reply(say("And a dog.")))
+    first = message(client, film["id"], "Make a film about Mara")
+    log = events(client, film["id"])
+    turns = list(dict.fromkeys(e["turn_id"] for e in log["events"]))
+    assert log["running"] is False and len(turns) == 2 and turns[0] == first.json()["turn_id"]
+    assert answers[0].json() == {"turn_id": turns[0], "queued": True}
+    assert [e["kind"] for e in log["events"]] == [
+        "user_message", "text", "usage", "user_message", "turn_end", "user_message", "message_read", "text", "usage", "turn_end",
+    ]
+    queued, opening = log["events"][3], log["events"][5]
+    assert opening["turn_id"] == turns[1] and opening["data"] == {"text": "And a dog", "messages": [queued["id"]]}
+    first_asked, then = model.asked(AGENT)
+    assert "And a dog" not in spoken(first_asked) and messages(then) == ["Make a film about Mara", "And a dog"], (
+        "the next message of the same conversation, in a turn of its own")
+    assert children() == []
 
 
 def test_a_skill_is_loaded_when_it_is_opened_and_nothing_else_of_the_machine_can_be_read(

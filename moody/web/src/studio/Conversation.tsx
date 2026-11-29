@@ -16,7 +16,10 @@
  * as one line (`calls.ts`). A change the agent made to the plan, the library, or an engine reads as
  * a line that leads to it; an entry it added to the library reads as one quiet line with the square
  * that stands for the entry (`AssetThumb.tsx`), which opens it. A message just sent shows at once,
- * dimmed until the log has it.
+ * dimmed until the log has it. One sent while the agent works stands where it was sent, between
+ * the agent's entries, dimmed and marked Queued until the agent reads it; then it reads as any
+ * other message. One its turn ended without reading, which a turn the person stopped leaves, says
+ * so.
  *
  * What the agent reasons is a quiet note that unfolds (`ThinkingNote.tsx`), with the eyes beside
  * it in the gutter while it is being written, and its answer grows while it is written, ending
@@ -63,7 +66,7 @@
  * @module
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowDown, Check, ChevronRight, CircleAlert, ListChecks, Lock, MonitorPlay } from 'lucide-react';
+import { ArrowDown, Check, ChevronRight, CircleAlert, Clock, ListChecks, Lock, MonitorPlay } from 'lucide-react';
 import { MoodyFace } from '../components/Moody';
 import { MoodyEyes } from '../components/MoodyEyes';
 import type { AgentModels, ApprovalDecision, Asset, PlanItem, Project, Session, TurnLimit, UiData } from '../lib/api';
@@ -91,6 +94,7 @@ import {
   sameAnswer,
   type Activity,
   type Locked,
+  type QueueState,
   type Reveal,
   type TranscriptItem,
 } from './transcript';
@@ -395,11 +399,7 @@ export function Conversation(props: ConversationProps) {
                 return <Entry key={item.key} item={item} open={item === question} {...props} />;
               })}
               {data.pending === null ? null : data.pending.ui === undefined ? (
-                <li className="mt-5">
-                  <div className="message-user" data-pending="true">
-                    {data.pending.text}
-                  </div>
-                </li>
+                <UserMessage text={data.pending.text} queue={data.pending.queued ? 'queued' : null} pending />
               ) : (
                 <LockLine text={data.pending.text} pending />
               )}
@@ -450,6 +450,45 @@ function ActivityLine({ activity }: ActivityLineProps) {
       </span>
       <span className="text-lavender">{shown.label}…</span>
       {activity.detail === null ? null : <span className="min-w-0 truncate text-faint">{activity.detail}</span>}
+    </li>
+  );
+}
+
+/** Props of {@link UserMessage}. */
+interface UserMessageProps {
+  /** The message. */
+  text: string;
+  /** Where a message sent while the agent worked stands until it reads it, or `null` for one it read. */
+  queue: QueueState | null;
+  /** Whether the log does not have it yet. */
+  pending?: boolean;
+}
+
+/**
+ * Renders a message of the person's, dimmed while the log does not have it or the agent has not
+ * read it yet, with a quiet line under it that says which.
+ *
+ * @param props The component's props.
+ * @returns The list item.
+ */
+function UserMessage({ text, queue, pending = false }: UserMessageProps) {
+  return (
+    <li className={pending ? 'mt-5' : 'mt-5 first:mt-0'}>
+      <div className="message-user" data-pending={pending ? true : undefined} data-queue={queue ?? undefined}>
+        {text}
+      </div>
+      {queue === null ? null : (
+        <p className="message-queue">
+          {queue === 'queued' ? (
+            <>
+              <Clock className="size-3" aria-hidden="true" />
+              Queued
+            </>
+          ) : (
+            'Not read: its turn ended first'
+          )}
+        </p>
+      )}
     </li>
   );
 }
@@ -643,13 +682,7 @@ function Entry({
 }: EntryProps) {
   switch (item.type) {
     case 'user':
-      return item.lock ? (
-        <LockLine text={item.text} />
-      ) : (
-        <li className="mt-5 first:mt-0">
-          <div className="message-user">{item.text}</div>
-        </li>
-      );
+      return item.lock ? <LockLine text={item.text} /> : <UserMessage text={item.text} queue={item.queue} />;
     case 'agent':
       return (
         <AgentRow first={item.first}>

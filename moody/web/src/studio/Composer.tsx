@@ -8,10 +8,16 @@
  * The composer at the foot of the conversation.
  *
  * Enter sends and Shift+Enter starts a new line; Enter that confirms an input method's
- * composition (a word chosen in a Japanese or Chinese IME) does neither. While a turn runs the send
- * button becomes a stop button, since the control plane takes one turn at a time. The field grows
- * with its text up to a limit, then scrolls. Its text is held by the workspace, so a suggestion
- * from elsewhere (the welcome's openings) can fill it.
+ * composition (a word chosen in a Japanese or Chinese IME) does neither. The field grows with its
+ * text up to a limit, then scrolls. Its text is held by the workspace, so a suggestion from
+ * elsewhere (the welcome's openings) can fill it.
+ *
+ * While a turn runs the field stays open and a stop button stands beside the send button. What is
+ * sent then is queued in the running turn, which reads it at the agent's next step (`next`), and
+ * Enter does that. "Stop and send", a quiet button that shows once there is something to send, and
+ * Ctrl+Enter (Command+Enter on a Mac) send it to be read at once instead (`now`): the agent stops
+ * what it is writing and reads the message, which is how the person changes its course without
+ * ending the turn. The stop button ends the turn as before.
  *
  * While the agent's open question recommends an answer (`agree`), Enter in the empty field sends
  * that answer: agreeing with the agent is then as short as saying yes, and the field's placeholder
@@ -20,8 +26,12 @@
  */
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ArrowUp, Square } from 'lucide-react';
+import type { MessagePriority } from '../lib/api';
 import { ErrorNotice, Notice } from './Notice';
 import { turnRunningText } from './useProject';
+
+/** The key held with Enter to stop and send, by the name the person's keyboard gives it. */
+const NOW_KEY = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl';
 
 /** Props of {@link Composer}. */
 interface ComposerProps {
@@ -35,8 +45,8 @@ interface ComposerProps {
   blocked: string | null;
   /** The answer the agent recommends to its open question, which Enter in the empty field sends; `null` for none. */
   agree: string | null;
-  /** Sends the text. */
-  onSend: (text: string) => Promise<void>;
+  /** Sends the text; while a turn runs, to be read as `priority` says. */
+  onSend: (text: string, priority?: MessagePriority) => Promise<void>;
   /** Stops the running turn. */
   onStop: () => Promise<void>;
 }
@@ -54,7 +64,7 @@ export function Composer({ value, onChange, running, blocked, agree, onSend, onS
   const [error, setError] = useState<unknown>(null);
   const text = value.trim();
   const idle = blocked === null && !running && !busy;
-  const canSend = idle && text !== '';
+  const canSend = blocked === null && !busy && text !== '';
   const canAgree = idle && text === '' && agree !== null;
 
   useLayoutEffect(() => {
@@ -68,8 +78,10 @@ export function Composer({ value, onChange, running, blocked, agree, onSend, onS
   /**
    * Sends the text and clears the field, or keeps it with the reason it was refused. With the
    * field empty, it sends the answer the agent recommends, where its open question has one.
+   *
+   * @param priority How soon the running turn reads it, while one runs.
    */
-  async function send(): Promise<void> {
+  async function send(priority?: MessagePriority): Promise<void> {
     const message = canSend ? text : canAgree ? agree : null;
     if (message === null) {
       return;
@@ -77,7 +89,7 @@ export function Composer({ value, onChange, running, blocked, agree, onSend, onS
     setBusy(true);
     setError(null);
     try {
-      await onSend(message);
+      await onSend(message, running ? priority : undefined);
       onChange('');
     } catch (failure) {
       setError(failure);
@@ -101,14 +113,15 @@ export function Composer({ value, onChange, running, blocked, agree, onSend, onS
   }
 
   /**
-   * Sends on Enter, and leaves Shift+Enter and an input method's Enter to the field.
+   * Sends on Enter, to be read at once with Ctrl or Command held while a turn runs, and leaves
+   * Shift+Enter and an input method's Enter to the field.
    *
    * @param event The key press.
    */
   function onKey(event: KeyboardEvent<HTMLTextAreaElement>): void {
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
-      void send();
+      void send(event.ctrlKey || event.metaKey ? 'now' : 'next');
     }
   }
 
@@ -135,7 +148,7 @@ export function Composer({ value, onChange, running, blocked, agree, onSend, onS
           rows={1}
           placeholder={
             running
-              ? 'The agent is working…'
+              ? 'The agent is working. Write here and it reads it as it goes'
               : canAgree
                 ? 'Enter to agree with the recommendation, or answer in your own words'
                 : 'Describe what to make next, or answer the agent'
@@ -148,41 +161,64 @@ export function Composer({ value, onChange, running, blocked, agree, onSend, onS
           onKeyDown={onKey}
         />
         <div className="flex items-center gap-2 px-2.5 pb-2.5">
-          <p className="hidden pl-1.5 text-[0.6875rem] text-faint sm:block">
-            <kbd className="font-sans">Enter</kbd> to send · <kbd className="font-sans">Shift</kbd>+
-            <kbd className="font-sans">Enter</kbd> for a new line
-          </p>
           {running ? (
-            <button
-              type="button"
-              className="send-btn send-btn-stop ml-auto"
-              aria-label="Stop the agent"
-              title="Stop the agent"
-              disabled={busy}
-              onClick={() => {
-                void stop();
-              }}
-            >
-              <Square className="size-3.5 fill-current" aria-hidden="true" />
-            </button>
+            <p className="hidden pl-1.5 text-[0.6875rem] text-faint sm:block">
+              <kbd className="font-sans">Enter</kbd> to queue · <kbd className="font-sans">{NOW_KEY}</kbd>+
+              <kbd className="font-sans">Enter</kbd> to stop and send
+            </p>
           ) : (
-            <button
-              type="button"
-              className="send-btn ml-auto"
-              aria-label="Send"
-              title="Send"
-              disabled={!canSend}
-              onClick={() => {
-                void send();
-              }}
-            >
-              {busy ? (
-                <span className="spinner size-3.5" aria-hidden="true" />
-              ) : (
-                <ArrowUp className="size-4" aria-hidden="true" />
-              )}
-            </button>
+            <p className="hidden pl-1.5 text-[0.6875rem] text-faint sm:block">
+              <kbd className="font-sans">Enter</kbd> to send · <kbd className="font-sans">Shift</kbd>+
+              <kbd className="font-sans">Enter</kbd> for a new line
+            </p>
           )}
+          <div className="ml-auto flex items-center gap-1.5">
+            {running && text !== '' ? (
+              <button
+                type="button"
+                className="send-now"
+                title={`Stop what the agent is writing and have it read this now (${NOW_KEY}+Enter)`}
+                disabled={!canSend}
+                onClick={() => {
+                  void send('now');
+                }}
+              >
+                Stop and send
+              </button>
+            ) : null}
+            {running ? (
+              <button
+                type="button"
+                className="send-btn send-btn-stop"
+                aria-label="Stop the agent"
+                title="Stop the agent"
+                disabled={busy}
+                onClick={() => {
+                  void stop();
+                }}
+              >
+                <Square className="size-3.5 fill-current" aria-hidden="true" />
+              </button>
+            ) : null}
+            {running && text === '' ? null : (
+              <button
+                type="button"
+                className="send-btn"
+                aria-label={running ? 'Queue the message' : 'Send'}
+                title={running ? 'Queue the message: the agent reads it at its next step' : 'Send'}
+                disabled={!canSend}
+                onClick={() => {
+                  void send('next');
+                }}
+              >
+                {busy ? (
+                  <span className="spinner size-3.5" aria-hidden="true" />
+                ) : (
+                  <ArrowUp className="size-4" aria-hidden="true" />
+                )}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

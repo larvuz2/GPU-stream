@@ -455,12 +455,44 @@ export interface UiLock {
   value: unknown;
 }
 
+/**
+ * How soon a message sent while a turn runs is read: at the agent's next step, or at once, cutting
+ * short what it is writing (`turn.PRIORITIES` in `moody/control/turn.py`).
+ */
+export const MESSAGE_PRIORITIES = ['next', 'now'] as const;
+
+/** How soon a message sent while a turn runs is read. */
+export type MessagePriority = (typeof MESSAGE_PRIORITIES)[number];
+
 /** A message the person sent. */
 export interface UserMessageData {
   /** The message. */
   text: string;
   /** The interactive card it locks in, for a message sent by a card's lock-in button. */
   ui?: UiLock;
+  /** Whether it was sent while a turn ran, and waits in that turn until the agent reads it (`message_read`). */
+  queued?: boolean;
+  /** How soon a queued message is to be read. */
+  priority?: MessagePriority;
+  /**
+   * The queued messages an earlier turn never read, for the message that opens the turn they start:
+   * their words, run together, are this message's, so it is the same words a second time.
+   */
+  messages?: number[];
+}
+
+/** That the agent was handed a message the person queued. */
+export interface MessageReadData {
+  /** The queued message's event. */
+  event_id: number;
+}
+
+/** What the control plane answered a message with: the turn it went to, and whether it waits in it. */
+export interface SentMessage {
+  /** The turn: one the message started, or the one running, under which it was queued. */
+  turn_id: TurnId;
+  /** Whether it was queued under a turn that was running. */
+  queued: boolean;
 }
 
 /** A piece of the agent's reply or of its reasoning, in order. */
@@ -853,6 +885,7 @@ export interface UsageData {
 export type StudioEvent = EventEnvelope &
   (
     | { kind: 'user_message'; data: UserMessageData }
+    | { kind: 'message_read'; data: MessageReadData }
     | { kind: 'text'; data: TextData }
     | { kind: 'thinking'; data: TextData }
     | { kind: 'agent'; data: AgentData }
@@ -1090,10 +1123,11 @@ export interface ControlPlane {
   /** Reads a project's events after a cursor, and whether a turn is running. */
   listEvents(projectId: string, after: number): Promise<EventPage>;
   /**
-   * Sends the person's message, which starts a turn; refused with 409 while one runs. With `ui`,
-   * the message locks in an interactive card with its state.
+   * Sends the person's message, which starts a turn, or, while one runs, is queued under it to be
+   * read as `priority` says. With `ui`, the message locks in an interactive card with its state,
+   * which is refused with 409 while a turn runs.
    */
-  sendMessage(projectId: string, text: string, ui?: UiLock): Promise<TurnId>;
+  sendMessage(projectId: string, text: string, ui?: UiLock, priority?: MessagePriority): Promise<SentMessage>;
   /** Stops the running turn. */
   stopTurn(projectId: string): Promise<void>;
   /**
@@ -1162,7 +1196,7 @@ export const NETWORK_ERROR = 0;
 /** The status of a route the control plane does not serve, or of a record it does not have. */
 export const NOT_FOUND = 404;
 
-/** The status of a message sent while a turn is still running. */
+/** The status of a card locked in while a turn is still running. */
 export const TURN_RUNNING = 409;
 
 /** A failed control plane request. */
@@ -1491,7 +1525,20 @@ const isUiLock: Guard<UiLock> = (value): value is UiLock => isRecord(value) && i
 
 /** Checks a value into a {@link UserMessageData}. */
 const isUserMessage: Guard<UserMessageData> = (value): value is UserMessageData =>
-  isRecord(value) && isString(value.text) && optional(isUiLock)(value.ui);
+  isRecord(value) &&
+  isString(value.text) &&
+  optional(isUiLock)(value.ui) &&
+  optional(isBoolean)(value.queued) &&
+  optional(oneOf(MESSAGE_PRIORITIES))(value.priority) &&
+  optional(arrayOf(isNumber))(value.messages);
+
+/** Checks a value into a {@link MessageReadData}. */
+const isMessageRead: Guard<MessageReadData> = (value): value is MessageReadData =>
+  isRecord(value) && isNumber(value.event_id);
+
+/** Checks a value into a {@link SentMessage}. */
+const isSentMessage: Guard<SentMessage> = (value): value is SentMessage =>
+  isRecord(value) && isTurnId(value.turn_id) && isBoolean(value.queued);
 
 /** Checks a value into the data of a piece of the agent's reply or reasoning. */
 const isTextData: Guard<TextData> = (value): value is TextData =>
@@ -1605,6 +1652,8 @@ function parseEvent(value: unknown): StudioEvent | null {
   switch (value.kind) {
     case 'user_message':
       return isUserMessage(data) ? { ...envelope, kind: 'user_message', data } : null;
+    case 'message_read':
+      return isMessageRead(data) ? { ...envelope, kind: 'message_read', data } : null;
     case 'text':
       return isTextData(data) ? { ...envelope, kind: 'text', data } : null;
     case 'thinking':
@@ -2037,11 +2086,14 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
       ),
     listEvents: async (projectId, after) =>
       parseEventPage(await request('GET', projectPath(projectId, `/events?after=${after}`))),
-    sendMessage: async (projectId, text, ui) =>
-      field(
-        await request('POST', projectPath(projectId, '/messages'), ui === undefined ? { text } : { text, ui }),
-        'turn_id',
-        isTurnId,
+    sendMessage: async (projectId, text, ui, priority) =>
+      expect(
+        await request('POST', projectPath(projectId, '/messages'), {
+          text,
+          ...(ui === undefined ? {} : { ui }),
+          ...(priority === undefined ? {} : { priority }),
+        }),
+        isSentMessage,
       ),
     stopTurn: async (projectId) => {
       await request('POST', projectPath(projectId, '/stop'));

@@ -28,6 +28,19 @@ back into calls of this module.
   words on either loop, and what it cost, with the loop and the model that
   answered.
 
+The person may write while a turn works. Such a message is queued under the
+turn in the log (`service.Sessions.send_message`), with how soon they want it
+read (`PRIORITIES`): at the agent's next step, or at once, cutting short what
+it is writing. A turn looks for them on the cadence it watches for a stop on,
+reading the log at most once in `QUEUE_SECONDS` (`BaseTurn.watch`,
+`BaseTurn.look`), and keeps them (`Queued`) until its loop hands them to the
+model, which it records with a `message_read` naming each one's event
+(`BaseTurn.record_read`). Each loop hands them over where its model can take
+them: the SDK's as further messages of its session, which the program reads
+after the calls in flight; Moody's in the message that carries those calls'
+results. One the turn never hands over starts the next turn
+(`moody_next_turn`).
+
 The line between this module and a loop's is drawn at the loop's own types:
 nothing here knows the SDK's messages or a provider's steps. `Blocks` and
 `Cards` take neutral calls (a message begins, a block opens, grows, closes; a
@@ -42,6 +55,7 @@ from __future__ import annotations
 import ipaddress
 import os
 import time
+import traceback
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -56,6 +70,14 @@ RESULT_CHARACTERS = 400_000
 SNAPSHOT_SECONDS = 1.0
 # How often a turn looks whether it was stopped
 WATCH_SECONDS = 0.25
+# How often a turn reads the log for messages the person sent while it works: the page reads the log about as often
+# while a turn runs, so a message reaches the agent about as soon as the person sees it sent, and the database is
+# read no more often than the page reads it
+QUEUE_SECONDS = 1.0
+# How soon a message sent while a turn works is read: at the agent's next step, or at once, cutting short what it
+# is writing; the first is a message's own unless it says otherwise
+PRIORITIES = ("next", "now")
+AT_ONCE = PRIORITIES[1]
 # What a subagent's task ends as, by what the loop reports
 CARD_STATES = {
     "completed": "completed",
@@ -169,6 +191,15 @@ class Job:
     subagents: list[Subagent]
     # The skills the project is offered: each a name and the directory it is copied from
     skills: list[tuple[str, Path]]
+
+
+@dataclass(frozen=True)
+class Queued:
+    """A message the person sent while the turn works: its event in the log, its words, and how soon it is read."""
+
+    event_id: int
+    text: str
+    priority: str
 
 
 class Outcome(Protocol):
@@ -507,8 +538,11 @@ class BaseTurn:
     """One turn on either loop: its events, the calls it has open, its subagents' cards, and how it closes.
 
     `loop` names the loop (`models.LOOPS`), which the turn's `usage` says.
-    `turn_limit` and `budget_usd` are the person's limits of the turn, which
-    a turn that reaches one names when it stops.
+    `turn` is the agent's turn (`agent.Turn`): it writes the events
+    (`event`), says whether the person stopped it (`stopped`), and reads the
+    messages they queued under it (`queued`). `turn_limit` and `budget_usd`
+    are the person's limits of the turn, which a turn that reaches one names
+    when it stops.
     """
 
     loop = ""
@@ -535,10 +569,66 @@ class BaseTurn:
         # Calls whose `tool_start` is written and whose `tool_end` is not, each with the subagent that made it
         self.open: dict[str, str | None] = {}
         self.started = time.monotonic()
+        # The person's messages queued under the turn that the loop has not handed to the model yet, oldest first;
+        # the newest event of them looked at, and when the log was last read for them
+        self.inbox: list[Queued] = []
+        self.looked_through = 0
+        self.looked_at = -QUEUE_SECONDS
+        self.looking = anyio.Lock()
 
     async def emit(self, kind: str, data: dict[str, Any]) -> None:
         """Write an event of the turn without holding the loop up for the database."""
         await anyio.to_thread.run_sync(self.turn.event, kind, data)
+
+    # The person's messages sent while the turn works
+
+    async def watch(self) -> None:
+        """Look after the turn while it works: for the person's queued messages, then for the stop.
+
+        The stop is the heartbeat's to learn, and costs nothing to look at;
+        the messages are read from the log, at most once in `QUEUE_SECONDS`,
+        and what arrived goes to `arrived`. Once the turn is stopped, `stop`.
+        """
+        while not self.turn.stopped.is_set():
+            await anyio.sleep(WATCH_SECONDS)
+            if time.monotonic() - self.looked_at >= QUEUE_SECONDS and not self.turn.stopped.is_set():
+                fresh = await self.look()
+                if fresh:
+                    await self.arrived(fresh)
+        await self.stop()
+
+    async def look(self) -> list[Queued]:
+        """Read the messages queued under the turn since the last look into `inbox`, and return them.
+
+        A read of the log that fails finds nothing, and the next look reads
+        from where this one would have.
+        """
+        async with self.looking:
+            self.looked_at = time.monotonic()
+            try:
+                rows = await anyio.to_thread.run_sync(self.turn.queued, self.looked_through)
+            except Exception:
+                # A look that failed is made again at the next; the turn's work does not stop for it
+                traceback.print_exc()
+                return []
+            fresh = [
+                Queued(row["id"], row["data"].get("text", ""), row["data"].get("priority", PRIORITIES[0]))
+                for row in rows
+                if row["id"] > self.looked_through
+            ]
+            self.looked_through = max([self.looked_through, *(row["id"] for row in rows)])
+            self.inbox.extend(fresh)
+            return fresh
+
+    async def arrived(self, fresh: list[Queued]) -> None:
+        """What the loop does at once with messages the person queued while it works: nothing, until it reads them."""
+
+    async def stop(self) -> None:
+        """Stop the loop's work, once the person has stopped the turn."""
+
+    async def record_read(self, queued: Queued) -> None:
+        """Record that a queued message was handed to the model: a `message_read` naming its event."""
+        await self.emit("message_read", {"event_id": queued.event_id})
 
     async def start_call(
         self, call_id: str, tool: str, title: str, activity: str, agent_id: str | None

@@ -33,7 +33,8 @@ and their files objects of a private Storage bucket, handed out only as signed
 links that expire. What the agent does in a project arrives as an append-only
 log of events the page polls (`events`), and a message to the agent claims the
 project's one turn in the database before a job runs it (`send_message`,
-`agent.py`). A message may lock in an interactive card the agent showed
+`agent.py`), or, sent while that turn runs, is queued in it to be read as
+it works. A message may lock in an interactive card the agent showed
 (`ui`), whose values go to the agent with it. A project made without a format,
 in a discipline whose kinds the catalog asks for, opens on a card the control
 plane writes itself (`opening_card`), and the message that locks that card
@@ -126,6 +127,7 @@ import httpx
 import genui
 from github_client import EPIC_FLOW, EPIC_SCOPE, GitHub, GitHubError, Grant, read_state, seal, sign_state, unseal
 from models import CAN, CLAUDE_SDK, LOOPS, MOODY, Model, Models
+from turn import PRIORITIES
 import unreal
 
 IDLE_SECONDS = 600
@@ -2106,19 +2108,31 @@ class Sessions:
         row = self.store.insert("project_events", {"project_id": project_id, "turn_id": turn_id, "kind": kind, "data": data})
         return self.public_event(row)
 
-    def send_message(self, user: User, project_id: str, text: str, ui: dict[str, Any] | None = None) -> str:
-        """Start the agent's turn on the user's project with this message, hand it to a job, and return its ID.
+    def send_message(
+        self, user: User, project_id: str, text: str, ui: dict[str, Any] | None = None, priority: str = PRIORITIES[0]
+    ) -> dict[str, Any]:
+        """Give the agent of the user's project this message, and return `{turn_id, queued}`.
+
+        With no turn running the message starts one, handed to a job. While
+        one runs the message is queued under it (`queued`), a `user_message`
+        of that turn marked so, with how soon the person wants it read: `next`,
+        at the agent's next step, or `now`, cutting short what it is writing.
+        The turn reads it as it works, and one it never reads starts the next
+        turn (`moody_send_message`, `moody_next_turn`). Either way the answer
+        names the turn the message went to.
 
         `ui` locks in an interactive card the agent showed, `{ui_id, value}`:
         the card has to be one of the project's `ui` events, and its state is
         kept on the turn's `user_message` event as it was sent. A message
-        that locks a card in may have no words of its own.
+        that locks a card in may have no words of its own, and is never
+        queued: a card that waits ends its turn.
 
         Raises:
             Refused: 503 while no agent is configured or its job cannot be started, 400 for an empty
-                message or a `ui` that is not a card and its state, 404 for a card the project never
-                showed, 413 for a message over `MESSAGE_LIMIT` or a state over
-                `UI_VALUE_LIMIT_BYTES`, 409 while another turn runs.
+                message, a `ui` that is not a card and its state, or a priority that is none of
+                `turn.PRIORITIES`, 404 for a card the project never showed, 413 for a message over
+                `MESSAGE_LIMIT` or a state over `UI_VALUE_LIMIT_BYTES`, 409 for a card locked in
+                while another turn runs.
         """
         if not self.config.agent:
             raise Refused(503, "The agent is not switched on yet.")
@@ -2127,28 +2141,42 @@ class Sessions:
             raise Refused(400, "Write a message first.")
         if len(text) > MESSAGE_LIMIT:
             raise Refused(413, "That message is too long.")
+        if priority not in PRIORITIES:
+            raise Refused(400, f"A message is read {' or '.join(PRIORITIES)}.")
         project = self.owned_project(user, project_id)
         locked, card = self.locked_card(project, ui) if ui is not None else (None, {})
         kind = self.chosen_kind(project, card, locked["value"]) if locked else None
-        turn_id = self.store.rpc(
-            "moody_begin_turn",
+        sent = self.store.rpc(
+            "moody_send_message",
             p_project=project["id"],
             p_user=user.id,
             p_text=text,
             p_stale_seconds=TURN_STALE_SECONDS,
             p_ui=locked,
+            p_priority=priority,
         )
+        if sent["queued"]:
+            return sent
+        turn_id = sent["turn_id"]
         if kind is not None:
             # After the turn is the project's and before its job reads the project: the turn begins knowing its kind
             self.set_kind(project, kind)
+        self.run_turn(project["id"], turn_id)
+        return {"turn_id": turn_id, "queued": False}
+
+    def run_turn(self, project_id: str, turn_id: str) -> None:
+        """Hand a turn the project holds to a job; one that cannot be started ends, with an error the person reads.
+
+        Raises:
+            Refused: 503 where the job could not be started.
+        """
         try:
-            self.jobs.turn(project["id"], turn_id)
+            self.jobs.turn(project_id, turn_id)
         except Exception as error:
             # Whatever the job runner raised, the turn must not hold the project
-            self.add_event(project["id"], turn_id, "error", {"message": "The agent could not be started. Try again."})
-            self.store.rpc("moody_end_turn", p_project=project["id"], p_turn=turn_id)
+            self.add_event(project_id, turn_id, "error", {"message": "The agent could not be started. Try again."})
+            self.store.rpc("moody_end_turn", p_project=project_id, p_turn=turn_id)
             raise Refused(503, "The agent could not be started. Try again.") from error
-        return turn_id
 
     def locked_card(self, project: dict[str, Any], ui: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
         """A message's `ui` as the turn's first event keeps it (the card's ID and the state it was locked in with), and the card.

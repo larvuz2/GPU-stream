@@ -56,9 +56,11 @@ from test_api import (
     auth,
     config,
     events,
+    given_to,
     kinds,
     message,
     new_project,
+    queue_on,
     reply,
     said,
     say,
@@ -360,6 +362,101 @@ def test_stopping_a_turn_while_its_answer_is_written_cuts_the_answer_where_it_go
     assert shown[-1].get("partial") is None and written.startswith(shown[-1]["text"]) and shown[-1]["text"] != written
     assert any(data.get("partial") for data in shown), "it was shown while it was written"
     assert kinds_of(log)[-2:] == ["usage", "turn_end"] and "error" not in kinds_of(log)
+
+
+def test_a_message_sent_during_a_call_is_read_after_its_results_in_the_same_turn_on_both_loops(moody):
+    client = moody.client
+    upsert = use("library_upsert", section="Characters", name="Mara")
+
+    def scenario(loop: str, model: Loop, film: dict[str, Any]) -> None:
+        # The SDK's loop hands a message to its program as it arrives; the Moody loop reads the log before its next request
+        until = given_to(moody.model, "Make her older") if loop == CLAUDE_SDK else None
+        answers = queue_on(moody, film["id"], "library", "Make her older", until=until)
+        model.script(reply(say("Saving Mara."), upsert), reply(say("Older it is.")))
+        message(client, film["id"], "Make a film about Mara")
+        assert answers[0].json()["queued"] is True
+
+    logs = played(moody, scenario)
+    assert kinds_of(logs[MOODY]) == kinds_of(logs[CLAUDE_SDK]) == [
+        "user_message", "text", "tool_start", "library", "user_message", "tool_end", "message_read", "text", "usage", "turn_end"]
+    for log in logs.values():
+        assert log[6]["data"] == {"event_id": log[4]["id"]} and log[4]["data"]["queued"] is True
+    back = moody.provider.requests[-1].messages[-1]["parts"]
+    assert [part["type"] for part in back] == ["tool_result", "text"] and back[0]["id"] == upsert["id"]
+    assert back[1]["text"] == "Make her older", "after the results, in the message that carries them"
+    assert transcript(moody, moody.films[MOODY]["id"])[-2]["parts"] == back, "and kept so, as the request sent it"
+
+
+def test_a_message_to_be_read_at_once_keeps_the_calls_not_begun_from_running_on_both_loops(moody):
+    client = moody.client
+    upsert, plan = use("library_upsert", section="Characters", name="Mara"), use("update_plan", items=[{"title": "Cut", "status": "active"}])
+
+    def scenario(loop: str, model: Loop, film: dict[str, Any]) -> None:
+        until = given_to(moody.model, "Stop, no plan") if loop == CLAUDE_SDK else None
+        queue_on(moody, film["id"], "library", "Stop, no plan", "now", until=until)
+        model.script(reply(say("Mara, then the plan."), upsert, plan), reply(say("No plan, then.")))
+        message(client, film["id"], "Make a film about Mara")
+
+    logs = played(moody, scenario)
+    assert kinds_of(logs[MOODY]) == kinds_of(logs[CLAUDE_SDK]) == [
+        "user_message", "text", "tool_start", "library", "user_message", "tool_end", "message_read", "text", "usage", "turn_end"]
+    for film in moody.films.values():
+        assert moody.store.tables["projects"][film["id"]]["plan"] == [], "the plan's call never ran"
+    back = moody.provider.requests[-1].messages[-1]["parts"]
+    assert [part["type"] for part in back] == ["tool_result", "tool_result", "text"] and back[2]["text"] == "Stop, no plan"
+    assert text_of(back[1]) == own_loop.NOT_RUN_ASKED and back[1]["is_error"]
+
+
+def test_a_message_sent_as_the_turn_ends_starts_the_next_turn_with_it_on_both_loops(moody):
+    client = moody.client
+
+    def scenario(loop: str, model: Loop, film: dict[str, Any]) -> None:
+        queue_on(moody, film["id"], "usage", "And a dog")
+        model.script(reply(say("A film about Mara.")), reply(say("And a dog.")))
+        message(client, film["id"], "Make a film about Mara")
+
+    logs = played(moody, scenario)
+    assert kinds_of(logs[MOODY]) == kinds_of(logs[CLAUDE_SDK]) == [
+        "user_message", "text", "usage", "user_message", "turn_end", "user_message", "message_read", "text", "usage", "turn_end"]
+    for log in logs.values():
+        assert log[5]["data"] == {"text": "And a dog", "messages": [log[3]["id"]]} and log[5]["turn_id"] != log[3]["turn_id"]
+    assert spoken(moody.provider.requests[-1])[0] == "And a dog" and len(moody.provider.requests[-1].messages) == 3, (
+        "the next turn of the same conversation")
+
+
+def test_a_message_waiting_when_the_agent_answers_without_a_call_goes_on_with_it_in_the_same_turn(moody):
+    client, provider = moody.client, moody.provider
+    film = new_project(client)
+
+    def sent_meanwhile(request: Request) -> Any:
+        assert message(client, film["id"], "Make it rain").json()["queued"] is True
+        return reply(say("A sunny film."))
+
+    provider.script(sent_meanwhile, reply(say("Rain it is.")))
+    message(client, film["id"], "Make a film")
+    log = events(client, film["id"])["events"]
+    assert kinds_of(log) == ["user_message", "user_message", "text", "message_read", "text", "usage", "turn_end"]
+    last = provider.requests[-1].messages
+    assert [kept["role"] for kept in last[-2:]] == ["assistant", "user"] and last[-1]["parts"] == [{"type": "text", "text": "Make it rain"}]
+
+
+def test_a_message_to_be_read_at_once_cuts_the_reply_being_written_where_it_got_to_and_the_turn_goes_on(moody):
+    client, provider = moody.client, moody.provider
+    film = new_project(client)
+    written = " ".join(f"word{number}" for number in range(300))
+    answers = queue_on(moody, film["id"], "text", "Stop, shorter", "now")
+    provider.script(scripted(say(written), delay=0.02), reply(say("Shorter.")))
+    began = time.monotonic()
+    message(client, film["id"], "Tell me everything")
+    assert answers[0].json()["queued"] is True and time.monotonic() - began < 6, "the reply was cut, not read to its end"
+    log = events(client, film["id"])["events"]
+    cut = [e["data"] for e in log if e["kind"] == "text" and not e["data"].get("partial")]
+    assert [data["text"] for data in cut][-1] == "Shorter." and written.startswith(cut[0]["text"]) and cut[0]["text"] != written
+    assert kinds_of(log)[-5:] == ["text", "message_read", "text", "usage", "turn_end"] and "error" not in kinds_of(log)
+    kept, told = provider.requests[-1].messages[-2:]
+    assert kept["role"] == "assistant" and kept["parts"] == [{"type": "text", "text": cut[0]["text"]}], "what it wrote is its reply"
+    assert told["parts"] == [{"type": "text", "text": "Stop, shorter"}]
+    assert usage_of(moody, film["id"])["cost_usd"] > 0 and len(provider.requests) == 2
 
 
 def job_of(request: Any) -> tuple[str, int]:

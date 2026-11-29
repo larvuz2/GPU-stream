@@ -457,7 +457,7 @@ export function Workspace(props: WorkspaceProps) {
           running={data.running}
           blocked={blocked}
           agree={openQuestion(items)?.recommended ?? null}
-          onSend={data.send}
+          onSend={(text, priority) => data.send(text, undefined, priority)}
           onStop={data.stop}
         />
       </main>

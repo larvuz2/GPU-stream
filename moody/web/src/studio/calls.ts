@@ -16,8 +16,10 @@
  *   control plane gives such a call (`App: command`, `Agent.title` in `moody/control/agent.py`),
  *   so FilmCraft's commands fold together whichever of the two tools ran them. Anything else the
  *   person sees ends a run: the agent's words, a note of its reasoning, a card, media, a question,
- *   an approval, a line for a change to the library, the plan, or an engine, and a call of another
- *   kind, whose row would otherwise read as part of the run.
+ *   an approval, a line for a change to the library, the plan, or an engine, a message the person
+ *   sent while the agent worked, which stands where they sent it between the calls before it and
+ *   the calls after, and a call of another kind, whose row would otherwise read as part of the
+ *   run.
  * - A call that brought media stands alone, its pictures and sounds under its own row where they
  *   came, and so does every call of a tool that brings them as it ends ({@link MEDIA_TOOLS}), so a
  *   generation still under way never joins a row it would leave once its file arrives. A call

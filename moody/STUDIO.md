@@ -301,7 +301,8 @@ GET    /v1/projects/{pid}/engines/{sid}/unreal-projects   {projects: [UnrealProj
 POST   /v1/sessions/{sid}/link             {stream?} -> {url}: a fresh link to the desktop, or to the stream named
 DELETE /v1/sessions/{sid}                  stops an engine (existing)
 GET    /v1/projects/{pid}/events?after=N   {events: [Event], running}
-POST   /v1/projects/{pid}/messages         {text} -> 202 {turn_id}; 409 while a turn runs
+POST   /v1/projects/{pid}/messages         {text, priority?} -> 202 {turn_id, queued}: starts a turn, or, while one
+                                           runs, is queued in it (`queued: true`, the running turn's id)
 POST   /v1/projects/{pid}/stop             stops the running turn -> {stopped}: whether one ran
 GET    /v1/projects/{pid}/library          {sections: [string], assets: [Asset]}
 POST   /v1/projects/{pid}/library          {section, name, tag?, description?, metadata?} -> {asset}
@@ -346,7 +347,8 @@ Asset    {id, section, name, tag, description, metadata, created_at, updated_at,
           `image/vnd.…`): a drawing is opened by the engine that reads it, never shown as
           a picture
 Event    {id, turn_id, kind, data, created_at}, kind one of
-           user_message  {text}
+           user_message  {text, queued?, priority?, messages?}
+           message_read  {event_id}     the agent was handed a queued message
            text          {text}            a piece of the agent's reply, in order
            tool_start    {call_id, tool, title}
            tool_end      {call_id, ok, summary, media?: [{kind, url}]}  `media` are the files a
@@ -607,14 +609,39 @@ a process the model steers.
 - **Stopping.** `POST /v1/projects/{pid}/stop` interrupts the loop: a call
   still running ends with a `tool_end` that is not ok, a subagent's card ends
   `stopped`, and what was written of the answer stays as its last snapshot.
+- **Messages while the agent works.** A message sent while a turn runs does
+  not wait for it: it is a `user_message` of the running turn, `queued`, with
+  its `priority`: `next` (the default), read at the agent's next step, after
+  the results of the calls in flight, or `now` ("Stop and send" on the page),
+  read at once: the loop stops the answer being written and the calls not
+  begun, and goes on with the message. The worker looks for queued messages
+  about once a second and hands each to the model in the same turn: the SDK's
+  loop as another message of the session with its priority, the Moody loop in
+  the message that carries the next results, or after an answer that made no
+  call, which then goes on instead of ending. Each one handed over is recorded
+  with a `message_read` naming its event, and until then the page shows it as
+  queued where it was sent. A turn that ends with queued messages it never
+  read starts the next turn with them, as one opening `user_message` whose
+  `messages` name the events it carries, which that turn records as read; the
+  database decides this as it ends the turn (`moody_next_turn`), under the
+  same lock a message is queued under, so none is left between the two. A
+  turn the person stopped hands on only what they sent after stopping it, and
+  what they had queued before shows as not read. A message that locks in a
+  card is never queued, and is refused with 409 while a turn runs. The
+  person's limits stay the turn's: messages read in it take its steps and its
+  spending, and a turn at one of its limits reads no more, so what is left
+  starts the next turn.
 
 Additions to the API:
 
 ```text
-POST   /v1/projects/{pid}/messages         {text, ui?: {ui_id, value}} -> 202 {turn_id}: `ui` locks in an
-                                           interactive card; `value` is the card's state, JSON. `text` may
-                                           be empty with a `ui`. 404 for a card the project has not shown,
-                                           413 for a `value` over 64 KiB
+POST   /v1/projects/{pid}/messages         {text, ui?: {ui_id, value}, priority?: "next" | "now"} -> 202
+                                           {turn_id, queued}: `ui` locks in an interactive card; `value` is the
+                                           card's state, JSON. `text` may be empty with a `ui`. While a turn
+                                           runs a message without `ui` is queued in it, to be read as
+                                           `priority` says, and `turn_id` is the running turn's; one with
+                                           `ui` is refused with 409. 400 for another `priority`, 404 for a
+                                           card the project has not shown, 413 for a `value` over 64 KiB
 POST   /v1/projects/{pid}/approvals/{aid}  {decision: "once" | "always" | "deny"} -> {recorded}: whether this
                                            answer is the one that stands; 404 for an approval the project's
                                            agent did not ask for
@@ -651,7 +678,15 @@ Additions to the events. Any event may carry `agent_id` in its `data`: the
 subagent it belongs to, absent for the agent itself.
 
 ```text
-user_message     {text, ui?: {ui_id, value}}
+user_message     {text, ui?: {ui_id, value}, queued?, priority?, after_stop?, messages?}
+                                            `queued` marks a message sent while the turn ran, with how
+                                            soon it is read (`priority`: "next" or "now") and, for one
+                                            sent once the person had asked the turn to stop,
+                                            `after_stop`. `messages` is on the message that opens a turn
+                                            with what the turn before never read: the events it carries,
+                                            whose words, a blank line apart, are its `text`
+message_read     {event_id}                 the agent was handed the queued message of that event: from
+                                            then on it is a message like any other
 ask              {question, options: [string], recommended?}   `recommended` is the option the agent
                                             would choose, one of `options`, where it has a view
 text             {text, block?, partial?}   `block` names the block of the answer this is; a later
