@@ -71,21 +71,28 @@ def test_a_manifest_is_read_as_a_strangers_file():
 
 
 def test_the_build_the_catalog_names_for_the_browser_is_the_one_the_cloud_engine_is_built_from():
-    """FilmCraft's browser build and its Debian package are one release, so a project saved in one opens in the other.
+    """Every app's browser build and its Debian package are one release, so a project saved in one opens in the other.
 
     The launcher's module imports Modal, which a machine that runs these
-    tests need not have, so its version is read from its source.
+    tests need not have, so each app's version is read from its source
+    (`<APP>_VERSION`).
     """
     launcher = ast.parse((MOODY.parent / "addons" / "modal" / "sandbox.py").read_text())
-    pinned = next(
-        ast.literal_eval(node.value) for node in launcher.body
-        if isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id == "FILMCRAFT_VERSION" for target in node.targets)
-    )
+    pinned = {
+        target.id: ast.literal_eval(node.value)
+        for node in launcher.body
+        if isinstance(node, ast.Assign)
+        for target in node.targets
+        if isinstance(target, ast.Name) and target.id.endswith("_VERSION")
+    }
     catalog = Catalog(MOODY / "catalog.json")
-    assert catalog.browser_apps == ["filmcraft"]
-    built = catalog.apps["filmcraft"]["browser"]
-    assert built["version"] == pinned, "the catalog's browser build and addons/modal/sandbox.py name different FilmCraft releases"
-    assert len(built["sha256"]) == 64 and int(built["sha256"], 16) >= 0
+    assert "filmcraft" in catalog.browser_apps
+    for app in catalog.browser_apps:
+        built = catalog.apps[app]["browser"]
+        assert built["version"] == pinned.get(f"{app.upper()}_VERSION"), (
+            f"the catalog's browser build of {app} and addons/modal/sandbox.py name different releases"
+        )
+        assert len(built["sha256"]) == 64 and int(built["sha256"], 16) >= 0
 
 
 def test_every_app_with_measured_limits_in_the_browser_is_one_the_catalog_runs_there():
