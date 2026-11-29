@@ -4372,6 +4372,10 @@ class Tab:
         self.table: dict[str, bytes] = {}
         self.document: str | None = None
         self.screen = PNG_START + b"the app's screen"
+        # For an app with no import of its own (every app but FilmCraft), the endings of the files it opens when handed
+        # one, and the names of those it already holds and so shows no sign of taking
+        self.opens: tuple[str, ...] | None = None
+        self.held: set[str] = set()
         studio.store.watching.append(self.noticed)
 
     def noticed(self, row: dict[str, Any]) -> None:
@@ -4441,11 +4445,24 @@ class Tab:
         return {"files": [self.upload(f"{asked['request']}-{name}" if self.names_apart else name, data)], "result": {"path": asked["path"], "size": len(data)}}
 
     def do_import(self, asked: dict[str, Any]) -> dict[str, Any]:
+        if self.opens is not None:
+            return self.hand_over(asked)
         imported = []
         for place, file in enumerate(asked["files"], start=1):
             self.table[f"/files/{file['name']}"] = f"fetched from {file['url']}".encode()
             imported.append({"tag": file["tag"], "name": file["name"], "path": f"/files/{file['name']}", "item": f"item-{place}"})
         return {"result": {"imported": imported, "errors": []}}
+
+    def hand_over(self, asked: dict[str, Any]) -> dict[str, Any]:
+        """Hand each file to an app with no import of its own, as a dropped file is: what it opened, and what it refused."""
+        imported, errors = [], []
+        for file in asked["files"]:
+            if PurePosixPath(file["name"]).suffix not in (self.opens or ()):
+                errors.append(f"{file['tag']}: did not open {file['name']} within 30 seconds: it does not read such a file.")
+                continue
+            imported.append({"tag": file["tag"], "name": file["name"], "path": None, "item": None, "opened": file["name"] not in self.held})
+        how = "It has no import of its own in the browser: each file was opened as a file dropped on it opens."
+        return {"result": {"imported": imported, "errors": errors, "how": how}}
 
 
 def log_of(studio: SimpleNamespace, project_id: str, kind: str) -> list[dict[str, Any]]:
@@ -4790,7 +4807,7 @@ def test_what_needs_a_machine_is_refused_for_an_engine_in_the_browser_with_what_
     assert results[5]["content"].startswith("Nothing is sent into an engine in the person's browser") and "engine_import" in results[5]["content"]
     assert all(results[index]["content"] == "Blender has no build that runs in a browser." for index in (6, 7, 8))
     assert results[9]["content"] == "FilmCraft in the person's browser has one view; leave stream out."
-    assert results[10]["content"] == "Name the file to show, or several, by its path in the app's own file table, like /exports/frame.png."
+    assert results[10]["content"] == "Name the file to show, or several, by the path or name of a file the app holds or exported, like /exports/frame.png."
     assert tab.requests == [] and not launcher.commands and not launcher.sent, "neither the page nor the machine was asked anything"
     assert log_of(studio, film["id"], "browser_request") == []
 
@@ -4902,7 +4919,7 @@ def test_work_leaves_the_browser_for_a_machine_as_the_saved_project_and_the_libr
     message(client, film["id"], "Export the final H.264")
     (told,) = tool_results(model.requests[1]).values()
     assert told["is_error"] and told["content"].startswith("FilmCraft in the person's browser has saved no project to send yet.")
-    assert "file.save" in told["content"] and not launcher.commands
+    assert "the app's own Save command" in told["content"] and not launcher.commands
 
     tab.save("My Film.fcp", b"the project", [
         {"name": "take one.mp4", "asset": mara["id"]},
@@ -4976,7 +4993,7 @@ def test_a_file_an_app_in_the_persons_browser_exported_is_kept_in_the_library_th
         "/exports/whole.mov is over the 1 KB that can be read from the person's browser at once. It stays where it is in the app.")
     assert "engine_send carries large files between machines" in results[heavy["id"]]["content"]
     assert results[unnamed["id"]]["content"] == "No library entry is tagged @nothing; give a section and a name to make it."
-    assert results[nameless["id"]]["content"].startswith("Name the file to keep by its path in the app's own file table")
+    assert results[nameless["id"]]["content"].startswith("Name the file to keep by the path or name of a file the app holds or exported")
     assert [asked["op"] for asked in tab.requests] == ["read", "read", "read"], "a call refused for its entry or its path asks the tab nothing"
     (row,) = [asset for asset in store.tables["assets"].values() if asset["project_id"] == film["id"]]
     (item,) = row["media"]
@@ -4991,6 +5008,50 @@ def test_a_file_an_app_in_the_persons_browser_exported_is_kept_in_the_library_th
     message(client, film["id"], "Bring it into the cloud engine")
     ((sandbox, script),) = launcher.commands
     assert sandbox == "sb-1" and f"/library/cut/01-cut.wav 'https://storage.example.test/{item['path']}?token=signed'" in script
+
+
+def test_an_app_in_the_browser_is_told_by_what_it_takes_in_and_keeps_and_carries_to_a_machine_only_the_document_it_kept(studio):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    building = new_project(client, name="The Beacon", discipline="architecture", format="Building")
+    machine = start_engine(studio, building["id"], app="cadcraft")
+    cad, lab = Tab(studio, building["id"], app="cadcraft"), Tab(studio, building["id"], name="tab-2", app="lightcraft")
+    cad.opens, lab.opens, lab.held = (".dxf", ".svg"), (".png", ".jpg"), {"shot.jpg"}
+    for tag, name, content_type in (("@plan", "house.dxf", "image/vnd.dxf"), ("@mark", "mark.png", "image/png"), ("@shot", "shot.jpg", "image/jpeg")):
+        entry(client, building["id"], tag, (name, f"the {name}".encode(), content_type))
+    cad.save("The Beacon.dxf", b"the drawing", [])
+    started = use("engine_start", app="cadcraft", tier="browser")
+    drawn, photographed = use("engine_import", engine_id="browser:cadcraft", tags=["@plan", "@mark"]), use("engine_import", engine_id="browser:lightcraft", tags=["@mark", "@shot"])
+    carried, nothing = use("engine_send", from_engine_id="browser:cadcraft", to_engine_id=machine["id"]), use("engine_send", from_engine_id="browser:lightcraft", to_engine_id=machine["id"])
+    model.script(reply(started, drawn, photographed, carried, nothing), reply(say("The drawing is on the machine.")))
+    message(client, building["id"], "Take the drawing to the machine")
+
+    results = tool_results(model.requests[1])
+    ends = {e["data"]["call_id"]: e["data"] for e in events(client, building["id"])["events"] if e["kind"] == "tool_end"}
+    assert browser.MEASURED["cadcraft"] in json.loads(results[started["id"]]["content"])["note"], "a start in the tab says what that app does there"
+
+    # An app with no import of its own opens what it reads; the rest is told apart, never counted as brought
+    opened = json.loads(results[drawn["id"]]["content"])
+    assert opened["imported"] == [{"tag": "@plan", "name": "house.dxf", "path": None, "item": None, "opened": True}]
+    assert opened["errors"] == ["@mark: did not open mark.png within 30 seconds: it does not read such a file."] and opened["how"]
+    assert ends[drawn["id"]]["summary"] == "1 file in CADCraft in the person's browser; 1 not brought"
+    held = json.loads(results[photographed["id"]]["content"])
+    assert [one["opened"] for one in held["imported"]] == [True, False] and "may already hold it" in held["note"]
+    assert ends[photographed["id"]]["summary"] == "1 file in LightCraft in the person's browser; 1 not shown as taken"
+
+    # The project the tab kept is one document, opened there as it is, with nothing of FilmCraft's relinking
+    folder = f"/home/ubuntu/workspace/projects/{building['id']}/browser/cadcraft"
+    sent = json.loads(results[carried["id"]]["content"])
+    assert sent["document"] == f"{folder}/The-Beacon.dxf" and sent["media"] == []
+    assert sent["note"] == browser.REOPENED_ANY.format(document=f"{folder}/The-Beacon.dxf") and "media.autoRelink" not in sent["note"]
+    assert ends[carried["id"]]["summary"] == "CADCraft's project is in CADCraft's folder"
+
+    # LightCraft keeps nothing with the project: there is nothing to carry, and the model is told what works
+    refused = results[nothing["id"]]
+    assert refused["is_error"] and refused["content"].startswith("LightCraft in the person's browser keeps nothing with the project")
+    assert "library_keep" in refused["content"] and "engine_import" in refused["content"]
+    ((sandbox, script),) = launcher.commands
+    assert sandbox == "sb-1" and "browser/cadcraft/The-Beacon.dxf" in script and "lightcraft" not in script
+    assert [asked["op"] for asked in lab.requests] == ["import"], "a hand-off asks nothing of the tab"
 
 
 def test_the_system_prompt_carries_no_skill_and_says_how_the_agent_works_with_engines_approvals_and_subagents():
@@ -5035,6 +5096,11 @@ def test_the_system_prompt_carries_no_skill_and_says_how_the_agent_works_with_en
     designed = " ".join(system_prompt(CATALOG, building, frozenset({"cpu"}), ["studio", "architecture"]).split())
     assert designed.count("open the `architecture` skill and show that kind's opening card from it") == 1
     assert "Its kinds: Building, Interior, Product" in designed
+
+    # What an app does in a tab is told for the discipline's own engines; any other app says it when it starts there
+    assert designed.count(browser.MEASURED["cadcraft"]) == 1 and browser.MEASURED["filmcraft"] not in designed
+    assert not any(browser.MEASURED[app] in flat for app in browser.MEASURED if app != "filmcraft")
+    assert "Starting one there tells you what its app does and does not do in a tab." in designed
 
 
 def test_subagents_are_read_from_files_offered_by_discipline_and_given_their_tools_skills_and_model(studio, tmp_path):

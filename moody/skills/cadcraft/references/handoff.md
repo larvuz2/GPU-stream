@@ -31,6 +31,24 @@ the size the export reported; if it is not (an engine started too soon after the
 the receiving engine keeps its own work and stays up. Never tell the person a file was handed
 over on the strength of the sender's listing alone.
 
+An app in the person's browser has no folder, so work reaches it and leaves it through the
+library: `export` the file, `library_keep(engine_id, path, save_to={section, name, tag})` it, and
+`engine_import(engine_id, [tag])` it into the next app, wherever that runs. Each app in a tab
+opens only some files, and one it does not read costs a wait before it is refused, so send each
+what it takes (measured on CADCraft 0.20.1, VectorCraft 0.24.1, LightCraft 0.21.1, FilmCraft
+0.20.1):
+
+| Into, in a tab | Takes | Refuses |
+|---|---|---|
+| CADCraft | DXF; SVG, as a drawing | PNG and other pictures, after 30 s |
+| VectorCraft | SVG and PDF (CADCraft's exports), PNG, JPEG, each as a document | DXF, after 30 s |
+| LightCraft | PNG, JPEG, as library photos | SVG (`opened: false` after 10 s) |
+| FilmCraft | PNG, JPEG, into its `/files/` | SVG |
+
+So a plan for VectorCraft in a tab goes as SVG or PDF, and for LightCraft or FilmCraft as PNG.
+Out of CADCraft in a tab, `export {"path": "/exports/plan.svg"}` (DXF, SVG, PNG, PDF) hands the
+file over, and `library_keep` reads it by that path or its name.
+
 ## CADCraft to Blender: the recipe
 
 | | |

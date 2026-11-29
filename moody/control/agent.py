@@ -131,10 +131,10 @@ shown and told) is written once and called by both. Such an engine is listed
 with the open engines while its page last said it is ready, starting one
 writes no `engine` event, since the page keeps its own, and the work leaves
 the tab for a machine through `engine_send`, which carries the project the
-page saved and the library media it uses into a running cloud engine's
-folder. A file of the app's own file table leaves it for any other app
-through the library (`library_keep`), read through the page as a preview's
-file is.
+page saved, where the app keeps one, and the library media it uses into a
+running cloud engine's folder. A file the app holds or exported leaves it for
+any other app through the library (`library_keep`), read through the page as
+a preview's file is.
 
 The agent shows its work as it goes with `preview`: any files an engine wrote
 in the project's folder, of whatever length or size the agent chose to render,
@@ -386,8 +386,8 @@ NO_MACHINE = (
 IN_BROWSER = (
     "It runs in the person's own browser tab, at no cost, and answers only while that tab is in front: in the "
     "background it gets no frames and a command comes back at once with an error, so work in it while the person is "
-    "there. It has no shell and no project folder; preview reads a file of its own file table by its path there, "
-    "library_keep keeps one in the library for another app, and engine_import brings library media in."
+    "there. It has no shell and no project folder; preview reads a file the app holds or exported by its path or "
+    "name, library_keep keeps one in the library for another app, and engine_import brings library media in."
 )
 
 
@@ -430,7 +430,11 @@ def system_prompt(
 
     It is built from the project's discipline, the catalog, and the machine
     tiers the deployment switched on, with the tier that is the person's own
-    browser tab where the catalog has an app that runs there. What changes between turns arrives
+    browser tab where the catalog has an app that runs there. What an app
+    does in a tab (`browser.MEASURED`) is told here for the discipline's own
+    engines, and for any other app when it starts there
+    (`Agent.browser_engine_start`), so the prompt carries what the project
+    works in and not every app's limits. What changes between turns arrives
     with each message (`Agent.prompt`), the project's kind among it, and the
     skills and subagents the project is offered are listed by the loop, which
     loads a skill's text only when the agent opens it. `skills` names the
@@ -483,12 +487,16 @@ def system_prompt(
             f"- `{browser.TIER}`, the person's own browser tab: no machine and no credits, for an engine that says it "
             "also runs in the person's browser."
         )
-        measured = " ".join(browser.MEASURED[app] for app in catalog.browser_apps if app in browser.MEASURED)
+        measured = "".join(
+            f"\n  {browser.MEASURED[app]}"
+            for app in catalog.browser_apps
+            if app in browser.MEASURED and app in discipline.get("engines", [])
+        )
         in_browser = f""" An engine
   that also runs in the person's browser starts in their own tab with tier `{browser.TIER}` and costs nothing. It
   answers only while their {brand} tab is in front, and it has no shell and no project folder: prefer it while the
   person is there and watching, and use a cloud machine when they are away or the tab is in the background.
-  {measured}"""
+  Starting one there tells you what its app does and does not do in a tab.{measured}"""
     folder = project_folder(project["id"])
     named = (
         """
@@ -892,8 +900,12 @@ TOOLS = [
     tool(
         "engine_import",
         "Copy library entries' media into a running engine, under the project folder's library/<tag>/ folders. An "
-        "engine in the person's browser has no folder: there the person's page fetches each entry's newest file into "
-        "the app, and the answer is what the page reports of each.",
+        "engine in the person's browser has no folder: there the person's page brings each entry's newest file into "
+        "the app and reports each. An app with an import of its own (FilmCraft) answers with the file's path in its "
+        "file table. Any other app is handed the file as a dropped file is, which opens it as a document of its own "
+        "or adds it to its library: path is null, opened says whether the app showed it took the file, and how says "
+        "so. A file the app does not read is listed under errors, or opened: false, after up to 30 seconds each, so "
+        "send each app only what it reads.",
         {"engine_id": ENGINE_ID, "tags": STRINGS},
         ["engine_id", "tags"],
         activity="processing",
@@ -911,7 +923,7 @@ TOOLS = [
             "path": {
                 "type": "string",
                 "description": "The file: inside the project's folder, like exports/master.mp4; for an engine in the "
-                "person's browser, a path in the app's own file table, like /exports/frame.png.",
+                "person's browser, the path or name of a file the app holds or exported, like /exports/frame.png.",
             },
             "save_to": {
                 **SAVE_TO,
@@ -960,7 +972,8 @@ TOOLS = [
         "engine started later. Returns its size, how long it took, and its entry as the receiving engine lists it. "
         "There is a size limit, which a refusal names. From an engine in the person's browser (path left out) it "
         "carries what that engine has no machine to do with: the project its page saved and the library media the "
-        "project uses, into the receiving engine's folder under browser/<app>/, and says how to open it there.",
+        "project uses, into the receiving engine's folder under browser/<app>/, and says how to open it there. An "
+        "app whose page stores nothing with the project has nothing to carry: its exports leave through library_keep.",
         {
             "from_engine_id": {"type": "string", "description": "The running engine that has the file."},
             "path": {
@@ -988,7 +1001,7 @@ TOOLS = [
             "path": {
                 "type": "string",
                 "description": "A file inside the project's folder, like previews/chorus.wav; for an engine in the "
-                "person's browser, a path in the app's own file table, like /exports/frame.png.",
+                "person's browser, the path or name of a file the app holds or exported, like /exports/frame.png.",
             },
             "paths": {**STRINGS, "description": "Several files, in the order to show them, in place of path."},
             "caption": {"type": "string", "description": "One line that says what this shows and what changed."},
@@ -3523,7 +3536,7 @@ class Agent:
         look: bool = False,
         version: str | None = None,
     ) -> Result:
-        """Show files of the app's own file table in the person's browser as one work-in-progress card (`preview`).
+        """Show files an app in the person's browser holds or exported as one work-in-progress card (`preview`).
 
         Each file is read through the page (`read_in_browser`), and every one is read before
         any is shown, as on a machine. No record of a version is looked up: v2 keeps a
@@ -3534,13 +3547,15 @@ class Agent:
         """
         app = self.app_in_browser(engine_id)
         chosen = [given.strip() for given in ([path] if path else []) + (paths or [])]
-        self.check_preview(chosen, compare, "by its path in the app's own file table, like /exports/frame.png")
+        self.check_preview(
+            chosen, compare, "by the path or name of a file the app holds or exported, like /exports/frame.png"
+        )
         files = [self.read_in_browser(turn, app, inside, kind, look) for inside in chosen]
         self.check_pair(files, compare)
         return self.previewed(turn, engine_id, caption, files, compare, look, version, None)
 
     def read_in_browser(self, turn: Turn, app: str, inside: str, kind: str | None, look: bool) -> Shown:
-        """One file of a preview, read from the app's own file table in the person's browser.
+        """One file of a preview, read from what an app in the person's browser holds or exported.
 
         The page uploads the file and names it, and it is shown as it is: a tab has no ffmpeg
         to say what a file holds or to encode a lighter copy, so its kind is read from its
@@ -3583,8 +3598,12 @@ class Agent:
         A tab has no folder to copy into, and its app takes media by address. So the page is
         handed each entry's newest file by its path in the bucket, which the log signs for it
         at each reading (`Sessions.shown_events`), fetches it, and reports what arrived: for
-        each file its tag, its name, where it is in the app's own file table, and what the
-        app calls it, and what could not be brought.
+        each file its tag and its name, and what could not be brought (`errors`). An app with
+        an import of its own puts the file in its file table, and the report says where and
+        what the app calls it. Any other app is handed the file as a dropped file is: its
+        `path` is null, `opened` says whether the app showed in time that it took the file,
+        and `how` says what was done. A file that did not show as taken is counted apart, and
+        told in a note, since it may be one the app does not read.
 
         Raises:
             Refused: 404 for a tag no entry has, and as `app_in_browser` and `ask_page` do.
@@ -3599,16 +3618,27 @@ class Agent:
         empty = [row["tag"] for row in rows if not row["media"]]
         if empty:
             answer["no_media"] = empty
-        imported = answer.get("imported") if isinstance(answer.get("imported"), list) else []
+        listed = answer.get("imported") if isinstance(answer.get("imported"), list) else []
+        taken = [one for one in listed if not (isinstance(one, dict) and one.get("opened") is False)]
+        unshown = len(listed) - len(taken)
+        if unshown:
+            answer["note"] = (
+                "A file with opened: false did not show in time that the app took it: the app may not read such a "
+                "file, or may already hold it."
+            )
+        errors = answer.get("errors") if isinstance(answer.get("errors"), list) else []
         text = json.dumps(without_encoded_files(answer))
+        name = self.app_name(app)
         return Result(
             text if len(text) <= OUTPUT_LIMIT else text[:OUTPUT_LIMIT] + " [cut]",
-            f"{len(imported)} file{'s' if len(imported) != 1 else ''} in {self.app_name(app)} in the person's browser",
-            ok=bool(imported),
+            f"{len(taken)} file{'s' if len(taken) != 1 else ''} in {name} in the person's browser"
+            + (f"; {unshown} not shown as taken" if unshown else "")
+            + (f"; {len(errors)} not brought" if errors else ""),
+            ok=bool(taken),
         )
 
     def browser_library_keep(self, turn: Turn, engine_id: str, path: str, save_to: dict[str, Any]) -> Result:
-        """Keep a file of the app's own file table in the person's browser as the newest media of a library entry.
+        """Keep a file an app in the person's browser holds or exported as the newest media of a library entry.
 
         The file is read through the page as a preview's is (`read_in_browser`): the page
         uploads it and names it, and it is read from the bucket and removed there. It is
@@ -3624,7 +3654,9 @@ class Agent:
         app = self.app_in_browser(engine_id)
         inside = path.strip()
         if not inside:
-            raise Refused(400, "Name the file to keep by its path in the app's own file table, like /exports/frame.png.")
+            raise Refused(
+                400, "Name the file to keep by the path or name of a file the app holds or exported, like /exports/frame.png."
+            )
         entry = self.keeping_in(turn, save_to)
         answer = self.ask_page(turn, app, "read", path=inside)
         data = self.page_file(
@@ -3633,8 +3665,8 @@ class Agent:
             answer,
             self.sessions.config.library_file_limit_bytes,
             inside,
-            "It stays where it is in the app. Export something lighter and keep that, or carry the project to a cloud "
-            "engine with engine_send and export it there, where engine_send carries large files between machines.",
+            "It stays where it is in the app. Export something lighter and keep that, or make the export on a cloud "
+            "engine, where engine_send carries large files between machines.",
         )
         return self.kept(turn, inside, data, save_to, entry)
 
@@ -3651,17 +3683,20 @@ class Agent:
         `<project folder>/browser/<app>/`, the media under `files/`. A media file is the one
         of its entry with the name the manifest gives, else the entry's newest. The answer
         says where each landed and which could not be brought, and how the project is opened
-        there: it names its media as `/files/<name>`, which no machine has, so they are
-        relinked to where they landed.
+        there (`browser.REOPENED`): FilmCraft's names its media as `/files/<name>`, which no
+        machine has, so they are relinked to where they landed, and every other app's is the
+        one document that was in front. An app the catalog names no project file for
+        (`browser.project`) has no Save of its own in the tab and keeps nothing with the
+        project, so there is nothing to carry from it.
 
         Nothing is sent the other way: an engine in the browser has no folder to receive a
         file, and takes library media through `engine_import`, a machine's file among them
         once `library_keep` has kept it.
 
         Raises:
-            Refused: 409 for an engine in the browser as the receiver, or where the page has saved no
-                project yet; 400 for a path, since no one file is sent; and as `app_in_browser`,
-                `engine_sandbox`, and `page_manifest` do.
+            Refused: 409 for an engine in the browser as the receiver, for an app that keeps nothing
+                with the project, or where the page has saved no project yet; 400 for a path, since
+                no one file is sent; and as `app_in_browser`, `engine_sandbox`, and `page_manifest` do.
         """
         if browser.app_of(to_engine_id) is not None:
             raise Refused(
@@ -3672,6 +3707,13 @@ class Agent:
             )
         app = self.app_in_browser(from_engine_id)
         name = self.app_name(app)
+        if not self.sessions.catalog.apps[app]["browser"].get("project"):
+            raise Refused(
+                409,
+                f"{name} in the person's browser keeps nothing with the project, so there is nothing to carry. What "
+                "works: export what the other engine needs there, keep it in the library with library_keep, and bring "
+                "it in with engine_import.",
+            )
         if path.strip() or to_path:
             raise Refused(
                 400,
@@ -3682,8 +3724,8 @@ class Agent:
         project = turn.project
         unsaved = Refused(
             409,
-            f"{name} in the person's browser has saved no project to send yet. Save it there (file.save through "
-            "engine_call), which its page keeps in storage, then send again.",
+            f"{name} in the person's browser has saved no project to send yet. Save it there with the app's own Save "
+            "command through engine_call, which its page keeps in storage, then send again.",
         )
         document, media = self.page_manifest(turn, app) or (None, [])
         if document is None:
@@ -3724,16 +3766,13 @@ class Agent:
             "document": opened,
             "media": landed,
             "not_in_library": gone,
-            "note": f"Open {opened} there (file.open). The project names its media as /files/<name>, which a machine does "
-            f'not have: media.autoRelink with {{"from": "/files", "to": "{folder}/files"}} points every item at where '
-            "its file landed and answers what it relinked and what remains, media.findMissing says what is still "
-            'missing, and media.relink with {"item", "path"} sets one by hand.'
+            "note": browser.REOPENED.get(app, browser.REOPENED_ANY).format(document=opened, files=f"{folder}/files")
             + (" What is no longer in the library could not be brought." if gone else ""),
         }
-        counted = f"{len(landed)} media file{'s' if len(landed) != 1 else ''}"
+        counted = f" with {len(landed)} media file{'s' if len(landed) != 1 else ''}" if media else ""
         return Result(
             json.dumps(answer),
-            f"{name}'s project is in {receiving}'s folder with {counted}" + (f"; {len(gone)} not in the library" if gone else ""),
+            f"{name}'s project is in {receiving}'s folder{counted}" + (f"; {len(gone)} not in the library" if gone else ""),
         )
 
     # GitHub

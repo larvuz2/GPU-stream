@@ -61,7 +61,7 @@ undo, history, and versions. Say so when someone is afraid to let you touch thei
 
 ### Checkpoints: always ask before
 
-- Starting or keeping an engine running (see [Cost and time](#cost-and-time)).
+- Starting or keeping an engine running on a machine (see [Cost and time](#cost-and-time)).
 - Flagging rejects, and anything that hides or deletes photos.
 - Applying a look to more than the photo it was approved on.
 - Changing something that is part of a person: complexion, moles, scars, freckles, body shape.
@@ -96,9 +96,11 @@ Each step names its command; the exact parameters and answers are in the command
 ### 1. Open the lab
 
 1. Say the tier and its cost, and ask ([Cost and time](#cost-and-time)).
-   `engine_start(app="lightcraft", tier="cpu")`. If the turn's state already lists a LightCraft
-   engine for this project, use it: **never run two LightCraft engines on one project**, because
-   both would write the same library and one would lose its edits.
+   `engine_start(app="lightcraft", tier="cpu")`. While the person is there and watching, the tier
+   `browser` runs it in their own tab at no cost and with no asking, with less than a machine has
+   ([Where LightCraft runs](#where-lightcraft-runs)). If the turn's state already lists a
+   LightCraft engine for this project, use it: **never run two LightCraft engines on one
+   project**, because both would write the same library and one would lose its edits.
 2. `engine_call(id, "engine.execute", {"command": "library.info"})` -> `photos`, and `unsavedOps`
    0. A project that was worked on before comes back with its photos, edits, albums, and presets.
 3. In a project's first session: skip the welcome tour and accept the lens database (the commands
@@ -181,9 +183,55 @@ what comes next.
 - **The person's reference beats your preference.** When their reference breaks one of these
   rules, say what it costs, then match the reference.
 
+## Where LightCraft runs
+
+On a cloud machine, or in the person's own browser tab: `engine_start("lightcraft", "browser")`,
+whose engine is `browser:lightcraft`. The tab costs the person nothing and needs no approval, so
+start there whenever they are in the conversation and the work is to look, cull, and develop a few
+JPEGs with them watching. It has much less than a machine: go to a machine for what the tab cannot
+do, and say why before you do.
+
+**In the browser** (measured on LightCraft 0.21.1):
+
+- It answers only while the person's Moody tab is in front. In the background it gets no frames,
+  and a call comes back at once with an error: ask the person to bring the tab forward, and do
+  not retry until they have. When they are away, the work belongs on a machine.
+- Its first start in a browser fetches about 27 MB, and it is ready a few seconds later. On a
+  browser's first start its welcome tour covers the screen, and no command dismisses it there:
+  ask the person to close it.
+- **Commands by id only.** `engine_call(engine_id, "engine.execute", {command, params})` runs a
+  command, and so does `engine_call(engine_id, "<command id>", params)`. There are no
+  `ui.*` methods: `ui.render`, `ui.set`, `ui.clickWidget`, `ui.dialog.confirm`, and
+  `engine.commands` answer "unknown command". Measured working: `library.info`, `catalog.query`,
+  `photo.inspect`, `develop.set` (which answers `null`: read the photo back), `view.detail` (in
+  place of `ui.set {"view": "detail"}`), `lens.databaseStatus`, `app.export`,
+  `file.backupLibrary`.
+- **Photos come in only through `engine_import(engine_id, tags)`**, which adds each entry's
+  newest file to LightCraft's library: JPEG and PNG. `library.import {paths}` fails there.
+  A file it does not read (an SVG), or a photo its library already has, answers `opened: false`
+  after 10 seconds. Raw files were not tried in the tab.
+- **Its library is the browser's own**, not the project's: one library for every Moody project
+  in that browser, kept across reloads, and gone if the person clears the site's data. Nothing is
+  stored with the project, so tell the person the edits live in that browser.
+- **Measuring needs the machine.** With no `ui.render` and no shell, there is no render to read a
+  histogram from. In the tab, `app.export {"path": "hero.jpg"}` and `preview` it by its name
+  (with `look: true` to judge it yourself); give no number you did not measure.
+- `file.backupLibrary` writes a ZIP of the library that `preview` and `library_keep` read by its
+  name (`lightcraft-library-backup-<date>.zip`), and it also downloads in the person's browser:
+  say so before you run it.
+- LightCraft holds the library for one tab of a browser: a second tab that opens it says it is
+  already open elsewhere (from its documentation; not tried).
+
+**From the browser to a machine** there is nothing to carry: `engine_send` from
+`browser:lightcraft` is refused, since the tab keeps nothing with the project. To continue on a
+machine, bring the originals there from the library with `engine_import` and develop them
+again from what was decided in the tab. A finished export leaves the tab through the library:
+`app.export {path}`, then `library_keep`.
+
 ## Cost and time
 
-An engine costs credits every minute it runs; the system prompt has each tier's price.
+An engine costs credits every minute it runs; the system prompt has each tier's price. In the
+person's browser it costs nothing.
 
 - **Start on the tier without a GPU** (`cpu`). It does everything here: about a third of a second
   from a slider change to the finished picture, a little over a second to open a photo, 2 to 3 s
@@ -250,6 +298,22 @@ Each was run on Moody's engines: PhotoCraft 0.23.1 opened LightCraft's TIFF at 1
 profile, and FilmCraft imported the PNG as a still and played it back unchanged. The order is
 always the same: export, confirm on the LightCraft engine, `engine_send` the file to the
 receiving engine if it is running or start it if it is not, confirm there, then open.
+
+An app in the person's browser has no folder, so work reaches it and leaves it through the
+library: export, `library_keep(engine_id, path, save_to={section, name, tag})`, then
+`engine_import(engine_id, [tag])` into the next app, wherever that runs. In a tab LightCraft
+exports with `app.export {path}` (JPEG measured), and each app opens only some files, refusing
+the rest after a wait (measured on LightCraft 0.21.1, CADCraft 0.20.1, VectorCraft 0.24.1,
+FilmCraft 0.20.1):
+
+| Into, in a tab | Takes | Refuses |
+|---|---|---|
+| LightCraft | PNG, JPEG, as library photos | SVG and its own backup ZIP (`opened: false` after 10 s) |
+| FilmCraft | JPEG, PNG, into its `/files/` | SVG |
+| VectorCraft | JPEG, PNG, SVG, PDF, each as a document | DXF, after 30 s |
+| CADCraft | DXF, SVG | PNG and other pictures, after 30 s |
+
+So a developed photo goes to FilmCraft or VectorCraft in a tab as a JPEG, and not to CADCraft.
 
 ## Show your work
 

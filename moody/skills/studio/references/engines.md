@@ -123,7 +123,7 @@ what waits. These routes are this skill's own:
 | Any engine to the library | `library_keep(engine_id, path, save_to)` keeps one file the engine made as the newest media of an entry: `save_to` is `{tag}` for an entry that exists, or `{section, name, tag}` for a new one, which needs a tag since `engine_import` names entries by it |
 | Between two engines that are both running on machines | `engine_send`, as this file's hand-offs say; the direct route, and the one for large files |
 | Into or out of an app in the person's browser | through the library: export there, `library_keep` it, `engine_import` it into the next app, wherever that runs. A tab has no folder, so `engine_send` cannot fill one |
-| From an app in the person's browser to the same app on a machine | `engine_send(browser engine, machine engine)` carries the project the tab saved with the library media it uses, and its answer says how to open it there |
+| From an app in the person's browser to the same app on a machine | `engine_send(browser engine, machine engine)` carries the project the tab saved (for every app but FilmCraft, the one document that was in front) with the library media it uses, and its answer says how to open it there. LightCraft keeps nothing with the project in a tab, so there is nothing to carry from it |
 
 So a stills job for a cut is: export the frame in PhotoCraft on its machine, `library_keep` it as
 `@poster-frame`, then `engine_import(filmcraft engine, ["poster-frame"])`, whether FilmCraft is on

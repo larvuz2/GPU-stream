@@ -4,9 +4,10 @@
 """An engine in the person's browser: how one is named, and what is taken of the manifest its page keeps.
 
 What is held here is what needs no page and no store: which ids and which
-inputs name such an engine, that a manifest is read as a stranger's file, and
+inputs name such an engine, that a manifest is read as a stranger's file,
 that the build the catalog names for the browser is the one the cloud engine
-is built from. How a request crosses to the page and back, and what each tool
+is built from, that the model is told what each app the catalog runs there
+does, and that an import waits long enough for every file it carries. How a request crosses to the page and back, and what each tool
 makes of the answer, is held over the fakes of `test_api.py`, through the
 routes a page takes. Run with `pytest moody/control`.
 """
@@ -95,6 +96,13 @@ def test_the_build_the_catalog_names_for_the_browser_is_the_one_the_cloud_engine
         assert len(built["sha256"]) == 64 and int(built["sha256"], 16) >= 0
 
 
-def test_every_app_with_measured_limits_in_the_browser_is_one_the_catalog_runs_there():
+def test_every_app_the_catalog_runs_in_the_browser_has_its_measured_limits_and_no_other_app_has_any():
     catalog = Catalog(MOODY / "catalog.json")
-    assert set(browser.MEASURED) <= set(catalog.browser_apps)
+    assert set(browser.MEASURED) == set(catalog.browser_apps), "the model is told what each app in a tab does, and of no app that is not there"
+    assert set(browser.REOPENED) <= set(catalog.browser_apps)
+
+
+def test_an_import_waits_for_each_file_it_carries_as_long_as_an_app_takes_to_refuse_one():
+    """An app with no import of its own is handed each file in turn, and one it does not read is answered after 30 seconds."""
+    files = [{"name": f"mark-{number}.png"} for number in range(12)]
+    assert browser.waits("import", {"files": files}) > 30 * len(files) and browser.waits("import", {"files": files[:1]}) > 30
