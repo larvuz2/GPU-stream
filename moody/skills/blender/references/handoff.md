@@ -140,6 +140,32 @@ P="$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}"; selkies
 - A plain `--format png` (8 bits) is for the conversation. For anything that will be pushed in
   an editor, send 16 bits.
 
+## Blender to a generated picture: the render it has to keep
+
+A mood picture, the hour and the life of a place, people and planting on a view: the person asks
+for a picture made from a render, and the picture has to keep the design the render shows. The
+generation, its prompt, the check, and the side-by-side are the `studio` skill's
+`references/generation.md` ("A picture of something being designed"). This is Blender's side,
+and it adds no command:
+
+- **Use the renders that exist.** Keep each view the person named, as rendered with its
+  materials, as a library entry, since references are tags:
+  `library_keep(engine_id, path="previews/exterior-final.png", save_to={"section": "Renders",
+  "name": "Exterior south-east, with materials", "tag": "@render-exterior"})`. A new render to
+  help the model (a closer view, another angle, a frame without the figure) is proposed in a
+  line with its minutes and credits, and waits for a yes.
+- **Read what the prompt states from the scene, not from memory**, while the engine runs: the
+  camera's eye height and lens from the answer of look.md's light and camera script (`cameras`:
+  `eye_m`, `lens_mm`); each door and window from the shell script's `PLAN_OPENINGS` and
+  `CUT_OPENINGS` (archviz.md: footprint, sill, head), or with its dimensions from
+  `scripts/start.py`'s `objects` (`Leaf Door`, `Glass Window north`); the materials by the
+  palette's names. With the engine stopped, take them from where they were recorded (the
+  decisions saved, the drawing) rather than start it to read them.
+- **Generating needs no engine.** Once the renders are kept and the numbers read, stop it as the
+  studio skill says, unless the person is still working in it. The side-by-side is a card of the
+  two entries; `preview` with `compare: true` only while the engine still runs, after
+  `engine_import` brings the picture into its folder.
+
 ## Blender to FilmCraft: a clip or frames for a cut
 
 Copy the encoded clip, and frames where they are wanted (here the first 29), into the hand-off

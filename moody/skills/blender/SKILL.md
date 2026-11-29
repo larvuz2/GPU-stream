@@ -285,7 +285,8 @@ references' two test scenes (a one-room building on a site; a vase on a backdrop
 - **Nothing but Blender itself is installed.** No asset library (no people, trees, cars,
   furniture, or material packs), no texture library, and only eight small panoramas (look.md).
   Offer block entourage, procedural materials, and pictures from the library (`generate_image`,
-  or the person's uploads), and say that is what they are.
+  or the person's uploads), and say that is what they are. People and planting in a view are a
+  picture made from its render, which keeps the design (handoff.md).
 - **Only the add-ons Blender ships.** No DXF, DWG, STEP, IGES, or 3MF importer, no 3D-print
   toolbox, no sun-position add-on, no BIM tools (look.md computes the sun; objects.md checks a
   print). Blender's online access is off, and installing an extension was not tried.
@@ -318,6 +319,7 @@ started: `engine_send` the file, or start the receiver after the export, and con
 | VectorCraft to Blender | SVG of the one-color artwork, as curves | `handoff/vectorcraft-to-blender/` |
 | PhotoCraft to Blender | PNG as a material or a picture on a plane | `handoff/photocraft-to-blender/` |
 | Blender to PhotoCraft | a 16-bit PNG, or an OpenEXR that keeps the light's range | `handoff/blender-to-photocraft/` |
+| Blender to a generated picture | the render the picture keeps, kept with `library_keep` | the library's Renders section |
 | Blender to FilmCraft | an mp4, or numbered PNG frames | `handoff/blender-to-filmcraft/` |
 | Blender to Unreal Engine | the `.blend`, sent from the Unreal engine's own Blender | the `unreal` skill |
 | The library to Blender | `engine_import(engine_id, tags)` | `library/<tag>/` |

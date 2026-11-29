@@ -1,6 +1,6 @@
 ---
 name: cards
-description: Answer with an interactive card when the person should see, try, and decide rather than read and reply. A look tuned by sliders over the frame itself, a lead picked from portraits, a style chosen from boards, a poster taken apart into layers, a 3D model turned to its hero angle, a storyboard put in order, a budget read off a chart, or a small application of your own. Covers when a card beats a question or a preview, how to write one with show_ui, the catalog of components with worked examples, when to write custom HTML and its rules, and what comes back when the person locks a card in.
+description: Answer with an interactive card when the person should see, try, and decide rather than read and reply. A look tuned by sliders over the frame itself, a lead picked from portraits, a style chosen from boards, a poster taken apart into layers, a 3D model turned to its hero angle, a storyboard put in order, a budget read off a chart, or a small application of your own. Covers when a card beats a question or a preview and when neither is wanted, how to write one with show_ui, the catalog of components with worked examples, when to write custom HTML and its rules, and what comes back when the person locks a card in.
 disciplines: all
 ---
 
@@ -23,6 +23,7 @@ Use the lightest thing that settles the matter:
 
 | The moment | Use |
 |---|---|
+| The person already said it: an instruction, a model or a value they named | No card and no question: do it |
 | One of a few answers that need no picture | `ask_user` |
 | Work in progress to look at, nothing to decide | `preview` |
 | One choice that sets where the work goes next: a kind, a way in, a platform | `show_ui` with `instant` |
@@ -34,7 +35,8 @@ A card earns its place when the choice is a value on a scale (how warm, how loud
 pick among things that have to be seen (faces, frames, palettes), an order, an angle, or several
 settings that only make sense together. It does not when the answer is a word: do not put a yes
 or no in a card. Do not use a card as an intake form either. Questions about the project go one at
-a time, in the conversation.
+a time, in the conversation. And a card never offers again an option the person turned down (the
+`studio` skill, "Doing what the person asks").
 
 ## The loop
 
@@ -274,7 +276,8 @@ A whole card, small enough to read:
   `instant`; a card with anything to tune or compare keeps its button, so trying costs nothing.
 - **The title says what the card is**, in a few words; the consequence goes in your message.
 - **Hide what does not apply** with `when` rather than showing a control that does nothing.
-- **Do not ask what you can decide.** File formats, bitrates, and layer names are yours.
+- **Do not ask what you can decide, or what they decided.** File formats, bitrates, and layer
+  names are yours; a model, a value, or a step they named is already answered.
 - **A chart is one series doing one job.** Two numbers are a sentence, not a chart.
 
 ## Cost and time

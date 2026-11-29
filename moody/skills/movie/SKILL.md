@@ -267,11 +267,12 @@ quote from it.
 | `generate_video`, the default model | $0.2205 a second at 480p, $0.4730 at 720p, $1.164 at 1080p |
 | `generate_video`, `model: "fast"` | $0.1345 a second at 480p, $0.3024 at 720p |
 
-A model choice the tool offers that is not in this table has no price here: quote it from the
-`cost_usd` of its first result. That holds for all of `generate_audio`: a song, a sound effect,
-and a spoken line each report what they cost, and this skill states none. With a video among the
-references, the seconds of that video are billed with the seconds generated. 1 credit is $0.01
-where the studio bills in credits.
+A model that is not in this table has no price here. For any fal endpoint, the person's named
+model among them, `fal_models` and `fal_model` give the price: quote it before the first run (the
+`studio` skill's `references/generation.md`). That holds for all of `generate_audio`: a song, a
+sound effect, and a spoken line each report what they cost, and this skill states none. With a
+video among the references, the seconds of that video are billed with the seconds generated. 1
+credit is $0.01 where the studio bills in credits.
 
 - **Quote before you spend**: what is made, how many, and the total. A 6-second 720p shot is
   $2.84; a 4-second 480p test is $0.88; a 60-second film of 14 shots averaging 5 seconds at 720p
