@@ -16,7 +16,9 @@
  * as one line (`calls.ts`). A change the agent made to the plan, the library, or an engine reads as
  * a line that leads to it; an entry it added to the library reads as one quiet line with the square
  * that stands for the entry (`AssetThumb.tsx`), which opens it. A message just sent shows at once,
- * dimmed until the log has it.
+ * dimmed until the log has it. The files a message attaches show above its words, a picture as a
+ * thumbnail and any other file as a chip, each opening its entry in the library
+ * (`Attachments.tsx`); a message of files alone is those and no bubble.
  *
  * What the agent reasons is a quiet note that unfolds (`ThinkingNote.tsx`), with the eyes beside
  * it in the gutter while it is being written, and its answer grows while it is written, ending
@@ -74,6 +76,7 @@ import { showActivity } from './activity';
 import { AgentsBlock } from './AgentsBlock';
 import { ApprovalCard } from './ApprovalCard';
 import { AssetThumb } from './AssetThumb';
+import { MessageAttachments } from './Attachments';
 import { groupCalls } from './calls';
 import { ErrorNotice, Notice } from './Notice';
 import { DisciplineIcon } from '../components/DisciplineIcon';
@@ -396,9 +399,17 @@ export function Conversation(props: ConversationProps) {
               })}
               {data.pending === null ? null : data.pending.ui === undefined ? (
                 <li className="mt-5">
-                  <div className="message-user" data-pending="true">
-                    {data.pending.text}
-                  </div>
+                  <MessageAttachments
+                    ids={data.pending.attachments ?? []}
+                    assets={data.library?.assets ?? null}
+                    onOpen={props.onOpenAsset}
+                    pending
+                  />
+                  {data.pending.text === '' ? null : (
+                    <div className="message-user" data-pending="true">
+                      {data.pending.text}
+                    </div>
+                  )}
                 </li>
               ) : (
                 <LockLine text={data.pending.text} pending />
@@ -647,7 +658,8 @@ function Entry({
         <LockLine text={item.text} />
       ) : (
         <li className="mt-5 first:mt-0">
-          <div className="message-user">{item.text}</div>
+          <MessageAttachments ids={item.attachments} assets={data.library?.assets ?? null} onOpen={onOpenAsset} />
+          {item.text === '' ? null : <div className="message-user">{item.text}</div>}
         </li>
       );
     case 'agent':

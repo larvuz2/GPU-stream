@@ -241,6 +241,22 @@ def failure(call_id: str, text: str) -> ToolResultPart:
     return {"type": "tool_result", "id": call_id, "content": [text_part(text)], "is_error": True}
 
 
+def image_part(block: dict[str, Any]) -> ImagePart:
+    """A picture in the Messages API's form (`Agent.picture_block`) as the neutral part every provider takes."""
+    source = block.get("source") or {}
+    return {"type": "image", "media_type": source.get("media_type", "image/jpeg"), "data": source.get("data", "")}
+
+
+def opening_parts(prompt: list[dict[str, Any]]) -> list[TextPart | ImagePart]:
+    """The turn's message as the conversation keeps it: its words, the pictures of what it attaches, and the state.
+
+    The message is built in the Messages API's blocks (`Agent.prompt`), as
+    the SDK's loop takes it; a model that reads no pictures is sent a note in
+    each picture's place (`seen_by`), after the line that lists its file.
+    """
+    return [image_part(block) if block.get("type") == "image" else text_part(block.get("text", "")) for block in prompt]
+
+
 def result_parts(content: str | list[dict[str, Any]]) -> list[TextPart | ImagePart]:
     """A tool's result as the conversation keeps it: its words, cut at `RESULT_CHARACTERS` with a note, and pictures.
 
@@ -253,14 +269,7 @@ def result_parts(content: str | list[dict[str, Any]]) -> list[TextPart | ImagePa
     left = RESULT_CHARACTERS
     for block in blocks:
         if block.get("type") == "image":
-            source = block.get("source") or {}
-            parts.append(
-                {
-                    "type": "image",
-                    "media_type": source.get("media_type", "image/jpeg"),
-                    "data": source.get("data", ""),
-                }
-            )
+            parts.append(image_part(block))
             continue
         said = str(block.get("text", ""))
         if len(said) > left:
@@ -517,7 +526,7 @@ class OwnTurn(BaseTurn):
     async def run(self) -> None:
         """Run the turn until the agent is done, a limit or a failure stops it, or the person does, and write its cost."""
         try:
-            opening = user([text_part(block["text"]) for block in self.job.prompt if block.get("type") == "text"])
+            opening = user(opening_parts(self.job.prompt))
             await self.keep(self.main, [opening])
             async with anyio.create_task_group() as tasks:
                 tasks.start_soon(self.watch, tasks.cancel_scope)

@@ -82,6 +82,8 @@ export type TranscriptItem =
       text: string;
       /** Whether the message locked an interactive card in: its text then says what was locked. */
       lock: boolean;
+      /** The library entries the message attaches, by identifier, in order. */
+      attachments: readonly string[];
     }
   | { type: 'agent'; key: string; text: string; streaming: boolean; first: boolean }
   | { type: 'thinking'; key: string; text: string; streaming: boolean; first: boolean }
@@ -391,7 +393,13 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
             };
           }
         });
-        items.push({ type: 'user', key, text: event.data.text, lock: lock !== undefined });
+        items.push({
+          type: 'user',
+          key,
+          text: event.data.text,
+          lock: lock !== undefined,
+          attachments: event.data.attachments ?? [],
+        });
         break;
       }
       case 'text':

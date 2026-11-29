@@ -163,6 +163,17 @@ the model the same small picture of each file (`Agent.pictured`). No engine
 holds those files, so the turn's own worker makes the pictures
 (`looking.py`).
 
+A file the library holds is read with `library_read` (`reading.py`): a text,
+a document's or a PDF's pages as text, what a zip archive holds and any file
+in it, or, for a file that is none of those, what it is. `library_look` looks
+at a PDF's page as it looks at a picture. A person's message may attach files
+(`Sessions.attach`), each an entry of the library under Attachments, and the
+turn's message lists them (`Agent.attached`): what each is, its size, and how
+to open it, with the pictures of the first `ATTACHED_PICTURES` images, which
+the model sees at once on either loop. Every other file waits until the agent
+opens it, since what a picture costs is paid again on every later request of
+the conversation.
+
 Sound is generated like pictures (`generate_audio`): a song or an
 instrumental, a sound effect, or a spoken line, by `kind`, each on the model
 `generation.py` names for it. A call of those models makes one file, so
@@ -247,6 +258,7 @@ from github_client import GitHubError
 import browser
 import edits
 import genui
+import reading
 from looking import LOOK_BYTES, NoPicture, look_arguments, picture_of
 from history import PROJECT_KEY, History, shaped
 from loop import PREFIX, Brief, Loop, Settings, TurnLoop, Workspace, sdk_loop
@@ -369,6 +381,23 @@ PREVIEW_ENCODINGS: dict[str, tuple[str, str, str, list[str]]] = {
 }
 # The pictures one call of `library_look` hands the model at most
 LOOK_PICTURES = 8
+# The images a message attaches that the model is shown at once, as `library_look` would show them: a picture is sent
+# again with every later request of the conversation, so a message of many is listed, and the rest looked at on demand
+ATTACHED_PICTURES = 4
+# How the turn's message says each attached file is opened, by what it is (`reading.by_name`)
+OPENED_WITH = {
+    "image": "Look at it with library_look.",
+    "video": "Look at it with library_look, four frames on one sheet; engine_import brings it into an engine.",
+    "audio": "Look at its waveform with library_look; engine_import brings it into an engine.",
+    "pdf": "Read it with library_read, pages at a time, and look at a page with library_look.",
+    "docx": "Read its text with library_read.",
+    "xlsx": "Read its sheets with library_read.",
+    "pptx": "Read its slides with library_read.",
+    "text": "Read it with library_read.",
+    "zip": "List it and read the files in it with library_read; engine_import brings the archive into an engine, where "
+    "engine_exec unzips it.",
+    "other": "library_read says what it is; engine_import brings it into an engine whose app opens it.",
+}
 # The largest file of the library the turn's worker reads to make a picture of
 LOOK_SOURCE_BYTES = 256 * MEGABYTE
 # How a picture a page sends begins, by its content type, and the ending its name takes
@@ -541,6 +570,10 @@ Where an engine runs (`tier`):
 - The library holds what the project is made of: characters, environments, props, products, shots, or whatever
   sections it needs (`set_library_sections`). Each entry has a tag such as `@mara`, and the person and the
   prompts name entries by their tags. Write an entry with `library_upsert` before you generate media for it.
+- The person may attach files to a message. Each is an entry of the library, under Attachments, and the message
+  lists them by tag, with the first few pictures for you to see. Read a document, a text, a spreadsheet, or a zip
+  archive with `library_read`; look at an image, a video, a sound, or a PDF's page with `library_look`; and bring any
+  file into an engine with `engine_import`, where an archive arrives as it is and `engine_exec` unzips it.
 - `generate_image` and `generate_video` take library tags as references, so the same character looks the same
   in every shot; mention each reference's tag in the prompt where it appears. Save what you generate to the entry
   it belongs to (`save_to`). The person sees each result in the conversation; ask before you build on one.
@@ -728,10 +761,16 @@ TOOLS = [
     tool(
         "library_look",
         "Look at library entries yourself: you are handed one small picture of each entry's newest media (an image "
-        "itself, four frames of a video on one sheet, a sound's waveform). Use it to judge what was generated or "
-        "uploaded before you describe it, choose between candidates, or review it. The person is shown nothing new.",
+        "itself, four frames of a video on one sheet, a sound's waveform, a PDF's page). Use it to judge what was "
+        "generated or uploaded before you describe it, choose between candidates, or review it. The person is shown "
+        "nothing new.",
         {
             "tags": {**STRINGS, "description": "The entries' tags."},
+            "page": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "For a PDF, the page to look at; 1 unless given.",
+            },
             "each": {
                 "type": "integer",
                 "minimum": 1,
@@ -741,6 +780,34 @@ TOOLS = [
             },
         },
         ["tags"],
+        activity="analyzing", reads=True,
+    ),
+    tool(
+        "library_read",
+        "Read a file of the library: a text or code file, a PDF's pages, a Word document's, a spreadsheet's, or a "
+        f"presentation's text, or what a zip archive holds and any file in it. Text comes back up to "
+        f"{reading.TEXT_CHARACTERS:,} characters a call, and a PDF up to {reading.PDF_PAGES} pages a call; the "
+        "answer says what it left out. Any other file is named, with how an engine opens it. Pictures, video, and "
+        "sound are seen with library_look.",
+        {
+            "tag": {"type": "string", "description": "The entry's tag."},
+            "item": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Which of the entry's files, counted from the newest; 1 unless given.",
+            },
+            "path": {
+                "type": "string",
+                "description": "For a zip archive, the file in it to read, by its path as the archive's listing gives "
+                "it. Without it, the archive is listed.",
+            },
+            "pages": {
+                "type": "string",
+                "description": f'For a PDF, the pages to read as text: one, like "4", or a range, like "3-9", at most '
+                f"{reading.PDF_PAGES}. The first {reading.PDF_PAGES} unless given.",
+            },
+        },
+        ["tag"],
         activity="analyzing", reads=True,
     ),
     tool(
@@ -1721,7 +1788,9 @@ class Agent:
         """The turn's message as the model reads it: the person's words, then the project's state as Moody's own block.
 
         Where the message locks in an interactive card, a line after the
-        person's words says which card and with which values. A session that
+        person's words says which card and with which values. Where it
+        attaches files, they are listed after that, and the pictures of the
+        first few images follow before the state (`attached`). A session that
         begins now, in a project whose log already has turns, is first told
         what was said in them (`recap`). `history` gives the session's
         messages so far as the Messages API has them, whichever loop kept
@@ -1738,6 +1807,8 @@ class Agent:
             else:
                 line = f"[The person locked in the card {title} (ui_id {locked['ui_id']}) with these values: {json.dumps(locked.get('value'))}]"
             words = "\n\n".join(filter(None, (words, line)))
+        listed, pictures = self.attached(turn, said.get("attachments") or [])
+        words = "\n\n".join(filter(None, (words, listed)))
         state = self.state(turn, history if resume else list)
         if not resume:
             earlier = self.store.every("project_events", project_id=f"eq.{turn.project_id}", order="id.asc")
@@ -1747,7 +1818,59 @@ class Agent:
                     "What was said in this project before this conversation, of which you remember nothing else:\n"
                     f"{before}\n\n{state}"
                 )
-        return [{"type": "text", "text": words}, {"type": "text", "text": f"<project_state>\n{state}\n</project_state>"}]
+        return [
+            {"type": "text", "text": words},
+            *pictures,
+            {"type": "text", "text": f"<project_state>\n{state}\n</project_state>"},
+        ]
+
+    def attached(self, turn: Turn, attachments: list[str]) -> tuple[str, list[dict[str, Any]]]:
+        """What the turn's message says of the files it attaches: a line for each, and the first few images' pictures.
+
+        Each line names the entry's tag and its file, what the file is
+        (`reading.by_name`), what the library keeps of it (its size, a PDF's
+        pages, a video's length), and how the agent opens it (`OPENED_WITH`).
+        The first `ATTACHED_PICTURES` images are also shown, each after a line
+        that names it and made small the way `library_look` makes it
+        (`picture_of`); an image past those, or one no picture could be made
+        of, is listed for `library_look`. An entry deleted since the message
+        was sent is said to be gone.
+        """
+        if not attachments:
+            return "", []
+        rows = {row["id"]: row for row in self.sessions.project_assets(turn.project)}
+        lines = [
+            f"The person attached {len(attachments)} file{'s' if len(attachments) != 1 else ''} to this message, "
+            "each an entry of the library:"
+        ]
+        pictures: list[dict[str, Any]] = []
+        shown = 0
+        for entry in attachments:
+            row = rows.get(entry)
+            if row is None or not row["media"]:
+                lines.append("- A file that is no longer in the library.")
+                continue
+            item = row["media"][0]
+            kind = reading.by_name(item["name"], item.get("content_type", ""), item["kind"])
+            facts = [reading.NAMED.get(kind, "a file")]
+            if "pages" in item:
+                facts.append(f"{item['pages']} page{'s' if item['pages'] != 1 else ''}")
+            if "seconds" in item:
+                facts.append(f"{item['seconds']:.1f} seconds")
+            if "size" in item:
+                facts.append(readable_size(item["size"]))
+            named = f"{row['tag'] or row['name']}: {item['name']}"
+            how = OPENED_WITH[kind]
+            if kind == "image" and shown < ATTACHED_PICTURES:
+                try:
+                    picture = picture_of(self.store.download(LIBRARY_BUCKET, item["path"], LOOK_SOURCE_BYTES), "image")
+                    pictures += [{"type": "text", "text": named}, self.picture_block(picture)]
+                    shown += 1
+                    how = "Its picture follows."
+                except (NoPicture, ValueError) as reason:
+                    how = f"No picture of it could be made here ({reason}). {how}"
+            lines.append(f"- {named} ({', '.join(facts)}). {how}")
+        return "\n".join(lines), pictures
 
     def subagents(self, project: dict[str, Any], offered: list[Skill], loop: str = CLAUDE_SDK) -> list[Subagent]:
         """The subagents a project is offered, as the loop the turn runs on takes them.
@@ -2108,6 +2231,8 @@ class Agent:
             "set_library_sections": "Arranging the library",
             "library_list": "Reading the library",
             "library_look": f"Looking at {', '.join(arguments.get('tags', []))}",
+            "library_read": f"Reading {arguments.get('tag', '')}"
+            + (f"'s {PurePosixPath(arguments['path']).name}" if arguments.get("path") else ""),
             "library_upsert": f"Saving {arguments.get('tag') or arguments.get('name', '')} to the library",
             "generate_image": f"Generating {count} image{'s' if count != 1 else ''}",
             "generate_video": "Generating a video",
@@ -2210,8 +2335,10 @@ class Agent:
         listing = {"sections": turn.project["library_sections"], "entries": entries}
         return Result(json.dumps(listing), f"{len(entries)} entr{'y' if len(entries) == 1 else 'ies'}")
 
-    def tool_library_look(self, turn: Turn, tags: list[str], each: int = 1) -> Result:
+    def tool_library_look(self, turn: Turn, tags: list[str], each: int = 1, page: int = 1) -> Result:
         """Hand the model a picture of the newest media of each entry named, `each` of them per entry.
+
+        `page` is the page a PDF among them is looked at on.
 
         Raises:
             Refused: 400 for no tag or more pictures than one call hands over, 404 for a tag no entry has.
@@ -2236,7 +2363,7 @@ class Agent:
                     f"It is larger than the {readable_size(LOOK_SOURCE_BYTES)} that can be looked at here; import it "
                     "into a running engine and preview it with look."
                 )
-        pictures, missing = self.pictured(files)
+        pictures, missing = self.pictured(files, page)
         empty = [row["tag"] for row in rows if not row["media"]]
         answer = {
             "looked_at": [label for label, _, _ in files if label not in missing],
@@ -2251,19 +2378,27 @@ class Agent:
             ok=bool(seen),
         )
 
-    def pictured(self, files: list[tuple[str, str, bytes]]) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    def pictured(self, files: list[tuple[str, str, bytes]], page: int = 1) -> tuple[list[dict[str, Any]], dict[str, str]]:
         """The pictures `look` hands the model of files this worker holds, and why any could not be made.
 
         Each file is its label, its kind, and its bytes. A picture follows a
         line of text that is its label, so the model knows which is which; a
         file of a kind there is no picture of, or one the worker could make
-        none of (`picture_of`), is named with the reason instead.
+        none of (`picture_of`), is named with the reason instead. A PDF is a
+        file of the library, and its picture is its page `page`
+        (`reading.pdf_picture`).
         """
         blocks: list[dict[str, Any]] = []
         missing = {}
         for label, kind, data in files:
+            if kind not in MEDIA_KINDS and reading.category(data, "", "", kind) == "pdf":
+                try:
+                    blocks += [{"type": "text", "text": f"{label}, page {page}"}, self.picture_block(reading.pdf_picture(data, page))]
+                except reading.Unreadable as reason:
+                    missing[label] = f"No picture could be made of its page {page}: {reason}"
+                continue
             if kind not in MEDIA_KINDS:
-                missing[label] = "It is not an image, a video, or a sound."
+                missing[label] = "It is not an image, a video, a sound, or a PDF."
                 continue
             try:
                 picture = picture_of(data, kind)
@@ -2272,6 +2407,52 @@ class Agent:
                 continue
             blocks += [{"type": "text", "text": label}, self.picture_block(picture)]
         return blocks, missing
+
+    def tool_library_read(
+        self, turn: Turn, tag: str, item: int = 1, path: str | None = None, pages: str | None = None
+    ) -> Result:
+        """Hand the model what one file of an entry holds, as text, or what it is (`reading.read`).
+
+        A picture, a video, or a sound is looked at, not read, so the answer
+        says so without fetching it where the library already knows what there
+        is to say of it; any other file is fetched whole, up to what
+        `library_look` fetches, and read here.
+
+        Raises:
+            Refused: 404 for a tag no entry has, 409 for an entry with no file, 400 for a file it does not
+                have or one that could not be read, with why, 413 for one larger than this reads.
+        """
+        (row,) = self.sessions.assets_by_tags(turn.project, [tag])
+        files = row["media"]
+        if not files:
+            raise Refused(409, f"{row['tag']} has no file yet.")
+        if item > len(files):
+            raise Refused(400, f"{row['tag']} has {len(files)} file{'s' if len(files) != 1 else ''}, counted from the newest.")
+        chosen = files[item - 1]
+        label = f"{row['tag']}, file {item} of {len(files)}: {chosen['name']}"
+        size = f", {readable_size(chosen['size'])}" if "size" in chosen else ""
+        known = chosen["kind"] == "image" or (chosen["kind"] in MEDIA_KINDS and "seconds" in chosen)
+        if known and not path:
+            played = f" of {chosen['seconds']:.1f} seconds" if "seconds" in chosen else ""
+            how = OPENED_WITH[chosen["kind"]]
+            return Result(f"{label} ({reading.NAMED[chosen['kind']]}{played}{size}). {how}", "Said how to look at it")
+        try:
+            data = self.store.download(LIBRARY_BUCKET, chosen["path"], LOOK_SOURCE_BYTES)
+        except ValueError:
+            raise Refused(
+                413,
+                f"{label} is larger than the {readable_size(LOOK_SOURCE_BYTES)} that is read here; import it into a "
+                "running engine (engine_import) and read it there.",
+            ) from None
+        try:
+            found = reading.read(data, chosen["name"], chosen.get("content_type", ""), chosen["kind"], path, pages)
+        except reading.Unreadable as reason:
+            raise Refused(400, f"{label} could not be read: {reason}.") from None
+        within = f"; {path.strip()} in it" if path else ""
+        said = f"{label} ({readable_size(len(data))}{within}): {found.what}.\n\n{found.text}"
+        if found.picture is None:
+            return Result(said, found.summary)
+        return Result([{"type": "text", "text": said}, self.picture_block(found.picture)], found.summary)
 
     def tool_library_upsert(
         self,

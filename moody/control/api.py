@@ -13,7 +13,8 @@ here, or the text of a failed tool call.
 
 The Studio's routes (`moody/STUDIO.md`, its contract) are projects, their
 library, their engines, their event log and agent (a message, which may lock
-in an interactive card; the answer to an approval the agent waits on; and what
+in an interactive card and attach files the page first keeps in the library
+through the attachments route; the answer to an approval the agent waits on; and what
 the project's agent can use: its connectors, subagents, and skills), the
 page's side of an engine that runs in the person's browser (what it is, the
 requests of the agent it claims and answers, and its files), the
@@ -125,10 +126,15 @@ class Account(BaseModel):
 
 
 class Message(BaseModel):
-    """What `POST /v1/projects/{pid}/messages` takes: the person's words, and the card they lock in where they do."""
+    """What `POST /v1/projects/{pid}/messages` takes: the person's words, the card they lock in, and what they attach.
+
+    `attachments` are the IDs of the library entries the message attaches,
+    each one made of a file by `POST /v1/projects/{pid}/attachments`.
+    """
 
     text: str = ""
     ui: dict[str, Any] | None = None
+    attachments: list[str] | None = None
 
 
 class Approval(BaseModel):
@@ -410,6 +416,8 @@ def create_app(
             "supabase": config.supabase,
             "billing": config.billing,
             "tiers": tiers,
+            # The largest file the library takes, which a page checks before it uploads one
+            "media_limit_bytes": MEDIA_LIMIT_BYTES,
         }
 
     @app.get("/v1/card-frame", response_class=HTMLResponse)
@@ -537,7 +545,19 @@ def create_app(
 
     @app.post("/v1/projects/{project_id}/messages", status_code=202)
     def send_message(project_id: str, body: Message, who: Who) -> dict[str, str]:
-        return {"turn_id": service().send_message(who, project_id, body.text, body.ui)}
+        return {"turn_id": service().send_message(who, project_id, body.text, body.ui, body.attachments)}
+
+    @app.post("/v1/projects/{project_id}/attachments")
+    def attach(project_id: str, file: Annotated[UploadFile, File()], who: Who) -> dict[str, Any]:
+        """Keep a file the person attaches to a message as a library entry of its own (`Sessions.attach`).
+
+        The form's file is read no further than just past the library's
+        limit, so a larger one is refused in the service's words without being
+        held whole.
+        """
+        data = file.file.read(MEDIA_LIMIT_BYTES + 1)
+        content_type = file.content_type or "application/octet-stream"
+        return {"asset": service().attach(who, project_id, file.filename or "file", content_type, data)}
 
     @app.post("/v1/projects/{project_id}/approvals/{approval_id}")
     def answer_approval(project_id: str, approval_id: str, body: Approval, who: Who) -> dict[str, bool]:

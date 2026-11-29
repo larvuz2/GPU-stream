@@ -53,10 +53,13 @@ from test_api import (
     FakeStore,
     InlineJobs,
     answering,
+    attached,
     auth,
     config,
     events,
+    jpeg_size,
     kinds,
+    looks,
     message,
     new_project,
     reply,
@@ -788,6 +791,32 @@ def test_a_picture_a_tool_hands_over_reaches_the_model_as_a_picture_and_one_that
     kept = transcript(moody, film["id"])
     assert any(piece["type"] == "image" for entry in kept for part in entry.get("parts", []) if part["type"] == "tool_result"
                for piece in part["content"]), "the conversation keeps the picture for a model that reads one"
+
+
+@looks
+def test_the_pictures_a_message_attaches_reach_the_model_as_pictures_and_one_that_reads_none_gets_the_list_and_a_note(moody, media):
+    client, provider = moody.client, moody.provider
+    film = new_project(client)
+    board, notes = attached(client, film["id"], [("Board.png", media[".png"], "image/png"), ("Notes.txt", b"notes", "text/plain")])
+    send = {"text": "Here", "attachments": [board["id"], notes["id"]]}
+    provider.script(reply(say("Seen.")))
+    assert client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"), json=send).status_code == 202
+    opening = provider.requests[-1].messages[-1]
+    assert [part["type"] for part in opening["parts"]] == ["text", "text", "image", "text"]
+    listed, label, picture, state = opening["parts"]
+    assert "- @board: Board.png (an image, " in listed["text"] and "Its picture follows." in listed["text"]
+    assert "- @notes: Notes.txt (a text file, " in listed["text"] and "library_read" in listed["text"]
+    assert label["text"] == "@board: Board.png" and picture["media_type"] == "image/jpeg"
+    assert jpeg_size(base64.b64decode(picture["data"])) == (1280, 720) and state["text"].startswith("<project_state>")
+    assert transcript(moody, film["id"])[0]["parts"][2]["type"] == "image", "the conversation keeps the picture"
+
+    openrouter(moody)
+    provider.script(reply(say("Listed.")))
+    assert client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"), json=send).status_code == 202
+    told = provider.requests[-1].messages[-1]["parts"]
+    assert [part["type"] for part in told] == ["text"] * 4 and told[2]["text"] == NO_PICTURES, (
+        "a model that reads no pictures is sent the list, and a note where the picture was")
+    assert "@board: Board.png" in told[0]["text"] and told[1]["text"] == "@board: Board.png"
 
 
 def test_a_reply_whose_results_were_never_kept_is_answered_when_its_conversation_is_read_back(moody):

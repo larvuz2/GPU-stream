@@ -38,6 +38,13 @@ project's one turn in the database before a job runs it (`send_message`,
 in a discipline whose kinds the catalog asks for, opens on a card the control
 plane writes itself (`opening_card`), and the message that locks that card
 sets the project's kind before its turn begins (`chosen_kind`, `set_kind`).
+A message may also attach files (`attachments`), which the page has made
+entries of the project's library first (`attach`): each its own entry in the
+section `ATTACHMENTS`, tagged after its file's name and unique in the project
+(`attachment_entry`), with what is cheap to know of it while it is in hand (a
+PDF's pages, a video's length: `reading.facts`) kept beside the file. The
+message names its attachments by entry, each one checked to be an entry of
+this project (`attached`), and the turn's `user_message` event keeps them.
 Where the agent waits for the
 person's approval of a step, their answer is recorded once, in the database
 (`answer_approval`), and `always` is kept among the project's permissions,
@@ -114,16 +121,18 @@ import json
 import re
 import secrets
 import time
+import unicodedata
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Protocol
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
 import httpx
 
 import genui
+import reading
 from github_client import EPIC_FLOW, EPIC_SCOPE, GitHub, GitHubError, Grant, read_state, seal, sign_state, unseal
 from models import CAN, CLAUDE_SDK, LOOPS, MOODY, Model, Models
 import unreal
@@ -184,6 +193,11 @@ BROWSER_RESULT_LIMIT_BYTES = 256 * 1024
 BROWSER_ERROR_CHARACTERS = 500
 BROWSER_RESULT_FILES = 12
 MESSAGE_LIMIT = 20000
+# The library section a file attached to a message is kept in, and the most files one message attaches
+ATTACHMENTS = "Attachments"
+ATTACHMENTS_PER_MESSAGE = 20
+# The longest a tag's name is, after its `@` (`TAG_BODY`)
+TAG_CHARACTERS = 48
 # The largest state of an interactive card a message may lock in, as JSON
 UI_VALUE_LIMIT_BYTES = 64 * 1024
 # What a project's permissions say of a tool the person no longer wants to be asked about, and how a tool is named
@@ -760,6 +774,19 @@ def media_kind(content_type: str) -> str:
     """
     kind, _, subtype = content_type.partition("/")
     return kind if kind in ("image", "video", "audio") and not subtype.startswith("vnd.") else "file"
+
+
+def attachment_tag(filename: str) -> str:
+    """The name of the tag an attached file's entry is given, without its `@`: the file's name without its ending.
+
+    It is written as a tag is (`TAG_BODY`): its letters with their accents
+    taken off, lowercase, and anything else a dash. A name with nothing of
+    that is `attachment`.
+    """
+    stem = PurePosixPath(filename.replace("\\", "/")).stem
+    plain = unicodedata.normalize("NFKD", stem).encode("ascii", "ignore").decode().lower()
+    body = re.sub(r"[^a-z0-9_-]+", "-", plain).strip("-_")[:TAG_CHARACTERS].rstrip("-_")
+    return body or "attachment"
 
 
 def safe_name(name: str) -> str:
@@ -1796,7 +1823,9 @@ class Sessions:
         """A library entry as the API shows it, its files as the signed links given."""
         asset = {name: row[name] for name in ASSET_FIELDS}
         asset["media"] = [
-            {"kind": item["kind"], "url": links.get(item["path"]), "name": item["name"]} for item in row["media"]
+            {"kind": item["kind"], "url": links.get(item["path"]), "name": item["name"]}
+            | ({"size": item["size"]} if "size" in item else {})
+            for item in row["media"]
         ]
         asset["thumbnail_url"] = next((item["url"] for item in asset["media"] if item["kind"] == "image"), None)
         return asset
@@ -1969,15 +1998,81 @@ class Sessions:
         return self.shown_assets([self.store_media(project, row, data, content_type, filename)])[0]
 
     def store_media(
-        self, project: dict[str, Any], row: dict[str, Any], data: bytes, content_type: str, filename: str
+        self,
+        project: dict[str, Any],
+        row: dict[str, Any],
+        data: bytes,
+        content_type: str,
+        filename: str,
+        facts: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Store a file in the library bucket as the entry's newest, under its user's and project's folder."""
+        """Store a file in the library bucket as the entry's newest, under its user's and project's folder.
+
+        The entry keeps the file's size, and `facts` beside it where given:
+        what is cheap to know of the file while it is in hand
+        (`reading.facts`).
+        """
         path = f"{project['user_id']}/{project['id']}/{row['id']}/{uuid.uuid4().hex[:12]}-{safe_name(filename)}"
         self.store.upload(LIBRARY_BUCKET, path, data, content_type)
-        item = {"kind": media_kind(content_type), "path": path, "name": filename[:120] or "file", "content_type": content_type}
+        item = {
+            "kind": media_kind(content_type),
+            "path": path,
+            "name": filename[:120] or "file",
+            "content_type": content_type,
+            "size": len(data),
+            **(facts or {}),
+        }
         changed = self.store.update("assets", {"media": [item, *row["media"]], "updated_at": now()}, id=f"eq.{row['id']}")
         self.touch(project["id"])
         return changed[0]
+
+    def attach(
+        self, user: User, project_id: str, filename: str, content_type: str, data: bytes
+    ) -> dict[str, Any]:
+        """Keep a file the person attaches to a message as an entry of their project's library, and return it.
+
+        The entry is the file's own, named after it in the section
+        `ATTACHMENTS` (`attachment_entry`), and keeps what is cheap to know of
+        the file while it is here (`reading.facts`), which the turn's message
+        lists. The message names it afterwards by its ID (`send_message`).
+
+        Raises:
+            Refused: 400 for an empty file, 413 for one over `MEDIA_LIMIT_BYTES`.
+        """
+        project = self.owned_project(user, project_id)
+        if not data:
+            raise Refused(400, "That file is empty.")
+        if len(data) > MEDIA_LIMIT_BYTES:
+            raise Refused(413, f"A library file can be up to {MEDIA_LIMIT_BYTES // MEGABYTE} MB.")
+        name = " ".join(filename.split())[:120] or "file"
+        row = self.attachment_entry(project, name)
+        facts = reading.facts(data, name, content_type, media_kind(content_type))
+        return self.shown_assets([self.store_media(project, row, data, content_type, name, facts)])[0]
+
+    def attachment_entry(self, project: dict[str, Any], name: str) -> dict[str, Any]:
+        """A new entry of the section `ATTACHMENTS` for a file of this name, tagged after it and unique in the project.
+
+        The tag is the file's name as a tag (`attachment_tag`), numbered from
+        2 where another entry has it. Two attachments of one name may be kept
+        at once, and the database's unique tag decides between them: the one
+        refused takes the next number.
+        """
+        body = attachment_tag(name)
+        taken = {row["tag"] for row in self.project_assets(project) if row["tag"]}
+        for number in range(1, len(taken) + 3):
+            suffix = "" if number == 1 else f"-{number}"
+            tag = f"@{body[: TAG_CHARACTERS - len(suffix)].rstrip('-_')}{suffix}"
+            if tag in taken:
+                continue
+            try:
+                return self.new_asset(project, ATTACHMENTS, name, tag, "", {})
+            except Taken:
+                taken.add(tag)
+            except Refused as refused:
+                if refused.status != 409:
+                    raise
+                taken.add(tag)
+        raise Refused(409, "Another file is being attached under the same name. Try again.")
 
     def upsert_asset(
         self,
@@ -2104,28 +2199,40 @@ class Sessions:
         row = self.store.insert("project_events", {"project_id": project_id, "turn_id": turn_id, "kind": kind, "data": data})
         return self.public_event(row)
 
-    def send_message(self, user: User, project_id: str, text: str, ui: dict[str, Any] | None = None) -> str:
+    def send_message(
+        self,
+        user: User,
+        project_id: str,
+        text: str,
+        ui: dict[str, Any] | None = None,
+        attachments: list[str] | None = None,
+    ) -> str:
         """Start the agent's turn on the user's project with this message, hand it to a job, and return its ID.
 
         `ui` locks in an interactive card the agent showed, `{ui_id, value}`:
         the card has to be one of the project's `ui` events, and its state is
         kept on the turn's `user_message` event as it was sent. A message
-        that locks a card in may have no words of its own.
+        that locks a card in may have no words of its own. `attachments` are
+        the IDs of entries of the project's library the message attaches
+        (`attach` makes one of a file), kept on the event in the order given;
+        a message of attachments alone may have no words either.
 
         Raises:
             Refused: 503 while no agent is configured or its job cannot be started, 400 for an empty
                 message or a `ui` that is not a card and its state, 404 for a card the project never
-                showed, 413 for a message over `MESSAGE_LIMIT` or a state over
-                `UI_VALUE_LIMIT_BYTES`, 409 while another turn runs.
+                showed or an attachment that is no entry of the project's library, 413 for a message
+                over `MESSAGE_LIMIT`, a state over `UI_VALUE_LIMIT_BYTES`, or more attachments than
+                `ATTACHMENTS_PER_MESSAGE`, 409 while another turn runs.
         """
         if not self.config.agent:
             raise Refused(503, "The agent is not switched on yet.")
         text = text.strip()
-        if not text and ui is None:
+        if not text and ui is None and not attachments:
             raise Refused(400, "Write a message first.")
         if len(text) > MESSAGE_LIMIT:
             raise Refused(413, "That message is too long.")
         project = self.owned_project(user, project_id)
+        attached = self.attached(project, attachments or [])
         locked, card = self.locked_card(project, ui) if ui is not None else (None, {})
         kind = self.chosen_kind(project, card, locked["value"]) if locked else None
         turn_id = self.store.rpc(
@@ -2135,6 +2242,8 @@ class Sessions:
             p_text=text,
             p_stale_seconds=TURN_STALE_SECONDS,
             p_ui=locked,
+            # Left out where there are none, so a message without any is the call it always was
+            **({"p_attachments": attached} if attached else {}),
         )
         if kind is not None:
             # After the turn is the project's and before its job reads the project: the turn begins knowing its kind
@@ -2147,6 +2256,23 @@ class Sessions:
             self.store.rpc("moody_end_turn", p_project=project["id"], p_turn=turn_id)
             raise Refused(503, "The agent could not be started. Try again.") from error
         return turn_id
+
+    def attached(self, project: dict[str, Any], attachments: list[str]) -> list[str]:
+        """The entries a message attaches, by ID, each once and in the order given, every one the project's own.
+
+        Raises:
+            Refused: 413 for more than `ATTACHMENTS_PER_MESSAGE`, 404 for an ID that is no entry of the
+                project's library, which is what another project's entry, or another user's, is.
+        """
+        wanted = list(dict.fromkeys(attachments))
+        if len(wanted) > ATTACHMENTS_PER_MESSAGE:
+            raise Refused(413, f"A message attaches at most {ATTACHMENTS_PER_MESSAGE} files.")
+        if not wanted:
+            return []
+        own = {row["id"] for row in self.project_assets(project)}
+        if any(entry not in own for entry in wanted):
+            raise Refused(404, "An attachment is not an entry of this project's library.")
+        return wanted
 
     def locked_card(self, project: dict[str, Any], ui: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
         """A message's `ui` as the turn's first event keeps it (the card's ID and the state it was locked in with), and the card.

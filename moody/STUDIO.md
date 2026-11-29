@@ -287,7 +287,8 @@ with a signed `state` instead, and answers JSON. Refusals are
 the status that says why.
 
 ```text
-GET    /v1/health                          {ok, agent, github, epic, generation}: which integrations are configured
+GET    /v1/health                          {ok, agent, github, epic, generation, media_limit_bytes}: which
+                                           integrations are configured, and the largest file the library takes
 GET    /v1/card-frame                      the document an `html` card's frame is opened on, with the policy that
                                            confines the card; no credential, the same for everyone
 GET    /v1/projects                        {projects: [Project]}, most recently updated first
@@ -301,7 +302,14 @@ GET    /v1/projects/{pid}/engines/{sid}/unreal-projects   {projects: [UnrealProj
 POST   /v1/sessions/{sid}/link             {stream?} -> {url}: a fresh link to the desktop, or to the stream named
 DELETE /v1/sessions/{sid}                  stops an engine (existing)
 GET    /v1/projects/{pid}/events?after=N   {events: [Event], running}
-POST   /v1/projects/{pid}/messages         {text} -> 202 {turn_id}; 409 while a turn runs
+POST   /v1/projects/{pid}/messages         {text, attachments?: [asset id]} -> 202 {turn_id}; 409 while a turn
+                                           runs. `attachments` are entries of this project's library, each once,
+                                           at most 20; 404 for one that is not (another project's, another
+                                           person's), 413 for more. `text` may be empty with attachments
+POST   /v1/projects/{pid}/attachments      multipart file -> {asset}: the file a message will attach, kept as an
+                                           entry of its own in the library's Attachments section, tagged after
+                                           the file's name and unique in the project (`@brief`, `@brief-2`); 400
+                                           for an empty file, 413 over 200 MB (`media_limit_bytes`)
 POST   /v1/projects/{pid}/stop             stops the running turn -> {stopped}: whether one ran
 GET    /v1/projects/{pid}/library          {sections: [string], assets: [Asset]}
 POST   /v1/projects/{pid}/library          {section, name, tag?, description?, metadata?} -> {asset}
@@ -340,13 +348,13 @@ UnrealProject  {path, name, engine_association, version: "same" | "older" | "new
           lfs: true | false | string | null, size_bytes: number | null}: a .uproject
           in the engine's workspace, `opens` saying how this engine opens it
 Asset    {id, section, name, tag, description, metadata, created_at, updated_at,
-          media: [{kind: "image" | "video" | "audio" | "file", url, name}], thumbnail_url}:
+          media: [{kind: "image" | "video" | "audio" | "file", url, name, size?}], thumbnail_url}:
           a file's kind is its content type's family, and `file` for everything else and
           for a vendor's own format (a DXF or DWG drawing, which browsers send as
           `image/vnd.…`): a drawing is opened by the engine that reads it, never shown as
-          a picture
+          a picture. `size` is the file's in bytes, where the library recorded it
 Event    {id, turn_id, kind, data, created_at}, kind one of
-           user_message  {text}
+           user_message  {text, attachments?: [asset id]}  the entries the message attaches, in order
            text          {text}            a piece of the agent's reply, in order
            tool_start    {call_id, tool, title}
            tool_end      {call_id, ok, summary, media?: [{kind, url}]}  `media` are the files a
@@ -423,6 +431,32 @@ a process the model steers.
   ffmpeg run as another user, with an empty environment and no network, so
   the program that parses a generated or uploaded file reaches no secret of
   the deployment. Looking shows the person nothing.
+- **Attachments and reading.** A person attaches any file to a message: the
+  page keeps each as a library entry of its own under Attachments
+  (`POST /v1/projects/{pid}/attachments`) and the message names them. The
+  turn's message lists every one after the person's words: its tag and name,
+  what it is, its size, a PDF's pages or a video's or a sound's length (read
+  as it was attached, where poppler and ffprobe can say), and the tool that
+  opens it. The first four images are also pictures the model sees at once,
+  each made small the way `library_look` makes it, on either loop; a model of
+  the Moody loop that reads no pictures gets the list and a note where each
+  picture was. Four, since a picture is paid for again on every later request
+  of the conversation; the rest are opened on demand. `library_read(tag, item?,
+  path?, pages?)` reads a file of the library, read-only, without approval,
+  and for subagents too: a text or code file decoded whatever its encoding, up
+  to 50,000 characters a call; a PDF's text by `pdftotext`, up to 20 pages a
+  call; a Word document's, a spreadsheet's, or a presentation's text from its
+  XML, best effort; a zip archive's listing, and any member of it by `path`,
+  read by its own kind, one level deep. An archive whose directory claims
+  more than 10,000 members or 4 GB unpacked is refused, so is a member over
+  64 MB, which is also as far as any member is read whatever its header says,
+  and so is a path with `..` or a root; nothing is unpacked to disk and no link
+  is followed. Any other file is named by its signature and its ending, with
+  how an engine opens it (`engine_import`, which brings an archive in as it
+  is, for `engine_exec` to unzip). `library_look` also looks at a PDF's page
+  (`page`). poppler runs as ffmpeg does for `library_look`: as another user,
+  with an empty environment, for a minute at most, and unable to write more
+  than 16 MB (`moody/control/reading.py`).
 - **Skills** are `moody/skills/<name>/SKILL.md`, loaded by the loop on
   demand: the description of each skill the project is offered is always in
   context, its body when the agent opens it with `skill`, a reference file
@@ -585,7 +619,7 @@ Additions to the events. Any event may carry `agent_id` in its `data`: the
 subagent it belongs to, absent for the agent itself.
 
 ```text
-user_message     {text, ui?: {ui_id, value}}
+user_message     {text, ui?: {ui_id, value}, attachments?: [asset id]}
 ask              {question, options: [string], recommended?}   `recommended` is the option the agent
                                             would choose, one of `options`, where it has a view
 text             {text, block?, partial?}   `block` names the block of the answer this is; a later

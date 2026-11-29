@@ -17,7 +17,8 @@
  * only in its user's project and a seat-capped app stops at its seats, that a
  * project runs one turn at a time and a dead turn does not hold it, that the
  * agent's transcript is kept in the order written with a batch sent twice kept
- * once, that an approval is answered once and "always" is remembered, that a
+ * once, that a turn's message keeps the card it locks in and the files it
+ * attaches, that an approval is answered once and "always" is remembered, that a
  * request to an engine in the person's browser is claimed once and answered
  * once per project, that an
  * account's limits of a turn are unset until it sets them and are never zero,
@@ -338,7 +339,11 @@ const pc = await one("insert into projects (user_id,name,discipline) values ($1,
 const ec = await one("select * from moody_request_session($1,'blender','cpu','auto',1,5,$2)", [A, pc.id]);
 await db.exec(`insert into assets (project_id,section,name) values ('${pc.id}','Props','Hat')`);
 await one("select moody_append_transcript($1,'-work','s-2','',$2)", [pc.id, [{ uuid: "u-1", n: 1 }]]);
-await one("select moody_begin_turn($1,$2,'bye',120)", [pc.id, A]);
+const tc = (await one("select moody_begin_turn($1,$2,'bye',120,null,$3) t", [pc.id, A, ["asset-2", "asset-1"]])).t;
+const attaching = ((await turnEvents(tc))[0] ?? {}).data as Row;
+check("a turn's message keeps the files it attaches, in their order", attaching.text === "bye"
+  && JSON.stringify(attaching.attachments) === '["asset-2","asset-1"]' && !("ui" in attaching), attaching);
+check("and one that attaches none keeps no list", !("attachments" in locked), locked);
 await db.exec(`delete from projects where id='${pc.id}'`);
 check("deleting a project deletes its library, events, and transcript", (await one(
   "select ((select count(*) from assets where project_id=$1) + (select count(*) from project_events where project_id=$1) + (select count(*) from agent_transcripts where project_id=$1))::int n",

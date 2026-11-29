@@ -2369,6 +2369,161 @@
     box-shadow: inset 0 0 0 1px var(--color-line-strong);
   }
 
+  /*
+   * A file attached to a message: a chip in the composer while it goes into the library, its bar
+   * the part sent, and the same chip on the message once sent, where a picture is a thumbnail.
+   */
+  .attachment-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding: 0.6rem 0.6rem 0;
+  }
+
+  .attachment-chip {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    max-width: 15rem;
+    align-items: center;
+    gap: 0.5rem;
+    overflow: hidden;
+    padding: 0.3rem 0.3rem 0.3rem 0.3rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.6rem;
+    background: var(--color-ink-700);
+    font-size: 0.75rem;
+    line-height: 1.35;
+    text-align: left;
+  }
+
+  button.attachment-chip {
+    padding-right: 0.65rem;
+    transition: border-color 0.15s ease;
+  }
+
+  button.attachment-chip:is(:hover, :focus-visible) {
+    border-color: var(--color-lime);
+  }
+
+  .attachment-chip[data-state='failed'] {
+    border-color: color-mix(in srgb, var(--color-bad) 60%, transparent);
+  }
+
+  .attachment-chip[data-state='gone'] {
+    padding-inline: 0.65rem;
+  }
+
+  .attachment-chip-icon {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    flex: none;
+    overflow: hidden;
+    border-radius: 0.4rem;
+    background: var(--color-ink-800);
+    color: var(--color-muted);
+  }
+
+  .attachment-chip-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .attachment-chip-name {
+    display: block;
+    overflow: hidden;
+    color: var(--color-fg);
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .attachment-chip-meta {
+    display: block;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .attachment-chip-error {
+    display: block;
+    color: var(--color-bad);
+  }
+
+  .attachment-chip-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    background: var(--color-lime);
+    transition: width 0.2s ease;
+  }
+
+  /* A phone keeps the composer's files to one row that scrolls, so the conversation keeps its room. */
+  @media (max-width: 479.98px) {
+    .attachment-chips {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: 0.1rem;
+    }
+
+    .attachment-chips > .attachment-chip {
+      flex: none;
+      max-width: 13rem;
+    }
+  }
+
+  .message-attachments {
+    display: flex;
+    max-width: min(36rem, 85%);
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    margin: 0 0 0.4rem auto;
+  }
+
+  .message-attachments[data-pending='true'] {
+    opacity: 0.7;
+  }
+
+  .message-attachment-picture {
+    display: block;
+    width: 5.5rem;
+    height: 5.5rem;
+    overflow: hidden;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.6rem;
+    transition: border-color 0.15s ease;
+  }
+
+  .message-attachment-picture:is(:hover, :focus-visible) {
+    border-color: var(--color-lime);
+  }
+
+  /* What the center pane shows while files are dragged over it. */
+  .drop-files {
+    position: absolute;
+    inset: 0.5rem;
+    z-index: 30;
+    display: grid;
+    place-items: center;
+    border: 2px dashed var(--color-lime);
+    border-radius: 1rem;
+    background: rgb(10 10 10 / 0.78);
+    color: var(--color-fg);
+    font-weight: 500;
+    pointer-events: none;
+  }
+
+  .drop-files p {
+    padding: 0.5rem 0.9rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.6rem;
+    background: var(--color-ink-800);
+  }
+
   /* Library cards. */
   .asset-card {
     display: flex;
