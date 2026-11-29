@@ -51,6 +51,7 @@ import genui
 from definitions import AgentSpec, Skill, agents_directory, agents_for, operators, read_agents, read_skills, skills_directory, skills_for
 from launcher import origin
 from service import MEDIA_LIMIT_BYTES, Catalog, Config, Refused, Sessions, User
+from turn import PRIORITIES
 
 START_WAIT_SECONDS = 150
 
@@ -125,10 +126,14 @@ class Account(BaseModel):
 
 
 class Message(BaseModel):
-    """What `POST /v1/projects/{pid}/messages` takes: the person's words, and the card they lock in where they do."""
+    """What `POST /v1/projects/{pid}/messages` takes: the person's words, and the card they lock in where they do.
+
+    `priority` is how soon a message sent while a turn runs is read (`turn.PRIORITIES`).
+    """
 
     text: str = ""
     ui: dict[str, Any] | None = None
+    priority: str = PRIORITIES[0]
 
 
 class Approval(BaseModel):
@@ -536,8 +541,8 @@ def create_app(
         return service().events(who, project_id, after)
 
     @app.post("/v1/projects/{project_id}/messages", status_code=202)
-    def send_message(project_id: str, body: Message, who: Who) -> dict[str, str]:
-        return {"turn_id": service().send_message(who, project_id, body.text, body.ui)}
+    def send_message(project_id: str, body: Message, who: Who) -> dict[str, Any]:
+        return service().send_message(who, project_id, body.text, body.ui, body.priority)
 
     @app.post("/v1/projects/{project_id}/approvals/{approval_id}")
     def answer_approval(project_id: str, approval_id: str, body: Approval, who: Who) -> dict[str, bool]:

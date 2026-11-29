@@ -279,6 +279,40 @@ class FakeStore:
         self.insert("project_events", {"project_id": p_project, "turn_id": turn, "kind": "user_message", "data": said})
         return turn
 
+    def moody_send_message(
+        self, p_project: str, p_user: str, p_text: str, p_stale_seconds: int, p_ui: dict[str, Any] | None = None,
+        p_priority: str = "next",
+    ) -> dict[str, Any]:
+        project = self.tables["projects"].get(p_project)
+        if project is None or project["user_id"] != p_user:
+            raise Refused(*Store.REFUSALS["no_project"])
+        alive = project["turn_id"] and moment() - datetime.fromisoformat(project["turn_seen_at"]) < timedelta(seconds=p_stale_seconds)
+        if p_ui is None and alive:
+            said = {"text": p_text, "queued": True, "priority": p_priority, **({"after_stop": True} if project["stop_requested"] else {})}
+            self.insert("project_events", {"project_id": p_project, "turn_id": project["turn_id"], "kind": "user_message", "data": said})
+            return {"turn_id": project["turn_id"], "queued": True}
+        return {"turn_id": self.moody_begin_turn(p_project, p_user, p_text, p_stale_seconds, p_ui), "queued": False}
+
+    def moody_next_turn(self, p_project: str, p_turn: str) -> str | None:
+        project = self.tables["projects"].get(p_project)
+        if project is None or project["turn_id"] != p_turn:
+            return None
+        events = sorted((e for e in self.tables["project_events"].values() if e["project_id"] == p_project and e["turn_id"] == p_turn), key=lambda e: e["id"])
+        read = {e["data"].get("event_id") for e in events if e["kind"] == "message_read"}
+        waiting = [
+            e for e in events
+            if e["kind"] == "user_message" and e["data"].get("queued") and e["id"] not in read
+            and (not project["stop_requested"] or e["data"].get("after_stop"))
+        ]
+        self.moody_end_turn(p_project, p_turn)
+        if not waiting:
+            return None
+        turn = str(uuid.uuid4())
+        project.update(turn_id=turn, turn_seen_at=moment().isoformat(), stop_requested=False, updated_at=self.stamp())
+        opening = {"text": "\n\n".join(e["data"]["text"] for e in waiting), "messages": [e["id"] for e in waiting]}
+        self.insert("project_events", {"project_id": p_project, "turn_id": turn, "kind": "user_message", "data": opening})
+        return turn
+
     def moody_resolve_approval(self, p_project: str, p_approval: str, p_decision: str) -> str:
         events = [e for e in self.tables["project_events"].values() if e["project_id"] == p_project]
         asked = next((e for e in events if e["kind"] == "approval" and e["data"]["approval_id"] == p_approval), None)
@@ -1899,14 +1933,19 @@ def test_a_message_starts_one_turn_at_a_time_and_stop_ends_it(studio):
     assert log["running"] is True
     assert [(e["kind"], e["data"]) for e in log["events"]] == [("user_message", {"text": "Write me a film"})]
     second = message(client, film["id"], "Hurry up")
-    assert second.status_code == 409 and "still working" in second.json()["detail"]
+    assert second.status_code == 202 and second.json() == {"turn_id": turn_id, "queued": True}, "a message sent meanwhile waits in it"
+    assert jobs.turns == [(film["id"], turn_id)]
+    studio.sessions.add_event(film["id"], turn_id, "ui", {"ui_id": "card-1", "title": "Pick", "kind": "components", "spec": {}})
+    locking = client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"), json={"text": "", "ui": {"ui_id": "card-1", "value": 1}})
+    assert locking.status_code == 409 and "still working" in locking.json()["detail"], "a card is locked in by a turn of its own"
     assert message(client, film["id"], "   ").status_code == 400
 
     assert client.post(f"/v1/projects/{film['id']}/stop", headers=auth("alice-token")).json() == {"stopped": True}
     agent.run(film["id"], turn_id)
     assert studio.model.requests == [], "a turn stopped before it began asks nothing"
     log = events(client, film["id"], after=log["events"][-1]["id"])
-    assert [e["kind"] for e in log["events"]] == ["turn_end"] and log["running"] is False
+    assert [e["kind"] for e in log["events"]] == ["user_message", "ui", "turn_end"] and log["running"] is False, (
+        "what the person queued before stopping the turn starts nothing")
     assert client.post(f"/v1/projects/{film['id']}/stop", headers=auth("alice-token")).json() == {"stopped": False}
 
     jobs.agent = agent
@@ -1935,6 +1974,102 @@ def test_stopping_a_turn_interrupts_the_loop_and_ends_what_it_left_open(studio):
     assert [(end["ok"], end["summary"]) for end in ends] == [(False, "Stopped")], "no tool ran once the turn was stopped, and the next was never begun"
     assert client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"] == []
     assert not any(e["kind"] == "error" for e in log["events"]), "a turn the person stopped is not a failure"
+
+
+def queue_on(studio: SimpleNamespace, project_id: str, kind: str, words: str, priority: str = "next",
+             until: Callable[[], bool] | None = None) -> list[Any]:
+    """Send a message as the person would while the agent works, once the project's log gets an event of a kind.
+
+    It is sent from inside the write of that event, so the turn is where the
+    event left it: a tool's event holds the tool, a `usage` the turn's end.
+    `until` holds the writer there until it is true, up to a bound: what the
+    test has the turn do with the message before it goes on. Returns the
+    route's answers, one once the message is sent.
+    """
+    answers: list[Any] = []
+
+    def watcher(row: dict[str, Any]) -> None:
+        if row["kind"] != kind or row["project_id"] != project_id or answers:
+            return
+        answers.append(studio.client.post(f"/v1/projects/{project_id}/messages", headers=auth("alice-token"),
+                                          json={"text": words, "priority": priority}))
+        deadline = time.monotonic() + 30
+        while until is not None and not until() and time.monotonic() < deadline:
+            time.sleep(0.01)
+
+    studio.store.watching.append(watcher)
+    return answers
+
+
+def given_to(model: ScriptedLoop, words: str) -> Callable[[], bool]:
+    """Whether the turn has handed the SDK's stand-in a message of these words."""
+    return lambda: any(
+        message["message"]["content"] == [{"type": "text", "text": words}] for client in model.clients for message in client.sent
+    )
+
+
+def test_a_message_sent_while_the_agent_works_is_queued_and_read_after_the_calls_in_flight_in_the_same_turn(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    upsert, plan = use("library_upsert", section="Characters", name="Mara"), use("update_plan", items=[{"title": "Cut", "status": "active"}])
+
+    def after_the_call(request: dict[str, Any]) -> Reply:
+        back = request["messages"][-1]["content"]
+        assert [block["type"] for block in back] == ["tool_result", "text"] and back[0]["tool_use_id"] == upsert["id"]
+        assert back[1]["text"] == "Make her older", "the message follows the results of the call it was sent during"
+        return reply(say("Older it is."))
+
+    answers = queue_on(studio, film["id"], "library", "Make her older", until=given_to(model, "Make her older"))
+    model.script(reply(say("Saving Mara."), upsert), after_the_call)
+    first = message(client, film["id"], "Make a film about Mara")
+    assert first.status_code == 202 and answers[0].status_code == 202
+    assert answers[0].json() == {"turn_id": first.json()["turn_id"], "queued": True}
+    log = events(client, film["id"])["events"]
+    assert [e["kind"] for e in log] == [
+        "user_message", "text", "tool_start", "library", "user_message", "tool_end", "message_read", "text", "usage", "turn_end",
+    ], "one turn: the message is read once the call it was sent during has its result"
+    queued = log[4]
+    assert queued["turn_id"] == first.json()["turn_id"] and queued["data"] == {"text": "Make her older", "queued": True, "priority": "next"}
+    assert log[6]["data"] == {"event_id": queued["id"]}
+    sent = [given for given in model.clients[-1].sent if "priority" in given]
+    assert [(given["priority"], given["message"]) for given in sent] == [
+        ("next", {"role": "user", "content": [{"type": "text", "text": "Make her older"}]})]
+    assert sent[0]["uuid"] != model.clients[-1].sent[0]["uuid"], "each message the loop is handed is told apart by its uuid"
+    assert client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"),
+                       json={"text": "When?", "priority": "later"}).status_code == 400
+
+    # Sent to be read at once, it ends the calls in flight where they are, and the turn goes on with it
+    film = new_project(client, name="Now")
+    answers = queue_on(studio, film["id"], "library", "Stop, no Mara", "now", until=given_to(model, "Stop, no Mara"))
+    model.script(reply(say("Saving Mara, then the plan."), upsert, plan), reply(say("No Mara, then.")))
+    message(client, film["id"], "Make a film about Mara")
+    log = events(client, film["id"])["events"]
+    assert answers[0].json()["queued"] and [e["kind"] for e in log] == [
+        "user_message", "text", "tool_start", "library", "user_message", "tool_end", "message_read", "text", "usage", "turn_end",
+    ], "the plan's call never ran, and the answer to the message is the same turn's"
+    assert log[4]["data"]["priority"] == "now" and log[-3]["data"]["text"] == "No Mara, then."
+    assert studio.store.tables["projects"][film["id"]]["plan"] == []
+    assert len(model.clients[-1].sent) == 2 and model.requests[-1]["messages"][-1]["content"] == [{"type": "text", "text": "Stop, no Mara"}]
+
+
+def test_a_message_the_turn_never_read_starts_the_next_turn_with_it(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    answers = queue_on(studio, film["id"], "usage", "And a dog")
+    model.script(reply(say("A film about Mara.")), reply(say("And a dog.")))
+    first = message(client, film["id"], "Make a film about Mara")
+    log = events(client, film["id"])["events"]
+    turns = list(dict.fromkeys(e["turn_id"] for e in log))
+    assert len(turns) == 2 and turns[0] == first.json()["turn_id"] and answers[0].json() == {"turn_id": turns[0], "queued": True}
+    assert [(e["kind"], e["turn_id"] == turns[1]) for e in log] == [
+        ("user_message", False), ("text", False), ("usage", False), ("user_message", False), ("turn_end", False),
+        ("user_message", True), ("message_read", True), ("text", True), ("usage", True), ("turn_end", True),
+    ], "the message sent as the turn ended is read by the next, which it starts"
+    queued, opening = log[3], log[5]
+    assert opening["data"] == {"text": "And a dog", "messages": [queued["id"]]} and log[6]["data"] == {"event_id": queued["id"]}
+    words, _ = said(model.requests[-1])
+    assert words == "And a dog" and "A film about Mara." in json.dumps(model.requests[-1]["messages"]), "in the same session"
+    assert events(client, film["id"])["running"] is False
 
 
 def test_a_message_waits_for_the_agent_to_be_configured(world):

@@ -67,6 +67,18 @@ path's own words (`turn.BaseTurn`):
 - The person stopping the turn cancels the reply being streamed (`watch`); a
   tool already running runs to its own end, since the tools look at the stop
   themselves between their steps, and its events belong to the turn.
+- A message the person sends while the turn works (`turn.Queued`) is read
+  before the agent's next request: its words follow the results of the calls
+  that request answers, in the same message, or follow a reply that made no
+  call, in which case the turn goes on with them instead of ending
+  (`OwnTurn.read_queue`). One the person sends to be read at once cuts the
+  agent's reply short where it is being streamed (`OwnTurn.arrived`): what it
+  had written is kept as its reply, and the turn goes on with the message.
+  Sent while the reply's calls run, it keeps the calls not begun yet from
+  running (`OwnTurn.cut_in`), as the SDK's program does; a call already
+  running runs to its end, as on a stop. A subagent's work is not cut short;
+  the message waits for its report. A turn at one of its limits reads
+  nothing more, so what is left starts the next turn.
 
 The conversation is the session's transcript in the database (`history.py`),
 appended to as it grows; a turn that is cut short keeps the results its calls
@@ -114,12 +126,13 @@ from providers import (
     priced,
 )
 from turn import (
+    AT_ONCE,
     BUILT_INS,
     RESULT_CHARACTERS,
-    WATCH_SECONDS,
     BaseTurn,
     Host,
     Job,
+    Queued,
     Subagent,
     engines_note,
     inside,
@@ -155,6 +168,7 @@ CUT_OFF = (
 )
 NOT_RUN_STOPPED = "This call did not run: the person stopped the turn."
 NOT_RUN_ENDED = "This call did not run: an earlier call of the same reply ended the turn."
+NOT_RUN_ASKED = "This call did not run: the person sent a message to be read first, which follows."
 NO_PICTURES = "[A picture was left out here: this model does not read pictures.]"
 NO_REPORT = "The subagent ended without a report."
 SUBAGENT_BROKE = "The subagent stopped on an error on Moody's side, before it was done."
@@ -229,6 +243,14 @@ class Unanswered(Exception):
     def __init__(self, kind: str) -> None:
         super().__init__(kind)
         self.kind = kind
+
+
+class Redirected(Exception):
+    """The agent's reply was cut short for a message the person wants read at once: `written` is what it had said."""
+
+    def __init__(self, written: Message) -> None:
+        super().__init__("cut short")
+        self.written = written
 
 
 def summary_of(text: str) -> str:
@@ -418,6 +440,10 @@ class OwnTurn(BaseTurn):
         self.crashed = False
         # The first wait before a model that did not answer is asked again, doubled for each try after
         self.backoff_seconds = BACKOFF_SECONDS
+        # What stops the turn's work, and the agent's own reply while it is streamed, which a message to be read at
+        # once cuts short
+        self.scope: anyio.CancelScope | None = None
+        self.streaming: anyio.CancelScope | None = None
 
     # What the model is offered
 
@@ -520,7 +546,8 @@ class OwnTurn(BaseTurn):
             opening = user([text_part(block["text"]) for block in self.job.prompt if block.get("type") == "text"])
             await self.keep(self.main, [opening])
             async with anyio.create_task_group() as tasks:
-                tasks.start_soon(self.watch, tasks.cancel_scope)
+                self.scope = tasks.cancel_scope
+                tasks.start_soon(self.watch)
                 await self.cycle(self.main)
                 tasks.cancel_scope.cancel()
         except BaseException:
@@ -530,11 +557,35 @@ class OwnTurn(BaseTurn):
             with anyio.CancelScope(shield=True):
                 await self.finish()
 
-    async def watch(self, scope: anyio.CancelScope) -> None:
-        """Cancel the turn's work once the turn is stopped, which its heartbeat learns."""
-        while not self.turn.stopped.is_set():
-            await anyio.sleep(WATCH_SECONDS)
-        scope.cancel()
+    async def stop(self) -> None:
+        """Cancel the turn's work, once the person has stopped the turn."""
+        if self.scope is not None:
+            self.scope.cancel()
+
+    async def arrived(self, fresh: list[Queued]) -> None:
+        """Cut the agent's reply short where it is being streamed and the person wants a message read at once."""
+        if self.streaming is not None and any(queued.priority == AT_ONCE for queued in fresh):
+            self.streaming.cancel()
+
+    async def cut_in(self) -> bool:
+        """Whether the person has sent a message to be read at once, as the log says now."""
+        await self.look()
+        return any(queued.priority == AT_ONCE for queued in self.inbox)
+
+    async def read_queue(self, actor: Actor) -> list[Part]:
+        """The words of the messages the person queued, for the agent's next request, each recorded as read.
+
+        The log is read for them afresh. None are read for a subagent, for a
+        turn the person stopped, or for one that asks nothing more, at one of
+        its limits: those messages are left for the next turn.
+        """
+        if actor.agent_id is not None or self.turn.stopped.is_set() or self.limited(actor) is not None:
+            return []
+        await self.look()
+        taken, self.inbox = self.inbox, []
+        for queued in taken:
+            await self.record_read(queued)
+        return [text_part(queued.text) for queued in taken]
 
     async def finish(self) -> None:
         """Close what the turn left open, say why it stopped where that is not the answer itself, and write its cost.
@@ -565,7 +616,9 @@ class OwnTurn(BaseTurn):
         finished: a cycle the person stopped did not. Where the agent itself is stopped by a limit or a failure,
         `problem` says which. A reply's calls whose results are not kept when
         the cycle ends, however it ends, are answered with the results they
-        have and a note for the rest.
+        have and a note for the rest. The messages the person queued go into
+        the agent's next request (`read_queue`), and a reply cut short for one
+        is kept as far as it was written, a step of the turn's.
         """
         try:
             while True:
@@ -578,6 +631,14 @@ class OwnTurn(BaseTurn):
                     ended = await self.ask(actor)
                 except Unanswered as unanswered:
                     return self.halt(actor, self.failed(unanswered.kind))
+                except Redirected as cut:
+                    actor.requests += 1
+                    if cut.written["parts"]:
+                        await self.keep(actor, [cut.written])
+                    queued = await self.read_queue(actor)
+                    if queued:
+                        await self.keep(actor, [user(queued)])
+                    continue
                 reply = ended.message
                 await self.keep(actor, [reply])
                 said = words(reply["parts"]).strip()
@@ -591,14 +652,20 @@ class OwnTurn(BaseTurn):
                     ends = await self.answer(actor, reply, calls)
                     answer = results(calls, actor.answered, NOT_RUN_STOPPED)
                     answer["parts"] += notes
+                    if not ends:
+                        answer["parts"] += await self.read_queue(actor)
                     await self.keep(actor, [answer])
                     actor.waiting = []
                     if ends or self.turn.stopped.is_set():
                         return actor.final, not self.turn.stopped.is_set()
                 elif notes:
-                    await self.keep(actor, [user(notes)])
-                elif ended.stop != "pause" and not await self.nudge(actor):
-                    return actor.final, True
+                    await self.keep(actor, [user(notes + await self.read_queue(actor))])
+                elif ended.stop != "pause":
+                    queued = await self.read_queue(actor)
+                    if queued:
+                        await self.keep(actor, [user(queued)])
+                    elif not await self.nudge(actor):
+                        return actor.final, True
         finally:
             if actor.waiting:
                 with anyio.CancelScope(shield=True):
@@ -687,51 +754,80 @@ class OwnTurn(BaseTurn):
         """Stream one reply, showing it as it comes: the agent's words a block at a time, a subagent's whole.
 
         A call of a server tool the provider runs shows as a call of the
-        loop's own does, from its start to its answer.
+        loop's own does, from its start to its answer. The agent's own reply
+        is streamed in `streaming`, which a message to be read at once
+        cancels (`arrived`); its words so far are then kept, and its
+        reasoning and calls left out, since a part of either is nothing a
+        provider takes back.
 
         Raises:
             ProviderError: The provider did not answer, or the reply stopped before it was over.
+            Redirected: The person cut the agent's reply short with a message to be read at once.
         """
         main = actor.agent_id is None
         drafts: dict[int, list[str]] = {}
         served: list[str] = []
         ended: Ended | None = None
-        async with aclosing(self.provider.stream(request)) as steps:
-            async for step in steps:
-                if isinstance(step, Began):
-                    if main:
-                        self.blocks.begin(step.message_id)
-                elif isinstance(step, Opened):
-                    if main:
-                        self.blocks.open(step.index, step.kind)
-                    else:
-                        drafts[step.index] = [step.kind, ""]
-                elif isinstance(step, Grew):
-                    if main:
-                        await self.blocks.grow(step.index, step.text)
-                    elif step.index in drafts:
-                        drafts[step.index][1] += step.text
-                elif isinstance(step, Closed):
-                    if main:
-                        await self.blocks.close(step.index)
-                    elif step.index in drafts:
-                        await self.spoke(actor, *drafts.pop(step.index))
-                elif isinstance(step, ServerCalled):
-                    built = BUILT_INS.get(step.tool)
-                    served.append(step.id)
-                    await self.start_call(
-                        step.id,
-                        step.tool,
-                        built.title(step.arguments) if built else step.tool,
-                        built.activity if built else "searching",
-                        actor.agent_id,
-                    )
-                elif isinstance(step, ServerAnswered):
-                    if not step.ok:
-                        await self.cards.doing(actor.agent_id, "confused", step.summary or "A search failed")
-                    await self.end_call(step.id, step.ok, summary_of(step.summary))
-                elif isinstance(step, Ended):
-                    ended = step
+        message_id = ""
+        written: dict[int, str] = {}
+        with anyio.CancelScope() as cut:
+            if main:
+                self.streaming = cut
+            try:
+                async with aclosing(self.provider.stream(request)) as steps:
+                    async for step in steps:
+                        if isinstance(step, Began):
+                            message_id = step.message_id
+                            if main:
+                                self.blocks.begin(step.message_id)
+                        elif isinstance(step, Opened):
+                            if main:
+                                self.blocks.open(step.index, step.kind)
+                                if step.kind == "text":
+                                    written[step.index] = ""
+                            else:
+                                drafts[step.index] = [step.kind, ""]
+                        elif isinstance(step, Grew):
+                            if main:
+                                if step.index in written:
+                                    written[step.index] += step.text
+                                await self.blocks.grow(step.index, step.text)
+                            elif step.index in drafts:
+                                drafts[step.index][1] += step.text
+                        elif isinstance(step, Closed):
+                            if main:
+                                await self.blocks.close(step.index)
+                            elif step.index in drafts:
+                                await self.spoke(actor, *drafts.pop(step.index))
+                        elif isinstance(step, ServerCalled):
+                            built = BUILT_INS.get(step.tool)
+                            served.append(step.id)
+                            await self.start_call(
+                                step.id,
+                                step.tool,
+                                built.title(step.arguments) if built else step.tool,
+                                built.activity if built else "searching",
+                                actor.agent_id,
+                            )
+                        elif isinstance(step, ServerAnswered):
+                            if not step.ok:
+                                await self.cards.doing(actor.agent_id, "confused", step.summary or "A search failed")
+                            await self.end_call(step.id, step.ok, summary_of(step.summary))
+                        elif isinstance(step, Ended):
+                            ended = step
+            finally:
+                if main:
+                    self.streaming = None
+        if cut.cancelled_caught:
+            await self.cut_short(actor)
+            raise Redirected(
+                {
+                    "id": message_id or f"msg_{uuid.uuid4().hex}",
+                    "role": "assistant",
+                    "parts": [text_part(text) for _, text in sorted(written.items()) if text.strip()],
+                    "model": request.model.id,
+                }
+            )
         if ended is None:
             raise ProviderError("network", "the reply stopped before it was over")
         if main:
@@ -875,7 +971,9 @@ class OwnTurn(BaseTurn):
         """Run a reply's calls, a group at a time, into `actor.answered`; and whether one of them ended the turn.
 
         A call after the one that ended the turn does not run, nor does one
-        after the person stopped it.
+        after the person stopped it, nor one of the agent's own once the
+        person sent a message to be read at once (`cut_in`), as the SDK's
+        program ends the calls of a reply for one.
         """
         for call in calls:
             if call["name"] == SUBAGENT_TOOL:
@@ -887,6 +985,9 @@ class OwnTurn(BaseTurn):
                 continue
             if self.turn.stopped.is_set():
                 break
+            if actor.agent_id is None and await self.cut_in():
+                actor.answered.update({call["id"]: failure(call["id"], NOT_RUN_ASKED) for call in group})
+                continue
             if self.kind_of(group[0]) == "agent":
                 await self.delegate_all(actor, group)
             else:

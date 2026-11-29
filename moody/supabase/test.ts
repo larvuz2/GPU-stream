@@ -15,7 +15,9 @@
  * by which name, how a minute is charged and that a balance never goes below
  * zero, that a payment delivered twice is credited once, that an engine starts
  * only in its user's project and a seat-capped app stops at its seats, that a
- * project runs one turn at a time and a dead turn does not hold it, that the
+ * project runs one turn at a time and a dead turn does not hold it, that a
+ * message sent while a turn runs is queued under it and one the turn never
+ * read starts the next turn, unless the person stopped the turn first, that the
  * agent's transcript is kept in the order written with a batch sent twice kept
  * once, that an approval is answered once and "always" is remembered, that a
  * request to an engine in the person's browser is claimed once and answered
@@ -250,7 +252,7 @@ const locked = ((await turnEvents(t4))[0] ?? {}).data as Row;
 check("a turn's message keeps the card it locks in", locked.text === "this one" && JSON.stringify(locked.ui) === '{"ui_id":"card-1","value":{"pick":2}}', locked);
 check("every kind of event the agent writes is taken", (await refused(
   `insert into project_events (project_id,turn_id,kind) select '${pa.id}','${String(t4)}',kind from unnest(array[
-    'thinking','screen','preview','agent','ui','usage']) kind`)) === null);
+    'thinking','screen','preview','agent','ui','usage','message_read']) kind`)) === null);
 check("a kind nothing writes is refused", /project_events_kind_check/.test(await refused(
   `insert into project_events (project_id,turn_id,kind) values ('${pa.id}','${String(t4)}','note')`) ?? ""));
 
@@ -298,6 +300,74 @@ check("a request is answered once", (await browserEvent(pa.id, "browser_result",
 check("and its claim and its answer are two events, not one in the other's way",
   (await one("select count(*)::int n from project_events where project_id=$1 and data->>'request'='r-1'", [pa.id])).n === 3);
 await one("select moody_end_turn($1,$2)", [pa.id, t4]);
+
+// A message sent while a turn runs: queued under it, and what the turn never read starts the next turn.
+/**
+ * Sends the person's message to the first project as the control plane does.
+ * @param text The message.
+ * @param priority How soon it is to be read while a turn runs.
+ * @returns What the function answered: the turn, and whether the message was queued under it.
+ */
+const send = async (text: string, priority = "next"): Promise<Row> =>
+  (await one("select moody_send_message($1,$2,$3,120,null,$4) s", [pa.id, A, text, priority])).s as Row;
+/**
+ * The IDs of a turn's messages, in order.
+ * @param turn The turn's ID.
+ * @returns Each `user_message` event's ID.
+ */
+const messageIds = async (turn: unknown): Promise<number[]> =>
+  (await db.query<Row>("select id::int id from project_events where turn_id=$1 and kind='user_message' order by id", [turn])).rows
+    .map((row) => Number(row.id));
+/**
+ * Records that a turn's worker handed a message to the model.
+ * @param turn The turn that read it.
+ * @param id The message's event.
+ */
+const read = async (turn: unknown, id: number | undefined): Promise<void> => {
+  await db.query("insert into project_events (project_id,turn_id,kind,data) values ($1,$2,'message_read',$3)", [pa.id, turn, { event_id: id }]);
+};
+const begun = await send("make a film");
+const t5 = begun.turn_id;
+check("a message with no turn running starts one", begun.queued === false
+  && (await turnEvents(t5)).map((e) => e.kind).join() === "user_message", begun);
+const queuedNext = await send("make it blue"), queuedNow = await send("no, red", "now");
+check("one sent while it runs is queued under it", queuedNext.queued === true && queuedNext.turn_id === t5
+  && queuedNow.queued === true && queuedNow.turn_id === t5, [queuedNext, queuedNow]);
+const sent = (await turnEvents(t5)).map((e) => e.data as Row);
+check("marked queued, with how soon it is to be read", JSON.stringify(sent.slice(1)) === JSON.stringify([
+  { text: "make it blue", queued: true, priority: "next" }, { text: "no, red", queued: true, priority: "now" }]), sent);
+check("a card is not locked in while a turn runs", (await refused("select moody_send_message($1,$2,'x',120,$3)",
+  [pa.id, A, { ui_id: "card-1", value: 1 }])) === "turn_running");
+check("another user's message is neither queued nor starts a turn",
+  (await refused("select moody_send_message($1,$2,'x',120)", [pa.id, B])) === "no_project");
+const [, blue, red] = await messageIds(t5);
+await read(t5, blue);
+const t6 = (await one("select moody_next_turn($1,$2) t", [pa.id, t5])).t;
+const handed = ((await turnEvents(t6))[0] ?? {}).data as Row;
+check("a turn that ends with a message it never read starts the next turn", typeof t6 === "string" && t6 !== t5
+  && (await turnEvents(t5)).at(-1)?.kind === "turn_end" && (await one("select turn_id from projects where id=$1", [pa.id])).turn_id === t6);
+check("which opens with that message alone, naming the event it was", handed.text === "no, red"
+  && JSON.stringify(handed.messages) === JSON.stringify([red]), handed);
+const [opening6] = await messageIds(t6);
+await send("one");
+await send("two");
+await read(t6, opening6);
+const t7 = (await one("select moody_next_turn($1,$2) t", [pa.id, t6])).t;
+const [, one6, two6] = await messageIds(t6);
+check("several unread open the next turn as one message, a blank line apart",
+  JSON.stringify(((await turnEvents(t7))[0] ?? {}).data) === JSON.stringify({ text: "one\n\ntwo", messages: [one6, two6] }));
+await send("dropped");
+await one("select moody_stop_turn($1,$2,120)", [pa.id, A]);
+await send("after the stop");
+const t8 = (await one("select moody_next_turn($1,$2) t", [pa.id, t7])).t;
+check("a stopped turn hands on only what was sent after the stop", JSON.stringify(((await turnEvents(t8))[0] ?? {}).data) ===
+  JSON.stringify({ text: "after the stop", messages: [(await messageIds(t7)).at(-1)] })
+  && ((await turnEvents(t7)).find((e) => (e.data as Row).text === "after the stop")?.data as Row).after_stop === true);
+check("a turn that read everything ends with none after it", (await one("select moody_next_turn($1,$2) t", [pa.id, t8])).t === null
+  && (await one("select turn_id from projects where id=$1", [pa.id])).turn_id === null
+  && (await turnEvents(t8)).at(-1)?.kind === "turn_end");
+check("ending a turn that is no longer the project's starts nothing and writes nothing",
+  (await one("select moody_next_turn($1,$2) t", [pa.id, t8])).t === null && (await turnEvents(t8)).filter((e) => e.kind === "turn_end").length === 1);
 
 // The agent's transcript: entries in the order written, a batch sent twice kept once.
 /**
@@ -395,7 +465,9 @@ for (const role of ["anon", "authenticated"]) {
   for (const table of ["projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "invites"]) {
     check(`${role} sees no ${table} rows`, (await one(`select count(*)::int n from ${table}`)).n === 0);
   }
-  check(`${role} cannot start a turn`, /permission denied/.test(await refused("select moody_begin_turn($1,$2,'x',120)", [pa.id, A]) ?? ""));
+  check(`${role} cannot start a turn`, /permission denied/.test(await refused("select moody_begin_turn($1,$2,'x',120)", [pa.id, A]) ?? "")
+    && /permission denied/.test(await refused("select moody_send_message($1,$2,'x',120)", [pa.id, A]) ?? "")
+    && /permission denied/.test(await refused("select moody_next_turn($1,$2)", [pa.id, A]) ?? ""));
   check(`${role} cannot answer an approval`, /permission denied/.test(await refused("select moody_resolve_approval($1,'ap-1','always')", [pa.id]) ?? ""));
   check(`${role} cannot write a transcript`, /permission denied/.test(await refused("select moody_append_transcript($1,'-work','s-1','','[]')", [pa.id]) ?? "")
     && /permission denied/.test(await refused("select * from moody_transcript_sessions($1,'-work')", [pa.id]) ?? "")

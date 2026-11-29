@@ -26,12 +26,14 @@ as the turn begins, so a change reaches the next turn.
 A turn appends events to the project's log in the order things happen
 (`thinking`, `text`, `tool_start`, `tool_end`, `ask`, `plan`, `library`,
 `engine`, `screen`, `preview`, `agent`, `approval`, `browser_request`,
-`usage`, `error`), and the
-database ends it with `turn_end` (`moody_end_turn`), so the page that polls
-the log sees the whole turn. A `screen` event puts an engine, and which of its
-pictures, on the person's Screen panel: the agent switches the view to what it
-wants them to look at, as `unreal_open` switches to the Unreal view once the
-editor opens. An event a subagent caused carries its `agent_id`
+`message_read`, `usage`, `error`), and the database ends it with `turn_end`
+(`moody_next_turn`), so the page that polls the log sees the whole turn. A
+message the person sends while the turn works is queued under it, read as
+the turn goes on (`turn.py`), and, where the turn never read it, starts the
+next turn as that turn ends (`Agent.run`). A `screen` event puts an engine,
+and which of its pictures, on the person's Screen panel: the agent switches
+the view to what it wants them to look at, as `unreal_open` switches to the
+Unreal view once the editor opens. An event a subagent caused carries its `agent_id`
 (`Turn.acting`).
 
 A project's conversation is one session of the loop
@@ -1206,12 +1208,14 @@ def recap(events: list[dict[str, Any]]) -> str:
     The person's messages, the agent's answers, and its questions, oldest
     first and the most recent kept where there is more than a recap carries.
     A block of an answer is in the log once whole, after its snapshots, and
-    only the whole one is told.
+    only the whole one is told. A turn that opens with messages the person
+    queued under the turn before (`messages`) repeats them, so only the
+    queued ones are told, where they were sent.
     """
     lines = []
     for event in events:
         data = event["data"]
-        if data.get("agent_id") or data.get("partial"):
+        if data.get("agent_id") or data.get("partial") or data.get("messages"):
             continue
         if event["kind"] == "user_message":
             lines.append(f"The person: {data.get('text', '')}")
@@ -1506,6 +1510,18 @@ class Turn:
             data = {**data, "agent_id": agent_id}
         self.sessions.add_event(self.project_id, self.turn_id, kind, data)
 
+    def queued(self, after: int) -> list[dict[str, Any]]:
+        """The messages the person queued under this turn after the event numbered `after`, oldest first, as rows."""
+        rows = self.sessions.store.rows(
+            "project_events",
+            project_id=f"eq.{self.project_id}",
+            turn_id=f"eq.{self.turn_id}",
+            kind="eq.user_message",
+            id=f"gt.{int(after)}",
+            order="id.asc",
+        )
+        return [row for row in rows if row["data"].get("queued")]
+
 
 class Agent:
     """The agent's turns and its tools, over a `Sessions` for the projects' data and engines.
@@ -1574,7 +1590,10 @@ class Agent:
         """Run one turn of a project, which the database ends with `turn_end` however the loop ends.
 
         A turn that is no longer the project's by the time its job runs (it
-        was stopped, or the project deleted) is left alone.
+        was stopped, or the project deleted) is left alone. The database ends
+        the turn and, where the person queued messages under it that it never
+        read, starts the next turn with them (`moody_next_turn`), which is
+        handed to a job as a message's turn is.
         """
         rows = self.store.rows("projects", id=f"eq.{project_id}")
         if not rows or rows[0]["turn_id"] != turn_id:
@@ -1589,16 +1608,32 @@ class Agent:
             turn.event("error", {"message": "Something went wrong on our side, and this turn stopped."})
         finally:
             turn.done.set()
-            self.store.rpc("moody_end_turn", p_project=project_id, p_turn=turn_id)
+            following = self.store.rpc("moody_next_turn", p_project=project_id, p_turn=turn_id)
+        if following:
+            try:
+                self.sessions.run_turn(project_id, following)
+            except Refused:
+                # The next turn ended with what the person reads; this turn's job has nothing left to do
+                traceback.print_exc()
 
     # The turn
 
     def converse(self, turn: Turn) -> None:
-        """Hand the turn's message to the loop and let it work until it is done, asks, or is stopped."""
-        opening = self.store.rows("project_events", turn_id=f"eq.{turn.turn_id}", kind="eq.user_message")
+        """Hand the turn's message to the loop and let it work until it is done, asks, or is stopped.
+
+        The turn's message is its first event. One that opens with messages
+        an earlier turn left unread (`messages`) hands them to the model, so
+        each is recorded as read here.
+        """
+        opening = self.store.rows(
+            "project_events", turn_id=f"eq.{turn.turn_id}", kind="eq.user_message", order="id.asc", limit="1"
+        )
         if not opening or not turn.beat():
             return
-        anyio.run(self.work, turn, opening[0]["data"])
+        said = opening[0]["data"]
+        for event_id in said.get("messages", []):
+            turn.event("message_read", {"event_id": event_id})
+        anyio.run(self.work, turn, said)
 
     def chosen(self, turn: Turn) -> tuple[str, Model]:
         """The loop and the model a turn runs on: its person's choice where the deployment allows it, else its default.
