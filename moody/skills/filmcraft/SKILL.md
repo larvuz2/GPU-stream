@@ -252,7 +252,9 @@ meets first:
 ## Hand-offs
 
 Work moves as files in the project folder, in `handoff/<from>-to-<to>/`, as the `studio` skill
-says. FilmCraft's side:
+says. When FilmCraft runs in the person's browser it has no folder: everything
+comes in through the library (another app's export kept with `library_keep`, then
+`engine_import`), and its own exports leave the same way. FilmCraft's side:
 
 - **In.** Library entries (takes, stills, music the person supplied) come with
   `engine_import(engine_id, tags)`. A score or designed sound made in SoundCraft arrives as
