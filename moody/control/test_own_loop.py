@@ -53,11 +53,14 @@ from test_api import (
     FakeStore,
     InlineJobs,
     answering,
+    attached,
     auth,
     config,
     events,
     given_to,
+    jpeg_size,
     kinds,
+    looks,
     message,
     new_project,
     queue_on,
@@ -885,6 +888,63 @@ def test_a_picture_a_tool_hands_over_reaches_the_model_as_a_picture_and_one_that
     kept = transcript(moody, film["id"])
     assert any(piece["type"] == "image" for entry in kept for part in entry.get("parts", []) if part["type"] == "tool_result"
                for piece in part["content"]), "the conversation keeps the picture for a model that reads one"
+
+
+@looks
+def test_the_pictures_a_message_attaches_reach_the_model_as_pictures_and_one_that_reads_none_gets_the_list_and_a_note(moody, media):
+    client, provider = moody.client, moody.provider
+    film = new_project(client)
+    board, notes = attached(client, film["id"], [("Board.png", media[".png"], "image/png"), ("Notes.txt", b"notes", "text/plain")])
+    send = {"text": "Here", "attachments": [board["id"], notes["id"]]}
+    provider.script(reply(say("Seen.")))
+    assert client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"), json=send).status_code == 202
+    opening = provider.requests[-1].messages[-1]
+    assert [part["type"] for part in opening["parts"]] == ["text", "text", "image", "text"]
+    listed, label, picture, state = opening["parts"]
+    assert "- @board: Board.png (an image, " in listed["text"] and "Its picture follows." in listed["text"]
+    assert "- @notes: Notes.txt (a text file, " in listed["text"] and "library_read" in listed["text"]
+    assert label["text"] == "@board: Board.png" and picture["media_type"] == "image/jpeg"
+    assert jpeg_size(base64.b64decode(picture["data"])) == (1280, 720) and state["text"].startswith("<project_state>")
+    assert transcript(moody, film["id"])[0]["parts"][2]["type"] == "image", "the conversation keeps the picture"
+
+    openrouter(moody)
+    provider.script(reply(say("Listed.")))
+    assert client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"), json=send).status_code == 202
+    told = provider.requests[-1].messages[-1]["parts"]
+    assert [part["type"] for part in told] == ["text"] * 4 and told[2]["text"] == NO_PICTURES, (
+        "a model that reads no pictures is sent the list, and a note where the picture was")
+    assert "@board: Board.png" in told[0]["text"] and told[1]["text"] == "@board: Board.png"
+
+
+@looks
+def test_files_queued_while_the_agent_works_follow_the_results_as_pictures_and_a_model_that_reads_none_gets_a_note(moody, media):
+    client, provider = moody.client, moody.provider
+    film = new_project(client)
+    (board,) = attached(client, film["id"], [("Board.png", media[".png"], "image/png")])
+    upsert = use("library_upsert", section="Characters", name="Mara")
+    queue_on(moody, film["id"], "library", "Like this", attachments=[board["id"]])
+    provider.script(reply(say("Saving Mara."), upsert), reply(say("Like the board.")))
+    message(client, film["id"], "Make a film about Mara")
+    back = provider.requests[-1].messages[-1]["parts"]
+    assert [part["type"] for part in back] == ["tool_result", "text", "text", "image"] and back[0]["id"] == upsert["id"], (
+        "after the call's result: the words and the listing, then the picture after the line that names it")
+    assert back[1]["text"].startswith("Like this\n\nThe person attached 1 file to this message") and "- @board: Board.png" in back[1]["text"]
+    assert back[2]["text"] == "@board: Board.png" and jpeg_size(base64.b64decode(back[3]["data"])) == (1280, 720)
+    log = events(client, film["id"])["events"]
+    queued = next(e for e in log if e["data"].get("queued"))
+    assert queued["data"]["attachments"] == [board["id"]] and {"event_id": queued["id"]} in [e["data"] for e in log if e["kind"] == "message_read"]
+
+    openrouter(moody)
+    again = use("library_upsert", section="Characters", name="Mara")
+    queue_on(moody, film["id"], "library", "And again", attachments=[board["id"]])
+    provider.script(reply(say("Saving Mara again."), again), reply(say("Listed.")))
+    message(client, film["id"], "Once more")
+    told = provider.requests[-1].messages[-1]["parts"]
+    assert [part["type"] for part in told] == ["tool_result", "text", "text", "text"]
+    assert "- @board: Board.png" in told[1]["text"] and [part["text"] for part in told[2:]] == ["@board: Board.png", NO_PICTURES], (
+        "a model that reads no pictures is sent the listing, and a note where the picture was")
+    assert any(part["type"] == "image" for entry in transcript(moody, film["id"])[-3:] for part in entry["parts"]), (
+        "while the conversation keeps the picture for a model that reads one")
 
 
 def test_a_reply_whose_results_were_never_kept_is_answered_when_its_conversation_is_read_back(moody):

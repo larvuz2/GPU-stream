@@ -35,11 +35,13 @@ it is writing. A turn looks for them on the cadence it watches for a stop on,
 reading the log at most once in `QUEUE_SECONDS` (`BaseTurn.watch`,
 `BaseTurn.look`), and keeps them (`Queued`) until its loop hands them to the
 model, which it records with a `message_read` naming each one's event
-(`BaseTurn.record_read`). Each loop hands them over where its model can take
-them: the SDK's as further messages of its session, which the program reads
-after the calls in flight; Moody's in the message that carries those calls'
-results. One the turn never hands over starts the next turn
-(`moody_next_turn`).
+(`BaseTurn.record_read`). A message that attaches files is handed over as the
+turn's first message is (`BaseTurn.content`, `Host.message_blocks`): its words
+and the listing of its files, with the pictures of the first few images. Each
+loop hands them over where its model can take them: the SDK's as further
+messages of its session, which the program reads after the calls in flight;
+Moody's in the message that carries those calls' results, its pictures after
+them. One the turn never hands over starts the next turn (`moody_next_turn`).
 
 The line between this module and a loop's is drawn at the loop's own types:
 nothing here knows the SDK's messages or a provider's steps. `Blocks` and
@@ -195,11 +197,15 @@ class Job:
 
 @dataclass(frozen=True)
 class Queued:
-    """A message the person sent while the turn works: its event in the log, its words, and how soon it is read."""
+    """A message the person sent while the turn works: its event, its words, how soon it is read, and its files.
+
+    `attachments` are the library entries it attaches, by ID.
+    """
 
     event_id: int
     text: str
     priority: str
+    attachments: tuple[str, ...] = ()
 
 
 class Outcome(Protocol):
@@ -234,6 +240,9 @@ class Host(Protocol):
 
     def open_engines(self, turn: Any) -> list[str]:
         """The project's engines that are open now, each as a line for the model."""
+
+    def message_blocks(self, turn: Any, words: str, attachments: list[str]) -> list[dict[str, Any]]:
+        """The person's words and the files they attach as the model reads them, in the Messages API's blocks."""
 
 
 def inside(path: str, root: Path, base: Path) -> bool:
@@ -612,7 +621,12 @@ class BaseTurn:
                 traceback.print_exc()
                 return []
             fresh = [
-                Queued(row["id"], row["data"].get("text", ""), row["data"].get("priority", PRIORITIES[0]))
+                Queued(
+                    row["id"],
+                    row["data"].get("text", ""),
+                    row["data"].get("priority", PRIORITIES[0]),
+                    tuple(row["data"].get("attachments") or ()),
+                )
                 for row in rows
                 if row["id"] > self.looked_through
             ]
@@ -625,6 +639,17 @@ class BaseTurn:
 
     async def stop(self) -> None:
         """Stop the loop's work, once the person has stopped the turn."""
+
+    async def content(self, queued: Queued) -> list[dict[str, Any]]:
+        """A queued message as the model reads it, in the Messages API's blocks: its words, then what it attaches.
+
+        A message that attaches files is made by the agent, as the turn's
+        first message is (`Host.message_blocks`), on a thread, since it reads
+        the library and makes pictures; one of words alone is its words.
+        """
+        if not queued.attachments:
+            return [{"type": "text", "text": queued.text}]
+        return await anyio.to_thread.run_sync(self.host.message_blocks, self.turn, queued.text, list(queued.attachments))
 
     async def record_read(self, queued: Queued) -> None:
         """Record that a queued message was handed to the model: a `message_read` naming its event."""

@@ -564,10 +564,15 @@ class TurnLoop(BaseTurn):
         }
 
     async def queued(self, queued: Queued, sent: str) -> AsyncIterator[dict[str, Any]]:
-        """A message the person queued as the loop takes one: the turn's own shape, with its priority and `uuid`."""
+        """A message the person queued as the loop takes one: the turn's own shape, with its priority and `uuid`.
+
+        Its content is its words, then the files it attaches as the turn's
+        first message lists them, with the image blocks of the first few
+        pictures (`BaseTurn.content`).
+        """
         yield {
             "type": "user",
-            "message": {"role": "user", "content": [{"type": "text", "text": queued.text}]},
+            "message": {"role": "user", "content": await self.content(queued)},
             "parent_tool_use_id": None,
             "priority": queued.priority,
             "uuid": sent,

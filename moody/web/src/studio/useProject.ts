@@ -94,6 +94,8 @@ export interface PendingMessage {
   text: string;
   /** The interactive card it locks in, for a message a card's lock-in button sent. */
   ui?: UiLock;
+  /** The library entries it attaches, by identifier. */
+  attachments?: readonly string[];
   /** When it was sent, in milliseconds since the epoch. */
   at: number;
 }
@@ -124,10 +126,16 @@ export interface ProjectData {
   pending: PendingMessage | null;
   /**
    * Sends a message, starting a turn, or, while one runs, queued under it to be read as `priority`
-   * says; with `ui`, the message locks in an interactive card. Rejects with an `ApiError`, 409 for
-   * a card locked in while a turn runs.
+   * says; with `ui`, the message locks in an interactive card, and with `attachments` it attaches
+   * those entries of the library, queued or not. Rejects with an `ApiError`, 409 for a card locked
+   * in while a turn runs.
    */
-  send: (text: string, ui?: UiLock, priority?: MessagePriority) => Promise<void>;
+  send: (text: string, ui?: UiLock, priority?: MessagePriority, attachments?: readonly string[]) => Promise<void>;
+  /**
+   * Keeps a file the person attaches to a message as an entry of the library, which the library
+   * shows at once. Rejects with an `ApiError`, 413 for a file over the library's limit.
+   */
+  attach: (file: File, progress: (fraction: number) => void, signal: AbortSignal) => Promise<Asset>;
   /** Stops the running turn. Rejects with an `ApiError`. */
   stop: () => Promise<void>;
   /** Answers an approval the running turn waits on. Rejects with an `ApiError`. */
@@ -536,14 +544,15 @@ export function useProject(client: ControlPlane | null, project: Project, callba
   }, [client, projectId]);
 
   const send = useCallback(
-    async (text: string, ui?: UiLock, priority?: MessagePriority): Promise<void> => {
-      const sent = await connected(client).sendMessage(projectId, text, ui, priority);
+    async (text: string, ui?: UiLock, priority?: MessagePriority, attachments?: readonly string[]): Promise<void> => {
+      const sent = await connected(client).sendMessage(projectId, text, ui, priority, attachments);
       const message: PendingMessage = {
         turn: sent.turn_id,
         queued: sent.queued,
         text,
         at: Date.now(),
         ...(ui === undefined ? {} : { ui }),
+        ...(attachments === undefined || attachments.length === 0 ? {} : { attachments }),
       };
       pendingRef.current = message;
       setPending(message);
@@ -624,6 +633,15 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     [client, projectId, putAsset],
   );
 
+  const attach = useCallback(
+    async (file: File, progress: (fraction: number) => void, signal: AbortSignal): Promise<Asset> => {
+      const made = await connected(client).attach(projectId, file, progress, signal);
+      putAsset(made);
+      return made;
+    },
+    [client, projectId, putAsset],
+  );
+
   const createAsset = useCallback(
     async (asset: NewAsset, file: File | null): Promise<Asset> => {
       const made = await connected(client).createAsset(projectId, asset);
@@ -682,6 +700,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     running: serverRunning || pending !== null,
     pending,
     send,
+    attach,
     stop,
     approve,
     environment,

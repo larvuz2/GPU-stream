@@ -95,6 +95,8 @@ export type TranscriptItem =
       lock: boolean;
       /** Where a message sent while a turn ran stands until the agent reads it, or `null` once read or never queued. */
       queue: QueueState | null;
+      /** The library entries the message attaches, by identifier, in order. */
+      attachments: readonly string[];
     }
   | { type: 'agent'; key: string; text: string; streaming: boolean; first: boolean }
   | { type: 'thinking'; key: string; text: string; streaming: boolean; first: boolean }
@@ -441,6 +443,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
           text: event.data.text,
           lock: lock !== undefined,
           queue: event.data.queued === true ? 'queued' : null,
+          attachments: event.data.attachments ?? [],
         });
         break;
       }

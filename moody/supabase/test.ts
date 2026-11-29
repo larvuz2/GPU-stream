@@ -19,7 +19,9 @@
  * message sent while a turn runs is queued under it and one the turn never
  * read starts the next turn, unless the person stopped the turn first, that the
  * agent's transcript is kept in the order written with a batch sent twice kept
- * once, that an approval is answered once and "always" is remembered, that a
+ * once, that a turn's message keeps the card it locks in and the files it
+ * attaches, as a queued message and the turn queued messages start keep theirs,
+ * that an approval is answered once and "always" is remembered, that a
  * request to an engine in the person's browser is claimed once and answered
  * once per project, that an
  * account's limits of a turn are unset until it sets them and are never zero,
@@ -306,10 +308,11 @@ await one("select moody_end_turn($1,$2)", [pa.id, t4]);
  * Sends the person's message to the first project as the control plane does.
  * @param text The message.
  * @param priority How soon it is to be read while a turn runs.
+ * @param attachments The library entries it attaches, by ID, or none.
  * @returns What the function answered: the turn, and whether the message was queued under it.
  */
-const send = async (text: string, priority = "next"): Promise<Row> =>
-  (await one("select moody_send_message($1,$2,$3,120,null,$4) s", [pa.id, A, text, priority])).s as Row;
+const send = async (text: string, priority = "next", attachments: string[] | null = null): Promise<Row> =>
+  (await one("select moody_send_message($1,$2,$3,120,null,$4,$5) s", [pa.id, A, text, priority, attachments])).s as Row;
 /**
  * The IDs of a turn's messages, in order.
  * @param turn The turn's ID.
@@ -368,6 +371,21 @@ check("a turn that read everything ends with none after it", (await one("select 
   && (await turnEvents(t8)).at(-1)?.kind === "turn_end");
 check("ending a turn that is no longer the project's starts nothing and writes nothing",
   (await one("select moody_next_turn($1,$2) t", [pa.id, t8])).t === null && (await turnEvents(t8)).filter((e) => e.kind === "turn_end").length === 1);
+const t9 = (await send("look at these", "next", ["a-1"])).turn_id;
+check("a message that starts a turn keeps the files it attaches",
+  JSON.stringify(((await turnEvents(t9))[0] ?? {}).data) === JSON.stringify({ text: "look at these", attachments: ["a-1"] }));
+await send("and these", "next", ["a-2", "a-1"]);
+await send("and this", "now", ["a-3"]);
+await send("words alone", "next", []);
+const queuedFiles = (await turnEvents(t9)).slice(1).map((e) => e.data as Row);
+check("a queued message keeps the files it attaches, and one that attaches none keeps no list",
+  JSON.stringify(queuedFiles.map((data) => data.attachments ?? null)) === JSON.stringify([["a-2", "a-1"], ["a-3"], null]), queuedFiles);
+const t10 = (await one("select moody_next_turn($1,$2) t", [pa.id, t9])).t;
+const carried = ((await turnEvents(t10))[0] ?? {}).data as Row;
+check("the turn unread messages start keeps their files, each once, in the order attached",
+  carried.text === "and these\n\nand this\n\nwords alone" && JSON.stringify(carried.attachments) === '["a-2","a-1","a-3"]', carried);
+await read(t10, (await messageIds(t10))[0]);
+check("and ends with none after it once read", (await one("select moody_next_turn($1,$2) t", [pa.id, t10])).t === null);
 
 // The agent's transcript: entries in the order written, a batch sent twice kept once.
 /**
@@ -408,7 +426,11 @@ const pc = await one("insert into projects (user_id,name,discipline) values ($1,
 const ec = await one("select * from moody_request_session($1,'blender','cpu','auto',1,5,$2)", [A, pc.id]);
 await db.exec(`insert into assets (project_id,section,name) values ('${pc.id}','Props','Hat')`);
 await one("select moody_append_transcript($1,'-work','s-2','',$2)", [pc.id, [{ uuid: "u-1", n: 1 }]]);
-await one("select moody_begin_turn($1,$2,'bye',120)", [pc.id, A]);
+const tc = (await one("select moody_begin_turn($1,$2,'bye',120,null,$3) t", [pc.id, A, ["asset-2", "asset-1"]])).t;
+const attaching = ((await turnEvents(tc))[0] ?? {}).data as Row;
+check("a turn's message keeps the files it attaches, in their order", attaching.text === "bye"
+  && JSON.stringify(attaching.attachments) === '["asset-2","asset-1"]' && !("ui" in attaching), attaching);
+check("and one that attaches none keeps no list", !("attachments" in locked), locked);
 await db.exec(`delete from projects where id='${pc.id}'`);
 check("deleting a project deletes its library, events, and transcript", (await one(
   "select ((select count(*) from assets where project_id=$1) + (select count(*) from project_events where project_id=$1) + (select count(*) from agent_transcripts where project_id=$1))::int n",

@@ -40,10 +40,11 @@ lists what a project is offered.
 
 The image is made in two steps so that another app can stand on it:
 `packages` is what is installed (ffmpeg, with which a turn's worker makes the
-pictures the agent looks at a file by, `looking.py`, and the Python the
-requirements name), and `carried` puts the control plane's code and data on
-an image. `trial.py` builds its own from the two, with the test modules
-beside the code.
+pictures the agent looks at a file by, `looking.py`; poppler's programs, with
+which it reads a PDF's text and draws its pages, and the API counts the pages
+of one a person attaches, `reading.py`; and the Python the requirements name),
+and `carried` puts the control plane's code and data on an image. `trial.py`
+builds its own from the two, with the test modules beside the code.
 """
 
 from __future__ import annotations
@@ -74,6 +75,7 @@ MODULES = (
     "transcript.py",
     "definitions.py",
     "looking.py",
+    "reading.py",
     "edits.py",
     "browser.py",
     "genui.py",
@@ -94,7 +96,7 @@ app = modal.App("moody-control")
 secret = modal.Secret.from_name("moody")
 packages = (
     modal.Image.debian_slim(python_version="3.12")
-    .apt_install("ffmpeg")
+    .apt_install("ffmpeg", "poppler-utils")
     .pip_install_from_requirements(str(HERE / "requirements.txt"))
 )
 

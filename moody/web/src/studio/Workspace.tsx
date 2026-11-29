@@ -27,9 +27,12 @@
  *
  * A project created from a link into the studio arrives with its first message, which is sent
  * once the project is open, so it shows as sent at once.
+ *
+ * Files dropped anywhere on the center pane, the conversation or the composer, are attached to
+ * the next message (`useAttachments.ts`), which the composer shows and sends.
  * @module
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type RefObject } from 'react';
 import { Layers, ListChecks, PanelRightClose, PanelRightOpen, Play, Plus, Server } from 'lucide-react';
 import {
   ALWAYS,
@@ -63,6 +66,7 @@ import { Stage, type StreamStandIn } from './Stage';
 import { buildTranscript, openQuestion, processMedia, versions, type Reveal, type Version } from './transcript';
 import { connected, type Account, type Epic, type GitHub, type Projects } from './useAccount';
 import { useBrowserEngines } from './useBrowserEngine';
+import { useAttachments } from './useAttachments';
 import { useProject } from './useProject';
 
 /** The tabs a narrow screen shows the studio's regions under. */
@@ -228,6 +232,24 @@ export function Workspace(props: WorkspaceProps) {
     blocked = 'This server does not run the studio’s agent yet.';
   }
 
+  const attaching = useAttachments(data.attach, data.deleteAsset, account.health?.media_limit_bytes ?? null);
+  const [dropping, setDropping] = useState(false);
+
+  /**
+   * Takes files dragged over the center pane, while the agent can take a message.
+   *
+   * @param event The drag.
+   * @returns Whether the drag carries files the pane takes.
+   */
+  function takesFiles(event: DragEvent<HTMLElement>): boolean {
+    if (blocked !== null || !event.dataTransfer.types.includes('Files')) {
+      return false;
+    }
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    return true;
+  }
+
   const { firstMessage, onFirstMessageTaken } = props;
   const { send } = data;
   useEffect(() => {
@@ -356,7 +378,33 @@ export function Workspace(props: WorkspaceProps) {
 
   return (
     <FoldsContext value={folds}>
-      <main className="studio-center" aria-label={project.name} data-mobile-hidden={narrow && tab !== 'chat'}>
+      <main
+        className="studio-center"
+        aria-label={project.name}
+        data-mobile-hidden={narrow && tab !== 'chat'}
+        onDragEnter={(event) => {
+          setDropping(takesFiles(event));
+        }}
+        onDragOver={(event) => {
+          setDropping(takesFiles(event));
+        }}
+        onDragLeave={(event) => {
+          if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) {
+            setDropping(false);
+          }
+        }}
+        onDrop={(event) => {
+          if (takesFiles(event)) {
+            attaching.add(Array.from(event.dataTransfer.files));
+          }
+          setDropping(false);
+        }}
+      >
+        {dropping ? (
+          <div className="drop-files" aria-hidden="true">
+            <p>Drop to attach to your message</p>
+          </div>
+        ) : null}
         <header className="flex min-h-14 items-center gap-3 border-b border-[var(--studio-line)] px-4 py-2 sm:px-5">
           <span className="icon-tile size-8 rounded-lg">
             <DisciplineIcon id={project.discipline} className="size-6" />
@@ -457,8 +505,9 @@ export function Workspace(props: WorkspaceProps) {
           running={data.running}
           blocked={blocked}
           agree={openQuestion(items)?.recommended ?? null}
-          onSend={(text, priority) => data.send(text, undefined, priority)}
+          onSend={(text, attachments, priority) => data.send(text, undefined, priority, attachments)}
           onStop={data.stop}
+          attachments={attaching}
         />
       </main>
 
