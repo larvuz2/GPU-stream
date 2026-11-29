@@ -24,6 +24,15 @@
 # Both pages are files (dist/index.html and dist/app/index.html), so / and /app/ are real paths and
 # need no rewrite; any other path is a 404.
 
+# The operator's admin page (dist/admin/index.html), which nothing on the site links to. It holds no
+# data and no password; the control plane checks the password it asks for. Search engines are told to
+# keep it out of their indexes here as well as in the page and robots.txt, and the policy above holds
+# for it as for every page.
+[[headers]]
+  for = "/admin/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
 [[headers]]
   for = "/*"
   [headers.values]

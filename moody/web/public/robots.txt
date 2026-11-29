@@ -1,0 +1,3 @@
+# The operator's admin page is not for search engines; everything else may be read.
+User-agent: *
+Disallow: /admin/

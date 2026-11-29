@@ -81,6 +81,9 @@ API_FAILURE = "The model could not be reached. Try again."
 # What the person is told of a turn that ended some other way than the agent finishing
 DECLINED = "The model declined to go on with this. Try asking another way."
 BROKE = "Something went wrong on our side, and this turn stopped."
+# The summary of a call the person's stop ended, whoever ends it: the only trace a stop leaves in the log, which the
+# admin reports read (`admin.TurnFacts.outcome`)
+STOPPED = "Stopped"
 
 
 @dataclass(frozen=True)
@@ -577,7 +580,7 @@ class BaseTurn:
         stopped = self.turn.stopped.is_set()
         for call_id in list(self.open):
             await self.end_call(
-                call_id, False, "Stopped" if stopped else "Did not finish"
+                call_id, False, STOPPED if stopped else "Did not finish"
             )
         await self.cards.close("stopped" if stopped else "failed")
         return stopped

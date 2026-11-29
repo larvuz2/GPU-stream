@@ -376,6 +376,8 @@ class Config:
     loop_env: frozenset[str] = frozenset()
     # The `claude` program the loop runs, where not the one the SDK bundles
     loop_cli: str = ""
+    # The password the operator's admin page sends (`admin.py`); empty switches the admin routes off
+    admin_password: str = field(default="", repr=False)
 
     def __post_init__(self) -> None:
         """Refuse a configuration under which no turn could run, at startup rather than at a person's first message.

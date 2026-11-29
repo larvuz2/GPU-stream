@@ -1,0 +1,37 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+
+<!-- The operator's read-only admin page, served at /admin/ and linked from nowhere on the site. It holds no data and no
+     password: it asks for the password, which the control plane checks, and reads everything from the control plane's
+     admin routes. The brand token is filled from the catalog at build time (vite.config.ts). -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin — %BRAND%</title>
+    <meta name="description" content="The %BRAND% operator's admin page." />
+    <!-- Nothing here is for a search engine, nor are the links it would follow. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#080808" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <div id="root">
+      <div class="grid min-h-dvh place-items-center text-muted" role="status" aria-label="Loading">
+        <span class="spinner size-6"></span>
+      </div>
+    </div>
+    <noscript>
+      <p style="padding: 2rem; font-family: system-ui, sans-serif; color: #ffffff; background: #080808">
+        The %BRAND% admin page needs JavaScript to run.
+      </p>
+    </noscript>
+    <script type="module" src="/src/admin/main.tsx"></script>
+  </body>
+</html>

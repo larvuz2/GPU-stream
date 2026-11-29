@@ -26,7 +26,8 @@ holds its worker for that long and no other.
 Everything the deployment is configured with is the environment of the Modal
 Secret `moody`, read once per container (`config`). The Supabase secret key,
 the Anthropic, OpenRouter, and fal keys, the GitHub App's and the Epic OAuth App's client
-secrets, and the secret that seals GitHub's tokens live only there; Modal's own credentials are the function's identity,
+secrets, the secret that seals GitHub's tokens, and the operator's admin password (`MOODY_ADMIN_PASSWORD`,
+without which the admin routes are off, `admin.py`) live only there; Modal's own credentials are the function's identity,
 so this app starts Sandboxes without holding a Modal token.
 
 The Sandboxes are the launcher's (`addons/modal/sandbox.py`), which this image
@@ -60,6 +61,7 @@ DEFINITIONS = ("skills", "agents")
 MODULES = (
     "service.py",
     "api.py",
+    "admin.py",
     "agent.py",
     "loop.py",
     "turn.py",
@@ -149,6 +151,7 @@ def config() -> Any:
             loop_root="MOODY_LOOP_ROOT",
             loop_cli="MOODY_LOOP_CLI",
             agent_loop="MOODY_AGENT_LOOP",
+            admin_password="MOODY_ADMIN_PASSWORD",
         ),
         **given(
             float,

@@ -19,7 +19,9 @@ tool returns and refuses, that one user's sessions, projects, libraries, and
 engines are invisible to another, that a turn's events tell what happened in
 order, that a project's conversation is one session kept in the database, what
 the person approves and what ends a turn, which skills and subagents a project
-is offered, that GitHub's callbacks take nothing they did not sign, that the GitHub
+is offered, that the operator's admin routes exist only behind their password,
+slow a client that guesses, are never stored, and tell who used what and what it
+cost without showing a secret, that GitHub's callbacks take nothing they did not sign, that the GitHub
 App's token is refreshed before it expires and its repositories are its
 installations', that the agent writes to no branch of a repository but its
 own, that it reads an Unreal project's assets from the repository alone, that
@@ -95,6 +97,7 @@ from github_client import EPIC_FLOW, GitHub, GitHubError, Grant, read_state, sea
 from launcher import ModalLauncher, origin
 from models import CLAUDE_SDK, LOOPS, MOODY, Models
 from service import OPEN, Catalog, Clone, Config, OwnCopy, Refused, Sessions, Store, Taken, User, hash_key
+import admin
 import browser
 import unreal
 
@@ -126,7 +129,7 @@ SITE = "https://site.example.test"
 APP_CLIENT, EPIC_CLIENT = "gh-app-client", "epic-client"
 SECRETS = {APP_CLIENT: "gh-app-secret", EPIC_CLIENT: "epic-secret", "": ""}
 SLUG = "moody-studio"
-SERIAL_TABLES = ("project_events", "agent_transcripts")
+SERIAL_TABLES = ("project_events", "agent_transcripts", "credit_ledger")
 # The kinds of event the database keeps one of per request of a project (its unique indexes)
 ONE_PER_REQUEST = ("browser_claim", "browser_result")
 # The tables keyed by their user, one row each
@@ -144,6 +147,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "token_expires_at": None, "refresh_expires_at": None,
     },
     "epic_connections": {"scope": ""},
+    "credit_ledger": {"session_id": None, "reference": None},
 }
 
 
@@ -172,7 +176,10 @@ class FakeStore:
             "sessions": self.sessions, "api_keys": self.keys, "profiles": self.profiles,
             **{
                 table: {}
-                for table in ("projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections")
+                for table in (
+                    "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections",
+                    "credit_ledger",
+                )
             },
         }
         self.files: dict[str, tuple[bytes, str]] = {}
@@ -349,8 +356,15 @@ class FakeStore:
     # Tables
 
     def matching(self, table: str, query: dict[str, str]) -> list[dict[str, Any]]:
-        """The stored rows a filter selects, in the order asked for; the rows themselves, not copies."""
-        rows = list(self.tables[table].values())
+        """The stored rows a filter selects, in the order asked for; the rows themselves, not copies.
+
+        The invite list is kept as the database's functions read it, an address and its credits, and is
+        listed as the table's rows.
+        """
+        if table == "invites":
+            rows = [{"email": email, "credits": credits} for email, credits in self.invites.items()]
+        else:
+            rows = list(self.tables[table].values())
         for column, condition in query.items():
             if column in ("order", "limit", "offset", "select"):
                 continue
@@ -368,6 +382,9 @@ class FakeStore:
                 rows = [r for r in rows if r.get(column) is None]
             elif operator == "gt":
                 rows = [r for r in rows if r[column] > int(value)]
+            elif operator == "gte":
+                # A time from on, which is what the admin reports filter by
+                rows = [r for r in rows if datetime.fromisoformat(r[column]) >= datetime.fromisoformat(value)]
             else:
                 raise AssertionError(f"no such filter: {condition}")
         if "order" in query:
@@ -6064,3 +6081,334 @@ def test_fal_runs_a_generation_through_its_queue_and_prices_it():
     assert fal.cost("bytedance/seedance-2.5/reference-to-video", {"video": 1, "second": 4, "1000 token": tokens}) == 1.849
     assert fal.cost("fal-ai/other-video", {"video": 1, "second": 6}) == 2.5, "priced in a unit the call does not count: fal's estimate"
     assert fal.cost("unknown/model", {"image": 1}) is None, "a price fal does not give is left out"
+
+
+# The operator's admin routes
+
+ADMIN_PASSWORD = "admin-password-for-the-tests"
+# Now, for the admin reports: a period is whole UTC days, so the seeded use is placed from a fixed time
+ADMIN_NOW = datetime(2026, 11, 29, 15, 0, tzinfo=timezone.utc)
+CAROL = User(id="00000000-0000-0000-0000-00000000000c", email="carol@example.test")
+# What the store holds that no admin answer may show
+ADMIN_SECRETS = ("sb-SECRET-SANDBOX", "SEALED-GITHUB-TOKEN", "HASH-OF-AN-API-KEY")
+LONG_MESSAGE = (
+    "Make a sixty second short of Mara at the lighthouse at dusk, with the lamp turning over the water, a slow push in "
+    "on her face, and the storm arriving in the last shot. TAIL-OF-THE-MESSAGE"
+)
+ADMIN_ROUTES = ("overview", "users", "turns", "sessions")
+
+
+def admin_auth(password: str = ADMIN_PASSWORD) -> dict[str, str]:
+    return {"X-Moody-Admin": password}
+
+
+def ago(**span: float) -> str:
+    """A time before `ADMIN_NOW`, as the database writes one."""
+    return (ADMIN_NOW - timedelta(**span)).isoformat()
+
+
+def seed_use(store: FakeStore) -> dict[str, str]:
+    """Five weeks of three people's use, every row the admin reports read, and the secrets beside them; returns the ids.
+
+    Alice signed up long ago and works today: a turn that searched, generated, handed a job to a subagent, and drove a
+    Blender engine, the engine itself, and the credits it cost; and a turn ten days ago. Bob signed up three days ago:
+    a turn that hit his spending limit, one he stopped, one still open, and FilmCraft in his browser tab. Carol's one
+    turn was twenty days ago.
+    """
+    for who, name, signed_up, credits in ((ALICE, "Alice Archer", ago(days=40), 120), (BOB, "", ago(days=3), 40),
+                                          (CAROL, "Carol", ago(days=25), 0)):
+        store.profiles[who.id] = {"id": who.id, "email": who.email, "name": name, "credits": credits, "max_sessions": 1,
+                                  "created_at": signed_up, "settings": {"agent_loop": "moody"}, "turn_budget_usd": None, "turn_limit": None}
+    store.invites[ALICE.email] = None
+    films = store.insert("projects", {"user_id": ALICE.id, "name": "Mara", "discipline": "media", "format": "Film & TV",
+                                      "created_at": ago(days=39), "updated_at": ago(hours=2)})["id"]
+    songs = store.insert("projects", {"user_id": BOB.id, "name": "Night song", "discipline": "music", "format": "",
+                                      "created_at": ago(days=3), "updated_at": ago(hours=47)})["id"]
+    sketches = store.insert("projects", {"user_id": CAROL.id, "name": "Sketchbook", "discipline": "art", "format": "",
+                                         "created_at": ago(days=24), "updated_at": ago(days=20)})["id"]
+
+    def turn(project: str, when: timedelta, said: dict[str, Any], *later: tuple[str, dict[str, Any]], ended: bool = True) -> str:
+        turn_id = str(uuid.uuid4())
+        start = ADMIN_NOW - when
+        for offset, (kind, data) in enumerate((("user_message", said), *later, *((("turn_end", {}),) if ended else ()))):
+            store.insert("project_events", {"project_id": project, "turn_id": turn_id, "kind": kind, "data": data,
+                                            "created_at": (start + timedelta(seconds=offset)).isoformat()})
+        return turn_id
+
+    def usage(cost: float, tokens: tuple[int, int], loop: str = "claude_sdk", model: str = "claude-opus-5-5", seconds: float = 20.0) -> tuple[str, dict[str, Any]]:
+        return "usage", {"input_tokens": tokens[0], "output_tokens": tokens[1], "cost_usd": cost, "seconds": seconds, "agents": 0,
+                         "loop": loop, "model": model}
+
+    def call(call_id: str, tool: str, summary: str = "Done", ok: bool = True) -> list[tuple[str, dict[str, Any]]]:
+        return [("tool_start", {"call_id": call_id, "tool": tool, "title": tool, "activity": "processing"}),
+                ("tool_end", {"call_id": call_id, "ok": ok, "summary": summary})]
+
+    card = {"agent_id": "agent-1", "group": "m1", "name": "research", "title": "Research agent", "task": "Look it up",
+            "activity": "thinking", "detail": ""}
+    ids = {"films": films, "songs": songs, "sketches": sketches}
+    ids["today"] = turn(
+        films, timedelta(hours=2), {"text": LONG_MESSAGE},
+        *call("c1", "web_search"), *call("c2", "generate_image", "1 image saved to @mara, about $0.15"),
+        ("agent", {**card, "state": "working"}), ("agent", {**card, "state": "completed", "activity": "satisfied"}),
+        ("tool_start", {"call_id": "c3", "tool": "engine_start", "title": "Starting Blender", "activity": "processing"}),
+        ("engine", {"engine": {"id": "s-1", "app": "blender", "tier": "cpu", "status": "starting"}}),
+        ("tool_end", {"call_id": "c3", "ok": True, "summary": "Blender is running"}), *call("c4", "engine_exec"),
+        usage(0.5, (12000, 3400), seconds=42.5),
+    )
+    ids["poster"] = turn(films, timedelta(days=10), {"text": "Make a poster"}, usage(2.0, (5000, 1000), "moody", "openai/gpt-5.5"))
+    ids["limit"] = turn(
+        songs, timedelta(hours=48), {"text": "Write a song about the night"},
+        *call("c5", "generate_audio", "2 songs, under $0.01"),
+        ("error", {"message": "This turn reached your spending limit of $1 and stopped.", "limit": "budget"}), usage(1.25, (30000, 2000)),
+    )
+    ids["open"] = turn(songs, timedelta(hours=47), {"text": "", "ui": {"ui_id": "kind", "value": "Song"}}, ended=False)
+    ids["stopped"] = turn(songs, timedelta(hours=72), {"text": "Render it"}, *call("c6", "engine_exec", "Stopped", ok=False),
+                          usage(0.1, (800, 50)))
+    ids["carol"] = turn(sketches, timedelta(days=20), {"text": "hello"}, usage(0.3, (900, 90), model="claude-sonnet-5-5"))
+
+    def session(who: User, project: str | None, app: str, tier: str, made: timedelta, ran: float, credits: int) -> None:
+        sid = str(uuid.uuid4())
+        start = ADMIN_NOW - made + timedelta(seconds=30)
+        store.sessions[sid] = {
+            "id": sid, "user_id": who.id, "project_id": project, "app": app, "tier": tier, "region": "auto", "status": "ended",
+            "sandbox_id": "sb-SECRET-SANDBOX", "credits_per_minute": 2, "credits_used": credits,
+            "created_at": (ADMIN_NOW - made).isoformat(), "claimed_at": (ADMIN_NOW - made).isoformat(), "started_at": start.isoformat(),
+            "charged_until": None, "ended_at": (start + timedelta(minutes=ran)).isoformat(), "end_reason": "idle",
+        }
+        store.insert("credit_ledger", {"user_id": who.id, "delta": -credits, "reason": "usage", "session_id": sid,
+                                       "created_at": (start + timedelta(minutes=ran)).isoformat()})
+
+    session(ALICE, films, "unreal", "t4", timedelta(days=15), 50, 100)
+    session(ALICE, films, "blender", "cpu", timedelta(hours=2), 10, 20)
+    for state, when in (("ready", timedelta(hours=48)), ("closed", timedelta(hours=48) - timedelta(minutes=25))):
+        store.insert("project_events", {"project_id": songs, "turn_id": None, "kind": "browser_state",
+                                        "data": {"app": "filmcraft", "state": state}, "created_at": (ADMIN_NOW - when).isoformat()})
+    store.insert("github_connections", {"user_id": ALICE.id, "login": "alice", "token_encrypted": "SEALED-GITHUB-TOKEN"})
+    store.keys["HASH-OF-AN-API-KEY"] = {"id": str(uuid.uuid4()), "user_id": ALICE.id, "name": "laptop", "prefix": "moody_abc",
+                                        "key_hash": "HASH-OF-AN-API-KEY", "created_at": ago(days=5), "last_used_at": None, "revoked_at": None}
+    return ids
+
+
+@pytest.fixture
+def operated(monkeypatch) -> SimpleNamespace:
+    """A deployment with the admin password set, at `ADMIN_NOW`, over the use `seed_use` seeds."""
+    monkeypatch.setattr("admin.utc_now", lambda: ADMIN_NOW)
+    store, launcher, jobs = FakeStore(), FakeLauncher(), InlineJobs()
+    sessions = Sessions(config(admin_password=ADMIN_PASSWORD), CATALOG, store, launcher, jobs)
+    jobs.sessions = sessions
+    ids = seed_use(store)
+    with TestClient(create_app(sessions, sessions.config, CATALOG)) as client:
+        yield SimpleNamespace(client=client, store=store, sessions=sessions, ids=ids)
+
+
+def admin_get(client: TestClient, route: str, **params: Any) -> dict[str, Any]:
+    response = client.get(f"/v1/admin/{route}", headers=admin_auth(), params=params)
+    assert response.status_code == 200, response.text
+    assert response.headers["cache-control"] == "no-store"
+    return response.json()
+
+
+def test_the_admin_routes_are_not_there_where_the_deployment_sets_no_password(world):
+    client = world[0]
+    for route in ADMIN_ROUTES:
+        for headers in ({}, admin_auth(), admin_auth("")):
+            response = client.get(f"/v1/admin/{route}", headers=headers)
+            assert response.status_code == 404, f"{route} answers like any path the API does not serve"
+            assert ALICE.email not in response.text
+    assert repr(config(admin_password="hunter2-long-enough")).count("hunter2") == 0, "the password is in no log of the configuration"
+
+
+def test_an_admin_route_refuses_no_password_and_a_wrong_one_and_its_refusals_are_not_stored(operated):
+    client = operated.client
+    for route in ADMIN_ROUTES:
+        for headers, said in (({}, "Enter the admin password."), (admin_auth("wrong"), "That password is not right.")):
+            response = client.get(f"/v1/admin/{route}", headers=headers)
+            assert response.status_code == 401 and response.json()["error"] == said
+            assert response.headers["cache-control"] == "no-store"
+            assert ALICE.email not in response.text
+        client.get("/v1/admin/overview", headers=admin_auth())  # a right password starts the count over
+    bearer = client.get("/v1/admin/overview", headers={"Authorization": f"Bearer {ADMIN_PASSWORD}"})
+    assert bearer.status_code == 401, "the password is read from its own header, never from the user's bearer"
+    assert client.get("/v1/me", headers={"Authorization": f"Bearer {ADMIN_PASSWORD}"}).status_code == 401, "nor is it a user's credential"
+    malformed = client.get("/v1/admin/overview", headers=admin_auth(), params={"days": "a week"})
+    assert malformed.status_code == 422 and malformed.headers["cache-control"] == "no-store"
+    unknown = client.get("/v1/admin/overview", headers=admin_auth(), params={"days": 5})
+    assert unknown.status_code == 400 and unknown.json()["error"] == "days is one of 1, 7, 30, 90."
+    assert client.get("/v1/admin/turns", headers=admin_auth(), params={"user": "bob"}).status_code == 400
+    assert client.get("/v1/admin/turns", headers=admin_auth(), params={"limit": 0}).status_code == 400
+    preflight = client.options("/v1/admin/overview", headers={
+        "Origin": SITE, "Access-Control-Request-Method": "GET", "Access-Control-Request-Headers": "x-moody-admin"})
+    assert preflight.status_code == 200 and "x-moody-admin" in preflight.headers["access-control-allow-headers"].lower(), (
+        "the site's page, on another origin, may send the header"
+    )
+
+
+def test_a_client_that_keeps_guessing_is_locked_out_for_a_while_and_another_is_not(operated):
+    client = operated.client
+    for _ in range(admin.LOCKOUT_FAILURES - 1):
+        assert client.get("/v1/admin/users", headers=admin_auth("guess")).status_code == 401
+    locked = client.get("/v1/admin/users", headers=admin_auth("guess"))
+    assert locked.status_code == 429 and "Try again in" in locked.json()["error"]
+    assert locked.headers["cache-control"] == "no-store"
+    right = client.get("/v1/admin/users", headers=admin_auth())
+    assert right.status_code == 429 and ALICE.email not in right.text, "while it is locked out, even the right password is refused"
+    other = TestClient(client.app, client=("203.0.113.9", 50000))
+    assert other.get("/v1/admin/users", headers=admin_auth()).status_code == 200, "the count is the guessing client's"
+
+    moment_now = [0.0]
+    gate = admin.Gate("the password", clock=lambda: moment_now[0])
+    for _ in range(admin.LOCKOUT_FAILURES - 1):
+        with pytest.raises(Refused):
+            gate.check("guess", "a")
+    gate.check("the password", "a")
+    for _ in range(admin.LOCKOUT_FAILURES - 1):
+        with pytest.raises(Refused) as refused:
+            gate.check("guess", "a")
+        assert refused.value.status == 401, "a right password starts the count over"
+    with pytest.raises(Refused) as refused:
+        gate.check("guess", "a")
+    assert refused.value.status == 429
+    moment_now[0] = admin.LOCKOUT_SECONDS - 1
+    with pytest.raises(Refused) as refused:
+        gate.check("the password", "a")
+    assert refused.value.status == 429 and refused.value.message.endswith("in 1 seconds.")
+    moment_now[0] = admin.LOCKOUT_SECONDS
+    gate.check("the password", "a")
+
+
+def test_the_overview_counts_users_turns_spend_and_engines_of_the_period(operated):
+    week = admin_get(operated.client, "overview")
+    assert week["days"] == 7 and week["since"] == "2026-11-23T00:00:00+00:00", "seven whole UTC days, today's included"
+    assert week["users"] == {"total": 3, "new": 1, "active_1d": 1, "active_7d": 2, "active_30d": 3}
+    assert week["projects"] == {"total": 3, "new": 1, "by_discipline": [
+        {"discipline": "art", "projects": 1}, {"discipline": "media", "projects": 1}, {"discipline": "music", "projects": 1}]}
+    assert week["turns"] == {"total": 4, "outcomes": {"answered": 1, "limit": 1, "running": 1, "stopped": 1}, "errors": 0,
+                             "limits": {"budget": 1, "steps": 0}}
+    spend = week["spend"]
+    assert (spend["model_usd"], spend["generation_usd"], spend["generations"]) == (1.85, 0.15, 2), "a generation under a cent costs nothing"
+    assert spend["turn_average_usd"] == pytest.approx((0.65 + 1.25 + 0.1) / 3, abs=1e-4) and spend["turn_median_usd"] == 0.65, (
+        "over the turns that reported usage, model and generations together"
+    )
+    assert spend["by_loop"] == [{"loop": "claude_sdk", "usd": 1.85, "turns": 3}]
+    assert spend["by_model"] == [{"model": "claude-opus-5-5", "usd": 1.85, "turns": 3}]
+    assert week["tokens"] == {"input": 42800, "output": 5450}
+    assert week["engines"] == {"sessions": 2, "minutes": 35.0, "credits": 20, "credit_usd": CATALOG.data["credit_usd"],
+                               "by_app": [{"app": "blender", "sessions": 1}, {"app": "filmcraft", "sessions": 1}],
+                               "by_tier": [{"tier": "browser", "sessions": 1}, {"tier": "cpu", "sessions": 1}]}
+    daily = week["daily"]
+    assert [day["day"] for day in daily] == [f"2026-11-{day}" for day in range(23, 30)]
+    assert {day["day"]: (day["turns"], day["active_users"], day["spend_usd"]) for day in daily if day["turns"]} == {
+        "2026-11-26": (1, 1, 0.1), "2026-11-27": (2, 1, 1.25), "2026-11-29": (1, 1, 0.65)}
+    assert sum(day["turns"] for day in daily) == week["turns"]["total"], "the series adds up to the period"
+
+
+def test_the_period_chooses_what_is_counted(operated):
+    client = operated.client
+    today, month = admin_get(client, "overview", days=1), admin_get(client, "overview", days=30)
+    assert (today["turns"]["total"], month["turns"]["total"]) == (1, 6)
+    assert today["spend"]["model_usd"] == 0.5 and month["spend"]["model_usd"] == 4.15
+    assert {row["loop"] for row in month["spend"]["by_loop"]} == {"claude_sdk", "moody"}
+    assert (today["engines"]["sessions"], month["engines"]["sessions"], month["engines"]["credits"]) == (1, 3, 120)
+    assert today["users"]["active_30d"] == month["users"]["active_30d"] == 3, "who was active is rolling, whatever the period"
+    assert (today["users"]["new"], month["users"]["new"]) == (0, 2)
+    assert len(today["daily"]) == 1 and len(month["daily"]) == 30
+    assert [len(admin_get(client, "turns", days=days)["turns"]) for days in (1, 7, 30, 90)] == [1, 4, 6, 6]
+    assert [len(admin_get(client, "sessions", days=days)["sessions"]) for days in (1, 7, 30)] == [1, 2, 3]
+
+
+def test_the_users_table_has_a_row_per_account_with_its_use_of_the_period(operated):
+    rows = admin_get(operated.client, "users")["users"]
+    assert [row["email"] for row in rows] == [ALICE.email, BOB.email, CAROL.email], "most recently active first"
+    alice, bob, carol = rows
+    assert alice == {
+        "id": ALICE.id, "email": ALICE.email, "name": "Alice Archer", "signed_up": ago(days=40), "last_active": ago(hours=2),
+        "credits": 120, "invited": True, "projects": 1, "turns": 1, "input_tokens": 12000, "output_tokens": 3400,
+        "model_usd": 0.5, "generation_usd": 0.15, "tool_calls": 4, "engine_sessions": 1, "engine_minutes": 10.0,
+        "engine_credits": 20, "loop": "claude_sdk", "model": "claude-opus-5-5",
+    }
+    assert (bob["turns"], bob["tool_calls"], bob["engine_sessions"], bob["engine_minutes"], bob["engine_credits"]) == (3, 2, 1, 25.0, 0)
+    assert bob["invited"] is False and bob["model_usd"] == 1.35 and bob["generation_usd"] == 0.0
+    assert (carol["turns"], carol["loop"], carol["model"]) == (0, "claude_sdk", "claude-sonnet-5-5"), (
+        "the loop and model of the latest turn of the last 30 days, even outside the period"
+    )
+    assert carol["last_active"] == ago(days=20)
+
+
+def test_the_turns_table_tells_what_each_turn_was_for_what_it_used_and_how_it_ended(operated):
+    client, ids = operated.client, operated.ids
+    listed = admin_get(client, "turns")
+    assert listed["total"] == 4 and [row["id"] for row in listed["turns"]] == [ids["today"], ids["open"], ids["limit"], ids["stopped"]]
+    today, still, limited, stopped = listed["turns"]
+    assert today["user"] == {"id": ALICE.id, "email": ALICE.email, "name": "Alice Archer"}
+    assert today["project"] == {"id": ids["films"], "name": "Mara", "discipline": "media", "format": "Film & TV"}
+    assert today["message"].startswith("Make a sixty second short of Mara") and today["message"].endswith("…")
+    assert len(today["message"]) <= admin.OPENING_CHARACTERS + 1 and "TAIL-OF-THE-MESSAGE" not in json.dumps(listed)
+    assert (today["loop"], today["model"], today["seconds"]) == ("claude_sdk", "claude-opus-5-5", 42.5)
+    assert (today["input_tokens"], today["output_tokens"]) == (12000, 3400)
+    assert (today["model_usd"], today["generation_usd"], today["cost_usd"]) == (0.5, 0.15, 0.65)
+    assert today["tool_calls"] == 4 and today["tools"] == [
+        {"tool": "engine_exec", "calls": 1}, {"tool": "engine_start", "calls": 1}, {"tool": "generate_image", "calls": 1},
+        {"tool": "web_search", "calls": 1}]
+    assert today["subagents"] == [{"name": "Research agent", "state": "completed"}] and today["generations"] == 1
+    assert today["connectors"] == [
+        {"id": "engine:blender", "name": "Blender", "calls": 2}, {"id": "fal", "name": "fal", "calls": 1},
+        {"id": "web", "name": "The web", "calls": 1}], "an engine's calls count for its app where the turn ran one app"
+    assert (today["outcome"], today["error"]) == ("answered", None)
+    assert (still["message"], still["outcome"], still["seconds"], still["cost_usd"]) == ("(chose on a card)", "running", None, 0.0)
+    assert limited["outcome"] == "limit" and limited["error"].startswith("This turn reached your spending limit")
+    assert limited["generations"] == 1 and limited["connectors"] == [{"id": "fal", "name": "fal", "calls": 1}]
+    assert stopped["outcome"] == "stopped" and stopped["connectors"] == [{"id": "engine", "name": "Engines", "calls": 1}]
+
+    bobs = admin_get(client, "turns", user=BOB.id)
+    assert bobs["total"] == 3 and {row["user"]["email"] for row in bobs["turns"]} == {BOB.email}
+    first = admin_get(client, "turns", limit=2)
+    assert (first["total"], first["limit"], len(first["turns"])) == (4, 2, 2)
+
+
+def test_the_sessions_table_has_every_engine_of_the_period_the_browser_s_included(operated):
+    rows = admin_get(operated.client, "sessions")["sessions"]
+    assert [(row["app"], row["tier"]) for row in rows] == [("blender", "cpu"), ("filmcraft", "browser")], "newest first"
+    blender, filmcraft = rows
+    assert blender["user"]["email"] == ALICE.email and blender["project"]["name"] == "Mara"
+    assert (blender["status"], blender["minutes"], blender["credits"], blender["end_reason"]) == ("ended", 10.0, 20, "idle")
+    assert blender["created_at"] == ago(hours=2) and blender["ended_at"] is not None
+    assert filmcraft["user"]["email"] == BOB.email and filmcraft["project"]["name"] == "Night song"
+    assert (filmcraft["status"], filmcraft["minutes"], filmcraft["credits"]) == ("closed", 25.0, 0)
+
+
+def test_no_admin_route_shows_a_secret_a_sandbox_or_a_whole_message(operated):
+    client = operated.client
+    for route in ADMIN_ROUTES:
+        answer = admin_get(client, route, days=90)
+        text = json.dumps(answer)
+        assert not any(secret in text for secret in ADMIN_SECRETS), f"{route} shows a secret"
+        assert "TAIL-OF-THE-MESSAGE" not in text and ADMIN_PASSWORD not in text
+
+        def keys(value: Any) -> set[str]:
+            if isinstance(value, dict):
+                return set(value) | {key for item in value.values() for key in keys(item)}
+            return {key for item in value for key in keys(item)} if isinstance(value, list) else set()
+
+        named = {key for key in keys(answer) if any(word in key for word in ("sandbox", "secret", "key", "hash", "settings", "url"))}
+        assert not named, f"{route} answers {named}"
+
+
+def test_the_reports_read_a_turn_as_the_agent_writes_it(studio, monkeypatch):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    model.script(reply(use("generate_image", prompt="Mara at the lamp")), reply(say("Here she is.")))
+    message(client, film["id"], "Draw Mara at the lamp")
+    monkeypatch.setattr("admin.utc_now", lambda: datetime.now(timezone.utc) + timedelta(seconds=1))
+    settings = replace(studio.sessions.config, admin_password=ADMIN_PASSWORD)
+    with TestClient(create_app(studio.sessions, settings, CATALOG)) as operator:
+        row = admin_get(operator, "turns")["turns"][0]
+    usage = next(e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "usage")
+    assert (row["message"], row["outcome"], row["loop"], row["model"]) == ("Draw Mara at the lamp", "answered", usage["loop"], usage["model"])
+    assert (row["model_usd"], row["input_tokens"], row["output_tokens"]) == (usage["cost_usd"], usage["input_tokens"], usage["output_tokens"])
+    assert row["tools"] == [{"tool": "generate_image", "calls": 1}] and row["generations"] == 1
+    assert row["generation_usd"] == 0.15 and row["connectors"] == [{"id": "fal", "name": "fal", "calls": 1}]
+
+    pictured = Agent.generated("image", "fal-ai/a-model", [{"kind": "image", "path": "p.png"}], None, 1, 0.1534, None)
+    assert admin.generation_cost(pictured.summary) == 0.15, "the estimate a generation's summary ends with"
+    assert admin.generation_cost(Agent.generated("image", "m", [], None, 1, 0.004, None).summary) == 0.0
+    assert admin.generation_cost(Agent.generated("image", "m", [], None, 1, None, None).summary) == 0.0

@@ -382,6 +382,72 @@ path, so every `url` in an event (a call's `media`, the files of a `library`
 event's asset, a preview's items) is signed for the reading of the log that
 returned it, and reading the log again gives a fresh one.
 
+### The operator's admin routes
+
+The site's admin page (`moody/web/admin/`, served at `/admin/` and linked from
+nowhere) reads four routes that answer the deployment's operator, not a user.
+They only read. `moody/control/admin.py` computes them, from the tables and
+events above, over a period of `days` whole UTC days, today's included: 1, 7
+(the default), 30, or 90; any other is a 400.
+
+```text
+GET /v1/admin/overview?days=   {days, since, generated_at,
+                                users: {total, new, active_1d, active_7d, active_30d},
+                                projects: {total, new, by_discipline: [{discipline, projects}]},
+                                turns: {total, outcomes: {answered?, error?, limit?, stopped?, running?},
+                                        errors, limits: {budget, steps}},
+                                spend: {model_usd, generation_usd, generations, turn_average_usd,
+                                        turn_median_usd, by_loop: [{loop, usd, turns}], by_model: [{model, usd, turns}]},
+                                tokens: {input, output},
+                                engines: {sessions, minutes, credits, credit_usd, by_app: [{app, sessions}],
+                                          by_tier: [{tier, sessions}]},
+                                daily: [{day, turns, active_users, spend_usd}]}
+GET /v1/admin/users?days=      {days, users: [{id, email, name, signed_up, last_active, credits, invited,
+                                projects, turns, input_tokens, output_tokens, model_usd, generation_usd,
+                                tool_calls, engine_sessions, engine_minutes, engine_credits, loop, model}]}
+GET /v1/admin/turns?days=&user=&limit=
+                               {days, total, limit, turns: [{id, started_at, user: {id, email, name},
+                                project: {id, name, discipline, format} | null, message, loop, model, seconds,
+                                input_tokens, output_tokens, model_usd, generation_usd, cost_usd, tool_calls,
+                                tools: [{tool, calls}], subagents: [{name, state}], generations,
+                                connectors: [{id, name, calls}], outcome, error}]}
+                               newest first; `user` is a user's id, `limit` 1 to 1000 (200 by default)
+GET /v1/admin/sessions?days=   {days, sessions: [{id, user, project, app, tier, status, created_at, started_at,
+                                ended_at, minutes, credits, end_reason}]}: engines on machines, and apps in a
+                                person's browser tab (tier `browser`, from the page's `browser_state` events)
+```
+
+A turn is what the operator calls a session of the agent: its `message` is
+the first words, about 140 characters, of the `user_message` that began it;
+its tokens, cost, seconds, loop, and model are its `usage`; its generation
+spend is the estimate its generations' `tool_end` summaries end with; its
+`connectors` are the outside services its tools reached (`admin.CONNECTORS`:
+fal for generation, GitHub, the web, and each engine by its app); and its
+`outcome` is `answered`, `error`, `limit` (an `error` that names one),
+`stopped`, or `running` while the database has not ended it.
+
+The routes show other people's data, so they hold to these rules:
+
+- They exist only where the Modal Secret `moody` sets `MOODY_ADMIN_PASSWORD`
+  (`Config.admin_password`); without it they are not declared, and answer 404
+  as any unknown path does. The password is never in the repository or the
+  site's code, both of which are public.
+- Every request carries the password in its own header, `X-Moody-Admin`,
+  never in the user bearer; it is compared in constant time
+  (`hmac.compare_digest` of SHA-256 digests). No password, or a wrong one, is
+  a 401; a client that sends five wrong ones in a row is refused with a 429 for
+  a minute, the right password included. The count is kept in memory, per
+  container, so it slows guessing rather than capping it: the password's length
+  is what keeps it out of reach, so make it long and random.
+- Every answer, a refusal included, is `Cache-Control: no-store`, and none
+  carries a secret, a key, a token, a Sandbox id, a link, or more of a message
+  than its opening words.
+- The page keeps the password in the tab's `sessionStorage` alone and sends it
+  only to the control plane, in that header; it is never in an address. The
+  page says `noindex, nofollow`, Netlify sends `X-Robots-Tag` for `/admin/*`,
+  and `robots.txt` disallows it. `/admin/?demo` shows the page over made-up
+  figures, with no control plane.
+
 ## Contract: the agent on Anthropic's loop
 
 The agent's loop is the Claude Agent SDK (`claude-agent-sdk`), the loop of

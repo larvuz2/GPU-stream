@@ -282,7 +282,7 @@ from service import (
     setting_skill,
 )
 from transcript import Transcript
-from turn import BUILT_INS, Job, Subagent, ToolSpec
+from turn import BUILT_INS, STOPPED, Job, Subagent, ToolSpec
 import unreal
 
 # The catalog's setting of the model a person's agent runs on, beside the loop's (`service.AGENT_LOOP_SETTING`)
@@ -1954,7 +1954,7 @@ class Agent:
                 refused = self.sessions.github_refusal(error)
                 result = Result(refused.message, refused.message, ok=False)
             except (GenerationStopped, TurnStopped):
-                result = Result("Stopped by the person.", "Stopped", ok=False)
+                result = Result("Stopped by the person.", STOPPED, ok=False)
             except Exception as error:
                 # A tool that fails tells the model why, and the operator gets the traceback
                 traceback.print_exc()

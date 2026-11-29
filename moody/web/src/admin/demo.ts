@@ -1,0 +1,611 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/**
+ * The admin page's demo (`/admin/?demo`): an {@link AdminClient} over made-up figures, so the page
+ * can be looked at, and checked, with no control plane.
+ *
+ * Ninety days of use by a small team of made-up people (addresses at `example.com`) are drawn once
+ * from a seeded generator, so every load shows the same figures, placed back from the moment the
+ * page loaded. Each turn follows one of a few recipes of what the studio's agent does (boarding a
+ * scene with generated images, cutting in FilmCraft, writing a song, researching on the web,
+ * modeling in Blender, saving to GitHub), which fixes its tools, its connectors, and its
+ * generations together, and the overview and the users table are counted from those turns and
+ * engines as the control plane counts them, so the tiles, the charts, and the tables agree.
+ *
+ * The password is {@link DEMO_PASSWORD}. Any other is refused as the control plane refuses one,
+ * and the fifth wrong one in a row locks the demo out for a minute, so the page's refusals can be
+ * seen too.
+ * @module
+ */
+import { catalog, findTier } from '../lib/catalog';
+import {
+  AdminError,
+  type AdminClient,
+  type ConnectorUse,
+  type DailyFigures,
+  type Outcome,
+  type Overview,
+  type Period,
+  type SessionRow,
+  type ToolCount,
+  type TurnRow,
+  type UserRow,
+} from './api';
+
+/** The demo's password. */
+export const DEMO_PASSWORD = 'demo';
+
+/** How long the demo takes to answer, so the page's reading state shows. */
+const LATENCY_MS = 250;
+
+/** Wrong passwords in a row before the demo locks out, and for how long, as the control plane does. */
+const LOCKOUT_FAILURES = 5;
+const LOCKOUT_MS = 60_000;
+
+/** The moment the demo's figures are placed back from. */
+const NOW = Date.now();
+
+/** A day, in milliseconds. */
+const DAY_MS = 86_400_000;
+
+/**
+ * A generator of numbers from 0 to 1 that gives the same ones for the same seed (mulberry32).
+ *
+ * @param seed The seed.
+ * @returns The generator.
+ */
+function seeded(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+const random = seeded(20261129);
+
+/**
+ * Picks one of a list.
+ *
+ * @param items The list, which is not empty.
+ * @returns One of its items.
+ */
+function pick<T>(items: readonly T[]): T {
+  const item = items[Math.floor(random() * items.length)];
+  if (item === undefined) {
+    throw new Error('pick needs a list with items');
+  }
+  return item;
+}
+
+/**
+ * A number between two, drawn evenly.
+ *
+ * @param low The least.
+ * @param high The most.
+ * @returns The number.
+ */
+function between(low: number, high: number): number {
+  return low + random() * (high - low);
+}
+
+/** A made-up person of the demo, with how much they use the studio. */
+interface DemoPerson {
+  /** Their id. */
+  id: string;
+  /** Their name, or empty. */
+  name: string;
+  /** Their address. */
+  email: string;
+  /** How many days ago they signed up. */
+  joined: number;
+  /** How often they work, from 0 to 1. */
+  pace: number;
+  /** The credits they have left. */
+  credits: number;
+  /** Whether the invite list names them. */
+  invited: boolean;
+}
+
+/** What one kind of turn does: what it is asked, its tools, its connectors, and what it generates. */
+interface Recipe {
+  /** The disciplines whose projects ask for it. */
+  disciplines: string[];
+  /** What the person asks, one of these. */
+  messages: string[];
+  /** Its tools and their calls. */
+  tools: ToolCount[];
+  /** The outside services it uses. */
+  connectors: ConnectorUse[];
+  /** Its generations and what each costs. */
+  generations: { count: number; usd: number };
+  /** The subagent it hands work to, if any. */
+  subagent?: string;
+  /** The engine it runs, if any: its app and tier. */
+  engine?: { app: string; tier: string };
+}
+
+const RECIPES: Recipe[] = [
+  {
+    disciplines: ['media', 'animation'],
+    messages: [
+      'Board the opening scene: Mara climbs the lighthouse stairs at dusk, six shots, wide to close.',
+      'Make a character sheet for the keeper: front, side, and back, in the watercolor style of the bible.',
+      'Redo shot four with the lamp lit and the storm closer.',
+    ],
+    tools: [
+      { tool: 'generate_image', calls: 6 },
+      { tool: 'library_upsert', calls: 6 },
+      { tool: 'update_plan', calls: 1 },
+    ],
+    connectors: [{ id: 'fal', name: 'fal', calls: 6 }],
+    generations: { count: 6, usd: 0.15 },
+  },
+  {
+    disciplines: ['media'],
+    messages: [
+      'Cut the three beach takes into a 30 second teaser over the new score.',
+      'Tighten the cold open and add the title card at 0:12.',
+    ],
+    tools: [
+      { tool: 'engine_call', calls: 9 },
+      { tool: 'engine_files', calls: 2 },
+      { tool: 'engine_start', calls: 1 },
+      { tool: 'preview', calls: 1 },
+      { tool: 'library_keep', calls: 1 },
+    ],
+    connectors: [{ id: 'engine:filmcraft', name: 'FilmCraft', calls: 14 }],
+    generations: { count: 0, usd: 0 },
+    engine: { app: 'filmcraft', tier: 'browser' },
+  },
+  {
+    disciplines: ['music'],
+    messages: [
+      'Write a chorus for the night drive song and make two takes, female lead, 96 BPM.',
+      'Make an instrumental bed for the trailer: slow strings under a storm.',
+    ],
+    tools: [
+      { tool: 'generate_audio', calls: 2 },
+      { tool: 'library_upsert', calls: 1 },
+    ],
+    connectors: [{ id: 'fal', name: 'fal', calls: 2 }],
+    generations: { count: 2, usd: 0.09 },
+  },
+  {
+    disciplines: ['media', 'design', 'games', 'architecture', 'music', 'art'],
+    messages: [
+      'Find three reference films for the lighting and say what each does with practicals.',
+      'Research how coastal lighthouses were built in the 1890s and add the notes to the library.',
+      'What do the best tabletop game boxes put on the back? Collect five examples.',
+    ],
+    tools: [
+      { tool: 'web_search', calls: 4 },
+      { tool: 'web_fetch', calls: 3 },
+      { tool: 'library_upsert', calls: 1 },
+    ],
+    connectors: [{ id: 'web', name: 'The web', calls: 7 }],
+    generations: { count: 0, usd: 0 },
+    subagent: 'Research agent',
+  },
+  {
+    disciplines: ['games', 'architecture', 'art'],
+    messages: [
+      'Model a low-poly lantern for the dock and export it as glTF.',
+      'Block out the harbor level at 1:100 and render a top view.',
+    ],
+    tools: [
+      { tool: 'engine_exec', calls: 6 },
+      { tool: 'engine_screenshot', calls: 3 },
+      { tool: 'engine_start', calls: 1 },
+      { tool: 'library_keep', calls: 1 },
+    ],
+    connectors: [{ id: 'engine:blender', name: 'Blender', calls: 11 }],
+    generations: { count: 0, usd: 0 },
+    engine: { app: 'blender', tier: 'cpu' },
+  },
+  {
+    disciplines: ['games'],
+    messages: ['Save the dialogue script to the repository and give me the pull request link.'],
+    tools: [
+      { tool: 'github_read', calls: 3 },
+      { tool: 'github_save', calls: 2 },
+    ],
+    connectors: [{ id: 'github', name: 'GitHub', calls: 5 }],
+    generations: { count: 0, usd: 0 },
+  },
+  {
+    disciplines: ['media', 'design', 'art', 'music'],
+    messages: ['What palette should the poster use?', 'Which of these two endings works better for the short?'],
+    tools: [{ tool: 'ask_user', calls: 1 }],
+    connectors: [],
+    generations: { count: 0, usd: 0 },
+  },
+  {
+    disciplines: ['media', 'animation'],
+    messages: ['Make an 8 second shot of the waves breaking at night from the storyboard frame.'],
+    tools: [
+      { tool: 'generate_video', calls: 1 },
+      { tool: 'library_look', calls: 1 },
+    ],
+    connectors: [{ id: 'fal', name: 'fal', calls: 1 }],
+    generations: { count: 1, usd: 2.84 },
+  },
+];
+
+/** The loops and models the demo's turns run on, with how much more than the base price each costs. */
+const AGENTS = [
+  { loop: 'claude_sdk', model: 'claude-opus-5-5', price: 1 },
+  { loop: 'claude_sdk', model: 'claude-opus-5-5', price: 1 },
+  { loop: 'claude_sdk', model: 'claude-opus-5-5', price: 1 },
+  { loop: 'claude_sdk', model: 'claude-fable-5-2', price: 1.6 },
+  { loop: 'moody', model: 'openai/gpt-6.2-astra', price: 0.7 },
+  { loop: 'moody', model: 'google/gemini-4-carbon', price: 0.5 },
+] as const;
+
+const PEOPLE: DemoPerson[] = [
+  ['Ines Okafor', 'ines'],
+  ['', 'theo.lambert'],
+  ['Priya Raman', 'priya'],
+  ['Jonas Weber', 'jonas.w'],
+  ['Mara Lindqvist', 'mara'],
+  ['', 'studio.north'],
+  ['Kenji Sato', 'kenji'],
+  ['Lucía Ferrer', 'lucia'],
+  ['Sam Ortiz', 'sam'],
+  ['', 'quinn.r'],
+  ['Ada Mensah', 'ada'],
+  ['Felix Novak', 'felix'],
+  ['Rosa Bianchi', 'rosa'],
+  ['', 'night.owl.games'],
+].map(([name = '', handle = ''], index) => ({
+  id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
+  name,
+  email: `${handle}@example.com`,
+  joined: index < 3 ? Math.floor(between(1, 6)) : Math.floor(between(8, 140)),
+  pace: index < 5 ? between(0.5, 1) : between(0.05, 0.5),
+  credits: Math.round(between(0, 900)),
+  invited: index % 4 !== 3,
+}));
+
+const PROJECT_NAMES: Record<string, string[]> = {
+  media: ['The Keeper', 'Tide Lines', 'Harbor Lights'],
+  music: ['Night Drive', 'Salt EP'],
+  art: ['Sketchbook', 'Coastal studies'],
+  design: ['Festival poster', 'Rebrand'],
+  games: ['Lantern Bay', 'Dockside'],
+  architecture: ['Pier pavilion'],
+  animation: ['Gull', 'Short loop'],
+};
+
+/** The demo's projects, each its person's. */
+const PROJECTS = PEOPLE.flatMap((person, index) =>
+  Array.from({ length: 1 + (index % 3) }, (_, place) => {
+    const discipline = pick(Object.keys(PROJECT_NAMES));
+    return {
+      id: `10000000-0000-4000-8000-${String(index * 10 + place).padStart(12, '0')}`,
+      user: person,
+      name: pick(PROJECT_NAMES[discipline] ?? ['Untitled project']),
+      discipline,
+      format: discipline === 'media' ? 'Film & TV' : '',
+      made: Math.max(0, person.joined - Math.floor(between(0, 10))),
+    };
+  }),
+);
+
+/** Every turn of the demo's ninety days, newest first, with its own user's id. */
+const TURNS: TurnRow[] = [];
+/** Every engine of the demo's ninety days, newest first. */
+const ENGINES: SessionRow[] = [];
+
+for (let day = 89; day >= 0; day -= 1) {
+  // Use grows over the quarter, quieter at weekends
+  const weekday = new Date(NOW - day * DAY_MS).getUTCDay();
+  const busy = (1 + (90 - day) / 30) * (weekday === 0 || weekday === 6 ? 0.55 : 1);
+  for (const person of PEOPLE) {
+    const count = Math.floor(random() * person.pace * busy * 2.2);
+    for (let place = 0; place < count && person.joined >= day; place += 1) {
+      const owned = PROJECTS.filter((project) => project.user === person && project.made >= day);
+      const project = owned.length > 0 ? pick(owned) : null;
+      const recipes = RECIPES.filter((recipe) => project === null || recipe.disciplines.includes(project.discipline));
+      const recipe = pick(recipes.length > 0 ? recipes : RECIPES);
+      const agent = pick(AGENTS);
+      const started = NOW - day * DAY_MS - Math.floor(between(0, day === 0 ? 10 : 23) * 3_600_000);
+      const roll = random();
+      const live = day === 0 && started > NOW - 600_000;
+      const outcome: Outcome = live ? 'running' : roll < 0.04 ? 'error' : roll < 0.08 ? 'limit' : roll < 0.11 ? 'stopped' : 'answered';
+      const inputTokens = Math.round(between(18_000, 420_000));
+      const outputTokens = Math.round(between(1_500, 26_000));
+      const modelUsd = outcome === 'running' ? 0 : ((inputTokens * 2.4e-6 + outputTokens * 15e-6) * agent.price);
+      const generations = outcome === 'answered' ? recipe.generations.count : 0;
+      const generationUsd = generations * recipe.generations.usd;
+      const user = { id: person.id, email: person.email, name: person.name };
+      TURNS.push({
+        id: `20000000-0000-4000-8000-${String(TURNS.length).padStart(12, '0')}`,
+        started_at: new Date(started).toISOString(),
+        user,
+        project: project === null ? null : { id: project.id, name: project.name, discipline: project.discipline, format: project.format },
+        message: pick(recipe.messages),
+        loop: outcome === 'running' ? null : agent.loop,
+        model: outcome === 'running' ? null : agent.model,
+        seconds: outcome === 'running' ? null : Math.round(between(15, 540) * 10) / 10,
+        input_tokens: outcome === 'running' ? 0 : inputTokens,
+        output_tokens: outcome === 'running' ? 0 : outputTokens,
+        model_usd: modelUsd,
+        generation_usd: generationUsd,
+        cost_usd: modelUsd + generationUsd,
+        tool_calls: recipe.tools.reduce((sum, tool) => sum + tool.calls, 0),
+        tools: recipe.tools,
+        subagents: recipe.subagent === undefined ? [] : [{ name: recipe.subagent, state: 'completed' }],
+        generations,
+        connectors: recipe.connectors,
+        outcome,
+        error:
+          outcome === 'error'
+            ? 'The model is busy right now. Try again in a minute.'
+            : outcome === 'limit'
+              ? 'This turn reached your spending limit of $15 and stopped. You can change the limit in your settings.'
+              : null,
+      });
+      if (recipe.engine !== undefined) {
+        const minutes = Math.round(between(4, 70) * 10) / 10;
+        const perMinute = findTier(recipe.engine.tier)?.credits_per_minute ?? 0;
+        const browser = recipe.engine.tier === 'browser';
+        const open = day === 0 && started > NOW - 3_600_000;
+        ENGINES.push({
+          id: browser ? `browser-${String(ENGINES.length)}` : `30000000-0000-4000-8000-${String(ENGINES.length).padStart(12, '0')}`,
+          user,
+          project: project === null ? null : { id: project.id, name: project.name, discipline: project.discipline, format: project.format },
+          app: recipe.engine.app,
+          tier: recipe.engine.tier,
+          status: open ? (browser ? 'ready' : 'running') : browser ? 'closed' : 'ended',
+          created_at: new Date(started + 20_000).toISOString(),
+          started_at: new Date(started + 45_000).toISOString(),
+          ended_at: open ? null : new Date(started + 45_000 + minutes * 60_000).toISOString(),
+          minutes: open && browser ? null : minutes,
+          credits: browser ? 0 : Math.ceil(minutes) * perMinute,
+          end_reason: open || browser ? null : pick(['idle', 'stopped', 'idle', 'out of credits']),
+        });
+      }
+    }
+  }
+}
+TURNS.sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at));
+ENGINES.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+
+/**
+ * The first moment of a period: midnight UTC of its first day.
+ *
+ * @param days The period.
+ * @returns Milliseconds since the epoch.
+ */
+function periodStart(days: Period): number {
+  const today = new Date(NOW);
+  return Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()) - (days - 1) * DAY_MS;
+}
+
+/**
+ * Counts names, largest first.
+ *
+ * @param names The names, one per thing counted.
+ * @returns Each name with its count.
+ */
+function tally(names: string[]): [string, number][] {
+  const counts = new Map<string, number>();
+  for (const name of names) {
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
+/**
+ * Counts the overview of a period from the demo's turns and engines, as the control plane does.
+ *
+ * @param days The period.
+ * @returns The overview.
+ */
+function overviewOf(days: Period): Overview {
+  const since = periodStart(days);
+  const turns = TURNS.filter((turn) => Date.parse(turn.started_at) >= since);
+  const engines = ENGINES.filter((run) => Date.parse(run.created_at) >= since);
+  const reported = turns.filter((turn) => turn.outcome !== 'running');
+  const costs = reported.map((turn) => turn.cost_usd).sort((a, b) => a - b);
+  const latest = new Map<string, number>();
+  for (const turn of TURNS) {
+    latest.set(turn.user.id, Math.max(latest.get(turn.user.id) ?? 0, Date.parse(turn.started_at)));
+  }
+  const activeIn = (window: number): number => [...latest.values()].filter((when) => when >= NOW - window * DAY_MS).length;
+  const spendBy = (key: 'loop' | 'model'): { name: string; usd: number; turns: number }[] => {
+    const rows = new Map<string, { usd: number; turns: number }>();
+    for (const turn of reported) {
+      const row = rows.get(turn[key] ?? 'unknown') ?? { usd: 0, turns: 0 };
+      rows.set(turn[key] ?? 'unknown', { usd: row.usd + turn.model_usd, turns: row.turns + 1 });
+    }
+    return [...rows.entries()].map(([name, row]) => ({ name, ...row })).sort((a, b) => b.usd - a.usd);
+  };
+  const outcomes: Partial<Record<Outcome, number>> = {};
+  for (const turn of turns) {
+    outcomes[turn.outcome] = (outcomes[turn.outcome] ?? 0) + 1;
+  }
+  const daily: DailyFigures[] = Array.from({ length: days }, (_, offset) => {
+    const start = since + offset * DAY_MS;
+    const that = turns.filter((turn) => Date.parse(turn.started_at) >= start && Date.parse(turn.started_at) < start + DAY_MS);
+    return {
+      day: new Date(start).toISOString().slice(0, 10),
+      turns: that.length,
+      active_users: new Set(that.map((turn) => turn.user.id)).size,
+      spend_usd: that.reduce((sum, turn) => sum + turn.cost_usd, 0),
+    };
+  });
+  const middle = Math.floor(costs.length / 2);
+  return {
+    days,
+    since: new Date(since).toISOString(),
+    generated_at: new Date(NOW).toISOString(),
+    users: {
+      total: PEOPLE.length,
+      new: PEOPLE.filter((person) => NOW - person.joined * DAY_MS >= since).length,
+      active_1d: activeIn(1),
+      active_7d: activeIn(7),
+      active_30d: activeIn(30),
+    },
+    projects: {
+      total: PROJECTS.length,
+      new: PROJECTS.filter((project) => NOW - project.made * DAY_MS >= since).length,
+      by_discipline: tally(PROJECTS.map((project) => project.discipline)).map(([discipline, projects]) => ({ discipline, projects })),
+    },
+    turns: {
+      total: turns.length,
+      outcomes,
+      errors: outcomes.error ?? 0,
+      limits: { budget: outcomes.limit ?? 0, steps: 0 },
+    },
+    spend: {
+      model_usd: turns.reduce((sum, turn) => sum + turn.model_usd, 0),
+      generation_usd: turns.reduce((sum, turn) => sum + turn.generation_usd, 0),
+      generations: turns.reduce((sum, turn) => sum + turn.generations, 0),
+      turn_average_usd: costs.length === 0 ? 0 : costs.reduce((sum, cost) => sum + cost, 0) / costs.length,
+      turn_median_usd:
+        costs.length === 0
+          ? 0
+          : costs.length % 2 === 1
+            ? (costs[middle] ?? 0)
+            : ((costs[middle - 1] ?? 0) + (costs[middle] ?? 0)) / 2,
+      by_loop: spendBy('loop').map(({ name, usd, turns: count }) => ({ loop: name, usd, turns: count })),
+      by_model: spendBy('model').map(({ name, usd, turns: count }) => ({ model: name, usd, turns: count })),
+    },
+    tokens: {
+      input: turns.reduce((sum, turn) => sum + turn.input_tokens, 0),
+      output: turns.reduce((sum, turn) => sum + turn.output_tokens, 0),
+    },
+    engines: {
+      sessions: engines.length,
+      minutes: engines.reduce((sum, run) => sum + (run.minutes ?? 0), 0),
+      credits: engines.reduce((sum, run) => sum + run.credits, 0),
+      credit_usd: catalog.credit_usd,
+      by_app: tally(engines.map((run) => run.app)).map(([app, sessions]) => ({ app, sessions })),
+      by_tier: tally(engines.map((run) => run.tier)).map(([tier, sessions]) => ({ tier, sessions })),
+    },
+    daily,
+  };
+}
+
+/**
+ * Counts the users table of a period from the demo's people, turns, and engines.
+ *
+ * @param days The period.
+ * @returns One row per person.
+ */
+function usersOf(days: Period): UserRow[] {
+  const since = periodStart(days);
+  return PEOPLE.map((person) => {
+    const theirs = TURNS.filter((turn) => turn.user.id === person.id);
+    const inPeriod = theirs.filter((turn) => Date.parse(turn.started_at) >= since);
+    const engines = ENGINES.filter((run) => run.user.id === person.id && Date.parse(run.created_at) >= since);
+    const lastAgent = theirs.find((turn) => turn.loop !== null && Date.parse(turn.started_at) >= NOW - 30 * DAY_MS);
+    return {
+      id: person.id,
+      email: person.email,
+      name: person.name,
+      signed_up: new Date(NOW - person.joined * DAY_MS).toISOString(),
+      last_active: theirs[0]?.started_at ?? null,
+      credits: person.credits,
+      invited: person.invited,
+      projects: PROJECTS.filter((project) => project.user === person).length,
+      turns: inPeriod.length,
+      input_tokens: inPeriod.reduce((sum, turn) => sum + turn.input_tokens, 0),
+      output_tokens: inPeriod.reduce((sum, turn) => sum + turn.output_tokens, 0),
+      model_usd: inPeriod.reduce((sum, turn) => sum + turn.model_usd, 0),
+      generation_usd: inPeriod.reduce((sum, turn) => sum + turn.generation_usd, 0),
+      tool_calls: inPeriod.reduce((sum, turn) => sum + turn.tool_calls, 0),
+      engine_sessions: engines.length,
+      engine_minutes: engines.reduce((sum, run) => sum + (run.minutes ?? 0), 0),
+      engine_credits: engines.reduce((sum, run) => sum + run.credits, 0),
+      loop: lastAgent?.loop ?? null,
+      model: lastAgent?.model ?? null,
+    };
+  });
+}
+
+/** The demo's count of wrong passwords in a row, and until when it is locked out. */
+const guesses = { wrong: 0, lockedUntil: 0 };
+
+/**
+ * Answers after the demo's latency.
+ *
+ * @param answer What to answer.
+ * @returns The answer, a moment later.
+ */
+function later<T>(answer: () => T): Promise<T> {
+  return new Promise((resolve, reject) => {
+    window.setTimeout(() => {
+      try {
+        resolve(answer());
+      } catch (error) {
+        reject(error instanceof Error ? error : new Error(String(error)));
+      }
+    }, LATENCY_MS);
+  });
+}
+
+/**
+ * Builds the demo's client for one password: one that answers where it is {@link DEMO_PASSWORD}
+ * and refuses as the control plane refuses otherwise.
+ *
+ * @param password The password typed.
+ * @returns The client.
+ */
+export function createDemoClient(password: string): AdminClient {
+  /**
+   * Checks the password as the control plane's gate does.
+   *
+   * @throws AdminError 401 for a wrong password, 429 while locked out.
+   */
+  const check = (): void => {
+    const now = Date.now();
+    if (guesses.lockedUntil > now) {
+      throw new AdminError(429, `Too many wrong passwords. Try again in ${String(Math.ceil((guesses.lockedUntil - now) / 1000))} seconds.`);
+    }
+    if (password === DEMO_PASSWORD) {
+      guesses.wrong = 0;
+      return;
+    }
+    guesses.wrong += 1;
+    if (guesses.wrong >= LOCKOUT_FAILURES) {
+      guesses.wrong = 0;
+      guesses.lockedUntil = now + LOCKOUT_MS;
+      throw new AdminError(429, `Too many wrong passwords. Try again in ${String(LOCKOUT_MS / 1000)} seconds.`);
+    }
+    throw new AdminError(401, 'That password is not right.');
+  };
+
+  return {
+    overview: (days) =>
+      later(() => {
+        check();
+        return overviewOf(days);
+      }),
+    users: (days) =>
+      later(() => {
+        check();
+        return usersOf(days);
+      }),
+    turns: (days, user) =>
+      later(() => {
+        check();
+        const since = periodStart(days);
+        const turns = TURNS.filter((turn) => Date.parse(turn.started_at) >= since && (user === null || turn.user.id === user));
+        return { total: turns.length, turns };
+      }),
+    sessions: (days) =>
+      later(() => {
+        check();
+        return ENGINES.filter((run) => Date.parse(run.created_at) >= periodStart(days));
+      }),
+  };
+}

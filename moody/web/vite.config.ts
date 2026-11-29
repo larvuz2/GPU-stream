@@ -7,7 +7,8 @@
 /**
  * Vite configuration of the site: a two-page app whose landing page (`index.html`) and studio
  * (`app/index.html`) are separate entries, so a visitor to the landing page downloads none of the
- * studio.
+ * studio, beside the pages nothing links to (the card gallery, the operator's admin page) and the
+ * pages the apps that run in the browser are framed in.
  *
  * The catalog beside this package (`../catalog.json`) names the product, so the static HTML of both
  * pages carries `%BRAND%` and `%LIVE_APPS%` tokens that {@link catalogHtml} fills from it at build
@@ -93,6 +94,8 @@ export default defineConfig({
         studio: path.resolve(root, 'app/index.html'),
         // The development gallery of the agent's interactive cards, which nothing links to.
         cards: path.resolve(root, 'app/cards/index.html'),
+        // The operator's read-only admin page, which nothing links to either (`src/admin/main.tsx`).
+        admin: path.resolve(root, 'admin/index.html'),
         // The pages the apps run in when they run in the browser, which the studio frames. Each
         // program is fetched beside its page into public/engines (scripts/engines.ts).
         filmcraft: path.resolve(root, 'engines/filmcraft/index.html'),
