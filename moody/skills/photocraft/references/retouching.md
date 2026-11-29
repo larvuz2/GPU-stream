@@ -301,7 +301,9 @@ it away.
 **What generated pictures get wrong**, to check before you build on one: hands and teeth, text
 and logos (replace them with real type and the real logo file), jewelry and glasses that do not
 match on both sides, backgrounds that melt, skin that is already too smooth (add grain; do not
-smooth it further), and a likeness that drifted from the reference. Say what you see.
+smooth it further), a likeness that drifted from the reference, and a design that drifted from
+the render or the drawing it was made from (a door, a window, a proportion; the `studio` skill's
+`references/generation.md` has how a picture keeps it). Say what you see.
 
 ## Enlarging
 

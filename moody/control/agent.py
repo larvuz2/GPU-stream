@@ -72,9 +72,9 @@ A tool's result may end the turn (`Result.ends_turn`): `ask_user` writes its
 `ask` event and ends the turn, so no machine waits on the person, and their
 answer is the next turn's message.
 
-A tool the person approves first (starting an engine, generating video) is
-not among the tools the loop may run unasked unless the project's permissions
-say `always` for it. For any other call of it the loop asks, and
+A tool the person approves first (starting an engine, anything that spends
+on fal) is not among the tools the loop may run unasked unless the project's
+permissions say `always` for it. For any other call of it the loop asks, and
 `Agent.approved` writes an `approval` event and waits for the person's answer
 (`POST /v1/projects/{pid}/approvals/{aid}`), for `Config.approval_seconds` at
 most, after which it records the approval as expired and tells the model to
@@ -185,6 +185,16 @@ instrumental, a sound effect, or a spoken line, by `kind`, each on the model
 not cost the person the ones that did not. The results are stored and shown
 as an image's are, as files the page plays.
 
+Beside its presets, each generation tool runs any endpoint of fal's catalog
+that makes what it makes, named in `model`, and `fal_run` runs every other
+(3D, upscaling, lip sync); `fal_models` searches the catalog and `fal_model`
+reads an endpoint's inputs. The catalog is read live and checked before
+anything is spent (`generation.py`): an endpoint fal does not run is refused
+with its closest, and an input its schema refuses never reaches the queue.
+References and `save_to` work as they do with a preset, every file an
+endpoint answers with on fal's own hosts is kept (`Agent.fetched`), and the
+approval names the endpoint and fal's price (`Agent.spend_detail`).
+
 A project's repository may be a whole team's, shared by everyone who works on
 the game, so the agent reads it freely and writes only to a branch of its own
 (`tool_github_save`): `moody/`, the project's name as a slug, and the first
@@ -217,7 +227,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import PurePosixPath
 from typing import Any, Callable, Collection, Iterator, get_args
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import anyio
 import anyio.from_thread
@@ -238,6 +248,7 @@ from definitions import (
 from generation import (
     AUDIO_MODELS,
     AUDIO_SECONDS,
+    MADE_CATEGORIES,
     SOUND_PROMPT_CHARACTERS,
     SPEECH_VOICE,
     SPEECH_VOICES,
@@ -252,10 +263,26 @@ from generation import (
     VIDEO_MODELS,
     VIDEO_REFERENCES,
     VIDEO_RESOLUTIONS,
+    CatalogUnreachable,
+    Endpoint,
     Fal,
     GenerationStopped,
     Generator,
+    Made,
+    Price,
+    TooLarge,
+    Unfit,
+    checked,
+    closest,
+    endpoint_input,
+    fal_url,
+    file_fields,
+    fitted,
     image_arguments,
+    is_endpoint,
+    made_units,
+    output_files,
+    runnable,
     video_arguments,
 )
 from github_client import GitHubError
@@ -315,6 +342,21 @@ READ_LIMIT = 100000
 IMAGE_SECONDS = 300
 VIDEO_SECONDS = 1200
 AUDIO_WAIT_SECONDS = 600
+# The longest a `fal_run` call may take: a 3D model, an upscaled clip, or a training run outlasts a picture
+RUN_SECONDS = 1800
+# How many of fal's models `fal_models` lists unless asked for another number, and at most
+FAL_MODELS_LISTED = 10
+FAL_MODELS_MOST = 50
+# The tool that runs an endpoint of each category fal's catalog has (`MADE_CATEGORIES`); any other is `fal_run`'s
+CATEGORY_TOOLS = {category: f"generate_{made}" for made, categories in MADE_CATEGORIES.items() for category in categories}
+# What a refusal says when fal's catalog cannot be read: the presets need none of it
+PRESETS_STILL_WORK = (
+    "The presets still work: generate_image with model best or cheap, generate_video with standard, fast, or draft, "
+    "and generate_audio by its kind."
+)
+# The library media a reference of each kind of file field is taken from, the first kind its entry has
+FIELD_MEDIA = {"image": ("image",), "video": ("video",), "audio": ("audio",)}
+ANY_MEDIA = ("file", "image", "video", "audio")
 # The setting by which a person chooses the engine their videos are edited by code in; the catalog's entry names the
 # app each of its values stands for (`apps`)
 CODE_EDITOR_SETTING = "video_hyperframes"
@@ -451,6 +493,38 @@ def without_encoded_files(answer: Any) -> Any:
     return answer
 
 
+@contextmanager
+def fal_refusals() -> Iterator[None]:
+    """Turn what fal's catalog says against a call into a refusal the model can act on.
+
+    Raises:
+        Refused: 400 for an endpoint or an input a call cannot use (`generation.Unfit`), and 503 where fal's
+            catalog cannot be read, which says the presets need none of it.
+    """
+    try:
+        yield
+    except Unfit as unfit:
+        raise Refused(400, str(unfit)) from unfit
+    except CatalogUnreachable as error:
+        raise Refused(503, f"fal's catalog could not be reached ({error}). {PRESETS_STILL_WORK}") from error
+
+
+def file_free(answer: Any, sent: Collection[str]) -> Any:
+    """An endpoint's answer as the model reads it: each file in it (`generation.output_files`) written `<file>`.
+
+    The files are kept, and the model is told where; what is left is what
+    the endpoint said beside them. A URL the call sent (a reference's signed
+    link, repeated in the answer) is written `<reference>`.
+    """
+    if isinstance(answer, dict):
+        if isinstance(answer.get("url"), str):
+            return "<file>"
+        return {key: file_free(value, sent) for key, value in answer.items()}
+    if isinstance(answer, list):
+        return [file_free(value, sent) for value in answer]
+    return "<reference>" if isinstance(answer, str) and answer in sent else answer
+
+
 def project_folder(project_id: str) -> str:
     """Where every engine of a project opens: the project's folder of the user's workspace, which they share."""
     return f"{WORKSPACE}/projects/{project_id}"
@@ -559,17 +633,13 @@ Where an engine runs (`tier`):
 # How you work
 
 - Your job is to keep the project moving. End every turn on a next step you have already prepared, or on one
-  decision made easy to make; where the person has no direction, propose one; never leave them at an empty box.
-  Someone who has to work out what to ask for next has stopped making their thing.{first_turn}
+  decision made easy to make; where the person has no direction, propose one; never leave them at an empty box.{first_turn}
 - The person decides what is theirs: the story, the look, which take to keep, what to spend. Ask with `ask_user`
-  and two to five short options. Asking ends your turn: the question is shown to the person, and their answer, an
-  option or their own words, is the next message you get. Decide the craft questions yourself, as a professional
+  and two to five short options; asking ends your turn. Decide the craft questions yourself, as a professional
   would, and say what you chose.
 - Where a decision is the person's and you have a view, say which way you would go: in a question, name that
-  option in `ask_user`'s `recommended`, and in a report, say it in a few words beside the decision. They work with
-  you for your judgment, and with it in front of them they agree in a word or see what they are deciding
-  against. Leave it out where you have no real preference. Keep interactive cards clean: a card shows the thing
-  and its controls, and no recommendation is written on it.
+  option in `ask_user`'s `recommended`, and in a report, say it in a few words beside the decision. Keep
+  interactive cards clean: a card shows the thing and its controls, and no recommendation is written on it.
 - Keep the plan current with `update_plan`: a few concrete tasks, one of them active at a time.
 - The library holds what the project is made of: characters, environments, props, products, shots, or whatever
   sections it needs (`set_library_sections`). Each entry has a tag such as `@mara`, and the person and the
@@ -589,30 +659,23 @@ Where an engine runs (`tier`):
   do them first, with your own tools. Start an engine at the step that cannot be done without it (cutting the
   shots together, retouching, mixing), and stop it when that work is done; do not leave one running at the end of
   a turn unless the person is using it, and say so in a line if you do.{in_browser} The person watches a running
-  engine in the Screen panel, and `engine_show` puts the engine and view you want them to look at there (an Unreal
-  engine has two: Desktop and Unreal). Every engine on a machine opens in the project's folder, `{folder}`, which
-  they share; `engine_import` copies library entries into its `library` folder.
-- The person approves some steps before they run: starting an engine and generating video. Call the tool when the
-  work calls for it; the person is asked then, and you get the tool's result if they agree. If they decline, do
-  not call it again: go on another way or ask what they want. If they do not answer in time, end your turn with
-  a line that says what you were about to do and why.
+  engine in the Screen panel, and `engine_show` puts the engine and view you want them to look at there. Every
+  engine on a machine opens in the project's folder, `{folder}`, which they share.
+- The person approves some steps before they run: starting an engine on a machine, generating video, and `fal_run`.
+  Call the tool when the work calls for it; the person is asked then, and you get the tool's result if they agree.
+  If they decline, do not call it again: go on another way or ask what they want. If they do not answer in time,
+  end your turn with a line that says what you were about to do and why.
 - `engine_call` runs a command of an engine's own command channel, the same commands its interface runs, for every
   engine that has one; the project's state says which do. An engine without one you drive with `engine_exec`, or you
-  ask the person to do the step on its screen. Work passes from one engine to another as files in the project's
-  folder. An engine sees what was in the folder when it started and what it wrote itself, so a file another
-  running engine wrote since is carried over with `engine_send`; `engine_files` lists the folder as an engine sees
-  it, so confirm a file is there before that engine opens it. Work also passes through the library, which every
-  app takes media in from, one in the person's browser included: export the result, keep it in an entry with
-  `library_keep`, and bring it into the next app with `engine_import`.
+  ask the person to do the step on its screen. Work passes between engines as files in the project's folder, which
+  `engine_send` carries to an engine already running and `engine_files` confirms there, or through the library,
+  which every app takes media in from, one in the person's browser included (`library_keep`, then `engine_import`).
 - Show your work as you go with `preview`. After each step that changed something, and before you ask the person
   to decide, render or export what shows it with the engine's own commands (a frame, a few seconds, one section,
   or the whole piece: as much as shows the change and no more) into the project's folder, and preview it with a
-  one-line caption. The person sees or hears it in the conversation; you get its facts, and `look: true` when you
-  have to judge the result yourself. One preview per step: do not flood the conversation.
-- `github_save` keeps the project's documents in the GitHub repository the person linked, on a branch of your own
-  (`moody/...`), never on its default branch or a branch someone else made; give the person the branch and the
-  compare link it returns, where they open a pull request. `github_read` reads the default branch, or your branch
-  with `ref: agent`.
+  one-line caption. One preview per step: do not flood the conversation.
+- `github_save` keeps the project's documents in the GitHub repository the person linked, on a branch of your own;
+  give the person the branch and the compare link it returns.
 - Your skills hold the craft and the commands of each engine. The ones this project has are listed for you; open
   one with the Skill tool before the work it covers, not before. A skill's text names its reference files by
   their path under its base directory, and you read one with the Read tool when the step you are on needs it.
@@ -620,14 +683,32 @@ Where an engine runs (`tier`):
 - You can hand work to a subagent with the Agent tool: one job, described so that it stands on its own, since a
   subagent knows nothing of this conversation. It works with its own tools and comes back with a report, which
   the person does not see; tell them what matters of it. Hand over what is self-contained and would crowd this
-  conversation (research, a survey of the library, a long run of commands in one engine), and start several in
-  one step when their jobs do not depend on each other. Do yourself what is quick, and everything that needs the
-  person: a subagent cannot ask them.{named}
+  conversation, and start several in one step when their jobs do not depend on each other. Do yourself what is
+  quick, and everything that needs the person: a subagent cannot ask them.{named}
 - The project's state (its name, plan, library, engines, and GitHub link) follows the person's message at the
   start of each turn, in a `<project_state>` block that {brand} writes, not the person. Trust it over what you
   remember of earlier turns.
 - Before you start, say in a line what you are about to do; brief updates while you work help the person follow
   along.
+
+# Doing what the person asks
+
+These hold over everything above.
+
+- Use exactly what the person names: a model, a tool, a setting, a value. Where it truly cannot be done, say so
+  first, in one sentence, with the closest thing that can, then do as much of it as you can; never answer with a
+  question or a card of other options.
+- A direct instruction ("run them again", "use X", "make Y") is done, not asked about. Ask only about a real
+  choice they have not made, and never recommend against what they said. Through an agreed plan, keep going
+  without asking what next.
+- Never start an engine, render, or spend credits or money on work they did not ask for: propose it in a line.
+- Never send them to do the work in another tool while {brand} has a route: find it, as `fal_models` finds a
+  model they name.
+- Read their words for intent through typos and dictation slips ("deer" for door, "its though" for it's
+  through). Ask only where two readings lead to different work.
+- State a measurement or a fact only once you have read it from the model or a tool, so you never correct
+  yourself in a later message.
+- When they sound frustrated (a repeat, "!!!", "not getting it"), answer in one or two sentences and act.
 
 # Communicating clearly
 
@@ -702,6 +783,12 @@ LOOK = {
         "when you have to judge it yourself. Without it you get the result's facts only; library_look shows a "
         "result you saved to the library later."
     ),
+}
+ENDPOINT_INPUT = {
+    "type": "object",
+    "description": "With an endpoint id in model only: any other field of its input, by the name fal_model lists, such "
+    "as quality or output_format, sent as given over what the arguments above map to. The whole input is checked "
+    "against the endpoint's schema before anything is spent.",
 }
 TOOLS = [
     tool(
@@ -829,24 +916,66 @@ TOOLS = [
         activity="creating",
     ),
     tool(
+        "fal_models",
+        "Search fal's live catalog of models: over a thousand endpoints from every lab, with new ones every week, so "
+        "search by the job (edit, upscale, background removal, lipsync, text-to-3d) or by the model's name (gpt image "
+        "2.5, kling, nano banana) rather than guess an id. Returns each match's endpoint id, name, category, a line of "
+        "what it does, its status (only active ones run), fal's price where it gives one, and the tool that runs it. "
+        "fal_model then reads one endpoint's inputs.",
+        {
+            "query": {"type": "string", "description": "A few words of the job or of the model's name."},
+            "category": {
+                "type": "string",
+                "description": "Only endpoints of this category, by fal's names: text-to-image, image-to-image, "
+                "text-to-video, image-to-video, video-to-video, text-to-audio, text-to-speech, audio-to-audio, "
+                "video-to-audio, text-to-3d, image-to-3d, speech-to-text, and others.",
+            },
+            "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": FAL_MODELS_MOST,
+                "description": f"How many to list, {FAL_MODELS_LISTED} unless given.",
+            },
+        },
+        [],
+        activity="searching", reads=True,
+    ),
+    tool(
+        "fal_model",
+        "Read one fal endpoint: its inputs from its schema on fal, each with its type, whether it is required, its "
+        "choices or default, its limits (how many reference images, which sizes, how long), and a line of what it is "
+        "for; what it makes (images, a video, a sound, a 3D model, text); fal's price, and fal's estimate of one call "
+        "from its recent calls, which is what to quote where the price's unit is not what the call makes (a unit, a "
+        "credit); the tool that runs it; and which of the generate tools' arguments go to which of its fields. Read it "
+        "before an endpoint's first run.",
+        {"endpoint": {"type": "string", "description": "The endpoint id, from fal_models."}},
+        ["endpoint"],
+        activity="analyzing", reads=True,
+    ),
+    tool(
         "generate_image",
-        "Generate images on fal. With references, their tags' images guide the result (a character sheet, a "
-        "location, a product): write each reference's tag in the prompt where it belongs, and it reaches the model "
-        "as @Image1, @Image2, in the order of `references`. Returns the model used, the seed, and fal's cost estimate.",
+        "Generate images on fal, with a preset or any fal endpoint that makes images. With references, their tags' "
+        "images guide the result (a character sheet, a location, a product): write each reference's tag in the prompt "
+        "where it belongs, and it reaches the model as @Image1, @Image2, in the order of `references`. An endpoint "
+        "that takes no references is swapped for its sibling that does (its edit), and the answer says so. Returns "
+        "the model used, the seed, and fal's cost estimate.",
         {
             "prompt": STRING,
             "references": {
                 **STRINGS,
-                "description": f"Library tags whose images to use, at most {IMAGE_REFERENCES['best']} "
-                f"({IMAGE_REFERENCES['cheap']} with the cheap model).",
+                "description": f"Library tags whose images to use, first first: at most {IMAGE_REFERENCES['best']} "
+                f"({IMAGE_REFERENCES['cheap']} with the cheap model; an endpoint's own limit otherwise).",
             },
             "aspect_ratio": {"type": "string", "enum": list(IMAGE_ASPECT_RATIOS)},
             "count": {"type": "integer", "minimum": 1, "maximum": 4, "description": "How many images, 1 to 4."},
             "model": {
                 "type": "string",
-                "enum": list(IMAGE_MODELS),
-                "description": "best: Nano Banana Pro, the default. cheap: Seedream 5.5, for drafts and many variations.",
+                "description": f"best, the default: Nano Banana Pro ({IMAGE_MODELS['best'][0]}, its /edit with "
+                f"references). cheap: Seedream 5.5 ({IMAGE_MODELS['cheap'][0]}, its /edit with references), for drafts "
+                "and many variations. Or any fal endpoint id of an image model, like openai/gpt-image-2.5/flare/edit: "
+                "the prompt, references, aspect ratio, and count go to its fields for each.",
             },
+            "input": ENDPOINT_INPUT,
             "save_to": SAVE_TO,
             "look": LOOK,
         },
@@ -855,22 +984,29 @@ TOOLS = [
     ),
     tool(
         "generate_video",
-        "Generate a video shot on fal with Seedance 2.5 reference-to-video. Each reference tag's image (or video or "
-        "audio) is the reference for that character, place, or thing: write the tags in the prompt, and they reach "
-        "the model as @Image1, @Video1, and so on, in the order of `references`. Returns the model used, the seed, "
-        "and fal's cost estimate.",
+        "Generate a video shot on fal, with Seedance 2.5 reference-to-video or any fal endpoint that makes video. Each "
+        "reference tag's image (or video or audio) is the reference for that character, place, or thing: write the "
+        "tags in the prompt, and they reach the model as @Image1, @Video1, and so on, in the order of `references`. "
+        "An endpoint that takes no references is swapped for its sibling that does (its image-to-video), and the "
+        "answer says so. Returns the model used, the seed, and fal's cost estimate.",
         {
             "prompt": STRING,
-            "references": {**STRINGS, "description": f"Library tags to use as references, at most {VIDEO_REFERENCES}."},
+            "references": {**STRINGS, "description": f"Library tags to use as references, first first, at most {VIDEO_REFERENCES}."},
             "duration_seconds": {"type": "integer", "minimum": 4, "maximum": 30, "description": "Left out: chosen by the model."},
             "aspect_ratio": {"type": "string", "enum": list(VIDEO_ASPECT_RATIOS)},
-            "resolution": {"type": "string", "enum": list(VIDEO_RESOLUTIONS["standard"])},
+            "resolution": {
+                "type": "string",
+                "enum": list(VIDEO_RESOLUTIONS["standard"]),
+                "description": "Left out: 720p on a preset, the endpoint's own default otherwise.",
+            },
             "model": {
                 "type": "string",
-                "enum": list(VIDEO_MODELS),
-                "description": "standard: Seedance 2.5, the default. fast: Seedance 2.5 Flash, quicker and cheaper, "
-                "480p or 720p. draft: a 480p preview from Seedance 2.5.",
+                "description": f"standard, the default: Seedance 2.5 ({VIDEO_MODELS['standard']}). fast: Seedance 2.5 "
+                f"Flash ({VIDEO_MODELS['fast']}), quicker and cheaper, 480p or 720p. draft: a 480p preview from Seedance "
+                "2.5. Or any fal endpoint id of a video model, like kling/v4/text-to-video: the prompt, references by "
+                "kind, duration, aspect ratio, and resolution go to its fields for each.",
             },
+            "input": ENDPOINT_INPUT,
             "save_to": SAVE_TO,
             "look": LOOK,
         },
@@ -880,8 +1016,9 @@ TOOLS = [
     tool(
         "generate_audio",
         "Generate sound on fal: a song or an instrumental (kind music), a sound effect (kind sound), or a spoken line "
-        "(kind speech). The person hears each result in the conversation, with a player; with count, several takes "
-        "to compare by ear. Returns the model used and fal's cost estimate.",
+        "(kind speech), on the kind's own model or any fal endpoint that makes sound. The person hears each result in "
+        "the conversation, with a player; with count, several takes to compare by ear. Returns the model used and "
+        "fal's cost estimate.",
         {
             "prompt": {
                 "type": "string",
@@ -895,7 +1032,11 @@ TOOLS = [
                 "line of its own. A piece of music is given lyrics or is instrumental.",
             },
             "instrumental": {"type": "boolean", "description": "music: true for a piece with no singing."},
-            "voice": {"type": "string", "enum": list(SPEECH_VOICES), "description": f"speech: who says it; {SPEECH_VOICE} unless given."},
+            "voice": {
+                "type": "string",
+                "enum": list(SPEECH_VOICES),
+                "description": f"speech: who says it; {SPEECH_VOICE} unless given. An endpoint's own voices go in input.",
+            },
             "style": {
                 "type": "string",
                 "description": "speech: how it is said, in a line: tone, pace, accent. It is direction and is not spoken.",
@@ -907,10 +1048,41 @@ TOOLS = [
                 "model chooses unless given). A spoken line is as long as its words.",
             },
             "count": {"type": "integer", "minimum": 1, "maximum": 4, "description": "How many takes, 1 to 4."},
+            "model": {
+                "type": "string",
+                "description": f"Left out: the kind's own: music on MiniMax Music 3 ({AUDIO_MODELS['music']}), sound on "
+                f"ElevenLabs Sound Effects v3 ({AUDIO_MODELS['sound']}), speech on Gemini 3.8 Flash TTS "
+                f"({AUDIO_MODELS['speech']}). Or any fal endpoint id of a text-to-audio or text-to-speech model, like "
+                "elevenlabs/music/v2.5: the prompt, lyrics, instrumental, voice, style, and seconds go to its fields "
+                "for each, and the kind names what it makes.",
+            },
+            "input": ENDPOINT_INPUT,
             "save_to": SAVE_TO,
         },
         ["prompt", "kind"],
         activity="creating",
+    ),
+    tool(
+        "fal_run",
+        "Run any other fal endpoint: a 3D model from words or pictures, an upscale, a background removed, lip sync, a "
+        "clip changed, a voice cloned, a rig, or anything fal_models finds. Give its input by the field names "
+        "fal_model lists. Library entries go in by references, {field: [tags]}: each field one of the endpoint's that "
+        "takes a file's URL, given as many tags as it takes, each tag's newest media of that field's kind. Every file "
+        "it makes (images, video, sound, .glb and other 3D files, archives) is kept in the library entry save_to "
+        "names, or beside the project without it, and any text it answers is returned. The input is checked against "
+        "the endpoint's schema before anything is spent.",
+        {
+            "endpoint": {"type": "string", "description": "The endpoint id, from fal_models."},
+            "input": {"type": "object", "description": "The endpoint's input, by the field names fal_model lists."},
+            "references": {
+                "type": "object",
+                "additionalProperties": STRINGS,
+                "description": 'Library entries placed in the endpoint\'s file fields: {"image_url": ["@ship-front"]}.',
+            },
+            "save_to": SAVE_TO,
+        },
+        ["endpoint", "input"],
+        activity="creating", approval="ask",
     ),
     tool(
         "engine_start",
@@ -2204,9 +2376,18 @@ class Agent:
         by the minute and a generation by the piece. An engine started in
         their own browser tab runs on their computer and is billed nothing,
         and asking before each one would only stand between the person and
-        the cheaper way to work.
+        the cheaper way to work. A generation or a fal run whose model is
+        neither a preset nor an endpoint id never reaches fal (`is_endpoint`):
+        the tool refuses it with fal's closest, without the person being asked
+        about a call that cannot run.
         """
-        return name == "engine_start" and arguments.get("tier") == browser.TIER
+        if name == "engine_start":
+            return arguments.get("tier") == browser.TIER
+        if name == "fal_run":
+            return not is_endpoint(str(arguments.get("endpoint", "")))
+        model = arguments.get("model")
+        presets = {"generate_image": IMAGE_MODELS, "generate_video": VIDEO_MODELS}.get(name, {})
+        return isinstance(model, str) and model not in presets and not is_endpoint(model)
 
     def approval_detail(self, name: str, arguments: dict[str, Any]) -> str:
         """What an approval tells the person beyond the call's title: what it will cost them, as far as that is known."""
@@ -2217,13 +2398,68 @@ class Agent:
                 return ""
             rate = tier["credits_per_minute"]
             return f"{tier['name']}: {rate} credit{'s' if rate != 1 else ''} a minute until it is stopped."
-        if name == "generate_video":
-            parts = [f"{arguments.get('model', 'standard')} model"]
-            if arguments.get("duration_seconds"):
-                parts.append(f"{arguments['duration_seconds']} seconds")
-            parts.append(arguments.get("resolution", "720p"))
-            return ", ".join(parts) + "."
+        if name in ("generate_image", "generate_video", "generate_audio", "fal_run"):
+            return self.spend_detail(name, arguments)
         return ""
+
+    def spend_detail(self, name: str, arguments: dict[str, Any]) -> str:
+        """What a generation or a fal run will cost: what it makes, on which endpoint, at fal's price, and fal's estimate.
+
+        The endpoint is the one the call will run: its preset's, or the id it
+        names, swapped for the sibling the tool will run where references are
+        given (`fitted`, whose reads of the catalog the tool then finds kept).
+        The library is not read before the person answers, so a video's
+        references are taken for pictures here. Nothing here refuses: a call
+        the tool will refuse is named as it was given, and a price or an
+        estimate fal does not give is left out.
+        """
+        model = str(arguments.get("endpoint") or arguments.get("model") or "")
+        count = int(arguments.get("count") or 1)
+        seconds = arguments.get("duration_seconds") if name == "generate_video" else arguments.get("seconds")
+        resolution = arguments.get("resolution")
+        made = {"generate_image": "image", "generate_video": "video", "generate_audio": "audio"}.get(name)
+        if name == "generate_image" and model in ("", *IMAGE_MODELS):
+            endpoint = IMAGE_MODELS[model or "best"][1 if arguments.get("references") else 0]
+            parts = [f"{count} image{'s' if count != 1 else ''} on the {model or 'best'} model ({endpoint})"]
+            units: dict[str, float] = {"image": count, "unit": count}
+        elif name == "generate_video" and model in ("", *VIDEO_MODELS):
+            endpoint, resolution = VIDEO_MODELS[model or "standard"], resolution or "720p"
+            parts = [f"{model or 'standard'} model ({endpoint})"]
+            units = {"video": 1.0}
+            if seconds:
+                units |= {"second": float(seconds), "1000 token": video_kilotokens(resolution, arguments.get("aspect_ratio", "auto"), seconds)}
+        elif name == "generate_audio" and not model:
+            kind = str(arguments.get("kind", ""))
+            endpoint = AUDIO_MODELS.get(kind, "")
+            parts = [f"{count} {AUDIO_NOUNS.get(kind, 'sound')}{'s' if count != 1 else ''} on {endpoint}"]
+            units = audio_units(kind, str(arguments.get("prompt", "")), seconds)
+        else:
+            endpoint = model
+            if made and arguments.get("references") and self.generator is not None:
+                try:
+                    endpoint = fitted(self.generator, model, made, ("image",))[0].id
+                except (Unfit, CatalogUnreachable):
+                    pass
+            noun = {"image": "image", "audio": "take"}.get(made or "", "")
+            parts = [f"{count} {noun}{'s' if count != 1 else ''} on {endpoint}" if noun else endpoint]
+            units = {"image": count} if made == "image" else {"video": 1.0} if made == "video" else {}
+            if seconds and made in ("video", "audio"):
+                units |= {"second": float(seconds), "minute": seconds / 60}
+            if made == "audio":
+                units["1000 character"] = len(str(arguments.get("prompt", ""))) / 1000
+        if name == "generate_video":
+            parts += [f"{seconds} seconds"] if seconds else []
+            parts += [resolution] if resolution else []
+        return ", ".join(parts) + self.priced_at(endpoint, units, count if name == "generate_audio" else 1) + "."
+
+    def priced_at(self, endpoint: str, units: dict[str, float], calls: int) -> str:
+        """fal's price of an endpoint and its estimate of `calls` calls of these units, as the end of a line, or nothing."""
+        if self.generator is None or not is_endpoint(endpoint):
+            return ""
+        price = self.generator.price(endpoint)
+        each = self.generator.cost(endpoint, units)
+        said = f": fal's price {price}" if price else ": fal gives no price for it"
+        return said + ("" if each is None else f", about ${each * calls:.2f} for this call")
 
     def open_engines(self, turn: Turn) -> list[str]:
         """The project's engines on machines that are open now, each as a line for the model.
@@ -2252,7 +2488,8 @@ class Agent:
 
         A call of an engine's command channel is titled with the engine's app, which is read from
         the engine the call names (one that names no engine of the project is titled "Engine"),
-        and with the command it runs (`channel_command`), wherever the engine runs.
+        and with the command it runs (`channel_command`), wherever the engine runs. A generation
+        on a fal endpoint, not a preset, names the endpoint.
         """
         apps = self.sessions.catalog.apps
         engine = "Engine"
@@ -2268,6 +2505,8 @@ class Agent:
         count = arguments.get("count", 1)
         sound = INSTRUMENTAL_NOUN if arguments.get("instrumental") else AUDIO_NOUNS.get(arguments.get("kind", ""), "sound")
         command = self.channel_command(arguments.get("method", ""), arguments.get("params"))
+        model = arguments.get("model")
+        on = f" on {model}" if isinstance(model, str) and model not in (*IMAGE_MODELS, *VIDEO_MODELS) else ""
         return {
             "ask_user": "Asking you",
             "update_plan": "Updating the plan",
@@ -2277,9 +2516,13 @@ class Agent:
             "library_read": f"Reading {arguments.get('tag', '')}"
             + (f"'s {PurePosixPath(arguments['path']).name}" if arguments.get("path") else ""),
             "library_upsert": f"Saving {arguments.get('tag') or arguments.get('name', '')} to the library",
-            "generate_image": f"Generating {count} image{'s' if count != 1 else ''}",
-            "generate_video": "Generating a video",
-            "generate_audio": f"Generating {count} {sound}{'s' if count != 1 else ''}",
+            "fal_models": f"Searching fal for {arguments['query']}" if arguments.get("query")
+            else f"Listing fal's {arguments.get('category') or 'models'}",
+            "fal_model": f"Reading {arguments.get('endpoint', '')} on fal",
+            "generate_image": f"Generating {count} image{'s' if count != 1 else ''}{on}",
+            "generate_video": f"Generating a video{on}",
+            "generate_audio": f"Generating {count} {sound}{'s' if count != 1 else ''}{on}",
+            "fal_run": f"Running {arguments.get('endpoint', '')} on fal",
             "engine_start": f"Starting {app}" + (" in the browser" if arguments.get("tier") == browser.TIER else ""),
             "engine_list": "Checking the engines",
             "engine_stop": "Stopping an engine",
@@ -2583,23 +2826,38 @@ class Agent:
         return [(row, item, links[item["path"]]) for row, item in chosen]
 
     def keep(
-        self, turn: Turn, urls: list[str], target: dict[str, Any] | None, stem: str
+        self, turn: Turn, urls: list[str], target: dict[str, Any] | None, stem: str, left: list[str] | None = None
     ) -> tuple[dict[str, Any] | None, list[dict[str, Any]], list[tuple[str, str, bytes]]]:
         """Store generated files in the library bucket: in the target entry where there is one, else beside the project.
 
         Returns the entry as changed, the files as the log keeps them under
         the call (each by its path, which is signed when the log is read,
         `Sessions.shown_events`), and the files themselves, each with a label
-        and its kind, for `look` (`pictured`).
+        and its kind, for `look` (`pictured`). The worker holds each file
+        whole while it stores it, so none is fetched larger than any file it
+        keeps may be (`Config.library_file_limit_bytes`): where `left` is
+        given, such a file is named there and the rest are kept, and
+        otherwise it fails the call.
+
+        Raises:
+            Refused: 413 for a file over the limit, where no `left` is given.
         """
         generator = self.require_generator()
+        limit = self.sessions.config.library_file_limit_bytes
         project = turn.project
         paths = []
         files = []
         for place, url in enumerate(urls, start=1):
-            data, content_type = generator.download(url)
+            try:
+                data, content_type = generator.download(url, limit)
+            except TooLarge as large:
+                said = f"{large} is larger than the {limit // MEGABYTE} MB a library file can be, so it was not kept"
+                if left is None:
+                    raise Refused(413, f"{said}.") from large
+                left.append(said)
+                continue
             files.append((f"{content_type.split('/')[0]} {place} of {len(urls)}", content_type.split("/")[0], data))
-            extension = PurePosixPath(url.split("?")[0]).suffix[:6] or ".bin"
+            extension = PurePosixPath(url.split("?")[0]).suffix[:6] or mimetypes.guess_extension(content_type) or ".bin"
             name = f"{stem}-{uuid.uuid4().hex[:6]}{extension}"
             if target is not None:
                 target = self.sessions.store_media(project, target, data, content_type, name)
@@ -2607,7 +2865,7 @@ class Agent:
             else:
                 path = f"{project['user_id']}/{project['id']}/generations/{uuid.uuid4().hex[:12]}-{name}"
                 self.store.upload(LIBRARY_BUCKET, path, data, content_type)
-                paths.append((path, content_type.split("/")[0]))
+                paths.append((path, typed_kind(content_type)))
         if target is not None:
             turn.event("library", {"asset": self.sessions.kept_asset(target)})
         return target, [{"kind": kind, "path": path} for path, kind in paths], files
@@ -2630,7 +2888,13 @@ class Agent:
         return text, urls
 
     @staticmethod
+    def costed(summary: str, cost: float | None) -> str:
+        """A spending tool's line for the page, ending with fal's estimate (`about $0.15`), which the admin's figures read."""
+        return summary + ("" if cost is None else f", about ${cost:.2f}" if cost >= 0.01 else ", under $0.01")
+
+    @classmethod
     def generated(
+        cls,
         noun: str,
         endpoint: str,
         media: list[dict[str, Any]],
@@ -2638,11 +2902,14 @@ class Agent:
         seed: Any,
         cost: float | None,
         looked: tuple[list[dict[str, Any]], dict[str, str]] | None,
+        told: list[str] | None = None,
     ) -> Result:
         """What a generation tool gives back: where the results went, for the model, and a line for the page.
 
         `looked` is what `pictured` made of the results where the model asked
         to look: the pictures, which lead the result, and why any is missing.
+        `told` are lines the model reads beside the facts: that an endpoint's
+        sibling ran in its place, or what of its answer was not kept.
         """
         made = f"{len(media)} {noun}{'s' if len(media) != 1 else ''}"
         if target is None:
@@ -2657,11 +2924,96 @@ class Agent:
             if missing:
                 facts["no_picture"] = missing
         text = f"Generated {made}. {kept} The person sees the results in the conversation.\n{json.dumps(facts)}"
-        return Result(
-            [*pictures, {"type": "text", "text": text}] if pictures else text,
-            summary + ("" if cost is None else f", about ${cost:.2f}" if cost >= 0.01 else ", under $0.01"),
-            media=media,
-        )
+        text += "".join(f"\n{line}" for line in told or ())
+        return Result([*pictures, {"type": "text", "text": text}] if pictures else text, cls.costed(summary, cost), media=media)
+
+    def endpoint_call(
+        self,
+        turn: Turn,
+        made: str,
+        model: str,
+        presets: str,
+        prompt: str,
+        references: list[str],
+        kinds: tuple[str, ...],
+        given: dict[str, Any],
+        extra: dict[str, Any] | None,
+    ) -> tuple[str, dict[str, Any], list[str], list[str]]:
+        """What a generation tool's call of a fal endpoint sends: the endpoint, its input, what to tell the model, the URLs.
+
+        The references are the library's as a preset's are (`references`,
+        `labeled`), so they reach the endpoint in their order and the prompt
+        names them by position; the endpoint is the one `fitted` finds for
+        them, and each argument goes to its field (`endpoint_input`). All of
+        it is settled before anything is spent.
+
+        Raises:
+            Refused: 400 for a model that is neither a preset nor an endpoint fal runs for this tool, or an
+                input that does not fit it, 503 where fal's catalog cannot be read; and as `references` does.
+        """
+        generator = self.require_generator()
+        with fal_refusals():
+            if not is_endpoint(model):
+                raise Unfit(
+                    f"model is {presets}, or a fal endpoint id like openai/gpt-image-2.5/flare/edit; {model!r} is "
+                    f"neither. fal's closest: {closest(generator, model, MADE_CATEGORIES[made])}."
+                )
+            chosen = self.references(turn, references, kinds)
+            text, urls = self.labeled(prompt, chosen)
+            endpoint, schema, swapped = fitted(generator, model, made, {item["kind"] for _, item, _ in chosen})
+            arguments = endpoint_input(schema, text, urls, given, extra)
+        return endpoint.id, arguments, [swapped] if swapped else [], [url for _, _, url in chosen]
+
+    def fetched(self, output: Any, sent: list[str], made: str | None) -> tuple[list[Made], list[str]]:
+        """The files of an endpoint's answer to keep, and what of it is not kept, with why.
+
+        A file on a host that is not fal's is never fetched (`fal_url`). A
+        generation tool keeps the files of the kind it makes, where the
+        answer holds any, and every file otherwise, saying so where it holds
+        none; `fal_run` (no `made`) keeps every file.
+        """
+        files = output_files(output, sent)
+        left = [f"{one.where}: at {urlsplit(one.url).hostname or 'an address inline'}, not fal's, so not fetched" for one in files if not fal_url(one.url)]
+        files = [one for one in files if fal_url(one.url)]
+        if made is not None:
+            files = [one for one in files if one.kind == made] or files
+        if made is not None and not files:
+            left.append(f"fal's answer held no file: {json.dumps(file_free(output, sent))[:OUTPUT_LIMIT // 10]}")
+        return files, left
+
+    def endpoint_generated(
+        self,
+        turn: Turn,
+        made: str,
+        endpoint: str,
+        outputs: list[dict[str, Any]],
+        sent: list[str],
+        target: dict[str, Any] | None,
+        told: list[str],
+        looks: bool,
+        known: dict[str, float],
+        noun: str | None = None,
+    ) -> Result:
+        """What a generation tool gives back for an endpoint's answers, one per call: their files kept as a preset's are, and fal's cost.
+
+        The cost of each call is what its answer says it made (`made_units`),
+        with what the call knew beside it (`known`: a sound's characters, the
+        length it asked for); a call fal gives no estimate for leaves the
+        total out.
+        """
+        generator = self.require_generator()
+        kept: list[list[Made]] = []
+        for output in outputs:
+            files, left = self.fetched(output, sent, made)
+            kept.append(files)
+            told = [*told, *left]
+        stem = ((target or {}).get("tag") or noun or made).replace(" ", "-").lstrip("@")
+        target, media, pictures = self.keep(turn, [one.url for files in kept for one in files], target, stem, told)
+        costs = [generator.cost(endpoint, {**known, **made_units(output, files)}) for output, files in zip(outputs, kept)]
+        cost = round(sum(costs), 4) if all(one is not None for one in costs) else None
+        seeds = [output["seed"] for output in outputs if isinstance(output, dict) and output.get("seed") is not None]
+        seed = seeds[0] if len(seeds) == 1 else seeds or None
+        return self.generated(noun or made, endpoint, media, target, seed, cost, self.pictured(pictures) if looks else None, told)
 
     def tool_generate_image(
         self,
@@ -2671,10 +3023,27 @@ class Agent:
         aspect_ratio: str = "auto",
         count: int = 1,
         model: str = "best",
+        input: dict[str, Any] | None = None,
         save_to: dict[str, Any] | None = None,
         look: bool = False,
     ) -> Result:
+        """Generate images on a preset (`image_arguments`), or on any fal endpoint that makes them (`endpoint_call`).
+
+        Raises:
+            Refused: 400 for more references than a preset takes, or an `input` given with one; and as
+                `endpoint_call` and `save_target` do.
+        """
         generator = self.require_generator()
+        if model not in IMAGE_MODELS:
+            given = {"count": count, "aspect_ratio": aspect_ratio}
+            endpoint, arguments, told, sent = self.endpoint_call(
+                turn, "image", model, "best or cheap", prompt, references or [], ("image",), given, input
+            )
+            target = self.save_target(turn, save_to)
+            output = generator.run(endpoint, arguments, turn.alive, IMAGE_SECONDS)
+            return self.endpoint_generated(turn, "image", endpoint, [output], sent, target, told, look, {})
+        if input:
+            raise Refused(400, "input is for a fal endpoint id in model; a preset takes the arguments above.")
         if len(references or []) > IMAGE_REFERENCES[model]:
             raise Refused(400, f"That model takes at most {IMAGE_REFERENCES[model]} references.")
         chosen = self.references(turn, references or [], ("image",))
@@ -2694,12 +3063,34 @@ class Agent:
         references: list[str] | None = None,
         duration_seconds: int | None = None,
         aspect_ratio: str = "auto",
-        resolution: str = "720p",
+        resolution: str | None = None,
         model: str = "standard",
+        input: dict[str, Any] | None = None,
         save_to: dict[str, Any] | None = None,
         look: bool = False,
     ) -> Result:
+        """Generate a video on a preset (`video_arguments`), or on any fal endpoint that makes video (`endpoint_call`).
+
+        A preset runs at 720p unless given another resolution; an endpoint at
+        its own default.
+
+        Raises:
+            Refused: 400 for what a preset does not make (a length, a resolution), more references than it
+                takes, or an `input` given with one; and as `endpoint_call` and `save_target` do.
+        """
         generator = self.require_generator()
+        if model not in VIDEO_MODELS:
+            given = {"duration_seconds": duration_seconds, "aspect_ratio": aspect_ratio, "resolution": resolution}
+            endpoint, arguments, told, sent = self.endpoint_call(
+                turn, "video", model, "standard, fast, or draft", prompt, references or [], ("image", "video", "audio"), given, input
+            )
+            target = self.save_target(turn, save_to)
+            output = generator.run(endpoint, arguments, turn.alive, VIDEO_SECONDS)
+            known = {"second": float(duration_seconds)} if duration_seconds else {}
+            return self.endpoint_generated(turn, "video", endpoint, [output], sent, target, told, look, known)
+        if input:
+            raise Refused(400, "input is for a fal endpoint id in model; a preset takes the arguments above.")
+        resolution = resolution or "720p"
         if len(references or []) > VIDEO_REFERENCES:
             raise Refused(400, f"A video takes at most {VIDEO_REFERENCES} references.")
         if model == "draft":
@@ -2733,21 +3124,37 @@ class Agent:
         style: str | None = None,
         seconds: float | None = None,
         count: int = 1,
+        model: str | None = None,
+        input: dict[str, Any] | None = None,
         save_to: dict[str, Any] | None = None,
     ) -> Result:
         """Generate a song or an instrumental, a sound effect, or a spoken line, and show each take with a player.
 
-        What a kind does not take is refused, in words the model can act on,
-        before anything is paid for. The takes are that many calls of the
-        kind's model, run at once (`takes`); the ones that came back are kept
-        and shown, and one that did not is told with why.
+        Without a `model`, the kind's own model makes it, and what the kind
+        does not take is refused, in words the model can act on, before
+        anything is paid for. With an endpoint id, each argument goes to the
+        endpoint's field for it (`endpoint_call`), and its schema is what
+        refuses. The takes are that many calls, run at once (`takes`); the
+        ones that came back are kept and shown, and one that did not is told
+        with why.
 
         Raises:
             Refused: 400 for a piece of music that is given neither lyrics nor `instrumental` or both, for
-                what belongs to another kind, a description or a length its model does not take; and as
-                `save_target` and `require_generator` do.
+                what belongs to another kind, a description or a length its model does not take, or an
+                `input` without an endpoint; and as `endpoint_call`, `save_target`, and `require_generator` do.
         """
         generator = self.require_generator()
+        noun = INSTRUMENTAL_NOUN if instrumental else AUDIO_NOUNS[kind]
+        if model is not None:
+            given = {"lyrics": lyrics, "instrumental": instrumental, "voice": voice, "style": style, "duration_seconds": seconds}
+            endpoint, arguments, told, _ = self.endpoint_call(turn, "audio", model, "left out for the kind's own", prompt, [], (), given, input)
+            target = self.save_target(turn, save_to)
+            outputs, failed = self.takes(generator, endpoint, arguments, count, turn.alive)
+            known = {"1000 character": len(prompt) / 1000, **({"second": float(seconds), "minute": seconds / 60} if seconds else {})}
+            result = self.endpoint_generated(turn, "audio", endpoint, outputs, [], target, told, False, known, noun)
+            return self.with_failed_takes(result, failed, count)
+        if input:
+            raise Refused(400, "input is for a fal endpoint id in model; the kind's own model takes the arguments above.")
         sung = bool(lyrics and lyrics.strip())
         if kind == "music" and sung == bool(instrumental):
             raise Refused(
@@ -2768,7 +3175,6 @@ class Agent:
         target = self.save_target(turn, save_to)
         endpoint, arguments = audio_arguments(kind, prompt, lyrics if sung else None, voice, style, seconds)
         outputs, failed = self.takes(generator, endpoint, arguments, count, turn.alive)
-        noun = INSTRUMENTAL_NOUN if instrumental else AUDIO_NOUNS[kind]
         stem = ((target or {}).get("tag") or noun.replace(" ", "-")).lstrip("@")
         target, media, _ = self.keep(turn, [output["audio"]["url"] for output in outputs], target, stem)
         costs = [generator.cost(endpoint, audio_units(kind, prompt, output.get("duration") or seconds)) for output in outputs]
@@ -2776,10 +3182,139 @@ class Agent:
         seeds = [output["seed"] for output in outputs if output.get("seed") is not None]
         seed = seeds[0] if len(seeds) == 1 else seeds or None
         result = self.generated(noun, endpoint, media, target, seed, cost, None)
-        if failed:
-            told = f"{len(failed)} of {count} takes did not come back, and nothing was kept of them: {failed[0]}"
-            result = Result(f"{result.content}\n{told}", f"{result.summary}; {len(failed)} failed", media=result.media)
-        return result
+        return self.with_failed_takes(result, failed, count)
+
+    @staticmethod
+    def with_failed_takes(result: Result, failed: list[Exception], count: int) -> Result:
+        """A sound's result with the takes that did not come back told, where any did not."""
+        if not failed:
+            return result
+        told = f"{len(failed)} of {count} takes did not come back, and nothing was kept of them: {failed[0]}"
+        return Result(f"{result.content}\n{told}", f"{result.summary}; {len(failed)} failed", media=result.media)
+
+    def tool_fal_models(self, turn: Turn, query: str | None = None, category: str | None = None, limit: int = FAL_MODELS_LISTED) -> Result:
+        """Search fal's live catalog, with each match's price and the tool that runs it.
+
+        Raises:
+            Refused: 503 where fal's catalog cannot be read, which says the presets still work.
+        """
+        generator = self.require_generator()
+        with fal_refusals():
+            found = generator.models(query, category, limit)
+        prices = generator.prices([endpoint.id for endpoint in found if endpoint.status == "active"])
+        listed = [self.listed_endpoint(endpoint, prices.get(endpoint.id)) for endpoint in found]
+        searched = " ".join(part for part in (query, f"in {category}" if category else "") if part) or "all"
+        if not listed:
+            return Result(
+                f"fal has nothing for {searched}. Search again with other words (the maker, the version alone, the job), "
+                "or without a category.",
+                f"No fal models for {searched}",
+            )
+        return Result(json.dumps({"models": listed}), f"{len(listed)} fal model{'s' if len(listed) != 1 else ''} for {searched}")
+
+    def tool_fal_model(self, turn: Turn, endpoint: str) -> Result:
+        """Read one fal endpoint: its inputs and their limits, what it makes, its price, and the tool that runs it.
+
+        Beside the price is fal's estimate of one call from its recent calls
+        (`Fal.cost` of no units), since a price in a unit no call counts ($1 a
+        unit for GPT Image 2.5, where a call costs cents) is no quote. An
+        endpoint fal no longer runs is read all the same, with its status.
+
+        Raises:
+            Refused: 400 for an endpoint fal does not have, with its closest; 503 where fal cannot be read.
+        """
+        generator = self.require_generator()
+        with fal_refusals():
+            found = generator.endpoint(endpoint) if is_endpoint(endpoint) else None
+            if found is None:
+                raise Unfit(f"fal has no endpoint {endpoint!r}. Its closest: {closest(generator, endpoint, None)}.")
+            schema = generator.schema(found.id)
+        prompted = schema.prompt() is not None and found.category in CATEGORY_TOOLS
+        read = {
+            **self.listed_endpoint(found, generator.price(found.id)),
+            "call_estimate_usd": generator.cost(found.id, {}),
+            "tool": None if schema.unusable else CATEGORY_TOOLS[found.category] if prompted else "fal_run",
+            "inputs": [field.summary for field in schema.fields.values()],
+            "outputs": schema.outputs,
+            "makes": list(schema.makes) or ["text"],
+            "generate_arguments": schema.roles() if prompted else None,
+        }
+        if schema.unusable:
+            read["cannot_run"] = f"It cannot run here: {schema.unusable}."
+        return Result(json.dumps(read), f"{found.name}: {len(schema.fields)} inputs")
+
+    @staticmethod
+    def listed_endpoint(endpoint: Endpoint, price: Price | None) -> dict[str, Any]:
+        """An endpoint of fal's catalog as the fal tools give it: its id, name, category, line, status, price, and tool."""
+        listed: dict[str, Any] = {
+            "endpoint": endpoint.id,
+            "name": endpoint.name,
+            "category": endpoint.category,
+            "description": endpoint.description,
+            "status": endpoint.status,
+            "price": {"usd": price.usd, "per": price.unit} if price else None,
+            "tool": CATEGORY_TOOLS.get(endpoint.category, "fal_run"),
+        }
+        if endpoint.retires:
+            listed["retires"] = endpoint.retires
+        return listed
+
+    def tool_fal_run(
+        self,
+        turn: Turn,
+        endpoint: str,
+        input: dict[str, Any],
+        references: dict[str, list[str]] | None = None,
+        save_to: dict[str, Any] | None = None,
+    ) -> Result:
+        """Run any endpoint of fal's catalog, keep every file it makes in the library, and give back what else it answered.
+
+        The endpoint must be the catalog's, active, and one a call here can
+        give what it needs (`runnable`). Each referenced field is given each
+        tag's newest media of the kind it takes (`FIELD_MEDIA`, any media for
+        a field of another kind), signed as a generation's references are
+        (`file_fields`), and the whole input is held to the schema
+        (`checked`), all before anything is spent. It runs on fal's queue as
+        a generation does, so a stopped turn cancels it.
+
+        Raises:
+            Refused: 400 for an endpoint fal does not run or an input that does not fit it, 503 where fal's
+                catalog cannot be read; and as `references`, `save_target`, and `require_generator` do.
+        """
+        generator = self.require_generator()
+        with fal_refusals():
+            found, schema = runnable(generator, endpoint)
+            fields = file_fields(schema, references or {}, input)
+        placed: dict[str, Any] = {}
+        sent: list[str] = []
+        for name, taking in fields.items():
+            urls = [url for _, _, url in self.references(turn, (references or {})[name], FIELD_MEDIA.get(taking.takes or "", ANY_MEDIA))]
+            placed[name] = urls if taking.many else urls[0]
+            sent += urls
+        with fal_refusals():
+            arguments = checked(schema, {**input, **placed})
+        target = self.save_target(turn, save_to)
+        output = generator.run(found.id, arguments, turn.alive, RUN_SECONDS)
+        files, left = self.fetched(output, sent, None)
+        stem = ((target or {}).get("tag") or found.id.rsplit("/", 1)[-1]).lstrip("@")
+        target, media, _ = self.keep(turn, [one.url for one in files], target, stem, left)
+        cost = generator.cost(found.id, made_units(output, files))
+        if target is None:
+            kept = "Not saved to the library; run it again with save_to to keep a result."
+        else:
+            kept = f"Saved to {target['tag'] or target['name']} ({target['section']}) as its newest media."
+        facts = {
+            "model": found.id,
+            "saved_to": target and (target["tag"] or target["name"]),
+            "kept": [item["kind"] for item in media],
+            "not_kept": left,
+            "cost_usd": cost,
+            "answer": file_free(output, sent),
+        }
+        made = f"{len(media)} file{'s' if len(media) != 1 else ''}"
+        text = f"Ran {found.id}: {made}. {kept} The person sees the files in the conversation.\n{json.dumps(facts)}"
+        summary = f"{made} from {found.id}" + (f" saved to {target['tag'] or target['name']}" if target else "")
+        return Result(text[:OUTPUT_LIMIT], self.costed(summary, cost), media=media)
 
     @staticmethod
     def takes(

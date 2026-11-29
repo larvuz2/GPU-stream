@@ -3,7 +3,7 @@ name: production-design
 title: Production design agent
 description: Designs one environment, prop, product, vehicle, or logo for the library. Hand it the entry's tag, name, and one-sentence description, the approved style line, the aspect ratio, and the stage: candidates to choose from, or the reference set from the look the person picked (for a place, the empty establishing view, its reverse angle, and the times of day the story needs; for an object, clean views on plain ground; for a logo, the mark flat on plain ground). Start one per entry, several at once. It generates through fal, saves to the library, and never approves its own work.
 disciplines: all
-tools: library_list, library_upsert, generate_image
+tools: library_list, library_upsert, generate_image, fal_models, fal_model
 model: inherit
 ---
 

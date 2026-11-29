@@ -726,6 +726,35 @@ export function foldPreviews(
   return { hidden, lines };
 }
 
+/** A subagent at work, with where its card stands, which picks the pattern its loader plays. */
+export interface WorkingSubagent {
+  /** The subagent. */
+  agent: Subagent;
+  /** The key of the group of subagents it started with. */
+  group: string;
+  /** Its place in that group. */
+  place: number;
+}
+
+/**
+ * The subagents at work now, in the order they started.
+ *
+ * A subagent's card is in the `agents` item of the turn that started it, and one still working
+ * when its turn ended is closed there ({@link buildTranscript}), so a card still marked working is
+ * one at work. The right column shows these and only these: a subagent is worth a place there
+ * while it works, and the conversation keeps every card that ended.
+ *
+ * @param items The transcript.
+ * @returns The working subagents, each with the group and place its card has.
+ */
+export function workingSubagents(items: readonly TranscriptItem[]): WorkingSubagent[] {
+  return items.flatMap((item) =>
+    item.type === 'agents'
+      ? item.agents.flatMap((agent, place) => (agent.state === 'working' ? [{ agent, group: item.key, place }] : []))
+      : [],
+  );
+}
+
 /**
  * Whether the conversation ends on a question the person has not answered.
  *

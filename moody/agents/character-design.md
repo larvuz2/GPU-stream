@@ -3,7 +3,7 @@ name: character-design
 title: Character design agent
 description: Designs one character for the library. Hand it the character's tag, name, and one-sentence description, the approved style line, and the stage: candidates (two to four looks to choose from, each saved under a tag of its own), or sheets (from the look the person picked: the reference sheet every later prompt uses, a face close-up, and the variants the story needs, such as wardrobe, age, or expression). Start one per character, several at once. It generates through fal, saves to the library, and never approves its own work.
 disciplines: media, animation, games, art, design, writing, experiences, fashion
-tools: library_list, library_upsert, generate_image
+tools: library_list, library_upsert, generate_image, fal_models, fal_model
 model: inherit
 ---
 

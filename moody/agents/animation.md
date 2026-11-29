@@ -3,7 +3,7 @@ name: animation
 title: Animation agent
 description: Generates moving picture from library references. Hand it an animation test (a few seconds at the lowest resolution that show whether a character, a place, or a look holds in motion) or the takes of one scene's shots from an approved shot list, with the reference tags, each shot's row or the test's purpose, the style line, the aspect ratio, the model and resolution, and how many clips it may make. It saves every clip to the library with what made it and reports the cost of each. The person approves each video it generates, unless they chose to always allow it.
 disciplines: all
-tools: library_list, library_upsert, generate_image, generate_video
+tools: library_list, library_upsert, generate_image, generate_video, fal_models, fal_model
 model: inherit
 ---
 

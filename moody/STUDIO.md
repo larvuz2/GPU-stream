@@ -501,6 +501,24 @@ a process the model steers.
   ffmpeg run as another user, with an empty environment and no network, so
   the program that parses a generated or uploaded file reaches no secret of
   the deployment. Looking shows the person nothing.
+- **Generation on fal, any model.** `generate_image`, `generate_video`, and
+  `generate_audio` take a preset (`best`, `cheap`, and the like, each mapped
+  to one endpoint) or any endpoint id of fal's catalog in `model`.
+  `fal_models` searches that catalog live by job or name, with each
+  endpoint's price, and `fal_model` reads one endpoint's inputs, their limits,
+  and fal's estimate of one call, from its OpenAPI schema; both are cached for
+  an hour. The prompt, references (first first), size, count, duration, and
+  voice go to the fields an endpoint has; references given to one with no
+  field for them run on its edit or image-to sibling; `input` carries any
+  other field; and the whole input is checked against the schema before
+  anything is spent. `fal_run` runs any other endpoint (3D, upscaling,
+  background removal, lip sync), library media placed into its file fields by
+  `{field: [tags]}`, every file it makes kept in the library. Only fal's own
+  hosts are reached and the key leaves no answer. Video and `fal_run` ask the
+  person first, naming the endpoint and fal's estimate; an image or a sound
+  runs at once, its cost in its result. `studio/references/generation.md`
+  says how the agent chooses, the person's named model first, and how a
+  picture made from a render keeps the design.
 - **Attachments and reading.** A person attaches any file to a message: the
   page keeps each as a library entry of its own under Attachments
   (`POST /v1/projects/{pid}/attachments`) and the message names them. The

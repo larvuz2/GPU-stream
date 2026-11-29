@@ -3,7 +3,7 @@ name: art-direction
 title: Art direction agent
 description: Explores how a project could look. Hand it the story or subject, the audience, the aspect ratio, and any references, and it returns two or three visual directions that differ in idea, each with a name, a one-sentence style line, and a style frame generated through fal and saved to the library. Use it when the person wants to see styles before choosing one, or to turn a chosen direction into the style line every later prompt repeats. It designs the look of the whole, not single characters or places.
 disciplines: all
-tools: library_list, library_upsert, generate_image
+tools: library_list, library_upsert, generate_image, fal_models, fal_model
 model: inherit
 ---
 

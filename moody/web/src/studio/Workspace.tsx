@@ -33,7 +33,7 @@
  * @module
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type RefObject } from 'react';
-import { Layers, ListChecks, PanelRightClose, PanelRightOpen, Play, Plus, Server } from 'lucide-react';
+import { Layers, ListChecks, PanelRightClose, PanelRightOpen, Play, Plus, Server, Users } from 'lucide-react';
 import {
   ALWAYS,
   BROWSER_TIER,
@@ -55,6 +55,7 @@ import { GitHubMark } from './Menu';
 import { FoldsContext, useFolds } from './folds';
 import { LatestBody } from './LatestPanel';
 import { LibraryBody } from './LibraryPanel';
+import { WorkingBody } from './WorkingPanel';
 import { describeError } from './messages';
 import { Panel } from './Panel';
 import { PlanBody } from './PlanPanel';
@@ -63,7 +64,15 @@ import { disciplineName, normalizeTag, planProgress } from './present';
 import { describeAnswer } from './ui/answer';
 import type { Uploaded } from './ui/context';
 import { Stage, type StreamStandIn } from './Stage';
-import { buildTranscript, openQuestion, processMedia, versions, type Reveal, type Version } from './transcript';
+import {
+  buildTranscript,
+  openQuestion,
+  processMedia,
+  versions,
+  workingSubagents,
+  type Reveal,
+  type Version,
+} from './transcript';
 import { connected, type Account, type Epic, type GitHub, type Projects } from './useAccount';
 import { useBrowserEngines } from './useBrowserEngine';
 import { useAttachments } from './useAttachments';
@@ -73,7 +82,7 @@ import { useProject } from './useProject';
 export type MobileTab = 'projects' | 'chat' | 'screen' | 'workspace';
 
 /** A module of the right column, by the id it folds under. */
-type Module = 'screen' | 'latest' | 'environment' | 'plan' | 'library';
+type Module = 'screen' | 'working' | 'latest' | 'environment' | 'plan' | 'library';
 
 /** A picture of an engine, as the person or the agent put it on screen. */
 interface Picked {
@@ -186,6 +195,7 @@ export function Workspace(props: WorkspaceProps) {
   const [ledTo, setLedTo] = useState<Reveal | null>(null);
   const items = useMemo(() => buildTranscript(data.events), [data.events]);
   const process = useMemo(() => processMedia(items), [items]);
+  const working = useMemo(() => workingSubagents(items), [items]);
   const shown = useMemo(() => versions(items), [items]);
   const environmentRef = useRef<HTMLDivElement>(null);
   const planRef = useRef<HTMLDivElement>(null);
@@ -553,6 +563,19 @@ export function Workspace(props: WorkspaceProps) {
         aria-label="Project panels"
         data-mobile-hidden={narrow && tab !== 'workspace'}
       >
+        {working.length === 0 ? null : (
+          <div className="border-b border-[var(--studio-line)]">
+            <Panel
+              title="Subagents"
+              icon={Users}
+              open={unfolded('working')}
+              onToggle={toggle('working')}
+              badge={String(working.length)}
+            >
+              <WorkingBody working={working} />
+            </Panel>
+          </div>
+        )}
         {shown.length === 0 || versionsOnScreen ? null : (
           <Panel
             title="Latest"
@@ -565,9 +588,44 @@ export function Workspace(props: WorkspaceProps) {
           </Panel>
         )}
         <div
-          ref={environmentRef}
+          ref={libraryRef}
           className={shown.length === 0 || versionsOnScreen ? undefined : 'border-t border-[var(--studio-line)]'}
         >
+          <Panel
+            title="Library"
+            icon={Layers}
+            open={unfolded('library')}
+            onToggle={toggle('library')}
+            badge={data.library === null ? undefined : String(data.library.assets.length)}
+            actions={
+              data.libraryStatus === 'ready' && openAssetId === null ? (
+                <button
+                  type="button"
+                  className="btn btn-quiet btn-sm h-7 px-2.5 text-xs"
+                  aria-pressed={adding}
+                  onClick={() => {
+                    setAdding(!adding);
+                  }}
+                >
+                  <Plus className="size-3.5" aria-hidden="true" />
+                  Add
+                </button>
+              ) : undefined
+            }
+          >
+            <LibraryBody
+              data={data}
+              openAssetId={openAssetId}
+              onOpenAsset={setOpenAssetId}
+              adding={adding}
+              onAdding={setAdding}
+              generation={account.health?.generation ?? null}
+              process={process}
+              onShowInConversation={showInConversation}
+            />
+          </Panel>
+        </div>
+        <div ref={environmentRef} className="border-t border-[var(--studio-line)]">
           <Panel
             title="Environment"
             icon={Server}
@@ -648,41 +706,6 @@ export function Workspace(props: WorkspaceProps) {
             badge={planProgress(plan)}
           >
             <PlanBody items={plan} />
-          </Panel>
-        </div>
-        <div ref={libraryRef} className="border-t border-[var(--studio-line)]">
-          <Panel
-            title="Library"
-            icon={Layers}
-            open={unfolded('library')}
-            onToggle={toggle('library')}
-            badge={data.library === null ? undefined : String(data.library.assets.length)}
-            actions={
-              data.libraryStatus === 'ready' && openAssetId === null ? (
-                <button
-                  type="button"
-                  className="btn btn-quiet btn-sm h-7 px-2.5 text-xs"
-                  aria-pressed={adding}
-                  onClick={() => {
-                    setAdding(!adding);
-                  }}
-                >
-                  <Plus className="size-3.5" aria-hidden="true" />
-                  Add
-                </button>
-              ) : undefined
-            }
-          >
-            <LibraryBody
-              data={data}
-              openAssetId={openAssetId}
-              onOpenAsset={setOpenAssetId}
-              adding={adding}
-              onAdding={setAdding}
-              generation={account.health?.generation ?? null}
-              process={process}
-              onShowInConversation={showInConversation}
-            />
           </Panel>
         </div>
       </aside>

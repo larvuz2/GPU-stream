@@ -1,0 +1,162 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+
+# Generating on fal
+
+How a model is chosen for a picture, a clip, a sound, or a 3D model; how a model the person names
+is found and run; what a run costs; how a picture made from a render, a drawing, or a photo keeps
+the design it was made from; and how every such picture says how it was made. It serves every
+`generate_image`, `generate_video`, `generate_audio`, and `fal_run` call, whoever makes it.
+
+## Choosing the model
+
+| The situation | The model |
+|---|---|
+| The person named nothing, and a preset does the job | The tool's preset |
+| The person named a model | That model, found with `fal_models` |
+| A job no preset does: an upscale, a cutout, a 3D model, lip sync, a clip changed | One found by the job with `fal_models`; the table below is where to start |
+| A picture drifted from the render or the drawing it was made from | An edit endpoint that changes less of its input ([below](#a-picture-of-something-being-designed)) |
+
+- **The presets are for speed** when the person named nothing: `generate_image`'s `best` and
+  `cheap`, `generate_video`'s `standard`, `fast`, and `draft`, and `generate_audio`'s kinds. They
+  are quick to call, known to work, and priced in the discipline's skill.
+- **A model the person names is the model.** People name one loosely ("GPT-2.5", "nano banana",
+  "Kling 4", "the Topaz one"): search its words and take the endpoint whose name matches and whose
+  category fits the job. With a picture to work from, that is an edit endpoint ("GPT-2.5" with a
+  render to keep is `openai/gpt-image-2.5/flare/edit`); with none, a text-to-image one. Where a
+  family has variants (Flare and Sunburst, Pro and Standard, Fast), take the one fal's
+  description calls its default, say in a line which you took, and run it. Do not ask which, and never offer
+  the presets in its place: the person chose.
+- **A model you cannot find** after a second search with other words (the maker, the version
+  alone): say so in one sentence with the nearest one the catalog has, and run that one.
+
+## Finding and reading an endpoint
+
+- **`fal_models(query, category)`** searches fal's catalog: each endpoint that matches, with its
+  id, name, category, description, and price. `query` is a few words of the name or of the job
+  ("gpt image 2.5", "upscale", "background", "lipsync", "sound effects"); `category` is one of
+  fal's: `text-to-image`, `image-to-image`, `text-to-video`, `image-to-video`, `video-to-video`,
+  `text-to-audio`, `text-to-speech`, `audio-to-audio`, `video-to-audio`, `text-to-3d`,
+  `image-to-3d`, `speech-to-text`. The catalog is large and gains endpoints every week, so search
+  it by the job; never pick from memory.
+- **`fal_model(endpoint)`** reads one endpoint: its inputs, with their limits (how many reference
+  images, which sizes, how long), and its price. Read it before the endpoint's first run, and
+  before you tell the person what it can or cannot do.
+- **Run it.** A picture, a clip, or a sound made from words and references: `generate_image`,
+  `generate_video`, or `generate_audio` with the endpoint id as `model`, so references,
+  `save_to`, and `look` work as they do with a preset. Anything else (an upscale, a cutout, a 3D
+  model, lip sync, a clip changed): `fal_run(endpoint, input)`, with the input as `fal_model`
+  lists it; its definition says how library entries go in and where the result is kept.
+
+## Good current choices
+
+Checked on 2026-11-29 with fal's public listing, which needs no key:
+
+```bash
+curl -s "https://api.fal.ai/v1/models?q=<q>&category=<c>&limit=20"
+```
+
+Each row was picked from what fal lists first for the job, by fal's own description; none was
+compared here.
+Endpoints are added every week and retired with notice (`retires_at` in the listing): search
+again with `fal_models` before you trust a row.
+
+| Job | Search | Endpoints |
+|---|---|---|
+| An image from words | `text-to-image` | `fal-ai/nano-banana-pro` (the `best` preset), `bytedance/seedream/v5.5/text-to-image` (`cheap`), `openai/gpt-image-2.6/flare/text-to-image`, `google/nano-banana-2.1` |
+| An image changed, or guided by references | `image-to-image` | `fal-ai/nano-banana-pro/edit` (`best` with references), `bytedance/seedream/v5.5/edit` (`cheap`), `openai/gpt-image-2.6/flare/edit` and `openai/gpt-image-2.5/flare/edit` (fal: "changes only what's asked"), `blackforestlabs/flux-3/edit-image`, `google/nano-banana-2.1/edit` |
+| Upscale | `upscale` in `image-to-image`, `video-to-video` | a picture: `topaz/upscale/image/precision`, `fal-ai/seedvr/upscale/image`; a clip: `topaz/upscale/video/precision`, `fal-ai/seedvr/upscale/video` |
+| Background removal | `background` in `image-to-image` | `fal-ai/bria/background/remove`, `fal-ai/birefnet/v2`, `pixelcut/background-removal` |
+| A clip from words | `text-to-video` | `kling/v4/text-to-video`, `minimax/h3-max/text-to-video`, `fal-ai/veo3.1`, `bytedance/seedance-2.5/flash/text-to-video` |
+| A clip from a picture or references | `image-to-video` | `bytedance/seedance-2.5/reference-to-video` (the `standard` preset), `kling/v4/image-to-video`, `minimax/h3-max/image-to-video`, `fal-ai/veo3.1/fast/image-to-video` |
+| A clip changed | `video-to-video` | `kling/v4/video-to-video/edit` (by instruction, with references), `minimax/h3-max/recast` (the people replaced, the motion and the camera kept) |
+| A 3D model from words | `text-to-3d` | `meshy/v7.1/text-to-3d`, `tripo3d/h3.1/text-to-3d`, `hunyuan-3d/v3.6/text-to-3d` |
+| A 3D model from pictures | `image-to-3d` | one picture: `meshy/v7.1/image-to-3d`, `tripo3d/h3.1/image-to-3d`, `hunyuan-3d/v3.6/image-to-3d`; several views of one object: `meshy/v7.1/multi-image-to-3d`, `tripo3d/h3.1/multiview-to-3d` |
+| Speech | `text-to-speech` | `google/gemini-3.8-flash-tts` (the `speech` kind), `elevenlabs/tts/eleven-v4`, `fal-ai/minimax/speech-2.8-hd` |
+| Music | `music` in `text-to-audio` | `minimax/music-3` (the `music` kind), `elevenlabs/music/v2.5`, `google/lyria-3.5` |
+| Sound effects | `sound effects` | `elevenlabs/sound-effects/v3` (the `sound` kind), `mirelo-ai/sfx2.0/text-to-audio`; for a clip, from its picture: `mirelo-ai/sfx2.0/video-to-audio` |
+| Lip sync | `lipsync` | a clip and a voice: `fal-ai/sync-lipsync/v3`, `fal-ai/heygen/v3/lipsync/precision`; a still and a voice: `minimax/h3-max/lip-sync/image-to-video` |
+
+## Cost and approval
+
+- **The price comes from fal, before the run.** A model's listed price is per fal's own unit,
+  which is not always one call (GPT Image 2.5 lists "$1 per unit" and costs about $0.11 an
+  edit), so quote `fal_model`'s `call_estimate_usd` times the calls you are about to make
+  ("Four views on GPT Image 2.5 Edit, about $0.44"). Each result carries fal's estimate
+  (`cost_usd`), which goes into the running total.
+- **Video and `fal_run` ask the person's approval** on the page, since each can cost dollars;
+  that approval is the question, so do not also ask with `ask_user`. An image or a sound runs at
+  once, its cost said in the result. A declined run is not called again; say what you will do
+  instead.
+- **Nothing runs that the person did not ask for**: a second model "to compare", a render to feed
+  a model, an upscale nobody wanted. Propose it in a line, with its price, and go on with what
+  they asked.
+
+## A picture of something being designed
+
+A render, a drawing, or a photo of what the person is designing (a building, a room, a product, a
+mark) is the design, and a picture made from it has to keep it. Given a render and a loose prompt,
+a model may draw its own version: another camera, another door, other proportions. So:
+
+1. **The render is the first reference, on an edit endpoint.** Keep the render in the library
+   (`library_keep` from the engine that made it; a drawing or a photo the person brought is an
+   entry already) and pass its tag first in `references`, with any material or mood entries after
+   it. Use an `image-to-image` endpoint: the person's model where they named one, else the `best`
+   preset, which takes references on Nano Banana Pro's edit endpoint.
+2. **The prompt names what must not change, first, as the render shows it**: the camera (its
+   position, height, lens, framing, and perspective), every opening (each door and window, where
+   it is, its kind and size), the proportions (floors, the roof, the length of a wall to its
+   height), and the materials. Read each from the render and from the model or the drawing, never
+   from memory. Then what the person asked to change, and only that: the light, the sky and the
+   weather, the season, planting, people, furniture.
+
+   ```text
+   library_keep(engine_id, path="previews/courtyard-final.png",
+     save_to={"section": "Renders", "name": "Courtyard, with materials", "tag": "@render-courtyard"})
+   generate_image(prompt="Keep @render-courtyard exactly: the same camera position, height, lens, framing, and perspective; the same walls and flat roof, one story; every door and window where it is, the same kind and size, with the single full-height oak pivot door on the left and the three tall windows on the right; the same materials, white lime render, oak, and dark bronze frames. Change only the light and the life in it: late-afternoon sun from the left with long soft shadows, an olive tree and low grasses in the courtyard, two people at the table. Architectural photograph.",
+     references=["@render-courtyard"], model="openai/gpt-image-2.5/flare/edit", aspect_ratio="16:9",
+     save_to={"section": "Views", "name": "Courtyard, late afternoon", "tag": "@courtyard-mood"}, look=true)
+   ```
+
+3. **Look before you call it done.** `library_look(tags=["@render-courtyard", "@courtyard-mood"])`
+   and compare them yourself: the horizon and the lines of the camera, what the frame cuts at its
+   edges, each opening counted in both, the proportions, each material.
+4. **Show the render and the picture side by side**, with the line that says how it was made
+   ([below](#saying-how-a-picture-was-made)). A card that only shows needs no engine:
+
+   ```text
+   show_ui(title="Courtyard: render and picture",
+     components={"type": "compare", "before": "render", "after": "picture"},
+     media=[{"name": "render", "tag": "@render-courtyard"}, {"name": "picture", "tag": "@courtyard-mood"}])
+   ```
+
+   For several views, a `gallery` with `columns: 2`, each render beside its picture, captioned.
+   While the engine that rendered still runs, `engine_import` the picture into its folder and
+   `preview` the two files with `compare: true`. Never start an engine to show this.
+5. **Where the design drifted, say what drifted** in a line ("the door came back as a pair of
+   glass doors") and run again with that part named first and more exactly ("one oak door, a
+   single leaf, flush with the wall, not glass, not double"), with fewer other references, or on
+   another edit endpoint (fal describes the GPT Image edits in the table as changing only what is
+   asked); say which you changed. A picture whose design drifted is never shown as the design.
+
+## Saying how a picture was made
+
+Every picture made from other pictures (a render, a drawing, a photo, a library entry) says how
+it was made, in one line under it, without being asked: what went in, by tag and what each is;
+the model, by its name and endpoint; and the prompt, or its first sentence where it is long. The
+person should never have to ask for the inputs or for a comparison. Keep the whole recipe on the
+result's entry, so the next run starts from it and the person can read it:
+
+```text
+library_upsert(section="Views", name="Courtyard, late afternoon", tag="@courtyard-mood",
+  metadata={"model": "openai/gpt-image-2.5/flare/edit", "made_from": ["@render-courtyard"], "prompt": "<the whole prompt>"})
+```
+
+- Right: "From @render-courtyard (Blender, the Courtyard camera, with materials) on GPT Image 2.5
+  Edit (`openai/gpt-image-2.5/flare/edit`). Prompt: 'Keep @render-courtyard exactly: the same
+  camera position, height, lens, framing, and perspective; …'"
+- Wrong: the picture alone, and the render it came from shown only once the person asks for "the
+  raw inputs".

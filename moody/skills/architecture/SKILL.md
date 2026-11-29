@@ -1,6 +1,6 @@
 ---
 name: architecture
-description: Start and steer an Architecture project by its kind. Open it before your first reply in an Architecture project. The project's format is its kind (Building, Interior, or Product), and each kind opens with one card of its own and follows the same order of work: the brief first, the idea shown as generated pictures before any engine runs, the sizes agreed in numbers, then the drawing in CADCraft, the model, light, and renders in Blender, a presentation board in PhotoCraft, and a walkable scene in Unreal Engine where the person wants one. It holds what each kind means, the rule for the first turn, which skill owns each stage, how to prompt and price the pictures, and what a generated picture can and cannot promise about a design.
+description: Start and steer an Architecture project by its kind. Open it before your first reply in an Architecture project. The project's format is its kind (Building, Interior, or Product), and each kind opens with one card of its own and follows the same order of work: the brief first, the idea shown as generated pictures before any engine runs, the sizes agreed in numbers, then the drawing in CADCraft, the model, light, and renders in Blender, a presentation board in PhotoCraft, and a walkable scene in Unreal Engine where the person wants one. It holds what each kind means, the rule for the first turn, which skill owns each stage, how to prompt and price the pictures, what a generated picture can and cannot promise about a design, and how a picture made from a render or a drawing keeps the design.
 disciplines: architecture
 ---
 
@@ -154,6 +154,29 @@ nobody could build. Never read a size off a picture, and never promise that the 
 match it exactly. What the person chooses with it is a direction; the sizes come next, in
 numbers.
 
+## Pictures from a render or a drawing
+
+Once there is a model or a drawing, the design is fixed and a picture made from it is the
+opposite of a direction: a mood picture, an atmosphere, people and planting on a Blender view. It
+must keep the building exactly, and a model given a render and a loose prompt does not hold it by
+itself: it may move the camera, swap a door, redraw the proportions. The `studio` skill's
+`references/generation.md` ("A picture of something being designed") has the recipe and its
+calls; read it before the first such picture. For a building:
+
+- **The render is the first reference**, kept in the library from the engine (`library_keep`),
+  on an edit endpoint: the model the person named, else the default model, which takes
+  references. Use the renders that exist; a new render to help the model (a closer view, another
+  angle) is proposed in a line with its minutes and credits, not made.
+- **The prompt starts with what stays, as the render shows it**: the same camera position,
+  height, lens, and framing; the walls, the roof, and the number of floors; each door and window
+  by its place, its kind, and its size; the materials. Read the sizes from the model or the
+  drawing, never from memory or from a picture. Then only what the person asked to change: the
+  hour and the light, the sky and the weather, the season, planting, people, furniture.
+- **Look at the render and the result together** (`library_look`) before you call it done, and
+  show them side by side, with one line under the picture: the render it came from, the model,
+  and the prompt. Where a door, a window, the camera, or a proportion drifted, say which, and run
+  again with that part named first and more exactly, or on another edit endpoint.
+
 ## The library
 
 The library holds what the pictures and the model are made from. A project starts with the
@@ -165,10 +188,12 @@ sections of its kind and you add what the work needs (`set_library_sections`):
 | Concepts | The directions, and the one chosen | The reference every later picture names |
 | Materials | One entry per material of the palette, with a close picture and its name | References for pictures; textures for the model (`engine_import` copies entries into the project's `library` folder) |
 | Views | The generated views worth keeping | The board, and the brief for the renders |
+| Renders | The renders a picture is made from, kept with `library_keep` | The first reference of that picture |
 
 A render is a file of the project's folder, not a library entry: show it with `preview`, and
 give the frames the person may present a `version` ("Exterior v1"), so the newest is always at
-hand beside the conversation.
+hand beside the conversation. Only a render a picture is made from goes into the library, since
+references are library tags.
 
 ## Cost and time
 
@@ -177,7 +202,8 @@ Nothing in an opening costs anything: cards, questions, and words are free.
 - **Pictures.** These are fal's list prices, read on its model pages on 2026-11-25: $0.15 an
   image with the default model, and $0.03 to $0.04 with `model: "cheap"`, plus $0.012 for each
   reference image. Every result carries fal's own estimate (`cost_usd`); where it differs, quote
-  from it. Three directions are about ten cents. Say what you are about to make and what it
+  from it. Any other model's price is in `fal_models` and `fal_model`: quote it before the first
+  run. Three directions are about ten cents. Say what you are about to make and what it
   costs in the line before you make it, agree a budget for pictures on the kind's size card,
   and keep a running total. 1 credit is $0.01 where the studio bills in credits.
 - **Engines** cost credits by the minute, by tier; your instructions list the tiers. Drafting in
