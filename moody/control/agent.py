@@ -109,7 +109,14 @@ folder as it was when it started, so what one writes reaches another that is
 already running through `engine_send`, which carries the file or folder from
 one machine into the other's folder; an engine started afterwards finds it
 there by itself, since every machine's writes are committed to the Volume
-within seconds.
+within seconds. Work also passes through the library, which every app takes
+media in from: `library_keep` keeps a file an engine made as the newest media
+of an entry, the reverse of `engine_import`, which then brings it into any
+app. That is how a file reaches an engine in the person's browser, which has
+no folder for `engine_send` to fill, and how an export is kept with the
+project. The turn's worker holds the file whole while it stores it, so what
+it keeps is bounded (`Config.library_file_limit_bytes`); a larger file stays
+where it is, and `engine_send` carries it between machines.
 
 An app with a build for the browser also runs in the person's own tab, with
 no machine and no credits (`browser.py`: the tier `browser`, the id
@@ -125,7 +132,9 @@ with the open engines while its page last said it is ready, starting one
 writes no `engine` event, since the page keeps its own, and the work leaves
 the tab for a machine through `engine_send`, which carries the project the
 page saved and the library media it uses into a running cloud engine's
-folder.
+folder. A file of the app's own file table leaves it for any other app
+through the library (`library_keep`), read through the page as a preview's
+file is.
 
 The agent shows its work as it goes with `preview`: any files an engine wrote
 in the project's folder, of whatever length or size the agent chose to render,
@@ -369,15 +378,16 @@ SCREEN_PIXELS = 16384
 # What a tool that needs a machine answers for an engine in the person's browser
 NO_MACHINE = (
     "An engine in the person's browser has no machine behind it, so no shell and no project folder, and this needs "
-    "one. Drive it with engine_call, see it with engine_screenshot, show a file of its own file table with preview, "
-    "and bring library media in with engine_import. For what needs a machine, start the engine on one (engine_start "
-    "with a machine tier) and carry the project over with engine_send."
+    "one. Drive it with engine_call, see it with engine_screenshot, show a file of its own file table with preview or "
+    "keep it in the library with library_keep, and bring library media in with engine_import. For what needs a "
+    "machine, start the engine on one (engine_start with a machine tier) and carry the project over with engine_send."
 )
 # What a start in the browser tells the model of every such engine; what holds for one app's is `browser.MEASURED`
 IN_BROWSER = (
     "It runs in the person's own browser tab, at no cost, and answers only while that tab is in front: in the "
     "background it gets no frames and a command comes back at once with an error, so work in it while the person is "
-    "there. It has no shell and no project folder; preview reads a file of its own file table by its path there."
+    "there. It has no shell and no project folder; preview reads a file of its own file table by its path there, "
+    "library_keep keeps one in the library for another app, and engine_import brings library media in."
 )
 
 
@@ -546,7 +556,9 @@ Where an engine runs (`tier`):
   ask the person to do the step on its screen. Work passes from one engine to another as files in the project's
   folder. An engine sees what was in the folder when it started and what it wrote itself, so a file another
   running engine wrote since is carried over with `engine_send`; `engine_files` lists the folder as an engine sees
-  it, so confirm a file is there before that engine opens it.
+  it, so confirm a file is there before that engine opens it. Work also passes through the library, which every
+  app takes media in from, one in the person's browser included: export the result, keep it in an entry with
+  `library_keep`, and bring it into the next app with `engine_import`.
 - Show your work as you go with `preview`. After each step that changed something, and before you ask the person
   to decide, render or export what shows it with the engine's own commands (a frame, a few seconds, one section,
   or the whole piece: as much as shows the change and no more) into the project's folder, and preview it with a
@@ -884,6 +896,30 @@ TOOLS = [
         "the app, and the answer is what the page reports of each.",
         {"engine_id": ENGINE_ID, "tags": STRINGS},
         ["engine_id", "tags"],
+        activity="processing",
+    ),
+    tool(
+        "library_keep",
+        "Keep a file an engine made in the library, as the newest media of an entry, so that any app can take it in: "
+        "the reverse of engine_import. Use it to carry a result from one app to another (a cloud engine's export for "
+        "an app in the person's browser, which has no folder to receive a file, or a file an app in the browser "
+        "exported, for any other app), and to keep an export with the project. The entry is then what engine_import "
+        "brings into any app by its tag. Between two engines running on machines, engine_send is the direct route, "
+        "and it carries larger files. There is a size limit, which a refusal names.",
+        {
+            "engine_id": ENGINE_ID,
+            "path": {
+                "type": "string",
+                "description": "The file: inside the project's folder, like exports/master.mp4; for an engine in the "
+                "person's browser, a path in the app's own file table, like /exports/frame.png.",
+            },
+            "save_to": {
+                **SAVE_TO,
+                "description": "The library entry the file is kept in, as its newest media: an existing entry by its "
+                "tag, or a new one by section, name, and tag, which is how engine_import names it.",
+            },
+        },
+        ["engine_id", "path", "save_to"],
         activity="processing",
     ),
     tool(
@@ -1257,26 +1293,18 @@ def media_kind(name: str) -> str:
     return guessed if guessed in MEDIA_KINDS else "file"
 
 
-def probed(output: str) -> tuple[int, dict[str, Any] | None]:
-    """What an engine's probe of a file printed: the file's size, and ffprobe's answer, or nothing where it has no ffmpeg.
+def probed(output: str) -> dict[str, Any] | None:
+    """What an engine's ffprobe printed of a file, as its answer, or nothing where the engine has no ffmpeg.
 
     A file ffprobe cannot read answers with no streams, which is an answer.
-
-    Raises:
-        RuntimeError: The output is not a probe's.
     """
-    first, _, rest = output.partition("\n")
+    if output.strip() == NO_FFMPEG:
+        return None
     try:
-        size = int(first.strip())
-    except ValueError:
-        raise RuntimeError(f"the engine's probe answered {output[:200]!r}") from None
-    if rest.strip() == NO_FFMPEG:
-        return size, None
-    try:
-        answer = json.loads(rest)
+        answer = json.loads(output)
     except ValueError:
         answer = {}
-    return size, answer if isinstance(answer, dict) else {}
+    return answer if isinstance(answer, dict) else {}
 
 
 def media_stream(probe: dict[str, Any], kind: str) -> dict[str, Any]:
@@ -2065,6 +2093,7 @@ class Agent:
             "engine_exec": "Running a command",
             "engine_show": f"Showing {arguments.get('stream') or DESKTOP} on the screen",
             "engine_import": f"Importing {', '.join(arguments.get('tags', []))}",
+            "library_keep": f"Keeping {PurePosixPath(arguments.get('path') or '').name or 'a file'} in the library",
             "engine_call": f"{engine}: {arguments.get('method', '')}",
             "engine_files": f"Listing {arguments.get('path') or 'the project folder'}",
             "engine_send": f"Sending {sent} to another engine",
@@ -2246,22 +2275,43 @@ class Agent:
         """The library entry results go to: by its tag, or made from a section and name; nothing for nothing.
 
         It is found before anything is generated, so a wrong `save_to` costs no generation.
+
+        Raises:
+            Refused: as `saved_entry` does.
         """
         if not save_to:
             return None
-        tag = save_to.get("tag")
+        return self.saved_entry(turn, save_to) or self.new_entry(turn, save_to)
+
+    def saved_entry(self, turn: Turn, save_to: dict[str, Any]) -> dict[str, Any] | None:
+        """The existing entry a `save_to` names by its tag, or nothing where it gives a section and a name for a new one.
+
+        Nothing is written, so a tool can hold its `save_to` to naming an
+        entry before the work that costs time or money, and make a new entry
+        (`new_entry`) only once there is something to keep in it.
+
+        Raises:
+            Refused: 400 for a tag that is no tag, or a `save_to` that names no entry and gives no section and
+                name; 404 for a tag no entry has, where no section and name are given to make it.
+        """
+        given = save_to.get("tag")
+        tag = normal_tag(given)
         if tag:
-            tagged = [row for row in self.sessions.project_assets(turn.project) if row["tag"] == normal_tag(tag)]
+            tagged = [row for row in self.sessions.project_assets(turn.project) if row["tag"] == tag]
             if tagged:
                 return tagged[0]
         if save_to.get("section") and save_to.get("name"):
-            row, _ = self.sessions.upsert_asset(
-                turn.project, save_to["section"], save_to["name"], tag, save_to.get("description"), None
-            )
-            return row
+            return None
         if tag:
-            raise Refused(404, f"No library entry is tagged {tag}; give a section and a name to make it.")
+            raise Refused(404, f"No library entry is tagged {given}; give a section and a name to make it.")
         raise Refused(400, "save_to names an entry by its tag, or gives a section and a name for a new one.")
+
+    def new_entry(self, turn: Turn, save_to: dict[str, Any]) -> dict[str, Any]:
+        """The entry a `save_to` makes from its section and name, with its tag and description where it gives them."""
+        row, _ = self.sessions.upsert_asset(
+            turn.project, save_to["section"], save_to["name"], save_to.get("tag"), save_to.get("description"), None
+        )
+        return row
 
     def references(self, turn: Turn, tags: list[str], kinds: tuple[str, ...]) -> list[tuple[dict[str, Any], dict[str, Any], str]]:
         """Each tag's entry, the media of it that serves as its reference (the first of `kinds` it has), and a signed link to it.
@@ -2755,8 +2805,8 @@ class Agent:
     def prepared(self, sandbox: str, folder: str, inside: str, kind: str | None, scratch: str, look: bool) -> Shown:
         """One file of a preview, read from the engine: itself, or the lighter copy the engine's ffmpeg encodes of it.
 
-        The engine is asked what the file is (`probed`), and the file is shown
-        as it is where a browser shows it and it is light
+        The engine is asked what the file is (`file_on_engine`, `probed`), and
+        the file is shown as it is where a browser shows it and it is light
         (`plays_in_browser`, `Config.preview_original_bytes`). Otherwise the
         engine encodes a copy of its kind (`PREVIEW_ENCODINGS`) outside the
         project's folder, and that is what is read. An engine without ffmpeg
@@ -2766,30 +2816,23 @@ class Agent:
         agent to render less, since how much to render is its choice.
 
         Raises:
-            Refused: 404 for a path that is not there, 400 for a folder or a file that is not of
-                the kind given, 413 for a preview over the limit, 422 where ffmpeg could not
-                encode the copy.
+            Refused: as `file_on_engine` does; 400 for a file that is not of the kind given, 413 for a
+                preview over the limit, 422 where ffmpeg could not encode the copy.
         """
         launcher, config = self.sessions.launcher, self.sessions.config
         name = PurePosixPath(inside).name
         target = shlex.quote(f"./{inside}")
-        script = "\n".join(
+        size, answer = self.file_on_engine(
+            sandbox,
+            folder,
+            inside,
             [
-                f"cd {shlex.quote(folder)} 2>/dev/null && [ -e {target} ] || exit {NO_SUCH_PATH}",
-                f"[ -f {target} ] || exit {NOT_A_FILE}",
-                f"stat -c %s {target}",
                 f"command -v ffmpeg >/dev/null 2>&1 && command -v ffprobe >/dev/null 2>&1 || {{ echo {NO_FFMPEG}; exit 0; }}",
                 f"ffprobe -v error -print_format json -show_entries {PROBE_ENTRIES} {target} 2>/dev/null || true",
-            ]
+            ],
+            "name the files in it to show",
         )
-        status, output = launcher.exec(sandbox, script, EXEC_SECONDS)
-        if status == NO_SUCH_PATH:
-            raise Refused(404, f"There is no {inside} in the project's folder on this engine. Export or render it there first.")
-        if status == NOT_A_FILE:
-            raise Refused(400, f"{inside} is a folder; name the files in it to show.")
-        if status != 0:
-            raise RuntimeError(f"the probe stopped with status {status}: {output[-500:]}")
-        size, probe = probed(output)
+        probe = probed(answer)
         chosen = kind or media_kind(name)
         plays = plays_in_browser(chosen, name, probe)
         # Whether this engine's ffmpeg reads the file as its kind, and so can measure it and encode a copy
@@ -2867,6 +2910,46 @@ class Agent:
                 "it is not an image, a video, or a sound." if chosen == "file" else "this engine's ffmpeg does not read it."
             )
         return shown
+
+    def file_on_engine(self, sandbox: str, folder: str, inside: str, then: list[str], instead: str) -> tuple[int, str]:
+        """Hold a path of the project's folder on an engine to being a file there, and run a tool's lines on it.
+
+        One script asks the engine everything: it works from the folder and
+        names the file from `./`, so a name that starts with a dash is never
+        an option, stops where nothing is at the path (`NO_SUCH_PATH`) or a
+        folder is (`NOT_A_FILE`), prints the file's size, and then runs the
+        lines of `then`. The two stops are refused in the words `preview` and
+        `library_keep` share; `instead` says what to name in place of a
+        folder.
+
+        Returns:
+            The file's size in bytes, and what `then` printed.
+
+        Raises:
+            Refused: 404 for nothing at the path, 400 for a folder.
+            RuntimeError: The script stopped otherwise, or printed no size first.
+        """
+        target = shlex.quote(f"./{inside}")
+        script = "\n".join(
+            [
+                f"cd {shlex.quote(folder)} 2>/dev/null && [ -e {target} ] || exit {NO_SUCH_PATH}",
+                f"[ -f {target} ] || exit {NOT_A_FILE}",
+                f"stat -c %s {target}",
+                *then,
+            ]
+        )
+        status, output = self.sessions.launcher.exec(sandbox, script, EXEC_SECONDS)
+        if status == NO_SUCH_PATH:
+            raise Refused(404, f"There is no {inside} in the project's folder on this engine. Export or render it there first.")
+        if status == NOT_A_FILE:
+            raise Refused(400, f"{inside} is a folder; {instead}.")
+        if status != 0:
+            raise RuntimeError(f"the probe stopped with status {status}: {output[-500:]}")
+        first, _, rest = output.partition("\n")
+        try:
+            return int(first.strip()), rest
+        except ValueError:
+            raise RuntimeError(f"the engine's probe answered {output[:200]!r}") from None
 
     # Interactive cards
 
@@ -3008,6 +3091,91 @@ class Agent:
             json.dumps({"folder": folder, "files": files}),
             f"{len(files)} file{'s' if len(files) != 1 else ''} in the project's library folder",
         )
+
+    def tool_library_keep(self, turn: Turn, engine_id: str, path: str, save_to: dict[str, Any]) -> Result:
+        """Keep a file of the project's folder on an engine as the newest media of a library entry (`library_keep`).
+
+        The entry is held to being one before the engine is asked anything
+        (`keeping_in`), and the engine is asked what is at the path as a
+        preview asks it (`file_on_engine`), so a wrong entry, a missing file,
+        a folder, or a file over `Config.library_file_limit_bytes` is refused
+        before a byte moves. The file is then read whole, up to that limit,
+        and stored (`kept`).
+
+        Raises:
+            Refused: as `engine_sandbox`, `keeping_in`, `file_on_engine`, and `kept` do; 400 for a path
+                outside the folder or the folder itself, 413 for a file over the limit.
+        """
+        _, sandbox = self.engine_sandbox(turn, engine_id)
+        folder = project_folder(turn.project_id)
+        inside = folder_path(path, folder)
+        if not inside:
+            raise Refused(400, "Name a file inside the project's folder to keep, not the folder itself.")
+        entry = self.keeping_in(turn, save_to)
+        limit = self.sessions.config.library_file_limit_bytes
+        size, _ = self.file_on_engine(sandbox, folder, inside, [], "name the file in it to keep")
+        stays = (
+            "The file stays where it is. engine_send carries large files between machines, into another running "
+            "engine; or export something lighter and keep that."
+        )
+        if size > limit:
+            raise Refused(413, f"{inside} is {readable_size(size)}, over the {readable_size(limit)} the library keeps from an engine. {stays}")
+        try:
+            data = self.sessions.launcher.read_file(sandbox, f"{folder}/{inside}", limit)
+        except ValueError:
+            raise Refused(413, f"{inside} grew past the {readable_size(limit)} the library keeps from an engine while it was read. {stays}") from None
+        return self.kept(turn, inside, data, save_to, entry)
+
+    def keeping_in(self, turn: Turn, save_to: dict[str, Any]) -> dict[str, Any] | None:
+        """The entry `library_keep` keeps a file in, as far as it is known before the file is read.
+
+        That is the existing entry `save_to` names, or nothing where it asks
+        for a new one, which is made only once the file is in hand (`kept`),
+        so a call that reads nothing leaves the library as it was. A new entry
+        has to have a tag: a tag is how `engine_import` names an entry, and
+        bringing the file into another app is what keeping it is for.
+
+        Raises:
+            Refused: 400 for a new entry without a tag, and as `saved_entry` does.
+        """
+        found = self.saved_entry(turn, save_to)
+        if found is None and not normal_tag(save_to.get("tag")):
+            raise Refused(
+                400, "A new entry needs a tag, which is how engine_import names it: give save_to a tag beside its section and name."
+            )
+        return found
+
+    def kept(self, turn: Turn, inside: str, data: bytes, save_to: dict[str, Any], entry: dict[str, Any] | None) -> Result:
+        """Store a file an engine made as the newest media of an entry, and tell the model and the page what was kept.
+
+        This is where a file read from a machine and one read through the
+        person's page meet. The file is named by its own name and typed by its
+        ending, as a preview's file is, and the library calls it by that type
+        (`service.media_kind`). `entry` is what `keeping_in` found; where it
+        is none, the entry `save_to` describes is made now. The `library`
+        event puts the entry, as changed, on the person's page, as
+        `library_upsert`'s does.
+
+        Raises:
+            Refused: 400 for an empty file, which an export that has not finished leaves.
+        """
+        if not data:
+            raise Refused(400, f"{inside} is empty. Export it again, and keep it once it is written.")
+        name = PurePosixPath(inside).name
+        content_type = mimetypes.guess_type(name)[0] or "application/octet-stream"
+        row = self.sessions.store_media(turn.project, entry or self.new_entry(turn, save_to), data, content_type, name)
+        turn.event("library", {"asset": self.sessions.kept_asset(row)})
+        item = row["media"][0]
+        size = readable_size(len(data))
+        answer = {
+            "tag": row["tag"],
+            "section": row["section"],
+            "name": row["name"],
+            "kept": {"name": item["name"], "kind": item["kind"], "size": size},
+            "note": "It is the entry's newest media now, and the person sees it in the library. engine_import brings it "
+            "into any app by the entry's tag, one in the person's browser included.",
+        }
+        return Result(json.dumps(answer), f"Kept {item['name']} in {row['tag']} ({row['section']}), {size}"[:200])
 
     def channel_call(
         self, turn: Turn, engine_id: str, method: str, params: dict[str, Any] | None, only: str | None = None
@@ -3204,7 +3372,15 @@ class Agent:
         except ValueError:
             raise Refused(502, f"The page's record of what {self.app_name(app)} holds is too large to read.") from None
 
-    def page_file(self, turn: Turn, app: str, answer: browser.Answer, limit: int, what: str) -> bytes:
+    def page_file(
+        self,
+        turn: Turn,
+        app: str,
+        answer: browser.Answer,
+        limit: int,
+        what: str,
+        instead: str = "Export something lighter: a shorter range, a lower resolution, or a frame.",
+    ) -> bytes:
         """The one file a page uploaded for a request, read from the bucket and then removed from it.
 
         The file was sent for this request alone, so nothing is left of it once it is read,
@@ -3214,7 +3390,7 @@ class Agent:
 
         Raises:
             Refused: 502 where the answer names no one file, or one the page keeps for itself; 413 for
-                a file over `limit`, with `what` it is to the model.
+                a file over `limit`, with `what` it is to the model and what to do `instead`.
         """
         held = self.page_manifest(turn, app)
         keeps = {browser.MANIFEST, safe_name(held[0])} if held and held[0] else {browser.MANIFEST}
@@ -3227,7 +3403,7 @@ class Agent:
             raise Refused(
                 413,
                 f"{what[0].upper()}{what[1:]} is over the {readable_size(limit)} that can be read from the person's "
-                "browser at once. Export something lighter: a shorter range, a lower resolution, or a frame.",
+                f"browser at once. {instead}",
             ) from None
         finally:
             self.store.remove(LIBRARY_BUCKET, [path])
@@ -3431,6 +3607,37 @@ class Agent:
             ok=bool(imported),
         )
 
+    def browser_library_keep(self, turn: Turn, engine_id: str, path: str, save_to: dict[str, Any]) -> Result:
+        """Keep a file of the app's own file table in the person's browser as the newest media of a library entry.
+
+        The file is read through the page as a preview's is (`read_in_browser`): the page
+        uploads it and names it, and it is read from the bucket and removed there. It is
+        bounded by `Config.library_file_limit_bytes`, as a file kept from a machine is, and
+        stored the same way (`kept`). The entry is held to being one before the page is asked
+        anything (`keeping_in`), so a wrong one costs the person's tab no upload. Where the
+        page answers that the app cannot read the file, the model is told the page's words.
+
+        Raises:
+            Refused: 400 for no path, 413 for a file over the limit, and as `app_in_browser`,
+                `keeping_in`, `ask_page`, `page_file`, and `kept` do.
+        """
+        app = self.app_in_browser(engine_id)
+        inside = path.strip()
+        if not inside:
+            raise Refused(400, "Name the file to keep by its path in the app's own file table, like /exports/frame.png.")
+        entry = self.keeping_in(turn, save_to)
+        answer = self.ask_page(turn, app, "read", path=inside)
+        data = self.page_file(
+            turn,
+            app,
+            answer,
+            self.sessions.config.library_file_limit_bytes,
+            inside,
+            "It stays where it is in the app. Export something lighter and keep that, or carry the project to a cloud "
+            "engine with engine_send and export it there, where engine_send carries large files between machines.",
+        )
+        return self.kept(turn, inside, data, save_to, entry)
+
     def browser_engine_send(
         self, turn: Turn, from_engine_id: str, to_engine_id: str, path: str = "", to_path: str | None = None
     ) -> Result:
@@ -3448,7 +3655,8 @@ class Agent:
         relinked to where they landed.
 
         Nothing is sent the other way: an engine in the browser has no folder to receive a
-        file, and takes library media through `engine_import`.
+        file, and takes library media through `engine_import`, a machine's file among them
+        once `library_keep` has kept it.
 
         Raises:
             Refused: 409 for an engine in the browser as the receiver, or where the page has saved no
@@ -3459,7 +3667,8 @@ class Agent:
             raise Refused(
                 409,
                 "Nothing is sent into an engine in the person's browser: it has no folder to receive a file. Bring "
-                "library entries' media into it with engine_import.",
+                "library entries' media into it with engine_import; a file another engine made reaches it the same way, "
+                "once library_keep has kept it in the library.",
             )
         app = self.app_in_browser(from_engine_id)
         name = self.app_name(app)
