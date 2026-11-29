@@ -11,7 +11,8 @@
  * The control plane sorts a file into four kinds by its content type (`media_kind` in
  * `moody/control/service.py`): a picture, a video, a sound, and a file for everything else, a 3D
  * model and a script among them. The square tells those last apart by the extension of the file's
- * name, or of its address where it has no name: a 3D model, a document, or any other file.
+ * name, or of its address where it has no name: a 3D model, a document, an archive, or any other
+ * file.
  *
  * An entry is drawn by its picture where it has one (its thumbnail, else its first image), and
  * otherwise by the kind of its newest file, which the control plane lists first. An entry with no
@@ -22,7 +23,7 @@
 import type { Asset, Media } from '../lib/api';
 
 /** What a file is, as its square draws it. */
-export type FileKind = 'image' | 'video' | 'audio' | 'model' | 'document' | 'file';
+export type FileKind = 'image' | 'video' | 'audio' | 'model' | 'document' | 'archive' | 'file';
 
 /** The extensions of 3D models: scenes, meshes, and CAD solids. */
 const MODEL_EXTENSIONS: ReadonlySet<string> = new Set([
@@ -76,6 +77,9 @@ const DOCUMENT_EXTENSIONS: ReadonlySet<string> = new Set([
   'xlsx',
 ]);
 
+/** The extensions of archives: files of files, which an engine unpacks. */
+const ARCHIVE_EXTENSIONS: ReadonlySet<string> = new Set(['7z', 'bz2', 'gz', 'rar', 'tar', 'tgz', 'xz', 'zip', 'zst']);
+
 /**
  * The extension of a file, lowercase, from its name or else its address.
  *
@@ -93,14 +97,20 @@ function extensionOf(media: Media): string {
  *
  * @param media The file.
  * @returns Its kind: the control plane's for a picture, a video, or a sound, and for any other
- *   file a 3D model or a document where its extension says so.
+ *   file a 3D model, a document, or an archive where its extension says so.
  */
 export function fileKind(media: Media): FileKind {
   if (media.kind !== 'file') {
     return media.kind;
   }
   const extension = extensionOf(media);
-  return MODEL_EXTENSIONS.has(extension) ? 'model' : DOCUMENT_EXTENSIONS.has(extension) ? 'document' : 'file';
+  return MODEL_EXTENSIONS.has(extension)
+    ? 'model'
+    : DOCUMENT_EXTENSIONS.has(extension)
+      ? 'document'
+      : ARCHIVE_EXTENSIONS.has(extension)
+        ? 'archive'
+        : 'file';
 }
 
 /**

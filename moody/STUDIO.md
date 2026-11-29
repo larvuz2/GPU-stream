@@ -287,7 +287,8 @@ with a signed `state` instead, and answers JSON. Refusals are
 the status that says why.
 
 ```text
-GET    /v1/health                          {ok, agent, github, epic, generation}: which integrations are configured
+GET    /v1/health                          {ok, agent, github, epic, generation, media_limit_bytes}: which
+                                           integrations are configured, and the largest file the library takes
 GET    /v1/card-frame                      the document an `html` card's frame is opened on, with the policy that
                                            confines the card; no credential, the same for everyone
 GET    /v1/projects                        {projects: [Project]}, most recently updated first
@@ -301,7 +302,16 @@ GET    /v1/projects/{pid}/engines/{sid}/unreal-projects   {projects: [UnrealProj
 POST   /v1/sessions/{sid}/link             {stream?} -> {url}: a fresh link to the desktop, or to the stream named
 DELETE /v1/sessions/{sid}                  stops an engine (existing)
 GET    /v1/projects/{pid}/events?after=N   {events: [Event], running}
-POST   /v1/projects/{pid}/messages         {text} -> 202 {turn_id}; 409 while a turn runs
+POST   /v1/projects/{pid}/messages         {text, priority?, attachments?: [asset id]} -> 202 {turn_id, queued}:
+                                           starts a turn, or, while one runs, is queued in it (`queued: true`,
+                                           the running turn's id). `attachments` are entries of this project's
+                                           library, each once, at most 20; 404 for one that is not (another
+                                           project's, another person's), 413 for more. `text` may be empty with
+                                           attachments
+POST   /v1/projects/{pid}/attachments      multipart file -> {asset}: the file a message will attach, kept as an
+                                           entry of its own in the library's Attachments section, tagged after
+                                           the file's name and unique in the project (`@brief`, `@brief-2`); 400
+                                           for an empty file, 413 over 200 MB (`media_limit_bytes`)
 POST   /v1/projects/{pid}/stop             stops the running turn -> {stopped}: whether one ran
 GET    /v1/projects/{pid}/library          {sections: [string], assets: [Asset]}
 POST   /v1/projects/{pid}/library          {section, name, tag?, description?, metadata?} -> {asset}
@@ -340,13 +350,15 @@ UnrealProject  {path, name, engine_association, version: "same" | "older" | "new
           lfs: true | false | string | null, size_bytes: number | null}: a .uproject
           in the engine's workspace, `opens` saying how this engine opens it
 Asset    {id, section, name, tag, description, metadata, created_at, updated_at,
-          media: [{kind: "image" | "video" | "audio" | "file", url, name}], thumbnail_url}:
+          media: [{kind: "image" | "video" | "audio" | "file", url, name, size?}], thumbnail_url}:
           a file's kind is its content type's family, and `file` for everything else and
           for a vendor's own format (a DXF or DWG drawing, which browsers send as
           `image/vnd.…`): a drawing is opened by the engine that reads it, never shown as
-          a picture
+          a picture. `size` is the file's in bytes, where the library recorded it
 Event    {id, turn_id, kind, data, created_at}, kind one of
-           user_message  {text}
+           user_message  {text, queued?, priority?, messages?, attachments?: [asset id]}  `attachments` are the
+                                              entries the message attaches, in order
+           message_read  {event_id}     the agent was handed a queued message
            text          {text}            a piece of the agent's reply, in order
            tool_start    {call_id, tool, title}
            tool_end      {call_id, ok, summary, media?: [{kind, url}]}  `media` are the files a
@@ -381,6 +393,72 @@ private); `url` fields are signed and expire. The log keeps a file by its
 path, so every `url` in an event (a call's `media`, the files of a `library`
 event's asset, a preview's items) is signed for the reading of the log that
 returned it, and reading the log again gives a fresh one.
+
+### The operator's admin routes
+
+The site's admin page (`moody/web/admin/`, served at `/admin/` and linked from
+nowhere) reads four routes that answer the deployment's operator, not a user.
+They only read. `moody/control/admin.py` computes them, from the tables and
+events above, over a period of `days` whole UTC days, today's included: 1, 7
+(the default), 30, or 90; any other is a 400.
+
+```text
+GET /v1/admin/overview?days=   {days, since, generated_at,
+                                users: {total, new, active_1d, active_7d, active_30d},
+                                projects: {total, new, by_discipline: [{discipline, projects}]},
+                                turns: {total, outcomes: {answered?, error?, limit?, stopped?, running?},
+                                        errors, limits: {budget, steps}},
+                                spend: {model_usd, generation_usd, generations, turn_average_usd,
+                                        turn_median_usd, by_loop: [{loop, usd, turns}], by_model: [{model, usd, turns}]},
+                                tokens: {input, output},
+                                engines: {sessions, minutes, credits, credit_usd, by_app: [{app, sessions}],
+                                          by_tier: [{tier, sessions}]},
+                                daily: [{day, turns, active_users, spend_usd}]}
+GET /v1/admin/users?days=      {days, users: [{id, email, name, signed_up, last_active, credits, invited,
+                                projects, turns, input_tokens, output_tokens, model_usd, generation_usd,
+                                tool_calls, engine_sessions, engine_minutes, engine_credits, loop, model}]}
+GET /v1/admin/turns?days=&user=&limit=
+                               {days, total, limit, turns: [{id, started_at, user: {id, email, name},
+                                project: {id, name, discipline, format} | null, message, loop, model, seconds,
+                                input_tokens, output_tokens, model_usd, generation_usd, cost_usd, tool_calls,
+                                tools: [{tool, calls}], subagents: [{name, state}], generations,
+                                connectors: [{id, name, calls}], outcome, error}]}
+                               newest first; `user` is a user's id, `limit` 1 to 1000 (200 by default)
+GET /v1/admin/sessions?days=   {days, sessions: [{id, user, project, app, tier, status, created_at, started_at,
+                                ended_at, minutes, credits, end_reason}]}: engines on machines, and apps in a
+                                person's browser tab (tier `browser`, from the page's `browser_state` events)
+```
+
+A turn is what the operator calls a session of the agent: its `message` is
+the first words, about 140 characters, of the `user_message` that began it;
+its tokens, cost, seconds, loop, and model are its `usage`; its generation
+spend is the estimate its generations' `tool_end` summaries end with; its
+`connectors` are the outside services its tools reached (`admin.CONNECTORS`:
+fal for generation, GitHub, the web, and each engine by its app); and its
+`outcome` is `answered`, `error`, `limit` (an `error` that names one),
+`stopped`, or `running` while the database has not ended it.
+
+The routes show other people's data, so they hold to these rules:
+
+- They exist only where the Modal Secret `moody` sets `MOODY_ADMIN_PASSWORD`
+  (`Config.admin_password`); without it they are not declared, and answer 404
+  as any unknown path does. The password is never in the repository or the
+  site's code, both of which are public.
+- Every request carries the password in its own header, `X-Moody-Admin`,
+  never in the user bearer; it is compared in constant time
+  (`hmac.compare_digest` of SHA-256 digests). No password, or a wrong one, is
+  a 401; a client that sends five wrong ones in a row is refused with a 429 for
+  a minute, the right password included. The count is kept in memory, per
+  container, so it slows guessing rather than capping it: the password's length
+  is what keeps it out of reach, so make it long and random.
+- Every answer, a refusal included, is `Cache-Control: no-store`, and none
+  carries a secret, a key, a token, a Sandbox id, a link, or more of a message
+  than its opening words.
+- The page keeps the password in the tab's `sessionStorage` alone and sends it
+  only to the control plane, in that header; it is never in an address. The
+  page says `noindex, nofollow`, Netlify sends `X-Robots-Tag` for `/admin/*`,
+  and `robots.txt` disallows it. `/admin/?demo` shows the page over made-up
+  figures, with no control plane.
 
 ## Contract: the agent on Anthropic's loop
 
@@ -423,6 +501,36 @@ a process the model steers.
   ffmpeg run as another user, with an empty environment and no network, so
   the program that parses a generated or uploaded file reaches no secret of
   the deployment. Looking shows the person nothing.
+- **Attachments and reading.** A person attaches any file to a message: the
+  page keeps each as a library entry of its own under Attachments
+  (`POST /v1/projects/{pid}/attachments`) and the message names them. The
+  turn's message lists every one after the person's words: its tag and name,
+  what it is, its size, a PDF's pages or a video's or a sound's length (read
+  as it was attached, where poppler and ffprobe can say), and the tool that
+  opens it. The first four images are also pictures the model sees at once,
+  each made small the way `library_look` makes it, on either loop; a model of
+  the Moody loop that reads no pictures gets the list and a note where each
+  picture was. A message queued while the agent works hands its files over
+  the same way when the loop reads it: as a user message of the session with
+  image blocks on the SDK's loop, and after the calls' results as
+  `ImagePart`s on the Moody loop; a turn that queued messages start keeps
+  their files. Four, since a picture is paid for again on every later request
+  of the conversation; the rest are opened on demand. `library_read(tag, item?,
+  path?, pages?)` reads a file of the library, read-only, without approval,
+  and for subagents too: a text or code file decoded whatever its encoding, up
+  to 50,000 characters a call; a PDF's text by `pdftotext`, up to 20 pages a
+  call; a Word document's, a spreadsheet's, or a presentation's text from its
+  XML, best effort; a zip archive's listing, and any member of it by `path`,
+  read by its own kind, one level deep. An archive whose directory claims
+  more than 10,000 members or 4 GB unpacked is refused, so is a member over
+  64 MB, which is also as far as any member is read whatever its header says,
+  and so is a path with `..` or a root; nothing is unpacked to disk and no link
+  is followed. Any other file is named by its signature and its ending, with
+  how an engine opens it (`engine_import`, which brings an archive in as it
+  is, for `engine_exec` to unzip). `library_look` also looks at a PDF's page
+  (`page`). poppler runs as ffmpeg does for `library_look`: as another user,
+  with an empty environment, for a minute at most, and unable to write more
+  than 16 MB (`moody/control/reading.py`).
 - **Skills** are `moody/skills/<name>/SKILL.md`, loaded by the loop on
   demand: the description of each skill the project is offered is always in
   context, its body when the agent opens it with `skill`, a reference file
@@ -541,14 +649,39 @@ a process the model steers.
 - **Stopping.** `POST /v1/projects/{pid}/stop` interrupts the loop: a call
   still running ends with a `tool_end` that is not ok, a subagent's card ends
   `stopped`, and what was written of the answer stays as its last snapshot.
+- **Messages while the agent works.** A message sent while a turn runs does
+  not wait for it: it is a `user_message` of the running turn, `queued`, with
+  its `priority`: `next` (the default), read at the agent's next step, after
+  the results of the calls in flight, or `now` ("Stop and send" on the page),
+  read at once: the loop stops the answer being written and the calls not
+  begun, and goes on with the message. The worker looks for queued messages
+  about once a second and hands each to the model in the same turn: the SDK's
+  loop as another message of the session with its priority, the Moody loop in
+  the message that carries the next results, or after an answer that made no
+  call, which then goes on instead of ending. Each one handed over is recorded
+  with a `message_read` naming its event, and until then the page shows it as
+  queued where it was sent. A turn that ends with queued messages it never
+  read starts the next turn with them, as one opening `user_message` whose
+  `messages` name the events it carries, which that turn records as read; the
+  database decides this as it ends the turn (`moody_next_turn`), under the
+  same lock a message is queued under, so none is left between the two. A
+  turn the person stopped hands on only what they sent after stopping it, and
+  what they had queued before shows as not read. A message that locks in a
+  card is never queued, and is refused with 409 while a turn runs. The
+  person's limits stay the turn's: messages read in it take its steps and its
+  spending, and a turn at one of its limits reads no more, so what is left
+  starts the next turn.
 
 Additions to the API:
 
 ```text
-POST   /v1/projects/{pid}/messages         {text, ui?: {ui_id, value}} -> 202 {turn_id}: `ui` locks in an
-                                           interactive card; `value` is the card's state, JSON. `text` may
-                                           be empty with a `ui`. 404 for a card the project has not shown,
-                                           413 for a `value` over 64 KiB
+POST   /v1/projects/{pid}/messages         {text, ui?: {ui_id, value}, priority?: "next" | "now"} -> 202
+                                           {turn_id, queued}: `ui` locks in an interactive card; `value` is the
+                                           card's state, JSON. `text` may be empty with a `ui`. While a turn
+                                           runs a message without `ui` is queued in it, to be read as
+                                           `priority` says, and `turn_id` is the running turn's; one with
+                                           `ui` is refused with 409. 400 for another `priority`, 404 for a
+                                           card the project has not shown, 413 for a `value` over 64 KiB
 POST   /v1/projects/{pid}/approvals/{aid}  {decision: "once" | "always" | "deny"} -> {recorded}: whether this
                                            answer is the one that stands; 404 for an approval the project's
                                            agent did not ask for
@@ -585,7 +718,20 @@ Additions to the events. Any event may carry `agent_id` in its `data`: the
 subagent it belongs to, absent for the agent itself.
 
 ```text
-user_message     {text, ui?: {ui_id, value}}
+user_message     {text, ui?: {ui_id, value}, queued?, priority?, after_stop?, messages?, attachments?: [asset id]}
+                                            `queued` marks a message sent while the turn ran, with how
+                                            soon it is read (`priority`: "next" or "now") and, for one
+                                            sent once the person had asked the turn to stop,
+                                            `after_stop`. `messages` is on the message that opens a turn
+                                            with what the turn before never read: the events it carries,
+                                            whose words, a blank line apart, are its `text`, and whose
+                                            `attachments`, each once in the order attached, are its own.
+                                            `attachments` are the library entries a message attaches; a
+                                            queued one hands them to the agent with its words, listed and
+                                            with the first four images as pictures, as a turn's first
+                                            message does
+message_read     {event_id}                 the agent was handed the queued message of that event: from
+                                            then on it is a message like any other
 ask              {question, options: [string], recommended?}   `recommended` is the option the agent
                                             would choose, one of `options`, where it has a view
 text             {text, block?, partial?}   `block` names the block of the answer this is; a later

@@ -70,6 +70,25 @@ the next turn on the same session. And when the loop is about to end a turn
 with engines of the project still open, it is told so once
 (`TurnLoop.stopping`) and goes on, to stop them or say why they stay.
 
+A message the person sends while the turn works (`turn.Queued`) is handed to
+the program as soon as the turn finds it (`TurnLoop.hand_over`): another user
+message of the session, in the shape of the turn's own and as verbatim, with
+the person's `priority`, which the Python client passes to the program as it
+is (the TypeScript SDK's `SDKUserMessage.priority`). The program reads a
+message of priority `next` after the calls in flight, in the same turn, and
+one of `now` at once, interrupting them. Each message carries a `uuid`, and
+the program lists the ones it took in on what it reports
+(`user_message_uuids`), which is when the message is recorded as read. A
+message the program had not taken in when its turn ended starts a turn of
+the program's own, and so does one of `now`, after the turn it interrupted:
+the person's turn goes on through those (`TurnLoop.goes_on`), so their
+message is answered in it, under the same limits. The program counts its
+steps afresh in each of its turns, so the person's turn counts them across
+all of them and interrupts the one that would take more than its limit; the
+spending limit the program already counts across its turns. Once a turn's
+last result arrives nothing more is handed over, and what is left starts the
+next turn (`agent.Agent.run`).
+
 `LoopClient` is the part of the SDK's client a turn uses, which is where a
 test stands in for the SDK and its child process.
 """
@@ -77,6 +96,7 @@ test stands in for the SDK and its child process.
 from __future__ import annotations
 
 import json
+import math
 import os
 import secrets
 import shlex
@@ -105,6 +125,7 @@ from claude_agent_sdk import (
     SdkMcpTool,
     SessionStore,
     StreamEvent,
+    SystemMessage,
     TaskNotificationMessage,
     TaskProgressMessage,
     TaskStartedMessage,
@@ -129,6 +150,7 @@ from turn import (
     Call,
     Host,
     Job,
+    Queued,
     ToolSpec,
     engines_note,
     fetchable,
@@ -155,6 +177,9 @@ SDK_VARIABLES = (
 )
 # The variable by which a turn's launcher knows it was started for that turn
 TURN_VARIABLE = "MOODY_LOOP_TURN"
+# How long the program has to begin the turn it starts for a message it holds, before the person's turn ends without
+# it; it begins one at once, so this only keeps a program that never does from holding the turn
+FOLLOW_UP_SECONDS = 30.0
 
 
 @dataclass
@@ -393,6 +418,13 @@ class TurnLoop(BaseTurn):
         self.answered_by = ""
         self.client: LoopClient | None = None
         self.interrupted = False
+        # Whether the program is answering, so a queued message handed to it now is answered in this turn
+        self.answering = True
+        # The queued messages handed to the program and not yet taken in, by the uuid each was sent with
+        self.handed: dict[str, Queued] = {}
+        # The agent's own requests across the program's turns, and whether one went past the person's limit
+        self.steps = 0
+        self.over = False
 
     # What the loop is given
 
@@ -480,15 +512,31 @@ class TurnLoop(BaseTurn):
     # The turn
 
     async def run(self, loop: Loop) -> None:
-        """Run the turn on the loop until it ends, is stopped, or fails, and write what it cost."""
+        """Run the turn on the loop until it ends, is stopped, or fails, and write what it cost.
+
+        The turn reads the program's turns until one ends with nothing handed
+        to it left to answer (`goes_on`); a turn of the program's that does
+        not begin in `FOLLOW_UP_SECONDS` ends it.
+        """
         client = self.client = loop(self.options())
         try:
             await client.connect()
             await client.query(self.message())
             async with anyio.create_task_group() as tasks:
                 tasks.start_soon(self.watch)
-                async for message in client.receive_response():
-                    await self.consume(message)
+                deadline = math.inf
+                while True:
+                    result = None
+                    with anyio.CancelScope(deadline=deadline) as waiting:
+                        async for message in client.receive_response():
+                            waiting.deadline = math.inf
+                            await self.consume(message)
+                            if isinstance(message, ResultMessage):
+                                result = message
+                    if result is None or not self.goes_on(result):
+                        break
+                    deadline = anyio.current_time() + FOLLOW_UP_SECONDS
+                    await self.hand_over()
                 tasks.cancel_scope.cancel()
         except BaseException:
             self.crashed = True
@@ -502,17 +550,78 @@ class TurnLoop(BaseTurn):
                 await self.finish()
 
     async def message(self) -> AsyncIterator[dict[str, Any]]:
-        """The turn's message as the loop takes one: the person's words and the project's state, as blocks."""
+        """The turn's message as the loop takes one: the person's words and the project's state, as blocks.
+
+        Its `uuid` is what has the program list the messages it took in on
+        everything it reports of the turn, from the first, which is how a
+        queued message is known to be read.
+        """
         yield {
             "type": "user",
             "message": {"role": "user", "content": self.brief.prompt},
             "parent_tool_use_id": None,
+            "uuid": str(uuid.uuid4()),
         }
 
-    async def watch(self) -> None:
-        """Interrupt the loop once the turn is stopped, which its heartbeat learns."""
-        while not self.turn.stopped.is_set():
-            await anyio.sleep(WATCH_SECONDS)
+    async def queued(self, queued: Queued, sent: str) -> AsyncIterator[dict[str, Any]]:
+        """A message the person queued as the loop takes one: the turn's own shape, with its priority and `uuid`.
+
+        Its content is its words, then the files it attaches as the turn's
+        first message lists them, with the image blocks of the first few
+        pictures (`BaseTurn.content`).
+        """
+        yield {
+            "type": "user",
+            "message": {"role": "user", "content": await self.content(queued)},
+            "parent_tool_use_id": None,
+            "priority": queued.priority,
+            "uuid": sent,
+        }
+
+    async def arrived(self, fresh: list[Queued]) -> None:
+        """Hand the program what the person queued, as it arrives."""
+        await self.hand_over()
+
+    async def hand_over(self) -> None:
+        """Hand the program every queued message not handed yet, while it is answering.
+
+        A message is counted as handed before it is written, so a result that
+        arrives while it is on its way still finds it waiting to be answered.
+        """
+        while self.answering and self.inbox and self.client is not None and not self.turn.stopped.is_set():
+            queued, sent = self.inbox.pop(0), str(uuid.uuid4())
+            self.handed[sent] = queued
+            await self.client.query(self.queued(queued, sent))
+
+    async def took(self, uuids: list[str]) -> None:
+        """Record as read each handed message the program says it took in."""
+        for sent in uuids:
+            queued = self.handed.pop(sent, None)
+            if queued is not None:
+                await self.record_read(queued)
+
+    def goes_on(self, result: ResultMessage) -> bool:
+        """Whether the turn reads on past a result of the program's: it holds messages of this turn not taken in yet.
+
+        The program starts a turn of its own for those, so the person's turn
+        reads on into it, unless the person stopped it, it ended on an error
+        or a limit, or it has taken the steps the person allows. A program
+        that does not list the messages it took in is not read past, since
+        nothing would tell when they were.
+        """
+        going = bool(
+            self.handed
+            and not result.is_error
+            and result.user_message_uuids is not None
+            and not self.turn.stopped.is_set()
+            and not self.interrupted
+            and self.steps < self.turn_limit
+        )
+        self.answering = going
+        return going
+
+    async def stop(self) -> None:
+        """Interrupt the loop, once the person has stopped the turn."""
         await self.interrupt()
 
     async def interrupt(self) -> None:
@@ -549,7 +658,7 @@ class TurnLoop(BaseTurn):
         """
         if result is None:
             return self.broken()
-        if result.subtype == "error_max_turns":
+        if result.subtype == "error_max_turns" or self.over:
             return self.steps_reached()
         if result.subtype == "error_max_budget_usd":
             return self.budget_reached()
@@ -570,8 +679,25 @@ class TurnLoop(BaseTurn):
     # What comes back
 
     async def consume(self, message: Any) -> None:
-        """Turn one message of the loop into the turn's events."""
+        """Turn one message of the loop into the turn's events.
+
+        Whatever lists the messages the program took in records the queued
+        ones among them as read. A result stops the turn handing messages
+        over before anything else is done with it, so nothing is handed after
+        it unless the turn reads on (`goes_on`).
+        """
+        if isinstance(message, ResultMessage):
+            self.answering = False
+        taken = (
+            message.data.get("user_message_uuids")
+            if isinstance(message, SystemMessage)
+            else getattr(message, "user_message_uuids", None)
+        )
+        if taken:
+            await self.took(taken)
         if isinstance(message, StreamEvent):
+            if message.parent_tool_use_id is None and message.event.get("type") == "message_start":
+                await self.stepped()
             await self.blocks.stream(message.event)
         elif isinstance(message, AssistantMessage):
             await self.said(message)
@@ -595,6 +721,18 @@ class TurnLoop(BaseTurn):
                 await self.cards.end(message.task_id, message.status)
         elif isinstance(message, ResultMessage):
             self.result = message
+
+    async def stepped(self) -> None:
+        """Count a request of the agent's own, and interrupt the program at one past the person's limit.
+
+        The program stops a turn of its own at the limit by itself; this is
+        for the turns it starts for the person's messages, each of which it
+        counts from nothing.
+        """
+        self.steps += 1
+        if self.steps > self.turn_limit:
+            self.over = True
+            await self.interrupt()
 
     async def said(self, message: AssistantMessage) -> None:
         """Take a block of an answer: the agent's own, or a subagent's."""

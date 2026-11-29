@@ -27,6 +27,11 @@
  *   subagent no `agent` event has introduced is left out, since there is no card to put it in.
  *   Anything else a subagent wrote (an asset in the library, an approval it waits on) is the
  *   conversation's.
+ * - A `user_message` the person sent while a turn ran (`queued`) stands where it was sent, `queued`
+ *   until a `message_read` names it, and then is a message like any other. One whose turn ended
+ *   without reading it is `unsent`, unless the next turn opens with it: such an opening names the
+ *   messages it carries (`messages`), which wait again until that turn reads them, and is no
+ *   message of its own, since its words are theirs.
  * - An `ask` is answered by the person's next message, whichever way it was sent: a choice button
  *   or the composer. The option it names as `recommended` is kept as the agent's recommendation
  *   where it is one of the options offered.
@@ -68,6 +73,12 @@ import { cardMedia } from '../lib/api';
 /** A tool call's state. */
 export type ToolState = 'running' | 'ok' | 'failed' | 'stopped';
 
+/**
+ * Where a message the person sent while a turn ran stands: waiting for the agent to read it, or
+ * left unread by a turn that ended without it (one the person stopped).
+ */
+export type QueueState = 'queued' | 'unsent';
+
 /** What a locked interactive card was locked in with. */
 export interface Locked {
   /** The card's state, as the person left it. */
@@ -82,6 +93,10 @@ export type TranscriptItem =
       text: string;
       /** Whether the message locked an interactive card in: its text then says what was locked. */
       lock: boolean;
+      /** Where a message sent while a turn ran stands until the agent reads it, or `null` once read or never queued. */
+      queue: QueueState | null;
+      /** The library entries the message attaches, by identifier, in order. */
+      attachments: readonly string[];
     }
   | { type: 'agent'; key: string; text: string; streaming: boolean; first: boolean }
   | { type: 'thinking'; key: string; text: string; streaming: boolean; first: boolean }
@@ -316,6 +331,22 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
   /** Where each approval still waiting is, and the turn that waits on it. */
   const approvals = new Map<string, { index: number; turn: TurnId | null }>();
   const cards = new Map<string, number>();
+  /** Where each message the agent has not read yet is, by its event, and the turn it waits in. */
+  const queued = new Map<number, { index: number; turn: TurnId | null }>();
+
+  /**
+   * Sets where a queued message stands.
+   *
+   * @param id The message's event.
+   * @param queue Where it stands, or `null` once it is read.
+   */
+  const standing = (id: number, queue: QueueState | null): void => {
+    const waiting = queued.get(id);
+    const item = waiting === undefined ? undefined : items[waiting.index];
+    if (waiting !== undefined && item?.type === 'user') {
+      items[waiting.index] = { ...item, queue };
+    }
+  };
 
   /**
    * Writes a piece of prose again from its blocks.
@@ -374,6 +405,18 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
     const key = String(event.id);
     switch (event.kind) {
       case 'user_message': {
+        const carried = event.data.messages;
+        if (carried !== undefined) {
+          // The opening of a turn that carries what an earlier turn left unread: each waits again.
+          for (const id of carried) {
+            const waiting = queued.get(id);
+            if (waiting !== undefined) {
+              queued.set(id, { ...waiting, turn: event.turn_id });
+              standing(id, 'queued');
+            }
+          }
+          break;
+        }
         for (const index of openAsks.splice(0)) {
           const ask = items[index];
           if (ask?.type === 'ask') {
@@ -391,9 +434,23 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
             };
           }
         });
-        items.push({ type: 'user', key, text: event.data.text, lock: lock !== undefined });
+        if (event.data.queued === true) {
+          queued.set(event.id, { index: items.length, turn: event.turn_id });
+        }
+        items.push({
+          type: 'user',
+          key,
+          text: event.data.text,
+          lock: lock !== undefined,
+          queue: event.data.queued === true ? 'queued' : null,
+          attachments: event.data.attachments ?? [],
+        });
         break;
       }
+      case 'message_read':
+        standing(event.data.event_id, null);
+        queued.delete(event.data.event_id);
+        break;
       case 'text':
         write('agent', event);
         break;
@@ -587,6 +644,11 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
           if (waiting.turn === event.turn_id && approval?.type === 'approval') {
             items[waiting.index] = { ...approval, outcome: 'expired' };
             approvals.delete(id);
+          }
+        }
+        for (const [id, waiting] of queued) {
+          if (waiting.turn === event.turn_id) {
+            standing(id, 'unsent');
           }
         }
         break;

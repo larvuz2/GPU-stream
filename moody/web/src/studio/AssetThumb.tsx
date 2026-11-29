@@ -13,7 +13,7 @@
  * @module
  */
 import { useState } from 'react';
-import { Box, FileIcon, FileText, Film, ImageIcon, Music, type LucideIcon } from 'lucide-react';
+import { Box, FileArchive, FileIcon, FileText, Film, ImageIcon, Music, type LucideIcon } from 'lucide-react';
 import type { Asset, Media } from '../lib/api';
 import { cx } from '../lib/cx';
 import { entryKind, entryPicture, fileKind, type FileKind } from './kinds';
@@ -25,6 +25,7 @@ const KIND_ICONS: Readonly<Record<FileKind, LucideIcon>> = {
   audio: Music,
   model: Box,
   document: FileText,
+  archive: FileArchive,
   file: FileIcon,
 };
 

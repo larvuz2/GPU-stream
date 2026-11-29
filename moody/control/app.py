@@ -26,7 +26,8 @@ holds its worker for that long and no other.
 Everything the deployment is configured with is the environment of the Modal
 Secret `moody`, read once per container (`config`). The Supabase secret key,
 the Anthropic, OpenRouter, and fal keys, the GitHub App's and the Epic OAuth App's client
-secrets, and the secret that seals GitHub's tokens live only there; Modal's own credentials are the function's identity,
+secrets, the secret that seals GitHub's tokens, and the operator's admin password (`MOODY_ADMIN_PASSWORD`,
+without which the admin routes are off, `admin.py`) live only there; Modal's own credentials are the function's identity,
 so this app starts Sandboxes without holding a Modal token.
 
 The Sandboxes are the launcher's (`addons/modal/sandbox.py`), which this image
@@ -39,10 +40,11 @@ lists what a project is offered.
 
 The image is made in two steps so that another app can stand on it:
 `packages` is what is installed (ffmpeg, with which a turn's worker makes the
-pictures the agent looks at a file by, `looking.py`, and the Python the
-requirements name), and `carried` puts the control plane's code and data on
-an image. `trial.py` builds its own from the two, with the test modules
-beside the code.
+pictures the agent looks at a file by, `looking.py`; poppler's programs, with
+which it reads a PDF's text and draws its pages, and the API counts the pages
+of one a person attaches, `reading.py`; and the Python the requirements name),
+and `carried` puts the control plane's code and data on an image. `trial.py`
+builds its own from the two, with the test modules beside the code.
 """
 
 from __future__ import annotations
@@ -60,6 +62,7 @@ DEFINITIONS = ("skills", "agents")
 MODULES = (
     "service.py",
     "api.py",
+    "admin.py",
     "agent.py",
     "loop.py",
     "turn.py",
@@ -72,6 +75,7 @@ MODULES = (
     "transcript.py",
     "definitions.py",
     "looking.py",
+    "reading.py",
     "edits.py",
     "browser.py",
     "genui.py",
@@ -92,7 +96,7 @@ app = modal.App("moody-control")
 secret = modal.Secret.from_name("moody")
 packages = (
     modal.Image.debian_slim(python_version="3.12")
-    .apt_install("ffmpeg")
+    .apt_install("ffmpeg", "poppler-utils")
     .pip_install_from_requirements(str(HERE / "requirements.txt"))
 )
 
@@ -149,6 +153,7 @@ def config() -> Any:
             loop_root="MOODY_LOOP_ROOT",
             loop_cli="MOODY_LOOP_CLI",
             agent_loop="MOODY_AGENT_LOOP",
+            admin_password="MOODY_ADMIN_PASSWORD",
         ),
         **given(
             float,

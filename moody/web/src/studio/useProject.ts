@@ -13,7 +13,9 @@
  * the tab is hidden. Sending a message or stopping a turn polls at once, and so does the tab
  * coming back into view. Between the message being accepted and the log showing its turn (the
  * agent is spawned elsewhere and takes a moment), the page counts the turn as running and shows
- * the message as sent, so the composer does not flicker back to idle.
+ * the message as sent, so the composer does not flicker back to idle. A message sent while a turn
+ * runs is queued under it, and shows as queued until the log has the message itself: the turn's
+ * other events say nothing of it.
  *
  * The first page replays the whole log, which the conversation is folded from. Events that arrive
  * after it are live, and also update what they describe: a `library` event puts its asset in the
@@ -54,6 +56,7 @@ import {
   type Environment,
   type LaunchRequest,
   type Library,
+  type MessagePriority,
   type NewAsset,
   type PlanItem,
   type Project,
@@ -83,12 +86,16 @@ const LINK_REFRESH_MS = 60_000;
 
 /** A message the control plane accepted, shown as sent until the log has it. */
 export interface PendingMessage {
-  /** The turn it started. */
+  /** The turn it started, or the running one it was queued under. */
   turn: TurnId;
+  /** Whether it was queued under a running turn. */
+  queued: boolean;
   /** The message. */
   text: string;
   /** The interactive card it locks in, for a message a card's lock-in button sent. */
   ui?: UiLock;
+  /** The library entries it attaches, by identifier. */
+  attachments?: readonly string[];
   /** When it was sent, in milliseconds since the epoch. */
   at: number;
 }
@@ -118,10 +125,17 @@ export interface ProjectData {
   /** The message just sent, until the log has it. */
   pending: PendingMessage | null;
   /**
-   * Sends a message, starting a turn; with `ui`, the message locks in an interactive card.
-   * Rejects with an `ApiError`, 409 while a turn runs.
+   * Sends a message, starting a turn, or, while one runs, queued under it to be read as `priority`
+   * says; with `ui`, the message locks in an interactive card, and with `attachments` it attaches
+   * those entries of the library, queued or not. Rejects with an `ApiError`, 409 for a card locked
+   * in while a turn runs.
    */
-  send: (text: string, ui?: UiLock) => Promise<void>;
+  send: (text: string, ui?: UiLock, priority?: MessagePriority, attachments?: readonly string[]) => Promise<void>;
+  /**
+   * Keeps a file the person attaches to a message as an entry of the library, which the library
+   * shows at once. Rejects with an `ApiError`, 413 for a file over the library's limit.
+   */
+  attach: (file: File, progress: (fraction: number) => void, signal: AbortSignal) => Promise<Asset>;
   /** Stops the running turn. Rejects with an `ApiError`. */
   stop: () => Promise<void>;
   /** Answers an approval the running turn waits on. Rejects with an `ApiError`. */
@@ -361,7 +375,8 @@ export function useProject(client: ControlPlane | null, project: Project, callba
           waiting !== null &&
           (fresh.some(
             (event) =>
-              event.turn_id === waiting.turn || (event.kind === 'user_message' && event.data.text === waiting.text),
+              (event.turn_id === waiting.turn && !waiting.queued) ||
+              (event.kind === 'user_message' && event.data.text === waiting.text),
           ) ||
             Date.now() - waiting.at > TURN_GRACE_MS)
         ) {
@@ -529,9 +544,16 @@ export function useProject(client: ControlPlane | null, project: Project, callba
   }, [client, projectId]);
 
   const send = useCallback(
-    async (text: string, ui?: UiLock): Promise<void> => {
-      const turn = await connected(client).sendMessage(projectId, text, ui);
-      const message: PendingMessage = { turn, text, at: Date.now(), ...(ui === undefined ? {} : { ui }) };
+    async (text: string, ui?: UiLock, priority?: MessagePriority, attachments?: readonly string[]): Promise<void> => {
+      const sent = await connected(client).sendMessage(projectId, text, ui, priority, attachments);
+      const message: PendingMessage = {
+        turn: sent.turn_id,
+        queued: sent.queued,
+        text,
+        at: Date.now(),
+        ...(ui === undefined ? {} : { ui }),
+        ...(attachments === undefined || attachments.length === 0 ? {} : { attachments }),
+      };
       pendingRef.current = message;
       setPending(message);
       latest.current.onTouched();
@@ -611,6 +633,15 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     [client, projectId, putAsset],
   );
 
+  const attach = useCallback(
+    async (file: File, progress: (fraction: number) => void, signal: AbortSignal): Promise<Asset> => {
+      const made = await connected(client).attach(projectId, file, progress, signal);
+      putAsset(made);
+      return made;
+    },
+    [client, projectId, putAsset],
+  );
+
   const createAsset = useCallback(
     async (asset: NewAsset, file: File | null): Promise<Asset> => {
       const made = await connected(client).createAsset(projectId, asset);
@@ -669,6 +700,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     running: serverRunning || pending !== null,
     pending,
     send,
+    attach,
     stop,
     approve,
     environment,
@@ -692,8 +724,8 @@ export function useProject(client: ControlPlane | null, project: Project, callba
 }
 
 /**
- * Words a refused message for the composer, where 409 means a turn is still running rather than a
- * limit.
+ * Words a refused message for the composer, where 409 means a card was locked in while a turn
+ * still runs rather than a limit.
  *
  * @param error What sending rejected with.
  * @returns The sentence, or `null` when the refusal is not that one.

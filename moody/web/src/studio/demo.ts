@@ -18,10 +18,13 @@
  * open, and the agent asking how the film should open. On the way it generated a sound for Cog and
  * kept the animatic in the library, so the library holds pictures, a sound, and a video, and it cut
  * that animatic in a dozen FilmCraft commands between two notes of its reasoning, one of them
- * refused by a locked track, which the conversation folds into one row. Time moves as it would: a
- * message sent here starts a turn whose events arrive over a few seconds, under the studio's own
- * polling, and an engine started here queues, starts, and runs. The images are the site's own
- * artwork.
+ * refused by a locked track, which the conversation folds into rows. Partway through the cut the
+ * person asked for a shorter title: the message waited in the turn and was read after the next
+ * command, and the rows of commands stand on either side of it. Time moves as it would: a message
+ * sent here starts a turn whose events arrive over a few seconds, under the studio's own polling,
+ * and one sent while a turn runs is queued in it and read at the turn's next step, or at once,
+ * cutting the turn's script short (`queue`); an engine started here queues, starts, and runs. The
+ * images are the site's own artwork.
  *
  * Every question the demo's agents ask names the answer they would give (`recommended`), as the
  * agent on Anthropic's loop does.
@@ -72,6 +75,12 @@
  * `updateMe` trims the name to its length, refuses a setting or a value the catalog does not
  * offer in the control plane's words, and changes nothing where it refuses anything.
  *
+ * A file attached to a message becomes an entry of the library under Attachments, as the control
+ * plane keeps one (`attach` in `moody/control/service.py`): tagged after its name and unique in the
+ * project, and refused where it is empty or over the library's limit. Its upload takes time as one
+ * over the network would, reporting how far it has come, so the composer's chips can be seen on
+ * their way; a message names only entries of its own project's library.
+ *
  * The agent runs on either of the catalog's loops and on the models of both its providers
  * ({@link demoModels}): Anthropic's, which either loop runs, and a few of OpenRouter's, as its
  * public list describes them, which only Moody's loop runs. Every turn's cost line names the loop
@@ -84,6 +93,7 @@ import {
   ALWAYS,
   ApiError,
   DESKTOP_STREAM,
+  NETWORK_ERROR,
   type AgentModel,
   type AgentModels,
   type ApiKey,
@@ -105,6 +115,8 @@ import {
   type Session,
   type SettingValue,
   type SkillInfo,
+  type MessagePriority,
+  type SentMessage,
   type StudioEvent,
   type TurnId,
   type TurnLimits,
@@ -682,14 +694,25 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
   command('f7', 'timeline.place');
   command('f8', 'timeline.place', 'Track V2 is locked: unlock it with timeline.setTrack first.');
   command('f9', 'timeline.setTrack');
+  // The person writes while the agent cuts: the message waits in the turn and is read after the next command.
+  const note = events.length + 1;
+  add(
+    {
+      turn_id: t2,
+      kind: 'user_message',
+      data: { text: 'Keep the title over the city short, two seconds at most.', queued: true, priority: 'next' },
+    },
+    SECOND,
+  );
   command('f10', 'timeline.place');
+  add({ turn_id: t2, kind: 'message_read', data: { event_id: note } }, SECOND);
   command('f11', 'sequence.inspect');
   command('f12', 'file.save');
   add({
     turn_id: t2,
     kind: 'thinking',
     data: {
-      text: 'Both cuts hold: the boards play in order, and the animatic runs six seconds with the title over the city once V2 was unlocked. Show the boards first, then a frame of shot 2 and the dusk grade, so each step can be judged on its own.',
+      text: 'Both cuts hold: the boards play in order, and the animatic runs six seconds with the title over the city for its first two seconds, as asked, once V2 was unlocked. Show the boards first, then a frame of shot 2 and the dusk grade, so each step can be judged on its own.',
     },
   });
   add({
@@ -1106,6 +1129,37 @@ function storedTag(typed: string | undefined): string | null {
   return name === '' ? null : tagText(name);
 }
 
+/** The largest file the demo's library takes, as the control plane's (`MEDIA_LIMIT_BYTES`). */
+const DEMO_MEDIA_LIMIT_BYTES = 200 * 1024 * 1024;
+
+/** How fast an attachment uploads in the demo, in bytes a second, with a moment more for any file. */
+const DEMO_UPLOAD_BYTES_PER_SECOND = 400_000;
+
+/**
+ * The tag of an attached file's entry, as the control plane gives one (`attachment_tag`): its name
+ * without its ending, written as a tag, numbered from 2 where another entry has it.
+ *
+ * @param name The file's name.
+ * @param taken The tags the library's entries have.
+ * @returns The tag, with its `@`.
+ */
+function attachmentTag(name: string, taken: ReadonlySet<string>): string {
+  const stem =
+    name
+      .replace(/\.[^./]*$/, '')
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, '-')
+      .replace(/^[-_]+|[-_]+$/g, '')
+      .slice(0, 48) || 'attachment';
+  let tag = `@${stem}`;
+  for (let number = 2; taken.has(tag); number += 1) {
+    tag = `@${stem.slice(0, 48 - String(number).length - 1)}-${String(number)}`;
+  }
+  return tag;
+}
+
 /** The demo's projects, as the sidebar lists them. */
 function demoProjects(now: number): Project[] {
   const project = (
@@ -1501,6 +1555,7 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
     generation: !offline,
     billing: false,
     tiers: catalog.tiers.slice(0, Math.max(1, catalog.tiers.length - 1)).map((tier) => tier.id),
+    media_limit_bytes: DEMO_MEDIA_LIMIT_BYTES,
   };
 
   /** Refuses a studio route the way a control plane from before the studio does. */
@@ -1602,6 +1657,107 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
 
   /** The turns waiting for the person's answer to an approval, by project. */
   const pauses = new Map<string, Pause>();
+
+  /**
+   * Writes an event into a project's log where its time puts it, among events still to come.
+   *
+   * @param projectId The project.
+   * @param scheduled The event and its time, now or later.
+   * @returns Its place in the log, which is its identifier.
+   */
+  function insert(projectId: string, scheduled: Scheduled): number {
+    const entries = log(projectId);
+    const later = entries.findIndex((other) => other.at > scheduled.at);
+    const index = later < 0 ? entries.length : later;
+    entries.splice(index, 0, scheduled);
+    return index + 1;
+  }
+
+  /**
+   * Queues a message under the running turn and has the agent read it where the real one would:
+   * after the call in flight, or before the turn would end, or, sent to be read at once, now, the
+   * rest of what the turn was going to do left undone for an answer to it. A turn waiting on an
+   * approval reads it now and goes on waiting.
+   *
+   * @param projectId The project.
+   * @param text The message.
+   * @param priority How soon it is read.
+   * @param now When it was sent.
+   * @param attachments The library entries it attaches, by identifier.
+   * @returns The turn it waits in.
+   */
+  function queue(
+    projectId: string,
+    text: string,
+    priority: MessagePriority,
+    now: number,
+    attachments: readonly string[],
+  ): SentMessage {
+    const pause = pauses.get(projectId);
+    const turn = log(projectId).find((scheduled) => scheduled.at > now)?.event.turn_id ?? pause?.turn ?? null;
+    const ahead = (scheduled: Scheduled): boolean => scheduled.at > now && scheduled.event.turn_id === turn;
+    if (priority === 'now') {
+      logs.set(
+        projectId,
+        log(projectId).filter((scheduled) => !ahead(scheduled)),
+      );
+      if (pause !== undefined) {
+        pauses.delete(projectId);
+        insert(projectId, {
+          at: now,
+          event: {
+            turn_id: pause.turn,
+            kind: 'approval_result',
+            data: { approval_id: pause.approval.approval_id, decision: 'expired' },
+          },
+        });
+      }
+    }
+    const id = insert(projectId, {
+      at: now,
+      event: {
+        turn_id: turn,
+        kind: 'user_message',
+        data: { text, queued: true, priority, ...(attachments.length === 0 ? {} : { attachments: [...attachments] }) },
+      },
+    });
+    const files =
+      attachments.length === 0 ? '' : attachments.length === 1 ? ' and the file' : ` and the ${String(attachments.length)} files`;
+    const results = log(projectId).find((scheduled) => ahead(scheduled) && scheduled.event.kind === 'tool_end');
+    const end = log(projectId).find((scheduled) => ahead(scheduled) && scheduled.event.kind === 'usage');
+    const readAt =
+      priority === 'now' || (results === undefined && end === undefined)
+        ? now + 900
+        : results !== undefined
+          ? results.at + 300
+          : Math.max(now + 900, (end?.at ?? now) - 900);
+    insert(projectId, { at: readAt, event: { turn_id: turn, kind: 'message_read', data: { event_id: id } } });
+    insert(projectId, {
+      at: readAt + 600,
+      event: {
+        turn_id: turn,
+        kind: 'text',
+        data: {
+          text:
+            priority === 'now'
+              ? `Stopping there, as you asked. This is the demo, so I change nothing here, but in a real project I would take it from your message${files}.`
+              : `Got your note${files}. I will fold it in as I go.`,
+        },
+      },
+    });
+    if (priority === 'now' || (end === undefined && pause === undefined)) {
+      insert(projectId, {
+        at: readAt + 900,
+        event: {
+          turn_id: turn,
+          kind: 'usage',
+          data: { input_tokens: 2810, output_tokens: 38, cost_usd: 0.02, seconds: 1.4, agents: 0, ...runsOn() },
+        },
+      });
+      insert(projectId, { at: readAt + 1000, event: { turn_id: turn, kind: 'turn_end', data: {} } });
+    }
+    return { turn_id: turn ?? '', queued: true };
+  }
 
   /**
    * Sets a turn, or the rest of one, going: its events are written as their times come, its
@@ -1972,19 +2128,35 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
         return { events, running, cursor: events.at(-1)?.id ?? null };
       }, 120);
     },
-    sendMessage: (projectId, text, ui) =>
-      soon(() => {
+    sendMessage: (projectId, text, ui, priority, attachments) =>
+      soon((): SentMessage => {
         find(projectId);
         const entries = log(projectId);
         const now = Date.now();
+        const attached = [...new Set(attachments ?? [])];
+        const own = new Set((libraries.get(projectId) ?? []).map((entry) => entry.id));
+        if (attached.some((id) => !own.has(id))) {
+          throw new ApiError(404, "An attachment is not an entry of this project's library.");
+        }
         if (pauses.has(projectId) || entries.some((scheduled) => scheduled.at > now)) {
-          throw new ApiError(409, 'A turn is already running.');
+          if (ui !== undefined) {
+            throw new ApiError(409, 'The agent is still working on this project. Wait for it, or stop it.');
+          }
+          return queue(projectId, text, priority ?? 'next', now, attached);
         }
         counter += 1;
         const turn = `turn-${counter}`;
         const message: Scheduled = {
           at: now,
-          event: { turn_id: turn, kind: 'user_message', data: ui === undefined ? { text } : { text, ui } },
+          event: {
+            turn_id: turn,
+            kind: 'user_message',
+            data: {
+              text,
+              ...(ui === undefined ? {} : { ui }),
+              ...(attached.length === 0 ? {} : { attachments: attached }),
+            },
+          },
         };
         const locked = entries.find(({ event }) => event.kind === 'ui' && event.data.ui_id === ui?.ui_id)?.event;
         const answered = locked?.kind === 'ui' ? locked.data : null;
@@ -1995,7 +2167,7 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
           reply(project, text, turn, now, epicLinked, entries, limits());
         play(projectId, { ...answer, events: [message, ...answer.events] });
         change(projectId, { updated_at: new Date(now).toISOString() });
-        return turn;
+        return { turn_id: turn, queued: false };
       }),
     stopTurn: (projectId) =>
       soon(() => {
@@ -2070,6 +2242,59 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
             },
             Date.now(),
           ),
+        );
+      }),
+    attach: (projectId, file, progress, signal) =>
+      new Promise<Asset>((resolve, reject) => {
+        find(projectId);
+        if (file.size === 0) {
+          reject(new ApiError(400, 'That file is empty.'));
+          return;
+        }
+        if (file.size > DEMO_MEDIA_LIMIT_BYTES) {
+          reject(new ApiError(413, `A library file can be up to ${String(DEMO_MEDIA_LIMIT_BYTES / 1024 / 1024)} MB.`));
+          return;
+        }
+        const began = Date.now();
+        const takes = 600 + (file.size / DEMO_UPLOAD_BYTES_PER_SECOND) * 1000;
+        const timer = window.setInterval(() => {
+          const fraction = Math.min(1, (Date.now() - began) / takes);
+          progress?.(fraction);
+          if (fraction < 1) {
+            return;
+          }
+          window.clearInterval(timer);
+          const project = find(projectId);
+          if (!project.library_sections.includes('Attachments')) {
+            change(projectId, { library_sections: [...project.library_sections, 'Attachments'] });
+          }
+          counter += 1;
+          const taken = new Set((libraries.get(projectId) ?? []).flatMap((entry) => (entry.tag === null ? [] : [entry.tag])));
+          const media: Media = { kind: kindOf(file), url: URL.createObjectURL(file), name: file.name, size: file.size };
+          resolve(
+            store(
+              projectId,
+              asset(
+                {
+                  id: `demo-asset-${String(counter)}`,
+                  section: 'Attachments',
+                  name: file.name,
+                  tag: attachmentTag(file.name, taken),
+                  description: null,
+                  media: [media],
+                },
+                Date.now(),
+              ),
+            ),
+          );
+        }, 100);
+        signal?.addEventListener(
+          'abort',
+          () => {
+            window.clearInterval(timer);
+            reject(new ApiError(NETWORK_ERROR, 'The upload was canceled.'));
+          },
+          { once: true },
         );
       }),
     uploadMedia: (projectId, assetId, file) =>

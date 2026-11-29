@@ -30,6 +30,15 @@ runs the same turns through it, against a scripted API):
   the shape the SDK's own readers take, and read back from it where a turn
   resumes, so a second client of the same store goes on where the first
   stopped.
+- A message sent while the loop answers waits for the calls in flight and is
+  read before the next request, listed by its `uuid` on the status reported
+  as each request is sent and on the result; one of priority `now` ends the
+  program's turn after the call running, as an interrupt does, and one still
+  waiting when a turn ends is read in a turn of its own, which the next
+  `receive_response` runs. Each of the program's turns counts its steps
+  afresh, and its spending goes on across them. Where the program sends such
+  a message as a message of its own after the results, the stand-in adds its
+  words to the results.
 
 It does not reproduce the program's own prompt text around a request (its
 environment note, its listing of skills and subagents), compaction, or
@@ -94,6 +103,12 @@ class Reply:
 
 
 Step = Reply | Callable[[dict[str, Any]], Reply]
+
+
+def blocks(message: dict[str, Any]) -> list[dict[str, Any]]:
+    """A user message's content as blocks, a plain text one among them."""
+    content = message["message"]["content"]
+    return [{"type": "text", "text": content}] if isinstance(content, str) else list(content)
 
 
 @dataclass
@@ -165,6 +180,11 @@ class ScriptedClient:
         self.cost = 0.0
         self.usage: dict[str, dict[str, Any]] = {}
         self.turns = 0
+        # Every message the client was given, as it was given, and those the loop has not read yet
+        self.sent: list[dict[str, Any]] = []
+        self.pending: list[dict[str, Any]] = []
+        # The uuids of the messages the program's turn now running has read
+        self.taken: list[str] = []
 
     @property
     def key(self) -> dict[str, str]:
@@ -206,12 +226,36 @@ class ScriptedClient:
                 self.tools[f"{PREFIX}{name}__{tool['name']}"] = tool
 
     async def query(self, prompt: Any) -> None:
-        """Take the turn's message."""
+        """Take a message: the turn's, or one sent while the loop answers, which it reads where the program would."""
         if isinstance(prompt, str):
-            await self.remember("user", prompt)
-            return
-        async for message in prompt:
-            await self.remember("user", message["message"]["content"])
+            prompt = [{"type": "user", "message": {"role": "user", "content": prompt}}]
+        else:
+            prompt = [message async for message in prompt]
+        self.sent.extend(prompt)
+        self.pending.extend(prompt)
+
+    async def take(self) -> list[dict[str, Any]]:
+        """Read every message waiting, as the program does at the start of a turn and between steps."""
+        taken, self.pending = self.pending, []
+        self.taken += [message["uuid"] for message in taken if "uuid" in message]
+        return taken
+
+    def at_once(self) -> bool:
+        """Whether a message waiting is to be read at once, which interrupts the program's turn."""
+        return any(message.get("priority") == "now" for message in self.pending)
+
+    def status(self) -> SystemMessage:
+        """The status the program reports as it sends a request: the messages its turn has read."""
+        return SystemMessage(
+            "status",
+            {
+                "type": "system",
+                "subtype": "status",
+                "status": "requesting",
+                "session_id": self.conversation.session_id,
+                "user_message_uuids": list(self.taken),
+            },
+        )
 
     async def interrupt(self) -> None:
         self.interrupted = True
@@ -255,6 +299,9 @@ class ScriptedClient:
         stop_reason, terminal, subtype, text = "end_turn", "completed", "success", ""
         nudged = False
         failed = False
+        self.turns, self.taken = 0, []
+        for message in await self.take():
+            await self.remember("user", message["message"]["content"])
         while True:
             if self.options.max_turns and self.turns >= self.options.max_turns:
                 subtype, terminal, failed = "error_max_turns", "max_turns", True
@@ -267,6 +314,7 @@ class ScriptedClient:
                     True,
                 )
                 break
+            yield self.status()
             reply, message_id = self.ask(self.conversation.messages, None)
             if reply.error:
                 yield AssistantMessage(
@@ -291,6 +339,8 @@ class ScriptedClient:
                 terminal, failed = "api_error", True
                 break
             if not self.calls(reply):
+                if self.pending:
+                    break
                 feedback = (
                     await self.stop_hooks(nudged) if self.loop.stop_hooks else None
                 )
@@ -306,7 +356,7 @@ class ScriptedClient:
             for call in started:
                 yield self.task_started(call, tasks[call["id"]])
             for call in self.calls(reply):
-                if self.interrupted or ended:
+                if self.interrupted or ended or self.at_once():
                     break
                 async for item in self.run(call, None, None, tasks.get(call["id"])):
                     if isinstance(item, Outcome):
@@ -314,8 +364,15 @@ class ScriptedClient:
                         ended = ended or item.stops
                     else:
                         yield item
+            told = (
+                []
+                if self.interrupted or ended or self.at_once() or not results
+                else await self.take()
+            )
             if results:
-                await self.remember("user", results)
+                await self.remember(
+                    "user", results + [block for message in told for block in blocks(message)]
+                )
                 yield UserMessage(
                     [
                         ToolResultBlock(
@@ -330,6 +387,9 @@ class ScriptedClient:
                     "aborted_tools",
                     True,
                 )
+                break
+            if self.at_once():
+                terminal = "aborted_tools"
                 break
             if ended:
                 terminal = "hook_stopped"
@@ -349,6 +409,8 @@ class ScriptedClient:
             result=text,
             model_usage=copy.deepcopy(self.usage),
             terminal_reason=terminal,
+            user_message_uuid=self.taken[-1] if self.taken else None,
+            user_message_uuids=list(self.taken) if self.taken else None,
         )
 
     def offered(self, agent: str | None) -> list[str]:

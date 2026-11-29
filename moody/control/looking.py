@@ -32,8 +32,9 @@ import pwd
 import shutil
 import subprocess
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 # The largest picture `look` hands the model, which ffmpeg makes far smaller than this
 LOOK_BYTES = 4 * 1024 * 1024
@@ -106,6 +107,8 @@ def run(folder: Path, command: list[str]) -> subprocess.CompletedProcess[str]:
             env={"PATH": os.defpath},
             capture_output=True,
             text=True,
+            # What a program says of a file can quote the file, in whatever encoding the file has
+            errors="replace",
             timeout=LOOK_SECONDS,
             **unprivileged(),
         )
@@ -113,6 +116,22 @@ def run(folder: Path, command: list[str]) -> subprocess.CompletedProcess[str]:
         raise NoPicture(
             f"reading the file took more than {LOOK_SECONDS} seconds"
         ) from None
+
+
+@contextmanager
+def holding(data: bytes) -> Iterator[Path]:
+    """A directory made for one file, holding it as `SOURCE`, which a child run as another user reads and writes in.
+
+    The directory is the call's own and goes with everything in it when the
+    call is done, so nothing a program writes of the file outlives it.
+    """
+    with tempfile.TemporaryDirectory(prefix="moody-look-") as made:
+        folder = Path(made)
+        # The child is another user: it reads the file here and writes what it makes of it here
+        folder.chmod(0o777)
+        (folder / SOURCE).write_bytes(data)
+        (folder / SOURCE).chmod(0o644)
+        yield folder
 
 
 def length(folder: Path) -> float:
@@ -150,12 +169,7 @@ def picture_of(data: bytes, kind: str) -> bytes:
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
         raise NoPicture("the machine this turn runs on has no ffmpeg")
-    with tempfile.TemporaryDirectory(prefix="moody-look-") as made:
-        folder = Path(made)
-        # The child is another user: it reads the file here and writes its picture here
-        folder.chmod(0o777)
-        (folder / SOURCE).write_bytes(data)
-        (folder / SOURCE).chmod(0o644)
+    with holding(data) as folder:
         seconds = length(folder) if kind == "video" else 0.0
         ran = run(
             folder,

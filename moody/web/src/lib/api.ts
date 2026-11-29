@@ -8,7 +8,9 @@
  * The control plane's HTTP API: its types, the guards that check its responses, and the client.
  *
  * Every request but the health check carries the signed-in user's Supabase access token as a
- * bearer token, and all of them speak JSON but a media upload, which is multipart. A failure
+ * bearer token, and all of them speak JSON but a media upload, which is multipart. A file attached to
+ * a message is uploaded the same way, through `XMLHttpRequest` rather than `fetch`, since only it
+ * reports how much of a body has been sent ({@link ControlPlane.attach}). A failure
  * arrives as `{ "error": string }` or `{ "detail": string }` under a 4xx or 5xx status and leaves
  * here as an {@link ApiError} carrying that status, which is what the studio words its messages
  * from (402 out of credits, 404 a route this control plane does not serve yet, 409 a limit or a
@@ -245,6 +247,8 @@ export interface Health {
    * that does not report them, which means every tier can.
    */
   tiers: string[] | null;
+  /** The largest file the library takes, in bytes, or `null` from a control plane that does not say. */
+  media_limit_bytes: number | null;
 }
 
 /** What a session is launched with: identifiers from the catalog. */
@@ -362,6 +366,8 @@ export interface Media {
   url: string;
   /** Its file name, where one was given. */
   name?: string;
+  /** Its size in bytes, where the library recorded it. */
+  size?: number;
 }
 
 /**
@@ -455,12 +461,46 @@ export interface UiLock {
   value: unknown;
 }
 
+/**
+ * How soon a message sent while a turn runs is read: at the agent's next step, or at once, cutting
+ * short what it is writing (`turn.PRIORITIES` in `moody/control/turn.py`).
+ */
+export const MESSAGE_PRIORITIES = ['next', 'now'] as const;
+
+/** How soon a message sent while a turn runs is read. */
+export type MessagePriority = (typeof MESSAGE_PRIORITIES)[number];
+
 /** A message the person sent. */
 export interface UserMessageData {
   /** The message. */
   text: string;
   /** The interactive card it locks in, for a message sent by a card's lock-in button. */
   ui?: UiLock;
+  /** Whether it was sent while a turn ran, and waits in that turn until the agent reads it (`message_read`). */
+  queued?: boolean;
+  /** How soon a queued message is to be read. */
+  priority?: MessagePriority;
+  /**
+   * The queued messages an earlier turn never read, for the message that opens the turn they start:
+   * their words, run together, are this message's, so it is the same words a second time.
+   */
+  messages?: number[];
+  /** The library entries it attaches, by identifier, in the order they were attached. */
+  attachments?: string[];
+}
+
+/** That the agent was handed a message the person queued. */
+export interface MessageReadData {
+  /** The queued message's event. */
+  event_id: number;
+}
+
+/** What the control plane answered a message with: the turn it went to, and whether it waits in it. */
+export interface SentMessage {
+  /** The turn: one the message started, or the one running, under which it was queued. */
+  turn_id: TurnId;
+  /** Whether it was queued under a turn that was running. */
+  queued: boolean;
 }
 
 /** A piece of the agent's reply or of its reasoning, in order. */
@@ -853,6 +893,7 @@ export interface UsageData {
 export type StudioEvent = EventEnvelope &
   (
     | { kind: 'user_message'; data: UserMessageData }
+    | { kind: 'message_read'; data: MessageReadData }
     | { kind: 'text'; data: TextData }
     | { kind: 'thinking'; data: TextData }
     | { kind: 'agent'; data: AgentData }
@@ -1090,10 +1131,28 @@ export interface ControlPlane {
   /** Reads a project's events after a cursor, and whether a turn is running. */
   listEvents(projectId: string, after: number): Promise<EventPage>;
   /**
-   * Sends the person's message, which starts a turn; refused with 409 while one runs. With `ui`,
-   * the message locks in an interactive card with its state.
+   * Sends the person's message, which starts a turn, or, while one runs, is queued under it to be
+   * read as `priority` says. With `ui`, the message locks in an interactive card with its state,
+   * which is refused with 409 while a turn runs; with `attachments`, it attaches those entries of
+   * the library, which {@link ControlPlane.attach} made of the person's files, queued or not.
    */
-  sendMessage(projectId: string, text: string, ui?: UiLock): Promise<TurnId>;
+  sendMessage(
+    projectId: string,
+    text: string,
+    ui?: UiLock,
+    priority?: MessagePriority,
+    attachments?: readonly string[],
+  ): Promise<SentMessage>;
+  /**
+   * Keeps a file the person attaches to a message as a library entry of its own, under Attachments.
+   *
+   * @param projectId The project.
+   * @param file The file.
+   * @param progress Told how much of the file has been sent, from 0 to 1, as it goes.
+   * @param signal Cancels the upload; the call then rejects and no entry is made.
+   * @returns The entry the file became.
+   */
+  attach(projectId: string, file: File, progress?: (fraction: number) => void, signal?: AbortSignal): Promise<Asset>;
   /** Stops the running turn. */
   stopTurn(projectId: string): Promise<void>;
   /**
@@ -1162,7 +1221,7 @@ export const NETWORK_ERROR = 0;
 /** The status of a route the control plane does not serve, or of a record it does not have. */
 export const NOT_FOUND = 404;
 
-/** The status of a message sent while a turn is still running. */
+/** The status of a card locked in while a turn is still running. */
 export const TURN_RUNNING = 409;
 
 /** A failed control plane request. */
@@ -1323,6 +1382,8 @@ interface HealthReport {
   generation?: boolean | null;
   /** Whether it can sell credits. */
   billing?: boolean | null;
+  /** The largest file the library takes, in bytes. */
+  media_limit_bytes?: number;
   /** The identifiers of the tiers that can be started right now. */
   tiers?: string[];
 }
@@ -1336,7 +1397,8 @@ const isHealthReport: Guard<HealthReport> = (value): value is HealthReport =>
   optional(isNullableBoolean)(value.epic) &&
   optional(isNullableBoolean)(value.generation) &&
   optional(isNullableBoolean)(value.billing) &&
-  optional(isStrings)(value.tiers);
+  optional(isStrings)(value.tiers) &&
+  optional(isNumber)(value.media_limit_bytes);
 
 /** Checks a value into a {@link TurnLimits}. */
 const isTurnLimits: Guard<TurnLimits> = (value): value is TurnLimits =>
@@ -1409,7 +1471,11 @@ const isProjectReport: Guard<ProjectReport> = (value): value is ProjectReport =>
 
 /** Checks a value into a {@link Media}. */
 const isMedia: Guard<Media> = (value): value is Media =>
-  isRecord(value) && oneOf(MEDIA_KINDS)(value.kind) && isWebUrl(value.url) && optional(isString)(value.name);
+  isRecord(value) &&
+  oneOf(MEDIA_KINDS)(value.kind) &&
+  isWebUrl(value.url) &&
+  optional(isString)(value.name) &&
+  optional(isNumber)(value.size);
 
 const isMediaList = arrayOf(isMedia);
 
@@ -1491,7 +1557,21 @@ const isUiLock: Guard<UiLock> = (value): value is UiLock => isRecord(value) && i
 
 /** Checks a value into a {@link UserMessageData}. */
 const isUserMessage: Guard<UserMessageData> = (value): value is UserMessageData =>
-  isRecord(value) && isString(value.text) && optional(isUiLock)(value.ui);
+  isRecord(value) &&
+  isString(value.text) &&
+  optional(isUiLock)(value.ui) &&
+  optional(isBoolean)(value.queued) &&
+  optional(oneOf(MESSAGE_PRIORITIES))(value.priority) &&
+  optional(arrayOf(isNumber))(value.messages) &&
+  optional(isStrings)(value.attachments);
+
+/** Checks a value into a {@link MessageReadData}. */
+const isMessageRead: Guard<MessageReadData> = (value): value is MessageReadData =>
+  isRecord(value) && isNumber(value.event_id);
+
+/** Checks a value into a {@link SentMessage}. */
+const isSentMessage: Guard<SentMessage> = (value): value is SentMessage =>
+  isRecord(value) && isTurnId(value.turn_id) && isBoolean(value.queued);
 
 /** Checks a value into the data of a piece of the agent's reply or reasoning. */
 const isTextData: Guard<TextData> = (value): value is TextData =>
@@ -1605,6 +1685,8 @@ function parseEvent(value: unknown): StudioEvent | null {
   switch (value.kind) {
     case 'user_message':
       return isUserMessage(data) ? { ...envelope, kind: 'user_message', data } : null;
+    case 'message_read':
+      return isMessageRead(data) ? { ...envelope, kind: 'message_read', data } : null;
     case 'text':
       return isTextData(data) ? { ...envelope, kind: 'text', data } : null;
     case 'thinking':
@@ -1939,6 +2021,78 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
   }
 
   /**
+   * Sends a form whose upload the caller follows, and returns the parsed body.
+   *
+   * `fetch` says nothing of a body on its way, so this is `XMLHttpRequest`'s one use: its upload
+   * reports the bytes sent, which the composer draws as each attachment's progress. Otherwise it
+   * is {@link request}: the same token, the same time limit as any upload, and the same errors.
+   *
+   * @param path The path under the base URL.
+   * @param form The form.
+   * @param progress Told how much of the body has been sent, from 0 to 1.
+   * @param signal Aborts the upload.
+   * @returns The parsed response body.
+   * @throws ApiError For a response outside the 2xx range, an upload aborted or cut off, or a user
+   *   who is no longer signed in.
+   */
+  async function upload(
+    path: string,
+    form: FormData,
+    progress?: (fraction: number) => void,
+    signal?: AbortSignal,
+  ): Promise<unknown> {
+    const token = await accessToken();
+    if (token === null) {
+      throw new ApiError(401, 'Your sign-in has expired. Sign in again to continue.');
+    }
+    const sent = await new Promise<XMLHttpRequest>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${baseUrl}${path}`);
+      xhr.setRequestHeader('Accept', 'application/json');
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+      xhr.timeout = UPLOAD_TIMEOUT_MS;
+      xhr.upload.addEventListener('progress', (event) => {
+        if (event.lengthComputable && event.total > 0) {
+          progress?.(event.loaded / event.total);
+        }
+      });
+      xhr.addEventListener('load', () => {
+        resolve(xhr);
+      });
+      const failed = (): void => {
+        reject(new ApiError(NETWORK_ERROR, 'The upload was cut off. Check your connection and try again.'));
+      };
+      xhr.addEventListener('error', failed);
+      xhr.addEventListener('timeout', failed);
+      xhr.addEventListener('abort', () => {
+        reject(new ApiError(NETWORK_ERROR, 'The upload was canceled.'));
+      });
+      if (signal?.aborted === true) {
+        xhr.abort();
+        return;
+      }
+      signal?.addEventListener(
+        'abort',
+        () => {
+          xhr.abort();
+        },
+        { once: true },
+      );
+      xhr.send(form);
+    });
+    let payload: unknown;
+    try {
+      payload = sent.responseText === '' ? null : (JSON.parse(sent.responseText) as unknown);
+    } catch {
+      payload = null;
+    }
+    if (sent.status < 200 || sent.status >= 300) {
+      throw new ApiError(sent.status, refusalText(payload) ?? `The upload failed with status ${sent.status}.`);
+    }
+    return payload;
+  }
+
+  /**
    * Builds the path of a project's route.
    *
    * @param projectId The project.
@@ -1989,6 +2143,7 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
         generation: report.generation ?? null,
         billing: report.billing ?? null,
         tiers: report.tiers ?? null,
+        media_limit_bytes: report.media_limit_bytes ?? null,
       };
     },
     me: async () => expect(await request('GET', '/v1/me'), isMe),
@@ -2037,12 +2192,21 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
       ),
     listEvents: async (projectId, after) =>
       parseEventPage(await request('GET', projectPath(projectId, `/events?after=${after}`))),
-    sendMessage: async (projectId, text, ui) =>
-      field(
-        await request('POST', projectPath(projectId, '/messages'), ui === undefined ? { text } : { text, ui }),
-        'turn_id',
-        isTurnId,
+    sendMessage: async (projectId, text, ui, priority, attachments) =>
+      expect(
+        await request('POST', projectPath(projectId, '/messages'), {
+          text,
+          ...(ui === undefined ? {} : { ui }),
+          ...(priority === undefined ? {} : { priority }),
+          ...(attachments === undefined || attachments.length === 0 ? {} : { attachments }),
+        }),
+        isSentMessage,
       ),
+    attach: async (projectId, file, progress, signal) => {
+      const form = new FormData();
+      form.append('file', file, file.name);
+      return field(await upload(projectPath(projectId, '/attachments'), form, progress, signal), 'asset', isAsset);
+    },
     stopTurn: async (projectId) => {
       await request('POST', projectPath(projectId, '/stop'));
     },

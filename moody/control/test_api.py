@@ -19,7 +19,9 @@ tool returns and refuses, that one user's sessions, projects, libraries, and
 engines are invisible to another, that a turn's events tell what happened in
 order, that a project's conversation is one session kept in the database, what
 the person approves and what ends a turn, which skills and subagents a project
-is offered, that GitHub's callbacks take nothing they did not sign, that the GitHub
+is offered, that the operator's admin routes exist only behind their password,
+slow a client that guesses, are never stored, and tell who used what and what it
+cost without showing a secret, that GitHub's callbacks take nothing they did not sign, that the GitHub
 App's token is refreshed before it expires and its repositories are its
 installations', that the agent writes to no branch of a repository but its
 own, that it reads an Unreal project's assets from the repository alone, that
@@ -33,7 +35,11 @@ is driven by the same tools through the page: each request claimed once and
 answered once, refused with what the person does where no page takes it, and
 carried to a machine as the project the page saved, and that a file an engine
 made, on a machine or in a tab, is kept in the library for `engine_import` to
-bring into any other app. Run with `pytest moody/control`.
+bring into any other app, and that a file a person attaches to a message is an
+entry of its own, named only by a message of its own project, listed in the
+turn's message with the first pictures shown, as it is in a message queued
+while the agent works and in the turn such a message starts, and read by
+`library_read` within its bounds. Run with `pytest moody/control`.
 """
 
 from __future__ import annotations
@@ -45,6 +51,7 @@ from contextlib import nullcontext
 from dataclasses import replace
 import hashlib
 import hmac
+import io
 import itertools
 import json
 import os
@@ -57,6 +64,7 @@ import sys
 import threading
 import time
 import uuid
+import zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
 from types import SimpleNamespace
@@ -69,7 +77,7 @@ import pytest
 from claude_agent_sdk.testing import run_session_store_conformance
 from fastapi.testclient import TestClient
 
-from agent import SPECS, TOOL_NAMES, TOOLS, Agent, Result, check_activities, recap, replace_tags, reported_unreal, system_prompt, without_encoded_files
+from agent import SPECS, TOOL_NAMES, TOOLS, Agent, Result, check_activities, project_folder, recap, replace_tags, reported_unreal, system_prompt, without_encoded_files
 from agent import media_kind as preview_kind
 from api import body_up_to, create_app
 from definitions import (
@@ -94,8 +102,10 @@ import genui
 from github_client import EPIC_FLOW, GitHub, GitHubError, Grant, read_state, seal, sign_state, unseal
 from launcher import ModalLauncher, origin
 from models import CLAUDE_SDK, LOOPS, MOODY, Models
-from service import OPEN, Catalog, Clone, Config, OwnCopy, Refused, Sessions, Store, Taken, User, hash_key
+from service import MEDIA_LIMIT_BYTES, OPEN, Catalog, Clone, Config, OwnCopy, Refused, Sessions, Store, Taken, User, hash_key
+import admin
 import browser
+import reading
 import unreal
 
 CATALOG = Catalog(Path(__file__).resolve().parent.parent / "catalog.json")
@@ -126,7 +136,7 @@ SITE = "https://site.example.test"
 APP_CLIENT, EPIC_CLIENT = "gh-app-client", "epic-client"
 SECRETS = {APP_CLIENT: "gh-app-secret", EPIC_CLIENT: "epic-secret", "": ""}
 SLUG = "moody-studio"
-SERIAL_TABLES = ("project_events", "agent_transcripts")
+SERIAL_TABLES = ("project_events", "agent_transcripts", "credit_ledger")
 # The kinds of event the database keeps one of per request of a project (its unique indexes)
 ONE_PER_REQUEST = ("browser_claim", "browser_result")
 # The tables keyed by their user, one row each
@@ -144,6 +154,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "token_expires_at": None, "refresh_expires_at": None,
     },
     "epic_connections": {"scope": ""},
+    "credit_ledger": {"session_id": None, "reference": None},
 }
 
 
@@ -172,7 +183,10 @@ class FakeStore:
             "sessions": self.sessions, "api_keys": self.keys, "profiles": self.profiles,
             **{
                 table: {}
-                for table in ("projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections")
+                for table in (
+                    "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections",
+                    "credit_ledger",
+                )
             },
         }
         self.files: dict[str, tuple[bytes, str]] = {}
@@ -264,7 +278,10 @@ class FakeStore:
             self.profiles[p_user]["credits"] += p_delta
         return self.profiles[p_user]["credits"]
 
-    def moody_begin_turn(self, p_project: str, p_user: str, p_text: str, p_stale_seconds: int, p_ui: dict[str, Any] | None = None) -> str:
+    def moody_begin_turn(
+        self, p_project: str, p_user: str, p_text: str, p_stale_seconds: int, p_ui: dict[str, Any] | None = None,
+        p_attachments: list[str] | None = None,
+    ) -> str:
         project = self.tables["projects"].get(p_project)
         if project is None or project["user_id"] != p_user:
             raise Refused(*Store.REFUSALS["no_project"])
@@ -276,7 +293,48 @@ class FakeStore:
         turn = str(uuid.uuid4())
         project.update(turn_id=turn, turn_seen_at=moment().isoformat(), stop_requested=False, updated_at=self.stamp())
         said = {"text": p_text} if p_ui is None else {"text": p_text, "ui": p_ui}
+        if p_attachments:
+            said["attachments"] = list(p_attachments)
         self.insert("project_events", {"project_id": p_project, "turn_id": turn, "kind": "user_message", "data": said})
+        return turn
+
+    def moody_send_message(
+        self, p_project: str, p_user: str, p_text: str, p_stale_seconds: int, p_ui: dict[str, Any] | None = None,
+        p_priority: str = "next", p_attachments: list[str] | None = None,
+    ) -> dict[str, Any]:
+        project = self.tables["projects"].get(p_project)
+        if project is None or project["user_id"] != p_user:
+            raise Refused(*Store.REFUSALS["no_project"])
+        alive = project["turn_id"] and moment() - datetime.fromisoformat(project["turn_seen_at"]) < timedelta(seconds=p_stale_seconds)
+        if p_ui is None and alive:
+            said = {"text": p_text, "queued": True, "priority": p_priority, **({"after_stop": True} if project["stop_requested"] else {})}
+            if p_attachments:
+                said["attachments"] = list(p_attachments)
+            self.insert("project_events", {"project_id": p_project, "turn_id": project["turn_id"], "kind": "user_message", "data": said})
+            return {"turn_id": project["turn_id"], "queued": True}
+        return {"turn_id": self.moody_begin_turn(p_project, p_user, p_text, p_stale_seconds, p_ui, p_attachments), "queued": False}
+
+    def moody_next_turn(self, p_project: str, p_turn: str) -> str | None:
+        project = self.tables["projects"].get(p_project)
+        if project is None or project["turn_id"] != p_turn:
+            return None
+        events = sorted((e for e in self.tables["project_events"].values() if e["project_id"] == p_project and e["turn_id"] == p_turn), key=lambda e: e["id"])
+        read = {e["data"].get("event_id") for e in events if e["kind"] == "message_read"}
+        waiting = [
+            e for e in events
+            if e["kind"] == "user_message" and e["data"].get("queued") and e["id"] not in read
+            and (not project["stop_requested"] or e["data"].get("after_stop"))
+        ]
+        self.moody_end_turn(p_project, p_turn)
+        if not waiting:
+            return None
+        turn = str(uuid.uuid4())
+        project.update(turn_id=turn, turn_seen_at=moment().isoformat(), stop_requested=False, updated_at=self.stamp())
+        opening = {"text": "\n\n".join(e["data"]["text"] for e in waiting), "messages": [e["id"] for e in waiting]}
+        attached = list(dict.fromkeys(entry for e in waiting for entry in e["data"].get("attachments", [])))
+        if attached:
+            opening["attachments"] = attached
+        self.insert("project_events", {"project_id": p_project, "turn_id": turn, "kind": "user_message", "data": opening})
         return turn
 
     def moody_resolve_approval(self, p_project: str, p_approval: str, p_decision: str) -> str:
@@ -349,8 +407,15 @@ class FakeStore:
     # Tables
 
     def matching(self, table: str, query: dict[str, str]) -> list[dict[str, Any]]:
-        """The stored rows a filter selects, in the order asked for; the rows themselves, not copies."""
-        rows = list(self.tables[table].values())
+        """The stored rows a filter selects, in the order asked for; the rows themselves, not copies.
+
+        The invite list is kept as the database's functions read it, an address and its credits, and is
+        listed as the table's rows.
+        """
+        if table == "invites":
+            rows = [{"email": email, "credits": credits} for email, credits in self.invites.items()]
+        else:
+            rows = list(self.tables[table].values())
         for column, condition in query.items():
             if column in ("order", "limit", "offset", "select"):
                 continue
@@ -368,6 +433,9 @@ class FakeStore:
                 rows = [r for r in rows if r.get(column) is None]
             elif operator == "gt":
                 rows = [r for r in rows if r[column] > int(value)]
+            elif operator == "gte":
+                # A time from on, which is what the admin reports filter by
+                rows = [r for r in rows if datetime.fromisoformat(r[column]) >= datetime.fromisoformat(value)]
             else:
                 raise AssertionError(f"no such filter: {condition}")
         if "order" in query:
@@ -1025,7 +1093,7 @@ def test_health_is_open_and_says_what_is_configured(world):
     client = world[0]
     assert client.get("/v1/health").json() == {
         "ok": True, "agent": False, "github": False, "epic": False, "generation": False, "supabase": True,
-        "billing": False, "tiers": ["cpu", "t4"],
+        "billing": False, "tiers": ["cpu", "t4"], "media_limit_bytes": MEDIA_LIMIT_BYTES,
     }
 
 
@@ -1582,7 +1650,7 @@ def test_an_agent_cannot_reach_another_users_session(world):
 def test_health_says_which_integrations_are_configured(studio, world):
     assert studio.client.get("/v1/health").json() == {
         "ok": True, "agent": True, "github": True, "epic": True, "generation": True, "supabase": True, "billing": False,
-        "tiers": ["cpu", "t4"],
+        "tiers": ["cpu", "t4"], "media_limit_bytes": MEDIA_LIMIT_BYTES,
     }
     bare = world[0].get("/v1/health").json()
     assert (bare["agent"], bare["github"], bare["epic"], bare["generation"]) == (False, False, False, False)
@@ -1899,14 +1967,19 @@ def test_a_message_starts_one_turn_at_a_time_and_stop_ends_it(studio):
     assert log["running"] is True
     assert [(e["kind"], e["data"]) for e in log["events"]] == [("user_message", {"text": "Write me a film"})]
     second = message(client, film["id"], "Hurry up")
-    assert second.status_code == 409 and "still working" in second.json()["detail"]
+    assert second.status_code == 202 and second.json() == {"turn_id": turn_id, "queued": True}, "a message sent meanwhile waits in it"
+    assert jobs.turns == [(film["id"], turn_id)]
+    studio.sessions.add_event(film["id"], turn_id, "ui", {"ui_id": "card-1", "title": "Pick", "kind": "components", "spec": {}})
+    locking = client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"), json={"text": "", "ui": {"ui_id": "card-1", "value": 1}})
+    assert locking.status_code == 409 and "still working" in locking.json()["detail"], "a card is locked in by a turn of its own"
     assert message(client, film["id"], "   ").status_code == 400
 
     assert client.post(f"/v1/projects/{film['id']}/stop", headers=auth("alice-token")).json() == {"stopped": True}
     agent.run(film["id"], turn_id)
     assert studio.model.requests == [], "a turn stopped before it began asks nothing"
     log = events(client, film["id"], after=log["events"][-1]["id"])
-    assert [e["kind"] for e in log["events"]] == ["turn_end"] and log["running"] is False
+    assert [e["kind"] for e in log["events"]] == ["user_message", "ui", "turn_end"] and log["running"] is False, (
+        "what the person queued before stopping the turn starts nothing")
     assert client.post(f"/v1/projects/{film['id']}/stop", headers=auth("alice-token")).json() == {"stopped": False}
 
     jobs.agent = agent
@@ -1935,6 +2008,103 @@ def test_stopping_a_turn_interrupts_the_loop_and_ends_what_it_left_open(studio):
     assert [(end["ok"], end["summary"]) for end in ends] == [(False, "Stopped")], "no tool ran once the turn was stopped, and the next was never begun"
     assert client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"] == []
     assert not any(e["kind"] == "error" for e in log["events"]), "a turn the person stopped is not a failure"
+
+
+def queue_on(studio: SimpleNamespace, project_id: str, kind: str, words: str, priority: str = "next",
+             until: Callable[[], bool] | None = None, attachments: list[str] | None = None) -> list[Any]:
+    """Send a message as the person would while the agent works, once the project's log gets an event of a kind.
+
+    It is sent from inside the write of that event, so the turn is where the
+    event left it: a tool's event holds the tool, a `usage` the turn's end.
+    `until` holds the writer there until it is true, up to a bound: what the
+    test has the turn do with the message before it goes on. `attachments`
+    are the library entries the message attaches. Returns the route's
+    answers, one once the message is sent.
+    """
+    answers: list[Any] = []
+
+    def watcher(row: dict[str, Any]) -> None:
+        if row["kind"] != kind or row["project_id"] != project_id or answers:
+            return
+        body = {"text": words, "priority": priority, **({"attachments": attachments} if attachments else {})}
+        answers.append(studio.client.post(f"/v1/projects/{project_id}/messages", headers=auth("alice-token"), json=body))
+        deadline = time.monotonic() + 30
+        while until is not None and not until() and time.monotonic() < deadline:
+            time.sleep(0.01)
+
+    studio.store.watching.append(watcher)
+    return answers
+
+
+def given_to(model: ScriptedLoop, words: str) -> Callable[[], bool]:
+    """Whether the turn has handed the SDK's stand-in a message of these words."""
+    return lambda: any(
+        message["message"]["content"] == [{"type": "text", "text": words}] for client in model.clients for message in client.sent
+    )
+
+
+def test_a_message_sent_while_the_agent_works_is_queued_and_read_after_the_calls_in_flight_in_the_same_turn(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    upsert, plan = use("library_upsert", section="Characters", name="Mara"), use("update_plan", items=[{"title": "Cut", "status": "active"}])
+
+    def after_the_call(request: dict[str, Any]) -> Reply:
+        back = request["messages"][-1]["content"]
+        assert [block["type"] for block in back] == ["tool_result", "text"] and back[0]["tool_use_id"] == upsert["id"]
+        assert back[1]["text"] == "Make her older", "the message follows the results of the call it was sent during"
+        return reply(say("Older it is."))
+
+    answers = queue_on(studio, film["id"], "library", "Make her older", until=given_to(model, "Make her older"))
+    model.script(reply(say("Saving Mara."), upsert), after_the_call)
+    first = message(client, film["id"], "Make a film about Mara")
+    assert first.status_code == 202 and answers[0].status_code == 202
+    assert answers[0].json() == {"turn_id": first.json()["turn_id"], "queued": True}
+    log = events(client, film["id"])["events"]
+    assert [e["kind"] for e in log] == [
+        "user_message", "text", "tool_start", "library", "user_message", "tool_end", "message_read", "text", "usage", "turn_end",
+    ], "one turn: the message is read once the call it was sent during has its result"
+    queued = log[4]
+    assert queued["turn_id"] == first.json()["turn_id"] and queued["data"] == {"text": "Make her older", "queued": True, "priority": "next"}
+    assert log[6]["data"] == {"event_id": queued["id"]}
+    sent = [given for given in model.clients[-1].sent if "priority" in given]
+    assert [(given["priority"], given["message"]) for given in sent] == [
+        ("next", {"role": "user", "content": [{"type": "text", "text": "Make her older"}]})]
+    assert sent[0]["uuid"] != model.clients[-1].sent[0]["uuid"], "each message the loop is handed is told apart by its uuid"
+    assert client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"),
+                       json={"text": "When?", "priority": "later"}).status_code == 400
+
+    # Sent to be read at once, it ends the calls in flight where they are, and the turn goes on with it
+    film = new_project(client, name="Now")
+    answers = queue_on(studio, film["id"], "library", "Stop, no Mara", "now", until=given_to(model, "Stop, no Mara"))
+    model.script(reply(say("Saving Mara, then the plan."), upsert, plan), reply(say("No Mara, then.")))
+    message(client, film["id"], "Make a film about Mara")
+    log = events(client, film["id"])["events"]
+    assert answers[0].json()["queued"] and [e["kind"] for e in log] == [
+        "user_message", "text", "tool_start", "library", "user_message", "tool_end", "message_read", "text", "usage", "turn_end",
+    ], "the plan's call never ran, and the answer to the message is the same turn's"
+    assert log[4]["data"]["priority"] == "now" and log[-3]["data"]["text"] == "No Mara, then."
+    assert studio.store.tables["projects"][film["id"]]["plan"] == []
+    assert len(model.clients[-1].sent) == 2 and model.requests[-1]["messages"][-1]["content"] == [{"type": "text", "text": "Stop, no Mara"}]
+
+
+def test_a_message_the_turn_never_read_starts_the_next_turn_with_it(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    answers = queue_on(studio, film["id"], "usage", "And a dog")
+    model.script(reply(say("A film about Mara.")), reply(say("And a dog.")))
+    first = message(client, film["id"], "Make a film about Mara")
+    log = events(client, film["id"])["events"]
+    turns = list(dict.fromkeys(e["turn_id"] for e in log))
+    assert len(turns) == 2 and turns[0] == first.json()["turn_id"] and answers[0].json() == {"turn_id": turns[0], "queued": True}
+    assert [(e["kind"], e["turn_id"] == turns[1]) for e in log] == [
+        ("user_message", False), ("text", False), ("usage", False), ("user_message", False), ("turn_end", False),
+        ("user_message", True), ("message_read", True), ("text", True), ("usage", True), ("turn_end", True),
+    ], "the message sent as the turn ended is read by the next, which it starts"
+    queued, opening = log[3], log[5]
+    assert opening["data"] == {"text": "And a dog", "messages": [queued["id"]]} and log[6]["data"] == {"event_id": queued["id"]}
+    words, _ = said(model.requests[-1])
+    assert words == "And a dog" and "A film about Mara." in json.dumps(model.requests[-1]["messages"]), "in the same session"
+    assert events(client, film["id"])["running"] is False
 
 
 def test_a_message_waits_for_the_agent_to_be_configured(world):
@@ -2016,7 +2186,7 @@ def test_the_agent_works_through_its_tools_and_its_conversation_is_one_session_i
     assert all(set(item) == {"kind", "url"} and item["url"].startswith(signed) for end in ends[2:5] for item in end["media"])
     entries = [e["data"]["asset"] for e in log["events"] if e["kind"] == "library" and "asset" in e["data"]]
     assert [len(entry["media"]) for entry in entries] == [0, 2, 1], "an entry as each event left it"
-    assert all(set(item) == {"kind", "url", "name"} and item["url"].startswith(signed) for entry in entries for item in entry["media"])
+    assert all(set(item) == {"kind", "url", "name", "size"} and item["url"].startswith(signed) for entry in entries for item in entry["media"])
     assert entries[1]["thumbnail_url"] == entries[1]["media"][0]["url"] and entries[0]["thumbnail_url"] is None
     kept = [row["data"] for row in store.tables["project_events"].values() if row["kind"] in ("tool_end", "library")]
     files = [item for data in kept for item in [*data.get("media", []), *data.get("asset", {}).get("media", [])]]
@@ -3940,7 +4110,8 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
     assert all(definition["activity"] in known for definition in TOOLS) and all(built_in.activity in known for built_in in BUILT_INS.values())
     assert {name for name, definition in SPECS.items() if definition["approval"] == "ask"} == {"engine_start", "generate_video"}
     assert {name for name, definition in SPECS.items() if definition["read_only"]} == {
-        "library_list", "library_look", "engine_list", "engine_files", "github_read", "unreal_assets", "unreal_projects"}
+        "library_list", "library_look", "library_read", "engine_list", "engine_files", "github_read", "unreal_assets",
+        "unreal_projects"}
     assert [name for name, definition in SPECS.items() if definition["main_only"]] == ["ask_user", "show_ui"]
     fewer = tmp_path / "catalog.json"
     fewer.write_text(json.dumps({**CATALOG.data, "activities": [a for a in CATALOG.data["activities"] if a["id"] != "creating"]}))
@@ -5160,7 +5331,8 @@ def test_subagents_are_read_from_files_offered_by_discipline_and_given_their_too
     assert list(offered) == ["lyricist", "research", "soundcraft"] and offered["research"].model == "claude-opus-5-5"
     lyricist = offered["lyricist"]
     assert lyricist.model == "claude-haiku-5-5" and lyricist.skills == ["songwriting"]
-    assert lyricist.tools == [f"{PREFIX}library_list", f"{PREFIX}library_look", f"{PREFIX}library_upsert", f"{PREFIX}library_keep", "Read"]
+    assert lyricist.tools == [f"{PREFIX}library_list", f"{PREFIX}library_look", f"{PREFIX}library_read", f"{PREFIX}library_upsert",
+                              f"{PREFIX}library_keep", "Read"]
 
     # A project with no subagent to offer is offered none, and the definitions say so themselves where they are wrong
     bare = Agent(studio.sessions, model, None, studio.agent.skills)
@@ -6064,3 +6236,633 @@ def test_fal_runs_a_generation_through_its_queue_and_prices_it():
     assert fal.cost("bytedance/seedance-2.5/reference-to-video", {"video": 1, "second": 4, "1000 token": tokens}) == 1.849
     assert fal.cost("fal-ai/other-video", {"video": 1, "second": 6}) == 2.5, "priced in a unit the call does not count: fal's estimate"
     assert fal.cost("unknown/model", {"image": 1}) is None, "a price fal does not give is left out"
+
+
+# The operator's admin routes
+
+ADMIN_PASSWORD = "admin-password-for-the-tests"
+# Now, for the admin reports: a period is whole UTC days, so the seeded use is placed from a fixed time
+ADMIN_NOW = datetime(2026, 11, 29, 15, 0, tzinfo=timezone.utc)
+CAROL = User(id="00000000-0000-0000-0000-00000000000c", email="carol@example.test")
+# What the store holds that no admin answer may show
+ADMIN_SECRETS = ("sb-SECRET-SANDBOX", "SEALED-GITHUB-TOKEN", "HASH-OF-AN-API-KEY")
+LONG_MESSAGE = (
+    "Make a sixty second short of Mara at the lighthouse at dusk, with the lamp turning over the water, a slow push in "
+    "on her face, and the storm arriving in the last shot. TAIL-OF-THE-MESSAGE"
+)
+ADMIN_ROUTES = ("overview", "users", "turns", "sessions")
+
+
+def admin_auth(password: str = ADMIN_PASSWORD) -> dict[str, str]:
+    return {"X-Moody-Admin": password}
+
+
+def ago(**span: float) -> str:
+    """A time before `ADMIN_NOW`, as the database writes one."""
+    return (ADMIN_NOW - timedelta(**span)).isoformat()
+
+
+def seed_use(store: FakeStore) -> dict[str, str]:
+    """Five weeks of three people's use, every row the admin reports read, and the secrets beside them; returns the ids.
+
+    Alice signed up long ago and works today: a turn that searched, generated, handed a job to a subagent, and drove a
+    Blender engine, the engine itself, and the credits it cost; and a turn ten days ago. Bob signed up three days ago:
+    a turn that hit his spending limit, one he stopped, one still open, and FilmCraft in his browser tab. Carol's one
+    turn was twenty days ago.
+    """
+    for who, name, signed_up, credits in ((ALICE, "Alice Archer", ago(days=40), 120), (BOB, "", ago(days=3), 40),
+                                          (CAROL, "Carol", ago(days=25), 0)):
+        store.profiles[who.id] = {"id": who.id, "email": who.email, "name": name, "credits": credits, "max_sessions": 1,
+                                  "created_at": signed_up, "settings": {"agent_loop": "moody"}, "turn_budget_usd": None, "turn_limit": None}
+    store.invites[ALICE.email] = None
+    films = store.insert("projects", {"user_id": ALICE.id, "name": "Mara", "discipline": "media", "format": "Film & TV",
+                                      "created_at": ago(days=39), "updated_at": ago(hours=2)})["id"]
+    songs = store.insert("projects", {"user_id": BOB.id, "name": "Night song", "discipline": "music", "format": "",
+                                      "created_at": ago(days=3), "updated_at": ago(hours=47)})["id"]
+    sketches = store.insert("projects", {"user_id": CAROL.id, "name": "Sketchbook", "discipline": "art", "format": "",
+                                         "created_at": ago(days=24), "updated_at": ago(days=20)})["id"]
+
+    def turn(project: str, when: timedelta, said: dict[str, Any], *later: tuple[str, dict[str, Any]], ended: bool = True) -> str:
+        turn_id = str(uuid.uuid4())
+        start = ADMIN_NOW - when
+        for offset, (kind, data) in enumerate((("user_message", said), *later, *((("turn_end", {}),) if ended else ()))):
+            store.insert("project_events", {"project_id": project, "turn_id": turn_id, "kind": kind, "data": data,
+                                            "created_at": (start + timedelta(seconds=offset)).isoformat()})
+        return turn_id
+
+    def usage(cost: float, tokens: tuple[int, int], loop: str = "claude_sdk", model: str = "claude-opus-5-5", seconds: float = 20.0) -> tuple[str, dict[str, Any]]:
+        return "usage", {"input_tokens": tokens[0], "output_tokens": tokens[1], "cost_usd": cost, "seconds": seconds, "agents": 0,
+                         "loop": loop, "model": model}
+
+    def call(call_id: str, tool: str, summary: str = "Done", ok: bool = True) -> list[tuple[str, dict[str, Any]]]:
+        return [("tool_start", {"call_id": call_id, "tool": tool, "title": tool, "activity": "processing"}),
+                ("tool_end", {"call_id": call_id, "ok": ok, "summary": summary})]
+
+    card = {"agent_id": "agent-1", "group": "m1", "name": "research", "title": "Research agent", "task": "Look it up",
+            "activity": "thinking", "detail": ""}
+    ids = {"films": films, "songs": songs, "sketches": sketches}
+    ids["today"] = turn(
+        films, timedelta(hours=2), {"text": LONG_MESSAGE},
+        *call("c1", "web_search"), *call("c2", "generate_image", "1 image saved to @mara, about $0.15"),
+        ("agent", {**card, "state": "working"}), ("agent", {**card, "state": "completed", "activity": "satisfied"}),
+        ("tool_start", {"call_id": "c3", "tool": "engine_start", "title": "Starting Blender", "activity": "processing"}),
+        ("engine", {"engine": {"id": "s-1", "app": "blender", "tier": "cpu", "status": "starting"}}),
+        ("tool_end", {"call_id": "c3", "ok": True, "summary": "Blender is running"}), *call("c4", "engine_exec"),
+        usage(0.5, (12000, 3400), seconds=42.5),
+    )
+    ids["poster"] = turn(films, timedelta(days=10), {"text": "Make a poster"}, usage(2.0, (5000, 1000), "moody", "openai/gpt-5.5"))
+    ids["limit"] = turn(
+        songs, timedelta(hours=48), {"text": "Write a song about the night"},
+        *call("c5", "generate_audio", "2 songs, under $0.01"),
+        ("error", {"message": "This turn reached your spending limit of $1 and stopped.", "limit": "budget"}), usage(1.25, (30000, 2000)),
+    )
+    ids["open"] = turn(songs, timedelta(hours=47), {"text": "", "ui": {"ui_id": "kind", "value": "Song"}}, ended=False)
+    ids["stopped"] = turn(songs, timedelta(hours=72), {"text": "Render it"}, *call("c6", "engine_exec", "Stopped", ok=False),
+                          usage(0.1, (800, 50)))
+    ids["carol"] = turn(sketches, timedelta(days=20), {"text": "hello"}, usage(0.3, (900, 90), model="claude-sonnet-5-5"))
+
+    def session(who: User, project: str | None, app: str, tier: str, made: timedelta, ran: float, credits: int) -> None:
+        sid = str(uuid.uuid4())
+        start = ADMIN_NOW - made + timedelta(seconds=30)
+        store.sessions[sid] = {
+            "id": sid, "user_id": who.id, "project_id": project, "app": app, "tier": tier, "region": "auto", "status": "ended",
+            "sandbox_id": "sb-SECRET-SANDBOX", "credits_per_minute": 2, "credits_used": credits,
+            "created_at": (ADMIN_NOW - made).isoformat(), "claimed_at": (ADMIN_NOW - made).isoformat(), "started_at": start.isoformat(),
+            "charged_until": None, "ended_at": (start + timedelta(minutes=ran)).isoformat(), "end_reason": "idle",
+        }
+        store.insert("credit_ledger", {"user_id": who.id, "delta": -credits, "reason": "usage", "session_id": sid,
+                                       "created_at": (start + timedelta(minutes=ran)).isoformat()})
+
+    session(ALICE, films, "unreal", "t4", timedelta(days=15), 50, 100)
+    session(ALICE, films, "blender", "cpu", timedelta(hours=2), 10, 20)
+    for state, when in (("ready", timedelta(hours=48)), ("closed", timedelta(hours=48) - timedelta(minutes=25))):
+        store.insert("project_events", {"project_id": songs, "turn_id": None, "kind": "browser_state",
+                                        "data": {"app": "filmcraft", "state": state}, "created_at": (ADMIN_NOW - when).isoformat()})
+    store.insert("github_connections", {"user_id": ALICE.id, "login": "alice", "token_encrypted": "SEALED-GITHUB-TOKEN"})
+    store.keys["HASH-OF-AN-API-KEY"] = {"id": str(uuid.uuid4()), "user_id": ALICE.id, "name": "laptop", "prefix": "moody_abc",
+                                        "key_hash": "HASH-OF-AN-API-KEY", "created_at": ago(days=5), "last_used_at": None, "revoked_at": None}
+    return ids
+
+
+@pytest.fixture
+def operated(monkeypatch) -> SimpleNamespace:
+    """A deployment with the admin password set, at `ADMIN_NOW`, over the use `seed_use` seeds."""
+    monkeypatch.setattr("admin.utc_now", lambda: ADMIN_NOW)
+    store, launcher, jobs = FakeStore(), FakeLauncher(), InlineJobs()
+    sessions = Sessions(config(admin_password=ADMIN_PASSWORD), CATALOG, store, launcher, jobs)
+    jobs.sessions = sessions
+    ids = seed_use(store)
+    with TestClient(create_app(sessions, sessions.config, CATALOG)) as client:
+        yield SimpleNamespace(client=client, store=store, sessions=sessions, ids=ids)
+
+
+def admin_get(client: TestClient, route: str, **params: Any) -> dict[str, Any]:
+    response = client.get(f"/v1/admin/{route}", headers=admin_auth(), params=params)
+    assert response.status_code == 200, response.text
+    assert response.headers["cache-control"] == "no-store"
+    return response.json()
+
+
+def test_the_admin_routes_are_not_there_where_the_deployment_sets_no_password(world):
+    client = world[0]
+    for route in ADMIN_ROUTES:
+        for headers in ({}, admin_auth(), admin_auth("")):
+            response = client.get(f"/v1/admin/{route}", headers=headers)
+            assert response.status_code == 404, f"{route} answers like any path the API does not serve"
+            assert ALICE.email not in response.text
+    assert repr(config(admin_password="hunter2-long-enough")).count("hunter2") == 0, "the password is in no log of the configuration"
+
+
+def test_an_admin_route_refuses_no_password_and_a_wrong_one_and_its_refusals_are_not_stored(operated):
+    client = operated.client
+    for route in ADMIN_ROUTES:
+        for headers, said in (({}, "Enter the admin password."), (admin_auth("wrong"), "That password is not right.")):
+            response = client.get(f"/v1/admin/{route}", headers=headers)
+            assert response.status_code == 401 and response.json()["error"] == said
+            assert response.headers["cache-control"] == "no-store"
+            assert ALICE.email not in response.text
+        client.get("/v1/admin/overview", headers=admin_auth())  # a right password starts the count over
+    bearer = client.get("/v1/admin/overview", headers={"Authorization": f"Bearer {ADMIN_PASSWORD}"})
+    assert bearer.status_code == 401, "the password is read from its own header, never from the user's bearer"
+    assert client.get("/v1/me", headers={"Authorization": f"Bearer {ADMIN_PASSWORD}"}).status_code == 401, "nor is it a user's credential"
+    malformed = client.get("/v1/admin/overview", headers=admin_auth(), params={"days": "a week"})
+    assert malformed.status_code == 422 and malformed.headers["cache-control"] == "no-store"
+    unknown = client.get("/v1/admin/overview", headers=admin_auth(), params={"days": 5})
+    assert unknown.status_code == 400 and unknown.json()["error"] == "days is one of 1, 7, 30, 90."
+    assert client.get("/v1/admin/turns", headers=admin_auth(), params={"user": "bob"}).status_code == 400
+    assert client.get("/v1/admin/turns", headers=admin_auth(), params={"limit": 0}).status_code == 400
+    preflight = client.options("/v1/admin/overview", headers={
+        "Origin": SITE, "Access-Control-Request-Method": "GET", "Access-Control-Request-Headers": "x-moody-admin"})
+    assert preflight.status_code == 200 and "x-moody-admin" in preflight.headers["access-control-allow-headers"].lower(), (
+        "the site's page, on another origin, may send the header"
+    )
+
+
+def test_a_client_that_keeps_guessing_is_locked_out_for_a_while_and_another_is_not(operated):
+    client = operated.client
+    for _ in range(admin.LOCKOUT_FAILURES - 1):
+        assert client.get("/v1/admin/users", headers=admin_auth("guess")).status_code == 401
+    locked = client.get("/v1/admin/users", headers=admin_auth("guess"))
+    assert locked.status_code == 429 and "Try again in" in locked.json()["error"]
+    assert locked.headers["cache-control"] == "no-store"
+    right = client.get("/v1/admin/users", headers=admin_auth())
+    assert right.status_code == 429 and ALICE.email not in right.text, "while it is locked out, even the right password is refused"
+    other = TestClient(client.app, client=("203.0.113.9", 50000))
+    assert other.get("/v1/admin/users", headers=admin_auth()).status_code == 200, "the count is the guessing client's"
+
+    moment_now = [0.0]
+    gate = admin.Gate("the password", clock=lambda: moment_now[0])
+    for _ in range(admin.LOCKOUT_FAILURES - 1):
+        with pytest.raises(Refused):
+            gate.check("guess", "a")
+    gate.check("the password", "a")
+    for _ in range(admin.LOCKOUT_FAILURES - 1):
+        with pytest.raises(Refused) as refused:
+            gate.check("guess", "a")
+        assert refused.value.status == 401, "a right password starts the count over"
+    with pytest.raises(Refused) as refused:
+        gate.check("guess", "a")
+    assert refused.value.status == 429
+    moment_now[0] = admin.LOCKOUT_SECONDS - 1
+    with pytest.raises(Refused) as refused:
+        gate.check("the password", "a")
+    assert refused.value.status == 429 and refused.value.message.endswith("in 1 seconds.")
+    moment_now[0] = admin.LOCKOUT_SECONDS
+    gate.check("the password", "a")
+
+
+def test_the_overview_counts_users_turns_spend_and_engines_of_the_period(operated):
+    week = admin_get(operated.client, "overview")
+    assert week["days"] == 7 and week["since"] == "2026-11-23T00:00:00+00:00", "seven whole UTC days, today's included"
+    assert week["users"] == {"total": 3, "new": 1, "active_1d": 1, "active_7d": 2, "active_30d": 3}
+    assert week["projects"] == {"total": 3, "new": 1, "by_discipline": [
+        {"discipline": "art", "projects": 1}, {"discipline": "media", "projects": 1}, {"discipline": "music", "projects": 1}]}
+    assert week["turns"] == {"total": 4, "outcomes": {"answered": 1, "limit": 1, "running": 1, "stopped": 1}, "errors": 0,
+                             "limits": {"budget": 1, "steps": 0}}
+    spend = week["spend"]
+    assert (spend["model_usd"], spend["generation_usd"], spend["generations"]) == (1.85, 0.15, 2), "a generation under a cent costs nothing"
+    assert spend["turn_average_usd"] == pytest.approx((0.65 + 1.25 + 0.1) / 3, abs=1e-4) and spend["turn_median_usd"] == 0.65, (
+        "over the turns that reported usage, model and generations together"
+    )
+    assert spend["by_loop"] == [{"loop": "claude_sdk", "usd": 1.85, "turns": 3}]
+    assert spend["by_model"] == [{"model": "claude-opus-5-5", "usd": 1.85, "turns": 3}]
+    assert week["tokens"] == {"input": 42800, "output": 5450}
+    assert week["engines"] == {"sessions": 2, "minutes": 35.0, "credits": 20, "credit_usd": CATALOG.data["credit_usd"],
+                               "by_app": [{"app": "blender", "sessions": 1}, {"app": "filmcraft", "sessions": 1}],
+                               "by_tier": [{"tier": "browser", "sessions": 1}, {"tier": "cpu", "sessions": 1}]}
+    daily = week["daily"]
+    assert [day["day"] for day in daily] == [f"2026-11-{day}" for day in range(23, 30)]
+    assert {day["day"]: (day["turns"], day["active_users"], day["spend_usd"]) for day in daily if day["turns"]} == {
+        "2026-11-26": (1, 1, 0.1), "2026-11-27": (2, 1, 1.25), "2026-11-29": (1, 1, 0.65)}
+    assert sum(day["turns"] for day in daily) == week["turns"]["total"], "the series adds up to the period"
+
+
+def test_the_period_chooses_what_is_counted(operated):
+    client = operated.client
+    today, month = admin_get(client, "overview", days=1), admin_get(client, "overview", days=30)
+    assert (today["turns"]["total"], month["turns"]["total"]) == (1, 6)
+    assert today["spend"]["model_usd"] == 0.5 and month["spend"]["model_usd"] == 4.15
+    assert {row["loop"] for row in month["spend"]["by_loop"]} == {"claude_sdk", "moody"}
+    assert (today["engines"]["sessions"], month["engines"]["sessions"], month["engines"]["credits"]) == (1, 3, 120)
+    assert today["users"]["active_30d"] == month["users"]["active_30d"] == 3, "who was active is rolling, whatever the period"
+    assert (today["users"]["new"], month["users"]["new"]) == (0, 2)
+    assert len(today["daily"]) == 1 and len(month["daily"]) == 30
+    assert [len(admin_get(client, "turns", days=days)["turns"]) for days in (1, 7, 30, 90)] == [1, 4, 6, 6]
+    assert [len(admin_get(client, "sessions", days=days)["sessions"]) for days in (1, 7, 30)] == [1, 2, 3]
+
+
+def test_the_users_table_has_a_row_per_account_with_its_use_of_the_period(operated):
+    rows = admin_get(operated.client, "users")["users"]
+    assert [row["email"] for row in rows] == [ALICE.email, BOB.email, CAROL.email], "most recently active first"
+    alice, bob, carol = rows
+    assert alice == {
+        "id": ALICE.id, "email": ALICE.email, "name": "Alice Archer", "signed_up": ago(days=40), "last_active": ago(hours=2),
+        "credits": 120, "invited": True, "projects": 1, "turns": 1, "input_tokens": 12000, "output_tokens": 3400,
+        "model_usd": 0.5, "generation_usd": 0.15, "tool_calls": 4, "engine_sessions": 1, "engine_minutes": 10.0,
+        "engine_credits": 20, "loop": "claude_sdk", "model": "claude-opus-5-5",
+    }
+    assert (bob["turns"], bob["tool_calls"], bob["engine_sessions"], bob["engine_minutes"], bob["engine_credits"]) == (3, 2, 1, 25.0, 0)
+    assert bob["invited"] is False and bob["model_usd"] == 1.35 and bob["generation_usd"] == 0.0
+    assert (carol["turns"], carol["loop"], carol["model"]) == (0, "claude_sdk", "claude-sonnet-5-5"), (
+        "the loop and model of the latest turn of the last 30 days, even outside the period"
+    )
+    assert carol["last_active"] == ago(days=20)
+
+
+def test_the_turns_table_tells_what_each_turn_was_for_what_it_used_and_how_it_ended(operated):
+    client, ids = operated.client, operated.ids
+    listed = admin_get(client, "turns")
+    assert listed["total"] == 4 and [row["id"] for row in listed["turns"]] == [ids["today"], ids["open"], ids["limit"], ids["stopped"]]
+    today, still, limited, stopped = listed["turns"]
+    assert today["user"] == {"id": ALICE.id, "email": ALICE.email, "name": "Alice Archer"}
+    assert today["project"] == {"id": ids["films"], "name": "Mara", "discipline": "media", "format": "Film & TV"}
+    assert today["message"].startswith("Make a sixty second short of Mara") and today["message"].endswith("…")
+    assert len(today["message"]) <= admin.OPENING_CHARACTERS + 1 and "TAIL-OF-THE-MESSAGE" not in json.dumps(listed)
+    assert (today["loop"], today["model"], today["seconds"]) == ("claude_sdk", "claude-opus-5-5", 42.5)
+    assert (today["input_tokens"], today["output_tokens"]) == (12000, 3400)
+    assert (today["model_usd"], today["generation_usd"], today["cost_usd"]) == (0.5, 0.15, 0.65)
+    assert today["tool_calls"] == 4 and today["tools"] == [
+        {"tool": "engine_exec", "calls": 1}, {"tool": "engine_start", "calls": 1}, {"tool": "generate_image", "calls": 1},
+        {"tool": "web_search", "calls": 1}]
+    assert today["subagents"] == [{"name": "Research agent", "state": "completed"}] and today["generations"] == 1
+    assert today["connectors"] == [
+        {"id": "engine:blender", "name": "Blender", "calls": 2}, {"id": "fal", "name": "fal", "calls": 1},
+        {"id": "web", "name": "The web", "calls": 1}], "an engine's calls count for its app where the turn ran one app"
+    assert (today["outcome"], today["error"]) == ("answered", None)
+    assert (still["message"], still["outcome"], still["seconds"], still["cost_usd"]) == ("(chose on a card)", "running", None, 0.0)
+    assert limited["outcome"] == "limit" and limited["error"].startswith("This turn reached your spending limit")
+    assert limited["generations"] == 1 and limited["connectors"] == [{"id": "fal", "name": "fal", "calls": 1}]
+    assert stopped["outcome"] == "stopped" and stopped["connectors"] == [{"id": "engine", "name": "Engines", "calls": 1}]
+
+    bobs = admin_get(client, "turns", user=BOB.id)
+    assert bobs["total"] == 3 and {row["user"]["email"] for row in bobs["turns"]} == {BOB.email}
+    first = admin_get(client, "turns", limit=2)
+    assert (first["total"], first["limit"], len(first["turns"])) == (4, 2, 2)
+
+
+def test_the_sessions_table_has_every_engine_of_the_period_the_browser_s_included(operated):
+    rows = admin_get(operated.client, "sessions")["sessions"]
+    assert [(row["app"], row["tier"]) for row in rows] == [("blender", "cpu"), ("filmcraft", "browser")], "newest first"
+    blender, filmcraft = rows
+    assert blender["user"]["email"] == ALICE.email and blender["project"]["name"] == "Mara"
+    assert (blender["status"], blender["minutes"], blender["credits"], blender["end_reason"]) == ("ended", 10.0, 20, "idle")
+    assert blender["created_at"] == ago(hours=2) and blender["ended_at"] is not None
+    assert filmcraft["user"]["email"] == BOB.email and filmcraft["project"]["name"] == "Night song"
+    assert (filmcraft["status"], filmcraft["minutes"], filmcraft["credits"]) == ("closed", 25.0, 0)
+
+
+def test_no_admin_route_shows_a_secret_a_sandbox_or_a_whole_message(operated):
+    client = operated.client
+    for route in ADMIN_ROUTES:
+        answer = admin_get(client, route, days=90)
+        text = json.dumps(answer)
+        assert not any(secret in text for secret in ADMIN_SECRETS), f"{route} shows a secret"
+        assert "TAIL-OF-THE-MESSAGE" not in text and ADMIN_PASSWORD not in text
+
+        def keys(value: Any) -> set[str]:
+            if isinstance(value, dict):
+                return set(value) | {key for item in value.values() for key in keys(item)}
+            return {key for item in value for key in keys(item)} if isinstance(value, list) else set()
+
+        named = {key for key in keys(answer) if any(word in key for word in ("sandbox", "secret", "key", "hash", "settings", "url"))}
+        assert not named, f"{route} answers {named}"
+
+
+def test_the_reports_read_a_turn_as_the_agent_writes_it(studio, monkeypatch):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    model.script(reply(use("generate_image", prompt="Mara at the lamp")), reply(say("Here she is.")))
+    message(client, film["id"], "Draw Mara at the lamp")
+    monkeypatch.setattr("admin.utc_now", lambda: datetime.now(timezone.utc) + timedelta(seconds=1))
+    settings = replace(studio.sessions.config, admin_password=ADMIN_PASSWORD)
+    with TestClient(create_app(studio.sessions, settings, CATALOG)) as operator:
+        row = admin_get(operator, "turns")["turns"][0]
+    usage = next(e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "usage")
+    assert (row["message"], row["outcome"], row["loop"], row["model"]) == ("Draw Mara at the lamp", "answered", usage["loop"], usage["model"])
+    assert (row["model_usd"], row["input_tokens"], row["output_tokens"]) == (usage["cost_usd"], usage["input_tokens"], usage["output_tokens"])
+    assert row["tools"] == [{"tool": "generate_image", "calls": 1}] and row["generations"] == 1
+    assert row["generation_usd"] == 0.15 and row["connectors"] == [{"id": "fal", "name": "fal", "calls": 1}]
+
+    pictured = Agent.generated("image", "fal-ai/a-model", [{"kind": "image", "path": "p.png"}], None, 1, 0.1534, None)
+    assert admin.generation_cost(pictured.summary) == 0.15, "the estimate a generation's summary ends with"
+    assert admin.generation_cost(Agent.generated("image", "m", [], None, 1, 0.004, None).summary) == 0.0
+    assert admin.generation_cost(Agent.generated("image", "m", [], None, 1, None, None).summary) == 0.0
+# Attachments and reading files
+
+reads_pdfs = pytest.mark.skipif(
+    shutil.which("pdftotext") is None, reason="poppler, which reads the PDFs a person attaches, is not installed here"
+)
+
+
+def pdf_of(pages: list[str]) -> bytes:
+    """A PDF of one line of text a page, written out by hand: its objects, its cross-reference table, and its trailer."""
+    objects = ["<< /Type /Catalog /Pages 2 0 R >>", "", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    kids = []
+    for words in pages:
+        stream = f"BT /F1 24 Tf 72 720 Td ({words}) Tj ET"
+        objects.append(f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream")
+        objects.append(
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents {len(objects)} 0 R "
+            "/Resources << /Font << /F1 3 0 R >> >> >>"
+        )
+        kids.append(len(objects))
+    objects[1] = f"<< /Type /Pages /Kids [{' '.join(f'{kid} 0 R' for kid in kids)}] /Count {len(kids)} >>"
+    made, offsets = bytearray(b"%PDF-1.4\n"), []
+    for number, body in enumerate(objects, start=1):
+        offsets.append(len(made))
+        made += f"{number} 0 obj\n{body}\nendobj\n".encode()
+    table = len(made)
+    made += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode()
+    made += "".join(f"{offset:010d} 00000 n \n" for offset in offsets).encode()
+    made += f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{table}\n%%EOF\n".encode()
+    return bytes(made)
+
+
+def zip_of(members: dict[str, bytes], compression: int = zipfile.ZIP_DEFLATED) -> bytes:
+    """A zip archive of these members, by their names in it."""
+    made = io.BytesIO()
+    with zipfile.ZipFile(made, "w", compression) as archive:
+        for name, data in members.items():
+            archive.writestr(name, data)
+    return made.getvalue()
+
+
+def docx_of(paragraphs: list[str]) -> bytes:
+    """A Word document of these paragraphs: the least of one that Word's format names."""
+    body = "".join(f"<w:p><w:r><w:t>{words}</w:t></w:r></w:p>" for words in paragraphs)
+    return zip_of({
+        "[Content_Types].xml": b'<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>',
+        "word/document.xml": (
+            '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            f"<w:body>{body}</w:body></w:document>"
+        ).encode(),
+    })
+
+
+def attach(client: TestClient, project_id: str, name: str, data: bytes, content_type: str, token: str = "alice-token") -> Any:
+    """Attach a file to a project as the page does before it sends the message that names it."""
+    return client.post(f"/v1/projects/{project_id}/attachments", headers=auth(token), files={"file": (name, data, content_type)})
+
+
+def attached(client: TestClient, project_id: str, files: list[tuple[str, bytes, str]]) -> list[dict[str, Any]]:
+    """Attach several files, each of which the route takes, and return their entries."""
+    made = []
+    for name, data, content_type in files:
+        response = attach(client, project_id, name, data, content_type)
+        assert response.status_code == 200, response.text
+        made.append(response.json()["asset"])
+    return made
+
+
+def opening_of(request: dict[str, Any]) -> list[dict[str, Any]]:
+    """The blocks of the newest of the person's messages in a request of the SDK's loop: their words to the project's state."""
+    return [
+        m["content"] for m in request["messages"]
+        if m["role"] == "user" and isinstance(m["content"], list) and m["content"][-1].get("text", "").startswith("<project_state>")
+    ][-1]
+
+
+def test_a_message_attaches_files_kept_in_the_library_and_only_the_projects_own(studio, monkeypatch):
+    client, model, store = studio.client, studio.model, studio.store
+    film, other, bobs = new_project(client), new_project(client, name="Other"), new_project(client, token="bob-token")
+
+    # Each file is an entry of its own, under Attachments, tagged after its name and unique in the project
+    brief, again, odd = attached(client, film["id"], [
+        ("Brief.txt", b"The brief", "text/plain"), ("brief.md", b"# Again", "text/markdown"), ("Plan (v2) é.txt", b"x", "text/plain"),
+    ])
+    assert {brief["section"], again["section"], odd["section"]} == {"Attachments"}
+    assert (brief["tag"], again["tag"], odd["tag"]) == ("@brief", "@brief-2", "@plan-v2-e")
+    assert brief["name"] == "Brief.txt" and brief["media"][0]["size"] == len(b"The brief")
+    assert "Attachments" in client.get(f"/v1/projects/{film['id']}", headers=auth("alice-token")).json()["project"]["library_sections"]
+    assert attach(client, film["id"], "empty.txt", b"", "text/plain").status_code == 400
+    monkeypatch.setattr("service.MEDIA_LIMIT_BYTES", 4)
+    refused = attach(client, film["id"], "large.txt", b"12345", "text/plain")
+    assert refused.status_code == 413 and "MB" in refused.json()["detail"]
+    monkeypatch.undo()
+    assert attach(client, film["id"], "theirs.txt", b"x", "text/plain", token="bob-token").status_code == 404
+    elsewhere = attached(client, other["id"], [("Elsewhere.txt", b"x", "text/plain")])[0]
+    bob_file = attach(client, bobs["id"], "Bob.txt", b"x", "text/plain", token="bob-token").json()["asset"]
+
+    # A message names only entries of its own project's library, and at most so many
+    send = lambda **body: client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"), json=body)
+    before = len(store.tables["project_events"])
+    for foreign in (elsewhere["id"], bob_file["id"], "not-an-id", str(uuid.uuid4())):
+        response = send(text="Look", attachments=[brief["id"], foreign])
+        assert response.status_code == 404 and "not an entry of this project" in response.json()["detail"]
+    assert send(text="Look", attachments=[str(uuid.uuid4()) for _ in range(21)]).status_code == 413
+    assert send(text="", attachments=[]).status_code == 400, "a message with nothing in it is still refused"
+    assert len(store.tables["project_events"]) == before, "a refused message starts no turn"
+
+    # Files alone are a message; the turn's first event keeps them in the order sent, each once
+    model.script(reply(say("Got them.")))
+    response = send(text="", attachments=[again["id"], brief["id"], again["id"]])
+    assert response.status_code == 202, response.text
+    opening = next(e for e in events(client, film["id"])["events"] if e["kind"] == "user_message")
+    assert opening["data"] == {"text": "", "attachments": [again["id"], brief["id"]]}
+    model.script(reply(say("Hello.")))
+    message(client, film["id"], "Just words")
+    assert "attachments" not in [e for e in events(client, film["id"])["events"] if e["kind"] == "user_message"][-1]["data"]
+
+
+@looks
+@reads_pdfs
+def test_the_turns_message_lists_what_it_attaches_and_hands_the_model_the_first_pictures(studio, media):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    entries = attached(client, film["id"], [
+        ("Mood board.png", media[".png"], "image/png"),
+        ("Brief.pdf", pdf_of(["The brief", "Its second page"]), "application/pdf"),
+        ("Refs.zip", zip_of({"notes.txt": b"notes"}), "application/zip"),
+        ("Theme.wav", media[".wav"], "audio/wav"),
+        ("Model.fbx", b"Kaydara FBX Binary  \x00" + bytes(64), "application/octet-stream"),
+        *((f"Still {n}.png", media[".png"], "image/png") for n in range(1, 5)),
+    ])
+    assert entries[1]["media"][0]["size"] > 0
+    model.script(reply(say("Seen.")))
+    response = client.post(f"/v1/projects/{film['id']}/messages", headers=auth("alice-token"),
+                           json={"text": "Here is all of it", "attachments": [entry["id"] for entry in entries]})
+    assert response.status_code == 202, response.text
+
+    blocks = opening_of(model.requests[0])
+    words, state = blocks[0]["text"], blocks[-1]["text"]
+    assert words.startswith("Here is all of it\n\nThe person attached 9 files to this message")
+    lines = {line.split(":")[0][2:]: line for line in words.splitlines() if line.startswith("- @")}
+    assert list(lines) == ["@mood-board", "@brief", "@refs", "@theme", "@model", "@still-1", "@still-2", "@still-3", "@still-4"]
+    assert "(an image, " in lines["@mood-board"] and lines["@mood-board"].endswith("Its picture follows.")
+    assert "(a PDF document, 2 pages, " in lines["@brief"] and "library_read" in lines["@brief"]
+    assert "(a zip archive, " in lines["@refs"] and "engine_exec unzips it" in lines["@refs"]
+    assert "(a sound, 1.0 seconds, " in lines["@theme"] and "library_look" in lines["@theme"]
+    assert "library_read says what it is" in lines["@model"] and "engine_import" in lines["@model"]
+    assert [line.endswith("Its picture follows.") for name, line in lines.items() if name.startswith("@still")] == [True, True, True, False], (
+        "the first four images are shown, and the fifth is listed for library_look")
+    assert lines["@still-4"].endswith("Look at it with library_look.")
+
+    pictured = handed(blocks[1:-1])
+    assert [kind for kind, _ in pictured] == ["text", "picture"] * 4
+    assert [label for kind, label in pictured if kind == "text"] == [
+        "@mood-board: Mood board.png", "@still-1: Still 1.png", "@still-2: Still 2.png", "@still-3: Still 3.png"]
+    assert all(size == (1280, 720) for kind, size in pictured if kind == "picture"), "each made small, as library_look makes it"
+    assert state.startswith("<project_state>") and "@brief: Brief.pdf (Attachments; 1 file)" in state
+
+    # A message without attachments is the two blocks it always was
+    model.script(reply(say("Hello.")))
+    message(client, film["id"], "Just words")
+    assert [block["type"] for block in opening_of(model.requests[-1])] == ["text", "text"]
+
+
+@reads_pdfs
+def test_library_read_reads_text_pdfs_documents_and_archives_and_says_what_anything_else_is(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    inner = zip_of({"deep.txt": b"deep"})
+    bomb = zip_of({"zeros.bin": bytes(reading.MEMBER_BYTES + 1)})
+    attached(client, film["id"], [
+        ("Notes.md", "# Lighthouse\n\nMara climbs. Café.\x07".encode("cp1252", errors="ignore") + b"\x07", "text/markdown"),
+        ("Brief.pdf", pdf_of([f"Page {n} words" for n in range(1, 26)]), "application/pdf"),
+        ("Script.docx", docx_of(["INT. LIGHTHOUSE - NIGHT", "Mara climbs the stairs."]),
+         "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+        ("Refs.zip", zip_of({"notes/readme.txt": b"Read me first", "../escape.txt": b"out", "inner.zip": inner}), "application/zip"),
+        ("Crowded.zip", zip_of({f"f{n}.txt": b"" for n in range(reading.ZIP_MEMBERS + 1)}, zipfile.ZIP_STORED), "application/zip"),
+        ("Bomb.zip", bomb, "application/zip"),
+        ("Tool.bin", b"\x7fELF\x02\x01\x01" + bytes(64), "application/octet-stream"),
+        ("Mystery.qqq", bytes(range(256)), "application/octet-stream"),
+    ])
+    assert len(bomb) < reading.MEMBER_BYTES // 100, "the archive is small and what it unpacks to is not"
+    calls = {
+        "notes": use("library_read", tag="@notes"),
+        "brief": use("library_read", tag="@brief"),
+        "later": use("library_read", tag="@brief", pages="22-23"),
+        "too_many": use("library_read", tag="@brief", pages="1-21"),
+        "script": use("library_read", tag="@script"),
+        "listing": use("library_read", tag="@refs"),
+        "member": use("library_read", tag="@refs", path="notes/readme.txt"),
+        "nested": use("library_read", tag="@refs", path="inner.zip"),
+        "escape": use("library_read", tag="@refs", path="../escape.txt"),
+        "absolute": use("library_read", tag="@refs", path="/etc/passwd"),
+        "crowded": use("library_read", tag="@crowded"),
+        "bomb_listing": use("library_read", tag="@bomb"),
+        "bomb": use("library_read", tag="@bomb", path="zeros.bin"),
+        "tool": use("library_read", tag="@tool"),
+        "mystery": use("library_read", tag="@mystery"),
+        "not_an_archive": use("library_read", tag="@notes", path="anything.txt"),
+        "page": use("library_look", tags=["@brief"], page=3),
+    }
+    model.script(reply(*calls.values()), reply(say("Read.")))
+    message(client, film["id"], "Read what I attached")
+    told = {name: tool_results(model.requests[1])[call["id"]] for name, call in calls.items()}
+    text = {name: result["content"] if isinstance(result["content"], str) else "" for name, result in told.items()}
+
+    assert not told["notes"].get("is_error") and text["notes"].startswith("@notes, file 1 of 1: Notes.md (")
+    assert "a text file.\n\n# Lighthouse\n\nMara climbs. Café." in text["notes"] and "\x07" not in text["notes"], (
+        "decoded from Windows-1252, its control characters left out")
+    assert "a PDF document of 25 pages" in text["brief"] and "--- Page 20 ---\nPage 20 words" in text["brief"]
+    assert "Page 21 words" not in text["brief"] and "Pages 21-25 are not read yet" in text["brief"]
+    assert "--- Page 22 ---\nPage 22 words" in text["later"] and "Page 21 words" not in text["later"]
+    assert told["too_many"]["is_error"] and "at most 20 pages" in told["too_many"]["content"]
+    assert "as best this can" in text["script"] and "INT. LIGHTHOUSE - NIGHT\nMara climbs the stairs." in text["script"]
+    assert "It holds 3 files" in text["listing"] and "notes/readme.txt" in text["listing"]
+    assert "../escape.txt  (a name outside the archive, not read)" in text["listing"]
+    assert text["member"].endswith("Read me first") and "; notes/readme.txt in it): a text file." in text["member"]
+    assert "deep.txt" in text["nested"] and "nothing in it is opened here" in text["nested"]
+    for refused in ("escape", "absolute"):
+        assert told[refused]["is_error"] and "is not a path inside the archive" in told[refused]["content"]
+    assert told["crowded"]["is_error"] and f"{reading.ZIP_MEMBERS + 1:,} members" in told["crowded"]["content"]
+    assert f"{reading.MEMBER_BYTES + 1:>12}  zeros.bin" in text["bomb_listing"], "listing reads the directory, not the member"
+    assert told["bomb"]["is_error"] and "over the 64 MB of a member this reads" in told["bomb"]["content"]
+    assert ": a Linux program." in text["tool"] and "engine_import brings it into an engine" in text["tool"]
+    assert "a file whose kind is not known (ending .qqq)" in text["mystery"]
+    assert told["not_an_archive"]["is_error"] and "path names a file inside a zip archive" in told["not_an_archive"]["content"]
+    page = handed(told["page"]["content"])
+    assert page[0] == ("text", "@brief, file 1 of 1: Brief.pdf, page 3") and page[1][0] == "picture" and max(page[1][1]) == 1280
+
+    titles = [e["data"]["title"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start"]
+    assert "Reading @refs's readme.txt" in titles and "Reading @notes" in titles
+
+
+def test_an_archive_imported_into_an_engine_arrives_as_the_archive(studio):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    film = new_project(client)
+    attached(client, film["id"], [("Refs.zip", zip_of({"a.txt": b"a"}), "application/zip")])
+    engine = start_engine(studio, film["id"])
+    model.script(reply(use("engine_import", engine_id=engine["id"], tags=["@refs"])), reply(say("In.")))
+    message(client, film["id"], "Bring the archive in")
+    copied = next(command for _, command in launcher.commands if "curl" in command)
+    assert f"{project_folder(film['id'])}/library/refs/01-Refs.zip" in copied and "unzip" not in copied
+
+
+def handed_over(model: ScriptedLoop, words: str) -> Callable[[], bool]:
+    """Whether the turn has handed the SDK's stand-in a message that begins with these words, whatever follows them."""
+    return lambda: any(
+        isinstance(message["message"]["content"], list) and message["message"]["content"][0].get("text", "").startswith(words)
+        for client in model.clients for message in client.sent
+    )
+
+
+@looks
+def test_a_message_queued_while_the_agent_works_hands_over_its_files_and_their_pictures_on_the_sdk_loop(studio, media):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    board, notes = attached(client, film["id"], [("Board.png", media[".png"], "image/png"), ("Notes.txt", b"notes", "text/plain")])
+    upsert = use("library_upsert", section="Characters", name="Mara")
+    backs: list[list[dict[str, Any]]] = []
+
+    def after_the_call(request: dict[str, Any]) -> Reply:
+        backs.append(request["messages"][-1]["content"])
+        return reply(say("Like the board, then."))
+
+    answers = queue_on(studio, film["id"], "library", "Like this", until=handed_over(model, "Like this"),
+                       attachments=[board["id"], notes["id"]])
+    model.script(reply(say("Saving Mara."), upsert), after_the_call)
+    first = message(client, film["id"], "Make a film about Mara")
+    assert answers[0].json() == {"turn_id": first.json()["turn_id"], "queued": True}
+    log = events(client, film["id"])["events"]
+    queued = next(e for e in log if e["data"].get("queued"))
+    assert queued["data"]["attachments"] == [board["id"], notes["id"]]
+    assert [e["data"] for e in log if e["kind"] == "message_read"] == [{"event_id": queued["id"]}]
+
+    (back,) = backs
+    assert [block["type"] for block in back] == ["tool_result", "text", "text", "image"], (
+        "after the call's result, the message's words and listing, then each picture after the line that names it")
+    assert back[0]["tool_use_id"] == upsert["id"]
+    assert back[1]["text"].startswith("Like this\n\nThe person attached 2 files to this message")
+    assert "- @board: Board.png (an image, " in back[1]["text"] and "- @notes: Notes.txt (a text file, " in back[1]["text"]
+    assert back[2]["text"] == "@board: Board.png" and jpeg_size(base64.b64decode(back[3]["source"]["data"])) == (1280, 720)
+
+
+@looks
+def test_files_queued_as_a_turn_ends_open_the_next_turn_with_their_listing_and_pictures(studio, media):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    (board,) = attached(client, film["id"], [("Board.png", media[".png"], "image/png")])
+    queue_on(studio, film["id"], "usage", "And this board", attachments=[board["id"]])
+    model.script(reply(say("A film about Mara.")), reply(say("Seen the board.")))
+    message(client, film["id"], "Make a film about Mara")
+    log = events(client, film["id"])["events"]
+    queued = next(e for e in log if e["data"].get("queued"))
+    opening = next(e for e in log if "messages" in e["data"])
+    assert opening["data"] == {"text": "And this board", "messages": [queued["id"]], "attachments": [board["id"]]}, (
+        "the turn the unread message starts keeps its files")
+    blocks = opening_of(model.requests[-1])
+    assert [block["type"] for block in blocks] == ["text", "text", "image", "text"]
+    assert blocks[0]["text"].startswith("And this board\n\nThe person attached 1 file to this message")
+    assert blocks[1]["text"] == "@board: Board.png" and blocks[-1]["text"].startswith("<project_state>")

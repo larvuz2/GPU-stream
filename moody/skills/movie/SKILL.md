@@ -342,10 +342,11 @@ Never call a picture good that you were not shown.
 - **No tool deletes or retags a library entry, removes one of its files, or picks which image is
   its reference.** The newest image is the reference. Mark what is superseded
   `metadata.status: "rejected"` and move it to Archive; the person deletes in the Library panel.
-- **Previews and screenshots are not library entries**, and no tool of yours puts a file from an
-  engine into the library. The person's own files (photographs, a real product, a logo, a track,
-  footage) come in through a card with an upload, which answers with the entry the file became,
-  or in the Library panel.
+- **Previews and screenshots are not library entries.** A file an engine made reaches the library
+  only when you keep it there with `library_keep`, as the newest file of an entry. The person's own
+  files (photographs, a real product, a logo, a track, footage) come in through a card with an
+  upload, which answers with the entry the file became, as files they attach to a message, each an
+  entry under Attachments, or in the Library panel.
 - **Generated text is unreliable.** A logo, a label, or a title drawn by an image model may be
   misspelled. A generated logo is a concept; exact artwork is drawn as vectors or supplied by the
   person, and titles are set in the edit.
@@ -363,6 +364,6 @@ Never call a picture good that you were not shown.
   shot list's order, each shot's cut length, and the delivery format.
 - **To sound and to a poster.** A score needs the cut, and a poster needs a frame of it, so both
   come after the edit has started, through the edit's own hand-offs.
-- **From the person.** A script arrives as text in the conversation. Pictures, footage, music,
-  and logo files arrive through a card with an upload, or as files they add in the Library
-  panel.
+- **From the person.** A script arrives as text in the conversation, or as a file attached to a
+  message, which `library_read` reads. Pictures, footage, music, and logo files arrive through a
+  card with an upload, attached to a message, or as files they add in the Library panel.
