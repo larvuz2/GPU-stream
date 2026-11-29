@@ -93,9 +93,12 @@ export default defineConfig({
         studio: path.resolve(root, 'app/index.html'),
         // The development gallery of the agent's interactive cards, which nothing links to.
         cards: path.resolve(root, 'app/cards/index.html'),
-        // The page FilmCraft runs in when it runs in the browser, which the studio frames. The
-        // program itself is fetched beside it into public/engines (scripts/engines.ts).
+        // The pages the apps run in when they run in the browser, which the studio frames. Each
+        // program is fetched beside its page into public/engines (scripts/engines.ts).
         filmcraft: path.resolve(root, 'engines/filmcraft/index.html'),
+        cadcraft: path.resolve(root, 'engines/cadcraft/index.html'),
+        vectorcraft: path.resolve(root, 'engines/vectorcraft/index.html'),
+        lightcraft: path.resolve(root, 'engines/lightcraft/index.html'),
       },
       output: {
         // The libraries change far less often than the pages, so each gets a chunk whose hashed

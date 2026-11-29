@@ -19,17 +19,43 @@
  * there steals the lock, which ends the engine in the tab that had it. A browser without such
  * locks runs the engine unguarded, as the only tab would.
  *
+ * **What the page can do with an app is read from the app, never from its name.** The Craft apps
+ * share two contracts, and each app's build takes up as much of them as it does. Most announce
+ * themselves to a hosting page (`lib/engineHost.ts`: `<id>:ready`, `<id>:save`, `<id>:dirty`), take
+ * files by `<id>:open`, and hand over every file they would download. One (VectorCraft) sends no
+ * message at all and offers the same through its command interface instead: it takes a file by
+ * `openFile`, keeps what it would download while `captureDownloads` is on, and lists and reads
+ * those files back (`files`, `readFile`). So an app that announces itself is driven by the
+ * messages, and one that does not but has `openFile` is taken as running once its interface
+ * answers ({@link Bridge}). The command interface is likewise read for what it has
+ * ({@link CraftApi}): `request(method, params)` where the app has it, else `command(id, JSON
+ * text)` (LightCraft), whose answer is parsed; a picture of the screen by the app's `screenshot`,
+ * else its `ui.screenshot` method, else read from its canvas, which its page keeps drawn for that
+ * (`src/engines/host.ts`); files by the app's own `importUrl` where it has one, else fetched here
+ * and opened as the person would open them. The app's Save and Save As are found in its own list
+ * of commands, by the ids the Craft apps give them. What an app cannot do is answered at once
+ * with what it can, never left to time out.
+ *
  * **The project's files live with the project, not in the tab.** The app is started with its
- * own bridge for a hosting page on (`lib/engineHost.ts`), in which it restores nothing of an
- * earlier visit and hands every file it would download to the page. So on `ready` the engine is
- * given what the project holds ({@link Manifest}): each file of the library the project uses,
- * and then the saved project itself, in that order, because a project opened before its media is
- * there marks it missing and a second copy of it is imported beside the first. Every project
- * the app saves is stored with the project in the control plane's storage; unsaved changes are
- * saved for the person a few seconds after they appear, since the tab keeps nothing; and a file
- * the person exported is handed to them as the download it would have been. Media the person
- * adds from their own computer is not stored: the app reads it where it is, and asks for it
- * again after a reload.
+ * own bridge for a hosting page on, in which it restores nothing of an earlier visit and hands
+ * every file it would download to the page. So once it runs the engine is given what the project
+ * holds ({@link Manifest}): each file of the library the project uses, and then the saved project
+ * itself, in that order, because a project opened before its media is there marks it missing and
+ * a second copy of it is imported beside the first. Every project the app saves is stored with the
+ * project in the control plane's storage. A project's first save is named after the Moody project,
+ * with the ending the catalog gives the app's project files (`browser.project`); a project the
+ * page handed the app has no file of the app's own, so where the app says so (its document has no
+ * path) it is saved by Save As under the name it is stored by, and otherwise by Save. Unsaved
+ * changes are saved for the person a few seconds after they appear, since the tab keeps nothing:
+ * where the app says when it has unsaved changes (`<id>:dirty`), on that; where it does not, by
+ * asking its document every few seconds whether it changed since it was stored, after every
+ * command the agent sends, and before the engine closes. A file the person exported is handed to
+ * them as the download it would have been; one the agent had the app write is kept for the agent
+ * to read, in the app's own table where it has one and here where it has none. Media the person
+ * adds from their own computer is not stored: the app reads it where it is, and asks for it again
+ * after a reload. An app with no Save (LightCraft) keeps its own work in the browser's storage for
+ * the site, which a reload finds as it was; nothing of it is stored with the project but what it
+ * hands over.
  *
  * **The agent reaches it through the project's log.** The agent runs on a server and the app
  * only here, so what it asks arrives as an event (`BrowserRequest`) and the answer goes back
@@ -57,7 +83,7 @@ import {
 } from '../lib/api';
 import type { BrowserBuild, CatalogApp } from '../lib/catalog';
 import { hostMessage, openMessage } from '../lib/engineHost';
-import { arrayOf, isRecord, isString, nullable, type Guard } from '../lib/narrow';
+import { arrayOf, isNumber, isRecord, isString, nullable, type Guard } from '../lib/narrow';
 
 /** An app of the catalog that has a build for the browser. */
 export type BrowserApp = CatalogApp & { browser: BrowserBuild };
@@ -95,21 +121,55 @@ interface Manifest {
 /** The name the manifest is stored under. */
 const MANIFEST = 'manifest.json';
 
-/** The app's command interface, as far as the page calls it (`window.<app id>` in its frame). */
+/**
+ * The app's interface on its window (`window.<app id>` in its frame), as far as the page calls it.
+ *
+ * Every function but one of the two command interfaces is optional: an app has what its build
+ * installs, and what the page does follows from what is there.
+ */
 interface CraftApi {
-  /** Calls a method of the app's control protocol; what it gives is waited for. */
-  request: (method: string, params: Record<string, unknown>) => unknown;
+  /** Calls a method of the app's control protocol (`craft-web-api`); what it gives is waited for. */
+  request: ((method: string, params: Record<string, unknown>) => unknown) | null;
+  /** Runs one of the app's commands by its id, with its parameters as JSON text; gives JSON text, waited for. */
+  command: ((id: string, params: string) => unknown) | null;
+  /** Lists the app's commands, each with its id and the other names it answers to; waited for. */
+  commands: (() => unknown) | null;
   /** Takes a picture of the app's canvas; what it gives is waited for. */
-  screenshot: (params: Record<string, unknown>) => unknown;
-  /** Lists the app's own file table. */
-  files: () => unknown;
+  screenshot: ((params: Record<string, unknown>) => unknown) | null;
+  /** Describes the document the app has in front; what it gives is waited for. */
+  docInspect: ((params: Record<string, unknown>) => unknown) | null;
+  /** Lists the app's own file table, or the files it kept while `captureDownloads` was on. */
+  files: (() => unknown) | null;
   /** Reads a file of that table; what it gives is waited for. */
-  readFile: (path: string) => unknown;
+  readFile: ((path: string) => unknown) | null;
   /** Fetches an address and imports what it serves; what it gives is waited for. */
-  importUrl: (url: string, name: string) => unknown;
+  importUrl: ((url: string, name: string) => unknown) | null;
   /** Says what the app runs on. */
-  info: () => unknown;
+  info: (() => unknown) | null;
+  /** Opens a file as one dropped on the app opens; gives `true` once it is queued. */
+  openFile: ((name: string, bytes: Uint8Array) => unknown) | null;
+  /** While on, has the app keep what it would download, for `files` and `readFile`. */
+  captureDownloads: ((on: boolean) => unknown) | null;
 }
+
+/**
+ * How the page and the app pass files and changes: by the hosting messages, for an app that
+ * announced itself with `<id>:ready`, or through its interface, for one that did not and opens
+ * files by `openFile`.
+ */
+type Bridge = 'host' | 'api';
+
+/** The app's own Save and Save As, by the ids it runs them by, each `null` where it has none. */
+interface SaveCommands {
+  /** Saves the document in front where it was last saved. */
+  save: string | null;
+  /** Saves it under a path it is given. */
+  saveAs: string | null;
+}
+
+/** The ids, or other names, the Craft apps give their Save and Save As. */
+const SAVE_NAMES = ['file.save', 'save'];
+const SAVE_AS_NAMES = ['file.saveAs', 'saveas'];
 
 /** How long a request may take once taken, by what it asks, in milliseconds. */
 const OP_LIMIT_MS: Readonly<Record<BrowserRequest['op'], number>> = {
@@ -124,8 +184,23 @@ const OP_LIMIT_MS: Readonly<Record<BrowserRequest['op'], number>> = {
 /** How long the program may take to load and say it is ready. */
 const LOAD_LIMIT_MS = 100_000;
 
+/** How often the frame is looked at for an interface that runs without announcing itself, while the program loads. */
+const API_POLL_MS = 250;
+
+/** How long an app that answers is given to announce itself before it is taken for one that never does. */
+const ANNOUNCE_GRACE_MS = 300;
+
+/** How often an app that does not say when it has unsaved changes is asked whether its document changed. */
+const CHECK_MS = 8000;
+
 /** How long a file handed to the app may take to appear in its file table. */
 const FILE_LIMIT_MS = 30_000;
+
+/**
+ * How long a file handed to an app that shows it only by its page's title may take to be named
+ * there: the app may already hold the file (a photo its library has) and name nothing new.
+ */
+const TITLE_LIMIT_MS = 10_000;
 
 /** How often the app's file table is read while a file is awaited. */
 const FILE_POLL_MS = 150;
@@ -142,6 +217,10 @@ const HOLD_RETRY_MS = 200;
 
 /** How long a file the agent had the app write is taken for the agent's when the app hands it over. */
 const AGENT_FILE_MS = 600_000;
+
+/** How many files, and how many bytes, an app with no file table of its own has kept here for the agent to read. */
+const HANDED_FILES = 16;
+const HANDED_BYTES = 512 * 1024 * 1024;
 
 /** What a request is told when the tab is not in front. */
 const HIDDEN =
@@ -171,34 +250,113 @@ function isCallable(value: unknown): value is (...given: unknown[]) => unknown {
 }
 
 /**
- * Reads the app's command interface out of its frame.
+ * Reads the app's interface out of its frame.
  *
  * @param frame The frame.
  * @param app The app's identifier, which is also the name of its interface on the window.
- * @returns The interface, or `null` while the program has not put it there.
+ * @returns The interface, or `null` while the program has not put one there with a command
+ * interface of either kind.
  */
 function apiOf(frame: HTMLIFrameElement, app: string): CraftApi | null {
   const found: unknown = frame.contentWindow === null ? undefined : Reflect.get(frame.contentWindow, app);
-  if (
-    !isRecord(found) ||
-    !isCallable(found.request) ||
-    !isCallable(found.screenshot) ||
-    !isCallable(found.files) ||
-    !isCallable(found.readFile) ||
-    !isCallable(found.importUrl) ||
-    !isCallable(found.info)
-  ) {
+  if (!isRecord(found)) {
     return null;
   }
-  const { request, screenshot, files, readFile, importUrl, info } = found;
-  return {
-    request: (method, params) => request(method, params),
-    screenshot: (params) => screenshot(params),
-    files: () => files(),
-    readFile: (path) => readFile(path),
-    importUrl: (url, name) => importUrl(url, name),
-    info: () => info(),
+  const take = (key: string): ((...given: unknown[]) => unknown) | null => {
+    const value = found[key];
+    return isCallable(value) ? (...given: unknown[]) => Reflect.apply(value, found, given) : null;
   };
+  const request = take('request');
+  const command = take('command');
+  if (request === null && command === null) {
+    return null;
+  }
+  return {
+    request,
+    command,
+    commands: take('commands'),
+    screenshot: take('screenshot'),
+    docInspect: take('docInspect'),
+    files: take('files'),
+    readFile: take('readFile'),
+    importUrl: take('importUrl'),
+    info: take('info'),
+    openFile: take('openFile'),
+    captureDownloads: take('captureDownloads'),
+  };
+}
+
+/**
+ * Calls a method of the app's control protocol through whichever command interface it has.
+ *
+ * An interface that runs commands by id (`command`) takes `engine.execute` as the command it
+ * names, with that command's parameters, and any other method as a command of that id; what it
+ * answers is JSON text, read back into a value where it is one.
+ *
+ * @param api The app's interface.
+ * @param method The method.
+ * @param params Its parameters.
+ * @returns What the app answered.
+ * @throws Error with the app's own words where it refuses.
+ */
+async function control(api: CraftApi, method: string, params: Record<string, unknown>): Promise<unknown> {
+  if (api.request !== null) {
+    return api.request(method, params);
+  }
+  if (api.command === null) {
+    throw new Error('The app has no command interface.');
+  }
+  const named = params.command;
+  const executes = method === 'engine.execute' && isString(named);
+  const inner = executes ? (isRecord(params.params) ? params.params : {}) : params;
+  const answer: unknown = await api.command(executes ? named : method, JSON.stringify(inner));
+  if (!isString(answer)) {
+    return answer;
+  }
+  try {
+    const value: unknown = JSON.parse(answer);
+    return value;
+  } catch {
+    return answer;
+  }
+}
+
+/**
+ * What tells one document of an app from another, as the app describes it.
+ *
+ * @param document The app's description of the document in front, or `null` for none.
+ * @returns Its identifier, name, and path as one text, or `null` for none.
+ */
+function identityOf(document: Record<string, unknown> | null): string | null {
+  return document === null ? null : JSON.stringify([document.uid, document.title, document.path]);
+}
+
+/**
+ * Copies bytes an app gave into this window's own buffer.
+ *
+ * The bytes are an array of the app's own window, which this window's `Uint8Array` does not
+ * recognize, so they are read through the view's shape rather than by what it is an instance of.
+ *
+ * @param file What the app gave.
+ * @returns A copy, or `null` for anything that is not bytes.
+ */
+function ownBytes(file: unknown): Uint8Array<ArrayBuffer> | null {
+  if (!ArrayBuffer.isView(file)) {
+    return null;
+  }
+  const bytes = new Uint8Array(file.byteLength);
+  bytes.set(new Uint8Array(file.buffer, file.byteOffset, file.byteLength));
+  return bytes;
+}
+
+/**
+ * Decodes a PNG the app gave as base64.
+ *
+ * @param data The base64.
+ * @returns The PNG's bytes.
+ */
+function decodedPng(data: string): Uint8Array<ArrayBuffer> {
+  return Uint8Array.from(atob(data), (character) => character.charCodeAt(0));
 }
 
 /**
@@ -297,6 +455,28 @@ export class BrowserEngine {
   private disposed = false;
   /** How many times the lock has been asked for, which tells the newest asking from an older one. */
   private holds = 0;
+  /** How the page and the app pass files, once the app runs; `null` before. */
+  private bridge: Bridge | null = null;
+  /** Whether the app announced itself (`<id>:ready`) in this opening. */
+  private announced = false;
+  /** Whether the app says when it has unsaved changes (`<id>:dirty`), which spares asking it. */
+  private reportsDirty = false;
+  /** The timer that looks for an app that runs without announcing itself, while the program loads. */
+  private looking = 0;
+  /** The timer that asks an app that does not report its changes whether its document changed. */
+  private checking = 0;
+  /** The save under way, which a second save waits for rather than repeating. */
+  private saving: Promise<void> | null = null;
+  /** The name of the project file a save under way writes, so the file it hands over is taken as the project. */
+  private asked: string | null = null;
+  /** How many pieces of work want the app to keep what it would download (`captureDownloads`). */
+  private capturing = 0;
+  /** The files an app with no file table of its own handed over, the oldest first, for the agent to read. */
+  private readonly handed = new Map<string, ArrayBuffer>();
+  /** The app's Save and Save As, once read from its list of commands in this opening. */
+  private known: SaveCommands | null = null;
+  /** The revision of the document as last stored, for an app that does not report its changes. */
+  private storedRevision: number | null = null;
 
   /**
    * Makes the engine, closed and listening to nothing until {@link connect}.
@@ -407,7 +587,7 @@ export class BrowserEngine {
    * @returns A promise that resolves once the project has it, or at once where nothing is unsaved.
    */
   async saveNow(): Promise<void> {
-    if (this.state.phase === 'ready' && this.state.dirty) {
+    if (this.state.phase === 'ready' && (await this.unsaved()) !== false) {
       await this.save();
     }
   }
@@ -418,7 +598,7 @@ export class BrowserEngine {
    * @returns A promise that resolves once it is closed.
    */
   async stop(): Promise<void> {
-    if (this.state.phase === 'ready' && this.state.dirty) {
+    if (this.state.phase === 'ready' && (await this.unsaved().catch(() => false)) !== false) {
       await this.save().catch(() => {
         // The save's own failure is on screen (`saveError`); closing goes on.
       });
@@ -435,7 +615,9 @@ export class BrowserEngine {
    * @param frame The frame, or `null`.
    */
   attach = (frame: HTMLIFrameElement | null): void => {
+    this.frame?.removeEventListener('load', this.onFrameLoad);
     this.frame = frame;
+    frame?.addEventListener('load', this.onFrameLoad);
   };
 
   /**
@@ -557,6 +739,13 @@ export class BrowserEngine {
   private open(): void {
     remember(this.memory, true);
     this.manifest = { document: null, media: [] };
+    this.bridge = null;
+    this.announced = false;
+    this.reportsDirty = false;
+    this.known = null;
+    this.storedRevision = null;
+    this.capturing = 0;
+    this.handed.clear();
     this.set({
       phase: 'loading',
       error: null,
@@ -571,6 +760,87 @@ export class BrowserEngine {
         this.fail(`${this.app.name} did not start in time. It may still be downloading: try again.`);
       }
     }, LOAD_LIMIT_MS);
+    this.watch(started);
+  }
+
+  /**
+   * Starts looking for an app that runs without announcing itself ({@link look}).
+   *
+   * @param started When the opening being looked for began, as the engine's `since`.
+   */
+  private watch(started: string | null): void {
+    window.clearInterval(this.looking);
+    this.looking = window.setInterval(() => {
+      void this.look(started);
+    }, API_POLL_MS);
+  }
+
+  /**
+   * Notices a frame whose page loaded anew while its app ran without announcing itself.
+   *
+   * A program that loads itself anew holds nothing, and one that announces itself says so with
+   * `<id>:ready`; one that does not is found by its page's load, and given the project again once
+   * it answers.
+   */
+  private readonly onFrameLoad = (): void => {
+    if (this.state.phase !== 'ready' || this.bridge !== 'api') {
+      return;
+    }
+    this.bridge = null;
+    window.clearInterval(this.checking);
+    this.set({ phase: 'loading', dirty: false });
+    this.watch(this.state.since);
+  };
+
+  /**
+   * Looks once for an app that runs without announcing itself: one whose interface opens files by
+   * `openFile` and answers, and that has not said `<id>:ready` by a moment after it answered.
+   *
+   * @param started When the opening being looked for began, as the engine's `since`.
+   */
+  private async look(started: string | null): Promise<void> {
+    if (!this.loading(started) || this.announced || this.bridge !== null) {
+      window.clearInterval(this.looking);
+      return;
+    }
+    const api = this.frame === null ? null : apiOf(this.frame, this.app.id);
+    if (!api?.openFile) {
+      return;
+    }
+    window.clearInterval(this.looking);
+    try {
+      // The interface is installed before the program runs, and answers only once it does.
+      await within(control(api, 'ui.inspect', {}), FILE_LIMIT_MS, 'not yet');
+      await pause(ANNOUNCE_GRACE_MS);
+    } catch {
+      if (this.unannounced(started)) {
+        this.watch(started);
+      }
+      return;
+    }
+    if (this.unannounced(started)) {
+      this.bridge = 'api';
+      void this.restore();
+    }
+  }
+
+  /**
+   * Whether an opening is still coming up with no bridge chosen and no announcement heard.
+   *
+   * @param started When the opening began, as the engine's `since`.
+   * @returns Whether the app may still be taken for one that runs without announcing itself.
+   */
+  private unannounced(started: string | null): boolean {
+    return this.loading(started) && !this.announced && this.bridge === null;
+  }
+
+  /**
+   * Whether the engine runs, read anew after a wait.
+   *
+   * @returns Whether its phase is `ready`.
+   */
+  private running(): boolean {
+    return this.state.phase === 'ready';
   }
 
   /**
@@ -585,6 +855,9 @@ export class BrowserEngine {
       remember(this.memory, false);
     }
     window.clearTimeout(this.autosave);
+    window.clearInterval(this.looking);
+    window.clearInterval(this.checking);
+    this.handed.clear();
     this.release?.();
     this.release = null;
     const waiting = this.readyWaiters;
@@ -631,6 +904,8 @@ export class BrowserEngine {
     }
     switch (message.kind) {
       case 'ready':
+        this.announced = true;
+        this.bridge = 'host';
         // Said again by a program that loaded itself anew: it holds nothing, so it is given the project again.
         if (this.state.phase === 'ready') {
           this.set({ phase: 'loading', dirty: false });
@@ -641,6 +916,8 @@ export class BrowserEngine {
         void this.keep(message.name, message.saveAs, message.bytes);
         break;
       case 'dirty':
+        this.reportsDirty = true;
+        window.clearInterval(this.checking);
         this.set({ dirty: message.dirty });
         window.clearTimeout(this.autosave);
         if (message.dirty && this.state.phase === 'ready') {
@@ -673,29 +950,147 @@ export class BrowserEngine {
   }
 
   /**
-   * Hands the app a file and waits until its file table lists it.
+   * Hands the app a file, as its bridge takes one, and waits until the app shows it took it.
    *
    * @param name The file's name.
    * @param bytes The file.
-   * @throws Error where the app does not list the file in time.
+   * @returns Whether the app showed it took the file; `false` only for an app that shows it by
+   * nothing but its page's title, which did not change in time.
+   * @throws Error where the app is not on screen, refused the file, or showed in time it did not take it.
    */
-  private async give(name: string, bytes: ArrayBuffer): Promise<void> {
+  private async give(name: string, bytes: ArrayBuffer): Promise<boolean> {
     const target = this.frame?.contentWindow ?? null;
     const api = this.frame === null ? null : apiOf(this.frame, this.app.id);
     if (target === null || api === null) {
       throw new Error(`${this.app.name} is not on screen.`);
     }
-    target.postMessage(openMessage(this.app.id, name, bytes), location.origin);
-    const deadline = Date.now() + FILE_LIMIT_MS;
-    for (;;) {
-      const listed: unknown = api.files();
-      if (Array.isArray(listed) && listed.some((file) => isRecord(file) && isString(file.path) && baseName(file.path) === name)) {
-        return;
-      }
-      if (Date.now() > deadline) {
+    const before = identityOf(await this.inspect(api));
+    if (this.bridge === 'api' && api.openFile !== null) {
+      if (api.openFile(name, new Uint8Array(bytes)) !== true) {
         throw new Error(`${this.app.name} did not take ${name}.`);
       }
+    } else {
+      target.postMessage(openMessage(this.app.id, name, bytes), location.origin);
+    }
+    const started = Date.now();
+    for (;;) {
+      const shown = await this.shows(api, name, before);
+      if (shown === true) {
+        return true;
+      }
+      if (shown === null && Date.now() > started + TITLE_LIMIT_MS) {
+        return false;
+      }
+      if (Date.now() > started + FILE_LIMIT_MS) {
+        throw new Error(
+          `${this.app.name} did not open ${name} within ${FILE_LIMIT_MS / 1000} seconds: it does not read such a file, or could not read this one.`,
+        );
+      }
       await pause(FILE_POLL_MS);
+    }
+  }
+
+  /**
+   * Whether the app shows it has a file it was handed: its own file table lists it; the document
+   * in front is it by name, or is another than the one in front when it was handed the file (an
+   * app may title a document it opens by the title the file holds); or, for an app that shows
+   * none of these, its page's title names it.
+   *
+   * @param api The app's interface.
+   * @param name The file's name.
+   * @param before What told the document in front apart when the file was handed over ({@link identityOf}).
+   * @returns Whether it does, or `null` where only the title could have shown it and did not.
+   */
+  private async shows(api: CraftApi, name: string, before: string | null): Promise<boolean | null> {
+    if (api.files !== null && api.captureDownloads === null) {
+      const listed: unknown = api.files();
+      return Array.isArray(listed) && listed.some((file) => isRecord(file) && isString(file.path) && baseName(file.path) === name);
+    }
+    if (api.docInspect !== null) {
+      const document = await this.inspect(api);
+      return (
+        document !== null &&
+        (document.title === name ||
+          (isString(document.path) && baseName(document.path) === name) ||
+          identityOf(document) !== before)
+      );
+    }
+    return (this.frame?.contentDocument?.title ?? '').startsWith(name) ? true : null;
+  }
+
+  /**
+   * Describes the document the app has in front, as briefly as the app describes it.
+   *
+   * @param api The app's interface.
+   * @returns What the app says of it, or `null` where it has none in front or cannot say.
+   */
+  private async inspect(api: CraftApi): Promise<Record<string, unknown> | null> {
+    if (api.docInspect === null) {
+      return null;
+    }
+    try {
+      // `limit: 0` lists none of the document's objects: what is asked here is its name and state.
+      const document: unknown = await within(Promise.resolve(api.docInspect({ limit: 0 })), FILE_LIMIT_MS, 'late');
+      return isRecord(document) ? document : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * The revision of the document the app has in front, where it counts them.
+   *
+   * @param api The app's interface.
+   * @returns The revision, or `null`.
+   */
+  private async revision(api: CraftApi): Promise<number | null> {
+    const document = await this.inspect(api);
+    return document !== null && isNumber(document.revision) ? document.revision : null;
+  }
+
+  /**
+   * Whether the app holds changes the project does not have yet.
+   *
+   * An app that reports its changes is believed. One that does not is asked whether its document
+   * is unsaved, or has changed since it was stored (a save the person made in the app itself
+   * leaves it saved there but not with the project).
+   *
+   * @returns Whether it does, or `null` where the app cannot say.
+   */
+  private async unsaved(): Promise<boolean | null> {
+    if (this.reportsDirty) {
+      return this.state.dirty;
+    }
+    const api = this.frame === null ? null : apiOf(this.frame, this.app.id);
+    if (!api?.docInspect) {
+      return null;
+    }
+    const document = await this.inspect(api);
+    if (document === null) {
+      // No document in front: nothing to save.
+      return false;
+    }
+    const revision = isNumber(document.revision) ? document.revision : null;
+    return document.dirty === true || (revision !== null && revision !== this.storedRevision);
+  }
+
+  /** Asks an app that does not report its changes whether it has any, and saves them to the project. */
+  private async check(): Promise<void> {
+    if (this.reportsDirty) {
+      window.clearInterval(this.checking);
+      return;
+    }
+    if (this.state.phase !== 'ready' || document.visibilityState === 'hidden' || this.forAgent || this.saving !== null) {
+      return;
+    }
+    const unsaved = await this.unsaved();
+    if (unsaved !== null && unsaved !== this.state.dirty && this.running()) {
+      this.set({ dirty: unsaved });
+    }
+    if (unsaved === true) {
+      await this.save().catch(() => {
+        // The save's own failure is on screen (`saveError`).
+      });
     }
   }
 
@@ -709,7 +1104,7 @@ export class BrowserEngine {
     return this.state.phase === 'loading' && this.state.since === started;
   }
 
-  /** Gives the app what the project holds, once the program says it is ready: its media, then its project. */
+  /** Gives the app what the project holds, once the program runs: its media, then its project. */
   private async restore(): Promise<void> {
     const started = this.state.since;
     try {
@@ -732,6 +1127,8 @@ export class BrowserEngine {
         }
         await this.give(this.manifest.document, stored);
       }
+      const api = this.frame === null ? null : apiOf(this.frame, this.app.id);
+      this.storedRevision = api === null ? null : await this.revision(api);
     } catch (failure) {
       if (this.state.since === started) {
         this.fail(`${this.app.name} could not open the project’s files: ${wordsOf(failure)}`);
@@ -750,6 +1147,12 @@ export class BrowserEngine {
       return;
     }
     this.set({ phase: 'ready', dirty: false });
+    if (!this.reportsDirty) {
+      window.clearInterval(this.checking);
+      this.checking = window.setInterval(() => {
+        void this.check();
+      }, CHECK_MS);
+    }
     const waiting = this.readyWaiters;
     this.readyWaiters = [];
     for (const waiter of waiting) {
@@ -766,15 +1169,29 @@ export class BrowserEngine {
    * @param bytes The file.
    */
   private async keep(name: string, saveAs: boolean, bytes: ArrayBuffer): Promise<void> {
-    const project = saveAs || name === this.manifest.document;
+    const project = saveAs || name === this.manifest.document || name === this.asked;
     if (!project) {
       const untilAgents = this.agentFiles.get(name) ?? 0;
       this.agentFiles.delete(name);
+      // An app with no table of its own keeps nothing it hands over, so it is kept here for the agent to read.
+      if (this.frame !== null && apiOf(this.frame, this.app.id)?.readFile === null) {
+        this.hand(name, bytes);
+      }
       if (!this.forAgent && Date.now() > untilAgents) {
         download(name, bytes);
       }
       return;
     }
+    await this.storeProject(name, bytes);
+  }
+
+  /**
+   * Stores the app's saved project with the project, and tells a save waiting for it.
+   *
+   * @param name The file's name, which the manifest names as the project's.
+   * @param bytes The file.
+   */
+  private async storeProject(name: string, bytes: ArrayBuffer): Promise<void> {
     try {
       await this.client.browserPutFile(this.projectId, this.app.id, name, new Blob([bytes]));
       if (this.manifest.document !== name) {
@@ -792,6 +1209,26 @@ export class BrowserEngine {
     }
   }
 
+  /**
+   * Keeps a file the app handed over for the agent to read, the newest in place of an older one of
+   * its name, dropping the oldest past what is kept.
+   *
+   * @param name The file's name.
+   * @param bytes The file.
+   */
+  private hand(name: string, bytes: ArrayBuffer): void {
+    this.handed.delete(name);
+    this.handed.set(name, bytes);
+    let total = [...this.handed.values()].reduce((sum, file) => sum + file.byteLength, 0);
+    for (const [oldest, file] of this.handed) {
+      if (this.handed.size <= HANDED_FILES && total <= HANDED_BYTES) {
+        break;
+      }
+      this.handed.delete(oldest);
+      total -= file.byteLength;
+    }
+  }
+
   /** Stores the manifest with the project. */
   private async writeManifest(): Promise<void> {
     await this.client.browserPutFile(
@@ -803,29 +1240,188 @@ export class BrowserEngine {
   }
 
   /**
-   * Has the app save its project, and waits until the project has it.
+   * Has the app keep what it would download, or stop keeping it once no work wants it kept.
    *
-   * @throws Error where the app does not save in time.
+   * @param api The app's interface.
+   * @param on Whether a piece of work starts wanting it, or stops.
+   */
+  private capture(api: CraftApi, on: boolean): void {
+    if (api.captureDownloads === null) {
+      return;
+    }
+    this.capturing = Math.max(0, this.capturing + (on ? 1 : -1));
+    api.captureDownloads(this.capturing > 0);
+  }
+
+  /**
+   * Has the app save its project, and waits until the project has it; a save asked for while one
+   * is under way waits for that one.
+   *
+   * @throws Error where the app does not save, or not in time.
    */
   private async save(): Promise<void> {
     const api = this.frame === null ? null : apiOf(this.frame, this.app.id);
     if (api === null || this.state.phase !== 'ready' || document.visibilityState === 'hidden') {
       return;
     }
+    if (this.saving !== null) {
+      await this.saving;
+      return;
+    }
+    this.saving = this.saveWith(api).catch((failure: unknown) => {
+      this.set({ saveError: wordsOf(failure) });
+      throw failure;
+    });
+    try {
+      await this.saving;
+    } finally {
+      this.saving = null;
+    }
+  }
+
+  /**
+   * Saves the project through the app's own Save or Save As.
+   *
+   * @param api The app's interface.
+   * @throws Error where the app has a Save and does not save, or not in time.
+   */
+  private async saveWith(api: CraftApi): Promise<void> {
+    const commands = await this.saveCommands(api);
+    if (commands.save === null && commands.saveAs === null) {
+      // The app keeps its own work (LightCraft, in the browser's storage): there is nothing to store.
+      return;
+    }
+    const path = await this.savePath(api);
+    const command = path === null ? commands.save : (commands.saveAs ?? commands.save);
+    if (command === null) {
+      throw new Error(`${this.app.name} has no Save that writes the project where it was.`);
+    }
+    // A project that was never saved has no name of its own yet: it takes the Moody project's.
+    this.asked = path === null ? this.manifest.document : baseName(path);
+    const asked = { command, params: path === null ? {} : { path } };
+    const late = `${this.app.name} did not save in time.`;
+    if (this.bridge === 'api' && api.captureDownloads !== null && api.readFile !== null) {
+      this.capture(api, true);
+      try {
+        const reply = await within(control(api, 'engine.execute', asked), SAVE_LIMIT_MS, late);
+        await this.refusePending(api, reply);
+        const name = isRecord(reply) && isString(reply.path) ? baseName(reply.path) : this.asked;
+        if (name === null) {
+          throw new Error(`${this.app.name} did not say what it saved.`);
+        }
+        await this.storeProject(name, await this.captured(api, name));
+        if (this.state.saveError === null) {
+          this.storedRevision = await this.revision(api);
+        }
+      } finally {
+        this.capture(api, false);
+        this.asked = null;
+      }
+      return;
+    }
     const handed = new Promise<void>((resolve) => {
       this.saveWaiters.push(resolve);
     });
-    // A project that was never saved has no name of its own yet: it takes the Moody project's.
-    const command =
-      this.manifest.document === null
-        ? { command: 'file.saveAs', params: { path: `/projects/${fileName(this.projectName)}.fcproj` } }
-        : { command: 'file.save', params: {} };
-    await within(
-      Promise.resolve(api.request('engine.execute', command)),
-      SAVE_LIMIT_MS,
-      `${this.app.name} did not save in time.`,
-    );
-    await within(handed, SAVE_LIMIT_MS, `${this.app.name} did not hand its project over in time.`);
+    try {
+      await this.refusePending(api, await within(control(api, 'engine.execute', asked), SAVE_LIMIT_MS, late));
+      await within(handed, SAVE_LIMIT_MS, `${this.app.name} did not hand its project over in time.`);
+    } finally {
+      this.asked = null;
+    }
+  }
+
+  /**
+   * Finds the app's own Save and Save As in its list of commands.
+   *
+   * An app whose only command interface runs commands by id (`command`) has no control protocol
+   * to list them by, and is taken to have neither.
+   *
+   * @param api The app's interface.
+   * @returns Each by the id the app runs it by; neither where the app lists no commands.
+   */
+  private async saveCommands(api: CraftApi): Promise<SaveCommands> {
+    if (this.known !== null) {
+      return this.known;
+    }
+    let listed: unknown = [];
+    try {
+      listed = api.commands !== null ? await api.commands() : await api.request?.('engine.commands', {});
+    } catch {
+      // An app that cannot list its commands has no Save the page can find.
+    }
+    const entries: unknown[] = Array.isArray(listed) ? listed : isRecord(listed) && Array.isArray(listed.commands) ? listed.commands : [];
+    const find = (names: readonly string[]): string | null => {
+      for (const entry of entries) {
+        if (isRecord(entry) && isString(entry.id)) {
+          const aliases = arrayOf(isString)(entry.aliases) ? entry.aliases : [];
+          if ([entry.id, ...aliases].some((id) => names.includes(id))) {
+            return entry.id;
+          }
+        }
+      }
+      return null;
+    };
+    this.known = { save: find(SAVE_NAMES), saveAs: find(SAVE_AS_NAMES) };
+    return this.known;
+  }
+
+  /**
+   * Where a save writes the project: a path to Save As to, or `null` to Save where it was.
+   *
+   * @param api The app's interface.
+   * @returns The path, or `null`.
+   */
+  private async savePath(api: CraftApi): Promise<string | null> {
+    const { document } = this.manifest;
+    if (document === null) {
+      // Without an ending for the app's project files, the app's own Save names an untitled project.
+      return this.app.browser.project === undefined
+        ? null
+        : `/projects/${fileName(this.projectName)}.${this.app.browser.project}`;
+    }
+    // A document the page handed the app has no file of the app's own, so its Save would ask for a name.
+    const shown = await this.inspect(api);
+    return shown !== null && shown.path === null ? `/projects/${document}` : null;
+  }
+
+  /**
+   * Refuses a save the app answered with a question instead of saving (a dialog for options or a
+   * name), and answers the dialog with Cancel, so that nothing waits on it.
+   *
+   * @param api The app's interface.
+   * @param reply What the app answered.
+   * @throws Error where it asked something.
+   */
+  private async refusePending(api: CraftApi, reply: unknown): Promise<void> {
+    if (!isRecord(reply) || !isString(reply.pending)) {
+      return;
+    }
+    await control(api, 'ui.dialog.cancel', {}).catch(() => {
+      // A dialog that cannot be cancelled stays for the person to answer.
+    });
+    throw new Error(`${this.app.name} asked something before saving (${reply.pending}), which was answered with Cancel.`);
+  }
+
+  /**
+   * Reads a file the app kept while it was keeping what it would download.
+   *
+   * @param api The app's interface.
+   * @param name The file's name.
+   * @returns The file.
+   * @throws Error where the app did not keep it in time.
+   */
+  private async captured(api: CraftApi, name: string): Promise<ArrayBuffer> {
+    const deadline = Date.now() + FILE_LIMIT_MS;
+    for (;;) {
+      const bytes = await Promise.resolve(api.readFile?.(name)).then(ownBytes, () => null);
+      if (bytes !== null) {
+        return bytes.buffer;
+      }
+      if (Date.now() > deadline) {
+        throw new Error(`${this.app.name} did not hand ${name} over.`);
+      }
+      await pause(FILE_POLL_MS);
+    }
   }
 
   /** Carries out the requests waiting, one after another. */
@@ -876,6 +1472,11 @@ export class BrowserEngine {
     }
     this.forAgent = true;
     this.set({ busy: describe(request) });
+    // An app that keeps what it would download only when asked keeps it while the agent works, for the agent to read.
+    const keeping = this.bridge === 'api' && this.frame !== null ? apiOf(this.frame, this.app.id) : null;
+    if (keeping !== null) {
+      this.capture(keeping, true);
+    }
     try {
       if (document.visibilityState === 'hidden' && request.op !== 'close') {
         throw new Error(HIDDEN);
@@ -888,6 +1489,9 @@ export class BrowserEngine {
     } catch (failure) {
       result = { ok: false, error: wordsOf(failure).slice(0, 500) };
     } finally {
+      if (keeping !== null) {
+        this.capture(keeping, false);
+      }
       this.forAgent = false;
       this.set({ busy: null });
     }
@@ -899,6 +1503,10 @@ export class BrowserEngine {
           // The agent hears that the page did not answer in time.
         });
     });
+    // An app that does not report its changes is asked after each command, which is when the agent changes it.
+    if (request.op === 'call' && !this.reportsDirty) {
+      void this.check();
+    }
   }
 
   /**
@@ -911,7 +1519,7 @@ export class BrowserEngine {
   private async carryOut(request: BrowserRequest): Promise<BrowserResult> {
     if (request.op === 'open') {
       await this.ready();
-      const info: unknown = this.api().info();
+      const info: unknown = this.api().info?.();
       return {
         ok: true,
         result: {
@@ -934,57 +1542,117 @@ export class BrowserEngine {
     const api = this.api();
     switch (request.op) {
       case 'call': {
-        // A file the command writes (an export, a frame) is handed over later, when its job is done.
+        // A file the command writes (an export, a frame) is handed over later, when its job is done. Its path is
+        // among the parameters of a control method (`app.export`), or of the command `engine.execute` runs.
         const inner = request.params?.params;
-        if (isRecord(inner) && isString(inner.path)) {
-          this.agentFiles.set(baseName(inner.path), Date.now() + AGENT_FILE_MS);
+        for (const path of [request.params?.path, isRecord(inner) ? inner.path : undefined]) {
+          if (isString(path)) {
+            this.agentFiles.set(baseName(path), Date.now() + AGENT_FILE_MS);
+          }
         }
-        return { ok: true, result: { result: await api.request(request.method ?? '', request.params ?? {}) } };
+        return { ok: true, result: { result: await control(api, request.method ?? '', request.params ?? {}) } };
       }
       case 'screenshot': {
-        const shot: unknown = await api.screenshot({});
-        if (!isRecord(shot) || !isString(shot.pngBase64)) {
-          throw new Error(`${this.app.name} gave no picture of its screen.`);
-        }
+        const shot = await this.picture(api);
         const name = `result-${request.request}-screen.png`;
-        const picture = Uint8Array.from(atob(shot.pngBase64), (character) => character.charCodeAt(0));
-        await this.client.browserPutFile(this.projectId, this.app.id, name, new Blob([picture], { type: 'image/png' }));
+        await this.client.browserPutFile(this.projectId, this.app.id, name, new Blob([shot.png], { type: 'image/png' }));
         return { ok: true, result: { width: shot.width, height: shot.height }, files: [name] };
       }
       case 'read': {
         const path = request.path ?? '';
-        // The bytes are an array of the app's own window, which this window's `Uint8Array` does not recognize.
-        const file: unknown = await api.readFile(path);
-        if (!ArrayBuffer.isView(file)) {
-          throw new Error(`${this.app.name} has no file at ${path}.`);
-        }
-        const bytes = new Uint8Array(file.byteLength);
-        bytes.set(new Uint8Array(file.buffer, file.byteOffset, file.byteLength));
+        const bytes = await this.readOut(api, path);
         const name = `result-${request.request}-${baseName(path)}`;
         await this.client.browserPutFile(this.projectId, this.app.id, name, new Blob([bytes]));
         return { ok: true, result: { path, size: bytes.byteLength }, files: [name] };
       }
       case 'import':
-        return { ok: true, result: await this.importFiles(api, request.files ?? []) };
+        return {
+          ok: true,
+          result:
+            api.importUrl === null
+              ? await this.openFiles(request.files ?? [])
+              : await this.importFiles(api.importUrl, request.files ?? []),
+        };
     }
+  }
+
+  /**
+   * Takes a picture of the app's screen: by the app's own `screenshot`, else by its control
+   * protocol's `ui.screenshot`, else from its canvas, which its page keeps drawn for this.
+   *
+   * @param api The app's interface.
+   * @returns The picture as a PNG, with its size.
+   * @throws Error where the app gives no picture.
+   */
+  private async picture(api: CraftApi): Promise<{ png: Uint8Array<ArrayBuffer> | Blob; width: unknown; height: unknown }> {
+    if (api.screenshot !== null || api.request !== null) {
+      const shot: unknown = await (api.screenshot === null ? control(api, 'ui.screenshot', { data: true }) : api.screenshot({}));
+      // The app names the base64 PNG as its control method does; `craft-web-api` copies it into `data` too.
+      const data = isRecord(shot) ? [shot.pngBase64, shot.data].find(isString) : undefined;
+      if (!isRecord(shot) || data === undefined) {
+        throw new Error(`${this.app.name} gave no picture of its screen.`);
+      }
+      return { png: decodedPng(data), width: shot.width, height: shot.height };
+    }
+    const canvas = this.frame?.contentDocument?.querySelector('canvas') ?? null;
+    const png =
+      canvas === null
+        ? null
+        : await new Promise<Blob | null>((resolve) => {
+            canvas.toBlob(resolve, 'image/png');
+          });
+    if (canvas === null || png === null) {
+      throw new Error(`${this.app.name} has no picture of its screen to give.`);
+    }
+    return { png, width: canvas.width, height: canvas.height };
+  }
+
+  /**
+   * Reads a file of the app's for the agent: from the app's own table where it has one, else from
+   * the files it handed over here.
+   *
+   * @param api The app's interface.
+   * @param path The file's path in the app's table, or its name.
+   * @returns The file.
+   * @throws Error where there is none, saying what there is.
+   */
+  private async readOut(api: CraftApi, path: string): Promise<Uint8Array<ArrayBuffer>> {
+    if (api.readFile !== null) {
+      const bytes = ownBytes(await api.readFile(path));
+      if (bytes === null) {
+        throw new Error(`${this.app.name} has no file at ${path}.`);
+      }
+      return bytes;
+    }
+    const kept = this.handed.get(baseName(path));
+    if (kept === undefined) {
+      const names = [...this.handed.keys()];
+      throw new Error(
+        `${this.app.name} keeps no files of its own in the browser, and has handed over no file named ${baseName(path)}. ` +
+          (names.length === 0
+            ? 'It has handed over nothing yet: a file it saves or exports while the agent works is handed over and can then be read by its name.'
+            : `It has handed over: ${names.join(', ')}.`),
+      );
+    }
+    return new Uint8Array(kept.slice(0));
   }
 
   /**
    * Imports library files into the app and notes them as the project's media.
    *
-   * @param api The app's interface.
+   * @param importUrl The app's own import of a file by its address.
    * @param files The files.
    * @returns What was imported, by tag, and what was not, in words.
    */
   private async importFiles(
-    api: CraftApi,
+    importUrl: NonNullable<CraftApi['importUrl']>,
     files: NonNullable<BrowserRequest['files']>,
   ): Promise<{ imported: Record<string, unknown>[]; errors: string[] }> {
     const assets = files.length === 0 ? [] : (await this.client.getLibrary(this.projectId)).assets;
     const imported: Record<string, unknown>[] = [];
     const errors: string[] = [];
     for (const file of files) {
-      const answer: unknown = await api.importUrl(file.url, file.name);
+      const answer: unknown = await importUrl(file.url, file.name);
       const paths = isRecord(answer) && arrayOf(isString)(answer.paths) ? answer.paths : [];
       const path = paths[0];
       if (!isRecord(answer) || path === undefined) {
@@ -1002,6 +1670,42 @@ export class BrowserEngine {
     }
     await this.writeManifest();
     return { imported, errors };
+  }
+
+  /**
+   * Brings library files into an app with no import of its own: each is fetched here and opened in
+   * the app as a file the person drops on it opens (a drawing or a picture as a document of its
+   * own, a photo into the library). Nothing is noted as the project's media, since what opens is
+   * in the project's own file once the app saves it, or in the app's own storage.
+   *
+   * @param files The files.
+   * @returns What was opened, by tag (`opened` says whether the app showed it took the file), and
+   * what was not, in words.
+   */
+  private async openFiles(
+    files: NonNullable<BrowserRequest['files']>,
+  ): Promise<{ imported: Record<string, unknown>[]; errors: string[]; how: string }> {
+    const imported: Record<string, unknown>[] = [];
+    const errors: string[] = [];
+    for (const file of files) {
+      try {
+        const response = await fetch(file.url);
+        if (!response.ok) {
+          throw new Error(`the library answered ${response.status}`);
+        }
+        const opened = await this.give(file.name, await response.arrayBuffer());
+        imported.push({ tag: file.tag, name: file.name, path: null, item: null, opened });
+      } catch (failure) {
+        errors.push(`${file.tag}: ${wordsOf(failure)}`);
+      }
+    }
+    return {
+      imported,
+      errors,
+      how:
+        `${this.app.name} has no import of its own in the browser: each file was opened as a file dropped on it opens ` +
+        '(as a document of its own, or into its library), and one it does not read is listed under errors.',
+    };
   }
 
   /**

@@ -18,5 +18,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["vite.config.ts", "eslint.config.ts", "scripts", "../catalog.json"]
+  "include": ["vite.config.ts", "eslint.config.ts", "scripts", "src/lib/engineBoot.ts", "src/lib/narrow.ts", "../catalog.json"]
 }

@@ -1,0 +1,39 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<!--
+  The page LightCraft runs in when it runs in the browser: one canvas, which the program draws on,
+  the line the program announces its progress in for screen readers, and the script that loads
+  the program (src/engines/host.ts) as the release's own page starts it. The studio frames this
+  page in its Screen panel; the program's own files are beside it, fetched when the site is built
+  (scripts/engines.ts), among them its render worker and the font its page hands it as it starts.
+  The canvas's id is the one the program looks for, and the program takes away the element with
+  the id "lightcraft_loading" once it runs.
+-->
+<html lang="en" data-app="lightcraft" data-name="LightCraft">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex" />
+    <title>LightCraft · %BRAND%</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/engines/host.css" />
+  </head>
+  <body>
+    <canvas id="lightcraft_canvas"></canvas>
+    <div id="lightcraft_loading" data-loading role="status">Loading LightCraft…</div>
+    <div id="lightcraft_status" class="sr-status" aria-live="polite"></div>
+    <div id="stopped" role="alert" hidden>
+      <div>
+        <h1>LightCraft stopped working</h1>
+        <p id="stopped-why"></p>
+        <button id="stopped-reload" type="button">Load it again</button>
+      </div>
+    </div>
+    <script type="module" src="/src/engines/host.ts"></script>
+  </body>
+</html>
