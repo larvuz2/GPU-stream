@@ -74,6 +74,7 @@ import re
 import sys
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path, PurePosixPath
 from secrets import token_hex, token_urlsafe
 from typing import Any, Callable
@@ -1860,12 +1861,37 @@ def down(args: argparse.Namespace) -> int:
 
 
 def build(args: argparse.Namespace) -> int:
-    """Build an application's image without starting a session, so the next `up` starts from Modal's cache."""
+    """Build the applications' session images without starting a session, so the next `up` starts from Modal's cache.
+
+    Modal builds an image the first time a Sandbox asks for it and keeps it,
+    so after a change to an image (a pin moved, the studio's Python, an
+    engine's script) the first session of each application would otherwise
+    wait for every layer above the change to build, a minute or more. With no
+    `--app`, every application's image is built at once, in parallel: run it
+    after each deploy that changes this folder. A definition already built
+    returns at once. The images that are a person's own, Nuke with their
+    install and Unreal Engine with their editor, are built at their first
+    start, over these.
+    """
     app = modal.App.lookup(APP_NAME, create_if_missing=True)
-    started = time.monotonic()
-    image = session_image(args.app).build(app)
-    say(f"image {image.object_id} ready after {time.monotonic() - started:.0f} s")
-    return 0
+    apps = args.app or list(APPS)
+
+    def built(name: str) -> tuple[str, str, float]:
+        started = time.monotonic()
+        image = session_image(name).build(app)
+        return name, image.object_id, time.monotonic() - started
+
+    failed = 0
+    with ThreadPoolExecutor(max_workers=len(apps)) as pool:
+        for future in as_completed([pool.submit(built, name) for name in apps]):
+            try:
+                name, image_id, seconds = future.result()
+            except modal.exception.Error as error:
+                failed += 1
+                print(f"selkies-modal: an image did not build: {error}", file=sys.stderr)
+                continue
+            say(f"{name}: image {image_id} ready after {seconds:.0f} s")
+    return 1 if failed else 0
 
 
 def drive_login(args: argparse.Namespace) -> int:
@@ -2045,8 +2071,8 @@ def parser() -> argparse.ArgumentParser:
     drive.add_argument(
         "--wait-minutes", type=float, default=10.0, help="how long the sign-in stays open (default: %(default)s)"
     )
-    image = command("build", build, "Build an application's image without starting a session.")
-    image.add_argument("--app", choices=APPS, default="blender", help="the application (default: %(default)s)")
+    image = command("build", build, "Build the applications' images without starting a session.")
+    image.add_argument("--app", action="append", choices=APPS, help="only this application's image (repeatable; all unless given)")
     return top
 
 
