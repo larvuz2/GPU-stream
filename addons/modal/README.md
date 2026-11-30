@@ -701,11 +701,9 @@ than either (a slider in 115 ms, the batch in 4.8 s).
 
 ## Unreal
 
-`--app unreal` starts the desktop an Unreal engine works on, for a studio whose
-game lives in a GitHub repository. Epic hands the Linux editor only to people
-whose GitHub account is linked to Epic, so the image `up` builds is that desktop
-without the editor; the editor is in `unreal_image(registry_secret, version)`,
-which pulls it with the user's own credential ([`moody/UNREAL.md`](../../moody/UNREAL.md)).
+`--app unreal` starts the machine an Unreal engine works on: the Unreal Editor
+installed, Blender beside it, and a desktop that opens on Epic's sign-in page
+([`moody/UNREAL.md`](../../moody/UNREAL.md)).
 
 ```bash
 addons/modal/selkies-modal up --app unreal --name ue --gpu L4 --env SELKIES_MODAL_PROJECT=projects/capyverse
@@ -714,16 +712,47 @@ addons/modal/selkies-modal up --app unreal --name ue --gpu L4 --env SELKIES_MODA
 `up` prints the Unreal view's link beside the desktop's; `url --view unreal`
 prints a new one.
 
+### The editor, installed
+
+The editor is Epic's precompiled Linux download (5.9 Preview now), unpacked
+into `UNREAL_ROOT` as the image's lowest layer above the base
+(`editor_layer`, `unreal/unpack.sh`, without debug symbols), so each session
+starts with it in seconds from Modal's image cache, as a machine of its own.
+The download is made once, by an operator with an Epic account:
+
+1. Start an Unreal session with no editor yet. Firefox opens on Epic's sign-in
+   page and goes on to Epic's Linux download page; download the Linux build.
+   Firefox saves it into the workspace's `Downloads`, which is
+   `users/<user id>/Downloads/` on the Volume for a Moody session.
+2. Keep it for every session and build the image with it:
+
+   ```bash
+   addons/modal/selkies-modal unreal-editor users/<user id>/Downloads/Linux_Unreal_Engine_5.9.0-preview-2.zip
+   ```
+
+   It copies the file within the Volume to `shared/unreal/` and builds the
+   Unreal image; the newest download there is the one installed. Deploy the
+   control plane after it, which picks the image up at its next container.
+
+Until a download is kept, the image is the desktop alone, and
+`selkies-modal-unreal-open` says the editor is not installed. The editor of a
+person's own Epic link (`unreal_image(registry_secret, version)`) is still
+there for an app of status `byol`, which the catalog does not offer now.
+
 ### The desktop
 
-A developer starts the way they do on their own machine with GitHub Desktop:
-
-1. The session opens on the GitHub client, with one line over it: sign in to
-   GitHub, then clone the game here. The line is left out once the clone folder
-   holds an Unreal project.
-2. Sign in opens GitHub in Firefox and comes back to the client by itself
-   (Firefox hands GitHub's `x-github-desktop-auth` link to it without asking).
-3. File › Clone repository offers the clone folder: the project folder
+1. The session opens on Firefox, full screen, at Epic's sign-in page, where a
+   person signs in to their Epic account or makes one. Firefox's own welcome
+   (its terms, which the session does not accept on anyone's behalf) and, at
+   times, Cloudflare's check that a person is there come first. Firefox's
+   profile is the session's own: Firefox refuses one kept on the workspace
+   Volume ("Your Firefox profile cannot be loaded"), so the sign-in is not kept
+   between sessions.
+2. A session given a GitHub repository clones it in the background, with a
+   progress line (below). The GitHub client is in the quick launch: its Sign
+   in opens GitHub in Firefox and comes back to the client by itself (Firefox
+   hands GitHub's `x-github-desktop-auth` link to it without asking).
+3. The client's File › Clone repository offers the clone folder: the project folder
    (`SELKIES_MODAL_PROJECT`) when the session has one, else `projects` in the
    workspace. Git LFS is installed for every repository, so the assets arrive
    with the clone.
@@ -773,17 +802,19 @@ start_session(..., application="unreal", secrets=[modal.Secret.from_dict({
 - **The clone.** As the desktop comes up, `selkies-modal-unreal-clone`
   ([`unreal/clone.py`](unreal/clone.py)) clones the branch into the clone folder
   (`<project folder>/<name>`) in the background, Git LFS's files included, with
-  a progress line over the client. A folder that already holds the clone, from
+  a progress line over Firefox. A folder that already holds the clone, from
   an earlier session on the workspace, is fetched, and fast-forwarded only when
   it is on that branch with no tracked file changed: local changes, local
   commits, and another branch are left as they are, and the status says so
   ("has local changes, not updated"). The commits carry `MOODY_GIT_NAME` and
   `MOODY_GIT_EMAIL`. The clone counts as use of the session while it runs.
-- **The client.** When the clone is there the client opens it, added to its
-  list with no question and no "Initialize Git LFS" (Git LFS is installed
-  system-wide and the clone has its hooks), and with no welcome to sign in
-  through. Where the clone fails, a line over the client says why and to clone
-  by hand.
+- **The client.** The clone is in the project folder, where the agent finds
+  its project (`unreal_projects`); the session no longer opens the client over
+  Epic's sign-in page. The client opens a clone it is handed
+  (`selkies-modal-unreal-github --cli-open=<path>`) added to its list with no
+  question and no "Initialize Git LFS" (Git LFS is installed system-wide and
+  the clone has its hooks), and with no welcome to sign in through. Where the
+  clone fails, a line says why.
 - **How far it is.** `clone_status(sandbox)` returns
   `{"state": "cloning" | "done" | "failed", "path": ..., "detail": ...}`,
   `detail` being one line: Git's progress, then Git LFS's ("fetching the Git LFS

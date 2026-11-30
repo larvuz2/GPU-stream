@@ -1399,8 +1399,7 @@ TOOLS = [
         "Open an Unreal project of a running Unreal engine's workspace in the Unreal Editor, which streams to the "
         "engine's Unreal view, and switch the person's screen to it. A project saved with an older engine is first "
         "put on the agent's own branch in its clone, so the editor's upgrade stays off the team's branches; a newer "
-        "one is refused. Where the editor cannot open (no Epic link, or an engine started before it), says why and "
-        "what the person does.",
+        "one is refused. Where the editor cannot open (a machine with no editor yet), says why.",
         {"engine_id": ENGINE_ID, "path": {"type": "string", "description": "The .uproject's path, from unreal_projects."}},
         ["engine_id", "path"],
         activity="processing",
@@ -4977,19 +4976,11 @@ class Agent:
         status, output = launcher.exec(row["sandbox_id"], f"selkies-modal-unreal-open {shlex.quote(where)}", EXEC_SECONDS)
         said = output.strip()[-1500:] or f"exit status {status}"
         if status != 0:
-            licensed, advice = self.sessions.editor_license(turn.user.id)
-            if not licensed:
-                return Result(
-                    f"The editor did not open: {said}\n\n{advice} Then stop this Unreal engine and start it again: a "
-                    "start on a linked account brings the person's own copy of the editor. Tell the person this one "
-                    "step plainly; the desktop and everything in the workspace stay as they are.",
-                    "The Unreal Editor needs the Epic link",
-                    ok=False,
-                )
             return Result(
-                f"The editor did not open: {said}\n\nIf it says the editor is not installed, this engine started "
-                "before the person's Epic link was in place: stop it and start Unreal again, which brings their own "
-                "copy of the editor.",
+                f"The editor did not open: {said}\n\nIf it says the editor is not installed, this engine's machine has "
+                "no Unreal Editor yet: the deployment adds it to every Unreal machine once, from Epic's Linux download, "
+                "and an engine started after that has it. Tell the person plainly; the desktop and everything in the "
+                "workspace stay as they are.",
                 "The Unreal Editor did not open",
                 ok=False,
             )

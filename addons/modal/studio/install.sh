@@ -20,7 +20,11 @@
 #   where a model a package downloads (faster-whisper's) and pip's downloads
 #   go, whoever's home the session has.
 # - `verify`: fails the build unless the environment is the one PATH finds
-#   first and every package of the lock imports.
+#   first and every package of the lock imports. The imports run with a home of
+#   their own, removed after: Matplotlib and ezdxf write caches into the home
+#   as they load, and a build step runs as root, so in the session user's home
+#   they would leave `.config` and `.cache` root's, where nothing of the
+#   session (Firefox's profile, an application's settings) could then write.
 #
 # What was installed is listed in /opt/studio/provenance.txt.
 set -eu
@@ -57,7 +61,9 @@ case "${1-}" in
       echo "studio: ${HOME_DIR}/venv and ${HOME_DIR}/cache are not the session user's" >&2
       exit 1
     }
-    python3 - << 'PY'
+    scratch="$(mktemp -d)"
+    HOME="${scratch}" XDG_CONFIG_HOME="${scratch}/.config" XDG_CACHE_HOME="${scratch}/.cache" MPLCONFIGDIR="${scratch}/mpl" \
+      python3 - << 'PY'
 from importlib import import_module
 from importlib.metadata import version
 
@@ -79,6 +85,13 @@ import cairosvg
 assert cairosvg.svg2png(bytestring=b'<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>').startswith(b"\x89PNG")
 print("studio:", ", ".join(f"{name} {version(name)}" for name in modules))
 PY
+    rm -rf "${scratch}"
+    for made in .config .cache; do
+      if [ -e "/home/ubuntu/${made}" ] && [ "$(stat -c %u "/home/ubuntu/${made}")" != "1000" ]; then
+        echo "studio: /home/ubuntu/${made} is not the session user's" >&2
+        exit 1
+      fi
+    done
     ;;
   *)
     sed -n '/^#     install.sh/s/^#     //p' "$0" >&2

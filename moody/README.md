@@ -197,6 +197,15 @@ or of a user), Developer settings, GitHub Apps, New GitHub App, and fill in:
 | Organization and account permissions | No access |
 | Where can this GitHub App be installed? | Any account, so every user and organization can install it on their own repositories |
 
+This link opens GitHub's form with the fields above filled in, for the
+deployment at `gus-65846--moody-control-api.us-east.modal.run` (change the
+name if GitHub says it is taken; an organization's form is
+`https://github.com/organizations/<org>/settings/apps/new` with the same query):
+
+```text
+https://github.com/settings/apps/new?name=Moody%20Studio&description=Connect%20GitHub%20to%20Moody&url=https%3A%2F%2Fmoody.tools&callback_urls[]=https%3A%2F%2Fgus-65846--moody-control-api.us-east.modal.run%2Fv1%2Fgithub%2Fcallback&request_oauth_on_install=true&setup_on_update=false&public=true&webhook_active=false&contents=write&metadata=read
+```
+
 Create it, then copy its Client ID to `GITHUB_APP_CLIENT_ID`, generate a client
 secret and copy it to `GITHUB_APP_CLIENT_SECRET`, put the slug in
 `GITHUB_APP_SLUG`, and set `MOODY_SECRET_KEY`. No private key is needed: the
@@ -271,15 +280,21 @@ in its `Config` folder, so Blender's Send to Unreal can ask the editor to import
 (`addons/modal/unreal/send_to_unreal.py`). Epic should confirm this way of
 offering the editor before it is offered to the public (`UNREAL.md`).
 
-Then build the session image and deploy:
+Then deploy, and build every engine's session image:
+
+```bash
+addons/modal/selkies-modal modal deploy moody/control/app.py
+```
 
 ```bash
 addons/modal/selkies-modal build
 ```
 
-```bash
-addons/modal/selkies-modal modal deploy moody/control/app.py
-```
+Modal builds an engine's image the first time a session asks for it, so after
+any change under `addons/modal` the first person to start each engine would
+wait a minute or more for the build. `build` makes all of them at once, in
+parallel, and returns at once for those already built; run it after every
+deploy that touches `addons/modal`.
 
 The deploy prints the API's address. A change to the Secret reaches new
 containers; deploy again to have it take effect at once.
