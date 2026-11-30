@@ -190,6 +190,17 @@ SOUNDCRAFT_CONTROL_PORT = 7801
 TURN_PORT = 3478
 # The Unreal view, the Unreal session's second page beside the desktop (unreal/view/view.sh)
 UNREAL_VIEW_PORT = 8090
+# Where the Unreal view's signalling server serves the player page on loopback, behind the view's gateway
+UNREAL_PLAYER_PORT = 8091
+# The file the launcher writes the TURN relay's public HOST:PORT to, which the signalling server waits for
+UNREAL_TURN_ADDRESS = "/tmp/selkies-modal/unreal/turn-address"
+# The Unreal view's player: Node.js at the version Epic's release names (its NODE_VERSION), and Epic's Pixel
+# Streaming infrastructure at the release nearest the editor's version (no UE5.9 branch is published yet), each
+# with the SHA-256 of the archive (nodejs.org's SHASUMS256.txt for Node; measured for the release)
+UNREAL_NODE_VERSION = "v22.14.0"
+UNREAL_NODE_SHA256 = "9d942932535988091034dc94cc5f42b6dc8784d6366df3a36c4c9ccb3996f0c2"
+PIXEL_STREAMING_RELEASE = "UE5.8-0.1.0"
+PIXEL_STREAMING_SHA256 = "b92e9d7e5a0ea92e13c8504f83e935673858f7c3f12ea15d15c6b4817aedfab8"
 # Where an Unreal session's clone of its repository says how far it is (unreal/clone.py)
 UNREAL_CLONE_STATUS = "/tmp/selkies-modal/unreal-clone.json"
 
@@ -286,6 +297,7 @@ APP_ENV = {
         # profile is not: Firefox refuses a profile on the workspace Volume ("cannot be loaded")
         "SELKIES_MODAL_PERSIST": ".desktop-plus .local/share/keyrings .config/git",
         "SELKIES_MODAL_UNREAL_VIEW_PORT": str(UNREAL_VIEW_PORT),
+        "SELKIES_MODAL_UNREAL_PLAYER_PORT": str(UNREAL_PLAYER_PORT),
         "SELKIES_MODAL_UNREAL_CLONE_STATUS": UNREAL_CLONE_STATUS,
         # Blender beside the editor, as the blender app keeps it, so the editor's Send to Blender
         # reaches its spool
@@ -782,6 +794,11 @@ def unreal_desktop(image: modal.Image) -> modal.Image:
         )
         .add_local_file(unreal / "desktop-plus.py", f"{SHARE}/unreal/desktop-plus.py", copy=True)
         .dockerfile_commands(f"RUN python3 -I {SHARE}/unreal/desktop-plus.py /usr/lib/desktop-plus/resources/app/renderer.js")
+        .add_local_file(unreal / "player" / "install.sh", f"{SHARE}/unreal/player/install.sh", copy=True)
+        .dockerfile_commands(
+            f"RUN sh {SHARE}/unreal/player/install.sh node {UNREAL_NODE_VERSION} {UNREAL_NODE_SHA256}",
+            f"RUN sh {SHARE}/unreal/player/install.sh infrastructure {PIXEL_STREAMING_RELEASE} {PIXEL_STREAMING_SHA256}",
+        )
         .add_local_file(unreal / "firefox-policies.json", "/etc/firefox/policies/policies.json", copy=True)
         .add_local_file(unreal / "mimeapps.list", "/etc/xdg/mimeapps.list", copy=True)
         .add_local_file(unreal / "desktop-config", "/etc/xdg/selkies-desktop/config", copy=True)
@@ -796,10 +813,19 @@ def unreal_desktop(image: modal.Image) -> modal.Image:
         .add_local_file(unreal / "git-credential.sh", "/usr/local/bin/selkies-modal-unreal-git-credential", copy=True)
         .add_local_file(unreal / "open.sh", "/usr/local/bin/selkies-modal-unreal-open", copy=True)
         .add_local_file(unreal / "view" / "view.sh", "/usr/local/bin/selkies-modal-unreal-view", copy=True)
-        .add_local_file(unreal / "view" / "serve.py", f"{SHARE}/unreal/view/serve.py", copy=True)
+        .add_local_file(unreal / "view" / "gateway.py", f"{SHARE}/unreal/view/gateway.py", copy=True)
         .add_local_file(unreal / "view" / "index.html", f"{SHARE}/unreal/view/index.html", copy=True)
         .add_local_file(unreal / "view" / "run", "/etc/service/unreal-view/run", copy=True)
         .add_local_file(unreal / "view" / "finish", "/etc/service/unreal-view/finish", copy=True)
+        # The view's stream: the signalling server and the TURN relay, each a service of the session
+        .add_local_file(unreal / "player" / "player.sh", "/usr/local/bin/selkies-modal-unreal-player", copy=True)
+        .add_local_file(unreal / "player" / "run", "/etc/service/unreal-player/run", copy=True)
+        .add_local_file(unreal / "view" / "finish", "/etc/service/unreal-player/finish", copy=True)
+        .add_local_file(unreal / "player" / "relay-run", "/etc/service/unreal-relay/run", copy=True)
+        .add_local_file(unreal / "view" / "finish", "/etc/service/unreal-relay/finish", copy=True)
+        .add_local_file(HERE / "webrtc" / "turnserver.conf", f"{SHARE}/webrtc/turnserver.conf", copy=True)
+        .add_local_file(HERE / "webrtc" / "turnserver.sh", "/usr/local/bin/selkies-modal-turnserver", copy=True)
+        .add_local_file(HERE / "webrtc" / "turn-credentials.py", "/usr/local/bin/selkies-modal-turn-credentials", copy=True)
         # The bridge: Blender's add-on, and the editor's side, which the editor finds on UE_PYTHONPATH
         .add_local_file(unreal / "send_to_unreal.py", f"{SHARE}/unreal/send_to_unreal.py", copy=True)
         .add_local_file(unreal / "unreal_import.py", f"{SHARE}/unreal/unreal_import.py", copy=True)
@@ -813,7 +839,8 @@ def unreal_desktop(image: modal.Image) -> modal.Image:
             # s6 runs as the session's user and writes its state into the services' folder and beside
             # each service, so both stay that user's, as the base image has them; adding the view's
             # files hands the folder to root
-            "chown 1000:1000 /etc/service && chown -R 1000:1000 /etc/service/unreal-view",
+            "chown 1000:1000 /etc/service && chown -R 1000:1000 /etc/service/unreal-view /etc/service/unreal-player "
+            "/etc/service/unreal-relay",
             # Blender finds the add-on in a scripts folder of its own; a link, so the add-on still
             # finds the editor's half beside it
             f"mkdir -p {SHARE}/unreal/blender/addons && "
@@ -1019,6 +1046,10 @@ def start_session(
     connect token, so what listens on one authenticates by itself, as the TURN
     relay does.
 
+    An Unreal session (`application`) also has its view's port through the
+    tunnel and `TURN_PORT` as raw TCP, which its view's stream needs
+    (`unreal_view_link`).
+
     `workspace` mounts one directory of the Volume in place of all of it, which
     is what keeps one user's files out of another's session where a service
     starts sessions for many. `cpu` takes a
@@ -1038,6 +1069,11 @@ def start_session(
     volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
     if workspace is not None:
         volume = volume.with_mount_options(sub_path=workspace)
+    https_ports = [PORT]
+    if application == "unreal":
+        # The Unreal view through the tunnel, as the desktop is, and the relay its stream leaves by
+        https_ports.append(UNREAL_VIEW_PORT)
+        tcp_ports = tuple(dict.fromkeys((*tcp_ports, TURN_PORT)))
     credentials = modal.Secret.from_dict(
         {
             "SELKIES_MASTER_TOKEN": token_urlsafe(32),
@@ -1065,7 +1101,7 @@ def start_session(
         volumes={WORKSPACE: volume},
         tags=tags or {},
         readiness_probe=modal.Probe.with_tcp(PORT),
-        encrypted_ports=[PORT],
+        encrypted_ports=https_ports,
         unencrypted_ports=list(tcp_ports),
     )
 
@@ -1266,15 +1302,44 @@ def clone_status(sandbox: modal.Sandbox) -> dict[str, Any]:
 
 
 def unreal_view_link(sandbox: modal.Sandbox) -> str:
-    """A link that opens an Unreal session's Unreal view, the page beside its desktop, with a new connect token.
+    """A link that opens an Unreal session's Unreal view, the page beside its desktop.
 
-    The view is its own port (`UNREAL_VIEW_PORT`), so its link is a connect
-    token of its own, which is the only credential it takes: what serves it, a
-    page until the editor streams and the editor's player after
-    (`unreal/view/view.sh`), has no login of its own. Asking for it counts as
-    use of the session, as asking for the desktop's link does.
+    The view is its own port (`UNREAL_VIEW_PORT`), reached as the desktop is:
+    through Modal's tunnel to it and the session's secret path, which its
+    gateway answers under alone (`unreal/view/gateway.py`), so the view works
+    in a page's frame, where Modal's connect-token cookie is never sent. A
+    session started before its view had a tunnel is reached through a connect
+    token instead, which opens in a tab of its own.
+
+    Minting it also writes the TURN relay's public address into the session
+    (`UNREAL_TURN_ADDRESS`), which only the launcher can ask Modal for and the
+    view's signalling server waits for before it starts (`unreal/player/player.sh`):
+    the page that asks for the link is the one about to need the stream. The
+    command runs as root, so it hands the folder and the file to the session's
+    user, whose services write beside them.
+    Asking for it counts as use of the session, as asking for the desktop's
+    link does.
     """
-    sandbox.exec("sh", "-c", 'touch "$SELKIES_MODAL_ACTIVITY_FILE"').wait()
+    try:
+        host, port = tcp_address(sandbox, TURN_PORT)
+        relay = f"{host}:{port}"
+    except KeyError:
+        relay = ""
+    process = sandbox.exec(
+        "sh",
+        "-c",
+        'touch "$SELKIES_MODAL_ACTIVITY_FILE" && if [ -n "$1" ]; then mkdir -p "$(dirname "$2")" && '
+        'printf "%s" "$1" > "$2.new" && mv "$2.new" "$2" && chown 1000:1000 "$(dirname "$2")" "$2"; fi && '
+        'printf "%s" "${SELKIES_SUBFOLDER:-}"',
+        "sh",
+        relay,
+        UNREAL_TURN_ADDRESS,
+    )
+    path = process.stdout.read().strip()
+    process.wait()
+    tunnel = sandbox.tunnels().get(UNREAL_VIEW_PORT) if path else None
+    if tunnel is not None:
+        return f"{tunnel.url}/{path}/"
     credentials = sandbox.create_connect_token(port=UNREAL_VIEW_PORT)
     return f"{credentials.url}/?_modal_connect_token={credentials.token}"
 
@@ -1732,6 +1797,7 @@ def up(args: argparse.Namespace) -> int:
         extra_secrets=tuple(args.secret),
         tags={"session": args.name, "gpu": args.gpu, "app": args.app},
         image=image,
+        application=args.app,
         tcp_ports=tuple(args.tcp_port),
     )
     where = "without a GPU" if args.gpu == "none" else f"on {args.gpu}"

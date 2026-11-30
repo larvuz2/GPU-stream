@@ -13,9 +13,9 @@
 # it is not:
 #
 #   2  The argument is not a .uproject in the workspace.
-#   3  The editor is not installed in this machine. An image has it only where
-#      it was built with the user's own Epic-linked GitHub credential
-#      (`unreal_image` in sandbox.py); the message says how to get there.
+#   3  The editor is not installed in this machine: its image was built before
+#      the deployment kept Epic's Linux download for it (`editor_layer` in
+#      sandbox.py).
 #   4  The machine has no GPU, which the editor renders and encodes on.
 #   5  The project was saved by a newer Unreal than this editor, which does not
 #      open it. An older one opens, and the editor upgrades what it saves.
@@ -32,13 +32,23 @@
 #   session's display in a Sandbox (moody/UNREAL.md); "Run the Unreal Engine
 #   application headless, without any visible rendering at all on the local
 #   computer" (Epic's Pixel Streaming reference).
-# - Editor streaming of the Pixel Streaming 2 plugin, which Epic's "Pixel
-#   Streaming in the editor" page documents with these flags:
-#   `-EditorPixelStreamingStartOnLaunch=true` (needed with -RenderOffScreen),
-#   `-EditorPixelStreamingRes`, `-EditorPixelStreamingUseRemoteSignallingServer=true`,
-#   and `-PixelStreamingURL`, the signalling server on loopback the Unreal
-#   view's player is to run (view/view.sh). The editor's embedded viewer would
-#   take port 8080 on Linux, which is Selkies'.
+# - Editor streaming of the Pixel Streaming 2 plugin, to the signalling server
+#   on loopback the Unreal view runs (player/player.sh). The 5.9 plugin reads
+#   `-PixelStreamingURL=` and `-EditorPixelStreamingRes=` from the command line
+#   (both are strings in its modules) and the rest as console variables, set
+#   here through the engine's own `-ini:Engine:[ConsoleVariables]:` override:
+#   `PixelStreaming2.Editor.StartOnLaunch` (needed with -RenderOffScreen),
+#   `PixelStreaming2.Editor.UseRemoteSignallingServer` (the editor's embedded
+#   viewer would take port 8080 on Linux, which is Selkies'),
+#   `PixelStreaming2.SignallingURL`, and H.264, which every browser decodes.
+# - Its derived data cache (compiled shaders, cooked textures) as files in the
+#   workspace (`-DDC=` the shipped engine and project paks, then `InstalledLocal`,
+#   a FileSystem store, at `-LocalDataCachePath=`), so a later session reads
+#   what an earlier one compiled. The installed graph's writable store is
+#   instead Unreal Zen Storage, which the editor launches and reaches at
+#   `localhost`; that resolves to [::1] first, which the Sandbox does not
+#   route, so the editor finds no writable store and stops ("Unable to use
+#   cache graph 'Installed' because it has no writable nodes available").
 # - Unreal MCP, Epic's MCP server in the editor (5.8, experimental), which binds
 #   127.0.0.1 and has no authentication, so nothing outside the machine reaches
 #   it: `-ModelContextProtocolStartServer` and `-ModelContextProtocolPort`, the
@@ -69,6 +79,9 @@ MCP_PORT=8000
 RESOLUTION=1920x1080
 PLUGINS=PixelStreaming2,PythonScriptPlugin,RemoteControl,ModelContextProtocol
 JOB=unreal-editor
+# The editor's derived data (its compiled shaders above all), in the workspace, so a later session reads what
+# an earlier one compiled
+DDC="${SELKIES_MODAL_WORKSPACE:-${HOME}/workspace}/.unreal/DerivedDataCache"
 START_SECONDS=20
 
 say() {
@@ -96,10 +109,11 @@ if [ "${1-}" = "--run" ]; then
   export UE_PYTHONPATH="${SHARE}${UE_PYTHONPATH:+:${UE_PYTHONPATH}}"
   exec "${EDITOR_BINARY}" "${project}" \
     -RenderOffScreen \
-    -EditorPixelStreamingStartOnLaunch=true \
     "-EditorPixelStreamingRes=${RESOLUTION}" \
-    -EditorPixelStreamingUseRemoteSignallingServer=true \
     "-PixelStreamingURL=${SIGNALLING_URL}" \
+    "-ini:Engine:[ConsoleVariables]:PixelStreaming2.Editor.StartOnLaunch=true,[ConsoleVariables]:PixelStreaming2.Editor.UseRemoteSignallingServer=true,[ConsoleVariables]:PixelStreaming2.SignallingURL=${SIGNALLING_URL},[ConsoleVariables]:PixelStreaming2.Encoder.Codec=H264" \
+    "-DDC=(ProjectPak,InstalledProjectPak,EnginePak=InstalledEnginePak,InstalledLocal)" \
+    "-LocalDataCachePath=${DDC}" \
     -ModelContextProtocolStartServer \
     "-ModelContextProtocolPort=${MCP_PORT}" \
     "-EnablePlugins=${PLUGINS}"
@@ -129,19 +143,7 @@ name="$(basename "${project}" .uproject)"
 folder="$(dirname "${project}")"
 
 if [ ! -x "${EDITOR_BINARY}" ]; then
-  cat >&2 << EOF
-selkies-modal-unreal-open: the Unreal Editor is not installed in this machine yet, so ${name} was not opened.
-
-Epic hands out the Linux editor only to people with an Epic Games account
-linked to GitHub, so Moody pulls it for you, with your own GitHub account:
-
-  1. Link your GitHub account to your Epic Games account, on
-     https://www.unrealengine.com/en-US/ue-on-github, and accept the invitation
-     to the EpicGames organization that GitHub then emails you.
-  2. In Moody, connect GitHub again, so that Moody may read Epic's packages.
-  3. Start Unreal again. That machine comes with the editor, about 40 GB,
-     fetched once for you and kept for your later starts.
-EOF
+  say "the Unreal Editor is not installed in this machine yet, so ${name} was not opened; the deployment adds it to every Unreal machine from Epic's Linux download (selkies-modal unreal-editor), and an Unreal engine started after that has it"
   exit 3
 fi
 
@@ -196,10 +198,4 @@ else
 fi
 echo "It runs as the session job ${JOB}: selkies-modal-job status ${JOB}, selkies-modal-job log ${JOB}."
 echo "Unreal MCP: http://127.0.0.1:${MCP_PORT}/mcp; Remote Control: http://127.0.0.1:30010 (inside this machine only)."
-if command -v selkies-modal-unreal-player > /dev/null; then
-  mkdir -p /tmp/selkies-modal/unreal && echo player > /tmp/selkies-modal/unreal/view
-  s6-svc -r /etc/service/unreal-view
-  echo "The Unreal view shows the editor once it streams."
-else
-  echo "The editor streams to ${SIGNALLING_URL}, but this image has no Pixel Streaming player yet, so the Unreal view keeps its page."
-fi
+echo "The Unreal view shows the editor once it streams to ${SIGNALLING_URL}, which takes a while the first time while it compiles its shaders."
