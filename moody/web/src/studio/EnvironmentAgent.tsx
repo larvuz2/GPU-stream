@@ -22,7 +22,7 @@
  * @module
  */
 import { useState } from 'react';
-import { FolderGit2, Globe, KeyRound, Plug, ShieldCheck, Sparkles, type LucideIcon } from 'lucide-react';
+import { FolderGit2, Globe, KeyRound, Plug, ShieldCheck, Sparkles, Wrench, type LucideIcon } from 'lucide-react';
 import { ALWAYS, type ConnectorKind, type ConnectorState, type Environment } from '../lib/api';
 import { cx } from '../lib/cx';
 import { FoldSection } from './FoldSection';
@@ -34,6 +34,7 @@ const KIND_ICONS: Readonly<Record<ConnectorKind, LucideIcon>> = {
   generation: Sparkles,
   repository: FolderGit2,
   search: Globe,
+  tools: Wrench,
   license: KeyRound,
   mcp: Plug,
 };

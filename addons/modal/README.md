@@ -975,6 +975,22 @@ them: 13 s after a write in the running SoundCraft session, a restarted
 FilmCraft session listed the file and imported the WAV. Without a restart,
 `send` carries the file across (Files, "Between two running sessions").
 
+## The studio's Python
+
+Every session image carries one Python environment at `/opt/studio/venv`,
+first on PATH, so `python3` and `pip` in any session are it
+(`with_studio_python`). `studio/python.in` ranks what it holds by how often a
+project's work needs it: video and pictures (NumPy, OpenCV, Pillow, MoviePy),
+words (faster-whisper, edge-tts, deep-translator), fetching (requests, yt-dlp),
+sound (Pedalboard, pyloudnorm, librosa), deliverables (Matplotlib, CairoSVG,
+ReportLab, pypdf, python-pptx, python-docx, openpyxl, pandas), and drawings
+and 3D (ezdxf, Shapely, trimesh, scikit-image). `studio/python.lock` pins
+every wheel by hash for the base image's Python, and the build fails unless
+each package imports (`studio/install.sh verify`). PyTorch and what runs on it
+are left out for their size; a session adds any package with `pip install`
+for as long as it runs. An application's own Python (Blender's, the Cut Room's
+scripts' environment) is untouched.
+
 ## Cut Room
 
 `--app cutroom` starts a session with no application to click: a machine for

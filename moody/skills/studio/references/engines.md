@@ -30,6 +30,32 @@ it, is the skill's "Engines only when needed".
 - An answer that is an error is the app refusing the command. Read it, fix the call, and say what
   happened if it changes the plan. Never report a step as done on an answer you did not read.
 
+## Python on every engine
+
+Every engine's machine has the studio's Python, so a script, whether yours or one the person brings
+from another session, runs with `engine_exec` and plain `python3` on any engine, with no install
+first. `pip` is there too.
+
+- **Video and pictures:** numpy, opencv-python-headless (`cv2`), pillow, moviepy, imageio.
+  MoviePy runs the machine's FFmpeg, which has subtitles, Rubber Band, and loudnorm.
+- **Words:** faster-whisper (transcription), edge-tts (a voice), deep-translator. Google's free
+  endpoint often refuses an engine's address (`TooManyRequests`): use deep-translator's
+  `MyMemoryTranslator`, or translate the text yourself.
+- **Fetching:** requests, yt-dlp, beautifulsoup4, lxml.
+- **Sound:** pedalboard, pyloudnorm, librosa (beats and tempo), soundfile, scipy, mido (MIDI).
+- **Deliverables:** matplotlib, cairosvg, reportlab, pypdf, python-pptx, python-docx, openpyxl,
+  pandas.
+- **Drawings and 3D:** ezdxf, shapely, trimesh, scikit-image.
+- **Glue:** jinja2, pyyaml, tqdm.
+
+Check before you install: `python3 -c "import cv2, faster_whisper"` answers at once. A package
+outside this list goes in with `pip install NAME` and lasts until the engine stops, so install it in
+the same step that needs it and tell the person once if a project keeps needing it. PyTorch and the
+models that run on it (Demucs, transformers, rembg) are left out for their size: a job that needs
+one usually runs better on fal or treg. faster-whisper downloads its model the first time it loads
+one, except on the Cut Room, whose scripts carry theirs (`cutroom NAME`). An app's own Python is its
+own: Blender's scripts run in Blender (`blender_python`), not in `python3`.
+
 ## The project folder and hand-offs
 
 Every engine of a project opens in the same folder, the one the turn's state names as the project

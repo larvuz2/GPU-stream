@@ -199,6 +199,9 @@ VECTORCRAFT_READY_FILE = "/tmp/selkies-modal/vectorcraft-ready"
 # LightCraft's, loopback only as theirs are, and the port its own documentation uses
 LIGHTCRAFT_CONTROL_PORT = 7980
 
+# Where every engine's image keeps the studio's Python (`with_studio_python`)
+STUDIO_ROOT = "/opt/studio"
+
 # Where the Cut Room is installed in its image, and the log of its commands a session shows on its screen
 CUTROOM_ROOT = "/opt/cutroom"
 CUTROOM_LOG = "/tmp/selkies-modal/cutroom.log"
@@ -441,17 +444,57 @@ def session_image(app: str = "blender") -> modal.Image:
 
 
 def with_session(image: modal.Image, app: str) -> modal.Image:
-    """`image` with what every session runs on: its main process, its command runners, and its environment.
+    """`image` with what every session runs on: the studio's Python, its main process, its command runners, and its
+    environment.
 
     These are the last layers of every session image, so a change to them
-    rebuilds only themselves, never the application under them.
+    rebuilds only themselves, never the application under them. The studio's
+    Python comes first among them, since it changes least.
     """
     return (
-        image.add_local_file(HERE / "session.sh", "/usr/local/bin/selkies-modal-session", copy=True)
+        with_studio_python(image)
+        .add_local_file(HERE / "session.sh", "/usr/local/bin/selkies-modal-session", copy=True)
         .add_local_file(HERE / "run.sh", "/usr/local/bin/selkies-modal-run", copy=True)
         .add_local_file(HERE / "job.sh", "/usr/local/bin/selkies-modal-job", copy=True)
         .env({**SESSION_ENV, **APP_ENV[app]})
         .entrypoint([])
+    )
+
+
+def with_studio_python(image: modal.Image) -> modal.Image:
+    """`image` with the studio's Python: one environment every engine carries, first on PATH.
+
+    A script a project brings from another session (a transcription, a cut by
+    code, a chart, a DXF, a deck) reaches for the same few dozen packages
+    whatever engine it lands on, and the base image's Python has none of them
+    and no pip. So every image carries a virtual environment at
+    `STUDIO_ROOT/venv` with the wheels `studio/python.lock` names, each checked
+    against its hash (`studio/install.sh` documents each step; `studio/python.in`
+    ranks the packages and says what is left out), and its `bin` comes first
+    on PATH, so `python3` and `pip` in a session are that environment. It is
+    the session user's: a package added with `pip install` lasts as long as
+    the session, and so is `STUDIO_ROOT/cache`, where a model a package fetches
+    (faster-whisper's, from Hugging Face) and pip's downloads go, since the
+    home a session runs with is not always one it can write. MoviePy runs the
+    base image's FFmpeg, which has every filter the Cut Room proves, rather
+    than the copy its wheel brings.
+
+    An application's own Python is untouched: Blender runs its bundled one, and
+    the Cut Room's scripts run in its own environment at the versions they were
+    settled on (`cutroom_tools`). The build fails unless every package imports.
+    """
+    studio = HERE / "studio"
+    install = f"sh {SHARE}/studio/install.sh"
+    return (
+        image.add_local_file(studio / "install.sh", f"{SHARE}/studio/install.sh", copy=True)
+        .dockerfile_commands(f"RUN selkies-privileged-files run {install} packages")
+        .add_local_file(studio / "python.lock", f"{SHARE}/studio/python.lock", copy=True)
+        .dockerfile_commands(
+            f"RUN {install} python {SHARE}/studio/python.lock",
+            f'ENV PATH="{STUDIO_ROOT}/venv/bin:${{PATH}}" IMAGEIO_FFMPEG_EXE=ffmpeg PIP_DISABLE_PIP_VERSION_CHECK=1 '
+            f"HF_HOME={STUDIO_ROOT}/cache/huggingface PIP_CACHE_DIR={STUDIO_ROOT}/cache/pip",
+            f"RUN {install} verify",
+        )
     )
 
 

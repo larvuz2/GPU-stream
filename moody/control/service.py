@@ -338,6 +338,8 @@ class Config:
     agent_loop: str = CLAUDE_SDK
     # fal.ai's key, for image and video generation
     fal_key: str = ""
+    # treg's team token, with which the agent searches and calls treg's catalog of outside tools (`treg.py`)
+    treg_token: str = ""
     # The GitHub App users connect their accounts through: its client, and its name in its pages' address
     github_app_client_id: str = ""
     github_app_client_secret: str = ""
@@ -441,6 +443,11 @@ class Config:
     def generation(self) -> bool:
         """Whether the agent can generate images and video."""
         return bool(self.fal_key)
+
+    @property
+    def outside_tools(self) -> bool:
+        """Whether the agent can call treg's outside tools."""
+        return bool(self.treg_token)
 
     @property
     def github(self) -> bool:
@@ -2351,7 +2358,7 @@ class Sessions:
         Each is `{id, name, kind, state, detail}`, derived from what the
         deployment is configured with and what the person connected:
         generation through fal, GitHub and the project's repository, the
-        loop's web search, and, for a project whose discipline uses Unreal
+        loop's web search, treg's outside tools, and, for a project whose discipline uses Unreal
         Engine, the Epic link its editor is licensed through. A service the
         deployment is not configured for is `off`.
         """
@@ -2363,6 +2370,14 @@ class Sessions:
                 "detail": "Image and video generation." if self.config.generation else "Generation is not configured on this deployment.",
             }
         ]
+        found.append(
+            {
+                "id": "treg", "name": "treg", "kind": "tools",
+                "state": "connected" if self.config.outside_tools else "off",
+                "detail": "Outside tools: live data from the web and social platforms, research, and more generation models."
+                if self.config.outside_tools else "treg is not configured on this deployment.",
+            }
+        )
         github = self.github_status(user)
         if not github["configured"]:
             state, detail = "off", "GitHub is not configured on this deployment."

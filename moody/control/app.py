@@ -81,6 +81,7 @@ MODULES = (
     "genui.py",
     "launcher.py",
     "generation.py",
+    "treg.py",
     "github_client.py",
     "unreal.py",
 )
@@ -176,6 +177,7 @@ def config() -> Any:
         openrouter_key=os.environ.get("OPENROUTER_API_KEY", ""),
         agent_model=os.environ.get("MOODY_AGENT_MODEL", ""),
         fal_key=os.environ.get("FAL_KEY", ""),
+        treg_token=os.environ.get("TREG_TOKEN", ""),
         github_app_client_id=os.environ.get("GITHUB_APP_CLIENT_ID", ""),
         github_app_client_secret=os.environ.get("GITHUB_APP_CLIENT_SECRET", ""),
         github_app_slug=os.environ.get("GITHUB_APP_SLUG", ""),

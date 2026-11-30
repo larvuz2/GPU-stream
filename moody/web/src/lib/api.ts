@@ -981,7 +981,7 @@ export interface RepoLink {
 }
 
 /** What a connector is for. */
-const CONNECTOR_KINDS = ['generation', 'repository', 'search', 'license', 'mcp'] as const;
+const CONNECTOR_KINDS = ['generation', 'repository', 'search', 'tools', 'license', 'mcp'] as const;
 
 /** One kind of connector. */
 export type ConnectorKind = (typeof CONNECTOR_KINDS)[number];
