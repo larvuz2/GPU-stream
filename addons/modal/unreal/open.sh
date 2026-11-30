@@ -41,6 +41,14 @@
 #   `PixelStreaming2.Editor.UseRemoteSignallingServer` (the editor's embedded
 #   viewer would take port 8080 on Linux, which is Selkies'),
 #   `PixelStreaming2.SignallingURL`, and H.264, which every browser decodes.
+# - Its derived data cache (compiled shaders, cooked textures) as files in the
+#   workspace (`-DDC=` the shipped engine and project paks, then `InstalledLocal`,
+#   a FileSystem store, at `-LocalDataCachePath=`), so a later session reads
+#   what an earlier one compiled. The installed graph's writable store is
+#   instead Unreal Zen Storage, which the editor launches and reaches at
+#   `localhost`; that resolves to [::1] first, which the Sandbox does not
+#   route, so the editor finds no writable store and stops ("Unable to use
+#   cache graph 'Installed' because it has no writable nodes available").
 # - Unreal MCP, Epic's MCP server in the editor (5.8, experimental), which binds
 #   127.0.0.1 and has no authentication, so nothing outside the machine reaches
 #   it: `-ModelContextProtocolStartServer` and `-ModelContextProtocolPort`, the
@@ -71,6 +79,9 @@ MCP_PORT=8000
 RESOLUTION=1920x1080
 PLUGINS=PixelStreaming2,PythonScriptPlugin,RemoteControl,ModelContextProtocol
 JOB=unreal-editor
+# The editor's derived data (its compiled shaders above all), in the workspace, so a later session reads what
+# an earlier one compiled
+DDC="${SELKIES_MODAL_WORKSPACE:-${HOME}/workspace}/.unreal/DerivedDataCache"
 START_SECONDS=20
 
 say() {
@@ -101,6 +112,8 @@ if [ "${1-}" = "--run" ]; then
     "-EditorPixelStreamingRes=${RESOLUTION}" \
     "-PixelStreamingURL=${SIGNALLING_URL}" \
     "-ini:Engine:[ConsoleVariables]:PixelStreaming2.Editor.StartOnLaunch=true,[ConsoleVariables]:PixelStreaming2.Editor.UseRemoteSignallingServer=true,[ConsoleVariables]:PixelStreaming2.SignallingURL=${SIGNALLING_URL},[ConsoleVariables]:PixelStreaming2.Encoder.Codec=H264" \
+    "-DDC=(ProjectPak,InstalledProjectPak,EnginePak=InstalledEnginePak,InstalledLocal)" \
+    "-LocalDataCachePath=${DDC}" \
     -ModelContextProtocolStartServer \
     "-ModelContextProtocolPort=${MCP_PORT}" \
     "-EnablePlugins=${PLUGINS}"
