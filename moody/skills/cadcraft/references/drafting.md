@@ -86,11 +86,12 @@ avoid.
 
 ```text
 text {"at": [234, 36], "text": "BEDROOM - FLOOR PLAN", "height": 7}
-mtext {"at": [1200, 3300], "text": "BEDROOM\\P15.12 m\\U+00B2", "height": 87.5, "width": 1600, "attach": 5}
+mtext {"at": [1200, 3300], "text": "BEDROOM\\P15.12 m2", "height": 87.5, "width": 1600, "attach": 5}
 ```
 
 In model space, height is paper height × scale factor (starting.md). `\\P` is a paragraph
-break in MTEXT; `%%c` draws ⌀, `%%p` ±, `%%d` °; `\\U+00B2` is a Unicode character (²).
+break in MTEXT; `%%c` draws ⌀, `%%p` ±, `%%d` °. CADCraft's lettering has no ²: `m²`, `\\U+00B2`, and
+a TrueType style each drew a box after the m, so areas are written `m2` (furnishing.md).
 `attach` 1 to 9 is the anchor, 5 the middle. `texts {}` returns every text with its position
 and height, and `find {"find": "REV A", "replace": "REV B"}` edits across the drawing.
 

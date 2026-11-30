@@ -252,8 +252,9 @@ for name, corner_lo, corner_hi in SITE:
 cx, cy = (lo.x + hi.x) / 2, (lo.y + hi.y) / 2
 box("Ground", (cx - 300, cy - 300, GROUND - 0.5), (cx + 300, cy + 300, GROUND), site)   # far enough to meet the horizon
 
-# Outlines nested on one layer (pillows on a bed) were extruded to one height, so their tops coincide and
-# flicker in a render: raise every part but the largest.
+# Outlines nested on one layer (pillows drawn on a bed as plain outlines) were extruded to one height, so their tops
+# coincide and flicker in a render: raise a part that stands inside a larger one and meets its top. Pieces side by
+# side keep their heights, as do the plan symbols, which rise at heights of their own.
 furniture = bpy.data.objects.get("A-FURN")
 if furniture is not None:
     bm = bmesh.new()
@@ -270,11 +271,12 @@ if furniture is not None:
                 part.append(vert)
                 stack.extend(edge.other_vert(vert) for edge in vert.link_edges)
         parts.append(part)
-    parts.sort(key=lambda part: (max(v.co.x for v in part) - min(v.co.x for v in part)) * (max(v.co.y for v in part) - min(v.co.y for v in part)))
-    base_top = max(v.co.z for v in parts[-1])
-    for part in parts[:-1]:
-        for vert in part:
-            if abs(vert.co.z - base_top) < 1e-6:
+    boxes = [(min(v.co.x for v in p), min(v.co.y for v in p), max(v.co.x for v in p), max(v.co.y for v in p), max(v.co.z for v in p)) for p in parts]
+    for part, (x0, y0, x1, y1, top) in zip(parts, boxes):
+        holder = any((a0, b0, a1, b1) != (x0, y0, x1, y1) and a0 <= x0 and b0 <= y0 and x1 <= a1 and y1 <= b1 and abs(t - top) < 1e-6
+                     for a0, b0, a1, b1, t in boxes)
+        for vert in part if holder else []:
+            if abs(vert.co.z - top) < 1e-6:
                 vert.co.z += 0.12
     bm.to_mesh(furniture.data)
     bm.free()

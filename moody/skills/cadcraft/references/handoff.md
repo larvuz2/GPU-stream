@@ -108,7 +108,14 @@ cat > "$P/handoff/cadcraft-to-blender/import_dxf.py" <<'PY'
 import bpy, bmesh, os, subprocess, sys, time
 
 FILE = "handoff/cadcraft-to-blender/room.dxf"
-HEIGHTS = {"A-WALL": 2.7, "A-FURN": 0.45}   # meters, per layer: the plan holds no heights
+HEIGHTS = {"A-WALL": 2.7, "A-FURN": 0.45, "A-EQPM": 0.9}   # meters, per layer: the plan holds no heights
+# The plan symbols (drafting.md, "The furnished plan") at their own heights: the outline rises, the details inside it
+# (pillows, cushions, a sink's bowl) stay lines. A pair raises a set's other outlines too: a dining set's chairs.
+BLOCK_HEIGHTS = {"BED-900x2000": 0.5, "BED-1400x2000": 0.5, "BED-1600x2000": 0.5, "BED-1800x2000": 0.5,
+                 "NIGHTSTAND-450": 0.55, "WARDROBE-1200": 2.1, "WARDROBE-1800": 2.1, "DESK-1200": 0.75, "CHAIR": 0.45,
+                 "SOFA-2": 0.8, "SOFA-3": 0.8, "ARMCHAIR": 0.8, "COFFEE-TABLE": 0.4, "TV-UNIT-1800": 0.5,
+                 "DINING-4": (0.75, 0.45), "DINING-6": (0.75, 0.45), "FRIDGE-600": 1.8, "WASHER-600": 0.85,
+                 "WC": 0.4, "BASIN-500": 0.85, "BATH-1700": 0.55, "SHOWER-900": 0.05, "SINK-800": 0, "HOB-600": 0}
 SKIP = {"DIMENSION", "HATCH", "TEXT", "MTEXT", "MULTILEADER", "TOLERANCE", "VIEWPORT", "IMAGE"}
 
 project = os.path.join(os.environ["SELKIES_MODAL_WORKSPACE"], os.environ.get("SELKIES_MODAL_PROJECT", "projects/default"))
@@ -128,12 +135,33 @@ to_m = units.conversion_factor(doc.units, units.M)   # millimeters: 0.001
 sag = 0.0005 / to_m                                   # curves flattened to within half a millimeter
 
 
-def entities(space):
+def area(e):
+    try:
+        pts = list(dxfpath.make_path(e).flattening(sag))
+    except TypeError:
+        return 0.0
+    return abs(sum(a.x * b.y - b.x * a.y for a, b in zip(pts, pts[1:] + pts[:1]))) / 2
+
+
+def entities(space, inserted_on=None):
+    """Every drawable entity with the height it rises to (None: a flat line), a block reference's contents placed.
+    What a block holds on layer 0 is on the layer the block was inserted on, as CAD draws it: a bed inserted on
+    A-FURN is furniture, not layer 0."""
     for e in space:
+        layer = inserted_on if inserted_on and e.dxf.layer == "0" else e.dxf.layer
         if e.dxftype() == "INSERT":                   # a block reference: its contents, placed
-            yield from entities(e.virtual_entities())
+            inside = list(entities(e.virtual_entities(), layer))
+            own = BLOCK_HEIGHTS.get(e.dxf.name)
+            if own is None:
+                yield from inside
+                continue
+            first, rest = own if isinstance(own, tuple) else (own, None)
+            largest = max((part for part, _ in inside), key=area, default=None)
+            for part, _ in inside:
+                yield part, (first if part is largest else rest) or None
         elif e.dxftype() not in SKIP:
-            yield e
+            e.dxf.layer = layer
+            yield e, HEIGHTS.get(layer)
 
 
 scene = bpy.context.scene
@@ -148,7 +176,7 @@ coll = bpy.data.collections.new(name)
 scene.collection.children.link(coll)
 
 meshes = {}
-for e in entities(doc.modelspace()):
+for e, height in entities(doc.modelspace()):
     try:
         p = dxfpath.make_path(e)
     except TypeError:
@@ -161,7 +189,6 @@ for e in entities(doc.modelspace()):
         pts.pop()
     bm = meshes.setdefault(e.dxf.layer, bmesh.new())
     verts = [bm.verts.new(v) for v in pts]
-    height = HEIGHTS.get(e.dxf.layer)
     if closed and height:
         face = bm.faces.new(verts)
         top = bmesh.ops.extrude_face_region(bm, geom=[face])["geom"]
@@ -193,6 +220,11 @@ A-GLAZ: 6 vertices, 0 faces, size (1.2, 0.2, 0.0) m
 A-FURN: 154 vertices, 82 faces, size (1.5, 2.0, 0.45) m
 handoff/cadcraft-to-blender/room.dxf: units mm, x0.001 to meters, 0.11 s
 ```
+
+A furnished plan's blocks (furnishing.md) arrive on the layers they were inserted on, each at its
+own height. Before blocks took their insert's layer, the test flat's whole furniture, its doors,
+windows, and fixtures came in as one object named `0` of 1735 vertices and no faces; now
+`A-FURN` is 440 faces from 0.4 to 2.1 m high and `A-EQPM` 122, the kitchen run at 0.9.
 
 ### 4. Check, then build what the plan cannot say
 

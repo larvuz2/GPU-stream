@@ -101,7 +101,7 @@ the stage that cannot be done without it.
 | Brief | The brief written back in six lines or fewer | You; `research` for a place, a climate, or a precedent | None |
 | Directions | Three ideas as pictures, and the one to develop | You, with `generate_image` | None |
 | Sizes | The numbers that fix the design: areas, main dimensions, what sits next to what | You | None |
-| Drawing | The plan at real size, dimensioned, on a sheet | You with the `cadcraft` skill, or the CADCraft agent | CADCraft |
+| Drawing | The furnished plan at real size: walls, every door with its swing, windows, furniture and fixtures, each room's name and area, dimensions, north arrow, scale bar; on a sheet | You with the `cadcraft` skill, or the CADCraft agent | CADCraft |
 | Model and light | The massing without materials, then the light, then the materials | You with the `blender` skill, or the Blender agent | Blender |
 | Views | The final frames, and an orbit or a walk as a clip | The Blender agent | Blender |
 | Board | The sheet they present: views, plan, palette, a few words | You with the `photocraft` skill | PhotoCraft |
@@ -115,6 +115,10 @@ the stage that cannot be done without it.
 - **Needed work does not wait.** Someone who brings a DXF or a DWG, a model, or a measured
   sketch starts at that stage ("When they already have a drawing"): open the engine that reads
   it, as the `studio` skill says.
+- **The furnished plan comes before any 3D.** It is how an architect proposes an arrangement:
+  the person sees where every bed, table, and door goes, at real size, in the drawing they would
+  hand a builder, and agrees it there. The `cadcraft` skill's `references/furnishing.md` has the
+  library of doors, windows, furniture, and fixtures and the checks before it is shown.
 - **The drawing is the source of every size.** Once a drawing exists, a dimension changes there
   first and the model follows it, by the hand-off the `cadcraft` skill describes. A model edited
   on its own stops agreeing with the sheets someone will build from.
