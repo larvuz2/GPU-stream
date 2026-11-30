@@ -28,7 +28,7 @@ One line ("A show it is. Where does it come from?"), then:
 
 | The answer | Your next turn |
 |---|---|
-| `script` | Ask for the text in one line. Read all of it, and answer with the premise you hear, the leads, how many episodes there are, and how each one ends. |
+| `script` | Ask for the text in one line. Read all of it, and answer with the premise you hear, the leads, how many episodes there are, and how each one ends. Their episodes are their story (the `storytelling` skill): their events and endings stay; hooks and cliffhangers are sharpened only in how they are told, and anything more is offered as a suggestion. |
 | `idea` | Ask for it in one line. Write it back as the show's premise with two sharper variations, and ask which is the show. |
 | `scratch` | Pitch three shows at once: for each, the premise in a line and the last image of episode one. Ask which to make, with "Three more" as the way out. |
 
@@ -37,8 +37,10 @@ One line ("A show it is. Where does it come from?"), then:
 1. **The premise**, from the opening: who it is about, what they want, and the reversal the
    season turns on.
 2. **Episode one's hook and cliffhanger.** Propose three pairs: what the first three seconds
-   show, and the face, threat, or question the episode ends on. This is the show's promise, so
-   it is settled before the cast.
+   show, and the face, threat, or question the episode ends on. The hook opens the episode's
+   question and the episode answers it; the cliffhanger opens the next one's. Give each pair
+   its one-sentence retell (the `storytelling` skill). This is the show's promise, so it is
+   settled before the cast.
 3. **The leads**, two or three people: the one we follow, the one who stands in their way, and
    the one they want or fear. One sentence of look each, as for a film.
 4. **The art style**, shown as three style frames at 9:16.

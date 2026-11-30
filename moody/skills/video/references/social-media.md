@@ -77,11 +77,11 @@ entry the file became, `{"tag", "name", "kind"}`, or null) and `link` (their wor
 | `footage`, with a file | Go on: the footage is in the library under the tag the card gave. |
 | `footage`, with a link | Whether the engine can fetch a link, and from where, is in its skill; where it cannot, ask for the file. A file the upload refuses as too large comes as a link. |
 | `footage`, with neither | Ask for the file or the link, in one line. |
-| `nothing` | Ask what the post should show, with three ideas of your own to react to. Then the material is made first: generated shots (the `movie` skill, at 9:16 and a few seconds each), or a recording they make and bring. |
+| `nothing` | Ask what the post should show, with three concepts of your own to react to, in the `storytelling` skill's concept form: a format viewers know, the one thing in it they cannot predict, the question it opens, its retell line. Then the material is made first: generated shots (the `movie` skill, at 9:16 and a few seconds each), or a recording they make and bring. |
 
 | `goal` | What it changes |
 |---|---|
-| `own` | Their own game, product, film, or work. No credit is needed. The clips show one thing honestly: never claim what the footage does not show. |
+| `own` | Their own game, product, film, or work. No credit is needed. Their footage is their story: the clips show what happened, cut to tell it well, and never claim what it does not show. |
 | `page` | A page that posts often. Every post is logged and read back ([What each post teaches](#what-each-post-teaches)), and the mix of posts is planned by the week. |
 | `clips` | Someone else's footage. Ask whose it is and whether they may post it: clip a creator only inside their own clipping program or with their permission, credit them in the post, and add something of your own to every clip. Crediting someone is not their permission. |
 
@@ -92,8 +92,12 @@ entry the file became, `{"tag", "name", "kind"}`, or null) and `link` (their wor
    say which you chose, and write hooks, lines, and captions in it.
 3. **The moments**, once the footage is mapped: show the best three to five as frames on a card,
    each with one line of why it was picked, and ask which to cut first.
-4. **The hook** of each clip: three options, your pick recommended.
-5. **The voice**: the footage's own sound, friends reacting, or one narrator. Ask by ear, on a
+4. **The format and the question** of each clip, decided by you and said in a line: which
+   format viewers know the moment already is (a reaction, a test, a reveal; the `storytelling`
+   skill's formats), the question its first two seconds open, the answer it ends on, and its
+   one-sentence retell.
+5. **The hook** of each clip: three options, your pick recommended. Never the product.
+6. **The voice**: the footage's own sound, friends reacting, or one narrator. Ask by ear, on a
    card whose tiles play the clip's first line in each voice (the `sound` subagent makes them).
 
 Decide yourself, and report: the crop, the caption style, the music level, file names, and the
@@ -146,11 +150,15 @@ Rank candidates by these, in order. Each is a reason a viewer stays.
    back to the opening image.
 5. **High arousal.** Surprise, absurdity, danger, laughter. A calm shot is a breath before a
    reveal, never the clip.
+6. **A question and its answer.** The moment opens something in its first two seconds (will he
+   make it, what is under there, how does she take it) and answers it at the end. A moment with
+   no question is a picture, not a clip.
 
 And three that keep a clip honest and clean:
 
 - Cut only where the source cuts, never in the middle of a shot, and jump over every stretch
-  where nothing changes for two seconds. Skip fades to black.
+  where nothing changes for two seconds, and every shot that repeats what the viewer already
+  knows. Skip fades to black.
 - The subject of the hook is visible in frame 1 and never cropped out. Text the footage shows
   (a title card, a sign) is not cut in half by the vertical crop: move the window, move the
   captions off it, or skip the shot.
@@ -203,6 +211,9 @@ check again; do not argue with a failed check.
 - Nothing is cropped that the viewer needs: a face, the action, text.
 - Every fact in the hook and the post is true and can be seen.
 - Someone else's footage is credited in the post, and the clip adds something of its own.
+- The story check's rows a clip has pass (the `storytelling` skill): the question opened in the
+  first 2 seconds and answered at the end, the product not in the hook, no shot repeating what
+  the viewer knows, and the retell line and the sharer's line written beside the clip.
 
 Look yourself as well: `preview` the clip's first frame and a sheet of its frames with
 `look: true`. A check passes what it measures and nothing else.
@@ -247,7 +258,9 @@ A page improves by what its own posts did, never by guesses.
 
   ```text
   library_upsert(section="Posts", name="<the hook>", tag="@post-<n>", description="<the words of the post>",
-    metadata={"platform": "...", "posted": "<date and time>", "format": "...", "length_s": ..., "source": "...",
+    metadata={"platform": "...", "posted": "<date and time>", "format": "<the storytelling format>",
+              "hook_type": "<question | number | surprise | situation | negation>", "feeling": "<humor | surprise | awe | ...>",
+              "retell": "<the one-sentence retell>", "length_s": ..., "source": "...",
               "credit": "...", "test": "<what this post tests, if anything>"})
   ```
 
@@ -259,8 +272,9 @@ A page improves by what its own posts did, never by guesses.
 - **No verdict under 24 hours**, and the 72-hour number wins while a post is still moving.
 - **Write each lesson as a rule** ("three steps beat five") into the project's rules, and read
   them before you plan the next post. Once a week: the three best and the three worst, the
-  medians by format and by platform, more of what is above the median, and less of what stayed
-  below it for a week.
+  medians by format, by hook type, by feeling, and by platform, more of what is above the
+  median, and less of what stayed below it for a week. Which formats and hooks work for this
+  page's audience is learned here, from its own numbers.
 
 ## Other languages
 

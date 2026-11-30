@@ -137,10 +137,13 @@ skip what they already told you:
    script or a treatment (I'll paste it)", "I have an idea (I'll tell you in a line or two)",
    "Pitch me three ideas", "Something else". Recommend the pitch to someone who came with
    nothing, and their own material to someone who mentioned any.
-   - A script: read all of it and answer as story.md says, before anything else.
+   - A script: read all of it and answer as story.md says, before anything else. It is their
+     story: the `storytelling` skill's steps shape how it is told, never what happens.
    - An idea: write it back as a logline (the form is in story.md) with two sharper variations,
-     and ask which is the film.
-   - Nothing yet: three loglines that differ in genre and tone, each one a film of this format.
+     and ask which is the film. Their idea stays the first option and your recommendation unless
+     they asked for something else.
+   - Nothing yet: three loglines that differ in genre and tone, each one a film of this format;
+     for an ad or a short for a feed, three concepts in the `storytelling` skill's form.
 2. **The main characters.** Propose the cast the story needs, two to four people: for each a
    name, an age, one sentence of how they look, and what they want. Ask "Is this the cast?" with
    "Yes, this cast", "Change someone", "Add or remove a character", "Something else", and
@@ -229,7 +232,8 @@ one named here is not listed, do that job yourself the same way.
 | When | Hand to | The job | At the same time |
 |---|---|---|---|
 | The story or the look depends on something you would otherwise guess | `research` | The question, and what you will decide with the answer | Anything |
-| Beats are approved and a script is wanted, or a script is locked and needs a breakdown | `story` | The logline, the cast with descriptions and tags, the beats, the format and length | Look and library work |
+| Beats are approved and a script is wanted, or a script is locked and needs a breakdown | `story` | The logline, the cast with descriptions and tags, the beats, the format and length, and whether the story is the person's own | Look and library work |
+| Concepts are wanted, or the person's own script or premise is to be told better | `story`, for concepts or a storytelling pass | The kind, the length, the platform, the audience, for an ad the product and its ladder, and the person's own material marked as theirs | The brief's other questions |
 | The person wants to see styles | `art-direction` | The story, the cast, the audience, references they named, the aspect ratio, one story moment to draw in every direction | Story work |
 | The style line is approved and entries are to be designed | `character-design`, one per character; `production-design`, one per environment, prop, or logo | The entry's tag, name, and description, the style line, the aspect ratio, the stage (candidates, or sheets from the pick), how many images | Each other |
 | A batch of entries has landed, and before the shot list is locked | `librarian` | The conventions in library.md, and what changed | Anything that does not write to the library |

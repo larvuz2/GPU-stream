@@ -131,12 +131,21 @@ of steps 2 and 4 to 8.
   the result at normal speed, and put the sentence that names the change on the result.
 - A sentence a part. Short sentences, said the way one person tells another. Where the notes
   give a term, use their term.
+- The first sentence after the series' opening asks the question the video answers ("how do
+  you pick your next map?"), and the last part answers it, before the tip. Answer it earlier and
+  the rest of the video has nothing left to hold the viewer with.
+- Every sentence names something the viewer can picture, and, here, see on screen. A sentence of
+  reasoning passes the `storytelling` skill's picture test: read it with your eyes closed, and if
+  nothing appears, say it with the example that shows it.
 - End with one tip the viewer can use and one question for the comments.
 - Spoken words are written in normal case, as they are said. A name the voice reads wrong is
   written the way it sounds in the spoken text and correctly in the subtitle. Confirm what was
   said with a transcript of the finished voice.
 - `review` checks a script against the notes and the map before a voice is generated: every
-  sentence has to point at seconds of the recording that show it.
+  sentence has to point at seconds of the recording that show it. The same review runs the
+  `storytelling` skill's story check on the outline: the question opened and answered, the
+  pictures, nothing repeated.
+- Their recording and their notes are their story: the script tells what they made, never more.
 
 ### The voice
 

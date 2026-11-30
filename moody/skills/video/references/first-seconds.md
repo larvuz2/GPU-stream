@@ -72,16 +72,25 @@ check that it still stands.
     and a framing every time. (H, TikTok Community Guidelines)
 12. Judge hooks by the page's own retention numbers. No benchmark for hook rate with a published
     method exists. (L for every vendor benchmark)
+13. Open a question in the first 2 seconds and answer it at the end, not before. Curiosity is the
+    gap between what one knows and wants to know. (M, Loewenstein 1994; that answering early
+    loses the viewer is L, a practitioner's experience)
+14. Never lead with the product. Seen first, it files the video as an ad; it arrives as the
+    answer or the turn. (L, a practitioner's experience)
+15. One opening frame says where we are, who this is, what kind of video it is, and what to
+    watch. A credential, where there is one, is in that frame, true and visible. (L)
 
 ## The opening, in practice
 
 - **Second 0:** the subject of the hook is already visible, and something is moving. If the
-  source needs 3 seconds to get there, cut them.
+  source needs 3 seconds to get there, cut them. The frame answers where, who, what kind of
+  video, and what to watch.
 - **Second 0 to 1:** the title is on screen, 6 to 9 words, and says exactly what the viewer will
   see.
 - **Second 0 to 2:** a voice. Start on the reaction or the line, not on a breath.
 - **The middle:** cut every stretch where nothing changes for 2 seconds or more.
-- **The end:** stop on the payoff, at its peak. No outro.
+- **The end:** stop on the payoff, at its peak: the answer to the question the opening asked.
+  No outro.
 
 ## Writing the hook
 
@@ -95,9 +104,11 @@ What works:
 - A situation: "When the guards chase the wrong player"
 - A negation: "You can't do this in the first game"
 - A question anyone can answer: "Would you survive this?"
+- A question the video answers at its end: "Can a chef make this gourmet?"
 
 What does not:
 
+- The product, the logo, or the brand's name as the hook
 - Bare labels: "Funny moment", "New clip"
 - "Wait for it", "You won't believe this", "Watch till the end"
 - False urgency, or capitals on every word
@@ -124,6 +135,9 @@ Rules:
   found.
 
 ## Sources
+
+Rules 13 to 15 rest on the `storytelling` skill's sources, where each is listed with its
+confidence.
 
 - https://newsroom.tiktok.com/en-us/how-tiktok-recommends-videos-for-you
 - https://ads.tiktok.com/business/library/Creative_Codes_ENG.pdf

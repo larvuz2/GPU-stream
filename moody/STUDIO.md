@@ -56,6 +56,10 @@ the light, and the renders (`moody/skills/blender`), and the board. It also
 reads a plan picture or a sketch into meters on the Blender engine before
 anything is drawn from it, and makes the film of the design building itself on
 the person's plan (its `references/plan-pictures.md` and `build-film.md`).
+`moody/skills/storytelling` is how any of it is told so people watch: five
+steps from the scroll to the share, each rule with its source, the concept form
+every pitch takes, and the story check the `story` agent writes to and `review`
+scores; a story the person brings stays theirs.
 `moody/skills/movie` is the production
 before the edit: the opening questions (the story, the main characters, the art
 style), the library, prompting with references, animation tests, and the shots,

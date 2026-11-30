@@ -5723,6 +5723,23 @@ def test_the_blender_skill_is_read_where_blender_is_an_engine_and_names_only_too
     assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
 
 
+def test_the_story_and_review_agents_read_the_storytelling_skill_wherever_stories_are_told():
+    skills = read_skills(skills_directory())
+    agents, derived = read_agents(agents_directory()), operators(agents_directory(), CATALOG, skills)
+    offered = {discipline: skills_for(skills, CATALOG, discipline) for discipline in CATALOG.disciplines}
+    telling = [discipline for discipline, chosen in offered.items() if "storytelling" in {skill.name for skill in chosen}]
+    assert telling == ["media", "animation", "games", "writing", "experiences"]
+    for discipline in telling:
+        team = {agent.name: agent for agent in agents_for(agents, derived, offered[discipline], CATALOG, discipline)}
+        assert team["story"].skills == ("storytelling",) and team["review"].skills == ("storytelling",), discipline
+    design = {agent.name: agent for agent in agents_for(agents, derived, offered["architecture"], CATALOG, "architecture")}
+    assert design["review"].skills == () and "story" not in design, "a design is offered no storytelling"
+    guide = next(skill for skill in skills if skill.name == "storytelling")
+    linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", guide.body))
+    assert linked == {f"references/{path.name}" for path in (guide.directory / "references").glob("*.md")}
+    assert "## Their story is theirs" in guide.body and "## The story check" in guide.body
+
+
 def test_the_environment_lists_what_a_projects_agent_can_use(studio):
     client = studio.client
     film, game = new_project(client), new_project(client, name="Ember Ridge", discipline="games", format="Game")

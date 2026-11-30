@@ -21,12 +21,18 @@ Read all of it before you reply. Then answer with:
 - what is unclear, and what cannot be filmed as written (a take longer than `generate_video`
   makes, text that must be readable on screen), each with a fix you propose.
 
-Ask before changing their words. Then go to the [breakdown](#breakdown).
+Their story is theirs (the `storytelling` skill): what happens, who, how it ends, and their
+lines stay as they wrote them. Ask before changing their words, offer a stronger version only as
+a suggestion beside theirs, and make it only when they say yes. Then go to the
+[breakdown](#breakdown).
 
 ## When you write one
 
 Logline, then beat sheet, then script, each approved before the next. For each, offer two or
-three versions that differ in idea, your recommendation first, and ask which is the film. A
+three versions that differ in idea, your recommendation first, and ask which is the film. Write
+to the `storytelling` skill: the shape is chosen before the beats, beats follow each other by
+"but" or "therefore", every setup pays off (keep its ledger in `beats.md`), and the story check
+runs on the beats and again on the script. A
 finished draft can be handed to the `story` subagent once the beats are approved; give it the
 logline, the cast with their library descriptions and tags, the beats, and the format's row
 below, because it has none of this conversation.
@@ -48,6 +54,10 @@ below, because it has none of this conversation.
 
 Percentages are of running time. A beat is one change: something is learned, decided, or lost.
 
+**The shape.** Choose one of the six before the beats (the `storytelling` skill has them and
+what each fits) and write it in `beats.md` under the logline: the beats are where its rises and
+falls happen.
+
 **Movie (short or feature).**
 
 | Beat | Where | What happens |
@@ -66,9 +76,12 @@ Percentages are of running time. A beat is one change: something is learned, dec
 
 | Length | Structure |
 |---|---|
-| 15 s | Hook (0-2 s), product as the turn (2-10 s), brand and call to action (last 3-5 s) |
-| 30 s | Hook (0-3 s), desire or problem (3-10 s), product as the turn (10-20 s), proof or payoff (20-25 s), brand and call to action (25-30 s) |
-| 60 s | A small story: character, want, obstacle, product, changed world, brand |
+| 15 s | Hook (0-2 s: a question, never the product), product as the turn (2-10 s), brand and call to action (last 3-5 s) |
+| 30 s | Hook (0-3 s: a question, never the product), desire or problem (3-10 s), product as the turn (10-20 s), proof or payoff (20-25 s), brand and call to action (25-30 s) |
+| 60 s | A small story, in the shape of a man in a hole: character, want, obstacle, product, changed world, brand |
+
+The ad is told at the viewer's life, the top of the `storytelling` skill's ladder, and the hook's
+question is answered by the product's turn.
 
 Land the product by the halfway point, show it in use, end on the pack shot or logo with the line
 the person approves. Cutdowns (30 to 15 s, 16:9 to 9:16) are planned now, not discovered later.

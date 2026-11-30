@@ -54,7 +54,7 @@ tools, model tier, and disciplines it has.
 | Subagent | Its job | Why it is a subagent |
 |---|---|---|
 | `research` | Facts and references from the web, with sources | Many searches and pages read, of which the agent needs only the findings |
-| `story` | Loglines, outlines, scripts, rewrites, script breakdowns | A long draft from settled inputs, written while the look and the library are made |
+| `story` | The storyteller: concepts in the storytelling skill's form, a storytelling pass on the person's own story, loglines, outlines, scripts, voiceovers, rewrites, script breakdowns | A long draft from settled inputs, written while the look and the library are made |
 | `art-direction` | Two or three visual directions as style lines and style frames | An exploration whose result is a choice for the person |
 | `character-design` | One character: candidates, then the reference sheet, the face, and variants | One per character, so a cast is designed at the same time |
 | `production-design` | One environment, prop, product, vehicle, or logo: candidates, then its reference set | One per entry, beside the characters |
