@@ -1922,7 +1922,7 @@ def unreal_editor(args: argparse.Namespace) -> int:
         raise SystemExit(f"selkies-modal: {name} is not a download of Epic's Linux editor (Linux_Unreal_Engine_<version>.zip)")
     volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
     say(f"copying {args.source} to {UNREAL_EDITOR_FOLDER}/ on the Volume")
-    volume.copy_files([args.source.strip("/")], f"{UNREAL_EDITOR_FOLDER}/")
+    volume.copy_files([args.source.strip("/")], f"{UNREAL_EDITOR_FOLDER}/{name}")
     app = modal.App.lookup(APP_NAME, create_if_missing=True)
     started = time.monotonic()
     image = session_image("unreal").build(app)
