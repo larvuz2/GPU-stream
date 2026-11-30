@@ -875,14 +875,38 @@ field, and `pytest addons/modal/unreal` tests it.
 
 ### The Unreal view
 
-The session's second page is its own port, 8090 (`UNREAL_VIEW_PORT`), behind a
-connect token of its own (`unreal_view_link(sandbox)`). Until an editor streams
-there, it is a page saying Unreal is not open yet, to clone the project on the
-Desktop and ask the agent to open it; the page reloads by itself once something
-else answers on the port. The port belongs to an s6 service of the session, so
-the Pixel Streaming player taking it over is a change of what that service
-runs, and the link stays the same: `unreal/view/view.sh` has the plan for the
-player and the TURN relay it carries the stream through.
+The session's second page is its own port, 8090 (`UNREAL_VIEW_PORT`), reached
+as the desktop is: through Modal's tunnel and the session's secret path
+(`unreal_view_link(sandbox)`), so it works in a page's frame, where Modal's
+connect-token cookie is never sent. Three s6 services of the session serve it:
+
+- `unreal-view`, a gateway (`unreal/view/gateway.py`) that answers under the
+  secret path alone, forwarding to the signalling server with the path taken
+  off, its WebSocket included, and serving a page saying Unreal is not open
+  yet until that server answers; the page reloads into the player by itself.
+- `unreal-player`, Epic's signalling server (Wilbur) and player page from the
+  Pixel Streaming infrastructure (`PIXEL_STREAMING_RELEASE`, built into the
+  image by `unreal/player/install.sh`), with the editor's Pixel Streaming 2 on
+  loopback 8888 and the page on loopback 8091. It waits for the relay's
+  public address, which `unreal_view_link` writes into the session, and hands
+  the page credentials for it.
+- `unreal-relay`, the TURN relay (`webrtc/turnserver.sh`) on `TURN_PORT`, which
+  an Unreal session exposes as raw TCP: Modal carries no UDP, so the page
+  forces relay-only and its media goes down that TCP connection.
+
+Checked on a T4 with 5.9 Preview 2 and Epic's blank template, with nothing
+done by hand in the session:
+
+- The first open, with an empty shader cache, streamed in about four minutes.
+- On a fresh machine, the second open (the cache kept in the workspace) streamed
+  about three minutes after `selkies-modal-unreal-open`; most of that is the
+  machine reading the editor out of the image.
+- Firefox in a second Sandbox showed the whole editor through the view's link
+  and the relay, read off its stats panel: 1920x1080 H.264 at 48 fps, no frame
+  dropped, no packet lost, network round trip 288 ms, jitter buffer 379 ms.
+  Both Sandboxes' regions were Modal's choice. The transport test measured
+  15-17 ms round trips in one region, so where a session runs, against where
+  its person is, is what to pin next.
 
 ### Opening a project
 

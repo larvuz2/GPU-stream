@@ -331,13 +331,20 @@ against stand-ins for it.
 
 ## What is open
 
-- A session on `unreal_image` with a real editor. Whether the editor starts on
-  `addons/modal/unreal/open.sh`'s command line is unchecked: the Unreal MCP
-  plugin's name and `-EnablePlugins` are unverified. Also to build: the Pixel
-  Streaming player on the Unreal view and the TURN relay under it
-  (`addons/modal/unreal/view/view.sh` has the plan), and a page on the player
-  counting as use of the session. Whether Modal shares a layer pulled with one
-  user's Secret with another user's build has to be checked there.
+- The editor streams (2026-11-30): on a T4, 5.9 Preview 2 opened Epic's blank
+  template off screen on Vulkan, compiled its shaders in about four minutes
+  into a file cache in the workspace (Unreal Zen Storage is unreachable in a
+  Sandbox, whose `localhost` is [::1]), and streamed through Pixel Streaming
+  2 to the Unreal view, which Firefox in a second Sandbox showed through the
+  relay (`addons/modal/README.md`, The Unreal view). The Unreal MCP plugin is
+  `ModelContextProtocol` (Experimental), as `-EnablePlugins` names it. Seen
+  from a second Sandbox: 1920x1080 at 48 fps, no frames dropped, but a 288 ms
+  round trip and a 379 ms jitter buffer between two Sandboxes in regions Modal
+  chose (one region measured 15-17 ms). Still to check: input from the page
+  into the editor, latency from a person's own browser and pinning a session's
+  region near them, the agent driving the editor through Unreal MCP, and a
+  page on the player counting as use of the session (the editor's job counts
+  while it runs).
 - The clone at start with a real GitHub App user token: a private repository's
   clone and fetch, and a push from the client, are unchecked; with the dummy
   token GitHub refused the token where it was offered, which is as far as a
