@@ -1,6 +1,6 @@
 ---
 name: architecture
-description: Start and steer an Architecture project by its kind. Open it before your first reply in an Architecture project. The project's format is its kind (Building, Interior, or Product), and each kind opens with one card of its own and follows the same order of work: the brief first, the idea shown as generated pictures before any engine runs, the sizes agreed in numbers, then the drawing in CADCraft, the model, light, and renders in Blender, a presentation board in PhotoCraft, and a walkable scene in Unreal Engine where the person wants one. It holds what each kind means, the rule for the first turn, which skill owns each stage, how to prompt and price the pictures, what a generated picture can and cannot promise about a design, and how a picture made from a render or a drawing keeps the design.
+description: Start and steer an Architecture project by its kind. Open it before your first reply in an Architecture project. The project's format is its kind (Building, Interior, or Product), and each kind opens with one card of its own and follows the same order of work: the brief first, the idea shown as generated pictures before any engine runs, the sizes agreed in numbers, then the drawing in CADCraft, the model, light, and renders in Blender, a presentation board in PhotoCraft, and a walkable scene in Unreal Engine where the person wants one. It holds what each kind means, the rule for the first turn, which skill owns each stage, how to prompt and price the pictures, what a generated picture can and cannot promise about a design, how a picture made from a render or a drawing keeps the design, how a plan picture or a sketch is read into meters before anything is drawn from it, how the look is pinned by pictures of the views the renders are then matched against, and the film of the design building itself on the person's plan.
 disciplines: architecture
 ---
 
@@ -63,7 +63,7 @@ kind's opening offers that way in.
 |---|---|
 | A DXF or a DWG | Opened in CADCraft as it was drawn, with its layers and dimensions, and worked on from there |
 | An SVG | Opened as outlines, then brought to real size from one known dimension |
-| A PDF, a scan, a photo of a sketch | Placed under a new drawing as a picture, and the plan is drawn over it from the sizes they state |
+| A PDF, a scan, a photo of a sketch | Measured into meters first ([references/plan-pictures.md](references/plan-pictures.md)), placed under a new drawing at that scale, and the plan drawn from the numbers |
 | A 3D model (GLB, OBJ, FBX, STL) | Opened in Blender; the `blender` skill has the formats and what each keeps |
 
 The file goes into the project's library from the card or the Library panel, and the
@@ -71,6 +71,25 @@ The file goes into the project's library from the card or the Library panel, and
 copying it to the engine, reading it back, checking one size with the person before anything
 is built on it. Their file is never changed: the work is done on a copy. What a picture cannot
 give is size, so a plan traced from a photo is a sketch until one dimension is confirmed.
+
+## Numbers before geometry
+
+Whatever they bring, read it into numbers before anything is drawn or built, never into a mood.
+
+- **Write the design down in meters**: the outer faces and the wall thickness, each room, each
+  opening with its kind, where it starts and ends along its wall, its sill, and its head, and
+  what is fixed in the rooms. That list is the sizes stage's result, and the drawing is drawn
+  from it.
+- **A written dimension outranks the pixels.** A sketch, by hand or by an image model, is not
+  drawn to one scale: each axis takes its scale from a span of its own whose length is written
+  or confirmed.
+- **A plan picture is measured, never judged by eye**: a scale bar or a dimensioned wall in
+  pixels, then a grid in meters over the picture to read every wall and opening off.
+  [references/plan-pictures.md](references/plan-pictures.md) has the script and the steps.
+- **Read every opening by hand.** Read automatically, a door lands across a room; a missed
+  window is a facade redrawn later.
+- **Their photos and reference pictures give the look**: materials, light, the feel. Never a
+  size.
 
 ## The order of the work
 
@@ -87,6 +106,7 @@ the stage that cannot be done without it.
 | Views | The final frames, and an orbit or a walk as a clip | The Blender agent | Blender |
 | Board | The sheet they present: views, plan, palette, a few words | You with the `photocraft` skill | PhotoCraft |
 | Walkable scene | The design to walk through | You with the `unreal` skill | Unreal Engine |
+| Build film | The design putting itself together on their plan, its materials arriving, ending on the approved view | You, with [references/build-film.md](references/build-film.md); the frames as a job | Blender, its frames on a GPU tier |
 
 - **This order is a default.** A stage the person does not want is skipped, and one they need
   first comes first: a render with no drawing set, a drawing with no render, a board from
@@ -154,6 +174,23 @@ nobody could build. Never read a size off a picture, and never promise that the 
 match it exactly. What the person chooses with it is a direction; the sizes come next, in
 numbers.
 
+## Pinning the look
+
+Once a direction is chosen, make pictures of it from the views you will render: one high view of
+the whole, one room, and one detail (a corner, an eave, where two materials meet), each with the
+chosen entry's tag in `references`, on the default model (about 50 cents for the three). They
+settle the materials, the light, and the furniture, and they are what the renders are held to:
+
+- **Render beside its picture.** A draft first (the `blender` skill's drafts), the picture next to
+  it (`preview` with `compare`), one list of what differs, the list fixed, then the next render.
+  A size where the picture and the drawing disagree stays the drawing's: say so under the pair.
+- **Look for what pokes through**: a beam end through a roof reads as a dot from above, a stone
+  through a pool's floor as a stain.
+- **The light comes last, as two pictures of one view**: a bright day after rain (a low sun, wet
+  ground, a pale sky) reads open, and the blue hour reads moody and can read gloomy. A sunset or
+  lamplight that has to stay warm renders with the `blender` skill's `--view "Khronos PBR
+  Neutral"`.
+
 ## Pictures from a render or a drawing
 
 Once there is a model or a drawing, the design is fixed and a picture made from it is the
@@ -185,6 +222,7 @@ sections of its kind and you add what the work needs (`set_library_sections`):
 | Section | Holds | Used for |
 |---|---|---|
 | Site, or Room | What exists: the person's photos, a survey, a plan of the shell | References for pictures that have to sit in the real place |
+| Drawings | The plan or sketch they brought, kept as they gave it | Read into meters ([references/plan-pictures.md](references/plan-pictures.md)); the drawing's underlay and the build film's first frame |
 | Concepts | The directions, and the one chosen | The reference every later picture names |
 | Materials | One entry per material of the palette, with a close picture and its name | References for pictures; textures for the model (`engine_import` copies entries into the project's `library` folder) |
 | Views | The generated views worth keeping | The board, and the brief for the renders |
@@ -210,6 +248,9 @@ Nothing in an opening costs anything: cards, questions, and words are free.
   CADCraft runs on the tier without a GPU. For Blender, its skill says which tier a step needs
   and how long it takes. Say the tier, its price a minute, and your estimate before each
   `engine_start`, and stop an engine when its stage is done.
+- **The build film** is 469 frames at 24 a second on the defaults: quote it from one frame
+  rendered alone on the engine you have, as [references/build-film.md](references/build-film.md)
+  says, with its sounds at a few cents each.
 - Each reference says where its kind first spends and where its first engine starts.
 
 ## What is not possible yet

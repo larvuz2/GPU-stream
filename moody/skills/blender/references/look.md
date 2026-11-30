@@ -119,6 +119,18 @@ within the hour either way.
   40.8° it drew a band across the top third.
 - **A sun below the horizon is twilight.** `--sun-elevation -4` in `render.py` gave the blue
   hour behind an evening interior.
+- **Under about 10° the exposure is set for the ground, not the walls.** The formula brings sunlit
+  ground to 0.8, and a low sun hardly lights the ground while it shines straight onto a wall
+  facing it. The test building at 3°, from its south-east camera, at the -0.6 the script set:
+  a mean brightness of 0.825 with 12.5 percent clipped. At -2.6 it read 0.627 with none clipped.
+  Read the RENDER line and take whole stops off until `clipped` is 0.
+- **A color that has to hold renders with `--view "Khronos PBR Neutral"`**: a sunset, lamplight,
+  a brick, a paint the person chose. The file's AgX (Blender's own default) turns warm, bright
+  light toward beige. The test building's sunlit wall at 3° was beige under AgX at -2.6
+  (saturation 0.39, RGB 0.82, 0.68, 0.51) and orange under PBR Neutral at -3.1 (0.66; 0.86,
+  0.61, 0.31), each with nothing clipped. PBR Neutral rolls off less at the top, so it wants
+  about half a stop less exposure: at -2.6 it clipped 14 percent. At noon the two read alike
+  in brightness (0.606 under AgX, 0.626 under PBR Neutral), PBR Neutral the more saturated.
 - **EEVEE does not take the sky's sun disc**: under it this world lights the scene with the sky
   alone, dim and blue (a mean brightness of 0.44 where Cycles gave 0.62). Render daylight in
   Cycles. Where EEVEE must do, a Sun light on the sky's bearing stands in for the disc. Its

@@ -387,6 +387,10 @@ The two drafts took 18.9 s and 44.2 s on `cpu`, with mean brightness 0.68 and 0.
   (SKILL.md, "Cost and time").
 - **An orbit** (rendering.md) for a building that is seen from all sides; **a walk** for an
   approach or a pass along a front. Both are rendered as frames and encoded to an mp4.
+- **The building putting itself together** on the person's plan, then its materials arriving,
+  ending on the approved view: the `architecture` skill's `references/build-film.md` prepares
+  it from this file's model in a copy, `house-film.blend`, with a camera named `Build`, which
+  `render.py` renders as any range.
 - **A model for the page**: a GLB of the building (modeling.md's exporter; 327 kB for this one)
   turns in a card's `model` component. It arrives at its real size with its plain colors; the
   procedural wood and concrete arrive white, so say it is the massing, not the materials.

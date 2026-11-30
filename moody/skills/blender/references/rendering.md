@@ -33,8 +33,10 @@ parser.add_argument("--samples", type=int, default=64)
 parser.add_argument("--percent", type=int, default=100, help="of the scene's resolution")
 parser.add_argument("--clay", action="store_true", help="every surface in one matte gray, glass left out")
 parser.add_argument("--frames", type=int, nargs=2, metavar=("FIRST", "LAST"), help="render this range instead of one still")
+parser.add_argument("--step", type=int, default=1, help="with --frames: every Nth frame, for a contact sheet")
 parser.add_argument("--frame", type=int, help="the frame of an animation a still is taken at")
 parser.add_argument("--exposure", type=float, help="in stops, in place of the scene's")
+parser.add_argument("--view", choices=["AgX", "Khronos PBR Neutral"], help="the view transform, in place of the file's")
 parser.add_argument("--no-denoise", action="store_true")
 parser.add_argument("--format", default="png", choices=["png", "png16", "exr"], help="8-bit PNG, 16-bit PNG, or 32-bit OpenEXR")
 parser.add_argument("--hide", nargs="*", default=[], metavar="PREFIX", help="leave out objects whose name starts with one of these")
@@ -52,6 +54,8 @@ scene.render.engine = args.engine
 scene.render.resolution_percentage = args.percent
 if args.exposure is not None:
     scene.view_settings.exposure = args.exposure
+if args.view:
+    scene.view_settings.view_transform = args.view
 image = scene.render.image_settings
 image.file_format, image.color_depth = {"png": ("PNG", "8"), "png16": ("PNG", "16"), "exr": ("OPEN_EXR", "32")}[args.format]
 
@@ -114,6 +118,7 @@ if on_gpu:
 began = time.time()
 if args.frames:
     scene.frame_start, scene.frame_end = args.frames
+    scene.frame_step = args.step
     scene.render.filepath = os.path.join(folder, args.out + "_")
     scene.render.use_overwrite = False            # started again, it renders only the frames that are missing
     scene.render.use_persistent_data = True       # the scene stays loaded between frames
@@ -163,8 +168,10 @@ cd "$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}" && blen
 | `--percent N` | of the scene's resolution: 50 for drafts |
 | `--clay` | every surface in one matte gray, objects named `Glass…` left out |
 | `--frames FIRST LAST` | an animation's range instead of one still |
+| `--step N` | with `--frames`, every Nth frame only: 24 is a contact sheet of one frame a second |
 | `--frame N` | the frame a still is taken at, to judge one frame of a move |
 | `--exposure STOPS` | in place of the scene's, for an interior from a file exposed for outdoors |
+| `--view "Khronos PBR Neutral"` | the view transform in place of the file's AgX, for a color that has to hold (look.md) |
 | `--hide PREFIX …` | leave out objects by the start of their name |
 | `--show COLLECTION …` | render collections the file hides, such as `"Lights evening"` |
 | `--sun-elevation DEGREES` | move the sky's sun up or down for this render |
@@ -469,6 +476,11 @@ cd "$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}" && ffmp
   second, which FilmCraft imported and read as 4.0 s.
 - **A moving camera needs fewer samples than a still**: 32 with the denoiser held up in these
   clips. Judge one frame as a still first, then quote the whole range from its time.
+- **A contact sheet before a long range**: `--frames 1 469 --step 24 --percent 25 --samples 16`
+  renders one frame a second (20 frames of a 469-frame film), and FFmpeg lays them out as one
+  picture: `ffmpeg -y -loglevel error -pattern_type glob -i 'previews/sheet/frame_*.png' -vf
+  "scale=320:-1,tile=5x4" -frames:v 1 previews/sheet.png`. It shows the whole move at once,
+  where a still shows one moment of it.
 - **Length**: 96 frames at 24 a second is 4 seconds. A full turn in under 4 seconds feels
   rushed; a product's turntable reads well at 3 to 6 seconds.
 
