@@ -70,6 +70,20 @@ this way:
   film cut from real footage, a commercial that is one unbroken take), take what fits, and say
   in a line what you changed and why. Their own rules for their work outrank the reference.
 
+## The story
+
+Every kind tells a story, and the `storytelling` skill is how: read it before you pitch concepts,
+write a hook, a script, or a voiceover, or plan a cut. Concepts are pitched in its form (a format
+viewers know and the one thing in it they cannot predict, the question opened in two seconds and
+answered at the end, the retell line), and its story check runs before anything is generated and
+before a cut is shown. The `story` agent writes concepts, scripts, and storytelling passes to it,
+and `review` scores its check.
+
+**When the person brings their own story, stick to it.** Their script, premise, true event,
+footage, or format is theirs: what happens, who, how it ends, their lines, and their voice stay as
+they are. The steps shape how it is told; a change to what happens is a suggestion offered once,
+and made only when they say yes.
+
 ## A video edited by code
 
 Social Media and Education start from footage edited by code: an engine with no application to

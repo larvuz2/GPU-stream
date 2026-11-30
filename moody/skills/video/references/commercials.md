@@ -56,15 +56,24 @@ It answers `{"subject": "product"}`, `"brand"`, or `"event"`.
    Each upload answers with the entry it made, `{"tag", "name", "kind"}`, or nothing where they
    skipped it. Give the entry its one-sentence description with `library_upsert`, and look at it
    yourself with `library_look` before you write a word about how the product looks.
-3. **Where it runs**, as one question: "Online, widescreen", "Social feeds, vertical", "Both: a
+3. **What it does for them.** Climb the `storytelling` skill's ladder yourself from the promise
+   they wrote: what the product is, what that does for the viewer, why that matters to them.
+   Say it back in one line ("The ad is about the parent who still has patience at 6 pm; the
+   supplement is how") and go on. Ask only where the promise gives you nothing to climb from.
+   The ad is told at that life, not at the product's features.
+4. **Where it runs**, as one question: "Online, widescreen", "Social feeds, vertical", "Both: a
    widescreen ad and a vertical cutdown", "Television or cinema (tell me the spec)". Recommend
    both for anything that runs online. The placements set the aspect ratios, and cutdowns are
    planned now, not found later.
-4. **The idea.** Pitch three concepts at once, each as one line and the ad's structure for its
-   length (the `movie` skill's story.md, "Commercial": the hook, the product as the turn, the
-   proof, the brand and the call to action). Ask which to make.
-5. **The look**, shown as three style frames with the product in them.
-6. **The budget**, with the script: say what the ad costs at its length, and ask for the
+5. **The idea.** Pitch three concepts at once in the `storytelling` skill's concept form (a
+   format viewers know and what they cannot predict in it, the question opened in the first two
+   seconds, the retell line, what the sharer gets to say), each told at the top of the ladder,
+   with the ad's structure for its length (the `movie` skill's story.md, "Commercial": the hook,
+   the product as the turn, the proof, the brand and the call to action). Ask which to make.
+   An idea or a script the person brought is theirs: make it as they have it, and offer the
+   steps only as suggestions.
+6. **The look**, shown as three style frames with the product in them.
+7. **The budget**, with the script: say what the ad costs at its length, and ask for the
    budget with the script's approval.
 
 ## Where it differs from a film
@@ -73,7 +82,7 @@ It answers `{"subject": "product"}`, `"brand"`, or `"event"`.
 |---|---|---|
 | First in the library | The characters | The product and the brand: sections Products and Brand lead the list. A real product is never redesigned: its uploaded photo is the reference, and `production-design` builds its views from it |
 | Length | About right | Exact. The script is written against a clock (second by second: picture, sound, words on screen), and the shot list's cut lengths add up to the length |
-| The first seconds | A scene can build | The hook is in the first 3 seconds and the product has appeared by the halfway point ([first-seconds.md](first-seconds.md)) |
+| The first seconds | A scene can build | The hook is in the first 3 seconds and opens a question; the product is never the hook and has appeared, as the turn, by the halfway point ([first-seconds.md](first-seconds.md)) |
 | Words on screen | Titles in the edit | Every claim, price, and date is the person's, typed by them and read back letter by letter before the final export. Say only what the brand can stand behind |
 | Labels and logos | Generated as concepts | Never generated into a shot: the real label and the real logo are laid over in the edit, so plan pack shots with room for them |
 | Voice and music | Whatever the shots carry | A voice-over and a music bed made with `generate_audio`, or supplied; the `sound` subagent makes versions to compare |
