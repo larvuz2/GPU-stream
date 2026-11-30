@@ -1314,7 +1314,9 @@ def unreal_view_link(sandbox: modal.Sandbox) -> str:
     Minting it also writes the TURN relay's public address into the session
     (`UNREAL_TURN_ADDRESS`), which only the launcher can ask Modal for and the
     view's signalling server waits for before it starts (`unreal/player/player.sh`):
-    the page that asks for the link is the one about to need the stream.
+    the page that asks for the link is the one about to need the stream. The
+    command runs as root, so it hands the folder and the file to the session's
+    user, whose services write beside them.
     Asking for it counts as use of the session, as asking for the desktop's
     link does.
     """
@@ -1327,7 +1329,8 @@ def unreal_view_link(sandbox: modal.Sandbox) -> str:
         "sh",
         "-c",
         'touch "$SELKIES_MODAL_ACTIVITY_FILE" && if [ -n "$1" ]; then mkdir -p "$(dirname "$2")" && '
-        'printf "%s" "$1" > "$2.new" && mv "$2.new" "$2"; fi && printf "%s" "${SELKIES_SUBFOLDER:-}"',
+        'printf "%s" "$1" > "$2.new" && mv "$2.new" "$2" && chown 1000:1000 "$(dirname "$2")" "$2"; fi && '
+        'printf "%s" "${SELKIES_SUBFOLDER:-}"',
         "sh",
         relay,
         UNREAL_TURN_ADDRESS,
@@ -1794,6 +1797,7 @@ def up(args: argparse.Namespace) -> int:
         extra_secrets=tuple(args.secret),
         tags={"session": args.name, "gpu": args.gpu, "app": args.app},
         image=image,
+        application=args.app,
         tcp_ports=tuple(args.tcp_port),
     )
     where = "without a GPU" if args.gpu == "none" else f"on {args.gpu}"

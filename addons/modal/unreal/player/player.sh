@@ -38,4 +38,4 @@ echo "[unreal-player] signalling on 8888 for the editor and ${port} for the page
 cd "${ROOT}" || exit 1
 exec node dist/index.js --no_config --serve --http_root "${ROOT}/www" --homepage player.html \
   --player_port "${port}" --streamer_port 8888 --peer_options_file "${options}" \
-  --log_folder /tmp/selkies-modal/unreal/wilbur --console_messages basic
+  --log_folder "${XDG_RUNTIME_DIR:-/tmp/runtime-ubuntu}/unreal-wilbur" --console_messages basic
