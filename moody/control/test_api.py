@@ -5671,7 +5671,8 @@ def test_the_real_definitions_offer_a_film_its_skills_its_subagents_and_an_agent
     assert {"research", "story", "art-direction", "character-design", "production-design", "librarian", "animation", "review"} <= set(film)
     assert film["filmcraft"].title == "FilmCraft agent" and film["filmcraft"].skills == ("filmcraft",)
     # Someone who already has a drawing starts from it: each opening offers that, and the drafting skill has the steps
-    design_references = {path.stem: path.read_text() for path in (skills_directory() / "architecture" / "references").glob("*.md")}
+    design_references = {kind.lower(): (skills_directory() / "architecture" / "references" / f"{kind.lower()}.md").read_text()
+                         for kind in CATALOG.disciplines["architecture"]["kinds"]}
     assert '"value": "plan"' in design_references["building"] and '"value": "plan"' in design_references["interior"]
     assert all('"type": "upload"' in text for text in design_references.values()), "every kind's opening takes a file"
     brought = (skills_directory() / "cadcraft" / "references" / "starting.md").read_text()
@@ -5686,6 +5687,9 @@ def test_the_real_definitions_offer_a_film_its_skills_its_subagents_and_an_agent
     assert [discipline for discipline, chosen in design.items() if "architecture" in chosen] == ["architecture"]
     assert {"cadcraft", "photocraft", "unreal", "studio", "cards"} <= design["architecture"], "the skills its stages send the agent to"
     guide = next(skill for skill in skills if skill.name == "architecture")
+    linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", guide.body))
+    assert linked == {f"references/{path.name}" for path in (guide.directory / "references").glob("*.md")}, \
+        "every reference, the kinds' and the work's (a plan picture, the build film), is one the body sends the agent to"
     for kind, first in CATALOG.disciplines["architecture"]["kinds"].items():
         assert {"Concepts", "Materials", "Views"} <= set(first["sections"]), kind
         assert all(section in guide.body for section in first["sections"]), f"{kind} starts with a section the skill files nothing under"

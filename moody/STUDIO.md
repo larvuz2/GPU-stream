@@ -52,7 +52,10 @@ for a story and footage edited by code for social and educational video.
 `moody/skills/architecture` is how a design starts by its kind and the order
 its work goes in: the brief, the idea as generated pictures before any engine,
 the sizes in numbers, then the drawing (`moody/skills/cadcraft`), the model,
-the light, and the renders (`moody/skills/blender`), and the board.
+the light, and the renders (`moody/skills/blender`), and the board. It also
+reads a plan picture or a sketch into meters on the Blender engine before
+anything is drawn from it, and makes the film of the design building itself on
+the person's plan (its `references/plan-pictures.md` and `build-film.md`).
 `moody/skills/movie` is the production
 before the edit: the opening questions (the story, the main characters, the art
 style), the library, prompting with references, animation tests, and the shots,
