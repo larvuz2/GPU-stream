@@ -16,7 +16,9 @@ installations their token lists (`installations`, `installation_repositories`);
 a repository of an organization that has not installed the app is missing
 until someone installs it there, from the app's installation page
 (`install_url`), which a member who may not install it themselves sends to the
-organization's owners as a request.
+organization's owners as a request. An account the app is installed nowhere for
+goes on from authorizing to that page in the same trip
+(`Sessions.github_callback`), since its token reaches no repository before.
 
 The app's user tokens expire after eight hours and come with a refresh token
 that lasts six months (`Grant`); a refresh (`refresh`) returns a new pair and

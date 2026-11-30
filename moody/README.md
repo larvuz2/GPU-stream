@@ -209,9 +209,12 @@ https://github.com/settings/apps/new?name=Moody%20Studio&description=Connect%20G
 Create it, then copy its Client ID to `GITHUB_APP_CLIENT_ID`, generate a client
 secret and copy it to `GITHUB_APP_CLIENT_SECRET`, put the slug in
 `GITHUB_APP_SLUG`, and set `MOODY_SECRET_KEY`. No private key is needed: the
-control plane only acts as users, with their own tokens. A user connects from a
-project's Environment panel; a repository the list lacks is one the app is not
-installed on, and "Don't see your repository?" opens the app's installation
+control plane only acts as users, with their own tokens. A user connects from
+Settings, Connections, or a project's Environment panel; where the app is
+installed nowhere their account reaches yet, GitHub goes on from approving to
+choosing the repositories (all, or some) before sending them back. A
+repository the list lacks later is one the app is not installed on, and "Don't
+see your repository?" and "Add repositories" open the app's installation
 page, where the user installs it on their account or an organization, picking
 its repositories. A member of an organization who may not install apps there
 sends a request from the same page, which emails the organization's owners; an

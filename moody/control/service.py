@@ -2551,6 +2551,12 @@ class Sessions:
         user who asked is already connected, and the installation's repositories reach their
         token as they are.
 
+        A first connection goes on to the installation page where its account reaches no
+        installation yet (`reaches_installation`): authorizing the app only says who the user is,
+        and its token reaches no repository until the app is installed, so connecting and picking
+        the repositories, all of them or some, are one trip to GitHub rather than two. The
+        installation brings a new state back here, and the user lands on the page they left.
+
         Raises:
             Refused: 400 for a state this deployment did not sign, one that expired, or one naming a
                 page off the site, outside an installation's return; then nothing is exchanged and
@@ -2583,7 +2589,18 @@ class Sessions:
             },
             on_conflict="user_id",
         )
+        if setup_action not in INSTALL_ACTIONS and not self.reaches_installation(grant.token):
+            return self.github.install_url(
+                self.config.github_app_slug, sign_state(self.config.secret_key, payload["u"], payload["r"])
+            )
         return with_query(payload["r"], github=outcome)
+
+    def reaches_installation(self, token: str) -> bool:
+        """Whether a GitHub App token reaches any of the app's installations; `True` where GitHub does not say."""
+        try:
+            return bool(self.github.installations(token, limit=1))
+        except (GitHubError, httpx.HTTPError):
+            return True
 
     def github_disconnect(self, user: User) -> dict[str, Any]:
         """Forget the user's GitHub connection and its tokens; returns what `GET /v1/github` now says.

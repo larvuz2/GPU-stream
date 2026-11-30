@@ -819,7 +819,7 @@ class FakeGitHub:
         self.login(token)
         return dict(self.ACCOUNTS[self.owners[token]])
 
-    def installations(self, token: str) -> list[dict[str, Any]]:
+    def installations(self, token: str, limit: int = 1000) -> list[dict[str, Any]]:
         login = self.login(token)
         return [
             {"id": number, "account": {"login": found["account"]}}
@@ -3625,6 +3625,25 @@ def test_the_repositories_offered_are_the_apps_installations_and_a_missing_one_h
     asked = client.get("/v1/github/callback", params={"state": sign_state(SECRET, ALICE.id, page), "setup_action": "request"},
                        follow_redirects=False)
     assert asked.headers["location"] == f"{page}&github=requested", "a member's request, waiting for the owner"
+
+
+def test_connecting_an_account_the_app_is_installed_nowhere_for_goes_on_to_pick_its_repositories(studio):
+    client, github = studio.client, studio.github
+    del github.installed[1]
+    page = f"{SITE}/app/?settings=connections"
+    url = client.post("/v1/github/connect", headers=auth("alice-token"), json={"return_to": page}).json()["url"]
+    back = client.get("/v1/github/callback", params={"code": "good-code", "state": parse_qs(urlsplit(url).query)["state"][0]},
+                      follow_redirects=False)
+    parts = urlsplit(back.headers["location"])
+    assert f"{parts.scheme}://{parts.netloc}{parts.path}" == f"https://github.com/apps/{SLUG}/installations/new"
+    state = parse_qs(parts.query)["state"][0]
+    assert (read_state(SECRET, state)["u"], read_state(SECRET, state)["r"]) == (ALICE.id, page)
+    assert client.get("/v1/github", headers=auth("alice-token")).json()["connected"] is True, "connected before picking"
+
+    github.install("alice-gh/film", 1, "alice-gh", {"alice-gh"})
+    installed = client.get("/v1/github/callback", params={"code": "next-code", "state": state, "setup_action": "install",
+                                                          "installation_id": "1"}, follow_redirects=False)
+    assert installed.headers["location"] == f"{page}&github=installed", "back on the page it left, once"
 
 
 def test_a_github_callback_whose_state_was_not_signed_here_is_refused(studio):
