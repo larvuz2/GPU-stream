@@ -80,6 +80,13 @@ coming once they have linked that license, which the app's `license` names with
 the steps that link it: Unreal Engine's editor on the user's Epic account,
 `UNREAL.md`), `next` (being built), `soon`.
 
+Every engine's machine has the studio's Python first on PATH: a hash-locked
+environment of the few dozen packages a project's scripts reach for, from
+NumPy, OpenCV, MoviePy, and faster-whisper to ReportLab, ezdxf, and trimesh,
+with `pip` for anything else for the session's length (`addons/modal/README.md`,
+"The studio's Python"; the agent's list is in
+`studio/references/engines.md`).
+
 - **FilmCraft** is built from the release the fork tracks
   (`github.com/larvuz2/filmcraft`, a fork of `storytold/filmcraft`), pinned by
   version and checksum in `addons/modal/sandbox.py`; updating is a version bump
