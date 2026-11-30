@@ -21,6 +21,7 @@ returns its result, or the error CADCraft gave.
 | `engine.commands` | | Every command (517): `id`, `label`, `menu`, `aliases`, `params` (its parameter doc), `enabled`. |
 | `drawing.inspect` | `{entities?: bool, limit?}` | The open drawing: `path`, `title`, `dirty`, `counts` by type, `entityCount`, `extents`, `layers`, `dimStyles`, `textStyles`, `blocks`, `layouts`, `space`, `currentLayer`, `view`, what reading the file left out (`skipped`, `readNotes`). Pass `"entities": false` unless you want every object. |
 | `cmdline.input` | `{text}` | Types a line at the command line as a person would: `line 0,0 @10,0 @0,5 c`. Replies the prompt state; a refused line still replies ok, with `error`. Use it to show the person how they would do it; use `engine.execute` to do it. |
+| `cmdline.script` | `{text}` | Runs many lines as the command line would, in one call: a library of blocks, a plan's walls and furniture. A blank line is Enter. Returns `output`, the command line's lines. Run in the tab (web build 0.20.1); furnishing.md has its rules. |
 | `cmdline.state`, `cmdline.key` | `{key: "enter" \| "escape"}` | The prompt, and Enter or Escape. Escape cancels a command the person left running. |
 | `ui.inspect` | | The window: `session.documents` (`index`, `title`, `path`, `dirty`, `active`), `session.running`, `ui.dialog`, the view, `perf`. |
 | `ui.screenshot` | `{path?}` | A PNG of the window, 1920 × 1050. Give a `path` in a folder that exists; `engine_screenshot` is simpler for showing the person. |
@@ -144,7 +145,7 @@ polygon {"sides": 6, "center": [300, 0], "radius": 20}
 ellipse {"center": [0, 0], "major": [50, 0], "ratio": 0.5}
 xline {"base": [0, 0], "ver": true}                                     a construction line; keep on a non-plotting layer
 text {"at": [0, -50], "text": "REV A", "height": 5, "justify": "MC"}
-mtext {"at": [1200, 3300], "text": "BEDROOM\\P15.12 m\\U+00B2", "height": 87.5, "width": 1600, "attach": 5}
+mtext {"at": [1200, 3300], "text": "BEDROOM\\P15.12 m2", "height": 87.5, "width": 1600, "attach": 5}
 table {"at": [0, -5], "rows": 2, "cols": 3, "title": "SCHEDULE", "header": ["MARK", "W", "H"], "cells": [["D1", "900", "2100"], ["W1", "1200", "1200"]]}
 mleader {"points": [[100, 80], [122, 94]], "text": "3 THK 6061-T6"}     arrow first, text at the last point
 centermark {"handles": ["101", "102"]}                                  center lines on circles, on the CENTER linetype

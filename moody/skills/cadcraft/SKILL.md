@@ -1,6 +1,6 @@
 ---
 name: cadcraft
-description: Design and draft buildings, interiors, parts, and products with the person as the designer, in CADCraft, an open-source 2D CAD application driven through its command channel. Start a project with the questions that decide it (units, scale, standard, constraints, deliverable), draw to real size on named layers, dimension and tolerance it, lay it out on sheets with a title block, check it (clearances, dimensions that close, manufacturability, printability), and deliver PDF, DXF, DWG, SVG, or PNG. Hand the drawing to Blender for a 3D model, a render, or an STL, and on to Unreal Engine. Use for the drawing stage of every Architecture project (a building, an interior, or a product), and whenever someone wants a floor plan, a drawing set, a part drawing, a laser-cut or 3D-print file, or a DXF or DWG opened, checked, or changed.
+description: Design and draft buildings, interiors, parts, and products with the person as the designer, in CADCraft, an open-source 2D CAD application driven through its command channel. Start a project with the questions that decide it (units, scale, standard, constraints, deliverable), draw to real size on named layers, dimension and tolerance it, furnish a plan with doors and their swings, windows, furniture, and fixtures from a library of blocks, lay it out on sheets with a title block, check it (clearances, dimensions that close, manufacturability, printability), and deliver PDF, DXF, DWG, SVG, or PNG. Hand the drawing to Blender for a 3D model, a render, or an STL, and on to Unreal Engine. Use for the drawing stage of every Architecture project (a building, an interior, or a product), and whenever someone wants a floor plan, a drawing set, a part drawing, a laser-cut or 3D-print file, or a DXF or DWG opened, checked, or changed.
 ---
 
 <!--
@@ -17,12 +17,13 @@ draw it exactly, check it, and show the result. A drawing is a promise someone w
 every line is at its real size, every dimension is read back from the geometry, and nothing is
 reported as done that you did not measure.
 
-The detail lives in five references; read the one a stage needs before you start it:
+The detail lives in six references; read the one a stage needs before you start it:
 
 | Reference | Read it before |
 |---|---|
 | [references/starting.md](references/starting.md) | the first questions of a project, choosing units, scale, sheet, and standard |
 | [references/drafting.md](references/drafting.md) | layers, line weights, text, dimensions, tolerances, title blocks, sheets, views |
+| [references/furnishing.md](references/furnishing.md) | a furnished plan: doors with their swings, windows, furniture and fixtures from one library of blocks, room names and areas |
 | [references/checking.md](references/checking.md) | calling a design checked: clearances, closing dimensions, fabrication and printing rules |
 | [references/cadcraft-commands.md](references/cadcraft-commands.md) | any `engine_call` to CADCraft: methods, command ids, parameters, units, traps |
 | [references/handoff.md](references/handoff.md) | taking a drawing to Blender (3D, render, STL) or on to Unreal Engine, or to an app in the person's browser |
@@ -182,6 +183,8 @@ project opens in the project's folder, and CADCraft opens the newest `.dxf` or `
      weight, a dimension style at the sheet scale.
    - **Geometry:** the fixed things first (site, grid, envelope, mating features), then what
      depends on them. Closed polylines for anything that has an area or will be cut or extruded.
+     A building's doors, windows, furniture, and fixtures are blocks of one library, sent in one
+     call ([furnishing.md](references/furnishing.md)).
    - **Annotation:** dimensions in chains that close, text at sheet height × scale, room names
      with areas you measured, notes, hatches.
    - **Sheet:** a layout with its page setup, a viewport at an exact scale, locked, on a layer

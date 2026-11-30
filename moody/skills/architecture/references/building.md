@@ -159,7 +159,7 @@ outside the studio; it is an offer, never a step the work waits for.
 | Stage | Who | First engine |
 |---|---|---|
 | Brief, directions, sizes | You; `research` for the place | None |
-| The plan, then elevations or a section where wanted, on sheets | You with the `cadcraft` skill, or the CADCraft agent | CADCraft, when the sizes are agreed |
+| The furnished plan (doors with their swings, windows, furniture and fixtures, room names and areas, dimensions), then elevations or a section where wanted, on sheets | You with the `cadcraft` skill, or the CADCraft agent | CADCraft, when the sizes are agreed |
 | Massing without materials, from the drawing | The Blender agent, with the `blender` skill | Blender, when the plan is approved |
 | Sun, sky, and materials from the chosen direction | The Blender agent | The same engine |
 | The final exterior and interior frames, and an orbit as a clip | The Blender agent | Blender on the tier its skill names for the step |
