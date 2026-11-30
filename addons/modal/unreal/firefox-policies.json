@@ -8,6 +8,9 @@
     "OverrideFirstRunPage": "",
     "OverridePostUpdatePage": "",
     "NoDefaultBookmarks": true,
+    "Preferences": {
+      "media.webspeech.synth.enabled": { "Value": false, "Status": "locked" }
+    },
     "AutoLaunchProtocolsFromOrigins": [
       {"protocol": "x-github-desktop-auth", "allowed_origins": ["https://github.com"]},
       {"protocol": "x-github-desktop-dev-auth", "allowed_origins": ["https://github.com"]},

@@ -3466,6 +3466,20 @@ def connect_alice(studio: SimpleNamespace, return_to: str = f"{SITE}/app/", code
     return connect(studio, "github", code, "alice-token", return_to)
 
 
+@pytest.fixture
+def unreal_on_epic_link(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Unreal as a person's own license (`byol`) of a pinned release: the route where their Epic connection pulls the
+    editor, which the catalog does not offer while the editor comes installed on every Unreal machine."""
+    monkeypatch.setitem(CATALOG.apps["unreal"], "status", "byol")
+    monkeypatch.setitem(CATALOG.apps["unreal"], "version", "5.8")
+
+
+@pytest.fixture
+def unreal_for_everyone(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Unreal open to every account, as it is once it leaves the team's (`available`)."""
+    monkeypatch.setitem(CATALOG.apps["unreal"], "status", "available")
+
+
 def connect_epic(studio: SimpleNamespace, code: str = "epic-code", token: str = "alice-token") -> Any:
     return connect(studio, "epic", code, token)
 
@@ -3715,7 +3729,7 @@ def test_epic_is_a_connection_of_its_own_that_reads_packages_and_nothing_else(st
     assert launcher.credentials == {} and store.tables["epic_connections"] == {}
 
 
-def test_unreal_starts_for_anyone_and_brings_the_editor_only_for_an_epic_connection_the_registry_lets_pull(studio):
+def test_unreal_starts_for_anyone_and_brings_the_editor_only_for_an_epic_connection_the_registry_lets_pull(studio, unreal_on_epic_link):
     client, github, launcher, store = studio.client, studio.github, studio.launcher, studio.store
     game = new_project(client, discipline="games", format="World")
 
@@ -3764,7 +3778,7 @@ def test_unreal_starts_for_anyone_and_brings_the_editor_only_for_an_epic_connect
     assert launcher.credentials == {}, "disconnecting Epic deletes it"
 
 
-def test_a_queued_unreal_start_reads_the_epic_link_it_has_when_it_starts(studio):
+def test_a_queued_unreal_start_reads_the_epic_link_it_has_when_it_starts(studio, unreal_on_epic_link):
     client, sessions, store, github = studio.client, studio.sessions, studio.store, studio.github
     connect_epic(studio)
     github.pullers.add(unseal(SECRET, store.tables["epic_connections"][ALICE.id]["token_encrypted"]))
@@ -3783,7 +3797,7 @@ def test_a_queued_unreal_start_reads_the_epic_link_it_has_when_it_starts(studio)
 MULTIVERSE = "studio/multiverse-br"
 
 
-def test_an_unreal_start_of_a_linked_project_clones_with_a_fresh_token_no_row_keeps(studio):
+def test_an_unreal_start_of_a_linked_project_clones_with_a_fresh_token_no_row_keeps(studio, unreal_for_everyone):
     client, store, github, launcher, model = studio.client, studio.store, studio.github, studio.launcher, studio.model
     github.add_repository(MULTIVERSE, push=True, installation=None)
     github.install(MULTIVERSE, 3, "studio", {"alice-gh"})
@@ -3858,7 +3872,7 @@ def test_an_unreal_start_of_a_linked_project_clones_with_a_fresh_token_no_row_ke
     )
 
 
-def test_one_users_github_and_epic_connections_never_reach_another(studio):
+def test_one_users_github_and_epic_connections_never_reach_another(studio, unreal_on_epic_link):
     client, store, github, launcher = studio.client, studio.store, studio.github, studio.launcher
     github.add_repository(MULTIVERSE, push=True, installation=None)
     github.install(MULTIVERSE, 3, "studio", {"alice-gh"})
@@ -3904,7 +3918,7 @@ def running_unreal(studio: SimpleNamespace, linked: bool = True, sessions: int =
     return game, engine, studio.store.sessions[engine["id"]]["sandbox_id"]
 
 
-def uproject(path: str, association: str = "5.8", not_fetched: int = 0) -> dict[str, Any]:
+def uproject(path: str, association: str = "5.9", not_fetched: int = 0) -> dict[str, Any]:
     """A .uproject as the machine reports what it found (`addons/modal/unreal/projects.py`): a C++ game in Git LFS.
 
     Its plugins are one of the engine's, one in the repository with its source, one in the
@@ -3940,7 +3954,7 @@ def turn_state(request: dict[str, Any]) -> str:
     return said(request)[1]
 
 
-def test_a_running_unreal_engine_reports_both_pictures_with_links_minted_for_the_page(studio):
+def test_a_running_unreal_engine_reports_both_pictures_with_links_minted_for_the_page(studio, unreal_for_everyone):
     client, launcher, model, store = studio.client, studio.launcher, studio.model, studio.store
     game, engine, sandbox = running_unreal(studio, sessions=2)
     blender = client.post(f"/v1/projects/{game['id']}/engines", headers=auth("alice-token"), json={"app": "blender", "tier": "cpu"}).json()["engine"]
@@ -3969,7 +3983,7 @@ def test_a_running_unreal_engine_reports_both_pictures_with_links_minted_for_the
     assert "connect_token" not in kept, "no link is written to the log or the conversation"
 
 
-def test_the_agent_is_told_of_an_unreal_project_until_it_has_looked_at_it(studio):
+def test_the_agent_is_told_of_an_unreal_project_until_it_has_looked_at_it(studio, unreal_for_everyone):
     client, model, launcher = studio.client, studio.model, studio.launcher
     film = new_project(client)
     model.script(reply(say("Hello.")))
@@ -3989,11 +4003,11 @@ def test_the_agent_is_told_of_an_unreal_project_until_it_has_looked_at_it(studio
     assert path in state and "not reported yet" in state and "unreal_projects" in state
 
     looking = use("unreal_projects", engine_id=engine["id"])
-    model.script(reply(looking), reply(say("Ember Ridge, Unreal Engine 5.8, C++.")))
+    model.script(reply(looking), reply(say("Ember Ridge, Unreal Engine 5.9, C++.")))
     message(client, game["id"], "What did you find?")
     found = json.loads(tool_results(model.requests[-1])[looking["id"]]["content"])
     (project,) = found["projects"]
-    assert (project["path"], project["engine_association"], project["version"]) == (path, "5.8", "same")
+    assert (project["path"], project["engine_association"], project["version"]) == (path, "5.9", "same")
     assert project["cpp_modules"] == ["EmberRidge"] and project["plugins"] == ["ModelingToolsEditorMode", "RidgeTools", "Wwise", "VoxelPro"]
     assert project["plugins_to_check"] == ["Wwise", "VoxelPro"]
     assert project["lfs"] is True and project["size_bytes"] == 2_400_000_000
@@ -4005,12 +4019,12 @@ def test_the_agent_is_told_of_an_unreal_project_until_it_has_looked_at_it(studio
     assert launcher.project_reads == [sandbox] * 5, "once at each turn's start where Unreal runs, and once for the call"
 
 
-def test_unreal_open_opens_the_editor_on_the_agents_branch_for_an_older_project_and_shows_it(studio):
+def test_unreal_open_opens_the_editor_on_the_agents_branch_for_an_older_project_and_shows_it(studio, unreal_for_everyone):
     client, model, launcher = studio.client, studio.model, studio.launcher
     game, engine, sandbox = running_unreal(studio)
     folder = f"/home/ubuntu/workspace/projects/{game['id']}"
     same, older, newer = (f"{folder}/{name}/{name}.uproject" for name in ("EmberRidge", "OldRidge", "NextRidge"))
-    launcher.uprojects[sandbox] = [uproject(same), uproject(older, "5.4"), uproject(newer, "5.9")]
+    launcher.uprojects[sandbox] = [uproject(same), uproject(older, "5.4"), uproject(newer, "6.0")]
     branch = f"moody/ember-ridge-{game['id'][:8]}"
     launcher.answers.append(("git branch --show-current", (0, f"branch={branch}\n")))
     calls = [use("unreal_open", engine_id=engine["id"], path=path) for path in (same, older, newer, f"{folder}/Missing.uproject")]
@@ -4034,31 +4048,22 @@ def test_unreal_open_opens_the_editor_on_the_agents_branch_for_an_older_project_
     assert screens(client, game["id"]) == [{"engine_id": engine["id"], "stream": "Unreal"}] * 2
 
 
-def test_unreal_open_says_the_one_step_that_brings_the_editor_where_it_is_missing(studio):
-    client, model, launcher, github = studio.client, studio.model, studio.launcher, studio.github
+def test_unreal_open_says_plainly_where_the_machine_has_no_editor_yet(studio, unreal_for_everyone):
+    client, model, launcher = studio.client, studio.model, studio.launcher
     game, engine, sandbox = running_unreal(studio, linked=False)
     path = f"/home/ubuntu/workspace/projects/{game['id']}/EmberRidge/EmberRidge.uproject"
     launcher.uprojects[sandbox] = [uproject(path)]
     launcher.answers.append(("selkies-modal-unreal-open", (3, "The Unreal Editor is not installed in this engine.\n")))
 
     opening = use("unreal_open", engine_id=engine["id"], path=path)
-    model.script(reply(opening), reply(say("Link Epic first.")))
+    model.script(reply(opening), reply(say("No editor on this machine yet.")))
     message(client, game["id"], "Open it in Unreal")
-    unlinked = tool_results(model.requests[-1])[opening["id"]]
-    assert unlinked["is_error"] and "not installed" in unlinked["content"]
-    assert "Apps and Accounts" in unlinked["content"] and "start it again" in unlinked["content"]
-
-    github.pullers.add(unseal(SECRET, studio.store.tables["epic_connections"][ALICE.id]["token_encrypted"]))
-    opening = use("unreal_open", engine_id=engine["id"], path=path)
-    model.script(reply(opening), reply(say("Restart the engine.")))
-    message(client, game["id"], "I linked it")
-    linked = tool_results(model.requests[-1])[opening["id"]]
-    assert linked["is_error"] and "started before" in linked["content"] and "Apps and Accounts" not in linked["content"]
+    told = tool_results(model.requests[-1])[opening["id"]]
+    assert told["is_error"] and "not installed" in told["content"] and "no Unreal Editor yet" in told["content"]
+    assert "Epic" not in told["content"].replace("Epic's Linux download", ""), "nothing about Epic is the person's to do"
     assert screens(client, game["id"]) == [], "the screen stays where it is"
     log = events(client, game["id"])["events"]
-    assert [e["data"]["summary"] for e in log if e["kind"] == "tool_end"] == [
-        "The Unreal Editor needs the Epic link", "The Unreal Editor did not open",
-    ]
+    assert [e["data"]["summary"] for e in log if e["kind"] == "tool_end"] == ["The Unreal Editor did not open"]
 
 
 def test_the_unreal_tools_say_how_to_start_unreal_where_none_runs(studio):
@@ -4080,11 +4085,11 @@ def test_the_unreal_tools_say_how_to_start_unreal_where_none_runs(studio):
     assert "desktop only" in results[2]["content"] and screens(client, game["id"]) == []
 
 
-def test_the_studio_reads_the_unreal_projects_of_a_running_unreal_engine(studio):
+def test_the_studio_reads_the_unreal_projects_of_a_running_unreal_engine(studio, unreal_for_everyone):
     client, launcher = studio.client, studio.launcher
     game, engine, sandbox = running_unreal(studio)
     path = f"/home/ubuntu/workspace/projects/{game['id']}/OldRidge/OldRidge.uproject"
-    newer = uproject(f"/home/ubuntu/workspace/projects/{game['id']}/Next/Next.uproject", "5.9", not_fetched=9)
+    newer = uproject(f"/home/ubuntu/workspace/projects/{game['id']}/Next/Next.uproject", "6.0", not_fetched=9)
     launcher.uprojects[sandbox] = [uproject(path, "5.4"), newer, "not a project"]
     route = f"/v1/projects/{game['id']}/engines/{engine['id']}/unreal-projects"
     project, later = client.get(route, headers=auth("alice-token")).json()["projects"]
@@ -4105,6 +4110,8 @@ def test_a_project_opens_as_the_version_it_was_saved_with_says():
     assert verdicts == {
         "5.8": "same", "5.4": "older", "4.27": "older", "5.9": "newer", "6.0": "newer", "{0A1B2C3D}": "source", "": "unknown",
     }
+    preview = {saved: unreal.version_verdict(saved, "5.9 Preview")[0] for saved in ("5.9", "5.8", "5.10", "6.0")}
+    assert preview == {"5.9": "same", "5.8": "older", "5.10": "newer", "6.0": "newer"}, "a preview is its release, by number"
 
 
 def test_a_sealed_token_opens_only_under_its_secret():

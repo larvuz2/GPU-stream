@@ -56,6 +56,7 @@ one does not open, since Unreal does not open a project in an older editor.
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
 from pathlib import PurePosixPath
 from typing import Any
@@ -272,11 +273,10 @@ def survey(files: list[str], project: str, folder: str, kind: str | None, shown:
 
 
 def release(version: str) -> tuple[int, ...] | None:
-    """An engine version's major and minor release (`5.8.4` is `(5, 8)`), or nothing for one that is not numbers."""
-    parts = version.strip().split(".")[:2]
-    if len(parts) < 2 or not all(part.isdigit() for part in parts):
-        return None
-    return tuple(int(part) for part in parts)
+    """An engine version's major and minor release (`5.8.4` and `5.9 Preview` are `(5, 8)` and `(5, 9)`), or nothing
+    for one that does not start with them."""
+    found = re.match(r"(\d+)\.(\d+)(?![\d])", version.strip())
+    return (int(found[1]), int(found[2])) if found else None
 
 
 def version_verdict(association: str, engine: str) -> tuple[str, str]:

@@ -169,6 +169,10 @@ DESKTOP_PLUS_SHA256 = "91ac51e9f338ea4a6d8aa41ddbf547d7437eabc8bb8750955a9a10b8f
 UNREAL_ENGINE_IMAGE = "ghcr.io/epicgames/unreal-engine"
 UNREAL_ENGINE_SOURCE = "/home/ue4/UnrealEngine"
 UNREAL_ROOT = "/opt/unreal"
+# The folder of the workspace Volume that keeps Epic's Linux downloads of the editor, which every Unreal
+# session's image is unpacked from (`editor_layer`), and the name Epic gives them
+UNREAL_EDITOR_FOLDER = "shared/unreal"
+UNREAL_EDITOR_ARCHIVE = re.compile(r"Linux_Unreal_Engine_[0-9A-Za-z._-]+\.zip")
 
 PORT = 8080
 WORKSPACE = "/home/ubuntu/workspace"
@@ -278,7 +282,8 @@ APP_ENV = {
         # them (Vulkan, off screen)
         "NVIDIA_DRIVER_CAPABILITIES": "all",
         # The GitHub client's settings and sign-in (the keyring it keeps its token in) and Git's own
-        # settings, kept in the workspace (session.sh; unreal/github.sh names the client's folder)
+        # settings, kept in the workspace (session.sh; unreal/github.sh names the client's folder). Firefox's
+        # profile is not: Firefox refuses a profile on the workspace Volume ("cannot be loaded")
         "SELKIES_MODAL_PERSIST": ".desktop-plus .local/share/keyrings .config/git",
         "SELKIES_MODAL_UNREAL_VIEW_PORT": str(UNREAL_VIEW_PORT),
         "SELKIES_MODAL_UNREAL_CLONE_STATUS": UNREAL_CLONE_STATUS,
@@ -386,7 +391,9 @@ def session_image(app: str = "blender") -> modal.Image:
     (`with_v2`).
     """
     if app == "unreal":
-        return with_session(unreal_desktop(modal.Image.from_registry(BASE_IMAGE)), app)
+        archive = unreal_editor_archive()
+        base = editor_layer(archive) if archive else modal.Image.from_registry(BASE_IMAGE)
+        return with_session(unreal_desktop(base), app)
     if app == "cutroom":
         return with_session(cutroom_image(), app)
     if app == "hyperframes":
@@ -811,6 +818,45 @@ def unreal_desktop(image: modal.Image) -> modal.Image:
             # finds the editor's half beside it
             f"mkdir -p {SHARE}/unreal/blender/addons && "
             f"ln -sfn ../../send_to_unreal.py {SHARE}/unreal/blender/addons/send_to_unreal.py",
+        )
+    )
+
+
+def unreal_editor_archive() -> str | None:
+    """The newest of Epic's Linux downloads of the editor kept in `UNREAL_EDITOR_FOLDER`, by its name, or `None`.
+
+    Newest is by the numbers in the name, so `5.9.0-preview-2` comes after
+    `5.9.0-preview-1`.
+    """
+    volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
+    try:
+        entries = volume.listdir(f"/{UNREAL_EDITOR_FOLDER}")
+    except modal.exception.NotFoundError:
+        return None
+    names = [PurePosixPath(entry.path).name for entry in entries]
+    archives = [name for name in names if UNREAL_EDITOR_ARCHIVE.fullmatch(name)]
+    return max(archives, key=lambda name: [int(part) for part in re.findall(r"\d+", name)], default=None)
+
+
+def editor_layer(archive: str, folder: str = UNREAL_EDITOR_FOLDER) -> modal.Image:
+    """The base image with the Unreal Editor unpacked into `UNREAL_ROOT` from one of Epic's Linux downloads.
+
+    The download is the precompiled editor Epic's Linux page gives an account
+    that signs in (`unreal-editor` keeps one in `folder` of the workspace
+    Volume). It is unpacked once, as the image's lowest layer above the base,
+    without its debug symbols (`unreal/unpack.sh`), so every session of every
+    user starts from Modal's image cache with the editor installed, each as a
+    machine of its own, and nothing above the layer (the desktop, the scripts)
+    unpacks it again. A newer download is a new layer, since its name is in the
+    step.
+    """
+    volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
+    return (
+        modal.Image.from_registry(BASE_IMAGE)
+        .add_local_file(HERE / "unreal" / "unpack.sh", f"{SHARE}/unreal/unpack.sh", copy=True)
+        .run_commands(
+            f"sh {SHARE}/unreal/unpack.sh /mnt/unreal/{archive} {UNREAL_ROOT}",
+            volumes={"/mnt/unreal": volume.with_mount_options(sub_path=f"/{folder}", read_only=True)},
         )
     )
 
@@ -1860,6 +1906,30 @@ def down(args: argparse.Namespace) -> int:
     return 0
 
 
+def unreal_editor(args: argparse.Namespace) -> int:
+    """Keep one of Epic's Linux downloads of the editor for every Unreal session, and build their image with it.
+
+    The download is made once, in an Unreal session, by an account signed in
+    to Epic: its Firefox saves into that session's workspace (`Downloads`), so
+    the file is at `users/<user id>/Downloads/<name>.zip` on the Volume. It is
+    copied within the Volume into `UNREAL_EDITOR_FOLDER`, where `session_image`
+    finds the newest, and the image is built here rather than at the first
+    session's start. The control plane picks the new image up at its next
+    container, so deploy after this.
+    """
+    name = PurePosixPath(args.source).name
+    if not UNREAL_EDITOR_ARCHIVE.fullmatch(name):
+        raise SystemExit(f"selkies-modal: {name} is not a download of Epic's Linux editor (Linux_Unreal_Engine_<version>.zip)")
+    volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
+    say(f"copying {args.source} to {UNREAL_EDITOR_FOLDER}/ on the Volume")
+    volume.copy_files([args.source.strip("/")], f"{UNREAL_EDITOR_FOLDER}/")
+    app = modal.App.lookup(APP_NAME, create_if_missing=True)
+    started = time.monotonic()
+    image = session_image("unreal").build(app)
+    say(f"unreal: image {image.object_id} with {unreal_editor_archive()} ready after {time.monotonic() - started:.0f} s")
+    return 0
+
+
 def build(args: argparse.Namespace) -> int:
     """Build the applications' session images without starting a session, so the next `up` starts from Modal's cache.
 
@@ -2071,6 +2141,8 @@ def parser() -> argparse.ArgumentParser:
     drive.add_argument(
         "--wait-minutes", type=float, default=10.0, help="how long the sign-in stays open (default: %(default)s)"
     )
+    editor = command("unreal-editor", unreal_editor, "Keep a download of Epic's Linux editor for every Unreal session, and build.")
+    editor.add_argument("source", help="the download on the workspace Volume, such as users/<id>/Downloads/Linux_Unreal_Engine_5.9.0.zip")
     image = command("build", build, "Build the applications' images without starting a session.")
     image.add_argument("--app", action="append", choices=APPS, help="only this application's image (repeatable; all unless given)")
     return top

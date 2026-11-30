@@ -6,6 +6,36 @@ This file is what was measured and found, the design that follows from it, and
 what is built in which order. The code that implements each part documents its
 mechanism.
 
+## The editor, installed (2026-11-30)
+
+The engine offers one version, Unreal Engine 5.9 Preview, and no longer asks
+for a GitHub account linked to Epic. The editor is Epic's precompiled Linux
+download, made once by an operator signed in to Epic in an Unreal session, kept
+on the workspace Volume (`shared/unreal/`, `selkies-modal unreal-editor`), and
+unpacked into the Unreal image as its lowest layer. Every start is a machine of
+its own from that image, with the editor already installed, the person's own
+workspace, and Firefox open on Epic's sign-in page, where they sign in to their
+Epic account or make one (Google, Apple, Steam, and others sign in there; GitHub
+does not). Checked on Modal: the layer unpacks a download from the Volume with
+the editor executable and the session user's, the templates kept and the debug
+symbols left out; the desktop opens on Epic's sign-in page in Firefox, full
+screen, after Firefox's own welcome and at times Cloudflare's check. Firefox's
+profile cannot live on the Volume, so the Epic sign-in is not kept between
+sessions.
+
+A stock of machines installed ahead of time per person would change nothing a
+person sees: the editor is installed in the image, so each new machine has it
+the moment it starts, and a machine held running for someone costs its GPU by
+the second while it waits.
+
+The license question above stands, and is sharper for this design: one
+download made by Moody's operator, installed in every machine, is Moody making
+the editor available to others, which Epic's EULA reserves to its own
+channels. So the catalog lists Unreal as `team` (`MOODY_TEAM_EMAILS`) until Epic
+confirms in writing, and as `available` after. Still to build before the
+editor is usable: its stream to the Unreal view (the player and the relay under
+it, below), which can only be checked once a download is installed.
+
 ## What was measured and found (2026-11-24)
 
 **Unreal versions.** 5.8.4 is the current release (2026-10-20). 5.9 is in

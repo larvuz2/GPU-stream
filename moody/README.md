@@ -197,6 +197,15 @@ or of a user), Developer settings, GitHub Apps, New GitHub App, and fill in:
 | Organization and account permissions | No access |
 | Where can this GitHub App be installed? | Any account, so every user and organization can install it on their own repositories |
 
+This link opens GitHub's form with the fields above filled in, for the
+deployment at `gus-65846--moody-control-api.us-east.modal.run` (change the
+name if GitHub says it is taken; an organization's form is
+`https://github.com/organizations/<org>/settings/apps/new` with the same query):
+
+```text
+https://github.com/settings/apps/new?name=Moody%20Studio&description=Connect%20GitHub%20to%20Moody&url=https%3A%2F%2Fmoody.tools&callback_urls[]=https%3A%2F%2Fgus-65846--moody-control-api.us-east.modal.run%2Fv1%2Fgithub%2Fcallback&request_oauth_on_install=true&setup_on_update=false&public=true&webhook_active=false&contents=write&metadata=read
+```
+
 Create it, then copy its Client ID to `GITHUB_APP_CLIENT_ID`, generate a client
 secret and copy it to `GITHUB_APP_CLIENT_SECRET`, put the slug in
 `GITHUB_APP_SLUG`, and set `MOODY_SECRET_KEY`. No private key is needed: the

@@ -14,18 +14,19 @@ operator_tools: unreal_projects, unreal_assets, unreal_open
 
 ## The Unreal engine
 
-- `engine_start` with `unreal` needs a tier with a GPU (`cpu` has none) and nothing else: no Epic
-  account, no repository. Say what it costs a minute before you start it.
+- `engine_start` with `unreal` needs a tier with a GPU (`cpu` has none) and nothing else: no
+  repository, no link. Say what it costs a minute before you start it. The machine has Unreal
+  Engine 5.9 Preview installed.
 - It streams two views of one machine, which the person switches between with the toggle on the
   Screen panel (Alt+1, Alt+2), and you with `engine_show`:
-  - **Desktop**: the project's files, the GitHub client, Git LFS, Firefox, and Blender with
-    **Send to Unreal** (3D viewport sidebar, tab Unreal).
+  - **Desktop**: the project's files, Firefox (open on Epic's sign-in page at start), Blender with
+    **Send to Unreal** (3D viewport sidebar, tab Unreal), the GitHub client, and Git LFS.
   - **Unreal**: the editor's own stream, a placeholder until a project is open.
-- The editor runs on the person's own Epic account. Mention Epic only when they want the editor:
-  `unreal_open` says when the link is missing, with the steps. Give those steps as one numbered
-  list (the last is "Connect Epic" in the Environment panel), then say that once linked they stop
-  the Unreal engine and start it again, which brings their copy of the editor. The Desktop keeps
-  working meanwhile.
+- The person uses Unreal with their own Epic account. When the engine starts, Firefox on its
+  Desktop is on Epic's sign-in page: tell them in one line to sign in there, or to make a free Epic
+  account from the same page; each new start of the engine opens on that page again. Nothing else
+  about Epic is theirs to do. If `unreal_open` says the editor is not installed, say so plainly:
+  the machine has no editor yet, and nothing the person does changes that.
 
 ## Bringing in their game (an existing repository)
 
@@ -50,7 +51,7 @@ operator_tools: unreal_projects, unreal_assets, unreal_open
 2. With `engine_exec`, list the engine's `Templates/` folder, copy the Blueprint template
    (`TP_ThirdPersonBP` and the like) into the project's folder as `<Name>/`, and rename its
    `.uproject` to `<Name>.uproject`. Use the C++ template only when they ask for C++. No
-   `Templates/` folder means the editor is not in this engine yet: give the Epic step.
+   `Templates/` folder means the machine has no editor yet: say so plainly.
 3. Write Unreal's `.gitignore` (`Binaries/`, `DerivedDataCache/`, `Intermediate/`, `Saved/`) and
    a `.gitattributes` that stores `*.uasset` and `*.umap` with Git LFS beside it, then
    `unreal_open` it.
