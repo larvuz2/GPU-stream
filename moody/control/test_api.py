@@ -106,6 +106,10 @@ from generation import (
     video_kilotokens,
 )
 from scripted_fal import EDIT, FILES, IMAGE_TO_3D, MUSIC, REALTIME, RETIRED, SUNBURST, TEXT_TO_3D, TEXT_TO_IMAGE, TRAINER, VIDEO, ScriptedFal
+from scripted_treg import PICTURE, PROFILE, READER, STATUS, VOICE, ScriptedTreg
+import treg as treg_module
+from treg import Treg
+import agent as agent_module
 import genui
 from github_client import EPIC_FLOW, GitHub, GitHubError, Grant, read_state, seal, sign_state, unseal
 from launcher import ModalLauncher, origin
@@ -1105,7 +1109,7 @@ def test_health_is_open_and_says_what_is_configured(world):
     client = world[0]
     assert client.get("/v1/health").json() == {
         "ok": True, "agent": False, "github": False, "epic": False, "generation": False, "supabase": True,
-        "billing": False, "tiers": ["cpu", "t4"], "media_limit_bytes": MEDIA_LIMIT_BYTES,
+        "billing": False, "tiers": ["cpu", "t4"], "media_limit_bytes": MEDIA_LIMIT_BYTES, "outside_tools": False,
     }
 
 
@@ -1662,7 +1666,7 @@ def test_an_agent_cannot_reach_another_users_session(world):
 def test_health_says_which_integrations_are_configured(studio, world):
     assert studio.client.get("/v1/health").json() == {
         "ok": True, "agent": True, "github": True, "epic": True, "generation": True, "supabase": True, "billing": False,
-        "tiers": ["cpu", "t4"], "media_limit_bytes": MEDIA_LIMIT_BYTES,
+        "tiers": ["cpu", "t4"], "media_limit_bytes": MEDIA_LIMIT_BYTES, "outside_tools": False,
     }
     bare = world[0].get("/v1/health").json()
     assert (bare["agent"], bare["github"], bare["epic"], bare["generation"]) == (False, False, False, False)
@@ -4121,10 +4125,11 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
     known = {activity["id"] for activity in CATALOG.data["activities"]}
     assert all(definition["activity"] in known for definition in TOOLS) and all(built_in.activity in known for built_in in BUILT_INS.values())
     assert {name for name, definition in SPECS.items() if definition["approval"] == "ask"} == {
-        "engine_start", "generate_video", "fal_run"}, "the costly and open-ended runs ask; an image or a sound runs at once"
+        "engine_start", "generate_video", "fal_run", "treg_call"}, (
+        "the costly and open-ended runs ask; an image, a sound, and a treg call under its ceiling run at once (costs_nothing)")
     assert {name for name, definition in SPECS.items() if definition["read_only"]} == {
         "library_list", "library_look", "library_read", "engine_list", "engine_files", "github_read", "unreal_assets",
-        "unreal_projects", "fal_models", "fal_model"}
+        "unreal_projects", "fal_models", "fal_model", "treg_search", "treg_tool"}
     assert [name for name, definition in SPECS.items() if definition["main_only"]] == ["ask_user", "show_ui"]
     fewer = tmp_path / "catalog.json"
     fewer.write_text(json.dumps({**CATALOG.data, "activities": [a for a in CATALOG.data["activities"] if a["id"] != "creating"]}))
@@ -5747,11 +5752,12 @@ def test_the_environment_lists_what_a_projects_agent_can_use(studio):
     found = environment(film).json()
     assert list(found) == ["connectors", "agents", "skills"]
     connectors = {connector["id"]: connector for connector in found["connectors"]}
-    assert list(connectors) == ["fal", "github", "web"], "Epic is for the projects whose discipline uses Unreal"
+    assert list(connectors) == ["fal", "treg", "github", "web"], "Epic is for the projects whose discipline uses Unreal"
     assert all(set(connector) == {"id", "name", "kind", "state", "detail"} for connector in connectors.values())
     assert (connectors["fal"]["kind"], connectors["fal"]["state"]) == ("generation", "connected")
     assert (connectors["github"]["kind"], connectors["github"]["state"]) == ("repository", "available") and "Connect GitHub" in connectors["github"]["detail"]
     assert (connectors["web"]["kind"], connectors["web"]["state"]) == ("search", "connected")
+    assert (connectors["treg"]["kind"], connectors["treg"]["state"]) == ("tools", "off"), "no treg token here"
     assert found["agents"] == [
         {"name": "research", "title": "Research agent", "description": "Looks things up on the web and in the library."},
         {"name": "filmcraft", "title": "FilmCraft agent", "description": "Drives FilmCraft for one job in a running engine."},
@@ -5777,9 +5783,11 @@ def test_the_environment_lists_what_a_projects_agent_can_use(studio):
     assert {c["id"]: c["state"] for c in environment(game).json()["connectors"]}["epic"] == "connected"
     assert environment(film, "bob-token").status_code == 404
 
-    with_config(studio, fal_key="", github_app_client_id="", anthropic_key="")
+    with_config(studio, treg_token="treg-token")
+    assert {c["id"]: c["state"] for c in environment(film).json()["connectors"]}["treg"] == "connected"
+    with_config(studio, fal_key="", github_app_client_id="", anthropic_key="", treg_token="")
     off = {c["id"]: c["state"] for c in environment(film).json()["connectors"]}
-    assert off == {"fal": "off", "github": "off", "web": "off"}
+    assert off == {"fal": "off", "treg": "off", "github": "off", "web": "off"}
 
 
 def test_a_session_that_begins_in_a_project_with_a_past_is_told_what_was_said(studio):
@@ -6512,6 +6520,137 @@ def test_the_presets_run_as_before_and_read_nothing_of_fals_catalog(studio, fal_
     asked = {request.url.path for request in fal_catalog.requests if request.url.host in ("api.fal.ai", "fal.ai")}
     assert asked == {"/v1/models/pricing"}, "a preset reads no catalog and no schema: only fal's price"
     assert [end["summary"] for end in ended(client, film["id"])] == ["1 image, about $0.15", "1 instrumental, about $0.06"]
+
+
+# treg's outside tools, through the agent's tools
+
+TREG_TOKEN = "treg-token-of-the-tests"
+
+
+@pytest.fixture
+def treg_catalog(studio: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> ScriptedTreg:
+    """treg stood in for by its catalog and calls (`scripted_treg.py`), behind a real `Treg`, its tasks asked after at once."""
+    monkeypatch.setattr(treg_module, "POLL_LEAST_SECONDS", 0.0)
+    monkeypatch.setattr(treg_module, "POLL_MOST_SECONDS", 0.0)
+    scripted = ScriptedTreg()
+    studio.agent.treg = Treg(TREG_TOKEN, transport=scripted.transport, resolve=scripted.resolve)
+    return scripted
+
+
+def test_treg_search_tool_and_call_reach_treg_through_the_control_plane_and_keep_what_a_call_makes(studio, treg_catalog):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    search = use("treg_search", query="tiktok profile")
+    read = use("treg_tool", tool=PROFILE)
+    profile = use("treg_call", tool=PROFILE, input={"handle": "mara"}, max_usd=0.01)
+    picture = use("treg_call", tool=PICTURE, input={"input": {"prompt": "a lighthouse"}},
+                  save_to={"section": "References", "name": "Lighthouse", "tag": "@lighthouse"})
+    voice = use("treg_call", tool=VOICE, input={"voice_id": "v1", "text": "Hello"})
+    page = use("treg_call", tool=READER, input={"url": "https://example.com/a"})
+    model.script(reply(search), reply(read), reply(profile), reply(picture), reply(voice), reply(page), reply(say("Done.")))
+    message(client, film["id"], "How big is Mara on TikTok? And a lighthouse")
+
+
+    def told(step: int, call: dict[str, Any]) -> dict[str, Any]:
+        return json.loads(tool_results(model.requests[step])[call["id"]]["content"])
+
+    assert told(1, search)["tools"][0]["id"] == PROFILE
+    assert told(2, read)["inputs"]["handle"]["required"] is True
+    found = told(3, profile)
+    assert found["answer"]["stats"]["followerCount"] == 12400 and found["cost_usd"] == 0.002 and found["cost_is"] == "charged"
+    assert found["kept"] == [] and found["saved_to"] is None, "an answer of data keeps no file of the addresses it reports"
+    made = told(4, picture)
+    assert (made["kept"], made["saved_to"], made["answer"]) == (["image", "image"], "@lighthouse", treg_catalog.outputs)
+    assert told(5, voice)["kept"] == ["audio"]
+    read_page = told(6, page)
+    assert "raw" not in read_page["answer"] and read_page["served_by"] == "firecrawl.scrape", "a routed answer without its raw copy"
+
+    calls = {tool: request for tool, request in reversed(treg_catalog.calls)}
+    assert all(request.headers["x-treg-token"] == TREG_TOKEN for _, request in treg_catalog.calls)
+    assert calls[PROFILE].headers["x-treg-meta"] == f"customer={ALICE.id}, workspace={film['id']}, feature=moody"
+    assert calls[PROFILE].headers["x-treg-route-max-cost"] == "0.0100" and calls[VOICE].headers["x-treg-route-max-cost"] == "0.2000"
+    assert not any(request.url.host == "p16.tiktokcdn.example" for request in treg_catalog.requests)
+    assert TREG_TOKEN not in json.dumps(model.requests, default=str), "the token never reaches the model"
+
+    ends = ended(client, film["id"])
+    assert [end["summary"] for end in ends] == [
+        "1 treg tool for tiktok profile", f"{PROFILE} on treg", f"{PROFILE} on treg, $0.002",
+        f"{PICTURE} on treg, 2 files kept, $0.003", f"{VOICE} on treg, 1 file kept, $0.030", f"{READER} on treg, $0.001"]
+    library = client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"]
+    assert [m["kind"] for m in next(a for a in library if a["tag"] == "@lighthouse")["media"]] == ["image", "image"]
+    titles = [e["data"]["title"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start"]
+    assert titles[:3] == ["Searching treg for tiktok profile", f"Reading {PROFILE} on treg", f"Calling {PROFILE} on treg"]
+
+
+def test_a_treg_task_still_running_comes_back_pending_with_the_free_check_that_keeps_its_files_later(studio, treg_catalog, monkeypatch):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    started = use("treg_call", tool=PICTURE, input={"input": {"prompt": "a lighthouse"}})
+    model.script(reply(started), reply(say("Still running.")))
+    monkeypatch.setattr(agent_module, "TREG_WAIT_SECONDS", 0)
+    message(client, film["id"], "A lighthouse")
+    pending = json.loads(tool_results(model.requests[1])[started["id"]]["content"])
+    assert pending["pending"]["tool"] == STATUS and pending["pending"]["input"] == {"id": "prediction-1"}
+    assert pending["cost_is"] == "reserved until the task settles" and pending["kept"] == []
+    assert ended(client, film["id"])[0]["summary"] == f"{PICTURE} on treg (still running), $0.003 reserved"
+
+    treg_catalog.polls_before_done = 0
+    checked = use("treg_call", tool=STATUS, input={"id": "prediction-1"}, save_to={"section": "References", "name": "Lighthouse"})
+    model.script(reply(checked), reply(say("Kept.")))
+    message(client, film["id"], "Is it done?")
+    done = json.loads(tool_results(model.requests[-1])[checked["id"]]["content"])
+    assert done["kept"] == ["image", "image"], "the status answer's files are kept where save_to asks"
+
+
+def test_treg_refusals_reach_the_model_as_failed_calls_and_a_deployment_without_treg_has_none(studio, treg_catalog):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    treg_catalog.refusing[PROFILE] = (402, {"error": "insufficient_balance", "message": "Team acme has $0.01; top up"}, True)
+    model.script(reply(use("treg_call", tool=PROFILE, input={"handle": "mara"})),
+                 reply(use("treg_call", tool=PROFILE, input={"handle": "mara"}, max_usd=30)),
+                 reply(use("treg_call", tool="no.such.tool", input={}, save_to={"section": "References", "name": "Nothing"})),
+                 reply(say("Not now.")))
+    message(client, film["id"], "Mara's TikTok")
+    poor, dear, missing = ended(client, film["id"])
+    assert not poor["ok"] and "cannot pay" in poor["summary"] and "acme" not in poor["summary"]
+    assert not dear["ok"] and "greater than the maximum of 25" in dear["summary"], "the tool's schema bounds the ceiling"
+    assert not missing["ok"] and "treg_search" in missing["summary"]
+    library = client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"]
+    assert not any(a["name"] == "Nothing" for a in library), "a call that never ran makes no entry"
+
+    studio.agent.treg = None
+    model.script(reply(use("treg_search", query="tiktok")), reply(say("No treg.")))
+    message(client, film["id"], "Try treg")
+    assert ended(client, film["id"])[-1]["summary"] == "treg's outside tools are not configured on this deployment."
+    assert "Outside tools (treg): not configured on this deployment" in said(model.requests[-2])[1]
+
+
+def test_a_treg_call_allowed_over_a_quarter_asks_the_person_with_the_catalogs_price_and_one_under_runs_at_once(studio, treg_catalog):
+    client, model, agent = studio.client, studio.model, studio.agent
+    film = new_project(client, asks=True)
+    model.script(reply(use("treg_call", tool=PROFILE, input={"handle": "mara"})), reply(say("Read.")))
+    message(client, film["id"], "Mara's TikTok")
+    assert "approval" not in kinds(client, film["id"]) and ended(client, film["id"])[-1]["ok"], "a read at its default ceiling runs at once"
+
+    model.script(reply(use("treg_call", tool=PICTURE, input={"input": {"prompt": "p"}}, max_usd=1)), reply(say("Made.")))
+    waiter = answering(studio, film["id"], "once")
+    message(client, film["id"], "A picture on FLUX")
+    waiter.join()
+    asked = next(e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "approval")
+    assert (asked["tool"], asked["detail"]) == ("treg_call", "treg, up to $1.00; the catalog's price is $0.003 per result.")
+    assert agent.costs_nothing("treg_call", {"max_usd": 0.25}) and agent.costs_nothing("treg_call", {})
+    assert not agent.costs_nothing("treg_call", {"max_usd": 0.26})
+
+
+def test_the_admin_counts_treg_as_a_connector_and_a_treg_calls_charge_in_the_turns_spend():
+    facts = admin.TurnFacts(id="t", project_id="p", started=ADMIN_NOW)
+    for call, tool, summary in (("c1", "treg_search", "3 treg tools for tiktok"), ("c2", "treg_call", f"{PROFILE} on treg, $0.002"),
+                                ("c3", "treg_call", f"{PROFILE} on treg, under $0.001"), ("c4", "generate_image", "1 image, under $0.01")):
+        facts.take({"kind": "tool_start", "data": {"tool": tool, "call_id": call}, "created_at": ADMIN_NOW.isoformat()})
+        facts.take({"kind": "tool_end", "data": {"call_id": call, "ok": True, "summary": summary}, "created_at": ADMIN_NOW.isoformat()})
+    assert (facts.generation_usd, facts.generations) == (0.002, 1), "a treg call spends but is not a generation"
+    period = admin.Period(None, CATALOG, 1, ADMIN_NOW)
+    assert period.connectors(facts) == [{"id": "treg", "name": "treg", "calls": 3}, {"id": "fal", "name": "fal", "calls": 1}]
 
 
 # The operator's admin routes

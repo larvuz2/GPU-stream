@@ -14,8 +14,8 @@ inside it without leading with it.
 
 These are shapes in common use, not anyone's videos. Take the shape, never another creator's
 footage, lines, faces, music, or look. Which of them is working this month on a platform, and in
-the person's niche, is a question for `research` (its "A format hunt"); nothing here says how
-well any of them performs.
+the person's niche, is a question for `research` (its "A format hunt", which reads the
+platforms' own numbers through treg); nothing here says how well any of them performs.
 
 | Format | What is familiar | Where the surprise is | A brand inside it |
 |---|---|---|---|

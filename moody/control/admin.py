@@ -49,8 +49,9 @@ subagents' cards, its `engine` events the engines it started or showed, and its
 `error` events why it stopped where that was not the agent finishing, with the
 person's `limit` it reached where that was why. What a generation cost is the
 estimate its `tool_end` summary ends with (`agent.Agent.generated`:
-"about $0.15", or "under $0.01", which counts as nothing), read by
-`generation_cost`. A turn belongs to the day it began, and one that began
+"about $0.15", or "under $0.01", which counts as nothing), and what a treg call
+cost is treg's charge its summary ends with ("$0.003"), both read by
+`generation_cost` and added to the turn's generation spend. A turn belongs to the day it began, and one that began
 before the period is not counted in it.
 
 An engine is a row of `sessions`, with the credits it was charged and the
@@ -97,8 +98,10 @@ CLIENTS_REMEMBERED = 10_000
 TURN_KINDS = ("tool_start", "tool_end", "agent", "error", "turn_end", "engine")
 # The tools that generate, whose results report what fal estimates they cost
 GENERATORS = ("generate_image", "generate_video", "generate_audio", "fal_run")
-# The estimate a generation's summary ends with (`agent.Agent.generated`)
-GENERATION_COST = re.compile(r"about \$(\d+(?:\.\d+)?)")
+# The tools that spend: the generators, and a treg call, whose result reports what treg charged
+SPENDERS = (*GENERATORS, "treg_call")
+# The estimate a generation's summary ends with (`agent.Agent.generated`), or a treg call's charge
+GENERATION_COST = re.compile(r"(?<!under )\$(\d+(?:\.\d+)?)")
 # The connector of the tools that drive an engine without naming its app
 ENGINES = "engine"
 # The outside service each of the agent's tools reaches, by the name its `tool_start` gives it (Moody's names:
@@ -111,6 +114,7 @@ CONNECTORS: dict[str, str] = {
     "unreal_assets": "github",
     "web_search": "web",
     "web_fetch": "web",
+    **{name: "treg" for name in ("treg_search", "treg_tool", "treg_call")},
     **{
         name: ENGINES
         for name in (
@@ -133,7 +137,7 @@ CONNECTORS: dict[str, str] = {
     "unreal_open": "engine:unreal",
 }
 # How each connector that is not an engine's app is named on the page
-CONNECTOR_NAMES = {"fal": "fal", "github": "GitHub", "web": "The web", ENGINES: "Engines"}
+CONNECTOR_NAMES = {"fal": "fal", "github": "GitHub", "web": "The web", "treg": "treg", ENGINES: "Engines"}
 # The tier of an engine that runs in the person's browser tab (`service.BROWSER_TIER`), and what its page says of it
 BROWSER = "browser"
 BROWSER_OPENED = "ready"
@@ -168,10 +172,11 @@ def minutes_between(start: datetime | None, end: datetime | None) -> float | Non
 
 
 def generation_cost(summary: str) -> float:
-    """What a generation's `tool_end` summary says it cost, in dollars: its estimate, or nothing where it gives none.
+    """What a spending call's `tool_end` summary says it cost, in dollars: fal's estimate or treg's charge, or nothing.
 
-    A generation under a cent says so rather than a number, and counts as
-    nothing; one fal gave no price for says nothing of its cost.
+    A generation under a cent says so rather than a number ("under $0.01"),
+    and counts as nothing, as does a treg call under a tenth of a cent; one
+    fal gave no price for says nothing of its cost.
     """
     found = GENERATION_COST.search(summary)
     return float(found.group(1)) if found else 0.0
@@ -292,8 +297,9 @@ class TurnFacts:
         elif kind == "tool_end":
             summary = str(data.get("summary") or "")
             self.stopped_call = self.stopped_call or summary == STOPPED
-            if self.calls.get(str(data.get("call_id") or "")) in GENERATORS and data.get("ok"):
-                self.generations += 1
+            tool = self.calls.get(str(data.get("call_id") or ""))
+            if tool in SPENDERS and data.get("ok"):
+                self.generations += tool in GENERATORS
                 self.generation_usd += generation_cost(summary)
         elif kind == "agent" and data.get("agent_id"):
             self.agents[str(data["agent_id"])] = {

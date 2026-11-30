@@ -444,6 +444,7 @@ def create_app(
             "github": config.github and config.supabase,
             "epic": config.epic and config.supabase,
             "generation": config.generation,
+            "outside_tools": config.outside_tools,
             "supabase": config.supabase,
             "billing": config.billing,
             "tiers": tiers,

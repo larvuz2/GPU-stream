@@ -526,6 +526,25 @@ a process the model steers.
   runs at once, its cost in its result. `studio/references/generation.md`
   says how the agent chooses, the person's named model first, and how a
   picture made from a render keeps the design.
+- **Outside tools on treg.** Where the deployment's secret has `TREG_TOKEN`,
+  every project's agent, and the `research` subagent, searches treg's catalog
+  by the job (`treg_search`: each tool's id, price, and inputs, from treg's
+  public catalog), reads one tool (`treg_tool`: its inputs in detail, an
+  example answer, a routed tool's providers), and calls it (`treg_call`)
+  through the control plane, which holds the token (`treg.py`). Each call
+  carries `max_usd` as treg's `X-Treg-Route-Max-Cost`, so one that would cost
+  more is refused with nothing charged; a call allowed over $0.25 asks the
+  person first, with the catalog's price. The person's and the project's ids
+  tag each call in treg's ledger (`X-Treg-Meta`). A generation task is polled
+  through its status tool (free) for up to ten minutes, and its files are
+  fetched over HTTPS from public hosts only, never from an address the call
+  sent, and kept in the library like fal's; one still running comes back
+  pending with the free check to make later. Refusals about the deployment's
+  own treg account (its balance, a cap) reach the model only as "treg cannot
+  pay for this call now". What each call cost is in its result, and the admin
+  routes count it into a turn's spend. `studio/references/outside-tools.md`
+  says when the agent uses treg rather than the web or fal. The environment
+  lists treg as a connector, and `GET /v1/health` says `outside_tools`.
 - **Attachments and reading.** A person attaches any file to a message: the
   page keeps each as a library entry of its own under Attachments
   (`POST /v1/projects/{pid}/attachments`) and the message names them. The
