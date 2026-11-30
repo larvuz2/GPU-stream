@@ -31,10 +31,11 @@ the second while it waits.
 The license question above stands, and is sharper for this design: one
 download made by Moody's operator, installed in every machine, is Moody making
 the editor available to others, which Epic's EULA reserves to its own
-channels. So the catalog lists Unreal as `team` (`MOODY_TEAM_EMAILS`) until Epic
-confirms in writing, and as `available` after. Still to build before the
-editor is usable: its stream to the Unreal view (the player and the relay under
-it, below), which can only be checked once a download is installed.
+channels. Epic's written confirmation is still to be had before Unreal is
+offered beyond the closed beta. The catalog lists Unreal as `available`: who
+reaches it is whoever the deployment admits, which during the beta is its
+invite list (`MOODY_INVITE_ONLY`), with no list of its own. The editor's stream
+to the Unreal view is under What is open, below.
 
 ## What was measured and found (2026-11-24)
 
