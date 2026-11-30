@@ -5104,7 +5104,23 @@ def test_a_turn_stopped_while_it_waits_on_the_page_is_over_at_once(studio, monke
         if tab is not None:
             tab.answers = False
         model.script(reply(use("engine_call", engine_id=eid, method="file.exportMedia", params={"wait": True}), use("engine_list")))
-        stopper = threading.Timer(0.1, lambda: client.post(f"/v1/projects/{film['id']}/stop", headers=auth("alice-token")))
+
+        def requests_out() -> int:
+            while True:
+                try:
+                    return len(log_of(studio, film["id"], "browser_request"))
+                except RuntimeError:
+                    # The turn wrote an event while this read the log
+                    continue
+
+        def stop_once_waiting(asked: int = requests_out()) -> None:
+            """Stop the turn once its request is out to the page, so the stop lands while it waits, however slow the start."""
+            deadline = time.monotonic() + 10
+            while requests_out() == asked and time.monotonic() < deadline:
+                time.sleep(0.005)
+            client.post(f"/v1/projects/{film['id']}/stop", headers=auth("alice-token"))
+
+        stopper = threading.Thread(target=stop_once_waiting)
         stopper.start()
         studio.agent.heartbeat_seconds = 0.02
         began = time.monotonic()
