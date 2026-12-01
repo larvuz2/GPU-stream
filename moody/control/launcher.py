@@ -148,6 +148,7 @@ class ModalLauncher:
         region: str | None,
         own_copy: OwnCopy | None = None,
         clone: Clone | None = None,
+        env: dict[str, str] | None = None,
     ) -> str:
         """Start the session's Sandbox in its user's own directory of the workspace and wait until it streams.
 
@@ -158,7 +159,7 @@ class ModalLauncher:
         ephemeral Secret of this start's own.
         """
         project = session.get("project_id")
-        env = {}
+        env = dict(env or {})
         if project:
             env["SELKIES_MODAL_PROJECT"] = f"projects/{project}"
         if self.frame_ancestor:

@@ -82,6 +82,7 @@ MODULES = (
     "launcher.py",
     "generation.py",
     "treg.py",
+    "relay.py",
     "github_client.py",
     "unreal.py",
 )
@@ -94,6 +95,18 @@ AGENT_TURN_MEMORY_MB = 2048
 T = TypeVar("T")
 
 app = modal.App("moody-control")
+
+
+def own_address() -> str:
+    """The address the API answers at, as Modal published it, where `MOODY_API_URL` does not name it.
+
+    A machine reaches the connector relay there (`relay.environment`), and a
+    start runs in a job, with no request whose address it could take instead.
+    """
+    try:
+        return modal.Function.from_name("moody-control", "api").get_web_url() or ""
+    except Exception:  # no deployment to ask, as in a local run: the relay is not offered
+        return ""
 secret = modal.Secret.from_name("moody")
 packages = (
     modal.Image.debian_slim(python_version="3.12")
@@ -188,7 +201,7 @@ def config() -> Any:
             email.strip().lower() for email in os.environ.get("MOODY_TEAM_EMAILS", "").split(",") if email.strip()
         ),
         nuke_seats=int(os.environ.get("MOODY_NUKE_SEATS", "2")),
-        api_url=os.environ.get("MOODY_API_URL", "").rstrip("/"),
+        api_url=(os.environ.get("MOODY_API_URL", "") or own_address()).rstrip("/"),
         preview_limit_bytes=megabytes("MOODY_PREVIEW_MAX_MB", 50),
         preview_original_bytes=megabytes("MOODY_PREVIEW_ORIGINAL_MAX_MB", 8),
         preview_files=int(os.environ.get("MOODY_PREVIEW_MAX_FILES", "12")),

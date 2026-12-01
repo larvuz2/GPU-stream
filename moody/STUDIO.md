@@ -328,6 +328,10 @@ GET    /v1/projects/{pid}/engines/{sid}/clock   {clock: {idle_stop_at, limit_at}
                                            and when its 8 hours end; reading it is not use. 404, 409 unless running
 POST   /v1/projects/{pid}/engines/{sid}/keep    {clock}: counts as use, so the idle stop moves away (the Screen's
                                            "I'm here"). 404, 409 unless running
+ANY    /v1/relay/treg/{path}               a machine's own `treg` command, sent on to treg with Moody's key: the
+                                           machine's relay token in X-Treg-Token, catalog tools by id (call/<id>) and
+                                           the catalog alone, each call capped at $0.25 and a machine at $5 (relay.py).
+                                           401 for no running machine's token, 403 for any other path, 402 when spent
 POST   /v1/sessions/{sid}/link             {stream?} -> {url}: a fresh link to the desktop, or to the stream named
 DELETE /v1/sessions/{sid}                  stops an engine (existing)
 GET    /v1/projects/{pid}/events?after=N   {events: [Event], running}

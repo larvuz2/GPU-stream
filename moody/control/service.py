@@ -141,6 +141,7 @@ import httpx
 
 import genui
 import reading
+import relay
 from github_client import EPIC_FLOW, EPIC_SCOPE, GitHub, GitHubError, Grant, agent_branch, read_state, seal, sign_state, unseal
 from models import CAN, CLAUDE_SDK, LOOPS, MOODY, Model, Models
 from turn import PRIORITIES
@@ -683,8 +684,12 @@ class Launcher(Protocol):
         region: str | None,
         own_copy: OwnCopy | None = None,
         clone: Clone | None = None,
+        env: dict[str, str] | None = None,
     ) -> str:
         """Start the session's Sandbox, wait until it streams, and return the Sandbox's ID.
+
+        `env` is what the machine's environment carries beside its own: the
+        connector relay's address and the machine's token for it (`relay`).
 
         `own_copy` is given for an app whose licensed part the user has linked, whose image is then
         pulled with the registry credential kept for the session's user; without it, such an app
@@ -921,6 +926,8 @@ class Sessions:
         self.launcher = launcher
         self.jobs = jobs
         self.github = github or GitHub()
+        # The connector relay's way out, made at its first use (`relay`)
+        self.relayer: relay.Relay | None = None
         # The models the deployment's keys reach, which a person's `agent_model` is one of and a turn runs on
         self.models = models or Models(catalog.data, config)
         # Access tokens seen in the last minute, so a polling page costs the auth server one call a minute
@@ -3161,7 +3168,8 @@ class Sessions:
         region = session["region"] if self.config.pin_regions and session["region"] != "auto" else None
         try:
             sandbox_id = self.launcher.start(
-                session, tier, region, own_copy=self.own_copy(session), clone=self.clone_for(session)
+                session, tier, region, own_copy=self.own_copy(session), clone=self.clone_for(session),
+                env=self.relay_environment(session) or None,
             )
         except Exception as error:
             self.store.rpc("moody_end_session", p_session=session_id, p_reason=f"start failed: {error}"[:300], p_failed=True)
@@ -3170,6 +3178,63 @@ class Sessions:
         if not started or not started.get("id"):
             # Stopped while it was starting: nothing may be left running for it
             self.launcher.stop(sandbox_id)
+
+    def relay_environment(self, session: dict[str, Any]) -> dict[str, str]:
+        """What a machine is started with so its own `treg` reaches treg through the relay; nothing without treg."""
+        if not self.config.outside_tools:
+            return {}
+        return relay.environment(self.config.api_url, self.config.secret_key, session["id"])
+
+    def relay(
+        self, connector: str, path: str, method: str, query: list[tuple[str, str]], headers: dict[str, str], body: bytes
+    ) -> tuple[int, dict[str, str], bytes]:
+        """Pass a machine's request to a connected service with Moody's credential (`relay`), and return its answer.
+
+        The machine names itself by its relay token, in the header the
+        service's own client sends its token in; the session it was made for
+        has to be running. A call may spend what `relay.max_cost` leaves, and
+        what it did spend is counted on the session's row.
+
+        Raises:
+            Refused: 404 for a connector this deployment does not have, 401 for a token of no running machine,
+                403 for a path the relay does not pass, 413 for a body over its limit, 402 once the machine
+                has spent all it may.
+        """
+        target = relay.CONNECTORS.get(connector)
+        if target is None or connector != "treg" or not self.config.outside_tools:
+            raise Refused(404, f"This deployment has no connector named {connector}.")
+        given = {name.lower(): value for name, value in headers.items()}
+        session_id = relay.session_of(self.config.secret_key, given.get(target.credential_header.lower(), ""))
+        rows = self.store.rows("sessions", id=f"eq.{session_id}", status="eq.running") if session_id else []
+        if not rows:
+            raise Refused(401, "This relay answers the machines Moody runs, while they run.")
+        session = rows[0]
+        which = relay.route(method, path)
+        if which is None:
+            raise Refused(
+                403,
+                "A machine reaches treg's catalog tools by id (treg call <id>) and its catalog (treg catalog); "
+                "accounts, teams, and their own tools are Moody's.",
+            )
+        if which.kind == "home":
+            return 200, {"content-type": "application/json"}, json.dumps(relay.home(session)).encode()
+        if len(body) > relay.BODY_MOST_BYTES:
+            raise Refused(413, f"A relayed request carries at most {relay.BODY_MOST_BYTES // (1024 * 1024)} MB.")
+        max_usd = relay.max_cost(given.get("x-treg-route-max-cost"), int(session.get("connector_spend_micro") or 0))
+        if which.credential and max_usd < 0.001:
+            raise Refused(
+                402,
+                f"This machine has spent the ${relay.SESSION_MOST_USD:.2f} its treg calls may; Moody's agent makes further "
+                "calls with treg_call, which asks the person first.",
+            )
+        meta = f"user={session['user_id']}, project={session.get('project_id') or ''}, feature=engine"
+        if self.relayer is None:
+            self.relayer = relay.Relay({"treg": self.config.treg_token})
+        status, answer_headers, content = self.relayer.forward(connector, path, method, query, headers, body, max_usd, meta)
+        cost = next((value for name, value in answer_headers.items() if name.lower() == "x-treg-cost-micro"), "")
+        if cost.lstrip("-").isdigit() and int(cost) > 0:
+            self.store.rpc("moody_connector_spend", p_session=session["id"], p_micro=int(cost))
+        return status, answer_headers, content
 
     def run_stop(self, session_id: str, reason: str) -> None:
         """Stop a running session's Sandbox and close its row."""

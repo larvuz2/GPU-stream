@@ -33,6 +33,15 @@ successes or failures, then reads the result at the descriptor's `path`, or
 fetches it with the tool the descriptor names. A task still running when the
 call's wait ends is handed back as pending, with what checks on it later.
 
+A call can carry what treg's own client sends with `-H` and `--upload`. Extra
+headers a tool's notes ask for (Fish Audio's `model`) go upstream beside
+treg's, which no extra header may set or override: the token, treg's
+`X-Treg-*` controls, and what the request itself decides (`GUARDED_HEADERS`)
+are dropped and named (`forwardable`). Files (a voice's reference recordings)
+make the call `multipart/form-data`, as `--upload` does: each input field a
+form part, a list repeating its part once per item, and each file a part with
+its name and media type (`Upload`), within `UPLOAD_MOST_BYTES` in all.
+
 A refusal treg makes itself carries `X-Treg-Error`; any other error is the
 provider's, relayed as it came, and neither is billed. Refusals about the
 deployment's own treg account (its balance, a top-up, a daily cap) are not
@@ -53,6 +62,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import mimetypes
 import socket
 import time
 import uuid
@@ -77,6 +87,13 @@ POLL_FAILURES_MOST = 3
 # How much of a tool's notes and example the catalog's answers keep, so a search stays readable
 NOTE_LIMIT = 240
 EXAMPLE_LIMIT = 1500
+# What one call may upload in all, and in how many files, as the CLI's --upload parts go to treg in one request
+UPLOAD_MOST_BYTES = 64 * 1024 * 1024
+UPLOAD_MOST_FILES = 16
+# Headers a call's extra headers may never set, beside treg's own `X-Treg-*`: the credentials, and what the request decides
+GUARDED_HEADERS = frozenset({
+    "authorization", "proxy-authorization", "cookie", "host", "content-length", "content-type", "idempotency-key",
+})
 # treg's refusals that are about the deployment's own account, which the model is not shown as written
 ACCOUNT_REFUSALS = frozenset({
     "insufficient_balance", "funds_required", "own_key_required", "platform_daily_cap_reached",
@@ -94,11 +111,70 @@ class TregRefused(Exception):
 
 
 class TooLarge(Exception):
-    """A file larger than the library keeps; its name is the message."""
+    """A file larger than the library keeps, or uploads more than one call may send; the message says which."""
 
 
 class NotFetched(Exception):
     """A result's file that was not fetched, and why: not a public HTTPS address, or its host did not hand it over."""
+
+
+@dataclass
+class Upload:
+    """One file part of a multipart call: the form field it is sent as, its file name, its bytes, and its media type."""
+
+    field: str
+    name: str
+    data: bytes
+    media_type: str
+
+
+def media_type_of(name: str, kind: str = "") -> str:
+    """A file's media type from its name, else from the kind of media the library calls it, else bytes."""
+    guessed = mimetypes.guess_type(name)[0]
+    if guessed:
+        return guessed
+    return {"audio": "audio/mpeg", "image": "image/png", "video": "video/mp4"}.get(kind, "application/octet-stream")
+
+
+def forwardable(headers: dict[str, Any] | None) -> tuple[dict[str, str], list[str]]:
+    """The extra headers a call may carry upstream, and the names of those it may not, which are dropped.
+
+    A name of treg's own (`X-Treg-*`) or in `GUARDED_HEADERS`, either case, is
+    dropped, and so is one whose name or value would break the request's head
+    (a line break, a colon in the name).
+    """
+    kept: dict[str, str] = {}
+    dropped: list[str] = []
+    for name, value in (headers or {}).items():
+        key = str(name).strip()
+        written = str(value)
+        lowered = key.lower()
+        if (
+            not key
+            or lowered.startswith("x-treg-")
+            or lowered in GUARDED_HEADERS
+            or any(character in key for character in "\r\n: ")
+            or any(character in written for character in "\r\n")
+        ):
+            dropped.append(key)
+            continue
+        kept[key] = written
+    return kept, dropped
+
+
+def form_fields(given: dict[str, Any]) -> dict[str, list[str]]:
+    """An input as multipart form fields, as `--upload NAME=value` sends them.
+
+    A list repeats its field once per item (three `texts`, one per recording);
+    a string goes as it is, anything else as JSON (`true`, `3`, an object), and
+    a missing value (`None`) is left out.
+    """
+    fields: dict[str, list[str]] = {}
+    for name, value in given.items():
+        for item in value if isinstance(value, list) else [value]:
+            if item is not None:
+                fields.setdefault(name, []).append(item if isinstance(item, str) else json.dumps(item))
+    return fields
 
 
 @dataclass
@@ -294,22 +370,43 @@ class Treg:
         meta: dict[str, str],
         alive: Callable[[], bool],
         wait_seconds: float,
+        uploads: list[Upload] | None = None,
+        extra_headers: dict[str, str] | None = None,
     ) -> Called:
         """Call a tool with the agent's input, and wait for it where it is a task, as the module docblock says.
 
+        `uploads` make it a multipart call, the input's body fields its form
+        parts; `extra_headers`, already held to what may go (`forwardable`),
+        ride with the call itself, not with a task's status asks.
+
         Raises:
             TregRefused: treg or the provider refused the call, or a task failed; nothing was charged for a refusal.
+            TooLarge: the uploads are more files or bytes than one call may send; nothing was sent.
         """
         endpoint = self.entry(tool).get("endpoint") or {}
         method = str(endpoint.get("method") or "POST").upper()
         query, body = self.placed(endpoint, given, method)
+        uploads = uploads or []
+        if len(uploads) > UPLOAD_MOST_FILES:
+            raise TooLarge(f"{len(uploads)} files is more than the {UPLOAD_MOST_FILES} one call may upload")
+        if sum(len(upload.data) for upload in uploads) > UPLOAD_MOST_BYTES:
+            raise TooLarge(f"the files come to more than the {UPLOAD_MOST_BYTES // (1024 * 1024)} MB one call may upload")
         headers = {
+            **(extra_headers or {}),
             "X-Treg-Token": self.token,
             "X-Treg-Route-Max-Cost": f"{max_usd:.4f}",
             "X-Treg-Meta": ", ".join(f"{key}={value}" for key, value in meta.items() if value),
             "Idempotency-Key": uuid.uuid4().hex,
         }
-        response = self.http.request(method, f"/call/{tool}", params=query or None, json=body if method != "GET" else None, headers=headers)
+        if uploads:
+            response = self.http.request(
+                method, f"/call/{tool}", params=query or None, data=form_fields(body),
+                files=[(upload.field, (upload.name, upload.data, upload.media_type)) for upload in uploads], headers=headers,
+            )
+        else:
+            response = self.http.request(method, f"/call/{tool}", params=query or None, json=body if method != "GET" else None, headers=headers)
+        for name in extra_headers or {}:
+            headers.pop(name, None)
         called = self.answered(response)
         descriptor = self.descriptor(response, endpoint)
         if descriptor is None or not isinstance(called.body, dict):

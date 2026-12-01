@@ -337,6 +337,8 @@ from service import (
 )
 from transcript import Transcript
 from treg import SEARCH_LISTED as TREG_LISTED, SEARCH_MOST as TREG_MOST, NotFetched, TooLarge as TregTooLarge, Treg, TregRefused, urls_in
+from treg import Upload as TregUpload, forwardable as treg_forwardable, media_type_of
+import treg as treg_module
 from turn import BUILT_INS, STOPPED, Job, Subagent, ToolSpec
 import unreal
 
@@ -346,6 +348,10 @@ HEARTBEAT_SECONDS = 20
 ENGINE_START_SECONDS = 300
 ENGINE_POLL_SECONDS = 3
 EXEC_SECONDS = 300
+# How long `engine_stop` waits for a machine to keep its apps' work and end (stop_session gives it 120 s), and how
+# often it looks
+STOP_WAIT_SECONDS = 150
+STOP_POLL_SECONDS = 2.0
 # What `unreal_mcp` does, and the command of the machine's MCP client each runs (addons/modal/unreal/mcp.py)
 UNREAL_MCP_ACTIONS = {"toolsets": "toolsets", "describe": "describe", "schema": "tools", "call": "call"}
 # The status the machine's MCP client ends with where the editor's MCP server does not answer
@@ -1149,17 +1155,47 @@ TOOLS = [
         "without it; a file the answer is (a voice line) is kept the same way. A task still running when the wait "
         "ends comes back with the status tool to check it with, which costs nothing. A call that answers at once with "
         "the addresses of pictures, video, or sound it made keeps them only with save_to, so give save_to to every "
-        "call that makes media: that is how the person sees it in the conversation and the library. Spending over "
+        "call that makes media: that is how the person sees it in the conversation and the library. A tool that takes "
+        "files (a voice cloned from recordings, an image to edit) gets them in files, sent as a multipart upload the "
+        "way treg's own `--upload` sends them, each from a library entry or a file on a running engine; a header a "
+        "tool's notes require (Fish Audio's model) goes in headers, as treg's `-H`. Spending over "
         f"${TREG_UNASKED_USD:.2f} is approved by the person first.",
         {
             "tool": {"type": "string", "description": "The tool's id, from treg_search."},
-            "input": {"type": "object", "description": "The tool's input, by the field names treg_tool lists."},
+            "input": {
+                "type": "object",
+                "description": "The tool's input, by the field names treg_tool lists. With files, each field is a form part, "
+                "and a list repeats its part once per item (three texts for three recordings).",
+            },
             "max_usd": {
                 "type": "number", "minimum": 0.001, "maximum": TREG_MOST_USD,
                 "description": f"The most this call may spend, in dollars; {TREG_DEFAULT_USD} unless given. Set it from "
                 "the price treg_tool gives, with room for a routed tool's dearer providers.",
             },
             "save_to": SAVE_TO,
+            "files": {
+                "type": "array",
+                "description": "Files the tool takes, each a part of a multipart upload named by its field, in the order "
+                "given: from a library entry by its tag (its newest media, or the one name says), or from a running "
+                "engine by a path in the project's folder.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "field": {"type": "string", "description": "The form field it is sent as, like voices."},
+                        "tag": {"type": "string", "description": "A library entry's tag, like @bob-ref-01."},
+                        "name": {"type": "string", "description": "With tag: which of the entry's media, by file name."},
+                        "engine_id": {"type": "string", "description": "A running engine of the project, with path."},
+                        "path": {"type": "string", "description": "With engine_id: the file, in the project's folder."},
+                    },
+                    "required": ["field"],
+                },
+            },
+            "headers": {
+                "type": "object",
+                "description": "Extra request headers a tool's notes require, like {\"model\": \"s2.1-pro\"}. treg's "
+                "own headers and credentials cannot be set and are dropped.",
+                "additionalProperties": {"type": "string"},
+            },
         },
         ["tool", "input"],
         activity="processing", approval="ask",
@@ -1878,6 +1914,8 @@ class Turn:
         self.heart = threading.Thread(target=self._beat_until_done, daemon=True)
         # Whether the turn has put a question to the person, which it does once
         self.asked = False
+        # The engines this turn asked to stop, which the end of the turn does not raise as open again
+        self.stopping: set[str] = set()
         # The subagent the tool running on this thread was called by, where it was one
         self.actor = threading.local()
 
@@ -2661,12 +2699,13 @@ class Agent:
     def open_engines(self, turn: Turn) -> list[str]:
         """The project's engines on machines that are open now, each as a line for the model.
 
-        An engine in the person's browser is not among them: it costs nothing to leave open.
+        An engine in the person's browser is not among them: it costs nothing to leave open. Nor is
+        one this turn already asked to stop, which is keeping its work on its way out.
         """
         return [
             f"- {engine['id']}: {self.app_name(engine['app'])}, {engine['status']}"
             for engine in self.sessions.engines(turn.user, turn.project_id)
-            if engine["status"] in OPEN
+            if engine["status"] in OPEN and engine["id"] not in turn.stopping
         ]
 
     @staticmethod
@@ -3580,8 +3619,16 @@ class Agent:
         input: dict[str, Any],
         max_usd: float = TREG_DEFAULT_USD,
         save_to: dict[str, Any] | None = None,
+        files: list[dict[str, Any]] | None = None,
+        headers: dict[str, Any] | None = None,
     ) -> Result:
         """Call a treg tool (`Treg.call`), keep the files it makes, and give back its answer, its cost, and its provider.
+
+        `files` and `headers` are what treg's own client sends with `--upload`
+        and `-H`: the files are read from the library or a running engine
+        (`treg_uploads`) and make the call a multipart upload, and the headers
+        go upstream save the ones that may not (`treg.forwardable`), which the
+        answer names.
 
         The person's and the project's ids tag the call in treg's ledger, set
         here and never from the model's words. The files kept are a
@@ -3598,16 +3645,20 @@ class Agent:
         Raises:
             Refused: 400 for a `max_usd` out of range; 503 where treg is not configured or did not answer; the
                 call's refusal with treg's status (402 where it would cost more than `max_usd`), nothing charged;
-                and as `saved_entry` does.
+                413 for uploads larger than one call sends; and as `saved_entry` and `treg_uploads` do.
         """
         treg = self.require_treg()
         if not 0 < max_usd <= TREG_MOST_USD:
             raise Refused(400, f"max_usd is between 0 and {TREG_MOST_USD:g} dollars.")
         found = self.saved_entry(turn, save_to) if save_to else None
+        uploads = self.treg_uploads(turn, files) if files else []
+        extra, dropped = treg_forwardable(headers)
         sent = list(urls_in(input))
         meta = {"customer": turn.project["user_id"], "workspace": turn.project_id, "feature": "moody"}
         try:
-            called = treg.call(tool, input, max_usd, meta, turn.alive, TREG_WAIT_SECONDS)
+            called = treg.call(tool, input, max_usd, meta, turn.alive, TREG_WAIT_SECONDS, uploads=uploads, extra_headers=extra)
+        except TregTooLarge as large:
+            raise Refused(413, f"Nothing was sent: {large}. Send fewer or smaller files, such as shorter recordings.") from large
         except TregRefused as refused:
             raise Refused(refused.status if 400 <= refused.status < 600 else 502, refused.message) from refused
         except httpx.HTTPError as failed:
@@ -3634,6 +3685,10 @@ class Agent:
             "not_kept": left,
             "answer": answer,
         }
+        if uploads:
+            facts["sent_files"] = [{"field": item.field, "name": item.name, "size": readable_size(len(item.data))} for item in uploads]
+        if dropped:
+            facts["headers_dropped"] = {"names": dropped, "why": "treg's own headers and credentials are set by Moody alone"}
         if called.pending:
             facts["pending"] = {
                 **called.task,
@@ -3650,6 +3705,59 @@ class Agent:
             spent = f"${called.cost_usd:.3f}" if called.cost_usd >= 0.001 else "under $0.001"
             summary += f", {spent}" + (" reserved" if called.reserved and called.pending else "")
         return Result(text[:OUTPUT_LIMIT], summary, media=media)
+
+    def treg_uploads(self, turn: Turn, files: list[dict[str, Any]]) -> list[TregUpload]:
+        """The files a treg call uploads, read whole, each from a library entry or a file on a running engine.
+
+        A library entry gives its newest media, or the one `name` says; an
+        engine gives a file of the project's folder, asked after as
+        `library_keep` asks (`file_on_engine`). Neither is read past what one
+        call may upload in all (`treg.UPLOAD_MOST_BYTES`), so a file too large
+        is refused before its bytes move.
+
+        Raises:
+            Refused: 400 for a file that names no field, or neither a tag nor an engine and a path, or an entry
+                without that media; 413 for files over what one call uploads; and as `assets_by_tags`,
+                `engine_sandbox`, `folder_path`, and `file_on_engine` do.
+        """
+        most = treg_module.UPLOAD_MOST_BYTES
+        uploads: list[TregUpload] = []
+        for given in files:
+            field = str(given.get("field") or "").strip()
+            if not field:
+                raise Refused(400, "Each file names the form field it is sent as (field), like voices.")
+            left = most - sum(len(item.data) for item in uploads)
+            if given.get("tag"):
+                (row,) = self.sessions.assets_by_tags(turn.project, [str(given["tag"])])
+                media = row["media"]
+                wanted = str(given.get("name") or "").strip()
+                item = next((m for m in media if m["name"] == wanted), None) if wanted else (media[0] if media else None)
+                if item is None:
+                    names = ", ".join(m["name"] for m in media) or "none"
+                    raise Refused(400, f"{row['tag']} has no media{f' named {wanted}' if wanted else ''}; its media: {names}.")
+                try:
+                    data = self.store.download(LIBRARY_BUCKET, item["path"], left)
+                except ValueError:
+                    raise Refused(413, f"{item['name']} takes the files past the {most // (1024 * 1024)} MB one call uploads.") from None
+                uploads.append(TregUpload(field, item["name"], data, media_type_of(item["name"], item.get("kind", ""))))
+            elif given.get("engine_id") and given.get("path"):
+                _, sandbox = self.engine_sandbox(turn, str(given["engine_id"]))
+                folder = project_folder(turn.project_id)
+                inside = folder_path(str(given["path"]), folder)
+                if not inside:
+                    raise Refused(400, "Name a file inside the project's folder to send, not the folder itself.")
+                size, _ = self.file_on_engine(sandbox, folder, inside, [], "name the file in it to send")
+                if size > left:
+                    raise Refused(413, f"{inside} is {readable_size(size)}, past the {most // (1024 * 1024)} MB one call uploads in all.")
+                try:
+                    data = self.sessions.launcher.read_file(sandbox, f"{folder}/{inside}", left)
+                except ValueError:
+                    raise Refused(413, f"{inside} grew past what one call uploads while it was read.") from None
+                name = PurePosixPath(inside).name
+                uploads.append(TregUpload(field, name, data, media_type_of(name)))
+            else:
+                raise Refused(400, f"The file for {field} needs a library tag, or an engine_id and a path on it.")
+        return uploads
 
     @staticmethod
     def treg_files(
@@ -3788,12 +3896,34 @@ class Agent:
         return Result(json.dumps(engines), said + (f", {len(elsewhere)} open in another project" if elsewhere else ""))
 
     def tool_engine_stop(self, turn: Turn, engine_id: str) -> Result:
+        """Stop one of the project's engines, and answer once it has stopped.
+
+        A running engine's stop is a job: its machine first has every app keep its work, which can take
+        a couple of minutes for a large Unreal project, and only then ends. The answer waits for that
+        (`ended`), so what the agent tells the person is so: a stop that answered with the engine still
+        running had the agent say it was stopped and then, told at the turn's end that it was open,
+        stop it again. Past the wait, the answer says it is still stopping, and the end of the turn does
+        not raise it again (`Turn.stopping`).
+        """
         self.sessions.project_engine(turn.user, turn.project_id, engine_id)
         self.sessions.stop(turn.user, engine_id)
-        # As the stop left it: ended where it had no machine yet, still running while its stop job runs
-        engine = self.sessions.public(self.sessions.owned(turn.user, engine_id))
+        turn.stopping.add(engine_id)
+        engine = self.sessions.public(self.ended(turn, engine_id))
         turn.event("engine", {"engine": engine})
-        return Result(json.dumps(engine), f"Stopped {self.app_name(engine['app'])}")
+        name = self.app_name(engine["app"])
+        if engine["status"] in OPEN:
+            engine["note"] = "It is keeping its apps' work and stopping; it need not be stopped again."
+            return Result(json.dumps(engine), f"Stopping {name}")
+        return Result(json.dumps(engine), f"Stopped {name}")
+
+    def ended(self, turn: Turn, engine_id: str) -> dict[str, Any]:
+        """An engine's row once its stop has ended it, or as it stands when `STOP_WAIT_SECONDS` pass or the turn is stopped."""
+        deadline = time.monotonic() + STOP_WAIT_SECONDS
+        row = self.sessions.owned(turn.user, engine_id)
+        while row["status"] in OPEN and time.monotonic() < deadline and not turn.stopped.is_set():
+            time.sleep(STOP_POLL_SECONDS)
+            row = self.sessions.owned(turn.user, engine_id)
+        return row
 
     def tool_engine_screenshot(self, turn: Turn, engine_id: str) -> Result:
         row, sandbox = self.engine_sandbox(turn, engine_id)

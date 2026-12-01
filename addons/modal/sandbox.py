@@ -492,6 +492,9 @@ def with_session(image: modal.Image, app: str) -> modal.Image:
         # Every application's work kept as the session ends, and reopened as the next starts (keep.sh), in
         # the project folder, which every session image can name, Blender's and Nuke's among them
         .add_local_file(HERE / "keep.sh", "/usr/local/bin/selkies-modal-keep", copy=True)
+        # treg's catalog and tools through Moody's connector relay, which a machine Moody started is pointed at
+        # (TREG_URL, TREG_TOKEN); Moody's own client, taking the commands of treg's CLI (relay/treg.py)
+        .add_local_file(HERE / "relay" / "treg.py", "/usr/local/bin/treg", copy=True)
         .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)
         .env({**SESSION_ENV, **APP_ENV[app]})
         .entrypoint([])

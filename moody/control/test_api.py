@@ -107,7 +107,7 @@ from generation import (
     video_kilotokens,
 )
 from scripted_fal import EDIT, FILES, IMAGE_TO_3D, MUSIC, REALTIME, RETIRED, SUNBURST, TEXT_TO_3D, TEXT_TO_IMAGE, TRAINER, VIDEO, ScriptedFal
-from scripted_treg import PICTURE, PROFILE, READER, STATUS, VOICE, ScriptedTreg
+from scripted_treg import CLONE, PICTURE, PROFILE, READER, SPEAK, SPEECH_BYTES, STATUS, VOICE, ScriptedTreg
 import treg as treg_module
 from treg import Treg
 import agent as agent_module
@@ -115,6 +115,7 @@ import genui
 from github_client import EPIC_FLOW, GitHub, GitHubError, Grant, read_state, seal, sign_state, unseal
 from launcher import ModalLauncher, origin
 from models import CLAUDE_SDK, LOOPS, MOODY, Models
+import relay
 from service import MEDIA_LIMIT_BYTES, OPEN, Catalog, Clone, Config, OwnCopy, Refused, Sessions, Store, Taken, User, hash_key
 import admin
 import browser
@@ -264,6 +265,11 @@ class FakeStore:
             return {"id": None}
         session.update(status="running", sandbox_id=p_sandbox_id, started_at="2026-11-21T00:00:10+00:00")
         return dict(session)
+
+    def moody_connector_spend(self, p_session: str, p_micro: int) -> int:
+        session = self.sessions[p_session]
+        session["connector_spend_micro"] = int(session.get("connector_spend_micro") or 0) + max(p_micro, 0)
+        return session["connector_spend_micro"]
 
     def moody_end_session(self, p_session: str, p_reason: str, p_failed: bool) -> dict[str, Any]:
         session = self.sessions[p_session]
@@ -582,16 +588,18 @@ class FakeLauncher:
         # What each Sandbox's machine says of its idle clock, where it says anything
         self.clocks: dict[str, dict[str, Any]] = {}
         self.clock_reads: list[str] = []
+        self.envs: list[dict[str, str]] = []
 
     def start(
         self, session: dict[str, Any], tier: dict[str, Any], region: str | None, own_copy: OwnCopy | None = None,
-        clone: Clone | None = None,
+        clone: Clone | None = None, env: dict[str, str] | None = None,
     ) -> str:
         if self.fail_start:
             raise RuntimeError("Please add a payment method to use T4 GPU sandboxes.")
         self.started.append((session, tier, region))
         self.own_copies.append(own_copy)
         self.clones.append(clone)
+        self.envs.append(env or {})
         return f"sb-{len(self.started)}"
 
     def clone_status(self, sandbox_id: str) -> dict[str, Any] | None:
@@ -6040,6 +6048,42 @@ def test_a_turn_that_would_end_with_engines_open_is_told_so_once(studio):
     assert studio.launcher.stopped == ["sb-1"] and len(model.requests) == 6
 
 
+def test_engine_stop_answers_once_the_machine_has_stopped_and_the_turn_end_does_not_raise_it_again(studio, monkeypatch):
+    client, model = studio.client, studio.model
+    model.stop_hooks = True
+    film = new_project(client)
+    engine = start_engine(studio, film["id"])
+    # The machine keeps its apps' work first, so its stop job ends it a moment after it was asked
+    monkeypatch.setattr(agent_module, "STOP_POLL_SECONDS", 0.05)
+    monkeypatch.setattr(studio.jobs, "stop", lambda session_id, reason: threading.Timer(0.3, studio.sessions.run_stop, (session_id, reason)).start())
+    stop = use("engine_stop", engine_id=engine["id"])
+    model.script(reply(stop), reply(say("FilmCraft is stopped.")))
+    message(client, film["id"], "We're done, stop it")
+
+    answered = json.loads(tool_results(model.requests[-1])[stop["id"]]["content"])
+    assert answered["status"] == "ended" and "note" not in answered, "what the agent tells the person is so"
+    assert len(model.requests) == 2, "the end of the turn raises no engine: the one it stopped has stopped"
+    log = events(client, film["id"])["events"]
+    assert [e["data"]["summary"] for e in log if e["kind"] == "tool_end"][-1] == "Stopped FilmCraft"
+
+
+def test_an_engine_still_stopping_past_the_wait_says_so_and_the_turn_end_does_not_raise_it(studio, monkeypatch):
+    client, model = studio.client, studio.model
+    model.stop_hooks = True
+    film = new_project(client)
+    engine = start_engine(studio, film["id"])
+    monkeypatch.setattr(agent_module, "STOP_WAIT_SECONDS", 0.3)
+    monkeypatch.setattr(agent_module, "STOP_POLL_SECONDS", 0.05)
+    monkeypatch.setattr(studio.jobs, "stop", lambda session_id, reason: None)
+    stop = use("engine_stop", engine_id=engine["id"])
+    model.script(reply(stop), reply(say("FilmCraft is stopping and keeps its work on the way.")))
+    message(client, film["id"], "Stop it")
+
+    answered = json.loads(tool_results(model.requests[-1])[stop["id"]]["content"])
+    assert answered["status"] == "running" and "need not be stopped again" in answered["note"]
+    assert len(model.requests) == 2, "a stop already asked for is not raised as an open engine"
+
+
 def test_a_message_can_lock_in_a_card_the_agent_showed_and_the_model_reads_which_and_with_what(studio):
     client, model, store = studio.client, studio.model, studio.store
     film, other = new_project(client), new_project(client, name="Other")
@@ -7089,6 +7133,76 @@ def test_treg_refusals_reach_the_model_as_failed_calls_and_a_deployment_without_
     assert "Outside tools (treg): not configured on this deployment" in said(model.requests[-2])[1]
 
 
+def test_a_voice_is_cloned_on_treg_from_recordings_in_the_library_and_on_an_engine_and_its_line_needs_the_header_it_was_given(studio, treg_catalog):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    film = new_project(client, name="Capy MKT")
+    engine = start_engine(studio, film["id"], app="cutroom")
+    folder = f"/home/ubuntu/workspace/projects/{film['id']}"
+    for n in (1, 2, 3):
+        launcher.files[f"{folder}/voice_bob/ref_0{n}.wav"] = f"RIFF Bob reading part {n}".encode()
+        launcher.answers.append((f"stat -c %s ./voice_bob/ref_0{n}.wav", (0, "22\n")))
+    keeps = [
+        use("library_keep", engine_id=engine["id"], path=f"voice_bob/ref_0{n}.wav",
+            save_to={"section": "Voices", "name": f"Bob ref 0{n}", "tag": f"@bob-ref-0{n}"})
+        for n in (1, 2)
+    ]
+    clone = use(
+        "treg_call", tool=CLONE,
+        input={"type": "tts", "title": "Bob - Capyverse dev diary", "train_mode": "fast", "visibility": "private",
+               "texts": ["Hey everyone.", "Okay, but this part is my favorite!", "Now, here's a question for you."]},
+        files=[{"field": "voices", "tag": "@bob-ref-01"}, {"field": "voices", "tag": "@bob-ref-02", "name": "ref_02.wav"},
+               {"field": "voices", "engine_id": engine["id"], "path": f"{folder}/voice_bob/ref_03.wav"}],
+    )
+    line = use(
+        "treg_call", tool=SPEAK, input={"text": "(excited) Hey! This is Bob!", "reference_id": "voice-bob", "format": "wav"},
+        headers={"model": "s2.1-pro", "X-Treg-Token": "a token of the agent's own", "Authorization": "Bearer x"},
+        save_to={"section": "Voices", "name": "Bob test line", "tag": "@bob-test"},
+    )
+    unheaded = use("treg_call", tool=SPEAK, input={"text": "Hey!", "reference_id": "voice-bob"})
+    model.script(reply(*keeps), reply(clone), reply(line), reply(unheaded), reply(say("Bob's voice is voice-bob.")))
+    message(client, film["id"], "Clone Bob's voice on treg from the three recordings, then test it")
+
+    made = json.loads(tool_results(model.requests[2])[clone["id"]]["content"])
+    assert made["answer"] == {"_id": "voice-bob", "state": "trained"}
+    assert made["sent_files"] == [{"field": "voices", "name": f"ref_0{n}.wav", "size": "1 KB"} for n in (1, 2, 3)]
+    _, request = next(call for call in treg_catalog.calls if call[0] == CLONE)
+    assert request.headers["content-type"].startswith("multipart/form-data")
+    for n in (1, 2, 3):
+        assert f'name="voices"; filename="ref_0{n}.wav"'.encode() in request.content
+        assert f"RIFF Bob reading part {n}".encode() in request.content, "the library's copies and the engine's file, byte for byte"
+    assert request.content.count(b'name="texts"') == 3, "one transcript part per recording, in order"
+
+    spoken = json.loads(tool_results(model.requests[3])[line["id"]]["content"])
+    assert spoken["kept"] == ["audio"] and spoken["saved_to"] == "@bob-test"
+    assert spoken["headers_dropped"]["names"] == ["X-Treg-Token", "Authorization"]
+    sent = next(request for tool, request in reversed(treg_catalog.calls) if tool == SPEAK and request.headers.get("model"))
+    assert sent.headers["x-treg-token"] == TREG_TOKEN and sent.headers["model"] == "s2.1-pro"
+    failed = tool_results(model.requests[4])[unheaded["id"]]
+    assert failed["is_error"] and "model header" in failed["content"], "without the header the provider's refusal comes back"
+    library = client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"]
+    kept = next(asset for asset in library if asset["tag"] == "@bob-test")
+    assert [media["kind"] for media in kept["media"]] == ["audio"]
+    assert any(data == SPEECH_BYTES for data, _ in studio.store.files.values()), "the line is stored as the provider sent it"
+
+
+def test_files_over_what_one_treg_call_uploads_are_refused_before_any_is_read_or_sent(studio, treg_catalog, monkeypatch):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    film = new_project(client)
+    engine = start_engine(studio, film["id"], app="cutroom")
+    launcher.answers.append(("stat -c %s ./long.wav", (0, "4096\n")))
+    monkeypatch.setattr(treg_module, "UPLOAD_MOST_BYTES", 1000)
+    sending = use("treg_call", tool=CLONE, input={"type": "tts", "title": "Long"},
+                  files=[{"field": "voices", "engine_id": engine["id"], "path": "long.wav"}])
+    nameless = use("treg_call", tool=CLONE, input={"type": "tts", "title": "Nameless"}, files=[{"field": "voices"}])
+    model.script(reply(sending, nameless), reply(say("Too long.")))
+    message(client, film["id"], "Clone from the long recording")
+    results = tool_results(model.requests[-1])
+    assert results[sending["id"]]["is_error"] and "4 KB" in results[sending["id"]]["content"]
+    assert results[nameless["id"]]["is_error"] and "library tag" in results[nameless["id"]]["content"]
+    assert not any(tool == CLONE for tool, _ in treg_catalog.calls), "nothing reached treg"
+    assert not launcher.reads, "a file too large is never read"
+
+
 def test_a_treg_call_allowed_over_a_quarter_asks_the_person_with_the_catalogs_price_and_one_under_runs_at_once(studio, treg_catalog):
     client, model, agent = studio.client, studio.model, studio.agent
     film = new_project(client, asks=True)
@@ -7745,3 +7859,90 @@ def test_files_queued_as_a_turn_ends_open_the_next_turn_with_their_listing_and_p
     assert [block["type"] for block in blocks] == ["text", "text", "image", "text"]
     assert blocks[0]["text"].startswith("And this board\n\nThe person attached 1 file to this message")
     assert blocks[1]["text"] == "@board: Board.png" and blocks[-1]["text"].startswith("<project_state>")
+
+
+@pytest.fixture
+def relayed() -> SimpleNamespace:
+    """A deployment with treg, one running machine, and treg itself a stand-in that records what reaches it."""
+    store, launcher, jobs = FakeStore(), FakeLauncher(), InlineJobs()
+    sessions = Sessions(config(treg_token="treg-team-token", secret_key=SECRET, api_url="https://api.moody.test"), CATALOG, store, launcher, jobs)
+    jobs.sessions = sessions
+    reached: list[httpx.Request] = []
+
+    def treg(request: httpx.Request) -> httpx.Response:
+        reached.append(request)
+        if request.url.path.startswith("/call/fishaudio.tts"):
+            return httpx.Response(200, content=b"RIFF-audio", headers={
+                "content-type": "audio/wav", "x-treg-cost-micro": "18000", "x-treg-call-id": "call_1", "x-treg-balance-micro": "999",
+            })
+        if request.url.path.startswith("/call/costly.tool"):
+            return httpx.Response(402, json={"detail": "insufficient balance: top up the team"}, headers={"x-treg-error": "1"})
+        return httpx.Response(200, json={"ok": True, "path": request.url.path}, headers={"x-treg-cost-micro": "0"})
+
+    sessions.relayer = relay.Relay({"treg": "treg-team-token"}, transport=httpx.MockTransport(treg))
+    with TestClient(create_app(sessions, sessions.config, CATALOG)) as client:
+        started = client.post("/v1/sessions", headers=auth("alice-token"), json={"app": "cutroom", "tier": "cpu", "region": "eu"})
+        assert started.status_code == 200, started.text
+        session = store.sessions[started.json()["session"]["id"]]
+        assert session["status"] == "running", "the start ran inline"
+        yield SimpleNamespace(client=client, store=store, launcher=launcher, reached=reached, session=session,
+                              env=launcher.envs[-1])
+
+
+def test_a_machine_is_started_pointed_at_the_relay_with_a_token_of_its_own_and_never_moodys(relayed):
+    env = relayed.env
+    assert env["TREG_URL"] == "https://api.moody.test/v1/relay/treg"
+    assert env["TREG_TOKEN"].startswith(relay.TOKEN_PREFIX) and relayed.session["id"] in env["TREG_TOKEN"]
+    assert "treg-team-token" not in json.dumps(env)
+    assert relay.session_of(SECRET, env["TREG_TOKEN"]) == relayed.session["id"]
+    forged = env["TREG_TOKEN"][:-4] + "0000"
+    assert relay.session_of(SECRET, forged) is None and relay.session_of("another-secret", env["TREG_TOKEN"]) is None
+
+
+def test_a_machines_call_reaches_treg_with_moodys_token_capped_files_and_headers_intact(relayed):
+    token = relayed.env["TREG_TOKEN"]
+    boundary = "moodyboundary"
+    body = (
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"texts\"\r\n\r\nHey everyone\r\n"
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"voices\"; filename=\"ref_01.wav\"\r\n"
+        f"Content-Type: audio/wav\r\n\r\nRIFF0001\r\n--{boundary}--\r\n"
+    ).encode()
+    answered = relayed.client.post(
+        "/v1/relay/treg/call/fishaudio.tts.s2-1-pro",
+        content=body,
+        headers={"X-Treg-Token": token, "Content-Type": f"multipart/form-data; boundary={boundary}", "model": "s2.1-pro",
+                 "X-Treg-Route-Max-Cost": "9.00", "Authorization": "Bearer stolen", "X-Treg-Meta": "user=someone-else"},
+    )
+    assert answered.status_code == 200 and answered.content == b"RIFF-audio"
+    assert answered.headers["x-treg-cost-micro"] == "18000" and "x-treg-balance-micro" not in answered.headers
+    (sent,) = relayed.reached
+    assert sent.headers["x-treg-token"] == "treg-team-token", "Moody's token goes on, the machine's never does"
+    assert float(sent.headers["x-treg-route-max-cost"]) == relay.UNASKED_USD, "a call never asks for more than the unasked amount"
+    assert sent.headers["model"] == "s2.1-pro" and "authorization" not in sent.headers
+    assert sent.headers["x-treg-meta"] == f"user={relayed.session['user_id']}, project=, feature=engine"
+    assert sent.content == body and sent.headers["content-type"].endswith(boundary)
+    assert relayed.store.sessions[relayed.session["id"]]["connector_spend_micro"] == 18000
+
+
+def test_the_relay_passes_catalog_tools_and_the_catalog_alone_and_answers_home_as_moody(relayed):
+    headers = {"X-Treg-Token": relayed.env["TREG_TOKEN"]}
+    get = lambda path: relayed.client.get(f"/v1/relay/treg/{path}", headers=headers)
+    home = get("home")
+    assert home.status_code == 200 and home.json()["account"] == "moody (relay)" and home.json()["team"] == "moody"
+    assert get("catalog/search?q=voice").status_code == 200
+    assert "x-treg-token" not in relayed.reached[-1].headers, "the catalog is read with no credential"
+    for path in ("auth/me", "orgs", "orgs/7/balance", "tools", "call/my-team-tool/v1/messages", "call/https:/api.stripe.com/v1"):
+        assert get(path).status_code == 403, path
+    assert relayed.client.get("/v1/relay/treg/home", headers={"X-Treg-Token": "mrl_nobody.0000"}).status_code == 401
+    assert relayed.client.get("/v1/relay/fal/home", headers=headers).status_code == 404
+
+
+def test_a_machine_spends_no_more_than_its_whole_allowance_and_an_account_refusal_names_no_money(relayed):
+    headers = {"X-Treg-Token": relayed.env["TREG_TOKEN"]}
+    refused = relayed.client.post("/v1/relay/treg/call/costly.tool", headers=headers, json={})
+    assert refused.status_code == 402 and "balance" not in refused.text and "cannot pay" in refused.json()["detail"]
+    relayed.store.sessions[relayed.session["id"]]["connector_spend_micro"] = int(relay.SESSION_MOST_USD * 1_000_000)
+    spent = relayed.client.post("/v1/relay/treg/call/fishaudio.tts.s2-1-pro", headers=headers, json={"text": "hi"})
+    assert spent.status_code == 402 and "treg_call" in spent.json()["detail"]
+    relayed.client.delete(f"/v1/sessions/{relayed.session['id']}", headers=auth("alice-token"))
+    assert relayed.client.get("/v1/relay/treg/home", headers=headers).status_code == 401, "a stopped machine's token is no good"

@@ -522,6 +522,21 @@ def create_app(
     def checkout(body: Checkout, who: Who) -> dict[str, str]:
         return {"url": service().checkout(who, body.pack)}
 
+    @app.api_route("/v1/relay/{connector}/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
+    async def relayed(connector: str, path: str, request: Request) -> Response:
+        """A machine's request to a connected service, sent on with Moody's credential (`Sessions.relay`)."""
+        body = await request.body()
+        status, headers, content = await anyio.to_thread.run_sync(
+            service().relay,
+            connector,
+            path,
+            request.method,
+            list(request.query_params.multi_items()),
+            dict(request.headers),
+            body,
+        )
+        return Response(content=content, status_code=status, headers=headers)
+
     @app.post("/v1/billing/webhook")
     async def stripe_webhook(request: Request) -> dict[str, bool]:
         payload = await request.body()

@@ -10,7 +10,7 @@ treg is a catalog of thousands of outside tools behind one key that Moody holds.
 data from social platforms (profiles, posts, comments, hashtags, sounds, trends), search results
 and SEO figures, ads libraries, web pages, people and companies, and generation models of many
 labs. You search it by the job, read the tool you choose, and call it. The key never reaches you,
-a page, or an engine.
+a page, or an engine: an engine's own `treg` command reaches treg through Moody instead (below).
 
 ## When to use it
 
@@ -42,10 +42,40 @@ treg's tools too.
    routed `treg.` tool, enough for its dearer providers. A call that would cost more is refused
    and nothing is charged.
 
+**Files and headers.** A tool that takes files (a voice made from recordings, an image to edit)
+gets them in `files`: each one's form `field` and where it is, a library entry's tag
+(`{"field": "voices", "tag": "@bob-ref-01"}`) or a file on a running engine
+(`{"field": "voices", "engine_id": ..., "path": "voice_bob/ref_01.wav"}`). Give several with the same
+field for a list, and the other inputs, a list of texts among them, in `input`. A header a tool's
+notes require (`model: s2.1-pro` for Fish Audio's speech) goes in `headers`. An answer that is a
+file, such as a spoken line, is kept with `save_to`.
+
 A task (`task: true`) is waited for and its files are kept: in the library entry `save_to` names,
 or beside the project. One still running when the wait ends comes back `pending`, with the
 status tool and input that check it later for free; call it with `save_to` to keep its files.
 An answer of data keeps no files unless you give `save_to`.
+
+## A person's own treg commands
+
+People bring instructions written for treg's command line (`treg call <tool> --upload ...
+-H 'model: ...' --data @body.json`). Carry them out; never answer that treg cannot be reached from
+here. There are two ways, and both work:
+
+- **With no engine**, translate each command into `treg_call`: `--upload NAME=@file` is an entry
+  of `files`, `--upload NAME=value` and `--data` are `input`, `-p NAME=value` is `input` too,
+  and `-H 'Name: value'` is `headers`. Keep their files in the library first, or name them on an
+  engine where they already are.
+- **On a running engine**, run the commands as written with `engine_exec`: every engine Moody starts
+  has `treg`, Moody's own client, which takes treg's commands and flags and reaches treg through
+  Moody, with no key on the machine. Plain `treg` says it is connected. Use this way when the files
+  are on the engine already (recordings it just cleaned), or the person's steps are a script.
+  Each call from an engine may spend up to $0.25, and an engine $5 in all; a dearer call is made with
+  `treg_call`, which asks the person first. Put a file that a command writes (a voice line) in the
+  library with `library_keep`.
+
+Follow their steps in order, checking each result as they say to (a voice's `state` is `trained`,
+a line is a few seconds of audio). Where a step needs a choice they did not make, ask. Where
+one fails, say the exact refusal, fix what it names, and go on.
 
 ## Money
 

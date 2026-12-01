@@ -109,6 +109,26 @@ and encoding in software. `--cpu` and `--memory` are what the session
 reserves, 2 cores and 4096 MiB unless given, and it uses more as Blender needs
 it.
 
+## treg on every machine
+
+Every session image has `treg` (`relay/treg.py`), Moody's own client of treg's
+catalog, which takes the commands and flags of treg's CLI (`treg call TOOL
+--upload NAME=@FILE -H 'K: V' --data @body.json`, `treg catalog search`, plain
+`treg`), so instructions written for treg run on a machine as they are. It
+reaches the control plane's connector relay (`moody/control/relay.py`) at
+`TREG_URL` with the machine's own token in `TREG_TOKEN`, both of which the
+control plane starts a machine with; the relay sends each call on with Moody's
+key, so no key is on the machine, and it caps a call at $0.25 and a machine at
+$5. A session started with `up` has neither variable, and `treg` says so.
+treg's own CLI is not installed: its licence keeps it out of a service sold to
+others without its maker's written leave.
+
+Checked on 2026-12-01 through relay.py's own forwarding against treg and Fish
+Audio: a line spoken with `-H 'model: s2.1-pro'` came back as WAV ($0.0017), a
+private voice was made from that line with `--upload voices=@line.wav` and a
+text (`state` `trained`, free), a line was spoken with it ($0.0008, 3.6 s),
+and the voice was deleted (`-p id=...`; asked again, Fish answers 404).
+
 ## Files
 
 `/home/ubuntu/workspace` is the Modal Volume `selkies-workspace`, which
