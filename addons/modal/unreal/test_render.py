@@ -1,0 +1,103 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+"""The render and editor-Python commands (`render.py`, `python.py`) against a stand-in for the editor's Remote Control.
+
+What runs inside Unreal (`sequence_render.py`) was run in the editor itself, on a T4 with the Third Person
+template (`render.py`'s docblock gives the measurements); these hold the parts around it that need no editor.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import socket
+import subprocess
+import sys
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+import pytest
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+spec = importlib.util.spec_from_file_location("render", HERE / "render.py")
+render = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(render)
+import editor  # noqa: E402
+
+
+def free_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+def stand_in(reply: dict) -> tuple[HTTPServer, list[dict]]:
+    """A Remote Control that answers every call with `reply`, keeping what it was asked."""
+    asked: list[dict] = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_PUT(self) -> None:
+            asked.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            body = json.dumps(reply).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_: object) -> None:
+            pass
+
+    server = HTTPServer(("127.0.0.1", free_port()), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, asked
+
+
+def test_the_final_estimate_comes_from_the_glimpse_frames_own_timestamps_not_its_warm_up(tmp_path: Path) -> None:
+    for frame in range(96):
+        path = tmp_path / f"{frame:04d}.jpeg"
+        path.write_bytes(b"x")
+        os.utime(path, (1000 + frame * 0.0145, 1000 + frame * 0.0145))
+    measured = render.final_minutes(tmp_path, 96, 2.9)
+    assert measured == render.final_minutes(tmp_path, 96, 14.5) == 2, "a cold editor's warm-up changes nothing"
+    slower = tmp_path / "slower"
+    slower.mkdir()
+    for frame in range(240):
+        path = slower / f"{frame:04d}.jpeg"
+        path.write_bytes(b"x")
+        os.utime(path, (1000 + frame * 0.05, 1000 + frame * 0.05))
+    assert render.final_minutes(slower, 240, 20.0) > measured, "a longer, heavier shot takes longer"
+
+
+def test_the_editors_answer_is_read_from_what_it_printed_and_a_refusal_ends_the_command() -> None:
+    shot = {"frames": 96, "fps": 24.0, "level": "/Game/Map.Map", "sequence": "/Game/SEQ.SEQ", "unset": []}
+    ran = editor.Ran(["LogPython: hello", render.RESULT_PREFIX + json.dumps(shot)], "", True)
+    assert render.answer_of(ran) == shot
+    with pytest.raises(SystemExit) as refused:
+        render.answer_of(editor.Ran([render.RESULT_PREFIX + json.dumps({"error": "ValueError: not a Level Sequence"})], "", True))
+    assert refused.value.code == 1
+
+
+def test_python_runs_in_the_editor_through_remote_control_and_its_failure_is_told_apart(tmp_path: Path) -> None:
+    script = tmp_path / "make.py"
+    script.write_text("print('made')\n")
+    server, asked = stand_in({"ReturnValue": True, "LogOutput": [{"Output": "made"}]})
+    environment = {**os.environ, "MOODY_UNREAL_REMOTE_CONTROL": f"http://127.0.0.1:{server.server_port}"}
+    ran = subprocess.run([sys.executable, str(HERE / "python.py"), str(script)], capture_output=True, text=True, env=environment)
+    assert (ran.returncode, ran.stdout.strip()) == (0, "made")
+    (call,) = asked
+    assert call["objectPath"].endswith("Default__PythonScriptLibrary") and str(script) in call["parameters"]["PythonCommand"]
+    server.shutdown()
+
+    server, _ = stand_in({"ReturnValue": False, "CommandResult": "Traceback ...\nNameError: name 'x' is not defined"})
+    environment["MOODY_UNREAL_REMOTE_CONTROL"] = f"http://127.0.0.1:{server.server_port}"
+    raised = subprocess.run([sys.executable, str(HERE / "python.py"), str(script)], capture_output=True, text=True, env=environment)
+    assert raised.returncode == 2 and "NameError" in raised.stderr
+    server.shutdown()
+
+    environment["MOODY_UNREAL_REMOTE_CONTROL"] = f"http://127.0.0.1:{free_port()}"
+    closed = subprocess.run([sys.executable, str(HERE / "python.py"), str(script)], capture_output=True, text=True, env=environment)
+    assert closed.returncode == 1 and "not open" in closed.stderr

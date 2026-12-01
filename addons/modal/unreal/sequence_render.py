@@ -1,0 +1,156 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+"""Renders a Level Sequence through the Movie Render Queue, inside the Unreal Editor that has it open.
+
+The editor's side of `selkies-modal-unreal-render` (`render.py`), which sends
+`start` through the editor's Remote Control API, as the Blender bridge sends its
+imports (`send_to_unreal.py`). Rendering in the editor that is already open,
+rather than in a second Unreal process, keeps the machine's memory and GPU to
+the one editor, and it renders what the person sees, unsaved changes included.
+
+Two presets, one job each:
+
+- `glimpse`: a look at the motion and the framing, in seconds rather than
+  minutes. 960x540, one spatial and one temporal sample, the game's own
+  quality settings rather than the cinematic ones, and the heavier passes
+  turned down by console variables, written as JPEG frames.
+- `final`: the render itself. 1920x1080, eight temporal samples (Epic's
+  guidance for anti-aliasing and motion blur in the Movie Render Queue), the
+  cinematic quality settings, written as PNG frames.
+
+The job is added to the editor's own queue, the queue's other jobs set aside
+while it runs and restored after, and rendered with the in-editor executor
+(`MoviePipelinePIEExecutor`), which plays the sequence in its level. `start`
+returns at once with the shot's length; the render runs on the editor's frames,
+and when the executor finishes, the marker file `start` was given is written
+with whether it succeeded and how long it took, which is what `render.py` waits
+for. The executor and its callback are kept in `RUNNING` while it runs, so
+neither is collected before it reports.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import time
+
+import unreal
+
+# What `render.py` reads in the editor's log as this module's answer
+RESULT_PREFIX = "MOODY_RENDER "
+PRESETS = {
+    "glimpse": {
+        "resolution": (960, 540),
+        "spatial": 1,
+        "temporal": 1,
+        "png": False,
+        "cinematic": False,
+        "cvars": {
+            "r.MotionBlurQuality": 0,
+            "r.DepthOfFieldQuality": 0,
+            "sg.ShadowQuality": 1,
+            "sg.GlobalIlluminationQuality": 1,
+            "sg.ReflectionQuality": 1,
+            "sg.PostProcessQuality": 1,
+            "sg.EffectsQuality": 1,
+        },
+    },
+    "final": {"resolution": (1920, 1080), "spatial": 1, "temporal": 8, "png": True, "cinematic": True, "cvars": {}},
+}
+# The render in progress: its executor, its callback, and the queue's jobs it set aside
+RUNNING: dict[str, object] = {}
+
+
+def level_of_editor() -> str:
+    """The level open in the editor, as the object path a job names its map by."""
+    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    return world.get_path_name()
+
+
+def shot_length(sequence: unreal.LevelSequence) -> tuple[int, float]:
+    """The sequence's playback range in frames of its display rate, and that rate in frames per second."""
+    rate = sequence.get_display_rate()
+    return sequence.get_playback_end() - sequence.get_playback_start(), rate.numerator / rate.denominator
+
+
+def configure(job: unreal.MoviePipelineExecutorJob, folder: str, preset: dict) -> list[str]:
+    """Give a job its preset's settings; returns the console variables the engine did not take, by name."""
+    config = job.get_configuration()
+    output = config.find_or_add_setting_by_class(unreal.MoviePipelineOutputSetting)
+    output.output_directory = unreal.DirectoryPath(folder)
+    output.output_resolution = unreal.IntPoint(*preset["resolution"])
+    output.file_name_format = "{frame_number}"
+    output.override_existing_output = True
+    config.find_or_add_setting_by_class(unreal.MoviePipelineDeferredPassBase)
+    config.find_or_add_setting_by_class(
+        unreal.MoviePipelineImageSequenceOutput_PNG if preset["png"] else unreal.MoviePipelineImageSequenceOutput_JPG
+    )
+    samples = config.find_or_add_setting_by_class(unreal.MoviePipelineAntiAliasingSetting)
+    samples.spatial_sample_count = preset["spatial"]
+    samples.temporal_sample_count = preset["temporal"]
+    game = config.find_or_add_setting_by_class(unreal.MoviePipelineGameOverrideSetting)
+    game.cinematic_quality_settings = preset["cinematic"]
+    refused = []
+    if preset["cvars"]:
+        variables = config.find_or_add_setting_by_class(unreal.MoviePipelineConsoleVariableSetting)
+        for name, value in preset["cvars"].items():
+            try:
+                variables.add_or_update_console_variable(name, float(value))
+            except Exception:  # an engine without this way of setting one renders without it
+                refused.append(name)
+    return refused
+
+
+def start(sequence_path: str, level_path: str, folder: str, preset_name: str, marker: str) -> dict:
+    """Start rendering a Level Sequence with a preset into `folder`; returns the shot's length and what was set.
+
+    Raises:
+        ValueError: the asset is not a Level Sequence, or the preset is unknown.
+        RuntimeError: the editor is rendering already.
+    """
+    preset = PRESETS[preset_name]
+    sequence = unreal.load_asset(sequence_path)
+    if not isinstance(sequence, unreal.LevelSequence):
+        raise ValueError(f"{sequence_path} is not a Level Sequence")
+    subsystem = unreal.get_editor_subsystem(unreal.MoviePipelineQueueSubsystem)
+    if subsystem.is_rendering():
+        raise RuntimeError("The editor is rendering already; wait for that render to end.")
+    level = level_path or level_of_editor()
+    frames, fps = shot_length(sequence)
+    queue = subsystem.get_queue()
+    set_aside = [job for job in queue.get_jobs() if job.is_enabled()]
+    for job in set_aside:
+        job.set_is_enabled(False)
+    job = queue.allocate_new_job(unreal.MoviePipelineExecutorJob)
+    job.job_name = f"moody-{preset_name}"
+    job.sequence = unreal.SoftObjectPath(sequence.get_path_name())
+    job.map = unreal.SoftObjectPath(level)
+    refused = configure(job, folder, preset)
+    os.makedirs(folder, exist_ok=True)
+    if os.path.exists(marker):
+        os.remove(marker)
+    began = time.monotonic()
+
+    def finished(executor: unreal.MoviePipelineExecutorBase, success: bool) -> None:
+        queue.delete_job(job)
+        for other in set_aside:
+            other.set_is_enabled(True)
+        RUNNING.clear()
+        with open(f"{marker}.part", "w") as written:
+            json.dump({"success": bool(success), "seconds": round(time.monotonic() - began, 1)}, written)
+        os.replace(f"{marker}.part", marker)
+
+    executor = subsystem.render_queue_with_executor(unreal.MoviePipelinePIEExecutor)
+    executor.on_executor_finished_delegate.add_callable_unique(finished)
+    RUNNING.update(executor=executor, finished=finished)
+    return {"frames": frames, "fps": fps, "level": level, "sequence": sequence.get_path_name(), "unset": refused}
+
+
+def run(sequence_path: str, level_path: str, folder: str, preset_name: str, marker: str) -> None:
+    """`start`, its answer or its failure printed after `RESULT_PREFIX` for the caller to read in the log."""
+    try:
+        answer = start(sequence_path, level_path, folder, preset_name, marker)
+    except Exception as error:  # every failure is the caller's to report, in the editor's words
+        answer = {"error": f"{type(error).__name__}: {error}"}
+    print(RESULT_PREFIX + json.dumps(answer))
