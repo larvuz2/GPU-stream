@@ -87,7 +87,18 @@ stops itself rather than wait to be stopped:
   link nobody opened. `--idle-minutes 0` turns this off, for a render left to
   run with the page closed.
 - **After eight hours** (`--lifetime-hours`, 24 at most) it ends whatever it is
-  doing.
+  doing, with status 75, so a service can start it again. Modal's own timeout
+  is ten minutes later, as a backstop: it kills a Sandbox outright.
+- **Every end keeps the work.** Before any of these ends, and before `down`,
+  each application keeps its work in the project folder
+  (`selkies-modal-keep`, `keep.sh` says what each one keeps), and the next
+  session of the same application on the same project opens it as it was: the
+  Unreal Editor on the project and level it was on, Blender on its scene, Nuke
+  on its script, and the Craft applications on their documents.
+- **What the session measured** of its own clock is in
+  `/tmp/selkies-modal/clock` at every check (how long it has been unused, when
+  it stops for that, how long it has to live), which a launcher reads without
+  that counting as use (`session_clock`), to warn a person in time.
 - **`up` twice** returns the session that is running instead of starting a
   second.
 
@@ -106,14 +117,15 @@ in the next session. A file the page uploads lands there too, and the page's
 file list and downloads are of it. The rest of the filesystem is the image's
 and is gone when the session ends.
 
-Blender's own state is in the workspace too, under `.blender`: its
-preferences, add-ons, and extensions, and its auto-saves, which File > Recover
-> Auto Save lists. A session that ends with Blender open, by the idle timeout
-or `down`, has Blender quit first and keeps the scene it had open; the next
-session's Blender opens that scene again as Blender's own recovery does, an
+Blender's own state is in the workspace too: its preferences, add-ons, and
+extensions under `.blender`, and its auto-saves in the project folder's
+`.blender/autosave`, which File > Recover > Auto Save lists. A session that
+ends with Blender open, by the idle timeout, its lifetime, or `down`, has
+Blender quit first and keeps the scene it had open; the next session's Blender
+on the same project opens that scene again as Blender's own recovery does, an
 unsaved scene still unsaved and a saved file under its own path with the
-changes that were not saved. A Sandbox that is killed outright, at its
-lifetime or from Modal's dashboard, keeps only the last auto-save.
+changes that were not saved. A Sandbox that is killed outright, from Modal's
+dashboard or by a crash, keeps only the last auto-save.
 
 ### Between two running sessions
 

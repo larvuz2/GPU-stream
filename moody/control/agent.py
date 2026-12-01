@@ -1163,8 +1163,10 @@ TOOLS = [
     tool(
         "engine_start",
         "Start an engine for this project and wait until it runs: on a cloud machine, which costs the person credits "
-        "every minute until it is stopped, or, for an engine that also runs in the person's browser, in their own tab "
-        f"(tier {browser.TIER}), which costs nothing and answers only while that tab is in front.",
+        "every minute until it is stopped, stops itself after 10 minutes unused, and starts again after 8 hours, "
+        "keeping its apps' work as it stops and reopening it at the next start; or, for an engine that also runs in "
+        f"the person's browser, in their own tab (tier {browser.TIER}), which costs nothing and answers only while "
+        "that tab is in front.",
         {
             "app": {"type": "string", "description": "The engine's id, such as filmcraft or blender."},
             "tier": {
@@ -1178,8 +1180,8 @@ TOOLS = [
     tool(
         "engine_list",
         "List this project's open engines, one running in the person's browser among them, and after them the machines "
-        "open in the person's other projects, each marked with its project (elsewhere): those count against the one "
-        "machine an account may have open, and this project can neither use nor stop them, so ask the person.",
+        "open in the person's other projects, each marked with its project (elsewhere): those spend the same credits, "
+        "and this project can neither use nor stop them, so ask the person.",
         {},
         [],
         activity="searching", reads=True,

@@ -33,6 +33,9 @@ export const MINUTE = 60 * SECOND;
 export const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
 
+/** The longest a machine runs at a stretch before it restarts with its work kept, as the control plane's. */
+export const MACHINE_LIMIT = 8 * HOUR;
+
 /**
  * A still of the site's artwork, as a media file.
  *
@@ -96,6 +99,10 @@ export function snapshot(simulation: Simulation, now: number): Session {
     credits_used: started === undefined ? 0 : Math.ceil(((ended?.at ?? now) - started.at) / MINUTE) * rate,
     queue_position: current?.status === 'queued' ? 1 : null,
     ...(simulation.streams === undefined ? {} : { streams: simulation.streams }),
+    limit_at:
+      current?.status === 'running' && started !== undefined
+        ? new Date(started.at + MACHINE_LIMIT).toISOString()
+        : null,
   };
 }
 

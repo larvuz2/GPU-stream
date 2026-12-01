@@ -59,7 +59,9 @@ the launcher module and run without Modal installed. The command channels and
 Unreal Engine's parts (`unreal_image`, the Unreal view's link
 `unreal_view_link`, and the projects a machine found, `unreal_projects`, and
 the clone a machine made, `clone_status`) are looked up on the launcher module
-when they are needed, so a launcher without them still starts every other app.
+when they are needed, so a launcher without them still starts every other app;
+so is a machine's idle clock (`session_clock`), which a page reads ahead of a
+stop without it counting as use of the session.
 """
 
 from __future__ import annotations
@@ -221,6 +223,23 @@ class ModalLauncher:
 
     def state(self, sandbox_id: str) -> int | None:
         return self.sandbox(sandbox_id).poll()
+
+    def clock(self, sandbox_id: str) -> dict[str, Any] | None:
+        """The session's idle clock as its machine measures it (`session_clock`), or nothing where it cannot say.
+
+        Nothing where the launcher module has no such reading, which one from before machines kept
+        a clock has not, and where the machine could not be read: the clock is what a page shows
+        ahead of a stop, and a machine that cannot say has nothing to show, which is no failure.
+        Reading it is not use of the session.
+        """
+        read = getattr(self.launcher, "session_clock", None)
+        if read is None:
+            return None
+        try:
+            found = read(self.sandbox(sandbox_id))
+        except Exception:
+            return None
+        return found if isinstance(found, dict) else None
 
     def link(self, sandbox_id: str) -> str:
         return self.launcher.session_link(self.sandbox(sandbox_id))

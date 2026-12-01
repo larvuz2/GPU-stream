@@ -179,6 +179,14 @@ WORKSPACE = "/home/ubuntu/workspace"
 TOKENS_FILE = "/tmp/selkies-modal/tokens.json"
 ACTIVITY_FILE = "/tmp/selkies-modal/activity"
 PID_FILE = "/tmp/selkies-modal/pid"
+# What the session last measured of its own clock (session.sh), which reading does not count as use (`session_clock`)
+CLOCK_FILE = "/tmp/selkies-modal/clock"
+# How long past its lifetime Modal lets a Sandbox run: session.sh ends it at the lifetime, after its
+# applications have kept their work, and Modal's own timeout, which kills it with nothing kept, is only
+# the backstop for a session that could not end itself
+LIFETIME_GRACE_SECONDS = 600
+# The longest Modal lets a Sandbox live
+MODAL_LONGEST_SECONDS = 24 * 3600
 BLENDER_SPOOL = "/tmp/selkies-modal/blender"
 SHARE = "/usr/local/share/selkies-modal"
 # FilmCraft's and PhotoCraft's control channels, which each binds on the Sandbox's loopback only
@@ -244,6 +252,7 @@ SESSION_ENV = {
     "SELKIES_TOKENS_FILE": TOKENS_FILE,
     "SELKIES_MODAL_ACTIVITY_FILE": ACTIVITY_FILE,
     "SELKIES_MODAL_PID_FILE": PID_FILE,
+    "SELKIES_MODAL_CLOCK_FILE": CLOCK_FILE,
     "SELKIES_MODAL_WORKSPACE": WORKSPACE,
     # Where the page's uploads land and its downloads come from: the directory that outlives the
     # Sandbox, where the server's own default is the desktop of a home that does not
@@ -480,6 +489,10 @@ def with_session(image: modal.Image, app: str) -> modal.Image:
         .add_local_file(HERE / "session.sh", "/usr/local/bin/selkies-modal-session", copy=True)
         .add_local_file(HERE / "run.sh", "/usr/local/bin/selkies-modal-run", copy=True)
         .add_local_file(HERE / "job.sh", "/usr/local/bin/selkies-modal-job", copy=True)
+        # Every application's work kept as the session ends, and reopened as the next starts (keep.sh), in
+        # the project folder, which every session image can name, Blender's and Nuke's among them
+        .add_local_file(HERE / "keep.sh", "/usr/local/bin/selkies-modal-keep", copy=True)
+        .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)
         .env({**SESSION_ENV, **APP_ENV[app]})
         .entrypoint([])
     )
@@ -1027,6 +1040,35 @@ def session_link(sandbox: modal.Sandbox) -> str:
     return f"{credentials.url}/?_modal_connect_token={credentials.token}#token={token}"
 
 
+def session_clock(sandbox: modal.Sandbox) -> dict[str, int | None] | None:
+    """How long the session has gone unused, when it stops for that, and how long it has left to live.
+
+    session.sh writes what it measures at every check (`CLOCK_FILE`); this
+    reads it with a plain command, not through `selkies-modal-run`, so asking
+    does not count as use, and ages it by the time since it was written, by
+    the Sandbox's own clock. Returns `idle_seconds`, `idle_timeout` (0: the
+    session never stops for being unused), and `lifetime_left` (`None` where
+    the session has no lifetime of its own), or `None` where the session has
+    not written them yet or cannot be read.
+    """
+    try:
+        process = sandbox.exec("sh", "-c", f"cat {CLOCK_FILE} && date +%s", timeout=20)
+        answer = process.stdout.read()
+        if process.wait() != 0:
+            return None
+        written, _, now = answer.strip().rpartition("\n")
+        clock = json.loads(written)
+        age = max(0, int(now) - int(clock["at"]))
+        left = clock.get("lifetime_left")
+        return {
+            "idle_seconds": int(clock["idle_seconds"]) + age,
+            "idle_timeout": int(clock["idle_timeout"]),
+            "lifetime_left": None if left is None else max(0, int(left) - age),
+        }
+    except Exception:
+        return None
+
+
 def start_session(
     app: modal.App,
     name: str,
@@ -1065,6 +1107,11 @@ def start_session(
     An Unreal session (`application`) also has its view's port through the
     tunnel and `TURN_PORT` as raw TCP, which its view's stream needs
     (`unreal_view_link`).
+
+    The session ends itself after `lifetime_seconds` (session.sh, with status
+    75), once its applications have kept their work; Modal's own timeout is
+    `LIFETIME_GRACE_SECONDS` later, since it ends a Sandbox outright and keeps
+    nothing.
 
     `workspace` mounts one directory of the Volume in place of all of it, which
     is what keeps one user's files out of another's session where a service
@@ -1111,8 +1158,12 @@ def start_session(
         cpu=cpu,
         memory=memory,
         region=region,
-        timeout=lifetime_seconds,
-        env={**(env or {}), "SELKIES_MODAL_IDLE_TIMEOUT": str(idle_seconds)},
+        timeout=min(lifetime_seconds + LIFETIME_GRACE_SECONDS, MODAL_LONGEST_SECONDS),
+        env={
+            **(env or {}),
+            "SELKIES_MODAL_IDLE_TIMEOUT": str(idle_seconds),
+            "SELKIES_MODAL_LIFETIME_SECONDS": str(lifetime_seconds),
+        },
         secrets=[credentials, *(secrets or ()), *(modal.Secret.from_name(name) for name in extra_secrets)],
         volumes={WORKSPACE: volume},
         tags=tags or {},
@@ -1135,12 +1186,14 @@ def tcp_address(sandbox: modal.Sandbox, port: int) -> tuple[str, int]:
     return sandbox.tunnels()[port].tcp_socket
 
 
-def stop_session(sandbox: modal.Sandbox, wait_seconds: int = 45) -> None:
+def stop_session(sandbox: modal.Sandbox, wait_seconds: int = 120) -> None:
     """End a session the way its idle timeout does, then end its Sandbox whatever became of that.
 
-    Terminating a Sandbox kills it where it stands, with Blender's open scene.
-    The session's own way out has Blender keep that scene first (`session.sh`),
-    so the session is signaled to take it and given `wait_seconds` to finish.
+    Terminating a Sandbox kills it where it stands, with its applications' work
+    unsaved. The session's own way out has every application keep its work
+    first (`session.sh`, `keep.sh`), so the session is signaled to take it and
+    given `wait_seconds` to finish; the Unreal Editor saving a large project is
+    what takes longest, and a session that is done sooner ends sooner.
     """
     sandbox.exec("sh", "-c", 'kill -TERM "$(cat "$SELKIES_MODAL_PID_FILE")"').wait()
     deadline = time.monotonic() + wait_seconds

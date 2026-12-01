@@ -6,13 +6,19 @@
 # Opens an Unreal project in the session's Unreal Editor, which runs off screen
 # and streams itself to the Unreal view:
 #
-#     selkies-modal-unreal-open PATH/TO/GAME.uproject
+#     selkies-modal-unreal-open PATH/TO/GAME.uproject [/Game/LEVEL]
+#
+# LEVEL, where given, is the level the editor opens on instead of the project's
+# default one: the level a session ended on, which the next session reopens
+# (`selkies-modal-keep --reopen`).
 #
 # It checks, in this order, and stops at the first that fails, with a status of
 # its own and what the person can do, never presenting a project as open when
 # it is not:
 #
-#   2  The argument is not a .uproject in the workspace.
+#   2  The argument is not a .uproject in the workspace, or LEVEL is not a
+#      `/Game/...` package name.
+#   6  The editor is open on another project already; a session keeps one.
 #   3  The editor is not installed in this machine: its image was built before
 #      the deployment kept Epic's Linux download for it (`editor_layer` in
 #      sandbox.py).
@@ -23,7 +29,9 @@
 #      the first START_SECONDS, with the end of its log.
 #   0  It is running: building the project's C++ modules first where it has
 #      any, then the editor. It runs as the session job `unreal-editor`
-#      (`selkies-modal-job status|log|stop unreal-editor`).
+#      (`selkies-modal-job status|log|stop unreal-editor`). It is 0 as well,
+#      saying so, where the editor is open on this project already, as it is
+#      once a session has reopened the work the last one left.
 #
 # The editor counts as use of the session while it is at work on its own: while
 # it starts (the build, then until its Remote Control answers) and while it
@@ -91,6 +99,8 @@ JOB=unreal-editor
 DDC="${SELKIES_MODAL_WORKSPACE:-${HOME}/workspace}/.unreal/DerivedDataCache"
 START_SECONDS=20
 REMOTE_CONTROL=http://127.0.0.1:30010
+# The project the session's editor was started on, which tells a second open of it from one of another
+OPEN_PROJECT=/tmp/selkies-modal/unreal-project
 
 say() {
   echo "selkies-modal-unreal-open: $*" >&2
@@ -123,13 +133,14 @@ editor_at_work() {
 if [ "${1-}" = "--run" ]; then
   editor_at_work "$$" &
   project=$2
+  level=${3-}
   name="$(basename "${project}" .uproject)"
   if [ "$(descriptor_field "${project}" Modules)" != 0 ]; then
     echo "Building ${name}'s C++ modules for this editor"
     "${BUILD}" "${name}Editor" Linux Development "-Project=${project}" -WaitMutex || exit
   fi
   export UE_PYTHONPATH="${SHARE}${UE_PYTHONPATH:+:${UE_PYTHONPATH}}"
-  exec "${EDITOR_BINARY}" "${project}" \
+  exec "${EDITOR_BINARY}" "${project}" ${level:+"${level}"} \
     -RenderOffScreen \
     "-EditorPixelStreamingRes=${RESOLUTION}" \
     "-PixelStreamingURL=${SIGNALLING_URL}" \
@@ -141,8 +152,13 @@ if [ "${1-}" = "--run" ]; then
     "-EnablePlugins=${PLUGINS}"
 fi
 
-if [ "$#" -ne 1 ]; then
-  echo "usage: selkies-modal-unreal-open PATH/TO/GAME.uproject" >&2
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
+  echo "usage: selkies-modal-unreal-open PATH/TO/GAME.uproject [/Game/LEVEL]" >&2
+  exit 2
+fi
+level=${2-}
+if [ -n "${level}" ] && [[ ! "${level}" =~ ^/Game/[A-Za-z0-9_/-]+$ ]]; then
+  say "${level} is not a level's package name, such as /Game/Maps/Main"
   exit 2
 fi
 # Whether the project is in the workspace is decided on the paths with every link resolved, so a
@@ -200,7 +216,16 @@ if [ ! -e "${config}" ]; then
   fi
 fi
 
-SELKIES_MODAL_JOB_COUNTS=no selkies-modal-job start "${JOB}" -- "$0" --run "${project}" > /dev/null || exit 1
+if [ "$(selkies-modal-job status "${JOB}" 2> /dev/null | cut -f 2)" = running ]; then
+  if [ "$(cat "${OPEN_PROJECT}" 2> /dev/null)" = "${project}" ]; then
+    echo "${name} is open in the Unreal Editor already (selkies-modal-job status ${JOB})."
+    exit 0
+  fi
+  say "the Unreal Editor is open on $(cat "${OPEN_PROJECT}" 2> /dev/null || echo "another project"); a session keeps one editor, so close it first (selkies-modal-unreal-tool keep --quit) to open ${name}"
+  exit 6
+fi
+SELKIES_MODAL_JOB_COUNTS=no selkies-modal-job start "${JOB}" -- "$0" --run "${project}" ${level:+"${level}"} > /dev/null || exit 1
+printf '%s\n' "${project}" > "${OPEN_PROJECT}"
 for _ in $(seq 1 "${START_SECONDS}"); do
   sleep 1
   case "$(selkies-modal-job status "${JOB}" | cut -f 2)" in

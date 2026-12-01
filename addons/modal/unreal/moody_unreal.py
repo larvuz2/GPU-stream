@@ -8,7 +8,8 @@ Remote Control API (`editor.py`), one tool per call, its arguments as JSON
 (`run_json`), and reads the tool's answer from the line it prints after
 `RESULT_PREFIX`. What a tool makes in the project goes under `/Game/Moody`
 (`ROOT`), never into the team's own folders, and is saved there; the team's
-levels and assets are read, never changed.
+levels and assets are read, never changed, but by `keep`, which saves what the
+person changed in them and left unsaved, as the session ends.
 
 **What looks at the project.**
 
@@ -851,6 +852,38 @@ def playtest(folder: str, marker: str, seconds: float = 20.0, rate: float = 8.0,
     return {"level": editor_world().get_path_name(), "seconds": seconds, "rate": rate, "blueprints_with_errors": failing}
 
 
+def keep() -> dict:
+    """Save every change the editor holds unsaved, and say which project and level are open.
+
+    Run as the session ends (`selkies-modal-keep`), so that the next session
+    reopens the project on the same level with nothing lost (`unreal/autostart`).
+    A level that was never saved has no file to go to, and saving it under one
+    would ask where, so it is saved under `/Game/Moody/Kept` with the time in
+    its name, and that is the level the next session opens. The editor saves
+    nothing while a play session runs, so one that is running is asked to end
+    and the answer says so (`playing`); the caller asks again once it has.
+    """
+    level_editor = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+    if level_editor.is_in_play_in_editor():
+        level_editor.editor_request_end_play()
+        return {"playing": True}
+    world = editor_world()
+    level = world.get_path_name().split(".", 1)[0]
+    if not level.startswith("/Game/"):
+        level = f"{ROOT}/Kept/{time.strftime('Untitled_%Y%m%d_%H%M%S')}"
+        if not unreal.EditorLoadingAndSavingUtils.save_map(world, level):
+            raise RuntimeError(f"the untitled level could not be saved as {level}")
+    if not unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True):
+        raise RuntimeError("the editor did not save every changed asset; its log says which")
+    return {"project": unreal.Paths.convert_relative_path_to_full(unreal.Paths.get_project_file_path()), "level": level}
+
+
+def quit_editor() -> dict:
+    """Have the editor quit once this call has answered, as closing its window does."""
+    unreal.SystemLibrary.quit_editor()
+    return {"quitting": True}
+
+
 def project_dir() -> dict:
     """The open project's folder on this machine."""
     return {"project_dir": os.path.abspath(unreal.Paths.project_dir())}
@@ -876,6 +909,8 @@ def sequence_range(sequence: str) -> dict:
 
 
 TOOLS = {
+    "keep": keep,
+    "quit_editor": quit_editor,
     "project_dir": project_dir,
     "take_in": take_in,
     "sequence_range": sequence_range,

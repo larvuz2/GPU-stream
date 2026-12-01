@@ -22,6 +22,12 @@
 # client, Blender, and the files are in the start menu and on the taskbar
 # (desktop-config). Each line draws in software (GSK_RENDERER), as the Nuke
 # session's windows do.
+#
+# What the project's last session left open comes back once the clone is done,
+# or at once where there is none (`selkies-modal-keep --reopen`): the editor on
+# the project and level it was on, Blender, and the GitHub client. The clone
+# goes first since it may bring the project's files up to date; it never
+# touches a clone with changes, so what the last session saved stays.
 if [ -f /opt/unreal/.moody-editor ]; then
   next="https://www.unrealengine.com/"
 else
@@ -35,9 +41,12 @@ if [ -n "${MOODY_GIT_REPO-}" ]; then
       GSK_RENDERER=cairo zenity --progress --pulsate --auto-close --no-cancel --title "Cloning" \
         --text "Cloning ${MOODY_GIT_REPO}" > /dev/null 2>&1
     status="$(selkies-modal-unreal-clone --status)"
+    selkies-modal-keep --reopen >> /tmp/selkies-modal/keep.log 2>&1 &
     if [ "$(printf '%s' "${status}" | jq -r .state)" != "done" ]; then
       GSK_RENDERER=cairo zenity --warning --no-markup --width 520 --title "Not cloned" \
         --text "${MOODY_GIT_REPO} could not be cloned: $(printf '%s' "${status}" | jq -r .detail)" > /dev/null 2>&1
     fi
   ) &
+else
+  selkies-modal-keep --reopen >> /tmp/selkies-modal/keep.log 2>&1 &
 fi

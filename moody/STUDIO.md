@@ -324,6 +324,10 @@ DELETE /v1/projects/{pid}                  204
 GET    /v1/projects/{pid}/engines          {engines: [Session]}
 POST   /v1/projects/{pid}/engines          {app, tier, region} -> {engine: Session}
 GET    /v1/projects/{pid}/engines/{sid}/unreal-projects   {projects: [UnrealProject]}; 409 unless a running Unreal engine
+GET    /v1/projects/{pid}/engines/{sid}/clock   {clock: {idle_stop_at, limit_at}}: when the machine stops unused
+                                           and when its 8 hours end; reading it is not use. 404, 409 unless running
+POST   /v1/projects/{pid}/engines/{sid}/keep    {clock}: counts as use, so the idle stop moves away (the Screen's
+                                           "I'm here"). 404, 409 unless running
 POST   /v1/sessions/{sid}/link             {stream?} -> {url}: a fresh link to the desktop, or to the stream named
 DELETE /v1/sessions/{sid}                  stops an engine (existing)
 GET    /v1/projects/{pid}/events?after=N   {events: [Event], running}

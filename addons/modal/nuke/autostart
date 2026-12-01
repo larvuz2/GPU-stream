@@ -5,5 +5,11 @@
 #
 # Run by the Selkies window manager once it is up, as the session's
 # application, installed as /etc/xdg/openbox/autostart: Nuke, or, in a
-# workspace that has none yet, its one-time setup (setup.sh).
+# workspace that has none yet, its one-time setup (setup.sh). Nuke opens the
+# script the project's last session ended on, which it saved and recorded as it
+# ended (nuke/menu.py, `selkies-modal-keep`), where there is one.
+script="$(jq -r '.script // empty' "$(selkies-modal-project)/.moody/nuke.json" 2> /dev/null)"
+if [ -n "${script}" ] && [ -f "${script}" ]; then
+  exec selkies-modal-nuke "${script}"
+fi
 exec selkies-modal-nuke

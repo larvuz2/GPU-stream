@@ -7,6 +7,11 @@
 # application, installed as /etc/xdg/openbox/autostart, which both backends
 # read: Blender, started in the workspace so its file dialogs open on the
 # directory that outlives the Sandbox, with the script that keeps its recovery
-# files there and runs the Python the session is handed (session.py).
+# files in the project folder and runs the Python the session is handed
+# (session.py). The recovery folder is the project's own, where
+# `selkies-modal-keep` keeps the scene a session ends on, so the next Blender of
+# the project opens it and no other project's does.
+SELKIES_MODAL_BLENDER_RECOVERY="$(selkies-modal-project)/.blender/autosave" &&
+  export SELKIES_MODAL_BLENDER_RECOVERY
 cd "${SELKIES_MODAL_WORKSPACE:-${HOME}}" 2> /dev/null || true
 exec blender --python /usr/local/share/selkies-modal/blender-session.py

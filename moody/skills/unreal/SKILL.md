@@ -27,6 +27,12 @@ operator_tools: unreal_projects, unreal_assets, unreal_open
   account from the same page; each new start of the engine opens on that page again. Nothing else
   about Epic is theirs to do. If `unreal_open` says the editor is not installed, say so plainly:
   the machine has no editor yet, and nothing the person does changes that.
+- Work is never lost between machines. When the machine stops (unused for ten minutes, stopped, or
+  restarted at its eight hours) the editor saves everything unsaved and quits; the next Unreal
+  engine in the project reopens the editor by itself on the same project and level, once any clone
+  is done. So after a start, check `selkies-modal-job status unreal-editor` before you open
+  anything: `unreal_open` of the project already open just says so. `selkies-modal-unreal-tool
+  keep` saves now, when the person asks you to save.
 
 ## Bringing in their game (an existing repository)
 

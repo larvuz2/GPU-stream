@@ -39,6 +39,10 @@
  * running engine the stream is not loaded, so the engine encodes no picture nobody watches; going
  * back to it connects again. The engine itself runs on, which the stage says.
  *
+ * A running engine's machine stops once nobody uses it for a while and restarts at the longest it
+ * runs at a stretch, its work kept either way; one quiet line under the header says so shortly
+ * before either (`MachineNotice.tsx`), from a clock read that is not use of the machine.
+ *
  * An engine that runs in the person's own tab (`browserEngine.ts`) has the app itself in the
  * stage where another has its stream (`BrowserFrame.tsx`). Its frame is drawn for as long as the
  * engine is open and only hidden while something else has the screen or the panel is folded,
@@ -60,12 +64,13 @@ import {
   RefreshCw,
   type LucideIcon,
 } from 'lucide-react';
-import { DESKTOP_STREAM, isActive, type EngineStream, type Session } from '../lib/api';
+import { DESKTOP_STREAM, isActive, type EngineClock, type EngineStream, type Session } from '../lib/api';
 import { BrowserFrame } from './BrowserFrame';
 import { findApp, findTier, type CatalogApp } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { clock, timestamp } from '../lib/format';
 import { useNow } from './hooks';
+import { MachineNotice } from './MachineNotice';
 import { describeEndReason, describeError } from './messages';
 import { GPU_STARTING, GPU_STARTING_TIME, openStreamTab, startingOnGpu } from './present';
 import type { Version } from './transcript';
@@ -124,6 +129,12 @@ interface StageProps {
   onShowVersion: (version: Version) => void;
   /** The project's engines that run in this tab, open or not. */
   locals: readonly LocalEngine[];
+  /** Reads when a running engine's machine stops for want of use or restarts at its limit. */
+  readClock: (engineId: string) => Promise<EngineClock>;
+  /** Counts as use of a running engine's machine, so its idle stop starts over. */
+  keepEngine: (engineId: string) => Promise<EngineClock>;
+  /** Lists the engines again, once the one on screen is found to be no longer running. */
+  onEngineGone: () => void;
 }
 
 /**
@@ -162,6 +173,9 @@ export function Stage({
   onVersions,
   onShowVersion,
   locals,
+  readClock,
+  keepEngine,
+  onEngineGone,
 }: StageProps) {
   const [opening, setOpening] = useState(false);
   const [tabError, setTabError] = useState<string | null>(null);
@@ -332,6 +346,16 @@ export function Stage({
           )}
         </div>
       </div>
+
+      {running && local === null ? (
+        <MachineNotice
+          key={engine.id}
+          engine={engine}
+          read={readClock}
+          keep={keepEngine}
+          onGone={onEngineGone}
+        />
+      ) : null}
 
       {!unfolded && framed.length === 0 ? null : (
         <div

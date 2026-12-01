@@ -544,6 +544,11 @@ export function Workspace(props: WorkspaceProps) {
           return address.href;
         }}
         locals={locals}
+        readClock={data.engineClock}
+        keepEngine={data.keepEngine}
+        onEngineGone={() => {
+          void data.refreshEngines();
+        }}
         onStartEngine={() => {
           reveal('environment', environmentRef);
         }}

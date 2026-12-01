@@ -24,6 +24,20 @@
 # ends it), the entrypoint is stopped and this script exits. The count starts
 # when the Sandbox does, so a link nobody opens ends it as well.
 #
+# A session also ends itself after SELKIES_MODAL_LIFETIME_SECONDS (unset or 0:
+# never), with status 75, which tells a launcher it is a planned end it may
+# start again rather than a crash. Modal's own timeout is set past that
+# (sandbox.py), since Modal kills a Sandbox outright and nothing gets kept.
+#
+# Every end, whether by the idle timeout, a stop, or the lifetime, first has
+# each application keep its work in the project folder (`selkies-modal-keep`),
+# for the next session of the project to open as it was left.
+#
+# What it measures is written at every check to SELKIES_MODAL_CLOCK_FILE, as
+# one line of JSON (`idle_seconds`, `idle_timeout`, `lifetime_left`, and the
+# time it was written, `at`), for a launcher to read without that counting as
+# use (`session_clock` in sandbox.py), and to warn a person before the end.
+#
 # Modal starts every container as root, whatever user its image names. The
 # session is the image's own user's, as under any other runtime: the home, the
 # package database, and the display's access list are that user's. So this
@@ -38,7 +52,7 @@
 # them too, and the file this script's process ID goes in
 # (SELKIES_MODAL_PID_FILE): terminating a Sandbox kills it outright, so the
 # launcher stops a session by signaling this script, which ends it the way the
-# idle timeout does, with Blender's scene and CADCraft's drawings kept.
+# idle timeout does, with every application's work kept.
 
 set -u
 
@@ -53,7 +67,12 @@ fi
 
 ENV_FILE="${XDG_RUNTIME_DIR:-/tmp/runtime-ubuntu}/container-env"
 IDLE_TIMEOUT="${SELKIES_MODAL_IDLE_TIMEOUT:-600}"
+LIFETIME="${SELKIES_MODAL_LIFETIME_SECONDS:-0}"
+CLOCK_FILE="${SELKIES_MODAL_CLOCK_FILE:-/tmp/selkies-modal/clock}"
 CHECK_INTERVAL=15
+# The status of a session that reached its lifetime, kept its work, and ended (EX_TEMPFAIL)
+LIFETIME_STATUS=75
+STARTED="$(date +%s)"
 
 say() {
   echo "selkies-modal: $*"
@@ -73,6 +92,12 @@ if [ -z "${SELKIES_TOKENS_FILE-}" ] || [ -z "${SELKIES_MODAL_ACTIVITY_FILE-}" ] 
   say "SELKIES_TOKENS_FILE, SELKIES_MODAL_ACTIVITY_FILE, and SELKIES_MODAL_PID_FILE name the files this session keeps; the image sets them" >&2
   exit 1
 fi
+case "${LIFETIME}" in
+  '' | *[!0-9]*)
+    say "SELKIES_MODAL_LIFETIME_SECONDS has to be a number of seconds" >&2
+    exit 1
+    ;;
+esac
 case "${IDLE_TIMEOUT}" in
   '' | *[!0-9]*)
     say "SELKIES_MODAL_IDLE_TIMEOUT has to be a number of seconds" >&2
@@ -107,37 +132,13 @@ done
 /etc/container-entrypoint.sh &
 SESSION_PID=$!
 
-# Has Blender quit, and keeps the scene it writes on its way out (quit.blend,
-# what File > Recover > Last Session opens) under this Sandbox's name, for the
-# next session's Blender to open (blender/session.py). Quitting is what makes
-# Blender write that scene as its own recovery reads it back; the name is what
-# keeps a Blender the window manager starts again here from taking it for
-# another session's.
-keep_scene() {
-  [ "${SELKIES_MODAL_APP-}" = blender ] || return 0
-  echo 'bpy.ops.wm.quit_blender()' | timeout 20 selkies-modal-blender 10 > /dev/null 2>&1 || return 1
-  for _ in $(seq 1 50); do
-    pgrep -x blender > /dev/null || break
-    sleep 0.2
-  done
-  rm -f "${SELKIES_MODAL_BLENDER_RECOVERY}"/resume-*.blend
-  mv "${SELKIES_MODAL_BLENDER_RECOVERY}/quit.blend" "${SELKIES_MODAL_BLENDER_RECOVERY}/resume-${MODAL_SANDBOX_ID}.blend"
-}
-
-# Has CADCraft save the drawings with unsaved changes (cadcraft/keep.sh), run
-# in the session's environment, where its control channel's token is found.
-keep_drawings() {
-  [ "${SELKIES_MODAL_APP-}" = cadcraft ] || return 0
-  timeout 20 selkies-modal-run selkies-modal-cadcraft-keep
-}
-
-# Stops the entrypoint and exits with the given status, once Blender has kept
-# its scene and CADCraft its drawings. s6-svscan takes its services down on
-# SIGTERM; a session that outlasts the wait goes with the Sandbox, which ends
-# when this process does.
+# Stops the entrypoint and exits with the given status, once every application
+# has kept its work (keep.sh). s6-svscan takes its services down on SIGTERM; a
+# session that outlasts the wait goes with the Sandbox, which ends when this
+# process does.
 end_session() {
-  keep_scene || say "Blender did not keep its scene; its last auto-save is what the workspace has"
-  keep_drawings || say "CADCraft did not save its drawings; its last autosave is what the project folder has"
+  selkies-modal-keep || say "not every application kept its work; what each one auto-saved is what the project has"
+  rm -f "${CLOCK_FILE}"
   kill -TERM "${SESSION_PID}" 2> /dev/null
   for _ in $(seq 1 20); do
     kill -0 "${SESSION_PID}" 2> /dev/null || break
@@ -200,13 +201,31 @@ else
   say "the session ends after ${IDLE_TIMEOUT} s without input or a command"
 fi
 
+# Writes what the session measured, whole or not at all, for a launcher to read (`session_clock`).
+write_clock() {
+  local left=null
+  [ "${LIFETIME}" -eq 0 ] || left="$((LIFETIME - ($(date +%s) - STARTED)))"
+  printf '{"idle_seconds": %s, "idle_timeout": %s, "lifetime_left": %s, "at": %s}\n' \
+    "$1" "${IDLE_TIMEOUT}" "${left}" "$(date +%s)" > "${CLOCK_FILE}.part" &&
+    mv "${CLOCK_FILE}.part" "${CLOCK_FILE}"
+}
+
+if [ "${LIFETIME}" -gt 0 ]; then
+  say "the session keeps its work and ends after $((LIFETIME / 60)) min in all"
+fi
+
 while kill -0 "${SESSION_PID}" 2> /dev/null; do
   # In the background and waited for, so the trap runs on a signal at once
   # rather than after the sleep.
   sleep "${CHECK_INTERVAL}" &
   wait $!
-  [ "${IDLE_TIMEOUT}" -gt 0 ] || continue
   idle="$(idle_seconds)"
+  write_clock "${idle}" 2> /dev/null
+  if [ "${LIFETIME}" -gt 0 ] && [ "$(($(date +%s) - STARTED))" -ge "${LIFETIME}" ]; then
+    say "the session reached its lifetime of $((LIFETIME / 60)) min; keeping its work and ending"
+    end_session "${LIFETIME_STATUS}"
+  fi
+  [ "${IDLE_TIMEOUT}" -gt 0 ] || continue
   if [ "${idle}" -ge "${IDLE_TIMEOUT}" ]; then
     say "no input or command for ${idle} s; ending the session"
     end_session 0
