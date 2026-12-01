@@ -18,6 +18,11 @@ Two presets, one job each:
 - `final`: the render itself. 1920x1080, eight temporal samples (Epic's
   guidance for anti-aliasing and motion blur in the Movie Render Queue), the
   cinematic quality settings, written as PNG frames.
+- `still`: one frame for key art. 3840x2160, eight spatial samples (a still has
+  no motion to blur), the cinematic quality settings, as PNG.
+
+A job may render a single frame of the sequence (`frame`), through the output
+setting's custom playback range: a still, and each of the look variants.
 
 The job is added to the editor's own queue, the queue's other jobs set aside
 while it runs and restored after, and rendered with the in-editor executor
@@ -57,6 +62,7 @@ PRESETS = {
         },
     },
     "final": {"resolution": (1920, 1080), "spatial": 1, "temporal": 8, "png": True, "cinematic": True, "cvars": {}},
+    "still": {"resolution": (3840, 2160), "spatial": 8, "temporal": 1, "png": True, "cinematic": True, "cvars": {}},
 }
 # The render in progress: its executor, its callback, and the queue's jobs it set aside
 RUNNING: dict[str, object] = {}
@@ -74,10 +80,14 @@ def shot_length(sequence: unreal.LevelSequence) -> tuple[int, float]:
     return sequence.get_playback_end() - sequence.get_playback_start(), rate.numerator / rate.denominator
 
 
-def configure(job: unreal.MoviePipelineExecutorJob, folder: str, preset: dict) -> list[str]:
+def configure(job: unreal.MoviePipelineExecutorJob, folder: str, preset: dict, frame: int | None = None) -> list[str]:
     """Give a job its preset's settings; returns the console variables the engine did not take, by name."""
     config = job.get_configuration()
     output = config.find_or_add_setting_by_class(unreal.MoviePipelineOutputSetting)
+    if frame is not None:
+        output.use_custom_playback_range = True
+        output.custom_start_frame = frame
+        output.custom_end_frame = frame + 1
     output.output_directory = unreal.DirectoryPath(folder)
     output.output_resolution = unreal.IntPoint(*preset["resolution"])
     output.file_name_format = "{frame_number}"
@@ -102,7 +112,7 @@ def configure(job: unreal.MoviePipelineExecutorJob, folder: str, preset: dict) -
     return refused
 
 
-def start(sequence_path: str, level_path: str, folder: str, preset_name: str, marker: str) -> dict:
+def start(sequence_path: str, level_path: str, folder: str, preset_name: str, marker: str, frame: int | None = None) -> dict:
     """Start rendering a Level Sequence with a preset into `folder`; returns the shot's length and what was set.
 
     Raises:
@@ -126,7 +136,7 @@ def start(sequence_path: str, level_path: str, folder: str, preset_name: str, ma
     job.job_name = f"moody-{preset_name}"
     job.sequence = unreal.SoftObjectPath(sequence.get_path_name())
     job.map = unreal.SoftObjectPath(level)
-    refused = configure(job, folder, preset)
+    refused = configure(job, folder, preset, frame)
     os.makedirs(folder, exist_ok=True)
     if os.path.exists(marker):
         os.remove(marker)
@@ -147,10 +157,10 @@ def start(sequence_path: str, level_path: str, folder: str, preset_name: str, ma
     return {"frames": frames, "fps": fps, "level": level, "sequence": sequence.get_path_name(), "unset": refused}
 
 
-def run(sequence_path: str, level_path: str, folder: str, preset_name: str, marker: str) -> None:
+def run(sequence_path: str, level_path: str, folder: str, preset_name: str, marker: str, frame: int | None = None) -> None:
     """`start`, its answer or its failure printed after `RESULT_PREFIX` for the caller to read in the log."""
     try:
-        answer = start(sequence_path, level_path, folder, preset_name, marker)
+        answer = start(sequence_path, level_path, folder, preset_name, marker, frame)
     except Exception as error:  # every failure is the caller's to report, in the editor's words
         answer = {"error": f"{type(error).__name__}: {error}"}
     print(RESULT_PREFIX + json.dumps(answer))

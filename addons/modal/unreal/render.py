@@ -61,7 +61,7 @@ from editor import EditorError, Ran, run  # noqa: E402
 
 RESULT_PREFIX = "MOODY_RENDER "
 # How long each kind of render is waited for before it is called stuck
-WAIT_SECONDS = {"glimpse": 15 * 60, "final": 6 * 60 * 60}
+WAIT_SECONDS = {"glimpse": 15 * 60, "still": 30 * 60, "final": 6 * 60 * 60}
 # What a final frame costs against a glimpse frame, and the final render's time before its first frame and
 # after its last (encoding), as measured on a T4 (the module docblock)
 FINAL_PER_GLIMPSE_FRAME = 43.0
@@ -115,7 +115,7 @@ def wait_for(marker: Path, frames_folder: Path, total: int, limit: float) -> dic
             return json.loads(marker.read_text())
         if time.monotonic() - said >= 30:
             done = sum(1 for path in frames_folder.iterdir() if path.is_file()) if frames_folder.exists() else 0
-            print(f"{done} of {total} frames", flush=True)
+            print(f"{done} of {total} frames", file=sys.stderr, flush=True)
             said = time.monotonic()
         time.sleep(1)
     fail(4, f"The render did not end within {round(limit / 60)} minutes; it may still be running in the editor.")
@@ -152,6 +152,59 @@ def final_minutes(frames_folder: Path, frames: int, seconds: float) -> int:
     return max(1, math.ceil((FINAL_FIXED_SECONDS + frames * per_frame * FINAL_PER_GLIMPSE_FRAME) / 60))
 
 
+def render_sequence(sequence: str, preset: str = "glimpse", name: str = "", level: str = "", frame: int | None = None) -> dict:
+    """Render a Level Sequence in the open editor and return the report `main` prints.
+
+    `preset` is one of `sequence_render.PRESETS`; `frame`, a frame of the sequence's own numbering,
+    renders that one frame alone, which a still and the look variants do. A render of one frame is
+    kept as a picture (`renders/<name>-<preset>.png` or `.jpeg`) rather than made into a video.
+
+    Raises:
+        SystemExit: with the statuses the module docblock lists.
+    """
+    name = name or sequence.rstrip("/").split("/")[-1].split(".")[0]
+    renders = project_folder() / "renders"
+    frames_folder = renders / f"{name}-{preset}"
+    marker = renders / f".{name}-{preset}.done"
+    shutil.rmtree(frames_folder, ignore_errors=True)
+    frames_folder.mkdir(parents=True)
+    command = (
+        "import sequence_render\n"
+        f"sequence_render.run({sequence!r}, {level!r}, {str(frames_folder)!r}, {preset!r}, {str(marker)!r}, {frame!r})\n"
+    )
+    began = time.monotonic()
+    try:
+        shot = answer_of(run(command))
+    except EditorError as error:
+        fail(1, str(error))
+    total = 1 if frame is not None else shot["frames"]
+    print(f"Rendering {total} frame{'s' if total != 1 else ''} at {shot['fps']:g} fps ({preset}) from {shot['sequence']} in {shot['level']}", file=sys.stderr, flush=True)
+    ended = wait_for(marker, frames_folder, total, WAIT_SECONDS.get(preset, WAIT_SECONDS["final"]))
+    if not ended.get("success"):
+        fail(3, f"The render ended without succeeding after {ended.get('seconds')} s; the editor's Output Log says why.")
+    seconds = round(time.monotonic() - began, 1)
+    if frame is not None:
+        images = sorted(path for path in frames_folder.iterdir() if path.suffix.lower() in (".jpg", ".jpeg", ".png"))
+        if not images:
+            fail(5, f"The render wrote no frame into {frames_folder}.")
+        picture = renders / f"{name}-{preset}{images[-1].suffix.lower()}"
+        shutil.copyfile(images[-1], picture)
+        return {"picture": str(picture), "preset": preset, "frame": frame, "render_seconds": seconds}
+    video = renders / f"{name}-{preset}.mp4"
+    encode(frames_folder, shot["fps"], video, "final" if preset == "final" else "glimpse")
+    report = {
+        "video": str(video),
+        "preset": preset,
+        "frames": shot["frames"],
+        "fps": shot["fps"],
+        "seconds_long": round(shot["frames"] / shot["fps"], 2),
+        "render_seconds": round(time.monotonic() - began, 1),
+    }
+    if preset == "glimpse":
+        report["final_render_minutes"] = final_minutes(frames_folder, shot["frames"], ended.get("seconds", seconds))
+    return report
+
+
 def main() -> int:
     """Render, encode, and report."""
     parser = argparse.ArgumentParser(description="Render a Level Sequence of the open Unreal project into a video.")
@@ -160,39 +213,7 @@ def main() -> int:
     parser.add_argument("--level", default="", help="the level it plays in (default: the one open in the editor)")
     parser.add_argument("--name", default="", help="the video's name (default: the sequence's)")
     options = parser.parse_args()
-    preset = "final" if options.final else "glimpse"
-    name = options.name or options.sequence.rstrip("/").split("/")[-1].split(".")[0]
-    renders = project_folder() / "renders"
-    frames_folder = renders / f"{name}-{preset}"
-    video = renders / f"{name}-{preset}.mp4"
-    marker = renders / f".{name}-{preset}.done"
-    shutil.rmtree(frames_folder, ignore_errors=True)
-    frames_folder.mkdir(parents=True)
-    command = (
-        "import sequence_render\n"
-        f"sequence_render.run({options.sequence!r}, {options.level!r}, {str(frames_folder)!r}, {preset!r}, {str(marker)!r})\n"
-    )
-    began = time.monotonic()
-    try:
-        shot = answer_of(run(command))
-    except EditorError as error:
-        fail(1, str(error))
-    print(f"Rendering {shot['frames']} frames at {shot['fps']:g} fps ({preset}) from {shot['sequence']} in {shot['level']}", flush=True)
-    ended = wait_for(marker, frames_folder, shot["frames"], WAIT_SECONDS[preset])
-    if not ended.get("success"):
-        fail(3, f"The render ended without succeeding after {ended.get('seconds')} s; the editor's Output Log says why.")
-    encode(frames_folder, shot["fps"], video, preset)
-    seconds = round(time.monotonic() - began, 1)
-    report = {
-        "video": str(video),
-        "preset": preset,
-        "frames": shot["frames"],
-        "fps": shot["fps"],
-        "seconds_long": round(shot["frames"] / shot["fps"], 2),
-        "render_seconds": seconds,
-    }
-    if preset == "glimpse":
-        report["final_render_minutes"] = final_minutes(frames_folder, shot["frames"], ended.get("seconds", seconds))
+    report = render_sequence(options.sequence, "final" if options.final else "glimpse", options.name, options.level)
     print(json.dumps(report))
     return 0
 

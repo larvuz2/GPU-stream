@@ -951,6 +951,38 @@ before the first frame), 0.0145 s a frame; the final render took 63.5 s,
 0.618 s a frame, 43 times a glimpse frame, plus about 7 s before its first
 frame and for encoding. The glimpse estimated 2 minutes for it.
 
+### Moody's Unreal tools
+
+`selkies-modal-unreal-tool` runs one of ten tools on the project open in the
+editor (`unreal/unreal_tool.py`, its editor side `unreal/moody_unreal.py`), and
+prints what it made as one line of JSON; everything it writes is under
+`renders/` in the project folder, and everything it makes in the project under
+`/Game/Moody`, never in the team's own folders.
+
+| Tool | What it does | Measured on a T4, Third Person template (2026-12-01) |
+|---|---|---|
+| `catalog` | A picture of every character and prop (a scene capture in the editor, lit by a key light beside the camera), two labeled contact sheets, the levels by name | 2 characters and 13 props in 1.8 s |
+| `turntable ASSET` | A mesh turning once on a floor above the level, as a glimpse | 5.7 s |
+| `anim-sheet SKELETAL_MESH` | Up to 16 of its animations side by side, one of each kind before a second, as a glimpse | 9 animations in 6.5 s |
+| `shot CHARACTER --move M` | A character with an animation and a camera move (`push_in`, `orbit`, `dolly`, `over_shoulder`, `wide`, `static`), on a floor above the level or at the player start, as a glimpse | 6 to 9 s each |
+| `flythrough` | A camera half round the open level, as a glimpse | 8 s for 8 s of flight |
+| `still SEQUENCE` | One frame at 3840x2160, eight spatial samples, cinematic quality | 21 s |
+| `looks SEQUENCE` | One frame under each of four moods (an unbound post-process volume in a copy of the sequence), side by side | 13 s for four |
+| `import FILE...` | Files as assets under `/Game/Moody/Imported`: pictures, sounds (WebP made PNG and MP3 made WAV first), video as a File Media Source, 3D | 4 files in 1.2 s |
+| `playtest` | The open level played in the editor, the player walking and turning by itself, filmed from its camera, with the frame rate | 15 s of play, 61 pictures |
+| `health` | `renders/health.md`: assets by kind, broken references, missing meshes and plugins, the heaviest assets, errors in the log | 241 packages in 11 s |
+
+Every sequence a tool builds holds only spawnables, so the level is left as it
+was; the turntable, the animation sheet, and a shot "at the stage" are filmed
+100,000 units above the level, lit by the level's own sun. In 5.9 a spawnable
+is made from an actor class whose template is given the mesh (one made from
+the mesh asset is silently not made). The playtest places a scene capture in
+the level before it plays, for Play In Editor to copy into the play world, and
+removes it after the play world is gone; its pictures come out dark (a scene
+capture adapts no exposure, and in 5.9 took none of the exposure settings
+tried), so the command lifts them by one gamma curve chosen from their median
+brightness.
+
 ### Measured
 
 On 2026-11-24, with the image cached unless said otherwise:

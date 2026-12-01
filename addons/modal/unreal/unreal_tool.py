@@ -1,0 +1,394 @@
+#!/usr/bin/env python3
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+"""Moody's Unreal tools, for the project open in this machine's Unreal Editor.
+
+    selkies-modal-unreal-tool catalog [--limit N]
+    selkies-modal-unreal-tool turntable ASSET [--seconds S] [--animation ANIM]
+    selkies-modal-unreal-tool anim-sheet SKELETAL_MESH [--limit N]
+    selkies-modal-unreal-tool shot CHARACTER [--animation ANIM] [--move MOVE] [--seconds S] [--at stage|player_start|X,Y,Z] [--travel CM] [--name NAME]
+    selkies-modal-unreal-tool flythrough [--seconds S]
+    selkies-modal-unreal-tool still SEQUENCE [--frame N]
+    selkies-modal-unreal-tool looks SEQUENCE [--frame N] [--moods warm,cool,night,noir]
+    selkies-modal-unreal-tool import FILE...
+    selkies-modal-unreal-tool playtest [--seconds S] [--rate PICTURES_PER_SECOND]
+    selkies-modal-unreal-tool health
+
+Each runs its part inside the editor (`moody_unreal.py`, through the editor's
+Remote Control API, `editor.py`) and finishes here: a glimpse rendered and
+encoded (`render.py`), pictures laid out on a contact sheet, files converted
+before Unreal imports them, a report written. Everything it writes goes under
+`renders/` in the project folder (`selkies-modal-project`), where the agent's
+`preview` shows it and `library_keep` keeps it. The last line it prints is one
+line of JSON: what it made and where.
+
+- `catalog`: a picture of each character and prop, one contact sheet of each
+  kind (`renders/catalog/characters.png`, `props.png`), and the levels by name.
+- `turntable`, `anim-sheet`, `shot`, `flythrough`: a sequence under
+  `/Game/Moody/Sequences`, rendered as a glimpse, with the minutes its full
+  render would take (`selkies-modal-unreal-render SEQUENCE --final` renders it).
+- `still`: one frame of a sequence at 3840x2160 with the cinematic settings,
+  the middle one unless given.
+- `looks`: one frame of a sequence under each mood, side by side, labeled,
+  each mood's copy of the sequence kept for its full render.
+- `import`: files of the project folder as assets under `/Game/Moody/Imported`.
+  WebP and AVIF pictures are made PNG and MP3, M4A, and AAC sounds WAV first,
+  since Unreal's importers do not read them.
+- `playtest`: the open level played in the editor for a while, the player
+  walking by itself, filmed from its camera into a video, with the editor's
+  frame rate meanwhile.
+- `health`: a report (`renders/health.md`) of what the project holds, the
+  references that lead nowhere, missing meshes and plugins, the heaviest
+  assets, and the errors in the editor's log.
+
+Exit status: 0 done, 1 the editor did not do it (not open, or the tool
+refused, in the editor's words), and the render statuses of `render.py`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path[:0] = ["/usr/local/share/selkies-modal/unreal", str(Path(__file__).resolve().parent)]
+
+from editor import EditorError, run  # noqa: E402
+from render import encode, fail, project_folder, render_sequence  # noqa: E402
+
+RESULT_PREFIX = "MOODY_TOOL "
+FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+# What Unreal's importers do not read, and what each is made into first
+CONVERT_PICTURES = (".webp", ".avif", ".heic")
+CONVERT_SOUNDS = (".mp3", ".m4a", ".aac", ".opus")
+# How long a playtest may take beyond its own length before it is called stuck
+PLAYTEST_GRACE_SECONDS = 120
+# What the health report reads in the editor's log as an error worth naming, at most this many
+LOG_ERROR = re.compile(r"(Error|error):.*(Shader|shader|Material|material|Blueprint|Compil|compil|Failed to load|Missing)")
+LOG_ERRORS_MOST = 40
+
+
+def tool(which: str, /, **arguments: object) -> dict:
+    """Run one of `moody_unreal.TOOLS` in the editor and return its answer.
+
+    Raises:
+        SystemExit: 1 where the editor did not run it or the tool refused.
+    """
+    command = f"import moody_unreal\nmoody_unreal.run_json({which!r}, {json.dumps(arguments)!r})\n"
+    try:
+        ran = run(command)
+    except EditorError as error:
+        fail(1, str(error))
+    for line in ran.lines:
+        if line.startswith(RESULT_PREFIX):
+            answer = json.loads(line[len(RESULT_PREFIX):])
+            if "error" in answer:
+                fail(1, f"The Unreal Editor did not run {which}: {answer['error']}")
+            return answer
+    fail(1, f"The Unreal Editor did not run {which}: {ran.traceback.splitlines()[-1] if ran.traceback else 'it said nothing'}")
+    return {}
+
+
+def renders() -> Path:
+    """The project folder's `renders/`, made if it is not there yet."""
+    folder = project_folder() / "renders"
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def font(size: int):
+    """The labels' font: DejaVu Sans where the machine has it, else Pillow's own."""
+    from PIL import ImageFont
+
+    try:
+        return ImageFont.truetype(FONT, size)
+    except OSError:
+        return ImageFont.load_default()
+
+
+def contact_sheet(entries: list[dict], sheet: Path, cell: int = 256, columns: int = 6) -> Path | None:
+    """Lay pictures out in a grid, each labeled under it with its name; returns the sheet, or `None` for none."""
+    from PIL import Image, ImageDraw
+
+    pictures = [entry for entry in entries if Path(entry["picture"]).is_file()]
+    if not pictures:
+        return None
+    columns = min(columns, len(pictures))
+    rows = math.ceil(len(pictures) / columns)
+    label = 28
+    image = Image.new("RGB", (columns * cell, rows * (cell + label)), (16, 16, 16))
+    draw = ImageDraw.Draw(image)
+    lettering = font(15)
+    for index, entry in enumerate(pictures):
+        row, column = divmod(index, columns)
+        with Image.open(entry["picture"]) as picture:
+            image.paste(picture.convert("RGB").resize((cell, cell)), (column * cell, row * (cell + label)))
+        name = entry["name"] if len(entry["name"]) <= 30 else entry["name"][:29] + "…"
+        draw.text((column * cell + 8, row * (cell + label) + cell + 5), name, fill=(220, 220, 220), font=lettering)
+    image.save(sheet)
+    return sheet
+
+
+def side_by_side(pictures: list[tuple[str, Path]], sheet: Path) -> Path:
+    """Lay labeled pictures out two to a row, each at half its size, the label in its corner."""
+    from PIL import Image, ImageDraw
+
+    opened = [(label, Image.open(path).convert("RGB")) for label, path in pictures]
+    width, height = opened[0][1].size
+    width, height = width // 2, height // 2
+    columns = 2 if len(opened) > 1 else 1
+    rows = math.ceil(len(opened) / columns)
+    image = Image.new("RGB", (columns * width, rows * height), (0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    lettering = font(max(16, height // 18))
+    for index, (label, picture) in enumerate(opened):
+        row, column = divmod(index, columns)
+        image.paste(picture.resize((width, height)), (column * width, row * height))
+        draw.rectangle((column * width, row * height, column * width + len(label) * height // 30 + 24, row * height + height // 12), fill=(0, 0, 0))
+        draw.text((column * width + 10, row * height + 6), label, fill=(255, 255, 255), font=lettering)
+        picture.close()
+    image.save(sheet)
+    return sheet
+
+
+def converted(files: list[str]) -> tuple[list[str], list[dict]]:
+    """The files as Unreal's importers read them: WebP and the like made PNG, MP3 and the like made WAV.
+
+    Returns the files to import and those that could not be made so, with why.
+    """
+    ready, refused = [], []
+    for name in files:
+        path = Path(name).absolute()
+        if not path.is_file():
+            refused.append({"file": name, "reason": "no such file"})
+            continue
+        suffix = path.suffix.lower()
+        if suffix in CONVERT_PICTURES:
+            target = path.with_suffix(".png")
+            try:
+                from PIL import Image
+
+                with Image.open(path) as picture:
+                    picture.save(target)
+                ready.append(str(target))
+            except Exception as error:  # a picture Pillow cannot read is refused, not guessed at
+                refused.append({"file": name, "reason": f"could not be made PNG: {error}"})
+        elif suffix in CONVERT_SOUNDS:
+            target = path.with_suffix(".wav")
+            made = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(path), str(target)], capture_output=True, text=True)
+            if made.returncode == 0:
+                ready.append(str(target))
+            else:
+                refused.append({"file": name, "reason": f"could not be made WAV: {made.stderr.strip()[-200:]}"})
+        else:
+            ready.append(str(path))
+    return ready, refused
+
+
+def heaviest(content: Path, most: int = 15) -> list[dict]:
+    """The largest assets and levels of a project's Content folder, largest first, in megabytes."""
+    files = [path for path in content.rglob("*") if path.suffix in (".uasset", ".umap") and path.is_file()]
+    files.sort(key=lambda path: path.stat().st_size, reverse=True)
+    return [{"file": str(path.relative_to(content)), "mb": round(path.stat().st_size / 1e6, 1)} for path in files[:most]]
+
+
+def log_errors(logs: Path) -> list[str]:
+    """The editor's log lines that report a shader, material, Blueprint, or loading error, each once, newest log first."""
+    found: list[str] = []
+    for log in sorted(logs.glob("*.log"), key=lambda path: path.stat().st_mtime, reverse=True)[:1]:
+        for line in log.read_text(errors="replace").splitlines():
+            text = re.sub(r"^\[[^\]]*\]\[[^\]]*\]", "", line).strip()
+            if LOG_ERROR.search(text) and text not in found:
+                found.append(text[:300])
+                if len(found) >= LOG_ERRORS_MOST:
+                    return found
+    return found
+
+
+def missing_plugins(project_dir: Path, engine: Path = Path("/opt/unreal/Engine")) -> list[str]:
+    """The plugins the project's .uproject turns on that neither the project nor the engine has."""
+    uprojects = list(project_dir.glob("*.uproject"))
+    if not uprojects:
+        return []
+    wanted = [p.get("Name") for p in json.loads(uprojects[0].read_text()).get("Plugins", []) if p.get("Enabled", True)]
+    have = {path.stem for root in (project_dir / "Plugins", engine / "Plugins") if root.exists() for path in root.rglob("*.uplugin")}
+    return sorted(name for name in wanted if name and name not in have)
+
+
+def health_report(found: dict) -> tuple[dict, Path]:
+    """Add what the files show to the editor's answer, and write it as `renders/health.md`."""
+    project_dir = Path(found["project_dir"])
+    found["heaviest"] = heaviest(project_dir / "Content")
+    found["log_errors"] = log_errors(project_dir / "Saved" / "Logs")
+    found["missing_plugins"] = missing_plugins(project_dir)
+    lines = [f"# Project health: {project_dir.name}", "", f"Level open: `{found['level']}`. Packages: {found['packages']}.", ""]
+    lines += ["## What it holds", ""] + [f"- {kind}: {count}" for kind, count in list(found["counts"].items())[:15]] + [""]
+    sections = (
+        ("References that lead nowhere", [f"- `{b['package']}` needs `{b['missing']}`" for b in found["broken_references"]]),
+        ("Actors of the open level with no mesh", [f"- {name}" for name in found["actors_missing_meshes"]]),
+        ("Plugins the project turns on that are missing", [f"- {name}" for name in found["missing_plugins"]]),
+        ("Errors in the editor's log", [f"- {line}" for line in found["log_errors"]]),
+        ("Heaviest assets", [f"- `{h['file']}`: {h['mb']} MB" for h in found["heaviest"]]),
+    )
+    for title, rows in sections:
+        lines += [f"## {title}", ""] + (rows or ["None found."]) + [""]
+    report = renders() / "health.md"
+    report.write_text("\n".join(lines))
+    return found, report
+
+
+def brightened(folder: Path, target: float = 120.0) -> float:
+    """Lift a playtest's dark pictures toward the game's own brightness, by one gamma curve for them all.
+
+    The curve is chosen from the pictures' median brightness, so every frame gets the same one and the
+    video does not flicker as a per-frame stretch would; pictures already bright enough are left alone.
+    Returns the gamma used (1.0 for none).
+    """
+    import statistics
+
+    from PIL import Image, ImageStat
+
+    pictures = sorted(folder.glob("*.png"))
+    if not pictures:
+        return 1.0
+    sample = pictures[:: max(1, len(pictures) // 12)]
+    median = statistics.median(ImageStat.Stat(Image.open(path).convert("L")).mean[0] for path in sample)
+    if median >= target * 0.8 or median <= 0.5:
+        return 1.0
+    gamma = max(0.3, math.log(target / 255) / math.log(median / 255))
+    table = [round(255 * (value / 255) ** gamma) for value in range(256)] * 3
+    for path in pictures:
+        with Image.open(path) as picture:
+            picture.convert("RGB").point(table).save(path)
+    return round(gamma, 2)
+
+
+def wait_for_marker(marker: Path, limit: float) -> dict:
+    """What a playtest's marker says once it is written.
+
+    Raises:
+        SystemExit: 4 where it is not written within `limit` seconds.
+    """
+    began = time.monotonic()
+    while time.monotonic() - began < limit:
+        if marker.exists():
+            return json.loads(marker.read_text())
+        time.sleep(1)
+    fail(4, f"The playtest did not end within {round(limit)} s.")
+    return {}
+
+
+def built_and_glimpsed(answer: dict, name: str) -> dict:
+    """Render a sequence a tool built as a glimpse, and report both."""
+    report = render_sequence(answer["sequence"], "glimpse", name)
+    return {**answer, **report}
+
+
+def main() -> int:
+    """Run the tool asked for and print what it made."""
+    parser = argparse.ArgumentParser(description="Moody's Unreal tools, for the project open in this machine's editor.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("catalog").add_argument("--limit", type=int, default=48)
+    turn = commands.add_parser("turntable")
+    turn.add_argument("asset")
+    turn.add_argument("--seconds", type=float, default=4.0)
+    turn.add_argument("--animation", default="")
+    sheet = commands.add_parser("anim-sheet")
+    sheet.add_argument("asset")
+    sheet.add_argument("--limit", type=int, default=16)
+    shot = commands.add_parser("shot")
+    shot.add_argument("character")
+    shot.add_argument("--animation", default="")
+    shot.add_argument("--move", default="push_in")
+    shot.add_argument("--seconds", type=float, default=4.0)
+    shot.add_argument("--at", default="stage")
+    shot.add_argument("--travel", type=float, default=0.0)
+    shot.add_argument("--name", default="")
+    commands.add_parser("flythrough").add_argument("--seconds", type=float, default=8.0)
+    still = commands.add_parser("still")
+    still.add_argument("sequence")
+    still.add_argument("--frame", type=int)
+    moods = commands.add_parser("looks")
+    moods.add_argument("sequence")
+    moods.add_argument("--frame", type=int)
+    moods.add_argument("--moods", default="")
+    commands.add_parser("import").add_argument("files", nargs="+")
+    play = commands.add_parser("playtest")
+    play.add_argument("--seconds", type=float, default=20.0)
+    play.add_argument("--rate", type=float, default=8.0)
+    commands.add_parser("health")
+    options = parser.parse_args()
+
+    if options.command == "catalog":
+        folder = renders() / "catalog"
+        shutil.rmtree(folder, ignore_errors=True)
+        found = tool("catalog", folder=str(folder), limit=options.limit)
+        for kind in ("characters", "props"):
+            sheet = contact_sheet(found[kind], folder / f"{kind}.png")
+            found[f"{kind}_sheet"] = str(sheet) if sheet else None
+        result = found
+    elif options.command == "turntable":
+        answer = tool("turntable", asset=options.asset, seconds=options.seconds, animation=options.animation)
+        result = built_and_glimpsed(answer, answer["sequence"].split(".")[-1])
+    elif options.command == "anim-sheet":
+        answer = tool("anim_sheet", asset=options.asset, limit=options.limit)
+        result = built_and_glimpsed(answer, answer["sequence"].split(".")[-1])
+    elif options.command == "shot":
+        answer = tool(
+            "shot", character=options.character, animation=options.animation, move=options.move,
+            seconds=options.seconds, at=options.at, travel=options.travel, name=options.name,
+        )
+        result = built_and_glimpsed(answer, answer["sequence"].split(".")[-1])
+    elif options.command == "flythrough":
+        answer = tool("flythrough", seconds=options.seconds)
+        result = built_and_glimpsed(answer, "SEQ_Flythrough")
+    elif options.command == "still":
+        name = options.sequence.rstrip("/").split("/")[-1].split(".")[0]
+        frame = options.frame
+        if frame is None:
+            frame = tool("sequence_range", sequence=options.sequence)["middle_frame"]
+        result = render_sequence(options.sequence, "still", name, frame=frame)
+    elif options.command == "looks":
+        chosen = [mood for mood in options.moods.split(",") if mood] or None
+        answer = tool("looks", sequence=options.sequence, moods=chosen)
+        frame = options.frame if options.frame is not None else answer["middle_frame"]
+        pictures = []
+        for look in answer["looks"]:
+            name = look["sequence"].split(".")[-1]
+            rendered = render_sequence(look["sequence"], "glimpse", name, frame=frame)
+            pictures.append((look["mood"], Path(rendered["picture"])))
+        base = options.sequence.rstrip("/").split("/")[-1].split(".")[0]
+        sheet = side_by_side(pictures, renders() / f"{base}-looks.jpg")
+        result = {"picture": str(sheet), "looks": answer["looks"], "frame": frame}
+    elif options.command == "import":
+        ready, refused = converted(options.files)
+        answer = tool("import_files", files=ready) if ready else {"imported": [], "refused": [], "folder": "/Game/Moody/Imported"}
+        result = {**answer, "refused": refused + answer["refused"]}
+    elif options.command == "playtest":
+        folder = renders() / "playtest"
+        shutil.rmtree(folder, ignore_errors=True)
+        marker = renders() / ".playtest.done"
+        answer = tool("playtest", folder=str(folder), marker=str(marker), seconds=options.seconds, rate=options.rate)
+        ended = wait_for_marker(marker, options.seconds + PLAYTEST_GRACE_SECONDS)
+        if not ended.get("pictures"):
+            fail(3, f"The playtest took no pictures: {ended.get('error') or 'no reason given'}")
+        video = renders() / "playtest.mp4"
+        gamma = brightened(folder)
+        encode(folder, ended.get("actual_rate") or options.rate, video, "glimpse")
+        result = {**answer, **ended, "video": str(video), "brightened_gamma": gamma}
+    else:
+        found, report = health_report(tool("health"))
+        result = {**found, "report": str(report)}
+    print(json.dumps(result))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
