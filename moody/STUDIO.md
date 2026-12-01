@@ -17,6 +17,17 @@ The app is three panes, the layout of a coding agent's workspace:
 | Center | The project's conversation with the agent: messages, tool activity, the agent's questions as choices, generated images and videos inline, the composer |
 | Right pane | Modular panels the project shows as it needs them, each folded and unfolded by a quiet arrow: **Screen** (the live stream of an engine, and with none on it, the versions of a video over their tracks where the project keeps them with their edits), **Latest** (the newest version of the piece, to play, to open full screen, and to download, with the versions before it), **Environment** (the engines running, start and stop, **Connect GitHub**, and, for Unreal Engine, **Connect Epic**), **Plan** (the agent's tasks and their state), **Library** (the project's characters, environments, props, products, or whatever sections the project has) |
 
+The agent's words are GitHub Flavored Markdown, drawn as the things they describe
+(`web/src/studio/markdown.ts`, `Prose.tsx`, `rich/`): tables, checklists, callouts,
+highlighted code, math as MathML, Mermaid diagrams (flowcharts, sequences, state
+machines, timelines, and shares) drawn as SVG, an `html` block running live in the
+sandbox an `html` card runs in, an SVG picture, a spreadsheet from `csv`, a chart from
+`chart`, a document from `markdown`, a deck from `slides`, and media whose address stands
+alone on a line. Nothing the agent writes becomes markup in the page, and no library
+is fetched to draw any of it. The development gallery shows every form at
+`/app/cards/?replies`, and the studio skill tells the agent how to write each
+(`skills/studio/references/replies.md`).
+
 Clicking the screen rearranges the panes: the stream becomes the largest area,
 above the conversation, which stays visible below it. The library's sections are
 the project's own, never a fixed list: a film has characters, environments, and

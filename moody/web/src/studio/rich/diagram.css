@@ -1,0 +1,342 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/*
+ * The diagrams' own styles (`Diagram.tsx`), on the site's tokens (`styles.css`): every color and
+ * font is one of them, so a diagram is made of what the conversation around it is made of.
+ *
+ * A diagram is restrained: nodes are the raised ink with a strong line, links the muted gray,
+ * text the foreground. Lavender, the intelligence's color, marks only a frame's kind and the
+ * shares of a whole; nothing here is lime, which is what the person does. No gradients and no
+ * shadows: depth is the neutral scale alone.
+ *
+ * The rules are in the `components` layer, as the site's are; the layer order is stated here as
+ * well, since this sheet may load before the site's.
+ */
+
+@layer theme, base, components, utilities;
+
+@layer components {
+  .dg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    overflow: visible;
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .dg-enlarge {
+    display: block;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0.375rem;
+    background: none;
+    cursor: zoom-in;
+  }
+
+  .dg-enlarge:focus-visible {
+    outline: 2px solid var(--color-lime);
+    outline-offset: 4px;
+  }
+
+  .dg-unavailable {
+    color: var(--color-faint);
+    font-size: 0.8125rem;
+  }
+
+  .dg text {
+    fill: var(--color-fg);
+  }
+
+  .dg .dg-title {
+    fill: var(--color-fg);
+  }
+
+  /* Graphs. */
+  .dg-node {
+    fill: var(--color-ink-800);
+    stroke: var(--color-line-strong);
+    stroke-width: 1.25;
+  }
+
+  .dg-node-line {
+    fill: none;
+    stroke: var(--color-line-strong);
+    stroke-width: 1.25;
+  }
+
+  .dg .dg-node-text {
+    fill: var(--color-fg);
+  }
+
+  .dg-start {
+    fill: var(--color-soft);
+  }
+
+  .dg-end {
+    fill: none;
+    stroke: var(--color-soft);
+    stroke-width: 1.5;
+  }
+
+  .dg-bar {
+    fill: var(--color-soft);
+  }
+
+  .dg-edge {
+    fill: none;
+    stroke: var(--color-muted);
+    stroke-width: 1.4;
+  }
+
+  .dg-edge-thick {
+    stroke-width: 2.6;
+  }
+
+  .dg-edge-dotted {
+    stroke-dasharray: 3 4;
+  }
+
+  .dg-edge-label-bg {
+    fill: var(--color-ink-950);
+    stroke: var(--color-line);
+    stroke-width: 1;
+  }
+
+  .dg .dg-edge-label {
+    fill: var(--color-soft);
+  }
+
+  .dg-marker {
+    fill: var(--color-muted);
+  }
+
+  .dg-marker-line {
+    fill: none;
+    stroke: var(--color-muted);
+    stroke-width: 1.6;
+  }
+
+  .dg-marker-ring {
+    fill: var(--color-ink-950);
+    stroke: var(--color-muted);
+    stroke-width: 1.6;
+  }
+
+  .dg-cluster {
+    fill: color-mix(in srgb, var(--color-ink-800) 45%, transparent);
+    stroke: var(--color-line);
+    stroke-width: 1;
+  }
+
+  .dg .dg-cluster-title {
+    fill: var(--color-soft);
+  }
+
+  /* Sequences. */
+  .dg-participant {
+    fill: var(--color-ink-800);
+    stroke: var(--color-line-strong);
+    stroke-width: 1.25;
+  }
+
+  .dg-actor {
+    fill: none;
+    stroke: var(--color-soft);
+    stroke-width: 1.5;
+  }
+
+  .dg-lifeline {
+    stroke: var(--color-faint);
+    stroke-width: 1;
+    stroke-dasharray: 3 4;
+    opacity: 0.6;
+  }
+
+  .dg-activation {
+    fill: var(--color-ink-700);
+    stroke: var(--color-line-strong);
+    stroke-width: 1;
+  }
+
+  .dg-message {
+    fill: none;
+    stroke: var(--color-muted);
+    stroke-width: 1.4;
+  }
+
+  .dg-message-dashed {
+    stroke-dasharray: 4 3;
+  }
+
+  .dg .dg-message-text {
+    fill: var(--color-fg);
+  }
+
+  .dg-note {
+    fill: var(--color-ink-700);
+    stroke: var(--color-line-strong);
+    stroke-width: 1;
+  }
+
+  .dg .dg-note-text {
+    fill: var(--color-soft);
+  }
+
+  .dg-frame {
+    fill: none;
+    stroke: var(--color-line-strong);
+    stroke-width: 1;
+  }
+
+  .dg-frame-fill {
+    fill: color-mix(in srgb, var(--color-ink-700) 55%, transparent);
+  }
+
+  .dg-frame-tab {
+    fill: var(--color-ink-800);
+    stroke: var(--color-line-strong);
+    stroke-width: 1;
+  }
+
+  .dg .dg-frame-kind {
+    fill: var(--color-lavender);
+  }
+
+  .dg .dg-frame-text {
+    fill: var(--color-soft);
+  }
+
+  .dg-frame-divider {
+    stroke: var(--color-line-strong);
+    stroke-width: 1;
+    stroke-dasharray: 4 3;
+  }
+
+  .dg-number {
+    fill: var(--color-soft);
+  }
+
+  .dg .dg-number-text {
+    fill: var(--color-ink-950);
+  }
+
+  /* Timelines. */
+  .dg-section {
+    stroke: none;
+  }
+
+  .dg-section-0 {
+    fill: color-mix(in srgb, var(--color-lavender) 9%, transparent);
+  }
+
+  .dg-section-1 {
+    fill: color-mix(in srgb, var(--color-info) 9%, transparent);
+  }
+
+  .dg-section-2 {
+    fill: color-mix(in srgb, var(--color-ok) 8%, transparent);
+  }
+
+  .dg-section-3 {
+    fill: color-mix(in srgb, var(--color-warn) 8%, transparent);
+  }
+
+  .dg-section-4 {
+    fill: color-mix(in srgb, var(--color-bad) 8%, transparent);
+  }
+
+  .dg-section-5 {
+    fill: color-mix(in srgb, var(--color-fg) 6%, transparent);
+  }
+
+  .dg .dg-section-title {
+    fill: var(--color-soft);
+  }
+
+  .dg-period {
+    fill: var(--color-ink-800);
+    stroke: var(--color-line-strong);
+    stroke-width: 1.25;
+  }
+
+  .dg-axis {
+    fill: none;
+    stroke: var(--color-muted);
+    stroke-width: 1.4;
+  }
+
+  .dg-axis-dot {
+    fill: var(--color-soft);
+    stroke: var(--color-ink-950);
+    stroke-width: 2;
+  }
+
+  .dg-connector {
+    stroke: var(--color-line-strong);
+    stroke-width: 1;
+  }
+
+  .dg-event {
+    fill: var(--color-ink-900);
+    stroke: var(--color-line);
+    stroke-width: 1;
+  }
+
+  .dg .dg-event-text {
+    fill: var(--color-soft);
+  }
+
+  /* Shares of a whole: one ramp of lavender, a step per rank, as the cards' share chart. */
+  .dg-share {
+    fill: color-mix(in srgb, var(--color-lavender) var(--dg-step, 100%), transparent);
+  }
+
+  .dg-step-0 {
+    --dg-step: 100%;
+  }
+
+  .dg-step-1 {
+    --dg-step: 82%;
+  }
+
+  .dg-step-2 {
+    --dg-step: 66%;
+  }
+
+  .dg-step-3 {
+    --dg-step: 52%;
+  }
+
+  .dg-step-4 {
+    --dg-step: 40%;
+  }
+
+  .dg-step-5 {
+    --dg-step: 30%;
+  }
+
+  .dg .dg-share-text {
+    fill: var(--color-ink-950);
+    font-family: var(--font-mono);
+  }
+
+  .dg .dg-share-text-light {
+    fill: var(--color-fg);
+  }
+
+  .dg .dg-legend-text {
+    fill: var(--color-fg);
+  }
+
+  .dg .dg-legend-value {
+    fill: var(--color-soft);
+    font-family: var(--font-mono);
+  }
+}

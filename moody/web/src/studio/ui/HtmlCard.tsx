@@ -43,37 +43,10 @@ import { isNumber, isRecord, isString } from '../../lib/narrow';
 import { summarizeValue } from './answer';
 import { limit } from './catalog';
 import { LockBar } from './LockBar';
-import {
-  cardDocument,
-  FRAME_GUTTER,
-  mediaAddresses,
-  policy,
-  readPageFont,
-  shellDocument,
-  themeDeclarations,
-  type FrameFont,
-} from './sandbox';
+import { cardWindow, useFrameFont } from './frame';
+import { cardDocument, FRAME_GUTTER, mediaAddresses, policy, shellDocument, themeDeclarations } from './sandbox';
 import type { UiCardProps } from './UiCard';
 import { clamp, sameValue } from './values';
-
-/** How long the frame waits for the page's font before it is built without it. */
-const FONT_WAIT_MS = 1200;
-
-/**
- * Finds a card's window: the one frame inside its shell.
- *
- * @param shell The shell's frame element.
- * @returns The card's window, or `null` before the shell has loaded it.
- */
-function cardWindow(shell: HTMLIFrameElement | null): Window | null {
-  const outer = shell?.contentWindow;
-  try {
-    // A window from another origin gives its frames by number, and nothing where there is none.
-    return outer !== null && outer !== undefined && outer.length > 0 ? (outer[0] ?? null) : null;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * Renders a card that is a document of the agent's own.
@@ -87,7 +60,7 @@ export function HtmlCard({ ui, locked, live, onSubmit }: UiCardProps) {
   const most = limit('height_max', 900);
   const [id] = useState(() => crypto.randomUUID());
   const [first] = useState(() => ({ media: ui.media, locked }));
-  const [font, setFont] = useState<FrameFont | null | undefined>(undefined);
+  const font = useFrameFont();
   const [height, setHeight] = useState(() => clamp(ui.height ?? limit('height_default', 360), least, most));
   const [value, setValue] = useState<unknown>(first.locked?.value ?? null);
   // The value the card opened with: the last one its document reported before the person did anything in it.
@@ -98,23 +71,6 @@ export function HtmlCard({ ui, locked, live, onSubmit }: UiCardProps) {
   // Which building of the frame this is: going back to the default builds it anew.
   const [run, setRun] = useState(0);
   const html = ui.html ?? '';
-
-  useEffect(() => {
-    let waiting = true;
-    const give = (found: FrameFont | null): void => {
-      if (waiting) {
-        waiting = false;
-        setFont(found);
-      }
-    };
-    const timer = window.setTimeout(() => {
-      give(null);
-    }, FONT_WAIT_MS);
-    void readPageFont().then(give);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, []);
 
   // The card's document, and the shell the page writes around it where no control plane serves one.
   const built = useMemo(() => {

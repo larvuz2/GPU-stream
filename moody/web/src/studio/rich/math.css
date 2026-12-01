@@ -1,0 +1,182 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/*
+ * Formulas in the agent's text (`MathView.tsx`), typeset by the browser as MathML in the system's
+ * math font. MathML Core has no attribute for a table's rules, a box, or a strike-through, so
+ * `math.ts` marks those with the classes below, each one of its `MATH_CLASSES`.
+ *
+ * The rules are in the `components` layer, as the site's are, so a utility in the markup still
+ * overrides one; the layer order is stated here as well, since this sheet may load before the
+ * site's.
+ */
+
+@layer theme, base, components, utilities;
+
+@layer components {
+  .math-inline math,
+  .math-display math {
+    font-family: math, 'STIX Two Math', 'Cambria Math', 'Latin Modern Math', 'Noto Sans Math', serif;
+    color: inherit;
+  }
+
+  .math-inline math {
+    font-size: 1.05em;
+  }
+
+  /* A block that scrolls sideways when the formula is wider than the conversation; a wide one starts at the left. */
+  .math-display {
+    display: block;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.3em 0;
+    text-align: center;
+  }
+
+  .math-display math {
+    display: math;
+    math-style: normal;
+    font-size: 1.1em;
+  }
+
+  .math-failed {
+    color: var(--color-bad);
+    white-space: pre-wrap;
+  }
+
+  .math-error {
+    color: var(--color-bad);
+  }
+
+  .math-left {
+    text-align: left;
+  }
+
+  .math-center {
+    text-align: center;
+  }
+
+  .math-right {
+    text-align: right;
+  }
+
+  /* An alignment's columns meet at their relation: right, then left, with no gap between the two. */
+  .math-align-r {
+    padding-right: 0;
+    text-align: right;
+  }
+
+  .math-align-l {
+    padding-left: 0;
+    text-align: left;
+  }
+
+  .math-gap {
+    padding-right: 2em;
+  }
+
+  .math-compact {
+    padding: 0 0.2em;
+  }
+
+  .math-line-l {
+    border-left: 1px solid currentColor;
+  }
+
+  .math-line-r {
+    border-right: 1px solid currentColor;
+  }
+
+  .math-line-t {
+    border-top: 1px solid currentColor;
+  }
+
+  .math-line-b {
+    border-bottom: 1px solid currentColor;
+  }
+
+  .math-boxed {
+    padding: 0.2em 0.35em;
+    border: 1px solid currentColor;
+  }
+
+  .math-cancel {
+    background-image: linear-gradient(to top right, transparent calc(50% - 0.6px), currentColor calc(50% - 0.6px), currentColor calc(50% + 0.6px), transparent calc(50% + 0.6px));
+  }
+
+  .math-bcancel {
+    background-image: linear-gradient(to bottom right, transparent calc(50% - 0.6px), currentColor calc(50% - 0.6px), currentColor calc(50% + 0.6px), transparent calc(50% + 0.6px));
+  }
+
+  .math-xcancel {
+    background-image:
+      linear-gradient(to top right, transparent calc(50% - 0.6px), currentColor calc(50% - 0.6px), currentColor calc(50% + 0.6px), transparent calc(50% + 0.6px)),
+      linear-gradient(to bottom right, transparent calc(50% - 0.6px), currentColor calc(50% - 0.6px), currentColor calc(50% + 0.6px), transparent calc(50% + 0.6px));
+  }
+
+  /* Named colors (`\color{red}`) take the site's palette, so they read on the dark page. */
+  .math-red {
+    color: var(--color-bad);
+  }
+
+  .math-green {
+    color: var(--color-ok);
+  }
+
+  .math-blue {
+    color: var(--color-info);
+  }
+
+  .math-amber {
+    color: var(--color-warn);
+  }
+
+  .math-purple {
+    color: var(--color-lavender);
+  }
+
+  .math-lime {
+    color: var(--color-lime);
+  }
+
+  .math-gray {
+    color: var(--color-muted);
+  }
+
+  .math-white {
+    color: var(--color-white);
+  }
+
+  .math-highlight {
+    padding: 0 0.2em;
+    background: var(--color-ink-700);
+  }
+
+  /* Browsers ignore an mspace of negative width, so a negative space is a margin. */
+  .math-neg-thin {
+    margin-left: -0.1667em;
+  }
+
+  .math-neg-med {
+    margin-left: -0.2222em;
+  }
+
+  .math-neg-thick {
+    margin-left: -0.2778em;
+  }
+
+  .math-neg-third {
+    margin-left: -0.3333em;
+  }
+
+  .math-neg-half {
+    margin-left: -0.5em;
+  }
+
+  .math-neg-quad {
+    margin-left: -1em;
+  }
+}

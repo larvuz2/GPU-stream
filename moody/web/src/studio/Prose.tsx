@@ -5,22 +5,33 @@
  */
 
 /**
- * Renders the agent's text from the Markdown subset `markdown.ts` parses.
+ * Renders the agent's text: GitHub Flavored Markdown as `markdown.ts` parses it, and the rich
+ * blocks it carries (`rich/`).
  *
  * Every piece becomes a React element whose text React escapes, so nothing the agent writes is
- * ever markup. A library tag the project has (`@mara`) is a button that opens its asset; one it
- * does not have yet reads as the tag, styled the same but inert. Text that is still being written
- * ends in a caret (`.prose-studio[data-streaming]`), which goes once the text is whole.
+ * ever markup in the page: code is highlighted as spans, math is MathML built node by node,
+ * diagrams are SVG elements, an SVG picture is an inert `img`, and a page the agent wrote runs
+ * only in the sandboxed frame an `html` card runs in. A library tag the project has (`@mara`) is
+ * a button that opens its asset; one it does not have yet reads as the tag, styled the same but
+ * inert. Text that is still being written ends in a caret (`.prose-studio[data-streaming]`),
+ * which goes once the text is whole, and a fenced block still being written shows as code until
+ * its closing fence arrives.
  * @module
  */
 import { Fragment, useMemo, type ReactNode } from 'react';
+import { Info, Lightbulb, MessageSquareWarning, OctagonX, TriangleAlert } from 'lucide-react';
 import { tagText } from '../lib/format';
-import { parseMarkdown, type Inline } from './markdown';
+import { parseMarkdown, type AlertKind, type Block, type Inline } from './markdown';
 import { normalizeTag } from './present';
+import { Embeds } from './rich/Embeds';
+import { FencedBlock, MathBlock } from './rich/FencedBlock';
+import { MathView } from './rich/MathView';
+import { MarkdownTable } from './rich/Tables';
+import './rich/rich.css';
 
 /** Props of {@link Prose}. */
 interface ProseProps {
-  /** The text, in the Markdown subset. */
+  /** The text, in Markdown. */
   text: string;
   /** The library's tags, lowercase and without the `@` (`normalizeTag`), which become references. */
   tags?: ReadonlySet<string>;
@@ -28,6 +39,14 @@ interface ProseProps {
   onTag?: (tag: string) => void;
   /** Whether the text is still being written. */
   streaming?: boolean;
+}
+
+/** What every block of a text renders with. */
+interface Context {
+  /** Renders inline runs. */
+  inline: (runs: Inline[]) => ReactNode;
+  /** Renders Markdown of a block's own, such as a document or a slide. */
+  prose: (text: string) => ReactNode;
 }
 
 /**
@@ -38,61 +57,133 @@ interface ProseProps {
  */
 export function Prose({ text, tags, onTag, streaming = false }: ProseProps) {
   const blocks = useMemo(() => parseMarkdown(text), [text]);
-  const inline = (runs: Inline[]): ReactNode => <InlineRuns runs={runs} tags={tags} onTag={onTag} />;
+  const context: Context = {
+    inline: (runs) => <InlineRuns runs={runs} tags={tags} onTag={onTag} />,
+    prose: (inner) => <Prose text={inner} tags={tags} onTag={onTag} />,
+  };
   return (
     <div className="prose-studio" data-streaming={streaming ? true : undefined}>
-      {blocks.map((block, index) => {
-        // A block's position is its identity: the text only grows at its end as pieces arrive.
-        const key = index;
-        switch (block.kind) {
-          case 'paragraph':
-            return (
-              <p key={key}>
-                {block.lines.map((line, number) => (
-                  <Fragment key={number}>
-                    {number > 0 ? <br /> : null}
-                    {inline(line)}
-                  </Fragment>
-                ))}
-              </p>
-            );
-          case 'heading': {
-            const Heading = block.level === 1 ? 'h3' : block.level === 2 ? 'h4' : 'h5';
-            return <Heading key={key}>{inline(block.content)}</Heading>;
-          }
-          case 'list': {
-            const List = block.ordered ? 'ol' : 'ul';
-            return (
-              <List key={key} start={block.ordered && block.start !== 1 ? block.start : undefined}>
-                {block.items.map((item, number) => (
-                  <li key={number}>{inline(item)}</li>
-                ))}
-              </List>
-            );
-          }
-          case 'code':
-            return (
-              <pre key={key}>
-                <code>{block.text}</code>
-              </pre>
-            );
-          case 'quote':
-            return (
-              <blockquote key={key}>
-                {block.lines.map((line, number) => (
-                  <Fragment key={number}>
-                    {number > 0 ? <br /> : null}
-                    {inline(line)}
-                  </Fragment>
-                ))}
-              </blockquote>
-            );
-          case 'rule':
-            return <hr key={key} />;
-        }
-      })}
+      <Blocks blocks={blocks} context={context} />
     </div>
   );
+}
+
+/** Props of {@link Blocks}. */
+interface BlocksProps {
+  /** The blocks. */
+  blocks: readonly Block[];
+  /** What they render with. */
+  context: Context;
+}
+
+/**
+ * Renders blocks.
+ *
+ * @param props The component's props.
+ * @returns The blocks.
+ */
+function Blocks({ blocks, context }: BlocksProps) {
+  // A block's position is its identity: the text only grows at its end as pieces arrive.
+  return blocks.map((block, index) => <BlockView key={index} block={block} context={context} />);
+}
+
+/** Props of {@link BlockView}. */
+interface BlockViewProps {
+  /** The block. */
+  block: Block;
+  /** What it renders with. */
+  context: Context;
+}
+
+/** Each heading level of the text, as an element: the reply sits under the page's own headings. */
+const HEADINGS = { 1: 'h3', 2: 'h4', 3: 'h5', 4: 'h6', 5: 'h6', 6: 'h6' } as const;
+
+/** What each alert kind says, and its icon. */
+const ALERTS: Readonly<Record<AlertKind, { label: string; icon: ReactNode }>> = {
+  note: { label: 'Note', icon: <Info className="size-4" aria-hidden="true" /> },
+  tip: { label: 'Tip', icon: <Lightbulb className="size-4" aria-hidden="true" /> },
+  important: { label: 'Important', icon: <MessageSquareWarning className="size-4" aria-hidden="true" /> },
+  warning: { label: 'Warning', icon: <TriangleAlert className="size-4" aria-hidden="true" /> },
+  caution: { label: 'Caution', icon: <OctagonX className="size-4" aria-hidden="true" /> },
+};
+
+/**
+ * Renders one block.
+ *
+ * @param props The component's props.
+ * @returns The block.
+ */
+function BlockView({ block, context }: BlockViewProps) {
+  const { inline, prose } = context;
+  switch (block.kind) {
+    case 'paragraph':
+      return (
+        <p>
+          {block.lines.map((line, number) => (
+            <Fragment key={number}>
+              {number > 0 ? <br /> : null}
+              {inline(line)}
+            </Fragment>
+          ))}
+        </p>
+      );
+    case 'heading': {
+      const Heading = HEADINGS[block.level];
+      return <Heading data-level={block.level}>{inline(block.content)}</Heading>;
+    }
+    case 'list': {
+      const List = block.ordered ? 'ol' : 'ul';
+      const tasks = block.items.some((item) => item.checked !== null);
+      return (
+        <List start={block.ordered && block.start !== 1 ? block.start : undefined} className={tasks ? 'rich-tasks' : undefined}>
+          {block.items.map((item, number) => (
+            <li key={number} className={item.checked === null ? undefined : 'rich-task'}>
+              {item.checked === null ? null : (
+                <span className="rich-check" data-checked={item.checked ? true : undefined} role="img" aria-label={item.checked ? 'Done' : 'To do'} />
+              )}
+              <Blocks blocks={item.blocks} context={context} />
+            </li>
+          ))}
+        </List>
+      );
+    }
+    case 'code':
+      return <FencedBlock language={block.language} text={block.text} closed={block.closed} prose={prose} />;
+    case 'math':
+      return block.closed ? (
+        <MathBlock tex={block.tex} />
+      ) : (
+        <pre className="rich-code">
+          <code>{block.tex}</code>
+        </pre>
+      );
+    case 'quote':
+      if (block.alert !== null) {
+        const alert = ALERTS[block.alert];
+        return (
+          <div className="rich-alert" data-kind={block.alert} role="note">
+            <p className="rich-alert-title">
+              {alert.icon}
+              {alert.label}
+            </p>
+            <div className="rich-alert-body">
+              <Blocks blocks={block.blocks} context={context} />
+            </div>
+          </div>
+        );
+      }
+      return (
+        <blockquote>
+          <Blocks blocks={block.blocks} context={context} />
+        </blockquote>
+      );
+    case 'table':
+      return <MarkdownTable align={block.align} head={block.head} rows={block.rows} inline={inline} />;
+    case 'embed':
+      return <Embeds items={block.items} />;
+    case 'rule':
+      return <hr />;
+  }
 }
 
 /** Props of {@link InlineRuns}. */
@@ -112,6 +203,7 @@ interface InlineRunsProps {
  * @returns The runs.
  */
 function InlineRuns({ runs, tags, onTag }: InlineRunsProps) {
+  const inner = (children: Inline[]): ReactNode => <InlineRuns runs={children} tags={tags} onTag={onTag} />;
   return runs.map((run, index) => {
     switch (run.kind) {
       case 'text':
@@ -119,23 +211,23 @@ function InlineRuns({ runs, tags, onTag }: InlineRunsProps) {
       case 'code':
         return <code key={index}>{run.text}</code>;
       case 'strong':
-        return (
-          <strong key={index}>
-            <InlineRuns runs={run.children} tags={tags} onTag={onTag} />
-          </strong>
-        );
+        return <strong key={index}>{inner(run.children)}</strong>;
       case 'em':
-        return (
-          <em key={index}>
-            <InlineRuns runs={run.children} tags={tags} onTag={onTag} />
-          </em>
-        );
+        return <em key={index}>{inner(run.children)}</em>;
+      case 'strike':
+        return <del key={index}>{inner(run.children)}</del>;
       case 'link':
         return (
           <a key={index} href={run.href} target="_blank" rel="noopener noreferrer" className="link">
-            <InlineRuns runs={run.children} tags={tags} onTag={onTag} />
+            {inner(run.children)}
           </a>
         );
+      case 'image':
+        return <img key={index} src={run.src} alt={run.alt} className="rich-inline-image" loading="lazy" referrerPolicy="no-referrer" />;
+      case 'math':
+        return <MathView key={index} tex={run.tex} display={false} />;
+      case 'break':
+        return <br key={index} />;
       case 'tag': {
         const known = tags?.has(normalizeTag(run.tag)) === true && onTag !== undefined;
         return known ? (

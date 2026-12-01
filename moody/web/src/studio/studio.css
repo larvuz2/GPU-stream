@@ -2039,8 +2039,9 @@
    * Text still being written ends in a caret, lavender as the intelligence at work is. It follows
    * the last words, which in a list are its last item's.
    */
-  .prose-studio[data-streaming] > :last-child:not(ul, ol)::after,
-  .prose-studio[data-streaming] > :is(ul, ol):last-child > li:last-child::after {
+  .prose-studio[data-streaming] > :is(p, h3, h4, h5, h6):last-child::after,
+  .prose-studio[data-streaming] > :is(ul, ol):last-child > li:last-child > p:last-child::after,
+  .prose-studio[data-streaming] > :is(ul, ol):last-child > li:last-child > :is(ul, ol):last-child > li:last-child > p:last-child::after {
     content: '';
     display: inline-block;
     width: 0.45em;
