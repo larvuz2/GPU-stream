@@ -98,7 +98,7 @@ import { GitHubMark, Menu } from './Menu';
 import { describeEndReason, describeError } from './messages';
 import { ErrorNotice, Notice } from './Notice';
 import { RepoList } from './RepoList';
-import { appStatusLabel, appsSetAside, canStart } from './present';
+import { appStatusLabel, appsSetAside, canStart, GPU_STARTING, GPU_STARTING_TIME, startingOnGpu } from './present';
 import type { Epic, GitHub } from './useAccount';
 
 /** Props of {@link EngineSection}. */
@@ -395,7 +395,9 @@ function EngineRow({ engine, onScreen, onShow, onStop, children }: EngineRowProp
               ? 'Its program is loading into this tab: a few seconds, longer the first time. It costs no credits.'
               : engine.status === 'queued'
                 ? 'A machine is being found for it. Nothing is billed until it runs.'
-                : 'Its machine is being built: usually about a minute. Nothing is billed until it runs.'}
+                : startingOnGpu(engine)
+                  ? `${GPU_STARTING} ${GPU_STARTING_TIME}. Nothing is billed until it runs.`
+                  : 'Its machine is being built: usually about a minute. Nothing is billed until it runs.'}
           </p>
         </div>
       )}

@@ -67,7 +67,7 @@ import { cx } from '../lib/cx';
 import { clock, timestamp } from '../lib/format';
 import { useNow } from './hooks';
 import { describeEndReason, describeError } from './messages';
-import { openStreamTab } from './present';
+import { GPU_STARTING, GPU_STARTING_TIME, openStreamTab, startingOnGpu } from './present';
 import type { Version } from './transcript';
 import type { LocalEngine } from './useBrowserEngine';
 import { VersionsScreen } from './VersionsScreen';
@@ -632,6 +632,9 @@ interface WaitingProps {
 /**
  * Renders the screen of an engine that is not streaming: coming up, or ended.
  *
+ * One starting on a GPU says only that its machine is being made ready, and roughly how long that
+ * takes (`startingOnGpu`).
+ *
  * @param props The component's props.
  * @returns The placeholder.
  */
@@ -642,7 +645,14 @@ function Waiting({ engine, appName }: WaitingProps) {
   return (
     <div className="absolute inset-0 grid place-items-center p-6 text-center">
       <div className="w-full max-w-xs">
-        {coming ? (
+        {startingOnGpu(engine) ? (
+          <>
+            <p className="text-sm font-medium">
+              {GPU_STARTING} <span className="text-xs font-normal text-faint">{GPU_STARTING_TIME}</span>
+            </p>
+            <div className="progress mx-auto mt-3 w-40" aria-hidden="true" />
+          </>
+        ) : coming ? (
           <>
             <p className="text-sm font-medium">
               {engine.status === 'queued' ? `${appName} is waiting for a workstation` : `${appName} is starting`}

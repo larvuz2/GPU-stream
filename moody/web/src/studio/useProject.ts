@@ -10,8 +10,9 @@
  * The event log is read after a cursor, the highest event identifier seen, so each poll returns
  * only what is new. One poll is in flight at a time and the next is scheduled when it settles:
  * about once a second while a turn runs, every five seconds while idle, and every fifteen while
- * the tab is hidden. Sending a message or stopping a turn polls at once, and so does the tab
- * coming back into view. Between the message being accepted and the log showing its turn (the
+ * the tab is hidden. Sending a message or stopping a turn polls at once, and so do the tab
+ * coming back into view and linking a repository, which starts a turn of the agent's
+ * (`readNow`). Between the message being accepted and the log showing its turn (the
  * agent is spawned elsewhere and takes a moment), the page counts the turn as running and shows
  * the message as sent, so the composer does not flicker back to idle. A message sent while a turn
  * runs is queued under it, and shows as queued until the log has the message itself: the turn's
@@ -116,6 +117,8 @@ export interface ProjectData {
   events: StudioEvent[];
   /** Reads the log again for freshly signed addresses, after a file of it failed to load. */
   refreshLinks: () => void;
+  /** Reads what is new in the log at once, after an action elsewhere that starts a turn (linking a repository). */
+  readNow: () => void;
   /** How far the log has come. */
   eventsStatus: Availability;
   /** Why the latest read of the log failed, or `null`. */
@@ -515,6 +518,10 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     };
   }, [comingUp, refreshEngines]);
 
+  const readNow = useCallback((): void => {
+    wake.current();
+  }, []);
+
   const linksRead = useRef(0);
   const refreshLinks = useCallback((): void => {
     if (client === null || Date.now() - linksRead.current < LINK_REFRESH_MS) {
@@ -695,6 +702,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
   return {
     events,
     refreshLinks,
+    readNow,
     eventsStatus,
     eventsError,
     running: serverRunning || pending !== null,

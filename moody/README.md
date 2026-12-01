@@ -104,7 +104,11 @@ which keeps a person's name and the settings they changed (`profiles.name`,
 `profiles.settings`), then
 [`20261129000000_invites.sql`](supabase/migrations/20261129000000_invites.sql),
 which adds the list of who is invited (`invites`) for a deployment open by
-invitation (below). A
+invitation (below), then `20261130000000_browser_engines.sql`,
+`20261201000000_queued_messages.sql`, and `20261201000001_attachments.sql`,
+each of which says at its top what it adds, then
+[`20261202000000_linked_turn.sql`](supabase/migrations/20261202000000_linked_turn.sql),
+which starts the agent's short turn when a project is linked to a repository. A
 project that already ran the earlier ones runs
 only those it has not. `github_app` deletes the GitHub connections an OAuth
 App made before, whose users connect again. `agent_loop` drops

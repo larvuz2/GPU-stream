@@ -310,6 +310,12 @@ class FakeStore:
         self.insert("project_events", {"project_id": p_project, "turn_id": turn, "kind": "user_message", "data": said})
         return turn
 
+    def moody_begin_linked_turn(self, p_project: str, p_user: str, p_text: str, p_repo: str, p_stale_seconds: int) -> str:
+        turn = self.moody_begin_turn(p_project, p_user, p_text, p_stale_seconds)
+        (opening,) = [row for row in self.tables["project_events"].values() if row["turn_id"] == turn and row["kind"] == "user_message"]
+        opening["data"] = {**opening["data"], "linked": p_repo}
+        return turn
+
     def moody_send_message(
         self, p_project: str, p_user: str, p_text: str, p_stale_seconds: int, p_ui: dict[str, Any] | None = None,
         p_priority: str = "next", p_attachments: list[str] | None = None,
@@ -1042,6 +1048,17 @@ def studio(tmp_path: Path) -> SimpleNamespace:
 
 def auth(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
+
+
+def link_repo(studio: SimpleNamespace, project_id: str, repo: str, **body: Any) -> dict[str, Any]:
+    """Link a project to a repository it did not have, with the agent's answer to the turn that starts scripted.
+
+    For a test about something else: the agent says one sentence, as `introduce_repo` asks it to.
+    """
+    studio.model.script(reply(say("This repository holds the project. Shall I scan it all?")))
+    linked = studio.client.post(f"/v1/projects/{project_id}/github", headers=auth("alice-token"), json={"repo": repo, **body})
+    assert linked.status_code == 200, linked.text
+    return linked.json()["project"]
 
 
 def new_project(client: TestClient, token: str = "alice-token", asks: bool = False, **body: Any) -> dict[str, Any]:
@@ -3201,7 +3218,7 @@ def test_the_agent_saves_only_to_a_branch_of_its_own_made_from_the_default_head(
     assert "connect" in tool_results(model.requests[1])[unlinked["id"]]["content"].lower()
 
     connect_alice(studio)
-    client.post(f"/v1/projects/{film['id']}/github", headers=auth("alice-token"), json={"repo": "alice-gh/film"})
+    link_repo(studio, film["id"], "alice-gh/film")
     repo, branch = "alice-gh/film", f"moody/mara-{film['id'][:8]}"
     main_head, main_files = github.refs[(repo, "main")], dict(github.branch_files(repo, "main"))
     # A teammate's project of the same name, linked to the same repository, made its own branch first
@@ -3243,7 +3260,7 @@ def test_a_repository_the_account_cannot_push_to_is_refused_and_left_as_it_is(st
     client, model, github = studio.client, studio.model, studio.github
     film = new_project(client)
     connect_alice(studio)
-    client.post(f"/v1/projects/{film['id']}/github", headers=auth("alice-token"), json={"repo": "alice-gh/film"})
+    link_repo(studio, film["id"], "alice-gh/film")
     # The account's access was lowered to read after the project was linked
     github.repositories["alice-gh/film"]["permissions"]["push"] = False
     before = dict(github.refs)
@@ -3345,8 +3362,7 @@ def unreal_project(studio: SimpleNamespace) -> dict[str, Any]:
     studio.github.add_repository(CAPYVERSE, push=True, files=CAPYVERSE_FILES)
     connect_alice(studio)
     game = new_project(studio.client, name="Capyverse Odyssey", discipline="games", format="Game")
-    linked = studio.client.post(f"/v1/projects/{game['id']}/github", headers=auth("alice-token"), json={"repo": CAPYVERSE})
-    assert linked.status_code == 200, linked.text
+    link_repo(studio, game["id"], CAPYVERSE)
     return game
 
 
@@ -3434,7 +3450,7 @@ def test_unreal_assets_says_when_the_repository_is_not_an_unreal_project(studio)
     client, model = studio.client, studio.model
     film = new_project(client)
     connect_alice(studio)
-    client.post(f"/v1/projects/{film['id']}/github", headers=auth("alice-token"), json={"repo": "alice-gh/film"})
+    link_repo(studio, film["id"], "alice-gh/film")
     listing = use("unreal_assets")
     model.script(reply(listing), reply(say("No Unreal project there.")))
     message(client, film["id"], "List the maps")
@@ -3526,6 +3542,8 @@ def test_github_connects_as_the_apps_user_authorization_and_links_projects(studi
 
     film = new_project(client)
     link = lambda body: client.post(f"/v1/projects/{film['id']}/github", headers=auth("alice-token"), json=body)
+    # Each new repository starts the agent's short turn about it: three below
+    studio.model.script(*[reply(say("A repository. Shall I scan it all?"))] * 3)
     linked = link({"repo": "alice-gh/film"}).json()["project"]
     assert (linked["github_repo"], linked["github_branch"]) == ("alice-gh/film", None)
     github.add_repository("someone/sealed", push=False, pull=False)
@@ -3625,6 +3643,36 @@ def test_the_repositories_offered_are_the_apps_installations_and_a_missing_one_h
     asked = client.get("/v1/github/callback", params={"state": sign_state(SECRET, ALICE.id, page), "setup_action": "request"},
                        follow_redirects=False)
     assert asked.headers["location"] == f"{page}&github=requested", "a member's request, waiting for the owner"
+
+
+def test_a_newly_linked_repository_is_read_by_the_agent_which_says_what_it_is_and_offers_to_scan_it(studio):
+    client, model, jobs, store = studio.client, studio.model, studio.jobs, studio.store
+    connect_alice(studio)
+    film = new_project(client)
+    top = use("github_read", path="")
+    model.script(reply(top), reply(say("It's the film's repository: a script and a shot list. Want me to scan the whole project?")))
+    linked = client.post(f"/v1/projects/{film['id']}/github", headers=auth("alice-token"), json={"repo": "alice-gh/film"})
+    assert linked.status_code == 200 and linked.json()["project"]["github_repo"] == "alice-gh/film"
+    turns = len(jobs.turns)
+    log = events(client, film["id"])
+    (note,) = [e for e in log["events"] if e["kind"] == "user_message"]
+    assert note["data"]["linked"] == "alice-gh/film" and "alice-gh/film" in note["data"]["text"]
+    assert "not the person's words" in note["data"]["text"] and "scan the whole project" in note["data"]["text"]
+    assert any(e["kind"] == "tool_end" and e["data"]["call_id"] == top["id"] for e in log["events"]), "it read the top level"
+    said = [e["data"]["text"] for e in log["events"] if e["kind"] == "text"]
+    assert said and said[-1].endswith("Want me to scan the whole project?")
+    assert not log["running"], "the turn is over: the person answers when they like"
+
+    branch = client.post(f"/v1/projects/{film['id']}/github", headers=auth("alice-token"),
+                         json={"repo": "alice-gh/film", "branch": "main"})
+    assert branch.status_code == 200 and len(jobs.turns) == turns, "the repository it already had starts nothing"
+
+    store.moody_begin_turn(film["id"], ALICE.id, "Cut it", 120)
+    studio.github.add_repository("alice-gh/other", push=True)
+    busy = client.post(f"/v1/projects/{film['id']}/github", headers=auth("alice-token"), json={"repo": "alice-gh/other"})
+    assert busy.status_code == 200 and busy.json()["project"]["github_repo"] == "alice-gh/other", "the link stands"
+    assert len(jobs.turns) == turns, "no turn starts beside the one that runs"
+    assert not [e for e in events(client, film["id"])["events"] if e["data"].get("linked") == "alice-gh/other"]
 
 
 def test_connecting_an_account_the_app_is_installed_nowhere_for_goes_on_to_pick_its_repositories(studio):
@@ -3869,7 +3917,7 @@ def test_an_unreal_start_of_a_linked_project_clones_with_a_fresh_token_no_row_ke
 
     client.delete(f"/v1/sessions/{engine['id']}", headers=auth("alice-token"))
     github.commit(MULTIVERSE, "release", {"README.md": "release"})
-    client.post(f"/v1/projects/{game['id']}/github", headers=auth("alice-token"), json={"repo": MULTIVERSE, "branch": "release"})
+    link_repo(studio, game["id"], MULTIVERSE, branch="release")
     client.post(f"/v1/projects/{game['id']}/engines", headers=auth("alice-token"), json={"app": "unreal", "tier": "t4"})
     assert launcher.clones[-1].branch == "release", "the branch the project chose"
     assert len(github.refreshes) == 1, "a token with most of its hours left is not refreshed again"
@@ -3907,6 +3955,7 @@ def test_one_users_github_and_epic_connections_never_reach_another(studio, unrea
     project = bobs("/v1/projects", method="POST", json={"name": "Mine", "discipline": "games", "format": "Game"}).json()["project"]
     stolen = bobs(f"/v1/projects/{project['id']}/github", method="POST", json={"repo": MULTIVERSE})
     assert stolen.status_code == 404, "Alice's organization's repository is not Bob's to link"
+    studio.model.script(reply(say("Bob's drafts. Shall I scan them?")))
     bobs(f"/v1/projects/{project['id']}/github", method="POST", json={"repo": "bob-gh/drafts"})
     bobs(f"/v1/projects/{project['id']}/engines", method="POST", json={"app": "unreal", "tier": "t4"})
     clone = launcher.clones[-1]
@@ -5812,7 +5861,7 @@ def test_the_environment_lists_what_a_projects_agent_can_use(studio):
 
     connect_alice(studio)
     assert {c["id"]: c["state"] for c in environment(film).json()["connectors"]}["github"] == "available", "connected, with no repository linked yet"
-    client.post(f"/v1/projects/{film['id']}/github", headers=auth("alice-token"), json={"repo": "alice-gh/film"})
+    link_repo(studio, film["id"], "alice-gh/film")
     github = {c["id"]: c for c in environment(film).json()["connectors"]}["github"]
     assert github["state"] == "connected" and "alice-gh/film" in github["detail"]
 
