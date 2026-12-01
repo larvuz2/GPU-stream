@@ -117,6 +117,19 @@ with `pip` for anything else for the session's length (`addons/modal/README.md`,
   directory of the workspace Volume and opens in the project's folder
   (`projects/<project id>`), so a FilmCraft edit and a PhotoCraft poster read and
   write the same files.
+- **The agent's own workspace.** The agent's own commands (ffmpeg, Python,
+  `treg`, the connected services through the relay) run on a machine of the
+  project's own, never an app started for them: the `workspace` tool, and the
+  engine id `"workspace"` every tool that takes an engine accepts. It is a
+  session of the internal app `workspace` (the catalog's `workspace` entry: the
+  Cut Room's image, the cpu tier, 0 credits), opened in the project's folder,
+  started on the first call that needs it and stopped when unused like any
+  machine. No person sees it: it is in no app list, engine listing, session
+  route, event, or Screen, and the end of a turn does not raise it. The database
+  keeps it to one per project however many containers ask at once, in a pool
+  of its own apart from `MOODY_CAPACITY` (`MOODY_WORKSPACE_CAPACITY`), with at
+  most `MOODY_WORKSPACE_PER_ACCOUNT` open per account (`moody_request_session`,
+  migration `20261204100000_agent_workspace.sql`).
 - **One tool drives every engine.** An app's command channel is the launcher
   function named after it, `<app id>_call(sandbox, method, params=None,
   timeout=60) -> dict` in `addons/modal/sandbox.py` (`filmcraft_call`,
@@ -328,10 +341,14 @@ GET    /v1/projects/{pid}/engines/{sid}/clock   {clock: {idle_stop_at, limit_at}
                                            and when its 8 hours end; reading it is not use. 404, 409 unless running
 POST   /v1/projects/{pid}/engines/{sid}/keep    {clock}: counts as use, so the idle stop moves away (the Screen's
                                            "I'm here"). 404, 409 unless running
-ANY    /v1/relay/treg/{path}               a machine's own `treg` command, sent on to treg with Moody's key: the
-                                           machine's relay token in X-Treg-Token, catalog tools by id (call/<id>) and
-                                           the catalog alone, each call capped at $0.25 and a machine at $5 (relay.py).
-                                           401 for no running machine's token, 403 for any other path, 402 when spent
+ANY    /v1/relay/{connector}/{path}        a machine's request to a connected service (treg, fal, ElevenLabs),
+                                           sent on with Moody's key and its answer streamed back: the machine's
+                                           relay token in X-Moody-Relay-Token (from its proxy, with the host in
+                                           X-Moody-Host) or the service's own header (Moody's `treg`). Only the
+                                           paths each connector passes; counted against the machine's and the
+                                           account's daily limits; a thing an account made (a voice) is its own
+                                           (relay.py). 404 for no such connector, 401 for no running machine's
+                                           token, 403 for another host or path, 402 at a limit
 POST   /v1/sessions/{sid}/link             {stream?} -> {url}: a fresh link to the desktop, or to the stream named
 DELETE /v1/sessions/{sid}                  stops an engine (existing)
 GET    /v1/projects/{pid}/events?after=N   {events: [Event], running}
@@ -572,6 +589,26 @@ a process the model steers.
   routes count it into a turn's spend. `studio/references/outside-tools.md`
   says when the agent uses treg rather than the web or fal. The environment
   lists treg as a connector, and `GET /v1/health` says `outside_tools`.
+- **Connected services, from the agent and from machines.** Moody holds one
+  account with each connected service, the deployment's key in its secret:
+  treg (`TREG_TOKEN`), fal (`FAL_KEY`), and ElevenLabs (`ELEVENLABS_API_KEY`,
+  off until set). The connector relay (`relay.py`) is how anything but the
+  control plane reaches them, without the key: a machine Moody starts gets the
+  relay's address, a token of its own, and a local proxy (`MOODY_RELAY_URL`,
+  `MOODY_RELAY_TOKEN`, `HTTPS_PROXY` and a certificate authority of its own),
+  so a command run there as the service documents it (curl, its own client,
+  `treg`) reaches the service with Moody's key added on the way; every other
+  host is a tunnel the proxy never opens. The agent's `connectors` lists the
+  services, and `connector_call` makes any documented request to one from the
+  control plane, by the same rules: only each service's own hosts and the
+  paths it passes (never an account, its money, its keys, or its history),
+  counted against each machine's limits and each account's daily ones
+  (`connector_usage`, `connector_daily`), and a thing an account made in the
+  shared account (an ElevenLabs or Fish Audio voice) recorded as its own
+  (`connector_resources`), so another account's requests never reach it and
+  lists leave it out. A request that is not a read asks the person first,
+  except to treg, which asks over $0.25. A new service is an entry in
+  `relay.CONNECTORS` and a key.
 - **Attachments and reading.** A person attaches any file to a message: the
   page keeps each as a library entry of its own under Attachments
   (`POST /v1/projects/{pid}/attachments`) and the message names them. The

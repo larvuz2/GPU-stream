@@ -8,6 +8,7 @@
     "OverrideFirstRunPage": "",
     "OverridePostUpdatePage": "",
     "NoDefaultBookmarks": true,
+    "Certificates": { "Install": ["/tmp/selkies-modal/ca/ca.pem"] },
     "Preferences": {
       "media.webspeech.synth.enabled": { "Value": false, "Status": "locked" }
     },

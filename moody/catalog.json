@@ -1007,6 +1007,13 @@
       "blurb": "NVIDIA A10G. Production scenes and long renders."
     }
   ],
+  "workspace": {
+    "about": "The agent's own computer for a project, where it runs its commands. Never listed or shown to people, and never one of the apps.",
+    "image": "cutroom",
+    "tier": "cpu",
+    "region": "auto",
+    "credits_per_minute": 0
+  },
   "settings": [
     {
       "id": "video_hyperframes",

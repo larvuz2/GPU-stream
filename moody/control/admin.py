@@ -98,8 +98,9 @@ CLIENTS_REMEMBERED = 10_000
 TURN_KINDS = ("tool_start", "tool_end", "agent", "error", "turn_end", "engine")
 # The tools that generate, whose results report what fal estimates they cost
 GENERATORS = ("generate_image", "generate_video", "generate_audio", "fal_run")
-# The tools that spend: the generators, and a treg call, whose result reports what treg charged
-SPENDERS = (*GENERATORS, "treg_call")
+# The tools that spend: the generators, and a treg call or a call to a connected service, whose result reports what
+# the service charged where it says
+SPENDERS = (*GENERATORS, "treg_call", "connector_call")
 # The estimate a generation's summary ends with (`agent.Agent.generated`), or a treg call's charge
 GENERATION_COST = re.compile(r"(?<!under )\$(\d+(?:\.\d+)?)")
 # The connector of the tools that drive an engine without naming its app
@@ -114,6 +115,7 @@ CONNECTORS: dict[str, str] = {
     "web_search": "web",
     "web_fetch": "web",
     **{name: "treg" for name in ("treg_search", "treg_tool", "treg_call")},
+    **{name: "connectors" for name in ("connectors", "connector_call")},
     **{
         name: ENGINES
         for name in (
@@ -136,7 +138,9 @@ CONNECTORS: dict[str, str] = {
     "unreal_open": "engine:unreal",
 }
 # How each connector that is not an engine's app is named on the page
-CONNECTOR_NAMES = {"fal": "fal", "github": "GitHub", "web": "The web", "treg": "treg", ENGINES: "Engines"}
+CONNECTOR_NAMES = {
+    "fal": "fal", "github": "GitHub", "web": "The web", "treg": "treg", "connectors": "Connected services", ENGINES: "Engines",
+}
 # The tier of an engine that runs in the person's browser tab (`service.BROWSER_TIER`), and what its page says of it
 BROWSER = "browser"
 BROWSER_OPENED = "ready"

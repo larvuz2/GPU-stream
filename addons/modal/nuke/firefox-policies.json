@@ -7,6 +7,7 @@
     "DontCheckDefaultBrowser": true,
     "OverrideFirstRunPage": "",
     "OverridePostUpdatePage": "",
-    "NoDefaultBookmarks": true
+    "NoDefaultBookmarks": true,
+    "Certificates": { "Install": ["/tmp/selkies-modal/ca/ca.pem"] }
   }
 }

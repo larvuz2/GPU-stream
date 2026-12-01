@@ -30,6 +30,13 @@ Each user's sessions mount their own directory of the workspace Volume, and
 nothing else of it, which is what keeps one user's files out of another's
 session.
 
+A project's agent also has a machine of its own, its workspace
+(`Sessions.workspace`): a session of the internal app `WORKSPACE`, which no
+person starts, lists, or sees, on which the agent runs its own commands. It
+is one per project, settled by the database however many containers ask at
+once, runs in a pool of its own (`Config.workspace_capacity`), and costs no
+credits.
+
 Moody Studio adds projects around that. A project is a row its user owns, and
 every route that names one finds it through the user first (`owned_project`),
 so another user's project, its library, its events, and its engines are a 404
@@ -126,6 +133,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import math
 import re
 import secrets
 import time
@@ -170,6 +178,9 @@ DESKTOP = "Desktop"
 UNREAL_VIEW = "Unreal"
 # The pictures an app's engines stream, by app: an app not named here streams its desktop alone
 STREAMS: dict[str, tuple[str, ...]] = {"unreal": (DESKTOP, UNREAL_VIEW)}
+# The app of the agent's own computer for a project (`Sessions.workspace`), as the catalog keys its entry and the
+# database's functions name its pool; no person starts, lists, or sees a session of it
+WORKSPACE = "workspace"
 SESSION_FIELDS = (
     "id",
     "project_id",
@@ -288,6 +299,35 @@ class Taken(Exception):
     """A row the database did not take, because another already holds its place under a unique index."""
 
 
+@dataclass
+class Admitted:
+    """A request to a connected service the relay has checked and counted (`Sessions.connector_admit`).
+
+    It carries what goes out, or the answer the relay gives itself (`answer`,
+    treg's `home`), and what settling its answer has to do: record the thing
+    it makes (`makes`), or leave other accounts' things out of the list it
+    asks for (`lists`).
+    """
+
+    connector: relay.Connector
+    host: str
+    path: str
+    method: str
+    route: relay.Route
+    user_id: str
+    project_id: str | None
+    session_id: str | None
+    outgoing: relay.Outgoing | None = None
+    answer: tuple[int, dict[str, str], bytes] | None = None
+    makes: relay.Owned | None = None
+    lists: tuple[relay.Owned, str] | None = None
+
+    @property
+    def reads_answer(self) -> bool:
+        """Whether the answer is read whole to settle it, rather than streamed on as it arrives."""
+        return self.makes is not None or self.lists is not None
+
+
 @dataclass(frozen=True)
 class User:
     """Who a request is for, as its credential named them."""
@@ -364,6 +404,8 @@ class Config:
     fal_key: str = ""
     # treg's team token, with which the agent searches and calls treg's catalog of outside tools (`treg.py`)
     treg_token: str = ""
+    # ElevenLabs' API key, which the connector relay alone sends (`relay.py`); unset leaves ElevenLabs off
+    elevenlabs_key: str = ""
     # The GitHub App users connect their accounts through: its client, and its name in its pages' address
     github_app_client_id: str = ""
     github_app_client_secret: str = ""
@@ -379,6 +421,13 @@ class Config:
     invite_only: bool = False
     # Nuke sessions that may be open at once across all users: the seats its license has
     nuke_seats: int = 2
+    # The agents' workspaces (`Sessions.workspace`): how many may run at once across all users, apart from `capacity`,
+    # more being queued; how many one account has open at once; how long a tool waits for one to come up; and the
+    # longest one command of the agent's `workspace` tool may run
+    workspace_capacity: int = 50
+    workspace_per_account: int = 5
+    workspace_start_seconds: float = 300
+    workspace_command_seconds: int = 1800
     # The API's own address, where it differs from the one a request arrives at
     api_url: str = ""
     # The largest copy of a file the agent's `preview` puts in the conversation; a larger one is refused
@@ -503,6 +552,8 @@ class Catalog:
         # What a person may set for themselves beyond the limits of a turn, by id (`Sessions.settings`)
         self.settings = {setting["id"]: setting for setting in self.data.get("settings", [])}
         self.signup_credits: int = self.data["signup_credits"]
+        # The agent's workspace, which is none of the apps: the image it runs, its tier and region, and what it costs
+        self.workspace: dict[str, Any] = self.data["workspace"]
 
 
 class Store:
@@ -530,6 +581,11 @@ class Store:
         "no_profile": (409, "This account has no profile yet. Reload and try again."),
         "no_project": (404, "No such project."),
         "no_seats": (409, "Every seat of this app is in use. Try again when one is free."),
+        "account_seats": (
+            409,
+            "Your workspace is busy with this account's other projects, as many at once as it may be. Try again when "
+            "the work in one of them is done.",
+        ),
         "turn_running": (409, "The agent is still working on this project. Wait for it, or stop it."),
         "no_approval": (404, "The agent is not waiting for that approval."),
     }
@@ -780,6 +836,14 @@ class Jobs(Protocol):
 
     def turn(self, project_id: str, turn_id: str) -> None:
         """Have the project's agent run this turn (`agent.Agent.run`)."""
+
+
+def ended_reason(status: int) -> tuple[str, bool]:
+    """Why a machine's process ended, by its exit status, and whether that was a crash (`Sessions.reconcile`)."""
+    reason = {ENDED_UNUSED: "idle", ENDED_STOPPED: "stopped", **dict.fromkeys(ENDED_AT_LIMIT, TIME_LIMIT)}.get(
+        status, f"crashed (exit {status})"
+    )
+    return reason, reason not in ("idle", "stopped", TIME_LIMIT)
 
 
 def hash_key(secret: str) -> str:
@@ -1191,26 +1255,24 @@ class Sessions:
         return (started + timedelta(seconds=LIFETIME_SECONDS)).astimezone(timezone.utc).isoformat()
 
     def list(self, user: User) -> list[dict[str, Any]]:
-        """The user's open sessions, then their ten most recent that are over."""
-        active = self.store.rows(
-            "sessions", user_id=f"eq.{user.id}", status=f"in.({','.join(OPEN)})", order="created_at.desc"
-        )
-        over = self.store.rows(
-            "sessions",
-            user_id=f"eq.{user.id}",
-            status="in.(ended,failed)",
-            order="created_at.desc",
-            limit="10",
-        )
+        """The user's open sessions, then their ten most recent that are over; never their agent's workspace."""
+        mine = {"user_id": f"eq.{user.id}", "app": f"neq.{WORKSPACE}", "order": "created_at.desc"}
+        active = self.store.rows("sessions", **mine, status=f"in.({','.join(OPEN)})")
+        over = self.store.rows("sessions", **mine, status="in.(ended,failed)", limit="10")
         return [self.public(row) for row in active + over]
 
     def owned(self, user: User, session_id: str) -> dict[str, Any]:
-        """The user's session of that ID.
+        """The user's session of that ID, which is never their agent's workspace (`workspace`).
 
         Raises:
-            Refused: 404 where there is none, which is also what another user's session is to this one.
+            Refused: 404 where there is none, which is also what another user's session is to this one, and
+                what the workspace is to its person and to every route that names a session.
         """
-        rows = self.store.rows("sessions", id=f"eq.{session_id}", user_id=f"eq.{user.id}") if is_id(session_id) else []
+        rows = (
+            self.store.rows("sessions", id=f"eq.{session_id}", user_id=f"eq.{user.id}", app=f"neq.{WORKSPACE}")
+            if is_id(session_id)
+            else []
+        )
         if not rows:
             raise Refused(404, "No such session.")
         return rows[0]
@@ -1279,9 +1341,12 @@ class Sessions:
 
         These are what a start's first minute of credits covers with the new machine
         (`moody_request_session`), and what a cap an operator put on the account counts, across every
-        project of the account; `outside` leaves out one project's, for a listing beside them.
+        project of the account; `outside` leaves out one project's, for a listing beside them. The agent's
+        workspace is none of them: it costs nothing and the cap does not count it (`workspace`).
         """
-        rows = self.store.rows("sessions", user_id=f"eq.{user.id}", status=f"in.({','.join(OPEN)})", order="created_at.asc")
+        rows = self.store.rows(
+            "sessions", user_id=f"eq.{user.id}", app=f"neq.{WORKSPACE}", status=f"in.({','.join(OPEN)})", order="created_at.asc"
+        )
         rows = [row for row in rows if outside is None or row.get("project_id") != outside]
         names = {p["id"]: p["name"] for p in self.store.rows("projects", user_id=f"eq.{user.id}")} if rows else {}
         return [
@@ -1357,12 +1422,15 @@ class Sessions:
 
     def stop(self, user: User, session_id: str) -> dict[str, Any]:
         """Stop the user's session: at once where it has no Sandbox yet, through a job where it has."""
-        row = self.owned(user, session_id)
+        return self.public(self.stop_row(self.owned(user, session_id)))
+
+    def stop_row(self, row: dict[str, Any]) -> dict[str, Any]:
+        """Stop a session by its row (`stop`), and return the row as it stands after."""
         if row["status"] == "running":
             self.jobs.stop(row["id"], "stopped")
         elif row["status"] in OPEN:
             row = self.store.rpc("moody_end_session", p_session=row["id"], p_reason="stopped", p_failed=False)
-        return self.public(row)
+        return row
 
     def running(self, user: User, session_id: str) -> str:
         """The Sandbox of the user's running session, for the tools that act inside it."""
@@ -1647,14 +1715,14 @@ class Sessions:
         return self.public_project(self.store.update("projects", changes, id=f"eq.{row['id']}")[0])
 
     def delete_project(self, user: User, project_id: str) -> None:
-        """Delete the user's project, with its turn ended, its engines stopped, and its library's files removed."""
+        """Delete the user's project, with its turn ended, its engines and workspace stopped, and its library's files removed."""
         row = self.owned_project(user, project_id)
         self.store.rpc("moody_stop_turn", p_project=row["id"], p_user=user.id, p_stale_seconds=0)
         engines = self.store.rows(
             "sessions", project_id=f"eq.{row['id']}", user_id=f"eq.{user.id}", status=f"in.({','.join(OPEN)})"
         )
         for engine in engines:
-            self.stop(user, engine["id"])
+            self.stop_row(engine)
         self.store.remove_prefix(LIBRARY_BUCKET, f"{user.id}/{row['id']}")
         self.store.delete("projects", id=f"eq.{row['id']}", user_id=f"eq.{user.id}")
 
@@ -1665,7 +1733,7 @@ class Sessions:
     # Engines: a project's sessions
 
     def engines(self, user: User, project_id: str, links: bool = False) -> list[dict[str, Any]]:
-        """The project's open engines, then its ten most recent that are over.
+        """The project's open engines, then its ten most recent that are over, never the agent's workspace.
 
         With `links`, a running engine that streams more than its desktop reports each picture
         with a fresh link (`streams`): what the page that lists the engines opens them with. Minting
@@ -1674,7 +1742,7 @@ class Sessions:
         the same occasion.
         """
         row = self.owned_project(user, project_id)
-        scope = {"user_id": f"eq.{user.id}", "project_id": f"eq.{row['id']}", "order": "created_at.desc"}
+        scope = {"user_id": f"eq.{user.id}", "project_id": f"eq.{row['id']}", "app": f"neq.{WORKSPACE}", "order": "created_at.desc"}
         active = self.store.rows("sessions", **scope, status=f"in.({','.join(OPEN)})")
         over = self.store.rows("sessions", **scope, status="in.(ended,failed)", limit="10")
         listed = []
@@ -1781,6 +1849,85 @@ class Sessions:
         row = self.running_engine(user, project_id, session_id)
         self.launcher.exec(row["sandbox_id"], "true", KEEP_SECONDS)
         return self.clock_of(row)
+
+    # The agent's workspace
+
+    def workspace(self, user: User, project_id: str) -> dict[str, Any]:
+        """The project's workspace as it stands, asked for where none is open.
+
+        The workspace is the computer a project's agent runs its own commands
+        on (ffmpeg, Python, `treg`, the connected services through the relay),
+        so that nothing it does for itself starts one of the apps: a session of
+        the app `WORKSPACE`, on the image, tier, and region the catalog's
+        `workspace` entry names, at the credits it names, which are none. It
+        opens in the project's folder as an engine does. No person starts,
+        lists, or sees it: the apps the API starts are the catalog's apps, no
+        route that names a session finds it (`owned`), no listing shows it
+        (`list`, `engines`, `open_machines`), no event announces it, and the end
+        of a turn does not raise it as open (`agent.Agent.open_engines`). It
+        stops itself when unused, as every machine does, and the next ask
+        starts another, which is not started again at its time limit either
+        (`successor`).
+
+        It is one per project however many of the control plane's containers
+        ask at once. The open one is read first; where there is none the
+        database is asked (`moody_request_session`), which answers every ask of
+        the project after the first with the session the first made, and gives
+        a new session the id its ask named. Only the ask whose own id comes back
+        hands the start to a job, so two asks never start two machines. The
+        workspaces run in a pool of their own (`Config.workspace_capacity`),
+        queued past it, and an account has at most
+        `Config.workspace_per_account` open at once.
+
+        A running row whose machine has already ended (it stopped for being
+        unused a moment before the reconciler looked) is closed as the
+        reconciler closes one (`ended_reason`), and another is asked for, so a
+        command never goes to a machine that is gone.
+
+        Raises:
+            Refused: 404 for a project that is not the user's, 409 where the account has open all the
+                workspaces it may.
+        """
+        project = self.owned_project(user, project_id)
+        rows = self.store.rows(
+            "sessions", project_id=f"eq.{project['id']}", app=f"eq.{WORKSPACE}", status=f"in.({','.join(OPEN)})"
+        )
+        if rows and rows[0]["status"] == "running":
+            status = self.launcher.state(rows[0]["sandbox_id"])
+            if status is None:
+                return rows[0]
+            reason, crashed = ended_reason(status)
+            self.store.rpc("moody_end_session", p_session=rows[0]["id"], p_reason=reason, p_failed=crashed)
+        elif rows:
+            return rows[0]
+        entry = self.catalog.workspace
+        asked = str(uuid.uuid4())
+        row = self.store.rpc(
+            "moody_request_session",
+            p_user=user.id,
+            p_app=WORKSPACE,
+            p_tier=entry["tier"],
+            p_region=entry["region"],
+            p_credits_per_minute=entry["credits_per_minute"],
+            p_capacity=self.config.workspace_capacity,
+            p_project=project["id"],
+            p_account_seats=self.config.workspace_per_account,
+            p_id=asked,
+        )
+        if row["id"] == asked and row["status"] == "starting":
+            self.jobs.start(row["id"])
+        return row
+
+    def workspace_row(self, user: User, session_id: str) -> dict[str, Any]:
+        """One of the user's workspace sessions by its id, as it stands now, for a wait on its start.
+
+        Raises:
+            Refused: 404 where the user has no workspace of that id.
+        """
+        rows = self.store.rows("sessions", id=f"eq.{session_id}", user_id=f"eq.{user.id}", app=f"eq.{WORKSPACE}")
+        if not rows:
+            raise Refused(404, "No such workspace.")
+        return rows[0]
 
     def running_unreal(self, user: User, project_id: str, session_id: str) -> dict[str, Any]:
         """One of the project's engines that runs Unreal Engine.
@@ -2525,7 +2672,7 @@ class Sessions:
         Each is `{id, name, kind, state, detail}`, derived from what the
         deployment is configured with and what the person connected:
         generation through fal, GitHub and the project's repository, the
-        loop's web search, treg's outside tools, and, for a project whose discipline uses Unreal
+        loop's web search, treg's outside tools, ElevenLabs where it is configured, and, for a project whose discipline uses Unreal
         Engine, the Epic link its editor is licensed through. A service the
         deployment is not configured for is `off`.
         """
@@ -2545,6 +2692,9 @@ class Sessions:
                 if self.config.outside_tools else "treg is not configured on this deployment.",
             }
         )
+        if self.config.elevenlabs_key:
+            found.append({"id": "elevenlabs", "name": "ElevenLabs", "kind": "generation", "state": "connected",
+                          "detail": "Speech, voice cloning, sound effects, and music."})
         github = self.github_status(user)
         if not github["configured"]:
             state, detail = "off", "GitHub is not configured on this deployment."
@@ -3134,10 +3284,11 @@ class Sessions:
         they refuse it, the project's log says the machine stopped and why it did not start again,
         and nothing more happens. The project's log reports the new engine as well, which is how a
         page with the project open learns of it. A session outside any project is not started
-        again: nothing would show it to its person.
+        again: nothing would show it to its person. Nor is the agent's workspace, which keeps no
+        app's work and is started by the next command that needs it (`workspace`).
         """
         project_id = ended.get("project_id")
-        if not project_id:
+        if not project_id or ended["app"] == WORKSPACE:
             return False
         profiles = self.store.rows("profiles", id=f"eq.{ended['user_id']}")
         user = User(id=ended["user_id"], email=(profiles[0].get("email") or "") if profiles else "")
@@ -3179,62 +3330,248 @@ class Sessions:
             # Stopped while it was starting: nothing may be left running for it
             self.launcher.stop(sandbox_id)
 
+    def relay_connectors(self) -> dict[str, relay.Connector]:
+        """The connectors this deployment holds a key for, by name (`relay.active`)."""
+        return relay.active(lambda key: str(getattr(self.config, key, "") or ""))
+
+    def connector_relay(self) -> relay.Relay:
+        """The relay's way out, made at its first use with every active connector's credential."""
+        if self.relayer is None:
+            self.relayer = relay.Relay({
+                name: str(getattr(self.config, connector.key, "") or "") for name, connector in self.relay_connectors().items()
+            })
+        return self.relayer
+
     def relay_environment(self, session: dict[str, Any]) -> dict[str, str]:
-        """What a machine is started with so its own `treg` reaches treg through the relay; nothing without treg."""
-        if not self.config.outside_tools:
-            return {}
-        return relay.environment(self.config.api_url, self.config.secret_key, session["id"])
+        """What a machine is started with so its programs reach the connected services through the relay."""
+        return relay.environment(self.config.api_url, self.config.secret_key, session["id"], self.relay_connectors())
 
-    def relay(
+    def relay_admit(
         self, connector: str, path: str, method: str, query: list[tuple[str, str]], headers: dict[str, str], body: bytes
-    ) -> tuple[int, dict[str, str], bytes]:
-        """Pass a machine's request to a connected service with Moody's credential (`relay`), and return its answer.
+    ) -> Admitted:
+        """Admit a machine's request to a connected service (`connector_admit`), named by its relay token.
 
-        The machine names itself by its relay token, in the header the
-        service's own client sends its token in; the session it was made for
-        has to be running. A call may spend what `relay.max_cost` leaves, and
-        what it did spend is counted on the session's row.
+        The token comes in `X-Moody-Relay-Token` from the machine's proxy, or
+        in the header the service's own client sends its token in (Moody's
+        `treg`); the session it was made for has to be running. The host is
+        the one the proxy names in `X-Moody-Host`, else the connector's first.
 
         Raises:
-            Refused: 404 for a connector this deployment does not have, 401 for a token of no running machine,
-                403 for a path the relay does not pass, 413 for a body over its limit, 402 once the machine
-                has spent all it may.
+            Refused: 404 for a connector this deployment does not have, 401 for a token of no running machine, and as
+                `connector_admit` does.
         """
-        target = relay.CONNECTORS.get(connector)
-        if target is None or connector != "treg" or not self.config.outside_tools:
-            raise Refused(404, f"This deployment has no connector named {connector}.")
         given = {name.lower(): value for name, value in headers.items()}
-        session_id = relay.session_of(self.config.secret_key, given.get(target.credential_header.lower(), ""))
+        known = self.relay_connectors().get(connector)
+        if known is None:
+            raise Refused(404, f"This deployment has no connector named {connector}.")
+        token = given.get("x-moody-relay-token") or given.get(known.credential_header.lower(), "")
+        session_id = relay.session_of(self.config.secret_key, token)
         rows = self.store.rows("sessions", id=f"eq.{session_id}", status="eq.running") if session_id else []
         if not rows:
             raise Refused(401, "This relay answers the machines Moody runs, while they run.")
         session = rows[0]
-        which = relay.route(method, path)
+        host = given.get("x-moody-host") or known.hosts[0]
+        return self.connector_admit(
+            session["user_id"], session.get("project_id"), session["id"], connector, host, path, method, query, headers,
+            body, asked_usd=given.get(known.cap_header.lower()) if known.cap_header else None,
+        )
+
+    def connector_admit(
+        self,
+        user_id: str,
+        project_id: str | None,
+        session_id: str | None,
+        connector: str,
+        host: str,
+        path: str,
+        method: str,
+        query: list[tuple[str, str]],
+        headers: dict[str, str],
+        body: bytes,
+        asked_usd: str | float | None = None,
+        most_usd: float = relay.UNASKED_USD,
+    ) -> Admitted:
+        """Check one request to a connected service against the relay's rules, count it, and make what goes out.
+
+        The same rules hold for a machine's request (`session_id` its session)
+        and the agent's own (`session_id` None): the connector is active, the
+        host is one of its own, the path is one it passes, the body is within
+        its limit, a made thing the request names is the account's to use, and
+        the call fits the machine's limits and the account's daily ones, which
+        `moody_connector_reserve` counts it against. A service that takes a
+        ceiling is sent the least of what was asked, `most_usd` (what a
+        machine spends unasked, or what the person approved for the agent),
+        and what the limits leave. treg's `home` is answered here.
+
+        Raises:
+            Refused: 404 for a connector this deployment does not have, or a made thing another account owns; 403 for
+                a host or a path it does not pass, or a change to a made thing this account did not make; 400 for a
+                body the relay must read and cannot; 413 for a body over its limit; 402 once the limits are reached.
+        """
+        target = self.relay_connectors().get(connector)
+        if target is None:
+            raise Refused(404, f"This deployment has no connector named {connector}.")
+        host = host.lower()
+        parts = relay.segments(path)
+        if host not in target.hosts or parts is None:
+            raise Refused(403, f"{target.title} is reached at {', '.join(target.hosts)}, by a plain path.")
+        method = method.upper()
+        which = target.route(method, host, parts)
         if which is None:
-            raise Refused(
-                403,
-                "A machine reaches treg's catalog tools by id (treg call <id>) and its catalog (treg catalog); "
-                "accounts, teams, and their own tools are Moody's.",
-            )
+            raise Refused(403, f"Moody passes {target.title}'s {target.passes}; not {method} {host}/{'/'.join(parts)}.")
+        joined = "/".join(parts)
+        admitted = Admitted(target, host, joined, method, which, user_id, project_id, session_id)
         if which.kind == "home":
-            return 200, {"content-type": "application/json"}, json.dumps(relay.home(session)).encode()
+            totals = self.store.rpc("moody_connector_totals", p_user=user_id, p_connector=connector, p_session=session_id)
+            admitted.answer = (200, {"content-type": "application/json"}, json.dumps(relay.treg_home(totals or {}, target)).encode())
+            return admitted
         if len(body) > relay.BODY_MOST_BYTES:
             raise Refused(413, f"A relayed request carries at most {relay.BODY_MOST_BYTES // (1024 * 1024)} MB.")
-        max_usd = relay.max_cost(given.get("x-treg-route-max-cost"), int(session.get("connector_spend_micro") or 0))
-        if which.credential and max_usd < 0.001:
-            raise Refused(
-                402,
-                f"This machine has spent the ${relay.SESSION_MOST_USD:.2f} its treg calls may; Moody's agent makes further "
-                "calls with treg_call, which asks the person first.",
+        try:
+            names = relay.named(target, method, joined, query, headers, body)
+        except ValueError as unreadable:
+            raise Refused(400, str(unreadable)) from unreadable
+        if names:
+            owners = {
+                row["resource_id"]: row["user_id"]
+                for row in self.store.rpc("moody_connector_owners", p_connector=connector, p_resources=sorted({one for _, one, _ in names})) or []
+            }
+            for owned, one, own_only in names:
+                owner = owners.get(one)
+                if owner is not None and owner != user_id:
+                    raise Refused(404, f"{target.title} has no {owned.kind} {one} for this account.")
+                if own_only and owner != user_id:
+                    raise Refused(403, f"Only a {owned.kind} this account made through Moody can be changed or deleted.")
+        if not which.credential:
+            # Read without Moody's credential (treg's catalog), so it costs Moody nothing and counts against no limit
+            admitted.outgoing = relay.Outgoing(
+                method, relay.target(host, parts), list(query), relay.outgoing_headers(headers, target, "", None, ""), body,
             )
-        meta = f"user={session['user_id']}, project={session.get('project_id') or ''}, feature=engine"
-        if self.relayer is None:
-            self.relayer = relay.Relay({"treg": self.config.treg_token})
-        status, answer_headers, content = self.relayer.forward(connector, path, method, query, headers, body, max_usd, meta)
-        cost = next((value for name, value in answer_headers.items() if name.lower() == "x-treg-cost-micro"), "")
+            return admitted
+        micro = 1_000_000
+        totals = self.store.rpc(
+            "moody_connector_reserve",
+            p_user=user_id,
+            p_connector=connector,
+            p_session=session_id,
+            p_calls_most=target.calls_most,
+            p_spend_most_micro=round(target.spend_most_usd * micro) if target.spend_most_usd is not None else None,
+            p_day_calls_most=target.day_calls_most,
+            p_day_spend_most_micro=round(target.day_spend_most_usd * micro) if target.day_spend_most_usd is not None else None,
+        ) or {}
+        if not totals.get("allowed"):
+            raise Refused(402, self.connector_limit_said(target, session_id, totals))
+        max_usd = None
+        if target.cap_header:
+            left = min(
+                (target.spend_most_usd - int(totals.get("spend_micro") or 0) / micro) if session_id and target.spend_most_usd is not None else math.inf,
+                (target.day_spend_most_usd - int(totals.get("day_spend_micro") or 0) / micro) if target.day_spend_most_usd is not None else math.inf,
+            )
+            max_usd = relay.max_cost(asked_usd, left, most_usd)
+            if max_usd < 0.001:
+                raise Refused(402, self.connector_limit_said(target, session_id, totals))
+        credential = self.connector_relay().credentials.get(connector, "")
+        # treg refuses a tag with an empty value, so a machine started outside a project names none
+        meta = ", ".join(
+            f"{name}={value}"
+            for name, value in (("user", user_id), ("project", project_id or ""), ("feature", "engine" if session_id else "moody"))
+            if value
+        )
+        admitted.outgoing = relay.Outgoing(
+            method, relay.target(host, parts), list(query), relay.outgoing_headers(headers, target, credential, max_usd, meta), body,
+        )
+        admitted.makes = relay.made(target, method, joined)
+        admitted.lists = relay.listing(target, method, joined)
+        return admitted
+
+    @staticmethod
+    def connector_limit_said(target: relay.Connector, session_id: str | None, totals: dict[str, Any]) -> str:
+        """Why a call over a connector's limits was refused, and what to do instead."""
+        day_spent = int(totals.get("day_spend_micro") or 0) / 1_000_000
+        if target.day_spend_most_usd is not None and day_spent >= target.day_spend_most_usd - 0.001 or int(
+            totals.get("day_calls") or 0
+        ) >= target.day_calls_most:
+            return (
+                f"This account has used today's allowance on {target.title} through Moody ({target.day_calls_most} calls"
+                + (f", ${target.day_spend_most_usd:.2f}" if target.day_spend_most_usd is not None else "")
+                + "); it renews at midnight UTC."
+            )
+        if session_id:
+            return (
+                f"This machine has used what its calls to {target.title} may ({target.calls_most} calls"
+                + (f", ${target.spend_most_usd:.2f}" if target.spend_most_usd is not None else "")
+                + "); Moody's agent makes further calls, asking the person first."
+            )
+        return f"{target.title} cannot take more calls for this account now."
+
+    def connector_settle(
+        self, admitted: Admitted, status: int, headers: httpx.Headers | dict[str, str], content: bytes | None
+    ) -> tuple[int, dict[str, str], bytes | None]:
+        """Settle a relayed answer: count what it cost, record what it made, and give it back as the caller gets it.
+
+        `content` is the answer read whole, or None for one streamed on; only
+        a read answer has its made things recorded, its list filtered, or a
+        refusal about Moody's own account told in other words.
+        """
+        target = admitted.connector
+        lowered = {name.lower(): value for name, value in headers.items()}
+        cost = lowered.get(target.cost_header, "") if target.cost_header else ""
         if cost.lstrip("-").isdigit() and int(cost) > 0:
-            self.store.rpc("moody_connector_spend", p_session=session["id"], p_micro=int(cost))
-        return status, answer_headers, content
+            self.store.rpc(
+                "moody_connector_spent", p_user=admitted.user_id, p_connector=target.name, p_session=admitted.session_id,
+                p_micro=int(cost),
+            )
+        kept = relay.answered_headers(headers)
+        if content is None:
+            return status, kept, None
+        if relay.about_the_account(status, content):
+            return status, {"content-type": "application/json"}, relay.account_refusal(target)
+        if status >= 300 or not (admitted.makes or admitted.lists):
+            return status, kept, content
+        try:
+            answer = json.loads(content)
+        except ValueError:
+            return status, kept, content
+        if admitted.makes is not None:
+            one = relay.dig(answer, admitted.makes.id_field)
+            if isinstance(one, str) and one:
+                self.store.rpc(
+                    "moody_connector_own", p_connector=target.name, p_resource=one, p_user=admitted.user_id,
+                    p_project=admitted.project_id, p_kind=admitted.makes.kind,
+                )
+        if admitted.lists is not None:
+            owned, where = admitted.lists
+            items = relay.dig(answer, where)
+            ids = sorted({str(item.get(owned.id_field)) for item in items if isinstance(item, dict)}) if isinstance(items, list) else []
+            rows = self.store.rpc("moody_connector_owners", p_connector=target.name, p_resources=ids) if ids else []
+            others = {row["resource_id"] for row in rows or [] if row["user_id"] != admitted.user_id}
+            if others:
+                content = json.dumps(relay.without(answer, where, owned.id_field, others)).encode()
+        return status, kept, content
+
+    def connector_call(self, admitted: Admitted, most_bytes: int) -> tuple[int, dict[str, str], bytes]:
+        """Send an admitted call of the agent's own and settle its answer, read whole up to `most_bytes`.
+
+        Raises:
+            Refused: 502 where the service did not answer, or answered more than `most_bytes`.
+        """
+        assert admitted.outgoing is not None
+        try:
+            response = self.connector_relay().send(admitted.outgoing)
+            try:
+                chunks, size = [], 0
+                for chunk in response.iter_bytes():
+                    size += len(chunk)
+                    if size > most_bytes:
+                        raise Refused(502, f"{admitted.connector.title}'s answer is larger than {most_bytes // (1024 * 1024)} MB.")
+                    chunks.append(chunk)
+                status, headers = response.status_code, response.headers
+            finally:
+                response.close()
+        except httpx.HTTPError as failed:
+            raise Refused(502, f"{admitted.connector.title} did not answer ({type(failed).__name__}).") from failed
+        settled_status, kept, content = self.connector_settle(admitted, status, headers, b"".join(chunks))
+        return settled_status, kept, content or b""
 
     def run_stop(self, session_id: str, reason: str) -> None:
         """Stop a running session's Sandbox and close its row."""
@@ -3254,20 +3591,20 @@ class Sessions:
         that, and a machine of the same app, tier, and region starts in the
         same project in its place, which reopens that work (`successor`).
         Anything else is a crash, which is not charged for its last minute.
+        A machine that costs nothing a minute (the agent's workspace) is not
+        stopped when its account's credits run out, and each pool's queue
+        fills its own free places (`moody_claim_queued`).
         """
         did = {"ended": 0, "out_of_credits": 0, "failed": 0, "started": 0, "restarted": 0}
         for session in self.store.rows("sessions", status="eq.running"):
             status = self.launcher.state(session["sandbox_id"])
             if status is None:
                 left = self.store.rpc("moody_charge_session", p_session=session["id"], p_final=False)
-                if left == 0:
+                if left == 0 and session["credits_per_minute"] > 0:
                     self.jobs.stop(session["id"], "out of credits")
                     did["out_of_credits"] += 1
                 continue
-            reason = {ENDED_UNUSED: "idle", ENDED_STOPPED: "stopped", **dict.fromkeys(ENDED_AT_LIMIT, TIME_LIMIT)}.get(
-                status, f"crashed (exit {status})"
-            )
-            crashed = reason not in ("idle", "stopped", TIME_LIMIT)
+            reason, crashed = ended_reason(status)
             self.store.rpc("moody_end_session", p_session=session["id"], p_reason=reason, p_failed=crashed)
             did["failed" if crashed else "ended"] += 1
             if reason == TIME_LIMIT and self.successor(session):
@@ -3278,7 +3615,10 @@ class Sessions:
             if waited > START_LIMIT_SECONDS:
                 self.store.rpc("moody_end_session", p_session=session["id"], p_reason="start timed out", p_failed=True)
                 did["failed"] += 1
-        for session in self.store.rpc("moody_claim_queued", p_capacity=self.config.capacity) or []:
+        claimed = self.store.rpc(
+            "moody_claim_queued", p_capacity=self.config.capacity, p_workspace_capacity=self.config.workspace_capacity
+        )
+        for session in claimed or []:
             self.jobs.start(session["id"])
             did["started"] += 1
         return did

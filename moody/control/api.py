@@ -49,17 +49,20 @@ from contextlib import asynccontextmanager
 from typing import Annotated, Any
 
 import anyio
+import httpx
 from fastapi import Depends, FastAPI, File, Header, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from mcp.server.mcpserver import Context, Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import BaseModel
+from starlette.background import BackgroundTask
 
 from admin import DEFAULT_PERIOD, TURN_ROWS, Gate, Reports
 import genui
+import relay
 from definitions import AgentSpec, Skill, agents_directory, agents_for, operators, read_agents, read_skills, skills_directory, skills_for
 from launcher import origin
 from service import MEDIA_LIMIT_BYTES, Catalog, Config, Refused, Sessions, User
@@ -257,6 +260,16 @@ async def body_up_to(request: Request, limit: int) -> bytes:
         data += chunk
         if len(data) > limit:
             break
+    return bytes(data)
+
+
+async def read_most(answer: httpx.Response, limit: int) -> bytes | None:
+    """A streamed answer's body read whole, or `None` for one longer than `limit` bytes, which is left unread past it."""
+    data = bytearray()
+    async for chunk in answer.aiter_bytes():
+        data += chunk
+        if len(data) > limit:
+            return None
     return bytes(data)
 
 
@@ -522,20 +535,41 @@ def create_app(
     def checkout(body: Checkout, who: Who) -> dict[str, str]:
         return {"url": service().checkout(who, body.pack)}
 
-    @app.api_route("/v1/relay/{connector}/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
+    @app.api_route("/v1/relay/{connector}/{path:path}", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"])
     async def relayed(connector: str, path: str, request: Request) -> Response:
-        """A machine's request to a connected service, sent on with Moody's credential (`Sessions.relay`)."""
-        body = await request.body()
-        status, headers, content = await anyio.to_thread.run_sync(
-            service().relay,
-            connector,
-            path,
-            request.method,
-            list(request.query_params.multi_items()),
-            dict(request.headers),
-            body,
+        """A machine's request to a connected service, sent on with Moody's credential and its answer streamed back.
+
+        The checks and the counting run in a worker thread (`Sessions.relay_admit`),
+        the request and its answer in the event loop (`relay.Relay.open`), so a
+        slow service holds no thread; only an answer the relay settles is read
+        whole first (`Sessions.connector_settle`).
+        """
+        sessions = service()
+        body = await body_up_to(request, relay.BODY_MOST_BYTES)
+        admitted = await anyio.to_thread.run_sync(
+            sessions.relay_admit, connector, path, request.method, list(request.query_params.multi_items()),
+            dict(request.headers), body,
         )
-        return Response(content=content, status_code=status, headers=headers)
+        if admitted.answer is not None:
+            status, headers, content = admitted.answer
+            return Response(content=content, status_code=status, headers=headers)
+        try:
+            answer = await sessions.connector_relay().open(admitted.outgoing)
+        except httpx.HTTPError as failed:
+            return JSONResponse({"detail": f"{admitted.connector.title} did not answer ({type(failed).__name__})."}, status_code=502)
+        if admitted.reads_answer or relay.may_be_about_the_account(answer.status_code):
+            try:
+                content = await read_most(answer, relay.READ_MOST_BYTES)
+            finally:
+                await answer.aclose()
+            if content is None:
+                return JSONResponse({"detail": f"{admitted.connector.title}'s answer is too large for Moody to check."}, status_code=502)
+            status, headers, settled = await anyio.to_thread.run_sync(
+                sessions.connector_settle, admitted, answer.status_code, answer.headers, content
+            )
+            return Response(content=settled, status_code=status, headers=headers)
+        status, headers, _ = await anyio.to_thread.run_sync(sessions.connector_settle, admitted, answer.status_code, answer.headers, None)
+        return StreamingResponse(answer.aiter_bytes(), status_code=status, headers=headers, background=BackgroundTask(answer.aclose))
 
     @app.post("/v1/billing/webhook")
     async def stripe_webhook(request: Request) -> dict[str, bool]:

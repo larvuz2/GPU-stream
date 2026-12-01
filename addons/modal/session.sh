@@ -53,11 +53,45 @@
 # (SELKIES_MODAL_PID_FILE): terminating a Sandbox kills it outright, so the
 # launcher stops a session by signaling this script, which ends it the way the
 # idle timeout does, with every application's work kept.
+#
+# A machine Moody started with its connector relay (MOODY_RELAY_URL) has every
+# program's HTTPS pointed at the machine's own proxy (relay/proxy.py), which
+# sends a connected service's requests to the relay and tunnels the rest. The
+# root phase makes the proxy's certificates before anything else: SSL_CERT_FILE,
+# REQUESTS_CA_BUNDLE, and CURL_CA_BUNDLE name the bundle among them, and until
+# it exists no program finds a CA. When no certificate can be made, the bundle
+# is the system's own CAs. The proxy is started as the session's user before
+# anything of the session, waited for, and started again within a second
+# whenever it ends.
 
 set -u
 
 SESSION_USER=1000
+CA_DIR="${SELKIES_MODAL_CA_DIR:-/tmp/selkies-modal/ca}"
+PROXY_LISTEN="${SELKIES_MODAL_PROXY_LISTEN:-127.0.0.1:3129}"
+PROXY_LOG="${SELKIES_MODAL_PROXY_LOG:-/tmp/selkies-modal/proxy.log}"
+
+# Writes the proxy's certificates and the bundle (`selkies-modal-proxy ca`), as
+# the session's user's, and in the system's store where this runs as root. A
+# bundle that cannot be made otherwise is the system's own CAs.
+write_certificates() {
+  [ -n "${MOODY_RELAY_URL-}${SSL_CERT_FILE-}" ] || return 0
+  [ -s "${CA_DIR}/bundle.pem" ] && return 0
+  if [ "$(id -u)" -eq 0 ]; then
+    selkies-modal-proxy ca "${CA_DIR}" --owner "${SESSION_USER}" --system
+  else
+    selkies-modal-proxy ca "${CA_DIR}"
+  fi
+  [ -s "${CA_DIR}/bundle.pem" ] && return 0
+  echo "selkies-modal: no certificates for the connector proxy; ${CA_DIR}/bundle.pem is the system's own CAs" >&2
+  mkdir -p "${CA_DIR}" && cp /etc/ssl/certs/ca-certificates.crt "${CA_DIR}/bundle.pem"
+  if [ "$(id -u)" -eq 0 ]; then
+    chown -R "${SESSION_USER}:${SESSION_USER}" "${CA_DIR%/*}"
+  fi
+}
+
 if [ "$(id -u)" -eq 0 ]; then
+  write_certificates
   if [ -n "${SELKIES_MODAL_WORKSPACE-}" ]; then
     chown "${SESSION_USER}:${SESSION_USER}" "${SELKIES_MODAL_WORKSPACE}" ||
       echo "selkies-modal: ${SELKIES_MODAL_WORKSPACE} stays root's, so the session cannot save into it" >&2
@@ -128,6 +162,32 @@ for path in ${SELKIES_MODAL_PERSIST-}; do
   fi
   ln -sfn "${kept}" "${HOME}/${path}"
 done
+
+# The connector proxy, before anything of the session that could reach a
+# connected service. It is started again within a second whenever it ends,
+# with a longer pause only while it keeps failing at start, and waited for
+# for up to five seconds.
+write_certificates
+if [ -n "${MOODY_RELAY_URL-}" ]; then
+  (
+    pause=5
+    while kill -0 "$$" 2> /dev/null; do
+      began="$(date +%s)"
+      selkies-modal-proxy serve --listen "${PROXY_LISTEN}" --ca "${CA_DIR}" >> "${PROXY_LOG}" 2>&1
+      echo "selkies-modal: the connector proxy ended with status $?; starting it again" >> "${PROXY_LOG}"
+      if [ "$(($(date +%s) - began))" -lt 5 ]; then
+        pause="$((pause * 2 > 300 ? 300 : pause * 2))"
+      else
+        pause=5
+      fi
+      sleep "$((pause / 10)).$((pause % 10))"
+    done
+  ) &
+  for _ in $(seq 1 50); do
+    (: < "/dev/tcp/${PROXY_LISTEN%:*}/${PROXY_LISTEN##*:}") 2> /dev/null && break
+    sleep 0.1
+  done
+fi
 
 /etc/container-entrypoint.sh &
 SESSION_PID=$!

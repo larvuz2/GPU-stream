@@ -495,6 +495,9 @@ def with_session(image: modal.Image, app: str) -> modal.Image:
         # treg's catalog and tools through Moody's connector relay, which a machine Moody started is pointed at
         # (TREG_URL, TREG_TOKEN); Moody's own client, taking the commands of treg's CLI (relay/treg.py)
         .add_local_file(HERE / "relay" / "treg.py", "/usr/local/bin/treg", copy=True)
+        # The machine's own proxy, which every program's HTTPS goes through where Moody started the machine with its
+        # relay: a connected service's requests go to the relay, every other host's are tunneled (relay/proxy.py)
+        .add_local_file(HERE / "relay" / "proxy.py", "/usr/local/bin/selkies-modal-proxy", copy=True)
         .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)
         .env({**SESSION_ENV, **APP_ENV[app]})
         .entrypoint([])
