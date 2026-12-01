@@ -715,7 +715,7 @@ a process the model steers.
 - **Messages while the agent works.** A message sent while a turn runs does
   not wait for it: it is a `user_message` of the running turn, `queued`, with
   its `priority`: `next` (the default), read at the agent's next step, after
-  the results of the calls in flight, or `now` ("Stop and send" on the page),
+  the results of the calls in flight, or `now` (Command+Enter or Ctrl+Enter on the page),
   read at once: the loop stops the answer being written and the calls not
   begun, and goes on with the message. The worker looks for queued messages
   about once a second and hands each to the model in the same turn: the SDK's

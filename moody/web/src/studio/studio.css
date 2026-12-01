@@ -2393,30 +2393,6 @@
     box-shadow: inset 0 0 0 1px var(--color-line-strong);
   }
 
-  /* Stop and send: the second way to send while the agent works, quiet beside the two buttons. */
-  .send-now {
-    height: 2.1rem;
-    padding-inline: 0.7rem;
-    border-radius: 0.7rem;
-    color: var(--color-muted);
-    font-size: 0.8125rem;
-    font-weight: 500;
-    white-space: nowrap;
-    transition:
-      color 0.15s ease,
-      background-color 0.15s ease;
-  }
-
-  .send-now:not(:disabled):hover {
-    color: var(--color-fg);
-    background: rgb(255 255 255 / 0.07);
-  }
-
-  .send-now:disabled {
-    opacity: 0.35;
-    cursor: not-allowed;
-  }
-
   /*
    * A file attached to a message: a chip in the composer while it goes into the library, its bar
    * the part sent, and the same chip on the message once sent, where a picture is a thumbnail.
