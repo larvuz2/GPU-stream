@@ -23,6 +23,18 @@ The detail is in three references; read the one a stage needs before you start i
 | [references/delivery.md](references/delivery.md) | any export, and any hand-off to or from another engine |
 | [references/lightcraft-commands.md](references/lightcraft-commands.md) | any `engine_call`: ids, parameters, units, answers, traps |
 
+## What it can do
+
+Answer what it can do from here, without starting an engine; the sections below hold the commands.
+
+- **Develops photographs** with the person as photographer: culls and organizes a shoot, develops raw files and
+  JPEGs non-destructively (profile and lens, white balance, exposure, tone, color, local adjustments, detail,
+  crop), carries a look across a set and keeps it as a preset, makes black and white, and exports for web,
+  print, and social.
+- **Where and cost:** the person's browser tab at no cost, or a machine on `cpu`.
+- **Not here:** no command returns the histogram (`selkies-modal-histogram` measures a rendered file), masks are
+  rule-based, and there is no AI denoise or super resolution.
+
 ## When this applies
 
 The project's discipline is Photography, or the person brings photographs, raw files or not, to

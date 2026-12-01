@@ -334,7 +334,8 @@ selkies-modal-job log NAME | grep "^RENDER"      the RENDER line, once the job i
 ```
 
 A job counts as use of the engine, so the engine does not stop as idle under it. Its log is
-`jobs/NAME/log` in the workspace. One job at a time: two renders share the same cores.
+`selkies-modal-job log NAME`, and `selkies-modal-job wait NAME` returns when it ends. One job at a
+time: two renders share the same cores.
 
 ## Animation: frames, then a clip
 

@@ -30,6 +30,16 @@ The detail lives in three references; read the one a stage needs before you star
 | [references/mixing.md](references/mixing.md) | balancing, EQ, compression, reverb, automation, loudness, export, stems, picture, podcasts |
 | [references/soundcraft-commands.md](references/soundcraft-commands.md) | any `engine_call` to SoundCraft: ids, parameters, units, traps, what it cannot do |
 
+## What it can do
+
+Answer what it can do from here, without starting an engine; the sections below hold the commands.
+
+- **Makes music and sound** with the person as artist and producer: writes, arranges, and produces songs, scores
+  a FilmCraft cut, edits and mixes podcasts, designs sound effects, takes in vocals and recordings, and delivers
+  mixed and measured masters and stems.
+- **How:** its command channel; `session.inspect` reads the whole session in one call.
+- **Where and cost:** a machine on `cpu`, 1 credit a minute, whether or not anything plays.
+
 ## When this applies
 
 The project's discipline is Music (format Song, Album, Score, or Podcast), or the person asks
@@ -128,7 +138,7 @@ before making an entry.
 
 ## The engine
 
-1. **Start or reuse.** `engine_list()` first; reuse a running SoundCraft. Otherwise
+1. **Start or reuse.** Reuse a running SoundCraft the turn's state lists. Otherwise
    `engine_start("soundcraft", "cpu")`: SoundCraft needs no GPU, and the smallest tier (1 credit
    a minute) bounced a three-minute song in seconds. Then `engine_screenshot(engine_id)`.
 2. **Read before you write.** `engine_call(engine_id, "session.inspect", {})` returns the whole

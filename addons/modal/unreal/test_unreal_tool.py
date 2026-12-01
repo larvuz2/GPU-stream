@@ -114,3 +114,24 @@ def test_a_playtest_passes_only_when_it_ended_cleanly_ran_smoothly_logged_no_err
     judged = unreal_tool.playtest_verdict(rough, {"errors": ["LogScript: Error: x"], "warnings": []}, ["/Game/BP_Door"])
     assert judged["verdict"] == "problems"
     assert len(judged["reasons"]) == 5, judged["reasons"]
+
+
+def test_a_tool_waits_for_an_editor_that_is_opening_and_ends_saying_why_where_none_is(monkeypatch: pytest.MonkeyPatch) -> None:
+    import readiness
+    import unreal_tool
+
+    answering = iter([False])
+    monkeypatch.setattr(unreal_tool, "answers", lambda seconds: next(answering, False))
+    waited: list[tuple[float, str]] = []
+
+    def opened(seconds: float, need: str) -> dict:
+        waited.append((seconds, need))
+        return {"remote_control": True, "detail": "open"}
+
+    monkeypatch.setattr(readiness, "wait", opened)
+    unreal_tool.editor_ready()
+    assert waited == [(unreal_tool.EDITOR_WAIT_SECONDS, "remote_control")], "an editor still opening is waited for"
+    monkeypatch.setattr(readiness, "wait", lambda seconds, need: {"remote_control": False, "detail": "No project is open."})
+    with pytest.raises(SystemExit) as ended:
+        unreal_tool.editor_ready()
+    assert ended.value.code == 1

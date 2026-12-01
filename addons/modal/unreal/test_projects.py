@@ -10,6 +10,7 @@ folder, commits it with Git, and reads what the command prints. Run with
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import subprocess
 import sys
@@ -21,9 +22,9 @@ SCRIPT = Path(__file__).resolve().parent / "projects.py"
 POINTER = "version https://git-lfs.github.com/spec/v1\noid sha256:{}\nsize 2048\n".format("0" * 64)
 
 
-def run(folder: Path) -> list[dict]:
-    """What `selkies-modal-unreal-projects FOLDER` prints, parsed."""
-    done = subprocess.run([sys.executable, "-I", str(SCRIPT), str(folder)], capture_output=True, text=True, check=True)
+def run(folder: Path, *flags: str) -> list[dict]:
+    """What `selkies-modal-unreal-projects [FLAGS] FOLDER` prints, parsed."""
+    done = subprocess.run([sys.executable, "-I", str(SCRIPT), *flags, str(folder)], capture_output=True, text=True, check=True)
     return json.loads(done.stdout)
 
 
@@ -142,3 +143,27 @@ def test_lists_a_project_whose_descriptor_is_broken(tmp_path: Path) -> None:
     project = run(tmp_path)[0]
     assert project["name"] == "Broken" and "error" in project
     assert project["engine_version"] is None and project["repository"] is None
+
+
+def test_lfs_content_is_told_from_a_pointer_by_size_without_reading_the_asset(workspace: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    spec = importlib.util.spec_from_file_location("projects_under_test", SCRIPT)
+    projects = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(projects)
+    opened: list[str] = []
+
+    def watched(path: object, *arguments: object, **keywords: object) -> object:
+        opened.append(Path(str(path)).name)
+        return open(path, *arguments, **keywords)
+
+    monkeypatch.setattr(projects, "open", watched, raising=False)
+    game = workspace / "projects" / "Capyverse" / "Game"
+    lfs = projects.lfs_state(game.parent, game)
+    assert lfs == {"uses_lfs": True, "files": 2, "fetched": 1, "not_fetched": 1}
+    assert "Hero.uasset" not in opened and "Rock.uasset" in opened, "only a file small enough to be a pointer is read"
+
+
+def test_quick_leaves_out_what_needs_every_file_and_keeps_what_the_descriptors_say(workspace: Path) -> None:
+    project = run(workspace, "--quick")[0]
+    assert project["size_bytes"] is None and project["size"] is None and project["repository"]["lfs"] is None
+    assert project["engine_version"] == "5.4" and project["modules"][0]["name"] == "CapyverseOdyssey"
+    assert project["repository"]["branch"] == "main" and any(plugin["name"] == "Rope" for plugin in project["plugins"])

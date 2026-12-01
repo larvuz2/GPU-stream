@@ -28,6 +28,23 @@ The detail lives in six references; read the one a stage needs before you start 
 | [references/cadcraft-commands.md](references/cadcraft-commands.md) | any `engine_call` to CADCraft: methods, command ids, parameters, units, traps |
 | [references/handoff.md](references/handoff.md) | taking a drawing to Blender (3D, render, STL) or on to Unreal Engine, or to an app in the person's browser |
 
+## What it can do
+
+Answer what it can do from here, without starting an engine; the sections below hold the commands.
+
+- **Draws** in 2D at real size: lines, polylines, arcs, circles, splines, hatches, blocks, text, tables, every
+  kind of dimension, feature control frames, layers, linetypes, line weights, paper-space layouts with scaled
+  viewports, plot styles, and constraints with named parameters.
+- **Jobs it covers:** floor plans furnished with doors and their swings, windows, furniture, and fixtures from a
+  block library; part and product drawings with tolerances; sheets with a title block; checks of clearances,
+  closing dimensions, manufacturability, and printability.
+- **Delivers** PDF, DXF, DWG, SVG, and PNG; reads DXF, DWG, and SVG.
+- **How:** its command channel (`engine_call`); `cmdline.script` runs many command lines in one call, so a whole
+  plan's walls and furniture go in one call, not one per rectangle.
+- **Where and cost:** the person's browser tab at no cost, or a machine on `cpu` at 1 credit a minute, ready in
+  about 7 s.
+- **Not here:** no 3D (Blender makes it from the drawing), no BIM, no STEP, IGES, or STL, no SHX fonts.
+
 ## What CADCraft is, and is not yet
 
 CADCraft 0.20 is a 2D drafting application in the command-line tradition: lines, polylines,
@@ -137,7 +154,7 @@ turn's state and the repository's `README.md` and `drawings.md`, which need no e
 from those, and start an engine when the next step works on the drawing. Every engine of a
 project opens in the project's folder, and CADCraft opens the newest `.dxf` or `.dwg` there.
 
-1. `engine_list()`, and reuse a running CADCraft. Otherwise `engine_start("cadcraft", "cpu")`.
+1. Reuse a running CADCraft the turn's state lists. Otherwise `engine_start("cadcraft", "cpu")`.
    In the person's tab the steps below do not apply: the page reopens the one drawing it kept
    for the project ([Where CADCraft runs](#where-cadcraft-runs)).
 2. `engine_files(engine_id)` to see what the folder holds: drawings, `exports/`, `handoff/`,

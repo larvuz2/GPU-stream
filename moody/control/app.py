@@ -85,6 +85,8 @@ MODULES = (
     "relay.py",
     "github_client.py",
     "unreal.py",
+    # Data the tools read beside the code: every tool of the Unreal Editor's MCP (`agent.unreal_mcp_catalog`)
+    "unreal_mcp_catalog.json",
 )
 # A turn's worker may run this long; a turn is a few model calls, a few generations, and an engine's start
 AGENT_TURN_SECONDS = 3600

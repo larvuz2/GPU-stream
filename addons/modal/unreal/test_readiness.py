@@ -1,0 +1,146 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+"""How far the Unreal Editor is (`readiness.py`), and the wait every command that needs it takes.
+
+Each check of the machine is stood in for: the editor job's status, which
+processes run, whether MCP and Remote Control answer, the project's record of
+what its last session had open, and the clone at start. One test runs the MCP
+client itself with stand-ins on `PATH` and no editor, as a machine with none
+open is.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import stat
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import readiness  # noqa: E402
+
+MCP = Path(__file__).resolve().parent / "mcp.py"
+
+
+@pytest.fixture
+def machine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict:
+    """A machine whose every check is a field of `said`, changed by a test as the editor moves on."""
+    said: dict = {"job": {"state": "", "started": ""}, "processes": set(), "mcp": False, "remote_control": False,
+                  "record": {}, "clone": "", "reopen": ""}
+    project = tmp_path / "unreal-project"
+    monkeypatch.setattr(readiness, "OPEN_PROJECT", project)
+    monkeypatch.setattr(readiness, "editor_job", lambda: said["job"])
+    monkeypatch.setattr(readiness, "running", lambda pattern: pattern in said["processes"])
+    monkeypatch.setattr(readiness, "mcp_answers", lambda: said["mcp"])
+    monkeypatch.setattr(readiness, "remote_control_answers", lambda: said["remote_control"])
+    monkeypatch.setattr(readiness, "kept_record", lambda: said["record"])
+    monkeypatch.setattr(readiness, "clone_state", lambda: said["clone"])
+    monkeypatch.setattr(readiness, "reopen_said", lambda: said["reopen"])
+    monkeypatch.setattr(readiness, "POLL_SECONDS", 0.01)
+    said["project"] = project
+    return said
+
+
+def started(machine: dict, seconds_ago: int, path: str = "/w/projects/p/capy/MultiverseBR.uproject") -> None:
+    """Have the editor's job running here since `seconds_ago`, on a project."""
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - seconds_ago))
+    machine["job"] = {"state": "running", "started": stamp}
+    machine["project"].write_text(path + "\n")
+
+
+def test_an_editor_starting_says_so_and_about_how_long_until_its_mcp_answers(machine: dict) -> None:
+    started(machine, 20)
+    machine["processes"] = {readiness.EDITOR_PROCESS}
+    found = readiness.state()
+    assert found["editor"] == "opening" and found["phase"] == "starting the editor" and found["project"] == "MultiverseBR"
+    assert 30 <= found["ready_in_seconds"] <= 40 and "MultiverseBR" in found["detail"] and not found["mcp"]
+
+
+def test_a_cpp_build_before_the_editor_is_said_as_the_build(machine: dict) -> None:
+    started(machine, 90)
+    machine["processes"] = {readiness.BUILD_PROCESS}
+    found = readiness.state()
+    assert found["editor"] == "opening" and found["phase"] == "building C++ modules" and found["ready_in_seconds"] is None
+
+
+def test_an_editor_whose_mcp_answers_is_ready_while_shaders_still_compile(machine: dict) -> None:
+    started(machine, 70)
+    machine.update(mcp=True, remote_control=True, processes={readiness.EDITOR_PROCESS, readiness.SHADER_PROCESS})
+    found = readiness.state()
+    assert found["editor"] == "open" and found["phase"] == "compiling shaders" and readiness.ready(found, "mcp")
+    assert "does not hold up" in found["detail"], "reading the project does not wait for shaders"
+
+
+def test_a_record_left_by_another_machine_is_no_editor_here_and_a_kept_project_is_said_to_reopen(machine: dict) -> None:
+    machine["job"] = {"state": "not running here (started on another machine)", "started": "2026-12-01T04:39:19Z"}
+    machine["record"] = {"app": "unreal", "unreal": {"project": "/w/projects/p/capy/MultiverseBR.uproject", "level": None}}
+    machine["clone"] = "cloning"
+    found = readiness.state()
+    assert found["editor"] == "reopening" and found["phase"] == "waiting for the clone" and found["project"] == "MultiverseBR"
+    machine["clone"] = "done"
+    assert readiness.state()["phase"] == "about to reopen"
+    machine["reopen"] = "selkies-modal-keep: MultiverseBR did not reopen; selkies-modal-unreal-open says why"
+    failed = readiness.state()
+    assert failed["editor"] == "not_open" and "did not reopen" in failed["detail"]
+
+
+def test_with_no_editor_and_nothing_kept_the_wait_returns_at_once_saying_how_to_open_one(machine: dict) -> None:
+    began = time.monotonic()
+    found = readiness.wait(60, "mcp", say=lambda line: None)
+    assert time.monotonic() - began < 1, "nothing is opening, so nothing is waited for"
+    assert found["editor"] == "not_open" and "selkies-modal-unreal-open" in found["detail"]
+
+
+def test_the_wait_returns_as_soon_as_mcp_answers_and_says_what_it_waited_on_meanwhile(machine: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+    started(machine, 10)
+    asked = {"times": 0}
+
+    def answering() -> bool:
+        asked["times"] += 1
+        return asked["times"] >= 4
+
+    monkeypatch.setattr(readiness, "mcp_answers", answering)
+    monkeypatch.setattr(readiness, "PROGRESS_SECONDS", 0.0)
+    lines: list[str] = []
+    found = readiness.wait(30, "mcp", say=lines.append)
+    assert found["editor"] == "open" and asked["times"] == 4
+    assert lines and all("starting on MultiverseBR" in line for line in lines)
+
+
+def test_the_wait_gives_up_at_its_bound_with_what_the_editor_was_doing(machine: dict) -> None:
+    started(machine, 5)
+    began = time.monotonic()
+    found = readiness.wait(0.2, "mcp", say=lambda line: None)
+    assert 0.15 <= time.monotonic() - began < 2 and found["editor"] == "opening" and not found["mcp"]
+
+
+def test_the_mcp_client_waits_for_nothing_where_no_editor_is_open_and_says_what_opens_one(tmp_path: Path) -> None:
+    stand_ins = tmp_path / "bin"
+    stand_ins.mkdir()
+    for name, body in {
+        "selkies-modal-job": "exit 1",
+        "selkies-modal-project": f'echo "{tmp_path}/project"',
+        "pgrep": "exit 1",
+    }.items():
+        script = stand_ins / name
+        script.write_text(f"#!/bin/sh\n{body}\n")
+        script.chmod(script.stat().st_mode | stat.S_IXUSR)
+    environment = {
+        **os.environ, "PATH": f"{stand_ins}:{os.environ['PATH']}", "MOODY_UNREAL_MCP_URL": "http://127.0.0.1:9/mcp",
+        "MOODY_UNREAL_REMOTE_CONTROL": "http://127.0.0.1:9", "SELKIES_MODAL_UNREAL_OPEN_PROJECT": str(tmp_path / "none"),
+    }
+    began = time.monotonic()
+    ran = subprocess.run([sys.executable, str(MCP), "call", "EditorToolset.LevelToolset.GetCurrentLevel", "--wait", "120"],
+                         capture_output=True, text=True, env=environment)
+    answer = json.loads(ran.stdout.strip().splitlines()[-1])
+    assert ran.returncode == 3 and time.monotonic() - began < 10
+    assert answer["editor"]["editor"] == "not_open" and "selkies-modal-unreal-open opens one" in answer["error"]
+    status = subprocess.run([sys.executable, str(MCP), "status"], capture_output=True, text=True, env=environment)
+    assert status.returncode == 0 and json.loads(status.stdout)["editor"] == "not_open"

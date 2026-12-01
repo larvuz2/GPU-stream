@@ -135,3 +135,30 @@ def test_a_project_whose_file_is_gone_is_not_opened_and_the_reopen_says_nothing_
     assert keep(machine, "--reopen").returncode == 0
     time.sleep(0.3)
     assert opened(machine) == []
+
+
+def test_a_project_is_recorded_as_it_opens_so_a_machine_that_never_kept_its_work_still_has_the_next_reopen_it(machine: dict[str, str]) -> None:
+    machine = {**machine, "SELKIES_MODAL_APP": "unreal"}
+    record = Path(machine["PROJECT"], ".moody", "open.json")
+    assert keep(machine, "--opened", machine["UPROJECT"]).returncode == 0
+    written = json.loads(record.read_text())
+    assert written["unreal"] == {"project": machine["UPROJECT"], "level": None} and written["app"] == "unreal"
+    assert written["desktop"] == [] and "opened_at" in written
+    # The machine crashes here: nothing keeps its work, and the next machine reopens what it had open
+    running(machine)
+    assert keep(machine, "--reopen").returncode == 0
+    wait_for(lambda: len(opened(machine)) == 1)
+    assert opened(machine) == [machine["UPROJECT"]], "on its default level, as it was opened"
+
+
+def test_recording_an_open_keeps_the_desktop_and_a_later_keep_writes_the_level_it_ended_on(machine: dict[str, str]) -> None:
+    machine = {**machine, "SELKIES_MODAL_APP": "unreal"}
+    running(machine, "blender", "desktop-plus")
+    assert keep(machine).returncode == 0
+    assert keep(machine, "--opened", machine["UPROJECT"], "/Game/Maps/Start").returncode == 0
+    record = json.loads(Path(machine["PROJECT"], ".moody", "open.json").read_text())
+    assert record["unreal"]["level"] == "/Game/Maps/Start" and record["desktop"] == ["blender", "github"]
+    running(machine, "editor")
+    assert keep(machine).returncode == 0
+    assert json.loads(Path(machine["PROJECT"], ".moody", "open.json").read_text())["unreal"]["level"] == "/Game/Maps/Harbor"
+    assert keep(machine, "--opened").returncode == 2, "a project is named"

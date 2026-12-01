@@ -187,6 +187,8 @@ CLOCK_FILE = "/tmp/selkies-modal/clock"
 LIFETIME_GRACE_SECONDS = 600
 # The longest Modal lets a Sandbox live
 MODAL_LONGEST_SECONDS = 24 * 3600
+# How long describing a session's Unreal projects may take (`unreal_projects`); the quick listing takes seconds
+PROJECTS_SECONDS = 180
 BLENDER_SPOOL = "/tmp/selkies-modal/blender"
 SHARE = "/usr/local/share/selkies-modal"
 # FilmCraft's and PhotoCraft's control channels, which each binds on the Sandbox's loopback only
@@ -859,6 +861,8 @@ def unreal_desktop(image: modal.Image) -> modal.Image:
         .add_local_file(unreal / "sequence_render.py", f"{SHARE}/unreal/sequence_render.py", copy=True)
         .add_local_file(unreal / "sequence_capture.py", f"{SHARE}/unreal/sequence_capture.py", copy=True)
         .add_local_file(unreal / "editor.py", f"{SHARE}/unreal/editor.py", copy=True)
+        # How far the editor is, and the bounded wait the MCP client and the Unreal tools take for it (unreal/readiness.py)
+        .add_local_file(unreal / "readiness.py", f"{SHARE}/unreal/readiness.py", copy=True)
         .add_local_file(unreal / "render.py", "/usr/local/bin/selkies-modal-unreal-render", copy=True)
         .add_local_file(unreal / "render.py", f"{SHARE}/unreal/render.py", copy=True)
         # Moody's Unreal tools: the editor's side, and the command the agent runs (unreal/unreal_tool.py)
@@ -1335,7 +1339,7 @@ def soundcraft_call(sandbox: modal.Sandbox, method: str, params: dict[str, Any] 
     return result if isinstance(result, dict) else {"result": result}
 
 
-def unreal_projects(sandbox: modal.Sandbox) -> list[dict[str, Any]]:
+def unreal_projects(sandbox: modal.Sandbox, quick: bool = False) -> list[dict[str, Any]]:
     """The Unreal projects in an Unreal session's workspace, as `selkies-modal-unreal-projects` describes them.
 
     One entry per `.uproject`, with its path and name, the engine it was saved
@@ -1343,16 +1347,21 @@ def unreal_projects(sandbox: modal.Sandbox) -> list[dict[str, Any]]:
     is a version such as 5.4), its C++ modules, its enabled plugins and whether
     each has its source in the project's `Plugins` folder, its repository with
     whether Git LFS is used and its files fetched, and its size
-    (`unreal/projects.py` documents every field). Asking counts as use of the
-    session, as any command run in it does.
+    (`unreal/projects.py` documents every field). `quick` leaves out the size
+    and the LFS state, which walk every file of a project on the Volume, for a
+    caller that needs only what the descriptors say. Asking counts as use of
+    the session, as any command run in it does, and is bounded
+    (`PROJECTS_SECONDS`), so a slow Volume never holds the caller for good.
 
     Raises:
-        RuntimeError: The session has no such command (another application's) or it failed, with what it said.
+        RuntimeError: The session has no such command (another application's), it failed, or it did not end within
+            its bound, with what it said.
     """
-    process = sandbox.exec("/usr/local/bin/selkies-modal-run", "selkies-modal-unreal-projects")
+    flags = ["--quick"] if quick else []
+    process = sandbox.exec("/usr/local/bin/selkies-modal-run", "selkies-modal-unreal-projects", *flags, timeout=PROJECTS_SECONDS)
     output = process.stdout.read()
     if process.wait() != 0:
-        raise RuntimeError(f"the session's Unreal projects could not be read: {process.stderr.read().strip()}")
+        raise RuntimeError(f"the session's Unreal projects could not be read: {process.stderr.read().strip() or 'it did not finish in time'}")
     return json.loads(output)
 
 

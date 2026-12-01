@@ -27,6 +27,16 @@ engine, where the person can leave a comment on a frame for you to read.
 It makes nothing. The cut is still the Cut Room's or HyperFrames', and everything their skills
 say still holds. v2 is what you do after a cut exists.
 
+## What it can do
+
+Answer what it can do from here, without starting an engine; the sections below hold the commands.
+
+- **Keeps every version** of a video edited by code (in the Cut Room or HyperFrames): a history, each version
+  with what was asked and what changed, shown with its tracks on the Screen with no engine running, a page to
+  mark up a frame, the person's comments read back, and a return to any version.
+- **Cost:** a save takes a fraction of a second and nothing beyond the engine's minutes.
+- **Not here:** nothing leaves the studio (no push or publish), and no git by hand.
+
 ## When this applies
 
 Only when the turn's state says the person turned on "Keep versions with v2" (Settings, Video

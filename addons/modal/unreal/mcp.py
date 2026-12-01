@@ -8,6 +8,9 @@
     selkies-modal-unreal-mcp describe TOOLSET... [--schemas]
     selkies-modal-unreal-mcp tools TOOLSET.TOOL...
     selkies-modal-unreal-mcp call TOOLSET.TOOL [ARGUMENTS_JSON] [--arguments-base64 B64]
+    selkies-modal-unreal-mcp catalog [--out FILE]
+    selkies-modal-unreal-mcp status [--wait SECONDS]
+    selkies-modal-unreal-mcp index CATALOG [--out FILE]
 
 The editor serves Unreal MCP (the engine's `ModelContextProtocol` plugin) on
 loopback, `MCP_URL`, from the flags `unreal/open.sh` starts it with. It has no
@@ -37,6 +40,15 @@ whether it reads, writes, or executes (`accessMode`).
 - `call` runs one tool with its arguments, a JSON object, given as an argument
   or base64 (`--arguments-base64`), which a caller that cannot quote JSON for
   a shell passes instead.
+- `catalog` writes every toolset, every tool's access mode, description, and
+  input schema, and the engine's version, to one JSON file (`catalog_of`).
+  Moody's agent answers what the editor can do from that file without a
+  machine (moody/control/unreal_mcp_catalog.json), so this is run once per
+  Unreal release to refresh it.
+- `index` writes a catalog as Markdown the agent reads at a glance: the
+  toolsets grouped by the module that provides them, each with its count of
+  tools and the first line of its description (`index_of`). It needs no
+  editor, so the index is made wherever the catalog is.
 
 What the editor answers is printed as one line of JSON, the last line, as
 `selkies-modal-unreal-tool` prints: `ok`, the tool's `structured` content
@@ -48,10 +60,20 @@ text; `preview` shows it and `library_keep` keeps it. Text longer than
 `TEXT_LIMIT` is cut there, the whole written beside the media and named in
 `full_text`.
 
+Every command that asks the editor takes `--wait SECONDS`: while the editor
+is opening (building, starting, or about to reopen what the last session
+left), it waits that long for the MCP server to answer, saying on standard
+error what the editor is doing (`readiness.py`). It does not wait where no
+editor is open or opening, and it never waits for shaders, which compile in
+the background while the editor answers. `status` prints how far the editor
+is, as one line of JSON (`readiness.state`), and with `--wait` waits the same
+way first.
+
 Exit status: 0 done, 1 the tool reported an error or the editor refused the
 request (the editor's words in `error`), 2 a request this command could not
-make, 3 the editor's MCP server is not answering (no editor open yet, or one
-still starting).
+make, 3 the editor's MCP server is not answering, with what the editor is
+doing in `editor` (no editor open, or one still starting); `status` is 0
+whatever it finds.
 """
 
 from __future__ import annotations
@@ -69,12 +91,24 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+sys.path[:0] = ["/usr/local/share/selkies-modal/unreal", str(Path(__file__).resolve().parent)]
+
+import readiness  # noqa: E402
+
 MCP_URL = os.environ.get("MOODY_UNREAL_MCP_URL", "http://127.0.0.1:8000/mcp")
 PROTOCOL_VERSION = "2025-06-18"
 # How long one request may take: a tool runs on the editor's game thread, and some (a build, a capture) take minutes
 REQUEST_SECONDS = 600
 # How much of a tool's text is printed; the rest is written to a file and named
 TEXT_LIMIT = 12000
+# How many toolsets the catalog asks the editor to describe, schemas and all, in one request
+CATALOG_BATCH = 8
+# The editor's MCP server answers a few seconds before its toolsets are registered, listing none meanwhile (seen on a
+# T4: an empty list at 70 s, every toolset at 73 s). So an editor started this recently is asked until it lists
+# some, for up to `TOOLSETS_SECONDS`, before a command runs
+REGISTERING_SECONDS = 300
+TOOLSETS_SECONDS = 60
+TOOLSETS_POLL_SECONDS = 2
 # A toolset in list_toolsets' text: a line that starts it, its description running on until the next
 TOOLSET_LINE = re.compile(r"^- ([A-Za-z0-9_.]+): ?(.*)$")
 # The suffix each media type is written with
@@ -280,6 +314,97 @@ def arguments_of(options: argparse.Namespace) -> dict:
     return parsed
 
 
+def registered(session: Session, seconds: float = TOOLSETS_SECONDS) -> list[dict[str, str]]:
+    """The editor's toolsets, asked again while it lists none, for up to `seconds`: the moments after its server answers."""
+    deadline = time.monotonic() + seconds
+    while True:
+        listed = toolsets(text_of(session.tool("list_toolsets", {})))
+        if listed or time.monotonic() >= deadline:
+            return listed
+        time.sleep(TOOLSETS_POLL_SECONDS)
+
+
+def engine_version(build: Path = Path("/opt/unreal/Engine/Build/Build.version")) -> str:
+    """The installed engine's version as Epic's `Build.version` names it (`5.9.0 (++UE5+Release-5.9)`), or empty."""
+    try:
+        found = json.loads(build.read_text())
+    except (OSError, ValueError):
+        return ""
+    return f"{found.get('MajorVersion')}.{found.get('MinorVersion')}.{found.get('PatchVersion')} ({found.get('BranchName', '')})"
+
+
+def catalog_of(session: Session, batch: int = CATALOG_BATCH) -> dict:
+    """Every toolset with its tools, each tool's access mode, description, and input schema, in the order listed.
+
+    `describe_toolsets` with schemas is asked a few toolsets at a time, so no
+    one answer grows past what the editor writes at once.
+
+    Raises:
+        Refused: the editor refused a description, or answered one in another shape.
+    """
+    listed = toolsets(text_of(session.tool("list_toolsets", {})))
+    described: dict = {}
+    for start in range(0, len(listed), batch):
+        names = [entry["name"] for entry in listed[start : start + batch]]
+        result = session.tool("describe_toolsets", {"toolset_names": names, "include_schemas": True})
+        try:
+            described.update(json.loads(text_of(result))["toolsets"])
+        except (json.JSONDecodeError, KeyError, TypeError) as error:
+            raise Refused(f"the editor described {', '.join(names)} in a shape this does not read: {error}") from error
+    found = []
+    for entry in listed:
+        toolset = described.get(entry["name"]) or {}
+        found.append({
+            "name": entry["name"],
+            "description": (toolset.get("description") or entry["description"]).strip(),
+            "tools": [
+                {
+                    "name": tool["name"],
+                    "mode": (tool.get("annotations") or {}).get("accessMode", ""),
+                    "description": (tool.get("description") or "").strip(),
+                    "input_schema": tool.get("inputSchema") or tool.get("input_schema") or {},
+                }
+                for tool in toolset.get("tools") or []
+            ],
+        })
+    return {
+        "captured_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "engine": engine_version(),
+        "toolsets": found,
+    }
+
+
+def catalog_text(catalog: dict) -> str:
+    """A catalog as the file keeps it: valid JSON with one toolset to a line, so a new release reads as a diff of lines."""
+    head = {key: value for key, value in catalog.items() if key != "toolsets"}
+    lines = [json.dumps(entry, separators=(",", ":"), ensure_ascii=False) for entry in catalog.get("toolsets") or []]
+    opening = json.dumps(head, ensure_ascii=False)[:-1]
+    return opening + (', "toolsets": [\n' if head else '{"toolsets": [\n') + ",\n".join(lines) + "\n]}\n"
+
+
+def index_of(catalog: dict) -> str:
+    """A catalog as Markdown: the toolsets by the module providing them, each with its tools' count and first line."""
+    toolsets = catalog.get("toolsets") or []
+    groups: dict[str, list[dict]] = {}
+    for entry in toolsets:
+        groups.setdefault(entry["name"].split(".", 1)[0], []).append(entry)
+    tools = sum(len(entry.get("tools") or []) for entry in toolsets)
+    lines = [
+        "# Unreal MCP catalog",
+        "",
+        f"Every toolset of Epic's Unreal MCP in Unreal {catalog.get('engine') or '(version unknown)'}, captured "
+        f"{(catalog.get('captured_at') or '')[:10]} from a live editor: {len(toolsets)} toolsets, {tools} tools. "
+        "`unreal_mcp` with no engine_id answers `toolsets`, `describe`, and `schema` from the whole catalog, inputs and "
+        "all; a running editor is needed only to `call` a tool. Made by `selkies-modal-unreal-mcp index`.",
+    ]
+    for module in sorted(groups):
+        lines += ["", f"## {module}", ""]
+        for entry in groups[module]:
+            first = ((entry.get("description") or "").strip().splitlines() or [""])[0]
+            lines.append(f"- `{entry['name']}` ({len(entry.get('tools') or [])}): {first}".rstrip(": "))
+    return "\n".join(lines) + "\n"
+
+
 def run(options: argparse.Namespace, session: Session) -> dict:
     """Carry out one command in an open session, and return what it prints."""
     if options.command == "toolsets":
@@ -297,6 +422,13 @@ def run(options: argparse.Namespace, session: Session) -> dict:
         return {"ok": True, "toolsets": brief} if brief is not None else answer_of(result, "describe")
     if options.command == "tools":
         return answer_of(session.tool("describe_tools", {"tool_names": options.tool}), "tools")
+    if options.command == "catalog":
+        made = catalog_of(session)
+        out = Path(options.out) if options.out else project_folder() / "renders" / "mcp" / "catalog.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(catalog_text(made))
+        tools = sum(len(entry["tools"]) for entry in made["toolsets"])
+        return {"ok": True, "file": str(out), "toolsets": len(made["toolsets"]), "tools": tools, "engine": made["engine"]}
     toolset, _, _ = options.tool.rpartition(".")
     arguments = {"tool_name": options.tool, "arguments": arguments_of(options)}
     if toolset:
@@ -304,33 +436,70 @@ def run(options: argparse.Namespace, session: Session) -> dict:
     return answer_of(session.tool("call_tool", arguments), options.tool)
 
 
+def closed(found: dict, why: str) -> int:
+    """Say that the editor's MCP server is not answering, and what the editor is doing instead; returns status 3."""
+    print(json.dumps({
+        "ok": False,
+        "error": f"The Unreal Editor's MCP server is not answering ({why}). {found['detail']}",
+        "editor": found,
+    }))
+    return 3
+
+
 def main() -> int:
     """Run the command asked for and print its answer as one line of JSON."""
     parser = argparse.ArgumentParser(description="Epic's Unreal MCP in this machine's open Unreal Editor.")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("toolsets").add_argument("--match", nargs="+", default=[])
-    describe = commands.add_parser("describe")
+
+    def asking(name: str) -> argparse.ArgumentParser:
+        """A command that asks the editor, which may wait for it first."""
+        made = commands.add_parser(name)
+        made.add_argument("--wait", type=float, default=0.0, help="seconds to wait for an editor that is opening")
+        return made
+
+    asking("toolsets").add_argument("--match", nargs="+", default=[])
+    describe = asking("describe")
     describe.add_argument("toolset", nargs="+")
     describe.add_argument("--schemas", action="store_true")
-    commands.add_parser("tools").add_argument("tool", nargs="+")
-    call = commands.add_parser("call")
+    asking("tools").add_argument("tool", nargs="+")
+    call = asking("call")
     call.add_argument("tool")
     call.add_argument("arguments", nargs="?", default="")
     call.add_argument("--arguments-base64", default="")
+    asking("catalog").add_argument("--out", default="")
+    asking("status")
+    indexed = commands.add_parser("index")
+    indexed.add_argument("catalog")
+    indexed.add_argument("--out", default="")
     options = parser.parse_args()
+    if options.command == "index":
+        try:
+            made = index_of(json.loads(Path(options.catalog).read_text()))
+        except (OSError, ValueError, KeyError) as error:
+            print(json.dumps({"ok": False, "error": f"{options.catalog} is not a catalog: {error}"}))
+            return 2
+        if not options.out:
+            sys.stdout.write(made)
+            return 0
+        Path(options.out).write_text(made)
+        print(json.dumps({"ok": True, "file": options.out}))
+        return 0
+    found = readiness.wait(options.wait, "mcp") if options.wait > 0 else None
+    if options.command == "status":
+        print(json.dumps({"ok": True, **(found or readiness.state())}))
+        return 0
+    if found is not None and not found["mcp"]:
+        return closed(found, f"after waiting {options.wait:g} s")
     try:
         with Session() as session:
+            if options.command in ("toolsets", "catalog") or (found and (found.get("seconds") or 0) < REGISTERING_SECONDS):
+                registered(session)
             answer = run(options, session)
     except ValueError as error:
         print(json.dumps({"ok": False, "error": str(error)}))
         return 2
     except Unavailable as error:
-        print(json.dumps({
-            "ok": False,
-            "error": f"The Unreal Editor's MCP server is not answering ({error}): no project is open in the editor yet, "
-            "or the editor is still starting. selkies-modal-job status unreal-editor says which.",
-        }))
-        return 3
+        return closed(readiness.state(), str(error))
     except Refused as error:
         print(json.dumps({"ok": False, "error": str(error)}))
         return 1

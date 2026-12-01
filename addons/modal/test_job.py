@@ -24,7 +24,7 @@ def job(workspace: Path, machine: str, *arguments: str) -> subprocess.CompletedP
     return subprocess.run(["bash", str(JOB), *arguments], capture_output=True, text=True, env=environment)
 
 
-def test_a_job_of_a_machine_that_ended_is_lost_on_the_next_even_where_its_process_number_lives(tmp_path: Path) -> None:
+def test_a_job_another_machine_left_running_never_reads_as_running_here_even_where_its_process_number_lives(tmp_path: Path) -> None:
     started = job(tmp_path, "ta-first", "start", "unreal-editor", "--", "sleep", "30")
     assert started.returncode == 0, started.stderr
     try:
@@ -33,7 +33,8 @@ def test_a_job_of_a_machine_that_ended_is_lost_on_the_next_even_where_its_proces
         assert again.returncode == 1 and "already running" in again.stderr, "on its own machine it is running"
 
         # The workspace outlives the machine; the next machine finds the record, its old pid still a live process
-        assert "lost" in job(tmp_path, "ta-second", "status", "unreal-editor").stdout
+        seen = job(tmp_path, "ta-second", "status", "unreal-editor").stdout.split("\t")
+        assert seen[1] == "not running here (started on another machine)", "a stale record is not the job of this machine"
         replaced = job(tmp_path, "ta-second", "start", "unreal-editor", "--", "sleep", "1")
         assert replaced.returncode == 0, "a job of another machine never blocks this one's"
         assert (tmp_path / "jobs" / "unreal-editor" / "machine").read_text() == "ta-second"
@@ -68,3 +69,53 @@ def test_a_job_counts_as_use_while_it_runs_unless_it_was_started_not_to(tmp_path
     assert not activity.exists(), "a job started not to count leaves the session's idle timeout to others"
     assert (tmp_path / "jobs" / "unreal-editor" / "counts").read_text().strip() == "no"
     job(tmp_path, "ta-one", "stop", "unreal-editor")
+
+
+def test_a_job_another_machine_finished_says_so_and_this_machines_own_keeps_its_plain_state(tmp_path: Path) -> None:
+    assert job(tmp_path, "ta-first", "start", "render", "--", "true").returncode == 0
+    for _ in range(50):
+        if (tmp_path / "jobs" / "render" / "exit").exists():
+            break
+        time.sleep(0.1)
+    assert job(tmp_path, "ta-first", "status", "render").stdout.split("\t")[1] == "done"
+    assert job(tmp_path, "ta-second", "status", "render").stdout.split("\t")[1] == "done on another machine"
+
+
+def test_two_projects_machines_over_one_accounts_workspace_keep_jobs_of_the_same_name_apart(tmp_path: Path) -> None:
+    def in_project(project: str, *arguments: str) -> subprocess.CompletedProcess:
+        environment = {**os.environ, "SELKIES_MODAL_WORKSPACE": str(tmp_path), "SELKIES_MODAL_ACTIVITY_FILE": str(tmp_path / "activity"),
+                       "MODAL_TASK_ID": f"ta-{project}", "SELKIES_MODAL_PROJECT": f"projects/{project}", "SELKIES_MODAL_JOB_COUNTS": "no"}
+        return subprocess.run(["bash", str(JOB), *arguments], capture_output=True, text=True, env=environment)
+
+    assert in_project("game", "start", "unreal-editor", "--", "sleep", "30").returncode == 0
+    try:
+        assert in_project("film", "start", "unreal-editor", "--", "sleep", "30").returncode == 0
+        assert "\trunning\t" in in_project("game", "status", "unreal-editor").stdout, "the film's editor left the game's record alone"
+        assert (tmp_path / "projects" / "game" / ".moody" / "jobs" / "unreal-editor" / "machine").read_text() == "ta-game"
+        assert not (tmp_path / "jobs" / "unreal-editor").exists()
+        subprocess.run(["bash", str(JOB), "status"], capture_output=True, text=True,
+                                env={**os.environ, "SELKIES_MODAL_WORKSPACE": str(tmp_path), "SELKIES_MODAL_PROJECT": "../elsewhere"})
+        assert (tmp_path / "jobs").is_dir() and not (tmp_path.parent / "elsewhere").exists(), "a project outside the workspace falls back to its jobs"
+    finally:
+        for project in ("game", "film"):
+            pid = tmp_path / "projects" / project / ".moody" / "jobs" / "unreal-editor" / "pid"
+            if pid.exists():
+                subprocess.run(["kill", pid.read_text().strip()], capture_output=True)
+        time.sleep(0.2)
+
+
+def test_waiting_on_a_job_returns_as_it_ends_with_its_status_and_a_bounded_wait_says_it_still_runs(tmp_path: Path) -> None:
+    assert job(tmp_path, "ta-one", "start", "render", "--", "sleep", "1").returncode == 0
+    began = time.monotonic()
+    ended = job(tmp_path, "ta-one", "wait", "render", "--timeout", "30")
+    assert ended.returncode == 0 and "\tdone\t" in ended.stdout and time.monotonic() - began < 10, "it returns when the job ends"
+    assert job(tmp_path, "ta-one", "start", "broken", "--", "sh", "-c", "exit 3").returncode == 0
+    assert job(tmp_path, "ta-one", "wait", "broken").returncode == 1
+    assert job(tmp_path, "ta-one", "start", "long", "--", "sleep", "30").returncode == 0
+    try:
+        held = job(tmp_path, "ta-one", "wait", "long", "--timeout", "1")
+        assert held.returncode == 124 and "\trunning\t" in held.stdout, "a bounded wait says the job still runs"
+        assert job(tmp_path, "ta-two", "wait", "long").returncode == 2, "another machine's job is not waited on"
+    finally:
+        subprocess.run(["kill", (tmp_path / "jobs" / "long" / "pid").read_text().strip()], capture_output=True)
+        time.sleep(0.2)

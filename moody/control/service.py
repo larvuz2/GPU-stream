@@ -779,7 +779,7 @@ class Launcher(Protocol):
     def unreal_link(self, sandbox_id: str) -> str:
         """A fresh link that opens an Unreal engine's Unreal view, where the editor streams once it is open."""
 
-    def unreal_projects(self, sandbox_id: str) -> list[dict[str, Any]]:
+    def unreal_projects(self, sandbox_id: str, quick: bool = False) -> list[dict[str, Any]]:
         """The `.uproject` files in an Unreal engine's workspace, as the machine reports them (`unreal.found_project`)."""
 
     def clone_status(self, sandbox_id: str) -> dict[str, Any] | None:
@@ -1951,8 +1951,13 @@ class Sessions:
         tiers = f" ({', '.join(gpus)})" if gpus else ""
         return f"Start Unreal Engine on a tier with a GPU{tiers} first."
 
-    def unreal_projects(self, user: User, project_id: str, session_id: str) -> list[dict[str, Any]]:
+    def unreal_projects(self, user: User, project_id: str, session_id: str, quick: bool = False) -> list[dict[str, Any]]:
         """The Unreal projects in a running Unreal engine's workspace, each with how the engine opens it.
+
+        `quick` asks only what the projects' descriptors say, leaving out their
+        sizes and Git LFS state, which walk every file on the Volume: opening a
+        project and the listing at the start of a turn need no more, and on a
+        project of thousands of assets the full description takes minutes.
 
         Raises:
             Refused: as `running_unreal` does, and 502 where the machine could not be read.
@@ -1960,7 +1965,7 @@ class Sessions:
         row = self.running_unreal(user, project_id, session_id)
         version = self.catalog.apps["unreal"]["version"]
         try:
-            found = self.launcher.unreal_projects(row["sandbox_id"])
+            found = self.launcher.unreal_projects(row["sandbox_id"], quick=quick) if quick else self.launcher.unreal_projects(row["sandbox_id"])
         except (Exception, SystemExit) as error:
             raise Refused(502, f"The engine could not list its projects: {error}") from error
         return [unreal.found_project(raw, version) for raw in found if isinstance(raw, dict)]

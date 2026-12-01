@@ -26,6 +26,21 @@ The detail lives in six references; read the one a stage needs before you start 
 | [references/objects.md](references/objects.md) | a product or a single object, a turntable, a file for print or a web viewer, a model to repair |
 | [references/handoff.md](references/handoff.md) | work arriving from or leaving for another engine |
 
+## What it can do
+
+Answer what it can do from here, without starting an engine; the sections below hold the commands.
+
+- **Makes** 3D models at real size, materials, sun and sky or studio light, and cameras; still renders,
+  turntables, and fly-around clips; files for print and the web (STL, GLB, OBJ, FBX, USD).
+- **Jobs it covers:** an architecture visualization from a CADCraft plan or stated dimensions (clay massing,
+  then light, materials, exterior and interior views), a product on a studio backdrop, a drawing or a logo given
+  depth, and a model checked, repaired, and made 3D-printable.
+- **How:** Python scripts run in the Blender window the person watches (no command channel); long renders run as
+  jobs. One script does a whole stage.
+- **Where and cost:** a machine, 1 credit a minute on `cpu`, 3 on `t4`; a GPU renders only on a GPU tier.
+- **Not here:** no asset library, only the add-ons Blender ships (no DXF, DWG, STEP, IGES, or 3MF importer); the
+  full list is in "What is not possible yet".
+
 ## When this applies
 
 The person wants to see something in three dimensions, or wants a 3D file: "render my house",
@@ -194,7 +209,7 @@ P="$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}"; selkies
 ```
 
 ```text
-selkies-modal-job status interior-01                     interior-01  running, then done  started <time>  <command>
+selkies-modal-job wait interior-01 --timeout 240         returns as it ends: done, or failed (exit 124: still running)
 selkies-modal-job log interior-01 | grep "^RENDER"       its RENDER line, once it is done
 ```
 

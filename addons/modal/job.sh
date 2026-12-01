@@ -8,6 +8,7 @@
 #
 #     selkies-modal-job start shot010 -- nuke-run -x shot010.nk 1-48
 #     selkies-modal-job status [NAME]
+#     selkies-modal-job wait NAME [--timeout SECONDS]
 #     selkies-modal-job log NAME
 #     selkies-modal-job stop NAME
 #
@@ -18,6 +19,13 @@
 # status, and exit code are files in the workspace (`jobs/NAME`), which a
 # machine that ends with the session leaves behind for the next to read.
 #
+# `wait` holds until a job of this machine ends, or `--timeout` seconds pass
+# (`WAIT_SECONDS` unless given, under the agent's own limit on one command),
+# and prints its status line as `status` does: exit 0 for done, 1 for failed or
+# stopped, 2 where there is no such job here, and 124 where it still runs, so
+# one command takes the place of a loop of `sleep` and `status`. It looks at
+# the job every `WAIT_POLL_SECONDS`, a local check that costs nothing.
+#
 # A job that runs as long as the session itself, such as the Unreal Editor,
 # would keep the session from ever ending that way, so it is started with
 # SELKIES_MODAL_JOB_COUNTS=no and counts only for what it marks as use itself
@@ -26,17 +34,35 @@
 # A job is running only on the machine that started it: its record names that
 # machine (`machine`, Modal's task id, else the kernel's boot id) beside its
 # process id, since the workspace outlives the machine and a later machine
-# numbers its own processes afresh. A job of a machine that ended is "lost"
-# there, and another of its name may start, whatever process now has its old
-# number.
+# numbers its own processes afresh. `status` says so of a record another
+# machine wrote: one it left running reads "not running here (started on
+# another machine)", never "running", and one it finished carries "on another
+# machine" after its state, so a machine never takes yesterday's job for its
+# own. Another job of the same name may start, whatever process now has its
+# old number.
+#
+# The records are kept per project (`<project folder>/.moody/jobs`) on a machine
+# of a project (SELKIES_MODAL_PROJECT, as `selkies-modal-project` reads it), and
+# in the workspace's `jobs` otherwise. Every machine of one account shares that
+# account's workspace, so a second project's Unreal machine would otherwise
+# replace the first's `unreal-editor` record as its own editor started.
 
 set -u
 
-JOBS="${SELKIES_MODAL_WORKSPACE:?the image sets it}/jobs"
+workspace="${SELKIES_MODAL_WORKSPACE:?the image sets it}"
+project="${SELKIES_MODAL_PROJECT:-}"
+case "/${project}/" in
+  //* | */../* | */./*) JOBS="${workspace}/jobs" ;;
+  *) JOBS="${workspace}/${project%/}/.moody/jobs" ;;
+esac
 mkdir -p "${JOBS}"
 
+# How long `wait` holds unless told, and how often it looks
+WAIT_SECONDS=240
+WAIT_POLL_SECONDS=2
+
 usage() {
-  echo "usage: selkies-modal-job start NAME -- COMMAND... | status [NAME] | log NAME | stop NAME" >&2
+  echo "usage: selkies-modal-job start NAME -- COMMAND... | status [NAME] | wait NAME [--timeout S] | log NAME | stop NAME" >&2
   exit 2
 }
 
@@ -44,9 +70,14 @@ machine() {
   printf '%s' "${MODAL_TASK_ID:-$(cat /proc/sys/kernel/random/boot_id 2> /dev/null)}"
 }
 
+# Whether the job in $1 was started on this machine
+here() {
+  [ "$(cat "$1/machine" 2> /dev/null)" = "$(machine)" ]
+}
+
 # Whether the job in $1 runs: started on this machine, and its process alive
 alive() {
-  [ -f "$1/pid" ] && [ "$(cat "$1/machine" 2> /dev/null)" = "$(machine)" ] && kill -0 "$(cat "$1/pid")" 2> /dev/null
+  [ -f "$1/pid" ] && here "$1" && kill -0 "$(cat "$1/pid")" 2> /dev/null
 }
 
 valid_name() {
@@ -57,8 +88,14 @@ describe() {
   local dir=$1 name state
   name="$(basename "${dir}")"
   state="$(cat "${dir}/state" 2> /dev/null || echo unknown)"
-  if [ "${state}" = running ] && ! alive "${dir}"; then
-    state="lost (the machine it ran on ended)"
+  if ! here "${dir}"; then
+    if [ "${state}" = running ]; then
+      state="not running here (started on another machine)"
+    else
+      state="${state} on another machine"
+    fi
+  elif [ "${state}" = running ] && ! alive "${dir}"; then
+    state="lost (its process ended without a status)"
   fi
   printf '%s\t%s\tstarted %s\t%s\n' "${name}" "${state}" "$(cat "${dir}/started" 2> /dev/null)" "$(cat "${dir}/command" 2> /dev/null)"
 }
@@ -94,6 +131,24 @@ case "${1-}" in
     else
       for dir in "${JOBS}"/*/; do [ -d "${dir}" ] && describe "${dir%/}"; done
     fi
+    ;;
+  wait)
+    valid_name "${2-}"
+    dir="${JOBS}/$2"
+    timeout=${WAIT_SECONDS}
+    [ "${3-}" = "--timeout" ] && timeout=${4:?--timeout takes seconds}
+    case "${timeout}" in '' | *[!0-9]*) echo "selkies-modal-job: --timeout is whole seconds" >&2; exit 2 ;; esac
+    { [ -d "${dir}" ] && here "${dir}"; } || { echo "selkies-modal-job: no job named $2 on this machine" >&2; exit 2; }
+    deadline=$((SECONDS + timeout))
+    while alive "${dir}" && [ "$(cat "${dir}/state" 2> /dev/null)" = running ] && [ "${SECONDS}" -lt "${deadline}" ]; do
+      sleep "${WAIT_POLL_SECONDS}"
+    done
+    describe "${dir}"
+    case "$(cat "${dir}/state" 2> /dev/null)" in
+      done) exit 0 ;;
+      running) alive "${dir}" && exit 124 || exit 1 ;;
+      *) exit 1 ;;
+    esac
     ;;
   log)
     valid_name "${2-}"
