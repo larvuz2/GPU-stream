@@ -17,6 +17,13 @@
 # the session for as long as it runs, so it is not cut short. Its output,
 # status, and exit code are files in the workspace (`jobs/NAME`), which a
 # machine that ends with the session leaves behind for the next to read.
+#
+# A job is running only on the machine that started it: its record names that
+# machine (`machine`, Modal's task id, else the kernel's boot id) beside its
+# process id, since the workspace outlives the machine and a later machine
+# numbers its own processes afresh. A job of a machine that ended is "lost"
+# there, and another of its name may start, whatever process now has its old
+# number.
 
 set -u
 
@@ -28,6 +35,15 @@ usage() {
   exit 2
 }
 
+machine() {
+  printf '%s' "${MODAL_TASK_ID:-$(cat /proc/sys/kernel/random/boot_id 2> /dev/null)}"
+}
+
+# Whether the job in $1 runs: started on this machine, and its process alive
+alive() {
+  [ -f "$1/pid" ] && [ "$(cat "$1/machine" 2> /dev/null)" = "$(machine)" ] && kill -0 "$(cat "$1/pid")" 2> /dev/null
+}
+
 valid_name() {
   case "$1" in '' | *[!A-Za-z0-9._-]*) echo "selkies-modal-job: a job name is letters, digits, . _ -" >&2; exit 2 ;; esac
 }
@@ -36,7 +52,7 @@ describe() {
   local dir=$1 name state
   name="$(basename "${dir}")"
   state="$(cat "${dir}/state" 2> /dev/null || echo unknown)"
-  if [ "${state}" = running ] && ! kill -0 "$(cat "${dir}/pid" 2> /dev/null)" 2> /dev/null; then
+  if [ "${state}" = running ] && ! alive "${dir}"; then
     state="lost (the machine it ran on ended)"
   fi
   printf '%s\t%s\tstarted %s\t%s\n' "${name}" "${state}" "$(cat "${dir}/started" 2> /dev/null)" "$(cat "${dir}/command" 2> /dev/null)"
@@ -49,7 +65,7 @@ case "${1-}" in
     valid_name "${name}"
     shift 3
     dir="${JOBS}/${name}"
-    if [ -f "${dir}/pid" ] && kill -0 "$(cat "${dir}/pid")" 2> /dev/null; then
+    if alive "${dir}"; then
       echo "selkies-modal-job: ${name} is already running" >&2
       exit 1
     fi
@@ -58,6 +74,7 @@ case "${1-}" in
     printf '%s\n' "$*" > "${dir}/command"
     date -u +%Y-%m-%dT%H:%M:%SZ > "${dir}/started"
     echo running > "${dir}/state"
+    machine > "${dir}/machine"
     # In a session of its own (setsid), so it outlives the exec that started it
     setsid "$0" run "${dir}" "$@" < /dev/null > /dev/null 2>&1 &
     echo $! > "${dir}/pid"
@@ -92,7 +109,10 @@ case "${1-}" in
   stop)
     valid_name "${2-}"
     pid="$(cat "${JOBS}/$2/pid" 2> /dev/null)" || { echo "selkies-modal-job: no job named $2" >&2; exit 1; }
-    kill -- "-${pid}" 2> /dev/null || kill "${pid}" 2> /dev/null
+    # Only on the machine that started it: elsewhere its number is another process's
+    if alive "${JOBS}/$2"; then
+      kill -- "-${pid}" 2> /dev/null || kill "${pid}" 2> /dev/null
+    fi
     echo "stopped" > "${JOBS}/$2/state"
     echo "stopped $2"
     ;;
