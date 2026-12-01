@@ -579,6 +579,9 @@ class FakeLauncher:
         self.sent: list[tuple[str, str, str, str]] = []
         # Paths a Sandbox asked to send does not have
         self.absent: set[str] = set()
+        # What each Sandbox's machine says of its idle clock, where it says anything
+        self.clocks: dict[str, dict[str, Any]] = {}
+        self.clock_reads: list[str] = []
 
     def start(
         self, session: dict[str, Any], tier: dict[str, Any], region: str | None, own_copy: OwnCopy | None = None,
@@ -603,6 +606,10 @@ class FakeLauncher:
 
     def state(self, sandbox_id: str) -> int | None:
         return self.exits.get(sandbox_id)
+
+    def clock(self, sandbox_id: str) -> dict[str, Any] | None:
+        self.clock_reads.append(sandbox_id)
+        return copy.deepcopy(self.clocks.get(sandbox_id))
 
     def link(self, sandbox_id: str) -> str:
         self.links.append((sandbox_id, "Desktop"))
@@ -1648,7 +1655,7 @@ def test_sessions_past_capacity_queue_and_start_when_there_is_room(world):
     queued = client.post("/v1/sessions", headers=auth("bob-token"), json={"app": "blender", "tier": "cpu"}).json()["session"]
     assert queued["status"] == "queued" and queued["queue_position"] == 1 and len(launcher.started) == 1
     launcher.exits["sb-1"] = 0
-    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 0, "started": 1}
+    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 0, "started": 1, "restarted": 0}
     statuses = {s["id"]: s["status"] for u in ("alice-token", "bob-token") for s in client.get("/v1/sessions", headers=auth(u)).json()["sessions"]}
     assert statuses == {first["id"]: "ended", queued["id"]: "running"}
 
@@ -1658,9 +1665,98 @@ def test_the_reconciler_names_how_a_sandbox_ended(world):
     client.post("/v1/sessions", headers=auth("alice-token"), json={"app": "blender", "tier": "cpu"})
     client.post("/v1/sessions", headers=auth("bob-token"), json={"app": "blender", "tier": "cpu"})
     launcher.exits.update({"sb-1": 143, "sb-2": 137})
-    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 1, "started": 0}
+    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 1, "started": 0, "restarted": 0}
     reasons = sorted(s["end_reason"] for s in store.sessions.values())
     assert reasons == ["crashed (exit 137)", "stopped"]
+
+
+def project_engine(client: TestClient, app: str = "blender", tier: str = "cpu", token: str = "alice-token") -> tuple[dict[str, Any], dict[str, Any]]:
+    """A project of the person's, and an engine running in it."""
+    project = new_project(client, token)
+    response = client.post(f"/v1/projects/{project['id']}/engines", headers=auth(token), json={"app": app, "tier": tier})
+    assert response.status_code == 200, response.text
+    started = response.json()["engine"]
+    listed = client.get(f"/v1/projects/{project['id']}/engines", headers=auth(token)).json()["engines"]
+    engine = next(listed_engine for listed_engine in listed if listed_engine["id"] == started["id"])
+    assert engine["status"] == "running", engine
+    return project, engine
+
+
+def seconds_from_now(moment: str) -> float:
+    """How far a time the API gave is from now, in seconds."""
+    return (datetime.fromisoformat(moment) - datetime.now(timezone.utc)).total_seconds()
+
+
+def test_an_engines_clock_says_when_it_stops_unused_and_reading_it_is_not_use(world):
+    client, _, _, launcher = world
+    project, engine = project_engine(client)
+    route = f"/v1/projects/{project['id']}/engines/{engine['id']}/clock"
+    launcher.commands.clear()
+    launcher.links.clear()
+    launcher.clocks["sb-1"] = {"idle_seconds": 500, "idle_timeout": 600, "lifetime_left": 3600}
+    clock = client.get(route, headers=auth("alice-token")).json()["clock"]
+    assert 95 <= seconds_from_now(clock["idle_stop_at"]) <= 100, "what is left of the idle timeout"
+    assert 3595 <= seconds_from_now(clock["limit_at"]) <= 3600, "the machine's own count to its time limit"
+    assert launcher.commands == [] and launcher.links == [], "nothing that counts as use reached the machine"
+    launcher.clocks["sb-1"] = {"idle_seconds": 900, "idle_timeout": 600, "lifetime_left": None}
+    clock = client.get(route, headers=auth("alice-token")).json()["clock"]
+    assert seconds_from_now(clock["idle_stop_at"]) <= 0, "a machine past its timeout stops now, not in the past"
+    assert clock["limit_at"] == engine["limit_at"], "without the machine's count, eight hours from when it came up"
+    assert datetime.fromisoformat(engine["limit_at"]) - datetime.fromisoformat(engine["started_at"]) == timedelta(hours=8)
+    launcher.clocks["sb-1"] = {"idle_seconds": 30, "idle_timeout": 0, "lifetime_left": None}
+    assert client.get(route, headers=auth("alice-token")).json()["clock"]["idle_stop_at"] is None, "it never idles out"
+    del launcher.clocks["sb-1"]
+    assert client.get(route, headers=auth("alice-token")).json()["clock"]["idle_stop_at"] is None, "a machine that cannot say"
+
+
+def test_keeping_an_engine_counts_as_use_of_its_machine_and_returns_its_clock_after(world):
+    client, _, _, launcher = world
+    project, engine = project_engine(client)
+    launcher.clocks["sb-1"] = {"idle_seconds": 0, "idle_timeout": 600, "lifetime_left": 20000}
+    response = client.post(f"/v1/projects/{project['id']}/engines/{engine['id']}/keep", headers=auth("alice-token"))
+    assert response.status_code == 200, response.text
+    assert launcher.commands == [("sb-1", "true")], "a command run through the session's runner is use of it"
+    assert 595 <= seconds_from_now(response.json()["clock"]["idle_stop_at"]) <= 600
+
+
+def test_the_clock_and_keep_refuse_another_persons_engine_and_one_that_is_not_running(world):
+    client, _, _, launcher = world
+    project, engine = project_engine(client)
+    base = f"/v1/projects/{project['id']}/engines/{engine['id']}"
+    assert client.get(f"{base}/clock", headers=auth("bob-token")).status_code == 404
+    assert client.post(f"{base}/keep", headers=auth("bob-token")).status_code == 404
+    other = new_project(client)
+    assert client.get(f"/v1/projects/{other['id']}/engines/{engine['id']}/clock", headers=auth("alice-token")).status_code == 404
+    client.delete(f"/v1/sessions/{engine['id']}", headers=auth("alice-token"))
+    assert client.get(f"{base}/clock", headers=auth("alice-token")).status_code == 409
+    assert client.post(f"{base}/keep", headers=auth("alice-token")).status_code == 409
+    assert launcher.commands == [], "nothing ran on a machine that is not the person's or not running"
+
+
+@pytest.mark.parametrize("status", [75, 124])
+def test_an_engine_at_its_time_limit_ends_as_such_and_starts_again_in_its_project(world, status):
+    client, sessions, store, launcher = world
+    project, engine = project_engine(client, app="blender", tier="t4")
+    launcher.exits["sb-1"] = status
+    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 0, "started": 0, "restarted": 1}
+    assert store.sessions[engine["id"]]["status"] == "ended" and store.sessions[engine["id"]]["end_reason"] == "time limit"
+    engines = client.get(f"/v1/projects/{project['id']}/engines", headers=auth("alice-token")).json()["engines"]
+    successor = next(listed for listed in engines if listed["id"] != engine["id"])
+    assert (successor["app"], successor["tier"], successor["region"], successor["status"]) == ("blender", "t4", "auto", "running")
+    assert successor["project_id"] == project["id"] and len(launcher.started) == 2
+    logged = [event for event in events(client, project["id"])["events"] if event["kind"] == "engine"]
+    assert [event["data"]["engine"]["id"] for event in logged] == [successor["id"]], "the page learns of the new engine"
+
+
+def test_an_engine_at_its_time_limit_is_not_started_again_without_the_credits_and_the_log_says_why(world):
+    client, sessions, store, launcher = world
+    project, engine = project_engine(client, app="blender", tier="t4")
+    store.profiles[ALICE.id]["credits"] = 1
+    launcher.exits["sb-1"] = 75
+    assert sessions.reconcile()["restarted"] == 0
+    assert store.sessions[engine["id"]]["end_reason"] == "time limit" and len(launcher.started) == 1
+    said = [event["data"]["message"] for event in events(client, project["id"])["events"] if event["kind"] == "error"]
+    assert len(said) == 1 and "8-hour limit" in said[0] and "work is kept" in said[0] and "credits" in said[0]
 
 
 def test_a_session_out_of_credits_is_stopped(world):

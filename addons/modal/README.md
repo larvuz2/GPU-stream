@@ -87,7 +87,18 @@ stops itself rather than wait to be stopped:
   link nobody opened. `--idle-minutes 0` turns this off, for a render left to
   run with the page closed.
 - **After eight hours** (`--lifetime-hours`, 24 at most) it ends whatever it is
-  doing.
+  doing, with status 75, so a service can start it again. Modal's own timeout
+  is ten minutes later, as a backstop: it kills a Sandbox outright.
+- **Every end keeps the work.** Before any of these ends, and before `down`,
+  each application keeps its work in the project folder
+  (`selkies-modal-keep`, `keep.sh` says what each one keeps), and the next
+  session of the same application on the same project opens it as it was: the
+  Unreal Editor on the project and level it was on, Blender on its scene, Nuke
+  on its script, and the Craft applications on their documents.
+- **What the session measured** of its own clock is in
+  `/tmp/selkies-modal/clock` at every check (how long it has been unused, when
+  it stops for that, how long it has to live), which a launcher reads without
+  that counting as use (`session_clock`), to warn a person in time.
 - **`up` twice** returns the session that is running instead of starting a
   second.
 
@@ -106,14 +117,15 @@ in the next session. A file the page uploads lands there too, and the page's
 file list and downloads are of it. The rest of the filesystem is the image's
 and is gone when the session ends.
 
-Blender's own state is in the workspace too, under `.blender`: its
-preferences, add-ons, and extensions, and its auto-saves, which File > Recover
-> Auto Save lists. A session that ends with Blender open, by the idle timeout
-or `down`, has Blender quit first and keeps the scene it had open; the next
-session's Blender opens that scene again as Blender's own recovery does, an
+Blender's own state is in the workspace too: its preferences, add-ons, and
+extensions under `.blender`, and its auto-saves in the project folder's
+`.blender/autosave`, which File > Recover > Auto Save lists. A session that
+ends with Blender open, by the idle timeout, its lifetime, or `down`, has
+Blender quit first and keeps the scene it had open; the next session's Blender
+on the same project opens that scene again as Blender's own recovery does, an
 unsaved scene still unsaved and a saved file under its own path with the
-changes that were not saved. A Sandbox that is killed outright, at its
-lifetime or from Modal's dashboard, keeps only the last auto-save.
+changes that were not saved. A Sandbox that is killed outright, from Modal's
+dashboard or by a crash, keeps only the last auto-save.
 
 ### Between two running sessions
 
@@ -913,7 +925,14 @@ done by hand in the session:
 `selkies-modal-unreal-open PATH.uproject` opens a project in the editor, off
 screen, streaming itself with Pixel Streaming 2's editor streaming, with Unreal
 MCP and the Remote Control API on loopback, and the project's C++ built first
-where it has any. It runs as the session job `unreal-editor`. Where the image
+where it has any. It runs as the session job `unreal-editor`, which counts as
+use of the session only while the editor starts (until its Remote Control
+answers) or compiles shaders: an open, idle editor does not keep a session, or
+one with an editor would run until its lifetime ended whoever used it. The
+person in the Unreal view counts instead, while the player's stream is open
+(`unreal/view/gateway.py`), and the player disconnects a viewer who has not
+touched it for ten minutes (`UNREAL_VIEW_SETTINGS` in `sandbox.py`); the
+agent's commands and jobs such as a render count as before. Where the image
 has no editor it opens nothing and says, with status 3, that the editor is not
 installed in this machine yet and what the user does to get it; a machine
 without a GPU (4), a project saved by a newer Unreal (5), and an editor that
@@ -936,24 +955,34 @@ selkies-modal-unreal-render /Game/Moody/Sequences/SEQ_Arrival
 
 The first runs a Python file in the editor (Unreal's Python API), which is how
 the agent assembles a Level Sequence from the project's characters,
-animations, and cameras. The second renders a Level Sequence through the Movie
-Render Queue in that editor (`unreal/sequence_render.py`): a glimpse by default
-(960x540, one sample, game quality, JPEG frames), or `--final` (1920x1080,
-eight temporal samples, cinematic quality, PNG frames), made into an MP4 at
-`renders/<sequence>-glimpse.mp4` in the project folder. A glimpse also prints
-how many minutes the final render would take, from its own frames' time and
-the ratio measured below. A final render runs as a session job.
+animations, and cameras. The second renders a Level Sequence in that editor:
 
-On a T4 (4 cores, 16 GB) with the Third Person template's mannequin jogging
-for 96 frames at 24 fps (2026-12-01): the glimpse rendered in 2.9 s in the
-editor with it warm and 15.6 s just after the editor opened (shaders compiling
-before the first frame), 0.0145 s a frame; the final render took 63.5 s,
-0.618 s a frame, 43 times a glimpse frame, plus about 7 s before its first
-frame and for encoding. The glimpse estimated 2 minutes for it.
+- A glimpse (the default) is captured in the editor's own world
+  (`unreal/sequence_capture.py`): Sequencer is set to each frame, and a scene
+  capture photographs it from the sequence's camera, 960x540, so no game runs
+  and a project whose Blueprints do not compile on this machine is glimpsed all
+  the same.
+- `--final` (1920x1080, eight temporal samples, cinematic quality) and a still
+  go through the Movie Render Queue (`unreal/sequence_render.py`), which plays
+  the level. Play In Editor's question about Blueprints that failed to compile
+  is answered "play anyway" before it is asked, and those Blueprints are named
+  in the report; a render that another dialog stops is reported within 45 s.
+
+Either is made into an MP4 at `renders/<sequence>-glimpse.mp4` (or `-final`)
+in the project folder. A glimpse also prints how many minutes the final render
+would take, from its own frames' time and the ratio measured below. A final
+render runs as a session job.
+
+On a T4 (4 cores, 16 GB) with the Third Person template's mannequin jogging on
+the stage for 96 frames at 24 fps (2026-12-01): the glimpse took 21 s, 0.179 s
+a frame (writing each frame's PNG is 0.088 s of it); the final render took 91 s,
+0.856 s a frame, 4.8 times a glimpse frame, plus about 9 s before its first
+frame and for encoding, with a Blueprint that does not compile loaded. The
+glimpse estimated 2 minutes for it.
 
 ### Moody's Unreal tools
 
-`selkies-modal-unreal-tool` runs one of ten tools on the project open in the
+`selkies-modal-unreal-tool` runs one of eleven tools on the project open in the
 editor (`unreal/unreal_tool.py`, its editor side `unreal/moody_unreal.py`), and
 prints what it made as one line of JSON; everything it writes is under
 `renders/` in the project folder, and everything it makes in the project under
@@ -961,16 +990,25 @@ prints what it made as one line of JSON; everything it writes is under
 
 | Tool | What it does | Measured on a T4, Third Person template (2026-12-01) |
 |---|---|---|
-| `catalog` | A picture of every character and prop (a scene capture in the editor, lit by a key light beside the camera), two labeled contact sheets, the levels by name | 2 characters and 13 props in 1.8 s |
-| `turntable ASSET` | A mesh turning once on a floor above the level, as a glimpse | 5.7 s |
-| `anim-sheet SKELETAL_MESH` | Up to 16 of its animations side by side, one of each kind before a second, as a glimpse | 9 animations in 6.5 s |
-| `shot CHARACTER --move M` | A character with an animation and a camera move (`push_in`, `orbit`, `dolly`, `over_shoulder`, `wide`, `static`), on a floor above the level or at the player start, as a glimpse | 6 to 9 s each |
-| `flythrough` | A camera half round the open level, as a glimpse | 8 s for 8 s of flight |
-| `still SEQUENCE` | One frame at 3840x2160, eight spatial samples, cinematic quality | 21 s |
+| `catalog` | A picture of every character and prop (a scene capture in the editor, lit by a key light beside the camera), two labeled contact sheets, the levels by name | 2 characters and 13 props in 7.2 s |
+| `turntable ASSET` | A mesh turning once on a floor above the level, as a glimpse | 21.8 s |
+| `anim-sheet SKELETAL_MESH` | Up to 16 of its animations side by side, one of each kind before a second, as a glimpse | 9 animations in 17.1 s |
+| `shot CHARACTER --move M` | A character with an animation and a camera move (`push_in`, `orbit`, `dolly`, `over_shoulder`, `wide`, `static`), on a floor above the level or on the ground at the player start, as a glimpse | 18 to 22 s each |
+| `flythrough` | A camera half round the open level, as a glimpse | 35 s for 8 s of flight |
+| `still SEQUENCE` | One frame at 3840x2160, eight spatial samples, cinematic quality | 15 s |
 | `looks SEQUENCE` | One frame under each of four moods (an unbound post-process volume in a copy of the sequence), side by side | 13 s for four |
 | `import FILE...` | Files as assets under `/Game/Moody/Imported`: pictures, sounds (WebP made PNG and MP3 made WAV first), video as a File Media Source, 3D | 4 files in 1.2 s |
-| `playtest` | The open level played in the editor, the player walking and turning by itself, filmed from its camera, with the frame rate | 15 s of play, 61 pictures |
-| `health` | `renders/health.md`: assets by kind, broken references, missing meshes and plugins, the heaviest assets, errors in the log | 241 packages in 11 s |
+| `playtest` | The open level played in the editor, the player walking and turning by itself, filmed from its camera, with the frame rate | 10 s of play, 53 pictures, 36 fps |
+| `health` | `renders/health.md`: assets by kind, broken references, missing meshes and plugins, the heaviest assets, errors in the log | 5.2 s |
+| `fetch ASSET --branch B` | That asset of another branch, and every package it references, read from the branch without a checkout (LFS objects fetched for those files alone), written into the project at their paths there, and loaded (`unreal/fetch.py`) | tested on a local repository with LFS (`unreal/test_fetch.py`) |
+
+The times above were measured with a Blueprint that does not compile loaded in
+the editor (its parent class deleted), as a team's often is on a machine
+without one of their plugins: every tool ran, the still and the playtest naming
+it. A character stands with the lowest point of its geometry on its floor, or
+on the level's static ground below the player start: a skeletal mesh's actor
+bounds are padded below its feet, and a player start stands at the middle of
+the player's capsule, often over a character placed in the level.
 
 Every sequence a tool builds holds only spawnables, so the level is left as it
 was; the turntable, the animation sheet, and a shot "at the stage" are filmed

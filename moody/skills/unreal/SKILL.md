@@ -1,6 +1,6 @@
 ---
 name: unreal
-description: Work on an Unreal Engine project, from a GitHub repository a whole team shares or from a template. Bring a developer's game into a cloud Unreal engine step by step (start the engine, which clones the linked repository, report what the project is, open it in the editor, switch the view to Unreal), answer what is in it (maps, animations, textures, meshes, materials, blueprints, sounds, effects, UI, data) from the repository with unreal_assets, and leave the team's branches and files as they are. Show the project with Moody's Unreal tools on its machine: a catalog of its characters and props, a turntable, an animation sheet, a shot of a character with a camera move, a level flythrough, a 4K still, mood variants, a playtest, a health report, and files of the library brought in as assets; every shot a quick glimpse first, rendered in full only when the person says so. Use for Games, Architecture, and Experiences projects, and whenever someone asks about an Unreal project or wants to work in Unreal Engine.
+description: Work on an Unreal Engine project, from a GitHub repository a whole team shares or from a template. Bring a developer's game into a cloud Unreal engine step by step (start the engine, which clones the linked repository, report what the project is, open it in the editor, switch the view to Unreal), answer what is in it (maps, animations, textures, meshes, materials, blueprints, sounds, effects, UI, data) from the repository with unreal_assets, and leave the team's branches and files as they are. Show the project with Moody's Unreal tools on its machine: a catalog of its characters and props, a turntable, an animation sheet, a shot of a character with a camera move, a level flythrough, a 4K still, mood variants, a playtest, a health report, files of the library brought in as assets, and an asset of another branch fetched with what it references; every shot a quick glimpse first, rendered in full only when the person says so. Use for Games, Architecture, and Experiences projects, and whenever someone asks about an Unreal project or wants to work in Unreal Engine.
 operator_tools: unreal_projects, unreal_assets, unreal_open
 ---
 
@@ -27,6 +27,12 @@ operator_tools: unreal_projects, unreal_assets, unreal_open
   account from the same page; each new start of the engine opens on that page again. Nothing else
   about Epic is theirs to do. If `unreal_open` says the editor is not installed, say so plainly:
   the machine has no editor yet, and nothing the person does changes that.
+- Work is never lost between machines. When the machine stops (unused for ten minutes, stopped, or
+  restarted at its eight hours) the editor saves everything unsaved and quits; the next Unreal
+  engine in the project reopens the editor by itself on the same project and level, once any clone
+  is done. So after a start, check `selkies-modal-job status unreal-editor` before you open
+  anything: `unreal_open` of the project already open just says so. `selkies-modal-unreal-tool
+  keep` saves now, when the person asks you to save.
 
 ## Bringing in their game (an existing repository)
 
@@ -144,6 +150,7 @@ registry (`selkies-modal-unreal-python`). Use them without being asked where the
 | Pictures, sounds, or video of the library wanted in the game | `engine_import` the entries into the engine, then `import FILE...` | Each file as an asset under `/Game/Moody/Imported` (WebP made PNG and MP3 made WAV first) |
 | The person asks how the game plays, or whether it runs smoothly | `playtest [--seconds 20]` | The open level played with the player walking by itself, filmed from its camera, and the frame rate |
 | Before a long render or a build, or the person asks what is wrong | `health` | `renders/health.md`: broken references, missing meshes and plugins, the heaviest assets, errors in the log |
+| A character, a prop, or a level that is on another branch of the repository | `fetch /Game/PATH --branch BRANCH [--overwrite]` | That asset and every package it references, from that branch alone, written into the open project at their paths there and loaded in the editor; the project's own files kept unless `--overwrite` |
 
 The moves of `shot`: `push_in` (closer through the shot), `orbit` (a third of a turn round the
 character), `dolly` (sideways past it), `over_shoulder` (behind it, looking where it goes), `wide`
@@ -153,7 +160,18 @@ level where the player starts. Pick the move from what the shot is for, and say 
 
 After `catalog`, keep each character's picture in the library (`library_keep` of
 `renders/catalog/characters/<name>.png`, a tag of its name): that is the picture a generation of the
-character takes as its reference. Show the contact sheets, not every picture.
+character takes as its reference. Show the contact sheets, not every picture. Keep glimpses,
+renders, and stills in a section of their own (`Renders`, which `set_library_sections` adds), never
+in a character's entry, whose pictures are what generation takes as that character.
+
+**What is on another branch.** A team keeps characters and levels on branches the clone has not
+checked out, often in Git LFS, where a whole branch can be tens of gigabytes. To show one thing,
+`fetch` it: it reads that asset and what it references (materials, textures, skeletons,
+animations, shared functions) from the branch without checking anything out, writes them into the
+project at their paths there so their references hold, and loads it. Never check out, switch, or
+download a whole branch for that. If the person asks for a whole branch, say its size (`git lfs
+ls-files --size` on it) and that the machine keeps running, and counting minutes, until the
+download ends; then run it as a job and stop the engine when nothing else needs it.
 
 What the tools make in the project is theirs alone, under `/Game/Moody`; they never change the
 team's levels or assets. A sequence the tools cannot build (two characters, a cut between shots, a
@@ -171,8 +189,10 @@ render it for real only when they say so:
 1. **Build it and render the glimpse**: `shot` (above) does both; for anything else, build the
    sequence and run `selkies-modal-unreal-render SEQUENCE`. Either takes seconds to a minute and
    prints the video, its length, and `final_render_minutes`, how long the full render would take.
+   A glimpse is captured in the editor's own world, frame by frame from the sequence's camera, so
+   it runs no game: it works whatever state the team's Blueprints are in.
 2. **Show it**: `preview(engine_id, "renders/<SEQ>-glimpse.mp4", caption)`, and keep it in the
-   library with `library_keep`.
+   library's `Renders` section with `library_keep`.
 3. **Ask**: say in one line that this is a glimpse, small and quick, not the final render; then
    `ask_user` "Do you like it? Shall I render it in full? It takes about N minutes." (N from
    `final_render_minutes`), with "Render it in full" and "Change something first". Never mention
@@ -181,6 +201,13 @@ render it for real only when they say so:
    `selkies-modal-job start render-<seq> -- selkies-modal-unreal-render <path> --final`. Check it
    with `selkies-modal-job status render-<seq>` until it is done, then preview and keep
    `renders/<SEQ>-final.mp4` the same way.
+
+The full render, `still`, and `playtest` play the level, which runs the game. Where the game cannot
+start on this machine (Blueprints that do not compile, often for a plugin it lacks), the tool stops
+within a minute and says the editor is waiting on a dialog. Never ask the person to click it: run
+`health`, name the Blueprints that fail and why, and offer what works now (the glimpse) and what
+would fix the rest. A job, a render or a download, keeps the machine running and counting minutes
+until it ends: say so when you start one, and stop the engine once nothing needs it.
 
 ## Show your work
 

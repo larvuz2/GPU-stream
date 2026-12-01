@@ -65,9 +65,16 @@
  * answers with the steps that link it, `movie` for a new film that starts from its first
  * message with no engine, which plays the agent thinking, asking, delegating to subagents, and
  * asking before it starts one (`demoMovie.ts`), `limit` for that film further on, on an
- * account that set its spend for a turn low, where a long job has stopped at it, and `uninvited`
+ * account that set its spend for a turn low, where a long job has stopped at it, `uninvited`
  * for an account the control plane does not serve, as one outside the invite list of a deployment
- * open by invitation.
+ * open by invitation, `still-there` for the film's machine unused long enough that it stops in
+ * under two minutes, and `time-limit` for one near the longest a machine runs at a stretch, both
+ * of which the Screen says in a line of its own.
+ *
+ * A running engine's clock is the control plane's: it stops {@link MACHINE_IDLE} after its last
+ * use, which `keepEngine` makes now, and restarts at {@link MACHINE_LIMIT}. Reading the clock is
+ * not use, as on the control plane; the demo's machines are used last as the page opens, so a
+ * demo left open long enough says so too.
  *
  * The account has the limits of a turn as settings ({@link DEFAULT_LIMITS}, {@link MAX_LIMITS}),
  * which `updateMe` changes and refuses as the control plane does, and which the film's long job
@@ -100,6 +107,7 @@ import {
   type Asset,
   type Connector,
   type ControlPlane,
+  type EngineClock,
   type EngineStream,
   type Environment,
   type EpicStatus,
@@ -137,6 +145,7 @@ import {
   asset,
   DAY,
   HOUR,
+  MACHINE_LIMIT,
   MINUTE,
   SECOND,
   snapshot,
@@ -168,6 +177,9 @@ const DEFAULT_LIMITS: TurnLimits = { turn_budget_usd: 15, turn_limit: 200 };
 
 /** The demo deployment's ceilings, which no account sets a limit above. */
 const MAX_LIMITS: TurnLimits = { turn_budget_usd: 100, turn_limit: 1000 };
+
+/** How long a machine runs unused before it stops, as the control plane's machines do. */
+const MACHINE_IDLE = 10 * MINUTE;
 
 /** The longest name the control plane keeps. */
 const NAME_LIMIT = 80;
@@ -1425,6 +1437,8 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
   const epicLinked = scene !== 'no-epic';
   const atLimit = scene === 'limit';
   const movie = scene === 'movie' || atLimit;
+  // When the film's machine came up: long enough ago, in the `time-limit` scene, to be near its limit.
+  const filmRunning = scene === 'time-limit' ? opened - MACHINE_LIMIT + 9 * MINUTE + 30 * SECOND : opened - 11 * MINUTE;
   let projects = scene === 'empty' ? [] : [...(movie ? [movieProject(opened)] : []), ...demoProjects(opened)];
   const libraries = new Map<string, Asset[]>([['demo-film', filmLibrary(opened)]]);
   const filmSimulation: Simulation = {
@@ -1433,9 +1447,9 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
     app: 'filmcraft',
     tier: 't4',
     phases: [
-      { at: opened - 11 * MINUTE - 40 * SECOND, status: 'queued' },
-      { at: opened - 11 * MINUTE - 30 * SECOND, status: 'starting' },
-      { at: opened - 11 * MINUTE, status: 'running' },
+      { at: filmRunning - 40 * SECOND, status: 'queued' },
+      { at: filmRunning - 30 * SECOND, status: 'starting' },
+      { at: filmRunning, status: 'running' },
     ],
   };
   const gameStart = opened - 25 * MINUTE;
@@ -1463,6 +1477,32 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
     ],
   };
   let simulations: Simulation[] = [filmSimulation, gameSimulation, scoreSimulation];
+  /** When each engine was last used, by its identifier: as the page opens unless the scene says otherwise. */
+  const lastUse = new Map<string, number>(
+    scene === 'still-there' ? [[filmSimulation.id, opened - MACHINE_IDLE + MINUTE + 45 * SECOND]] : [],
+  );
+  /**
+   * A running engine's clock, read as the control plane reads its machine's.
+   *
+   * @param projectId The engine's project.
+   * @param engineId The engine.
+   * @returns When it stops unused and when it restarts at its limit.
+   * @throws ApiError 409 for an engine of the project that is not running, 404 for none.
+   */
+  const machineClock = (projectId: string, engineId: string): EngineClock => {
+    const simulation = simulations.find((candidate) => candidate.id === engineId && candidate.project === projectId);
+    if (simulation === undefined) {
+      throw new ApiError(404, 'No such engine in this project.');
+    }
+    const engine = snapshot(simulation, Date.now());
+    if (engine.status !== 'running') {
+      throw new ApiError(409, `That engine is ${engine.status}, not running.`);
+    }
+    return {
+      idle_stop_at: new Date((lastUse.get(engineId) ?? opened) + MACHINE_IDLE).toISOString(),
+      limit_at: engine.limit_at ?? null,
+    };
+  };
   const logs = new Map<string, Scheduled[]>([
     ['demo-film', filmEvents(opened, libraries.get('demo-film') ?? [], snapshot(filmSimulation, opened - 11 * MINUTE))],
     ['demo-game', gameEvents(gameStart, gameCloned, snapshot(gameSimulation, gameStart + 70 * SECOND))],
@@ -2110,6 +2150,18 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
             }
             return engineId === GAME_ENGINE && now >= gameCloned ? [EMBER_RIDGE] : [];
           }, 300),
+    engineClock: (projectId, engineId) =>
+      legacy
+        ? missing()
+        : soon(() => machineClock(projectId, engineId), 150),
+    keepEngine: (projectId, engineId) =>
+      legacy
+        ? missing()
+        : soon(() => {
+            machineClock(projectId, engineId);
+            lastUse.set(engineId, Date.now());
+            return machineClock(projectId, engineId);
+          }, 400),
     listEvents: (projectId, after) => {
       if (legacy) {
         return missing();

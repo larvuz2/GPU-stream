@@ -14,6 +14,8 @@
     selkies-modal-unreal-tool import FILE...
     selkies-modal-unreal-tool playtest [--seconds S] [--rate PICTURES_PER_SECOND]
     selkies-modal-unreal-tool health
+    selkies-modal-unreal-tool fetch ASSET --branch BRANCH [--overwrite]
+    selkies-modal-unreal-tool keep [--quit]
 
 Each runs its part inside the editor (`moody_unreal.py`, through the editor's
 Remote Control API, `editor.py`) and finishes here: a glimpse rendered and
@@ -28,6 +30,8 @@ line of JSON: what it made and where.
 - `turntable`, `anim-sheet`, `shot`, `flythrough`: a sequence under
   `/Game/Moody/Sequences`, rendered as a glimpse, with the minutes its full
   render would take (`selkies-modal-unreal-render SEQUENCE --final` renders it).
+  A glimpse is captured in the editor's world (`sequence_capture.py`), so it
+  runs no game and works whatever the project's Blueprints do.
 - `still`: one frame of a sequence at 3840x2160 with the cinematic settings,
   the middle one unless given.
 - `looks`: one frame of a sequence under each mood, side by side, labeled,
@@ -41,6 +45,14 @@ line of JSON: what it made and where.
 - `health`: a report (`renders/health.md`) of what the project holds, the
   references that lead nowhere, missing meshes and plugins, the heaviest
   assets, and the errors in the editor's log.
+- `fetch`: an asset of another branch of the game's repository, with every
+  package it references, written into the open project at their paths on that
+  branch and loaded in the editor (`fetch.py` says how, without checking
+  anything out).
+- `keep`: every change the editor holds unsaved saved, a level that never had
+  a file under `/Game/Moody/Kept`, and the open project and level named, which
+  is what a session does as it ends so the next one reopens them
+  (`selkies-modal-keep`); `--quit` has the editor quit after.
 
 Exit status: 0 done, 1 the editor did not do it (not open, or the tool
 refused, in the editor's words), and the render statuses of `render.py`.
@@ -70,6 +82,8 @@ CONVERT_PICTURES = (".webp", ".avif", ".heic")
 CONVERT_SOUNDS = (".mp3", ".m4a", ".aac", ".opus")
 # How long a playtest may take beyond its own length before it is called stuck
 PLAYTEST_GRACE_SECONDS = 120
+# How many times `keep` asks a playing editor to end its play session before giving up, two seconds apart
+KEEP_TRIES = 10
 # What the health report reads in the editor's log as an error worth naming, at most this many
 LOG_ERROR = re.compile(r"(Error|error):.*(Shader|shader|Material|material|Blueprint|Compil|compil|Failed to load|Missing)")
 LOG_ERRORS_MOST = 40
@@ -285,6 +299,44 @@ def wait_for_marker(marker: Path, limit: float) -> dict:
     return {}
 
 
+def fetched(asset: str, branch: str, overwrite: bool) -> dict:
+    """Fetch an asset of another branch with what it references (`fetch.py`), then have the editor take it in.
+
+    Raises:
+        SystemExit: 1 where nothing could be fetched, with why.
+    """
+    from fetch import FetchError, fetch
+
+    project_dir = Path(tool("project_dir")["project_dir"])
+    began = time.monotonic()
+    try:
+        done = fetch(project_dir, asset, branch, overwrite)
+    except FetchError as error:
+        fail(1, str(error))
+    report = done.report()
+    folders = sorted({"/Game/" + str(Path(name).parent).strip(".").strip("/") for name in done.written})
+    loaded = tool("take_in", folders=[folder.rstrip("/") for folder in folders], asset=asset)
+    return {**report, **loaded, "seconds": round(time.monotonic() - began, 1)}
+
+
+def kept(quit_after: bool) -> dict:
+    """Save what the editor holds unsaved (`moody_unreal.keep`), once a play session has ended, then quit it where asked.
+
+    Raises:
+        SystemExit: 1 where the editor did not save, or kept playing.
+    """
+    for _ in range(KEEP_TRIES):
+        answer = tool("keep")
+        if not answer.get("playing"):
+            break
+        time.sleep(2)
+    else:
+        fail(1, "The Unreal Editor kept playing, so nothing was saved; stop the play session, then keep again")
+    if quit_after:
+        tool("quit_editor")
+    return answer
+
+
 def built_and_glimpsed(answer: dict, name: str) -> dict:
     """Render a sequence a tool built as a glimpse, and report both."""
     report = render_sequence(answer["sequence"], "glimpse", name)
@@ -324,6 +376,11 @@ def main() -> int:
     play.add_argument("--seconds", type=float, default=20.0)
     play.add_argument("--rate", type=float, default=8.0)
     commands.add_parser("health")
+    commands.add_parser("keep").add_argument("--quit", action="store_true")
+    get = commands.add_parser("fetch")
+    get.add_argument("asset")
+    get.add_argument("--branch", required=True)
+    get.add_argument("--overwrite", action="store_true")
     options = parser.parse_args()
 
     if options.command == "catalog":
@@ -383,6 +440,10 @@ def main() -> int:
         gamma = brightened(folder)
         encode(folder, ended.get("actual_rate") or options.rate, video, "glimpse")
         result = {**answer, **ended, "video": str(video), "brightened_gamma": gamma}
+    elif options.command == "fetch":
+        result = fetched(options.asset, options.branch, options.overwrite)
+    elif options.command == "keep":
+        result = kept(options.quit)
     else:
         found, report = health_report(tool("health"))
         result = {**found, "report": str(report)}

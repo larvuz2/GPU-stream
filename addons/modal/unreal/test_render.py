@@ -60,16 +60,16 @@ def test_the_final_estimate_comes_from_the_glimpse_frames_own_timestamps_not_its
     for frame in range(96):
         path = tmp_path / f"{frame:04d}.jpeg"
         path.write_bytes(b"x")
-        os.utime(path, (1000 + frame * 0.0145, 1000 + frame * 0.0145))
-    measured = render.final_minutes(tmp_path, 96, 2.9)
-    assert measured == render.final_minutes(tmp_path, 96, 14.5) == 2, "a cold editor's warm-up changes nothing"
+        os.utime(path, (1000 + frame * 0.179, 1000 + frame * 0.179))
+    measured = render.final_minutes(tmp_path, 96, 21.2)
+    assert measured == render.final_minutes(tmp_path, 96, 60.0) == 2, "a cold editor's warm-up changes nothing"
     slower = tmp_path / "slower"
     slower.mkdir()
     for frame in range(240):
         path = slower / f"{frame:04d}.jpeg"
         path.write_bytes(b"x")
-        os.utime(path, (1000 + frame * 0.05, 1000 + frame * 0.05))
-    assert render.final_minutes(slower, 240, 20.0) > measured, "a longer, heavier shot takes longer"
+        os.utime(path, (1000 + frame * 0.3, 1000 + frame * 0.3))
+    assert render.final_minutes(slower, 240, 80.0) > measured, "a longer, heavier shot takes longer"
 
 
 def test_the_editors_answer_is_read_from_what_it_printed_and_a_refusal_ends_the_command() -> None:

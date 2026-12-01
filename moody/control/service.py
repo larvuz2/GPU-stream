@@ -16,8 +16,15 @@ request. A request records what was asked and hands the rest to a job
 (`Jobs`), and the page polls; a job that dies leaves a row the reconciler
 (`Sessions.reconcile`) finds. That reconciler is also the whole of monitoring
 and metering: once a minute it charges what ran, ends what ran out of credits,
-closes the row of every Sandbox that ended itself (idle, stopped, or crashed),
-fails what never started, and starts what was queued.
+closes the row of every Sandbox that ended itself (idle, stopped, at its time
+limit, or crashed), starts again in its place a machine that reached its time
+limit, fails what never started, and starts what was queued.
+
+A machine keeps its work wherever it ends but a crash: each app saves into the
+project folder as the machine stops, and the next machine of that app in the
+project reopens it. What a page shows before an end is the engine's clock
+(`Sessions.engine_clock`): when it would stop for being unused, and when it
+reaches its time limit.
 
 Each user's sessions mount their own directory of the workspace Volume, and
 nothing else of it, which is what keeps one user's files out of another's
@@ -141,6 +148,14 @@ import unreal
 
 IDLE_SECONDS = 600
 LIFETIME_SECONDS = 8 * 3600
+# How a machine's own process says why it ended: unused, stopped, or at its time limit, which the machine
+# reaches itself after saving its work (75) or, past a grace, Modal's own timeout ends it (124)
+ENDED_UNUSED = 0
+ENDED_STOPPED = 143
+ENDED_AT_LIMIT = (75, 124)
+TIME_LIMIT = "time limit"
+# How long a keep's command may take; it runs `true`, so this bounds the machine's answer alone
+KEEP_SECONDS = 30
 READY_SECONDS = 120
 # A session still `starting` after this long has lost its job
 START_LIMIT_SECONDS = 300
@@ -689,6 +704,14 @@ class Launcher(Protocol):
     def state(self, sandbox_id: str) -> int | None:
         """The Sandbox's exit status, or nothing while it runs."""
 
+    def clock(self, sandbox_id: str) -> dict[str, Any] | None:
+        """The session's idle clock as its machine measures it, or nothing where it cannot say.
+
+        `{idle_seconds, idle_timeout, lifetime_left}`: how long it has gone unused, after how long
+        unused it stops (0: never), and the seconds until it ends for its time limit (`None` where it
+        has none). Reading it is not use of the session.
+        """
+
     def link(self, sandbox_id: str) -> str:
         """A fresh link that opens the session."""
 
@@ -1139,12 +1162,26 @@ class Sessions:
     # Sessions
 
     def public(self, row: dict[str, Any]) -> dict[str, Any]:
-        """A session as the API shows it: no Sandbox ID, and its place in the queue while it waits."""
+        """A session as the API shows it: no Sandbox ID, its place in the queue while it waits, and its time limit.
+
+        `limit_at` is when a running machine reaches its time limit, from when it came up; it
+        saves its work there and starts again in its place (`reconcile`). The engine's clock says it
+        to the second, measured on the machine (`engine_clock`).
+        """
         session = {name: row[name] for name in SESSION_FIELDS}
         session["queue_position"] = (
             self.store.rpc("moody_queue_position", p_session=row["id"]) if row["status"] == "queued" else None
         )
+        session["limit_at"] = self.limit_at(row)
         return session
+
+    @staticmethod
+    def limit_at(row: dict[str, Any]) -> str | None:
+        """When a running session reaches its time limit, by when it came up; nothing for one that is not running."""
+        if row["status"] != "running" or not row.get("started_at"):
+            return None
+        started = datetime.fromisoformat(row["started_at"])
+        return (started + timedelta(seconds=LIFETIME_SECONDS)).astimezone(timezone.utc).isoformat()
 
     def list(self, user: User) -> list[dict[str, Any]]:
         """The user's open sessions, then their ten most recent that are over."""
@@ -1682,6 +1719,61 @@ class Sessions:
         if row.get("project_id") != project_id:
             raise Refused(404, "No such engine in this project.")
         return row
+
+    def running_engine(self, user: User, project_id: str, session_id: str) -> dict[str, Any]:
+        """One of the project's engines that is running on a machine.
+
+        Raises:
+            Refused: 404 for a session that is not this project's, 409 for one that is not running.
+        """
+        row = self.project_engine(user, project_id, session_id)
+        if row["status"] != "running":
+            raise Refused(409, f"That engine is {row['status']}, not running.")
+        return row
+
+    def engine_clock(self, user: User, project_id: str, session_id: str) -> dict[str, str | None]:
+        """When one of the project's running engines stops for being unused, and when it reaches its time limit.
+
+        Read from its machine (`Launcher.clock`), which reading does not count as use of: a page
+        that asked on a timer would otherwise keep the machine it shows from ever stopping.
+        `idle_stop_at` is that moment as the machine's idle clock stands now, and nothing where the
+        machine cannot say or never stops for being unused; `limit_at` is the machine's own count
+        to its time limit where it gives one, and else the one from when it came up (`limit_at`).
+
+        Raises:
+            Refused: 404 for a session that is not this project's, 409 for one that is not running.
+        """
+        row = self.running_engine(user, project_id, session_id)
+        return self.clock_of(row)
+
+    def clock_of(self, row: dict[str, Any]) -> dict[str, str | None]:
+        """A running engine's clock (`engine_clock`), read from its machine."""
+        read = self.launcher.clock(row["sandbox_id"])
+        moment = datetime.now(timezone.utc)
+        idle_stop_at = None
+        limit_at = self.limit_at(row)
+        if isinstance(read, dict):
+            idle, timeout = read.get("idle_seconds"), read.get("idle_timeout")
+            if isinstance(idle, int) and isinstance(timeout, int) and timeout > 0:
+                idle_stop_at = (moment + timedelta(seconds=max(0, timeout - idle))).isoformat()
+            left = read.get("lifetime_left")
+            if isinstance(left, int):
+                limit_at = (moment + timedelta(seconds=max(0, left))).isoformat()
+        return {"idle_stop_at": idle_stop_at, "limit_at": limit_at}
+
+    def keep_engine(self, user: User, project_id: str, session_id: str) -> dict[str, str | None]:
+        """Count this moment as use of one of the project's running engines, and return its clock after.
+
+        What the person's "I'm here" sends when the page says the machine is about to stop for
+        being unused. A command run in the session is use of it (`Launcher.exec` runs through
+        `selkies-modal-run`, which marks it), so the machine's idle clock starts over.
+
+        Raises:
+            Refused: 404 for a session that is not this project's, 409 for one that is not running.
+        """
+        row = self.running_engine(user, project_id, session_id)
+        self.launcher.exec(row["sandbox_id"], "true", KEEP_SECONDS)
+        return self.clock_of(row)
 
     def running_unreal(self, user: User, project_id: str, session_id: str) -> dict[str, Any]:
         """One of the project's engines that runs Unreal Engine.
@@ -3026,6 +3118,39 @@ class Sessions:
 
     # Jobs
 
+    def successor(self, ended: dict[str, Any]) -> bool:
+        """Start a machine in place of one that reached its time limit; whether one was started.
+
+        It is the same app on the same tier and region, in the same project, so it opens in the
+        project folder its predecessor saved the work into and reopens it. It is asked for as any
+        start is (`start`), so the account's credits and any cap an operator put on it apply: where
+        they refuse it, the project's log says the machine stopped and why it did not start again,
+        and nothing more happens. The project's log reports the new engine as well, which is how a
+        page with the project open learns of it. A session outside any project is not started
+        again: nothing would show it to its person.
+        """
+        project_id = ended.get("project_id")
+        if not project_id:
+            return False
+        profiles = self.store.rows("profiles", id=f"eq.{ended['user_id']}")
+        user = User(id=ended["user_id"], email=(profiles[0].get("email") or "") if profiles else "")
+        name = self.catalog.apps.get(ended["app"], {}).get("name", ended["app"])
+        try:
+            engine = self.start(user, ended["app"], ended["tier"], ended["region"], project_id=project_id)
+        except Refused as refused:
+            self.add_event(
+                project_id,
+                None,
+                "error",
+                {
+                    "message": f"{name} reached its {LIFETIME_SECONDS // 3600}-hour limit and stopped. Its work is kept, and "
+                    f"it did not start again: {refused.message}"
+                },
+            )
+            return False
+        self.add_event(project_id, None, "engine", {"engine": engine})
+        return True
+
     def run_start(self, session_id: str) -> None:
         """Start a `starting` session's Sandbox and mark it running, or mark it failed with the reason."""
         rows = self.store.rows("sessions", id=f"eq.{session_id}", status="eq.starting")
@@ -3058,10 +3183,14 @@ class Sessions:
         """One round of upkeep over every open session; returns what it did, by kind.
 
         A Sandbox that ended with status 0 ended itself for being unused, and
-        one that ended on the signal a stop sends was stopped; anything else
-        is a crash, which is not charged for its last minute.
+        one that ended on the signal a stop sends was stopped. One that ended
+        with a status of `ENDED_AT_LIMIT` reached its time limit: the machine
+        saved its work and ended itself, or Modal's own timeout ended it past
+        that, and a machine of the same app, tier, and region starts in the
+        same project in its place, which reopens that work (`successor`).
+        Anything else is a crash, which is not charged for its last minute.
         """
-        did = {"ended": 0, "out_of_credits": 0, "failed": 0, "started": 0}
+        did = {"ended": 0, "out_of_credits": 0, "failed": 0, "started": 0, "restarted": 0}
         for session in self.store.rows("sessions", status="eq.running"):
             status = self.launcher.state(session["sandbox_id"])
             if status is None:
@@ -3070,9 +3199,14 @@ class Sessions:
                     self.jobs.stop(session["id"], "out of credits")
                     did["out_of_credits"] += 1
                 continue
-            reason = {0: "idle", 143: "stopped"}.get(status, f"crashed (exit {status})")
-            self.store.rpc("moody_end_session", p_session=session["id"], p_reason=reason, p_failed=status not in (0, 143))
-            did["ended" if status in (0, 143) else "failed"] += 1
+            reason = {ENDED_UNUSED: "idle", ENDED_STOPPED: "stopped", **dict.fromkeys(ENDED_AT_LIMIT, TIME_LIMIT)}.get(
+                status, f"crashed (exit {status})"
+            )
+            crashed = reason not in ("idle", "stopped", TIME_LIMIT)
+            self.store.rpc("moody_end_session", p_session=session["id"], p_reason=reason, p_failed=crashed)
+            did["failed" if crashed else "ended"] += 1
+            if reason == TIME_LIMIT and self.successor(session):
+                did["restarted"] += 1
         now = datetime.now(timezone.utc)
         for session in self.store.rows("sessions", status="eq.starting"):
             waited = (now - datetime.fromisoformat(session["claimed_at"])).total_seconds()

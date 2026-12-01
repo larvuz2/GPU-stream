@@ -20,8 +20,9 @@
  * `?demo=legacy` a control plane from before the studio, `?demo=movie` a new film played from
  * its first message: the agent thinking, asking, handing work to subagents, and asking before it
  * starts an engine, `?demo=limit` that film further on, where a long job has stopped at the
- * spend the account allows a turn, and `?demo=uninvited` an account outside the invite list of a
- * deployment open by invitation.
+ * spend the account allows a turn, `?demo=uninvited` an account outside the invite list of a
+ * deployment open by invitation, and `?demo=still-there` and `?demo=time-limit` the film's
+ * machine about to stop unused or to restart at its limit, which the Screen says in a quiet line.
  *
  * GitHub's callback returns here with `?github=` and what happened (`connected`, `installed` for
  * the GitHub App installed on more repositories, `requested` for an installation an organization's

@@ -54,6 +54,7 @@ import {
   type Asset,
   type ApprovalDecision,
   type ControlPlane,
+  type EngineClock,
   type Environment,
   type LaunchRequest,
   type Library,
@@ -163,6 +164,15 @@ export interface ProjectData {
   screenRequest: ScreenRequest | null;
   /** Lists the Unreal projects in a running Unreal engine's workspace. Rejects with an `ApiError`. */
   unrealProjects: (engineId: string) => Promise<UnrealProject[]>;
+  /**
+   * Reads when a running engine stops for want of use or restarts at its limit, which is not use of
+   * it. Rejects with an `ApiError`: 409 or 404 once the engine is no longer running.
+   */
+  engineClock: (engineId: string) => Promise<EngineClock>;
+  /** Counts as use of a running engine, so its idle stop starts over. Rejects with an `ApiError`. */
+  keepEngine: (engineId: string) => Promise<EngineClock>;
+  /** Lists the engines again, as after one of them ended out of the page's sight. */
+  refreshEngines: () => Promise<void>;
   /** The library, or `null` until it has loaded. */
   library: Library | null;
   /** How far the library has come. */
@@ -623,6 +633,16 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     [client, projectId],
   );
 
+  const engineClock = useCallback(
+    async (engineId: string): Promise<EngineClock> => connected(client).engineClock(projectId, engineId),
+    [client, projectId],
+  );
+
+  const keepEngine = useCallback(
+    async (engineId: string): Promise<EngineClock> => connected(client).keepEngine(projectId, engineId),
+    [client, projectId],
+  );
+
   const putAsset = useCallback((asset: Asset): void => {
     setLibrary((previous) =>
       previous === null
@@ -721,6 +741,9 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     link,
     screenRequest,
     unrealProjects,
+    engineClock,
+    keepEngine,
+    refreshEngines,
     library,
     libraryStatus,
     sections,

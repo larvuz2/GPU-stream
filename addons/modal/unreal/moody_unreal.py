@@ -8,7 +8,8 @@ Remote Control API (`editor.py`), one tool per call, its arguments as JSON
 (`run_json`), and reads the tool's answer from the line it prints after
 `RESULT_PREFIX`. What a tool makes in the project goes under `/Game/Moody`
 (`ROOT`), never into the team's own folders, and is saved there; the team's
-levels and assets are read, never changed.
+levels and assets are read, never changed, but by `keep`, which saves what the
+person changed in them and left unsaved, as the session ends.
 
 **What looks at the project.**
 
@@ -25,8 +26,10 @@ levels and assets are read, never changed.
 
 **What builds a shot.** `turntable`, `anim_sheet`, `shot`, and `flythrough`
 each make a Level Sequence of their own under `/Game/Moody/Sequences`, which
-`unreal_tool.py` then renders as a glimpse through the Movie Render Queue
-(`sequence_render.py`, `render.py`). Everything in such a sequence is a
+`unreal_tool.py` then renders as a glimpse, captured in the editor's own world
+so no game runs (`sequence_capture.py`, `render.py`). A character stands on its
+floor by its geometry's own bounds (`bounds_of`), and in the level on the ground
+below the player start (`player_start`). Everything in such a sequence is a
 spawnable (the character, a floor, the camera), so it appears only while the
 sequence plays and the level is left as it was. A turntable and an animation
 sheet are filmed at `STAGE`, above the level, on a floor of their own; a shot
@@ -40,7 +43,8 @@ unbound post-process volume in it (a tint, exposure, saturation, contrast),
 for `unreal_tool.py` to render one frame of each and lay them side by side.
 `import_files` brings files of the project folder in as assets (pictures,
 sounds, video, 3D). `playtest` plays the open level in the editor (Play In
-Editor), walks the player's pawn forward and turns it when it is stuck, takes
+Editor; its question about Blueprints with errors answered as "play anyway", as
+`sequence_render` does, and those Blueprints named), walks the player's pawn forward and turns it when it is stuck, takes
 a picture from the player's camera at a steady rate, and measures the
 editor's frame rate meanwhile. 5.9's scripting can neither add a capture
 component to the player nor spawn an actor in the play world, so a scene
@@ -62,6 +66,7 @@ import os
 import time
 
 import unreal
+from sequence_render import play_past_blueprint_errors
 
 RESULT_PREFIX = "MOODY_TOOL "
 ROOT = "/Game/Moody"
@@ -130,7 +135,25 @@ def load(path: str) -> unreal.Object:
 
 
 def bounds_of(asset: unreal.Object) -> tuple[unreal.Vector, unreal.Vector]:
-    """A mesh's bounds as placed at `STAGE` with no rotation: the center and the half extent."""
+    """A mesh's own geometry as placed at `STAGE` with no rotation: the center and the half extent.
+
+    The floor a tool stands a character on is the bottom of these. A skeletal mesh's actor bounds
+    are not its geometry: Unreal pads them, or takes them from the physics asset, so an animation
+    stays inside, and a floor at their bottom left the character standing in the air above it.
+    So a skeletal mesh is measured by the bounds of its geometry as imported, and a static mesh by
+    its bounding box; anything else by the actor it spawns.
+    """
+    if isinstance(asset, unreal.SkeletalMesh):
+        own = asset.get_imported_bounds()
+        center = own.get_editor_property("origin")
+        return unreal.Vector(STAGE.x + center.x, STAGE.y + center.y, STAGE.z + center.z), own.get_editor_property("box_extent")
+    if isinstance(asset, unreal.StaticMesh):
+        box = asset.get_bounding_box()
+        low, high = box.get_editor_property("min"), box.get_editor_property("max")
+        return (
+            unreal.Vector(STAGE.x + (low.x + high.x) / 2, STAGE.y + (low.y + high.y) / 2, STAGE.z + (low.z + high.z) / 2),
+            unreal.Vector((high.x - low.x) / 2, (high.y - low.y) / 2, (high.z - low.z) / 2),
+        )
     actor = actors().spawn_actor_from_object(asset, STAGE, unreal.Rotator(0, 0, 0))
     try:
         origin, extent = actor.get_actor_bounds(False)
@@ -328,12 +351,33 @@ def animations_for(mesh: unreal.SkeletalMesh) -> list[unreal.AssetData]:
     return found
 
 
+def ground_below(spot: unreal.Vector, depth: float = 2000.0) -> unreal.Vector | None:
+    """The level's ground straight below a point, or `None` where there is none within `depth`.
+
+    Only static geometry counts as ground: a level often has a character standing at its player
+    start, and a trace that met its capsule stood the shot's character on that one's head.
+    """
+    hit = unreal.SystemLibrary.line_trace_single_for_objects(
+        editor_world(), spot, unreal.Vector(spot.x, spot.y, spot.z - depth),
+        [unreal.ObjectTypeQuery.OBJECT_TYPE_QUERY1], False, [], unreal.DrawDebugTrace.NONE, True,
+    )
+    if hit is None:
+        return None
+    blocked = hit.to_tuple()
+    return blocked[4] if blocked[0] else None
+
+
 def player_start() -> unreal.Vector:
-    """Where the open level's player starts, on the ground, or the world's origin where it has none."""
+    """The ground where the open level's player starts, or the world's origin where it has none.
+
+    A player start stands at the middle of the player's capsule, not on the ground, so a character
+    placed at it floated; the ground below it is found by a trace, else the capsule's usual
+    half-height is taken off.
+    """
     for actor in actors().get_all_level_actors():
         if isinstance(actor, unreal.PlayerStart):
             spot = actor.get_actor_location()
-            return unreal.Vector(spot.x, spot.y, spot.z - 90.0)
+            return ground_below(spot) or unreal.Vector(spot.x, spot.y, spot.z - 90.0)
     return unreal.Vector(0.0, 0.0, 0.0)
 
 
@@ -486,10 +530,12 @@ def shot(character: str, animation: str = "", move: str = "push_in", seconds: fl
     frames = max(int(seconds * FPS), 24)
     sequence = fresh_sequence(f"SEQ_{safe_name(name or mesh.get_name() + '_' + move)}", frames)
     lift = origin.z - STAGE.z
-    start = base
-    end = unreal.Vector(base.x + travel, base.y, base.z)
+    # The character stands with its lowest point on the ground, wherever its pivot is
+    bottom = lift - extent.z
+    start = unreal.Vector(base.x, base.y, base.z - bottom)
+    end = unreal.Vector(base.x + travel, base.y, base.z - bottom)
     if at == "stage":
-        add_floor(sequence, unreal.Vector(base.x + travel / 2, base.y, base.z + lift - extent.z), max(radius, travel / 2))
+        add_floor(sequence, unreal.Vector(base.x + travel / 2, base.y, base.z), max(radius, travel / 2))
     subject = add_mesh(sequence, mesh)
     # Skeletal meshes face +Y in Unreal; turned so the character moves, and looks, along +X
     facing = unreal.Rotator(0, 0, -90.0) if isinstance(mesh, unreal.SkeletalMesh) else unreal.Rotator(0, 0, 0)
@@ -801,8 +847,58 @@ def playtest(folder: str, marker: str, seconds: float = 20.0, rate: float = 8.0,
 
     PLAYING["asked"] = time.monotonic()
     PLAYING["handle"] = unreal.register_slate_post_tick_callback(tick)
+    failing = play_past_blueprint_errors()
     level.editor_request_begin_play()
-    return {"level": editor_world().get_path_name(), "seconds": seconds, "rate": rate}
+    return {"level": editor_world().get_path_name(), "seconds": seconds, "rate": rate, "blueprints_with_errors": failing}
+
+
+def keep() -> dict:
+    """Save every change the editor holds unsaved, and say which project and level are open.
+
+    Run as the session ends (`selkies-modal-keep`), so that the next session
+    reopens the project on the same level with nothing lost (`unreal/autostart`).
+    A level that was never saved has no file to go to, and saving it under one
+    would ask where, so it is saved under `/Game/Moody/Kept` with the time in
+    its name, and that is the level the next session opens. The editor saves
+    nothing while a play session runs, so one that is running is asked to end
+    and the answer says so (`playing`); the caller asks again once it has.
+    """
+    level_editor = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+    if level_editor.is_in_play_in_editor():
+        level_editor.editor_request_end_play()
+        return {"playing": True}
+    world = editor_world()
+    level = world.get_path_name().split(".", 1)[0]
+    if not level.startswith("/Game/"):
+        level = f"{ROOT}/Kept/{time.strftime('Untitled_%Y%m%d_%H%M%S')}"
+        if not unreal.EditorLoadingAndSavingUtils.save_map(world, level):
+            raise RuntimeError(f"the untitled level could not be saved as {level}")
+    if not unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True):
+        raise RuntimeError("the editor did not save every changed asset; its log says which")
+    return {"project": unreal.Paths.convert_relative_path_to_full(unreal.Paths.get_project_file_path()), "level": level}
+
+
+def quit_editor() -> dict:
+    """Have the editor quit once this call has answered, as closing its window does."""
+    unreal.SystemLibrary.quit_editor()
+    return {"quitting": True}
+
+
+def project_dir() -> dict:
+    """The open project's folder on this machine."""
+    return {"project_dir": os.path.abspath(unreal.Paths.project_dir())}
+
+
+def take_in(folders: list[str], asset: str) -> dict:
+    """Have the asset registry read new files under `folders`, then load `asset`; says what it is, or why it did not load."""
+    if folders:
+        registry().scan_paths_synchronous(folders, True)
+    path = asset if "." in asset.rsplit("/", 1)[-1] else f"{asset}.{asset.rsplit('/', 1)[-1]}"
+    loaded = unreal.load_asset(path)
+    if loaded is None:
+        found = registry().get_assets_by_path(asset, True)
+        return {"loaded": None, "assets_in_folder": len(found), "note": "a folder, or an asset Unreal could not load; the editor's log says why"}
+    return {"loaded": loaded.get_path_name(), "class": loaded.get_class().get_name()}
 
 
 def sequence_range(sequence: str) -> dict:
@@ -813,6 +909,10 @@ def sequence_range(sequence: str) -> dict:
 
 
 TOOLS = {
+    "keep": keep,
+    "quit_editor": quit_editor,
+    "project_dir": project_dir,
+    "take_in": take_in,
     "sequence_range": sequence_range,
     "catalog": catalog,
     "turntable": turntable,

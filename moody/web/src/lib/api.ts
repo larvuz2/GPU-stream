@@ -141,6 +141,26 @@ export interface Session {
    * it made none or its machine does not say, and in the event log.
    */
   clone?: EngineClone;
+  /**
+   * When a running engine reaches the longest a machine runs at a stretch, and restarts with its
+   * work kept, as an ISO 8601 timestamp; absent or `null` for one that is not running.
+   */
+  limit_at?: string | null;
+}
+
+/**
+ * When a running engine stops or restarts on its own, as its machine says
+ * ({@link ControlPlane.engineClock}): what the Screen warns of. Reading it is not use of the
+ * machine, so it never keeps one running.
+ */
+export interface EngineClock {
+  /**
+   * When it stops for want of use if nothing uses it before then, or `null` where that is
+   * unknown or it never does.
+   */
+  idle_stop_at: string | null;
+  /** When it restarts at the longest a machine runs at a stretch, or `null` where that is unknown. */
+  limit_at: string | null;
 }
 
 /** An API key an agent authenticates with; the secret itself is only ever returned at creation. */
@@ -1138,6 +1158,13 @@ export interface ControlPlane {
   startEngine(projectId: string, request: LaunchRequest): Promise<Session>;
   /** Lists the Unreal projects in a running Unreal engine's workspace. */
   unrealProjects(projectId: string, engineId: string): Promise<UnrealProject[]>;
+  /**
+   * Reads when a running engine stops for want of use, or restarts at the longest a machine runs.
+   * It mints no link and is not use of the machine, so it can be read on an interval.
+   */
+  engineClock(projectId: string, engineId: string): Promise<EngineClock>;
+  /** Counts as use of a running engine, so its idle stop starts over, and reads its clock again. */
+  keepEngine(projectId: string, engineId: string): Promise<EngineClock>;
   /** Reads a project's events after a cursor, and whether a turn is running. */
   listEvents(projectId: string, after: number): Promise<EventPage>;
   /**
@@ -1334,7 +1361,12 @@ const isSession: Guard<Session> = (value): value is Session =>
   isNullableNumber(value.queue_position) &&
   optional(isNullableString)(value.project_id) &&
   optional(arrayOf(isEngineStream))(value.streams) &&
-  optional(isEngineClone)(value.clone);
+  optional(isEngineClone)(value.clone) &&
+  optional(isNullableString)(value.limit_at);
+
+/** Checks a value into an {@link EngineClock}. */
+const isEngineClock: Guard<EngineClock> = (value): value is EngineClock =>
+  isRecord(value) && isNullableString(value.idle_stop_at) && isNullableString(value.limit_at);
 
 /** Checks a value into an {@link UnrealProject}. */
 const isUnrealProject: Guard<UnrealProject> = (value): value is UnrealProject =>
@@ -2201,6 +2233,18 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
         await request('GET', projectPath(projectId, `/engines/${encodeURIComponent(engineId)}/unreal-projects`)),
         'projects',
         arrayOf(isUnrealProject),
+      ),
+    engineClock: async (projectId, engineId) =>
+      field(
+        await request('GET', projectPath(projectId, `/engines/${encodeURIComponent(engineId)}/clock`)),
+        'clock',
+        isEngineClock,
+      ),
+    keepEngine: async (projectId, engineId) =>
+      field(
+        await request('POST', projectPath(projectId, `/engines/${encodeURIComponent(engineId)}/keep`)),
+        'clock',
+        isEngineClock,
       ),
     listEvents: async (projectId, after) =>
       parseEventPage(await request('GET', projectPath(projectId, `/events?after=${after}`))),

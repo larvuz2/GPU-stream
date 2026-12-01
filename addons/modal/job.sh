@@ -18,6 +18,11 @@
 # status, and exit code are files in the workspace (`jobs/NAME`), which a
 # machine that ends with the session leaves behind for the next to read.
 #
+# A job that runs as long as the session itself, such as the Unreal Editor,
+# would keep the session from ever ending that way, so it is started with
+# SELKIES_MODAL_JOB_COUNTS=no and counts only for what it marks as use itself
+# (unreal/open.sh counts the editor while it starts and no longer).
+#
 # A job is running only on the machine that started it: its record names that
 # machine (`machine`, Modal's task id, else the kernel's boot id) beside its
 # process id, since the workspace outlives the machine and a later machine
@@ -75,6 +80,7 @@ case "${1-}" in
     date -u +%Y-%m-%dT%H:%M:%SZ > "${dir}/started"
     echo running > "${dir}/state"
     machine > "${dir}/machine"
+    [ "${SELKIES_MODAL_JOB_COUNTS:-yes}" = no ] && echo no > "${dir}/counts"
     # In a session of its own (setsid), so it outlives the exec that started it
     setsid "$0" run "${dir}" "$@" < /dev/null > /dev/null 2>&1 &
     echo $! > "${dir}/pid"
@@ -94,14 +100,17 @@ case "${1-}" in
     tail -n "${LINES:-40}" "${JOBS}/$2/log"
     ;;
   run)
-    # The job itself, as `start` runs it: the command, counted as use while it runs
+    # The job itself, as `start` runs it: the command, counted as use while it runs unless started not to be
     dir=$2
     shift 2
-    (while touch "${SELKIES_MODAL_ACTIVITY_FILE}"; do sleep 10; done) &
-    keeper=$!
+    keeper=
+    if [ "$(cat "${dir}/counts" 2> /dev/null)" != no ]; then
+      (while touch "${SELKIES_MODAL_ACTIVITY_FILE}"; do sleep 10; done) &
+      keeper=$!
+    fi
     "$@" > "${dir}/log" 2>&1
     status=$?
-    kill "${keeper}" 2> /dev/null
+    [ -n "${keeper}" ] && kill "${keeper}" 2> /dev/null
     echo "${status}" > "${dir}/exit"
     if [ "${status}" -eq 0 ]; then echo "done" > "${dir}/state"; else echo "failed (exit ${status})" > "${dir}/state"; fi
     date -u +%Y-%m-%dT%H:%M:%SZ > "${dir}/ended"

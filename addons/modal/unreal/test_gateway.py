@@ -120,3 +120,57 @@ def test_without_a_secret_path_every_path_is_answered() -> None:
             assert b"placeholder" in await ask(port, b"GET / HTTP/1.1\r\nHost: x\r\n\r\n")
 
     asyncio.run(scenario())
+
+
+def test_an_open_stream_marks_the_session_in_use_and_a_closed_one_or_a_page_request_does_not(tmp_path: Path, monkeypatch: Any) -> None:
+    monkeypatch.setattr(gateway, "ACTIVITY_SECONDS", 0.05)
+    activity = tmp_path / "activity"
+    release = asyncio.Event()
+
+    async def backend(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        head = await reader.readuntil(b"\r\n\r\n")
+        if b"Upgrade:" in head:
+            writer.write(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n")
+            await writer.drain()
+            await release.wait()
+        else:
+            writer.write(b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nplayer")
+            await writer.drain()
+        writer.close()
+
+    def touched() -> bool:
+        if not activity.exists():
+            return False
+        activity.unlink()
+        return True
+
+    async def scenario() -> list[bool]:
+        port, behind = free_port(), free_port()
+        view = gateway.Gateway(PAGE, behind, SECRET, activity)
+        marking = asyncio.create_task(view.mark_use())
+        seen = []
+        async with await asyncio.start_server(backend, "127.0.0.1", behind), await asyncio.start_server(view.handle, "127.0.0.1", port):
+            await ask(port, f"GET /{SECRET}/player.html HTTP/1.1\r\nHost: x\r\n\r\n".encode())
+            await asyncio.sleep(0.2)
+            seen.append(touched())
+            reader, writer = await asyncio.open_connection("127.0.0.1", port)
+            writer.write(f"GET /{SECRET}/ HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n".encode())
+            await writer.drain()
+            await reader.readuntil(b"\r\n\r\n")
+            for _ in range(3):
+                await asyncio.sleep(0.2)
+                seen.append(touched())
+            release.set()
+            writer.close()
+            await asyncio.sleep(0.2)
+            touched()
+            await asyncio.sleep(0.3)
+            seen.append(touched())
+            seen.append(view.viewers == 0)
+        marking.cancel()
+        return seen
+
+    page, *streaming, after, counted_out = asyncio.run(scenario())
+    assert not page, "loading the page is not use of the session"
+    assert all(streaming), "an open stream marks it as in use, again and again"
+    assert not after and counted_out, "a closed stream no longer does"

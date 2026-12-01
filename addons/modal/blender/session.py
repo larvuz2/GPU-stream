@@ -8,15 +8,17 @@ It does the two things only Blender can do for itself.
 It keeps what the end of a session would lose. Blender writes its auto-save
 files, and the scene it quits with, into its temporary directory, which is the
 Sandbox's own disk and goes with the Sandbox. This points that directory at the
-workspace Volume, beside the preferences, add-ons, and extensions the image
-already keeps there (`BLENDER_USER_RESOURCES`), so File > Recover finds them in
-the next session. Where a session ended with Blender open, `session.sh` had it
+project folder on the workspace Volume (`.blender/autosave` in it, `RECOVERY`,
+which what starts Blender names in SELKIES_MODAL_BLENDER_RECOVERY), so File >
+Recover finds them in the next session of the project, and no other project's. Where a session ended with Blender open, `selkies-modal-keep` had it
 quit and kept the scene Blender wrote on its way out under that Sandbox's name;
-a Blender starting in another Sandbox opens that scene again, as Blender's own
-recovery does: an unsaved scene comes back unsaved, and a saved file under its
-own path with its unsaved changes. A Blender started again within the same
-Sandbox finds only its own Sandbox's scene, and opens its start-up file as
-usual.
+a Blender starting in another Sandbox on the same project opens that scene
+again, as Blender's own recovery does: an unsaved scene comes back unsaved, and
+a saved file under its own path with its unsaved changes. A Blender started
+again within the same Sandbox finds only its own Sandbox's scene, and opens its
+start-up file as usual. A scene an earlier release kept for the whole
+workspace (`SELKIES_MODAL_BLENDER_RECOVERY`) is opened by the first Blender to
+start with none of its project's own (`WORKSPACE_RECOVERY`), once.
 
 It runs the Python it is handed, in the Blender the page shows. A request is a
 file in the spool directory; a timer on Blender's main thread, the only one
@@ -39,7 +41,10 @@ from pathlib import Path
 import bpy
 
 SPOOL = Path(os.environ["SELKIES_MODAL_BLENDER_SPOOL"])
+# The project's own, which what starts Blender names (blender/autostart, unreal/blender.sh) as selkies-modal-keep
+# reads it; and the workspace's, where an earlier release kept the last scene for every project
 RECOVERY = Path(os.environ["SELKIES_MODAL_BLENDER_RECOVERY"])
+WORKSPACE_RECOVERY = Path(os.environ["BLENDER_USER_RESOURCES"]) / "autosave" if os.environ.get("BLENDER_USER_RESOURCES") else RECOVERY
 OWN_SCENE = RECOVERY / f"resume-{os.environ['MODAL_SANDBOX_ID']}.blend"
 POLL_SECONDS = 0.25
 
@@ -104,6 +109,8 @@ def serve() -> float:
 def resume() -> None:
     """Open the scene another Sandbox's session ended with, where there is one, and keep it as a backup."""
     kept = sorted((scene for scene in RECOVERY.glob("resume-*.blend") if scene != OWN_SCENE), key=os.path.getmtime)
+    if not kept and WORKSPACE_RECOVERY != RECOVERY:
+        kept = sorted(WORKSPACE_RECOVERY.glob("resume-*.blend"), key=os.path.getmtime)
     if not kept:
         return
     scene = str(kept[-1])

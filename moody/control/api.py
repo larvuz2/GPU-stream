@@ -274,7 +274,8 @@ def mcp_server(sessions: Sessions | None, catalog: Catalog) -> MCPServer:
             f"{brand} runs creative apps on cloud workstations that stream to the user's browser. "
             "Start a session, give the user its link so they can watch, then work in it: "
             "run_blender_python runs code in the Blender they see, and screenshot shows you the result. "
-            "Sessions cost credits while they run and stop themselves after 10 idle minutes; "
+            "Sessions cost credits while they run, stop themselves after 10 idle minutes, and start again after "
+            "8 hours; each keeps the work in its apps as it stops, and the next session reopens it. "
             "stop_session ends one sooner. Files under /home/ubuntu/workspace persist between sessions."
         ),
     )
@@ -564,6 +565,16 @@ def create_app(
     @app.post("/v1/projects/{project_id}/engines")
     def start_engine(project_id: str, body: NewEngine, who: Who) -> dict[str, Any]:
         return {"engine": service().start_engine(who, project_id, body.app, body.tier, body.region)}
+
+    @app.get("/v1/projects/{project_id}/engines/{session_id}/clock")
+    def engine_clock(project_id: str, session_id: str, who: Who) -> dict[str, Any]:
+        """When a running engine stops for being unused, and when it reaches its time limit; reading it is not use."""
+        return {"clock": service().engine_clock(who, project_id, session_id)}
+
+    @app.post("/v1/projects/{project_id}/engines/{session_id}/keep")
+    def keep_engine(project_id: str, session_id: str, who: Who) -> dict[str, Any]:
+        """Count now as use of a running engine, so its idle clock starts over, and return the clock after."""
+        return {"clock": service().keep_engine(who, project_id, session_id)}
 
     @app.get("/v1/projects/{project_id}/engines/{session_id}/unreal-projects")
     def unreal_projects(project_id: str, session_id: str, who: Who) -> dict[str, Any]:
