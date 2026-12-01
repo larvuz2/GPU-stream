@@ -728,11 +728,22 @@ def health(limit: int = 4000) -> dict:
     }
 
 
-def playtest(folder: str, marker: str, seconds: float = 20.0, rate: float = 8.0, size: tuple[int, int] = (960, 540)) -> dict:
+def playtest(
+    folder: str,
+    marker: str,
+    seconds: float = 20.0,
+    rate: float = 8.0,
+    size: tuple[int, int] = (960, 540),
+    start: list[float] | None = None,
+    commands: list[str] | None = None,
+) -> dict:
     """Play the open level in the editor for `seconds`, walking the player, and take pictures from its camera.
 
-    Returns at once; the pictures are `<folder>/<n>.png`, and `marker` gets the outcome and the frame
-    rate measured when it ends.
+    A scenario is where the player starts (`start`, a world location it is moved to as play begins)
+    and the console commands run in the play world as it begins (`commands`: a cheat, a time dilation,
+    a variable a test needs), so the same playtest can be run again after a fix. Returns at once; the
+    pictures are `<folder>/<n>.png`, and `marker` gets the outcome, the frame rate measured, and how far
+    the player travelled when it ends.
 
     Raises:
         RuntimeError: a playtest or a play session runs already.
@@ -743,7 +754,10 @@ def playtest(folder: str, marker: str, seconds: float = 20.0, rate: float = 8.0,
     os.makedirs(folder, exist_ok=True)
     if os.path.exists(marker):
         os.remove(marker)
-    state: dict = {"began": None, "deltas": [], "shots": 0, "next": 0.5, "stuck": 0.0, "error": "", "camera": None, "captured": False, "elapsed": 0.0}
+    state: dict = {
+        "began": None, "deltas": [], "shots": 0, "next": 0.5, "stuck": 0.0, "error": "", "camera": None, "captured": False,
+        "elapsed": 0.0, "set_up": False, "travelled": 0.0, "last": None, "ran": [],
+    }
     # A scene capture placed in the level before it plays, which Play In Editor copies into the play world with
     # everything else (a transient one is not copied), and removed when the playtest ends
     target = unreal.RenderingLibrary.create_render_target2d(editor_world(), size[0], size[1], unreal.TextureRenderTargetFormat.RTF_RGBA8)
@@ -782,6 +796,8 @@ def playtest(folder: str, marker: str, seconds: float = 20.0, rate: float = 8.0,
             "average_fps": round(sum(fps) / len(fps), 1) if fps else 0.0,
             "low_fps": round(sum(low) / len(low), 1),
             "error": state["error"],
+            "travelled_m": round(state["travelled"] / 100.0, 1),
+            "commands_run": state["ran"],
         }
         with open(f"{marker}.part", "w") as written:
             json.dump(outcome, written)
@@ -811,6 +827,18 @@ def playtest(folder: str, marker: str, seconds: float = 20.0, rate: float = 8.0,
             state["captured"] = False
             pawn = unreal.GameplayStatics.get_player_pawn(world, 0)
             controller = unreal.GameplayStatics.get_player_controller(world, 0)
+            if pawn is not None and controller is not None and not state["set_up"]:
+                state["set_up"] = True
+                if start:
+                    pawn.set_actor_location(unreal.Vector(*start), False, True)
+                for command in commands or []:
+                    unreal.SystemLibrary.execute_console_command(world, command, controller)
+                    state["ran"].append(command)
+            if pawn is not None:
+                here = pawn.get_actor_location()
+                if state["last"] is not None:
+                    state["travelled"] += (here - state["last"]).length()
+                state["last"] = here
             if pawn is not None and controller is not None:
                 rotation = controller.get_control_rotation()
                 forward = unreal.MathLibrary.get_forward_vector(unreal.Rotator(0, 0, rotation.yaw))

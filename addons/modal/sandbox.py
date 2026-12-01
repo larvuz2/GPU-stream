@@ -859,6 +859,8 @@ def unreal_desktop(image: modal.Image) -> modal.Image:
         .add_local_file(unreal / "moody_unreal.py", f"{SHARE}/unreal/moody_unreal.py", copy=True)
         .add_local_file(unreal / "unreal_tool.py", "/usr/local/bin/selkies-modal-unreal-tool", copy=True)
         .add_local_file(unreal / "fetch.py", f"{SHARE}/unreal/fetch.py", copy=True)
+        # Epic's Unreal MCP in the open editor, for the agent's commands (unreal/mcp.py)
+        .add_local_file(unreal / "mcp.py", "/usr/local/bin/selkies-modal-unreal-mcp", copy=True)
         # Python run in the open editor, as the agent assembles a sequence before it renders one (unreal/python.py)
         .add_local_file(unreal / "python.py", "/usr/local/bin/selkies-modal-unreal-python", copy=True)
         .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)

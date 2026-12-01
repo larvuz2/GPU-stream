@@ -122,20 +122,39 @@ def level_of_editor() -> str:
     return world.get_path_name()
 
 
+def frames_within(sequence: unreal.LevelSequence, frame: int | None, span: list[int] | None) -> tuple[int, int]:
+    """The frames to render, first and the one after the last, in the sequence's own numbering.
+
+    One `frame` alone, else `span` (`[first, after]`) kept to the sequence's playback range, else
+    the whole range: a range edited elsewhere (Unreal MCP, a person in Sequencer) is rendered alone.
+
+    Raises:
+        ValueError: `span` lies outside the playback range, or is empty.
+    """
+    if frame is not None:
+        return frame, frame + 1
+    first, after = sequence.get_playback_start(), sequence.get_playback_end()
+    if span is None:
+        return first, after
+    start, end = max(first, int(span[0])), min(after, int(span[1]))
+    if start >= end:
+        raise ValueError(f"frames {span[0]} to {int(span[1]) - 1} are outside {sequence.get_name()}'s playback range, {first} to {after - 1}")
+    return start, end
+
+
 def shot_length(sequence: unreal.LevelSequence) -> tuple[int, float]:
     """The sequence's playback range in frames of its display rate, and that rate in frames per second."""
     rate = sequence.get_display_rate()
     return sequence.get_playback_end() - sequence.get_playback_start(), rate.numerator / rate.denominator
 
 
-def configure(job: unreal.MoviePipelineExecutorJob, folder: str, preset: dict, frame: int | None = None) -> list[str]:
-    """Give a job its preset's settings; returns the console variables the engine did not take, by name."""
+def configure(job: unreal.MoviePipelineExecutorJob, folder: str, preset: dict, frames: tuple[int, int] | None = None) -> list[str]:
+    """Give a job its preset's settings, and the frames to render where not all; returns the console variables the engine did not take, by name."""
     config = job.get_configuration()
     output = config.find_or_add_setting_by_class(unreal.MoviePipelineOutputSetting)
-    if frame is not None:
+    if frames is not None:
         output.use_custom_playback_range = True
-        output.custom_start_frame = frame
-        output.custom_end_frame = frame + 1
+        output.custom_start_frame, output.custom_end_frame = frames
     output.output_directory = unreal.DirectoryPath(folder)
     output.output_resolution = unreal.IntPoint(*preset["resolution"])
     output.file_name_format = "{frame_number}"
@@ -160,8 +179,12 @@ def configure(job: unreal.MoviePipelineExecutorJob, folder: str, preset: dict, f
     return refused
 
 
-def start(sequence_path: str, level_path: str, folder: str, preset_name: str, marker: str, frame: int | None = None) -> dict:
+def start(
+    sequence_path: str, level_path: str, folder: str, preset_name: str, marker: str, frame: int | None = None, span: list[int] | None = None
+) -> dict:
     """Start rendering a Level Sequence with a preset into `folder`; returns the shot's length and what was set.
+
+    `frame` renders one frame, `span` a range of them (`frames_within`), and neither the whole shot.
 
     Raises:
         ValueError: the asset is not a Level Sequence, or the preset is unknown.
@@ -175,7 +198,9 @@ def start(sequence_path: str, level_path: str, folder: str, preset_name: str, ma
     if subsystem.is_rendering():
         raise RuntimeError("The editor is rendering already; wait for that render to end.")
     level = level_path or level_of_editor()
-    frames, fps = shot_length(sequence)
+    whole, fps = shot_length(sequence)
+    chosen = frames_within(sequence, frame, span)
+    frames = chosen[1] - chosen[0]
     queue = subsystem.get_queue()
     set_aside = [job for job in queue.get_jobs() if job.is_enabled()]
     for job in set_aside:
@@ -184,7 +209,7 @@ def start(sequence_path: str, level_path: str, folder: str, preset_name: str, ma
     job.job_name = f"moody-{preset_name}"
     job.sequence = unreal.SoftObjectPath(sequence.get_path_name())
     job.map = unreal.SoftObjectPath(level)
-    refused = configure(job, folder, preset, frame)
+    refused = configure(job, folder, preset, None if frames == whole else chosen)
     os.makedirs(folder, exist_ok=True)
     if os.path.exists(marker):
         os.remove(marker)
@@ -209,10 +234,12 @@ def start(sequence_path: str, level_path: str, folder: str, preset_name: str, ma
     }
 
 
-def run(sequence_path: str, level_path: str, folder: str, preset_name: str, marker: str, frame: int | None = None) -> None:
+def run(
+    sequence_path: str, level_path: str, folder: str, preset_name: str, marker: str, frame: int | None = None, span: list[int] | None = None
+) -> None:
     """`start`, its answer or its failure printed after `RESULT_PREFIX` for the caller to read in the log."""
     try:
-        answer = start(sequence_path, level_path, folder, preset_name, marker, frame)
+        answer = start(sequence_path, level_path, folder, preset_name, marker, frame, span)
     except Exception as error:  # every failure is the caller's to report, in the editor's words
         answer = {"error": f"{type(error).__name__}: {error}"}
     print(RESULT_PREFIX + json.dumps(answer))

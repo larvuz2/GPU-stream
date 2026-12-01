@@ -346,6 +346,10 @@ HEARTBEAT_SECONDS = 20
 ENGINE_START_SECONDS = 300
 ENGINE_POLL_SECONDS = 3
 EXEC_SECONDS = 300
+# What `unreal_mcp` does, and the command of the machine's MCP client each runs (addons/modal/unreal/mcp.py)
+UNREAL_MCP_ACTIONS = {"toolsets": "toolsets", "describe": "describe", "schema": "tools", "call": "call"}
+# The status the machine's MCP client ends with where the editor's MCP server does not answer
+UNREAL_MCP_CLOSED = 3
 OUTPUT_LIMIT = 20000
 # A string of a command channel's answer at least this long, made of base64's characters alone, is a file
 ENCODED_FILE_CHARACTERS = 1024
@@ -1469,6 +1473,36 @@ TOOLS = [
         "one is refused. Where the editor cannot open (a machine with no editor yet), says why.",
         {"engine_id": ENGINE_ID, "path": {"type": "string", "description": "The .uproject's path, from unreal_projects."}},
         ["engine_id", "path"],
+        activity="processing",
+    ),
+    tool(
+        "unreal_mcp",
+        "Use Epic's Unreal MCP in a running Unreal engine's open editor: the editor's own live tools, about a hundred "
+        "toolsets (actors, assets, levels, materials, meshes, Blueprints, Sequencer, Control Rig, Niagara, PCG, UMG, "
+        "the console and log, profiling, automation tests, scene capture, source control). `toolsets` lists them, "
+        "`match` finding them by words; `describe` lists toolsets' tools, each with whether it reads or writes; "
+        "`schema` gives tools' inputs; `call` runs one tool by its full name, Toolset.Tool, with `arguments`. A "
+        "picture a tool returns is saved under renders/mcp/ for preview. It inspects and edits; Moody's Unreal tools "
+        "on the machine turn work into pictures and videos.",
+        {
+            "engine_id": ENGINE_ID,
+            "action": {"type": "string", "enum": list(UNREAL_MCP_ACTIONS)},
+            "match": {"type": "string", "description": "toolsets: words a toolset's name or description holds."},
+            "names": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "describe: toolset names, such as EditorToolset.ActorToolset; schema: tools' full names.",
+            },
+            "tool": {
+                "type": "string",
+                "description": "call: the tool's full name, such as EditorToolset.ActorToolset.GetActorTransform.",
+            },
+            "arguments": {
+                "type": "object",
+                "description": "call: the tool's inputs as its schema names them; an object is {\"refPath\": path}.",
+            },
+        },
+        ["engine_id", "action"],
         activity="processing",
     ),
 ]
@@ -2714,6 +2748,11 @@ class Agent:
             + (f" in {arguments['path']}" if arguments.get("path") else ""),
             "unreal_projects": "Looking for Unreal projects in the engine",
             "unreal_open": f"Opening {PurePosixPath(arguments.get('path', '')).stem or 'the project'} in Unreal",
+            "unreal_mcp": (
+                f"Asking the Unreal Editor: {str(arguments.get('tool') or '').rsplit('.', 1)[-1] or 'a tool'}"
+                if arguments.get("action") == "call"
+                else "Looking through the Unreal Editor's tools"
+            ),
         }.get(name, name)
 
     # The person
@@ -5241,6 +5280,62 @@ class Agent:
             )
         answer = {"opened": where, "branch": branch, "screen": UNREAL_VIEW, "output": said, "notes": notes}
         return Result(json.dumps(answer), f"{found['name']} is opening in Unreal")
+
+    def tool_unreal_mcp(
+        self,
+        turn: Turn,
+        engine_id: str,
+        action: str,
+        match: str | None = None,
+        names: list[str] | None = None,
+        tool: str | None = None,
+        arguments: dict[str, Any] | None = None,
+    ) -> Result:
+        """Run one request of Epic's Unreal MCP in the engine's open editor, through the machine's client.
+
+        The editor's MCP server listens on the machine's loopback alone, so the request runs there, as
+        `selkies-modal-unreal-mcp`; the call's arguments go to it base64-encoded, so no JSON is quoted
+        for a shell. What it answers is the result: a tool's error, a request it could not make, and an
+        editor that is not answering are refusals in its words.
+
+        Raises:
+            Refused: 404 or 409 for an engine that is not a running Unreal engine of the project, 400
+                for a request missing what its action needs or one the editor refused, 409 where the
+                editor's MCP server does not answer.
+        """
+        row = self.sessions.running_unreal(turn.user, turn.project_id, engine_id)
+        if action not in UNREAL_MCP_ACTIONS:
+            raise Refused(400, f"`action` is one of {', '.join(UNREAL_MCP_ACTIONS)}.")
+        argv = ["selkies-modal-unreal-mcp", UNREAL_MCP_ACTIONS[action]]
+        if action == "toolsets" and (match or "").strip():
+            argv += ["--match", *match.split()]
+        elif action in ("describe", "schema"):
+            if not names:
+                raise Refused(400, f"`{action}` needs `names`: {'toolsets' if action == 'describe' else 'tools by full name'}.")
+            argv += names
+        elif action == "call":
+            if not (tool or "").strip():
+                raise Refused(400, "`call` needs `tool`, the tool's full name, Toolset.Tool.")
+            encoded = base64.b64encode(json.dumps(arguments or {}).encode()).decode()
+            argv += [tool.strip(), "--arguments-base64", encoded]
+        status, output = self.sessions.launcher.exec(row["sandbox_id"], shlex.join(argv), EXEC_SECONDS)
+        lines = output.strip().splitlines()
+        try:
+            answer = json.loads(lines[-1]) if lines else {}
+        except json.JSONDecodeError:
+            answer = {"ok": False, "error": output.strip()[-600:] or f"the Unreal MCP client ended with status {status}"}
+        if status == UNREAL_MCP_CLOSED:
+            raise Refused(409, answer.get("error") or "The Unreal Editor's MCP server is not answering.")
+        if status != 0 or not answer.get("ok"):
+            said = answer.get("error") or answer.get("text") or f"the request ended with status {status}"
+            raise Refused(400, f"{tool or action}: {said}")
+        if action == "toolsets":
+            summary = f"{answer.get('count')} Unreal Editor toolsets" + (f" for “{match.strip()}”" if (match or "").strip() else "")
+        elif action == "call":
+            summary = f"Unreal Editor: {tool.strip().rsplit('.', 1)[-1]}" + (f", {len(answer['files'])} file(s)" if answer.get("files") else "")
+        else:
+            summary = f"Unreal Editor tools: {', '.join(name.rsplit('.', 1)[-1] for name in names or [])}"
+        return Result(json.dumps(answer), summary[:200])
 
     def agent_branch_in_clone(self, turn: Turn, sandbox: str, uproject: str) -> str | None:
         """Put the clone a `.uproject` is in on the agent's branch, made from where it stands; returns the branch.

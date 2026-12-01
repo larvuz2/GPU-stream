@@ -4,14 +4,17 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Renders a Level Sequence of the open Unreal project into a video in the project folder.
 
-    selkies-modal-unreal-render SEQUENCE [--final] [--level LEVEL] [--name NAME]
+    selkies-modal-unreal-render SEQUENCE [--final] [--level LEVEL] [--name NAME] [--from FRAME] [--to FRAME]
 
 A glimpse by default: the sequence rendered small and with the cheapest
 settings (`sequence_render.PRESETS`), so its motion and framing can be judged
 before anything is rendered for real; `--final` renders it at 1920x1080 with
 the cinematic settings. SEQUENCE is the asset's path in the project, such as
 `/Game/Cinematics/SEQ_Arrival`; LEVEL is the level it plays in, the one open in
-the editor unless given.
+the editor unless given. `--from` and `--to` render those frames alone, both
+included, in the sequence's own numbering, so a shot changed in part (a camera
+key moved through Unreal MCP, a section retimed) is seen again without waiting
+for all of it.
 
 The render runs in the Unreal Editor that has the project open, started
 through its Remote Control API on loopback, as the Blender bridge's imports
@@ -79,6 +82,8 @@ WAIT_SECONDS = {"glimpse": 15 * 60, "still": 30 * 60, "final": 6 * 60 * 60}
 STALL_SECONDS = 45
 # The size a glimpse is captured at, which `sequence_capture` takes for each frame
 GLIMPSE_SIZE = (960, 540)
+# The mean brightness, of 255, under which every sampled frame of a render is called black (`unlit`)
+DARK_BRIGHTNESS = 4.0
 # What a final frame costs against a glimpse frame, and the final render's time before its first frame and
 # after its last (encoding), as measured on a T4 (the module docblock)
 FINAL_PER_GLIMPSE_FRAME = 4.8
@@ -170,6 +175,32 @@ def encode(frames_folder: Path, fps: float, video: Path, preset: str) -> None:
         fail(5, f"ffmpeg could not make the video: {finished.stderr.strip()[-300:]}")
 
 
+def unlit(frames_folder: Path, sample: int = 5) -> str:
+    """Why the frames would show nothing, where they are all but black; nothing where they show something.
+
+    A level with no light (one just made, a level the person is building) renders black from any
+    camera, and a black video looks like a broken render; this says what it is instead.
+    """
+    try:
+        from PIL import Image, ImageStat
+    except ImportError:
+        return ""
+    images = sorted(path for path in frames_folder.iterdir() if path.suffix.lower() in (".png", ".jpg", ".jpeg"))
+    if not images:
+        return ""
+    picked = images[:: max(1, len(images) // sample)][:sample]
+    brightness = []
+    for path in picked:
+        with Image.open(path) as frame:
+            brightness.append(ImageStat.Stat(frame.convert("L")).mean[0])
+    if max(brightness) >= DARK_BRIGHTNESS:
+        return ""
+    return (
+        "The frames are black: the level open in the editor has no light, or the camera faces into a wall. Open a lit "
+        "level (or add a light) and render again."
+    )
+
+
 def final_minutes(frames_folder: Path, frames: int, seconds: float) -> int:
     """Roughly how long the final render of a shot would take, in whole minutes, from its glimpse's frames.
 
@@ -181,11 +212,14 @@ def final_minutes(frames_folder: Path, frames: int, seconds: float) -> int:
     return max(1, math.ceil((FINAL_FIXED_SECONDS + frames * per_frame * FINAL_PER_GLIMPSE_FRAME) / 60))
 
 
-def render_sequence(sequence: str, preset: str = "glimpse", name: str = "", level: str = "", frame: int | None = None) -> dict:
+def render_sequence(
+    sequence: str, preset: str = "glimpse", name: str = "", level: str = "", frame: int | None = None, span: list[int] | None = None
+) -> dict:
     """Render a Level Sequence in the open editor and return the report `main` prints.
 
     `preset` is one of `sequence_render.PRESETS`; `frame`, a frame of the sequence's own numbering,
-    renders that one frame alone, which a still and the look variants do. A render of one frame is
+    renders that one frame alone, which a still and the look variants do, and `span`
+    (`[first, after]`) a range of frames. A render of one frame is
     kept as a picture (`renders/<name>-<preset>.png` or `.jpeg`) rather than made into a video.
 
     Raises:
@@ -201,12 +235,12 @@ def render_sequence(sequence: str, preset: str = "glimpse", name: str = "", leve
         width, height = GLIMPSE_SIZE
         command = (
             "import sequence_capture\n"
-            f"sequence_capture.run({sequence!r}, {str(frames_folder)!r}, {width}, {height}, {str(marker)!r}, {frame!r})\n"
+            f"sequence_capture.run({sequence!r}, {str(frames_folder)!r}, {width}, {height}, {str(marker)!r}, {frame!r}, {span!r})\n"
         )
     else:
         command = (
             "import sequence_render\n"
-            f"sequence_render.run({sequence!r}, {level!r}, {str(frames_folder)!r}, {preset!r}, {str(marker)!r}, {frame!r})\n"
+            f"sequence_render.run({sequence!r}, {level!r}, {str(frames_folder)!r}, {preset!r}, {str(marker)!r}, {frame!r}, {span!r})\n"
         )
     began = time.monotonic()
     try:
@@ -243,6 +277,9 @@ def render_sequence(sequence: str, preset: str = "glimpse", name: str = "", leve
     }
     if preset == "glimpse":
         report["final_render_minutes"] = final_minutes(frames_folder, shot["frames"], ended.get("seconds", seconds))
+    warning = unlit(frames_folder)
+    if warning:
+        report["warning"] = warning
     return report
 
 
@@ -253,8 +290,13 @@ def main() -> int:
     parser.add_argument("--final", action="store_true", help="the full render, not a glimpse")
     parser.add_argument("--level", default="", help="the level it plays in (default: the one open in the editor)")
     parser.add_argument("--name", default="", help="the video's name (default: the sequence's)")
+    parser.add_argument("--from", dest="first", type=int, help="the first frame to render, in the sequence's own numbering")
+    parser.add_argument("--to", dest="last", type=int, help="the last frame to render, included")
     options = parser.parse_args()
-    report = render_sequence(options.sequence, "final" if options.final else "glimpse", options.name, options.level)
+    span = None
+    if options.first is not None or options.last is not None:
+        span = [options.first if options.first is not None else -(10**9), (options.last + 1) if options.last is not None else 10**9]
+    report = render_sequence(options.sequence, "final" if options.final else "glimpse", options.name, options.level, span=span)
     print(json.dumps(report))
     return 0
 

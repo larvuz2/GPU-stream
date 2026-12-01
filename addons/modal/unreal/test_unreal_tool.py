@@ -88,3 +88,29 @@ def test_the_health_report_adds_the_heaviest_assets_log_errors_and_missing_plugi
     assert unreal_tool.missing_plugins(project, engine=tmp_path / "engine") == ["Gone"] == found["missing_plugins"]
     text = report.read_text()
     assert "`/Game/A` needs `/Game/B`" in text and "M_Water" in text and "None found." in text
+
+
+def test_a_playtest_names_what_the_editor_logged_while_it_played_and_nothing_from_before(tmp_path: Path) -> None:
+    log = tmp_path / "Game.log"
+    log.write_text("[2026.12.01-10.00.00:000][  0]LogScript: Error: an error before the playtest\n")
+    offset = log.stat().st_size
+    with log.open("a") as written:
+        written.write("[2026.12.01-10.00.05:000][ 12]LogScript: Warning: Accessed None trying to read property Door\n")
+        written.write("[2026.12.01-10.00.06:000][ 13]LogBlueprint: Error: Node Open Gate has no target\n")
+        written.write("[2026.12.01-10.00.07:000][ 14]LogTemp: Warning: Footstep sound missing\n")
+        written.write("[2026.12.01-10.00.08:000][ 15]LogTemp: Warning: Footstep sound missing\n")
+    kept = tmp_path / "playtest.log"
+    found = unreal_tool.play_log(log, offset, kept)
+    assert found["errors"] == ["LogScript: Warning: Accessed None trying to read property Door", "LogBlueprint: Error: Node Open Gate has no target"]
+    assert found["warnings"] == ["LogTemp: Warning: Footstep sound missing"], "a repeated warning is named once"
+    assert "before the playtest" not in kept.read_text() and "Open Gate" in kept.read_text()
+
+
+def test_a_playtest_passes_only_when_it_ended_cleanly_ran_smoothly_logged_no_error_and_the_player_moved() -> None:
+    smooth = {"success": True, "average_fps": 58.0, "low_fps": 41.0, "travelled_m": 23.4}
+    quiet = {"errors": [], "warnings": ["LogTemp: Warning: a warning alone does not fail it"]}
+    assert unreal_tool.playtest_verdict(smooth, quiet, []) == {"verdict": "passed", "reasons": []}
+    rough = {"success": True, "average_fps": 22.0, "low_fps": 9.0, "travelled_m": 0.2}
+    judged = unreal_tool.playtest_verdict(rough, {"errors": ["LogScript: Error: x"], "warnings": []}, ["/Game/BP_Door"])
+    assert judged["verdict"] == "problems"
+    assert len(judged["reasons"]) == 5, judged["reasons"]

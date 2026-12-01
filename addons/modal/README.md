@@ -998,7 +998,7 @@ prints what it made as one line of JSON; everything it writes is under
 | `still SEQUENCE` | One frame at 3840x2160, eight spatial samples, cinematic quality | 15 s |
 | `looks SEQUENCE` | One frame under each of four moods (an unbound post-process volume in a copy of the sequence), side by side | 13 s for four |
 | `import FILE...` | Files as assets under `/Game/Moody/Imported`: pictures, sounds (WebP made PNG and MP3 made WAV first), video as a File Media Source, 3D | 4 files in 1.2 s |
-| `playtest` | The open level played in the editor, the player walking and turning by itself, filmed from its camera, with the frame rate | 10 s of play, 53 pictures, 36 fps |
+| `playtest` | The open level played in the editor, the player walking and turning by itself, filmed from its camera, with the frame rate, how far the player got, the errors and warnings logged while it played, and a verdict; `--at X,Y,Z` and `--console CMD` make a scenario to run again after a fix | 10 s of play, 53 pictures, 36 fps; 8 s from a start beside the player start, 42.6 m walked |
 | `health` | `renders/health.md`: assets by kind, broken references, missing meshes and plugins, the heaviest assets, errors in the log | 5.2 s |
 | `fetch ASSET --branch B` | That asset of another branch, and every package it references, read from the branch without a checkout (LFS objects fetched for those files alone), written into the project at their paths there, and loaded (`unreal/fetch.py`) | tested on a local repository with LFS (`unreal/test_fetch.py`) |
 
@@ -1020,6 +1020,45 @@ removes it after the play world is gone; its pictures come out dark (a scene
 capture adapts no exposure, and in 5.9 took none of the exposure settings
 tried), so the command lifts them by one gamma curve chosen from their median
 brightness.
+
+`selkies-modal-unreal-render SEQUENCE --from F --to L` renders those frames
+alone, both included, in the sequence's own numbering: a shot changed in part
+is seen again in seconds (24 frames of a glimpse in 2.5 to 6.8 s on a T4). A
+render whose sampled frames are all black says so in its report (`warning`),
+which is what a level with no light gives.
+
+### Unreal MCP
+
+The editor also serves Epic's Unreal MCP on loopback
+(`http://127.0.0.1:8000/mcp`, started by `unreal/open.sh`), which
+`selkies-modal-unreal-mcp` (`unreal/mcp.py`) reaches for the agent, as the
+control plane's `unreal_mcp` tool:
+
+```bash
+selkies-modal-unreal-mcp toolsets --match sequence keys
+selkies-modal-unreal-mcp describe EditorToolset.ActorToolset
+selkies-modal-unreal-mcp tools EditorToolset.ActorToolset.GetActorTransform
+selkies-modal-unreal-mcp call EditorToolset.LevelToolset.FindActors '{"filter": {"name": "Door"}}'
+```
+
+Checked on 2026-12-01 on a T4 with 5.9 Preview 2 and the Third Person template:
+
+- The server answers `initialize` with an `Mcp-Session-Id`, and lists four tools
+  (`list_toolsets`, `describe_toolsets`, `describe_tools`, `call_tool`) behind
+  which are 111 toolsets, the editor's own and every enabled plugin's (`Toolsets`
+  under the engine's experimental plugins), without any project setting.
+- Read by MCP: an asset found by name (`AssetToolset.FindAssets`), an actor's
+  descriptor with its bounds and level (`LevelToolset.FindActors`), a
+  sequence's bindings and length, its camera's transform channels and keys, the
+  project's levels, the player start's bounds.
+- Changed by MCP and shown by Moody's tools: five of a shot's camera keys moved
+  250 cm (`MovieSceneSectionExtensions.SetDoubleKeyValue`), the sequence saved
+  (`AssetToolset.SaveAsset`), and the frames rendered again with `--from` and
+  `--to`; the framing changed as the keys said, a mean difference of 12.4 of 255
+  between the two frames. A level loaded by MCP (`LevelToolset.LoadLevel`) is
+  the one the next render plays in.
+- A picture a tool returns (`SceneCaptureToolset.CaptureActiveEditorView`) is
+  written under `renders/mcp/` and named; its bytes never reach the output.
 
 ### Measured
 

@@ -1,7 +1,7 @@
 ---
 name: unreal
-description: Work on an Unreal Engine project, from a GitHub repository a whole team shares or from a template. Bring a developer's game into a cloud Unreal engine step by step (start the engine, which clones the linked repository, report what the project is, open it in the editor, switch the view to Unreal), answer what is in it (maps, animations, textures, meshes, materials, blueprints, sounds, effects, UI, data) from the repository with unreal_assets, and leave the team's branches and files as they are. Show the project with Moody's Unreal tools on its machine: a catalog of its characters and props, a turntable, an animation sheet, a shot of a character with a camera move, a level flythrough, a 4K still, mood variants, a playtest, a health report, files of the library brought in as assets, and an asset of another branch fetched with what it references; every shot a quick glimpse first, rendered in full only when the person says so. Use for Games, Architecture, and Experiences projects, and whenever someone asks about an Unreal project or wants to work in Unreal Engine.
-operator_tools: unreal_projects, unreal_assets, unreal_open
+description: Work on an Unreal Engine project, from a GitHub repository a whole team shares or from a template. Bring a developer's game into a cloud Unreal engine step by step (start the engine, which clones the linked repository, report what the project is, open it in the editor, switch the view to Unreal), answer what is in it (maps, animations, textures, meshes, materials, blueprints, sounds, effects, UI, data) from the repository with unreal_assets, and leave the team's branches and files as they are. Show the project with Moody's Unreal tools on its machine: a catalog of its characters and props, a turntable, an animation sheet, a shot of a character with a camera move, a level flythrough, a 4K still, mood variants, a playtest, a health report, files of the library brought in as assets, and an asset of another branch fetched with what it references; every shot a quick glimpse first, rendered in full only when the person says so. Inspect and edit anything in the open editor (actors, assets, materials, Blueprints, sequence keys, logs) with Epic's Unreal MCP (unreal_mcp), and show the result with Moody's tools. Use for Games, Architecture, and Experiences projects, and whenever someone asks about an Unreal project or wants to work in Unreal Engine.
+operator_tools: unreal_projects, unreal_assets, unreal_open, unreal_mcp
 ---
 
 <!--
@@ -148,7 +148,8 @@ registry (`selkies-modal-unreal-python`). Use them without being asked where the
 | A poster, a store page, a thumbnail | `still SEQUENCE [--frame N]` | One 3840x2160 frame with the cinematic settings |
 | Choosing a mood or a grade | `looks SEQUENCE [--frame N] [--moods warm,cool,night,noir]` | One frame under each mood side by side, and each mood's copy of the sequence |
 | Pictures, sounds, or video of the library wanted in the game | `engine_import` the entries into the engine, then `import FILE...` | Each file as an asset under `/Game/Moody/Imported` (WebP made PNG and MP3 made WAV first) |
-| The person asks how the game plays, or whether it runs smoothly | `playtest [--seconds 20]` | The open level played with the player walking by itself, filmed from its camera, and the frame rate |
+| The person asks how the game plays, whether it runs smoothly, or whether a fix worked | `playtest [--seconds 20] [--at X,Y,Z] [--console CMD]...` | The open level played with the player walking by itself, filmed from its camera; a `verdict` (`passed`, or `problems` with each reason), the frame rate, how far the player got, and the errors and warnings the editor logged while it played (all of it in `renders/playtest.log`). The same `--at` and `--console` replay the same scenario after a fix |
+| A shot changed in part (a camera key, a section's timing), through `unreal_mcp` or by the person | `selkies-modal-unreal-render SEQUENCE --from F --to L` | Those frames alone, as a glimpse, in seconds |
 | Before a long render or a build, or the person asks what is wrong | `health` | `renders/health.md`: broken references, missing meshes and plugins, the heaviest assets, errors in the log |
 | A character, a prop, or a level that is on another branch of the repository | `fetch /Game/PATH --branch BRANCH [--overwrite]` | That asset and every package it references, from that branch alone, written into the open project at their paths there and loaded in the editor; the project's own files kept unless `--overwrite` |
 
@@ -174,12 +175,37 @@ ls-files --size` on it) and that the machine keeps running, and counting minutes
 download ends; then run it as a job and stop the engine when nothing else needs it.
 
 What the tools make in the project is theirs alone, under `/Game/Moody`; they never change the
-team's levels or assets. A sequence the tools cannot build (two characters, a cut between shots, a
-prop in a hand) is written as Python with Unreal's Python API, run with
+team's levels or assets. An existing sequence is changed with `unreal_mcp`'s Sequencer tools: its
+camera's keys, a section's range, a binding. A new one the tools cannot build (two characters, a
+cut between shots, a prop in a hand) is written as Python with Unreal's Python API, run with
 `selkies-modal-unreal-python /tmp/<name>.py`: a new sequence under `/Game/Moody/Sequences`, every
 actor in it a spawnable (`add_spawnable_from_class`, its template given the mesh), the animation on
-a skeletal animation track, the camera on a camera cut track; then render it with
-`selkies-modal-unreal-render SEQUENCE`.
+a skeletal animation track, the camera on a camera cut track. Then render it with
+`selkies-modal-unreal-render SEQUENCE`. A render whose frames come out black says so (`warning`):
+the open level has no light, so open a lit one (below).
+
+## Unreal MCP: the editor's own tools
+
+Epic's Unreal MCP runs inside the same editor, and `unreal_mcp` reaches its toolsets: actors,
+assets, levels, materials, meshes, Blueprints, Sequencer, Control Rig, Niagara, PCG, interface,
+gameplay, the console and the log, profiling, automation tests, and scene capture. It complements
+Moody's tools; it does not replace them.
+
+- **Inspect and edit with MCP.** Use it for what the project holds and how it is wired, and for
+  exact changes: where an actor stands, what uses a material, a Blueprint's nodes, a camera's keys,
+  the log's errors.
+- **Produce and show with Moody's tools.** Use them for everything the person looks at: turntables,
+  shots, stills, looks, playtests, reports. A request that ends in a picture or a video ends with
+  one of them.
+- **Discover, then call.** List the toolsets (`match` with a few words), describe the one you need
+  to see whether each tool reads or writes, and read a tool's schema before calling it. Never
+  guess a tool or an input name.
+- **Writes change the team's project.** Do the ones the person asked for and say what changed; ask
+  before others. Save what you change (`EditorToolset.AssetToolset.SaveAsset`).
+
+Read [references/mcp.md](references/mcp.md) before the first `unreal_mcp` call of a turn. It has
+the toolsets by need, how arguments are written, how a shot's camera is changed and shown again,
+how a gameplay fix is proved with `playtest`, and how a black render is fixed.
 
 ## Sequences: a glimpse before the render
 
@@ -187,7 +213,8 @@ When the person asks to see a shot, a sequence, or an animation, show them a gli
 render it for real only when they say so:
 
 1. **Build it and render the glimpse**: `shot` (above) does both; for anything else, build the
-   sequence and run `selkies-modal-unreal-render SEQUENCE`. Either takes seconds to a minute and
+   sequence and run `selkies-modal-unreal-render SEQUENCE`. After a change to part of it, render
+   just those frames (`--from F --to L`). Either takes seconds to a minute and
    prints the video, its length, and `final_render_minutes`, how long the full render would take.
    A glimpse is captured in the editor's own world, frame by frame from the sequence's camera, so
    it runs no game: it works whatever state the team's Blueprints are in.

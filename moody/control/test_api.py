@@ -4429,6 +4429,50 @@ def test_unreal_open_says_plainly_where_the_machine_has_no_editor_yet(studio, un
     assert [e["data"]["summary"] for e in log if e["kind"] == "tool_end"] == ["The Unreal Editor did not open"]
 
 
+def test_unreal_mcp_runs_the_editors_own_tools_on_the_machine_with_arguments_never_quoted_for_a_shell(studio, unreal_for_everyone):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    game, engine, sandbox = running_unreal(studio)
+    listed = {"ok": True, "count": 1, "of": 111, "toolsets": ["SequencerScripting.MovieSceneSectionExtensions: Reads and edits keys"]}
+    launcher.answers.append(("selkies-modal-unreal-mcp toolsets", (0, json.dumps(listed) + "\n")))
+    launcher.answers.append(("GetPlaybackEnd", (0, json.dumps({"ok": True, "files": [], "structured": {"returnValue": 48}}) + "\n")))
+    launcher.answers.append(("SetLabel", (1, json.dumps({"ok": False, "files": [], "text": "No actor named Door"}) + "\n")))
+    arguments = {"sequence": {"refPath": "/Game/Shots/SEQ_A.SEQ_A'; touch /tmp/owned; '"}}
+    calls = [
+        use("unreal_mcp", engine_id=engine["id"], action="toolsets", match="keys  section"),
+        use("unreal_mcp", engine_id=engine["id"], action="call", tool="SequencerScripting.MovieSceneSequenceExtensions.GetPlaybackEnd", arguments=arguments),
+        use("unreal_mcp", engine_id=engine["id"], action="call", tool="EditorToolset.ActorToolset.SetLabel", arguments={}),
+        use("unreal_mcp", engine_id=engine["id"], action="describe"),
+    ]
+    model.script(reply(*calls), reply(say("The shot is 48 frames.")))
+    message(client, game["id"], "How long is the shot?")
+
+    results = [tool_results(model.requests[-1])[call["id"]] for call in calls]
+    assert [result.get("is_error", False) for result in results] == [False, False, True, True]
+    assert json.loads(results[1]["content"])["structured"] == {"returnValue": 48}
+    assert "No actor named Door" in results[2]["content"] and "names" in results[3]["content"]
+    ran = [command for _, command in launcher.commands if command.startswith("selkies-modal-unreal-mcp")]
+    encoded = base64.b64encode(json.dumps(arguments).encode()).decode()
+    assert ran == [
+        "selkies-modal-unreal-mcp toolsets --match keys section",
+        f"selkies-modal-unreal-mcp call SequencerScripting.MovieSceneSequenceExtensions.GetPlaybackEnd --arguments-base64 {encoded}",
+        f"selkies-modal-unreal-mcp call EditorToolset.ActorToolset.SetLabel --arguments-base64 {base64.b64encode(b'{}').decode()}",
+    ], "a request missing what its action needs never reaches the machine"
+    log = events(client, game["id"])["events"]
+    assert "Unreal Editor: GetPlaybackEnd" in [e["data"]["summary"] for e in log if e["kind"] == "tool_end"]
+
+
+def test_unreal_mcp_says_the_editor_is_not_answering_where_no_project_is_open_yet(studio, unreal_for_everyone):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    game, engine, sandbox = running_unreal(studio)
+    closed = {"ok": False, "error": "The Unreal Editor's MCP server is not answering: no project is open in the editor yet"}
+    launcher.answers.append(("selkies-modal-unreal-mcp", (3, json.dumps(closed) + "\n")))
+    asking = use("unreal_mcp", engine_id=engine["id"], action="toolsets")
+    model.script(reply(asking), reply(say("The editor is not open yet.")))
+    message(client, game["id"], "What can the editor do?")
+    told = tool_results(model.requests[-1])[asking["id"]]
+    assert told["is_error"] and "not answering" in told["content"]
+
+
 def test_the_unreal_tools_say_how_to_start_unreal_where_none_runs(studio):
     client, model = studio.client, studio.model
     studio.store.moody_ensure_profile(ALICE.id, ALICE.email, 60)["max_sessions"] = 2

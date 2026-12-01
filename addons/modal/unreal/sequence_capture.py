@@ -41,6 +41,7 @@ import os
 import time
 
 import unreal
+from sequence_render import frames_within
 
 RESULT_PREFIX = "MOODY_RENDER "
 # How many ticks the capture renders the first frame before keeping any, while its exposure settles
@@ -95,10 +96,13 @@ def lens_of(camera: unreal.Actor) -> tuple[float, unreal.PostProcessSettings | N
     return fov, component.get_editor_property("post_process_settings"), component.get_editor_property("post_process_blend_weight")
 
 
-def start(sequence_path: str, folder: str, width: int, height: int, marker: str, frame: int | None = None) -> dict:
+def start(
+    sequence_path: str, folder: str, width: int, height: int, marker: str, frame: int | None = None, span: list[int] | None = None
+) -> dict:
     """Start capturing a Level Sequence's frames into `folder`; returns the shot's length.
 
-    `frame` captures that one frame alone (a look's). The frames are PNGs numbered from 0000.
+    `frame` captures that one frame alone (a look's), `span` a range of them (`frames_within`). The
+    frames are PNGs numbered from 0000.
 
     Raises:
         ValueError: the asset is not a Level Sequence, or it has no camera cut.
@@ -114,8 +118,7 @@ def start(sequence_path: str, folder: str, width: int, height: int, marker: str,
         raise ValueError(f"{sequence_path} has no camera cut, so there is no camera to see it from")
     rate = sequence.get_display_rate()
     fps = rate.numerator / rate.denominator
-    first, after = sequence.get_playback_start(), sequence.get_playback_end()
-    frames = [frame] if frame is not None else list(range(first, after))
+    frames = list(range(*frames_within(sequence, frame, span)))
     os.makedirs(folder, exist_ok=True)
     if os.path.exists(marker):
         os.remove(marker)
@@ -196,10 +199,12 @@ def start(sequence_path: str, folder: str, width: int, height: int, marker: str,
     return {"frames": len(frames), "fps": fps, "level": world.get_path_name(), "sequence": sequence.get_path_name(), "method": "capture"}
 
 
-def run(sequence_path: str, folder: str, width: int, height: int, marker: str, frame: int | None = None) -> None:
+def run(
+    sequence_path: str, folder: str, width: int, height: int, marker: str, frame: int | None = None, span: list[int] | None = None
+) -> None:
     """`start`, its answer or its failure printed after `RESULT_PREFIX` for the caller to read in the log."""
     try:
-        answer = start(sequence_path, folder, width, height, marker, frame)
+        answer = start(sequence_path, folder, width, height, marker, frame, span)
     except Exception as error:  # every failure is the caller's to report, in the editor's words
         answer = {"error": f"{type(error).__name__}: {error}"}
     print(RESULT_PREFIX + json.dumps(answer))
