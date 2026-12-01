@@ -197,7 +197,7 @@ or of a user), Developer settings, GitHub Apps, New GitHub App, and fill in:
 | Enable Device Flow | Off |
 | Setup URL, Redirect on update | Empty, off |
 | Webhook, Active | Off: Moody reads installations when a user lists them |
-| Repository permissions | Contents: Read and write. Metadata: Read-only (GitHub selects it). Everything else: No access |
+| Repository permissions | Contents: Read and write. Pull requests: Read and write. Checks: Read-only. Commit statuses: Read-only. Metadata: Read-only (GitHub selects it). Everything else: No access |
 | Organization and account permissions | No access |
 | Where can this GitHub App be installed? | Any account, so every user and organization can install it on their own repositories |
 
@@ -207,7 +207,7 @@ name if GitHub says it is taken; an organization's form is
 `https://github.com/organizations/<org>/settings/apps/new` with the same query):
 
 ```text
-https://github.com/settings/apps/new?name=Moody%20Studio&description=Connect%20GitHub%20to%20Moody&url=https%3A%2F%2Fmoody.tools&callback_urls[]=https%3A%2F%2Fgus-65846--moody-control-api.us-east.modal.run%2Fv1%2Fgithub%2Fcallback&request_oauth_on_install=true&setup_on_update=false&public=true&webhook_active=false&contents=write&metadata=read
+https://github.com/settings/apps/new?name=Moody%20Studio&description=Connect%20GitHub%20to%20Moody&url=https%3A%2F%2Fmoody.tools&callback_urls[]=https%3A%2F%2Fgus-65846--moody-control-api.us-east.modal.run%2Fv1%2Fgithub%2Fcallback&request_oauth_on_install=true&setup_on_update=false&public=true&webhook_active=false&contents=write&pull_requests=write&checks=read&statuses=read&metadata=read
 ```
 
 Create it, then copy its Client ID to `GITHUB_APP_CLIENT_ID`, generate a client
@@ -226,7 +226,14 @@ owner approves once, and the repositories appear for everyone in it who can
 reach them. The app makes no repositories (it asks for no Administration
 permission): the studio sends a user to GitHub's own page for a new one.
 
-The agent saves only to a branch of its own (`moody/...`), and an Unreal engine
+An app made before pull requests needs those three permissions added on its
+page (Permissions & events); each account that installed it then accepts them
+under Settings, Applications, before the agent can open, read, or merge a pull
+request there.
+
+The agent saves only to a branch of its own (`moody/...`), opens a pull request
+from it when the person asks, and merges it only when the person says so and
+every check on its head passed. An Unreal engine
 of a project linked to a repository clones it as it starts: the control plane
 refreshes the user's token where it has less than seven hours left and hands
 it, with the repository, its branch, and the user's name and noreply address,

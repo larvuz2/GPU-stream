@@ -920,6 +920,37 @@ without a GPU (4), a project saved by a newer Unreal (5), and an editor that
 ends as it starts (1) are refused the same way. `unreal/open.sh` has the command
 line and where each flag comes from: none of it has run against an editor yet.
 
+### Rendering a sequence
+
+Two commands run in the editor that has the project open, through its Remote
+Control API on loopback (`unreal/editor.py`, the channel the Blender bridge
+uses):
+
+```bash
+selkies-modal-unreal-python /tmp/make_shot.py
+```
+
+```bash
+selkies-modal-unreal-render /Game/Moody/Sequences/SEQ_Arrival
+```
+
+The first runs a Python file in the editor (Unreal's Python API), which is how
+the agent assembles a Level Sequence from the project's characters,
+animations, and cameras. The second renders a Level Sequence through the Movie
+Render Queue in that editor (`unreal/sequence_render.py`): a glimpse by default
+(960x540, one sample, game quality, JPEG frames), or `--final` (1920x1080,
+eight temporal samples, cinematic quality, PNG frames), made into an MP4 at
+`renders/<sequence>-glimpse.mp4` in the project folder. A glimpse also prints
+how many minutes the final render would take, from its own frames' time and
+the ratio measured below. A final render runs as a session job.
+
+On a T4 (4 cores, 16 GB) with the Third Person template's mannequin jogging
+for 96 frames at 24 fps (2026-12-01): the glimpse rendered in 2.9 s in the
+editor with it warm and 15.6 s just after the editor opened (shaders compiling
+before the first frame), 0.0145 s a frame; the final render took 63.5 s,
+0.618 s a frame, 43 times a glimpse frame, plus about 7 s before its first
+frame and for encoding. The glimpse estimated 2 minutes for it.
+
 ### Measured
 
 On 2026-11-24, with the image cached unless said otherwise:

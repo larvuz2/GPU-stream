@@ -351,7 +351,8 @@ DELETE /v1/epic                            disconnects -> the same as GET /v1/ep
 
 ```text
 Project  {id, name, discipline, format, pinned, created_at, updated_at,
-          github_repo: "owner/name" | null, github_branch: string | null, library_sections: [string],
+          github_repo: "owner/name" | null, github_branch: string | null,
+          agent_branch: "moody/<adjective>-<name>-<id's first 8>", library_sections: [string],
           plan: [{id, title, status: "pending" | "active" | "done" | "blocked"}]}
 Session  the existing session shape, with project_id and app, and streams?: [{name, url}]
          for a running engine that streams more than its desktop: an Unreal engine's

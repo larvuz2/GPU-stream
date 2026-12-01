@@ -1,0 +1,70 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+"""Runs Python in the Unreal Editor that is open on this machine, for the session's commands.
+
+The editor's Remote Control API (`PUT /remote/object/call`, port 30010, loopback
+only) calls `ExecutePythonCommandEx` on the class default object of Unreal's
+Python script library, as the Blender bridge does (`send_to_unreal.py`, whose
+docblock says what the editor needs for it and why the address stays on this
+machine). The reply carries what the command printed (`LogOutput`) and, where it
+raised, its traceback (`CommandResult`). `selkies-modal-unreal-python` and
+`selkies-modal-unreal-render` (`python.py`, `render.py`) both call the editor
+through `run`; the bridge keeps its own copy, since it runs inside Blender's
+Python as an add-on, where this module is not on its path.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+
+ENDPOINT = os.environ.get("MOODY_UNREAL_REMOTE_CONTROL", "http://127.0.0.1:30010").rstrip("/")
+PYTHON_LIBRARY = "/Script/PythonScriptPlugin.Default__PythonScriptLibrary"
+# How long a command may take on the editor's main thread before the call gives up on it
+CALL_SECONDS = 600
+
+
+class EditorError(Exception):
+    """A command the editor did not run, or that raised there, with what to do about it."""
+
+
+@dataclass
+class Ran:
+    """What a command did in the editor: what it printed, line by line, and its traceback where it raised."""
+
+    lines: list[str]
+    traceback: str
+    ok: bool
+
+
+def run(command: str) -> Ran:
+    """Run Python source in the open editor and return what it printed.
+
+    Raises:
+        EditorError: the editor is not open, its Remote Control does not answer, or it refused the call.
+    """
+    body = {
+        "objectPath": PYTHON_LIBRARY,
+        "functionName": "ExecutePythonCommandEx",
+        "parameters": {"PythonCommand": command},
+        "generateTransaction": False,
+    }
+    request = urllib.request.Request(
+        f"{ENDPOINT}/remote/object/call", data=json.dumps(body).encode(), method="PUT", headers={"Content-Type": "application/json"}
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=CALL_SECONDS) as response:
+            reply = json.loads(response.read() or b"{}")
+    except urllib.error.HTTPError as error:
+        raise EditorError(f"The Unreal Editor refused the call ({error.code}): {error.read().decode(errors='replace')[:300]}") from None
+    except (urllib.error.URLError, ConnectionError, TimeoutError) as error:
+        raise EditorError(
+            f"The Unreal Editor is not open, or its Remote Control does not answer ({getattr(error, 'reason', error)}). "
+            "Open the project first (selkies-modal-unreal-open)."
+        ) from None
+    lines = [str(entry.get("Output", "")) for entry in reply.get("LogOutput") or [] if isinstance(entry, dict)]
+    return Ran(lines, str(reply.get("CommandResult") or "").strip(), reply.get("ReturnValue") is True)

@@ -83,6 +83,7 @@ from fastapi.testclient import TestClient
 
 from agent import SPECS, TOOL_NAMES, TOOLS, Agent, Result, check_activities, project_folder, recap, replace_tags, reported_unreal, system_prompt, without_encoded_files
 from agent import media_kind as preview_kind
+from github_client import agent_branch
 from api import body_up_to, create_app
 from definitions import (
     agents_directory,
@@ -241,7 +242,7 @@ class FakeStore:
         if profile["credits"] < max(p_credits_per_minute, 1):
             raise Refused(402, "out of credits")
         if sum(s["user_id"] == p_user and s["status"] in OPEN for s in self.sessions.values()) >= profile["max_sessions"]:
-            raise Refused(409, "session limit")
+            raise Refused(*Store.REFUSALS["session_limit"])
         if p_app_seats is not None and sum(s["app"] == p_app and s["status"] in OPEN for s in self.sessions.values()) >= p_app_seats:
             raise Refused(*Store.REFUSALS["no_seats"])
         running = sum(s["status"] in ("starting", "running") for s in self.sessions.values())
@@ -726,6 +727,13 @@ class FakeGitHub:
         self.commits: dict[str, dict[str, str]] = {}
         self.refs: dict[tuple[str, str], str] = {}
         self.made_branches: list[tuple[str, str, str]] = []
+        # Pull requests by repository and number; what CI says of each commit; the merges made and branches deleted
+        self.pull_requests: dict[tuple[str, int], dict[str, Any]] = {}
+        self.check_results: dict[str, list[dict[str, Any]]] = {}
+        self.merges: list[tuple[str, int, str, str]] = []
+        self.deleted_branches: list[tuple[str, str]] = []
+        # Files of a repository's default branch that are not text, by repository and path
+        self.binaries: dict[tuple[str, str], bytes] = {}
         self.tree_calls: list[tuple[str, bool]] = []
         self.tree_limit = 100_000
         self.redirects: list[str] = []
@@ -909,6 +917,74 @@ class FakeGitHub:
             raise GitHubError(404, f"Branch {branch} not found")
         sha = self.commit(full_name, branch, {**self.branch_files(full_name, branch), path: content})
         return {"html_url": f"https://github.com/{full_name}/commit/{sha}", "message": message}
+
+    def raw(self, token: str, full_name: str, path: str, limit_bytes: int) -> bytes:
+        self.repo(token, full_name)
+        files = self.at(full_name, None)
+        if (full_name, path) in self.binaries:
+            data = self.binaries[(full_name, path)]
+        elif path in files:
+            data = files[path].encode()
+        elif any(name.startswith(f"{path}/") for name in files):
+            raise GitHubError(400, f"{path} is a folder; name a file in it.")
+        else:
+            raise GitHubError(404, "Not Found")
+        if len(data) > limit_bytes:
+            raise GitHubError(413, f"{path} is larger than the library keeps from a repository.")
+        return data
+
+    def shown_pull(self, full_name: str, found: dict[str, Any]) -> dict[str, Any]:
+        """A pull request as GitHub shows it, its head the branch's commit now, while the branch is there."""
+        head = self.refs.get((full_name, found["branch"]), found["head_sha"])
+        found["head_sha"] = head
+        return {
+            "number": found["number"], "html_url": f"https://github.com/{full_name}/pull/{found['number']}",
+            "state": found["state"], "merged": found["merged"], "draft": found["draft"], "mergeable": found["mergeable"],
+            "mergeable_state": "dirty" if found["mergeable"] is False else "clean", "title": found["title"], "body": found["body"],
+            "head": {"ref": found["branch"], "sha": head}, "base": {"ref": found["base"]},
+        }
+
+    def pulls(self, token: str, full_name: str, branch: str, state: str = "open") -> list[dict[str, Any]]:
+        self.repo(token, full_name)
+        found = [p for (repo, _), p in self.pull_requests.items() if repo == full_name and p["branch"] == branch]
+        return [self.shown_pull(full_name, p) for p in sorted(found, key=lambda p: -p["number"]) if state == "all" or p["state"] == state]
+
+    def pull(self, token: str, full_name: str, number: int) -> dict[str, Any]:
+        self.repo(token, full_name)
+        if (full_name, number) not in self.pull_requests:
+            raise GitHubError(404, "Not Found")
+        return self.shown_pull(full_name, self.pull_requests[(full_name, number)])
+
+    def open_pull(self, token: str, full_name: str, branch: str, base: str, title: str, body: str) -> dict[str, Any]:
+        self.writable(token, full_name)
+        if self.refs.get((full_name, branch)) == self.refs.get((full_name, base)):
+            raise GitHubError(422, f"No commits between {base} and {branch}")
+        number = len(self.pull_requests) + 1
+        self.pull_requests[(full_name, number)] = {
+            "number": number, "branch": branch, "base": base, "title": title, "body": body, "state": "open",
+            "merged": False, "draft": False, "mergeable": True, "head_sha": self.refs[(full_name, branch)],
+        }
+        return self.pull(token, full_name, number)
+
+    def checks(self, token: str, full_name: str, sha: str) -> list[dict[str, Any]]:
+        self.repo(token, full_name)
+        return [dict(check) for check in self.check_results.get(sha, [])]
+
+    def merge(self, token: str, full_name: str, number: int, sha: str, repo: dict[str, Any]) -> dict[str, Any]:
+        self.writable(token, full_name)
+        found = self.pull_requests[(full_name, number)]
+        if self.shown_pull(full_name, found)["head"]["sha"] != sha:
+            raise GitHubError(409, "Head branch was modified. Review and try the merge again.")
+        merged = self.commit(full_name, found["base"], self.branch_files(full_name, found["branch"]))
+        found.update(state="closed", merged=True)
+        self.merges.append((full_name, number, sha, merged))
+        return {"sha": merged, "merged": True, "message": "Pull Request successfully merged", "method": "merge"}
+
+    def delete_branch(self, token: str, full_name: str, branch: str) -> None:
+        self.writable(token, full_name)
+        if self.refs.pop((full_name, branch), None) is None:
+            raise GitHubError(422, "Reference does not exist")
+        self.deleted_branches.append((full_name, branch))
 
 
 class FakeFal:
@@ -3219,7 +3295,7 @@ def test_the_agent_saves_only_to_a_branch_of_its_own_made_from_the_default_head(
 
     connect_alice(studio)
     link_repo(studio, film["id"], "alice-gh/film")
-    repo, branch = "alice-gh/film", f"moody/mara-{film['id'][:8]}"
+    repo, branch = "alice-gh/film", agent_branch(film["id"])
     main_head, main_files = github.refs[(repo, "main")], dict(github.branch_files(repo, "main"))
     # A teammate's project of the same name, linked to the same repository, made its own branch first
     theirs = github.commit(repo, "moody/mara-0000beef", {**main_files, "notes.md": "theirs"})
@@ -3254,6 +3330,109 @@ def test_the_agent_saves_only_to_a_branch_of_its_own_made_from_the_default_head(
     log = events(client, film["id"])["events"]
     ends = [e["data"]["summary"] for e in log if e["kind"] == "tool_end"]
     assert f"Committed script.fountain to {branch}, a new branch" in ends and f"Committed shotlist.md to {branch}" in ends
+
+
+def test_the_agents_work_reaches_the_default_branch_by_a_pull_request_merged_only_once_its_checks_pass(studio):
+    client, model, github = studio.client, studio.model, studio.github
+    film = new_project(client)
+    connect_alice(studio)
+    link_repo(studio, film["id"], "alice-gh/film")
+    repo, branch = "alice-gh/film", agent_branch(film["id"])
+    main_before = github.refs[(repo, "main")]
+
+    early = use("github_pr", title="Script", body="The script.")
+    model.script(reply(early), reply(say("Nothing saved yet.")))
+    message(client, film["id"], "Open a pull request")
+    assert "no branch" in tool_results(model.requests[-1])[early["id"]]["content"] and not github.pull_requests
+
+    saved = use("github_save", path="script.fountain", content="FADE IN:", message="Lock the script")
+    opened = use("github_pr", title="Lock the script", body="The locked script.")
+    model.script(reply(saved), reply(opened), reply(say("Opened.")))
+    message(client, film["id"], "Save the script and open a pull request")
+    first = json.loads(tool_results(model.requests[-1])[opened["id"]]["content"])
+    (pull,) = github.pull_requests.values()
+    assert (pull["branch"], pull["base"], first["opened_now"], first["number"]) == (branch, "main", True, 1)
+    assert "Moody" in pull["body"] and pull["body"].startswith("The locked script."), "the body says where it came from"
+    again = use("github_pr", title="Again", body="Again.")
+    model.script(reply(again), reply(say("Already open.")))
+    message(client, film["id"], "Open it again")
+    assert json.loads(tool_results(model.requests[-1])[again["id"]]["content"])["opened_now"] is False
+    assert len(github.pull_requests) == 1, "one pull request from one branch"
+
+    head = github.refs[(repo, branch)]
+    github.check_results[head] = [{"name": "build", "state": "passed", "url": None}, {"name": "tests", "state": "pending", "url": None}]
+    checked, early_merge = use("github_checks"), use("github_merge", head=head)
+    model.script(reply(checked, early_merge), reply(say("Still running.")))
+    message(client, film["id"], "Merge it")
+    results = tool_results(model.requests[-1])
+    assert json.loads(results[checked["id"]]["content"])["verdict"] == "1 of 2 checks still running"
+    assert results[early_merge["id"]]["is_error"] and "tests" in results[early_merge["id"]]["content"]
+    assert not github.merges and github.refs[(repo, "main")] == main_before, "never merged on a pending check"
+
+    github.check_results[head][1]["state"] = "failed"
+    red = use("github_merge", head=head)
+    model.script(reply(red), reply(say("A check failed.")))
+    message(client, film["id"], "Merge it anyway")
+    assert tool_results(model.requests[-1])[red["id"]]["is_error"] and not github.merges, "nor on a failing one"
+
+    github.check_results[head][1]["state"] = "passed"
+    moved = github.commit(repo, branch, {**github.branch_files(repo, branch), "notes.md": "late"})
+    github.check_results[moved] = [{"name": "build", "state": "passed", "url": None}]
+    stale = use("github_merge", head=head)
+    model.script(reply(stale), reply(say("It moved.")))
+    message(client, film["id"], "Merge it")
+    content = tool_results(model.requests[-1])[stale["id"]]["content"]
+    assert "moved on" in content and not github.merges, "a head the person did not see is not merged"
+
+    merged = use("github_merge", head=moved)
+    model.script(reply(merged), reply(say("Merged.")))
+    message(client, film["id"], "Merge it")
+    outcome = json.loads(tool_results(model.requests[-1])[merged["id"]]["content"])
+    assert github.merges == [(repo, 1, moved, outcome["merge_commit"])]
+    assert github.branch_files(repo, "main")["script.fountain"] == "FADE IN:"
+    assert outcome["branch_deleted"] and (repo, branch) not in github.refs, "the next save starts a fresh branch"
+
+
+def test_a_picture_in_the_repository_is_brought_into_the_library_to_be_a_reference(studio):
+    client, model, github = studio.client, studio.model, studio.github
+    film = new_project(client)
+    connect_alice(studio)
+    github.commit("alice-gh/film", "main", {**github.branch_files("alice-gh/film", "main"), "art/notes.md": "art",
+                                             "art/coach.png": "", "art/big.png": "", "art/lfs.png": ""})
+    github.binaries[("alice-gh/film", "art/coach.png")] = b"\x89PNG\r\n\x1a\n" + bytes(64)
+    github.binaries[("alice-gh/film", "art/lfs.png")] = b"version https://git-lfs.github.com/spec/v1\noid sha256:abc\nsize 9\n"
+    link_repo(studio, film["id"], "alice-gh/film")
+    coach = {"section": "Characters", "name": "Coach Waters", "tag": "@coach-waters"}
+    brought, folder, lfs = use("github_import", path="art/coach.png", save_to=coach), use("github_import", path="art", save_to=coach), use(
+        "github_import", path="art/lfs.png", save_to=coach)
+    model.script(reply(brought, folder, lfs), reply(say("Coach Waters is in the library.")))
+    message(client, film["id"], "Bring in Coach Waters' picture")
+    results = tool_results(model.requests[-1])
+    kept = json.loads(results[brought["id"]]["content"])
+    assert (kept["tag"], kept["kept"]["kind"]) == ("@coach-waters", "image")
+    assert results[folder["id"]]["is_error"] and "folder" in results[folder["id"]]["content"]
+    assert results[lfs["id"]]["is_error"] and "Git LFS" in results[lfs["id"]]["content"]
+    library = client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"]
+    assert [m["kind"] for m in next(a for a in library if a["tag"] == "@coach-waters")["media"]] == ["image"], "one picture, kept once"
+
+
+def test_a_start_past_the_one_machine_limit_names_the_machine_and_the_project_that_hold_it(studio):
+    client, model = studio.client, studio.model
+    capyverse = new_project(client, name="capyverse", discipline="games", format="Game")
+    film = new_project(client)
+    held = client.post(f"/v1/projects/{capyverse['id']}/engines", headers=auth("alice-token"), json={"app": "filmcraft", "tier": "cpu"})
+    assert held.status_code == 200, held.text
+    started, listed = use("engine_start", app="blender", tier="cpu"), use("engine_list")
+    model.script(reply(started, listed), reply(say("Another machine is open.")))
+    message(client, film["id"], "Open Blender")
+    results = tool_results(model.requests[-1])
+    refusal = results[started["id"]]["content"]
+    assert "FilmCraft" in refusal and "capyverse" in refusal and held.json()["engine"]["id"] in refusal, refusal
+    (other,) = json.loads(results[listed["id"]]["content"])
+    assert (other["id"], other["elsewhere"]) == (held.json()["engine"]["id"], "capyverse"), "the blocker is listed, marked"
+    assert ended(client, film["id"])[-1]["summary"] == "No engines open, 1 open in another project"
+    direct = client.post(f"/v1/projects/{film['id']}/engines", headers=auth("alice-token"), json={"app": "blender", "tier": "cpu"})
+    assert direct.status_code == 409 and "capyverse" in direct.json()["detail"], "the page is told the same"
 
 
 def test_a_repository_the_account_cannot_push_to_is_refused_and_left_as_it_is(studio):
@@ -4093,7 +4272,7 @@ def test_unreal_open_opens_the_editor_on_the_agents_branch_for_an_older_project_
     folder = f"/home/ubuntu/workspace/projects/{game['id']}"
     same, older, newer = (f"{folder}/{name}/{name}.uproject" for name in ("EmberRidge", "OldRidge", "NextRidge"))
     launcher.uprojects[sandbox] = [uproject(same), uproject(older, "5.4"), uproject(newer, "6.0")]
-    branch = f"moody/ember-ridge-{game['id'][:8]}"
+    branch = agent_branch(game["id"])
     launcher.answers.append(("git branch --show-current", (0, f"branch={branch}\n")))
     calls = [use("unreal_open", engine_id=engine["id"], path=path) for path in (same, older, newer, f"{folder}/Missing.uproject")]
     model.script(reply(*calls), reply(say("Opened.")))
@@ -4200,12 +4379,13 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
     known = {activity["id"] for activity in CATALOG.data["activities"]}
     assert all(definition["activity"] in known for definition in TOOLS) and all(built_in.activity in known for built_in in BUILT_INS.values())
     assert {name for name, definition in SPECS.items() if definition["approval"] == "ask"} == {
-        "engine_start", "generate_video", "fal_run", "treg_call"}, (
-        "the costly and open-ended runs ask; an image, a sound, and a treg call under its ceiling run at once (costs_nothing)")
+        "engine_start", "generate_video", "fal_run", "treg_call", "github_pr", "github_merge"}, (
+        "the costly and open-ended runs ask, and so does what the repository's team sees; an image, a sound, and a "
+        "treg call under its ceiling run at once (costs_nothing)")
     assert {name for name, definition in SPECS.items() if definition["read_only"]} == {
-        "library_list", "library_look", "library_read", "engine_list", "engine_files", "github_read", "unreal_assets",
-        "unreal_projects", "fal_models", "fal_model", "treg_search", "treg_tool"}
-    assert [name for name, definition in SPECS.items() if definition["main_only"]] == ["ask_user", "show_ui"]
+        "library_list", "library_look", "library_read", "engine_list", "engine_files", "github_read", "github_checks",
+        "unreal_assets", "unreal_projects", "fal_models", "fal_model", "treg_search", "treg_tool"}
+    assert [name for name, definition in SPECS.items() if definition["main_only"]] == ["ask_user", "show_ui", "github_pr", "github_merge"]
     fewer = tmp_path / "catalog.json"
     fewer.write_text(json.dumps({**CATALOG.data, "activities": [a for a in CATALOG.data["activities"] if a["id"] != "creating"]}))
     with pytest.raises(ValueError, match="generate_image"):
@@ -6165,6 +6345,39 @@ def test_the_epic_link_is_the_registrys_own_answer_to_a_pull_of_epics_image():
     with pytest.raises(GitHubError) as failure:
         github.registry_pull("alice-gh", "gho_broken")
     assert failure.value.status == 503, "anything else is no answer"
+
+
+def test_the_github_client_reads_ci_as_four_states_and_merges_by_a_way_the_repository_allows():
+    """The real `GitHub` over a recorded GitHub: check runs and statuses read as states, and a refused merge commit."""
+    tried: list[dict[str, Any]] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path == "/repos/o/r/commits/abc/check-runs":
+            return httpx.Response(200, json={"check_runs": [
+                {"name": "build", "status": "completed", "conclusion": "success", "details_url": "https://ci/1"},
+                {"name": "lint", "status": "completed", "conclusion": "neutral"},
+                {"name": "tests", "status": "in_progress", "conclusion": None},
+                {"name": "deploy", "status": "completed", "conclusion": "cancelled"},
+            ]})
+        if path == "/repos/o/r/commits/abc/status":
+            return httpx.Response(200, json={"statuses": [{"context": "netlify", "state": "error", "target_url": "https://n/1"}]})
+        if path == "/repos/o/r/pulls/3/merge":
+            asked = json.loads(request.content)
+            tried.append(asked)
+            if asked["merge_method"] == "merge":
+                return httpx.Response(405, json={"message": "Merge commits are not allowed on this repository."})
+            return httpx.Response(200, json={"sha": "m1", "merged": True})
+        return httpx.Response(404, json={"message": "Not Found"})
+
+    github = GitHub()
+    github.http = httpx.Client(headers=github.http.headers, transport=httpx.MockTransport(answer))
+    assert [(check["name"], check["state"]) for check in github.checks("t", "o/r", "abc")] == [
+        ("build", "passed"), ("lint", "skipped"), ("tests", "pending"), ("deploy", "failed"), ("netlify", "failed")]
+    merged = github.merge("t", "o/r", 3, "abc", {"allow_rebase_merge": False})
+    assert (merged["sha"], merged["method"]) == ("m1", "squash")
+    assert tried == [{"sha": "abc", "merge_method": "merge"}, {"sha": "abc", "merge_method": "squash"}], (
+        "the head is pinned on every try, and a way the repository turns off is never tried")
 
 
 def test_the_github_client_speaks_the_apps_token_and_installation_endpoints():

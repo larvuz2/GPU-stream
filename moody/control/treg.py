@@ -39,9 +39,14 @@ deployment's own treg account (its balance, a top-up, a daily cap) are not
 passed to the model as treg wrote them, since they name the account's money:
 the model is told only that treg cannot pay for the call now.
 
-Files a result holds are fetched (`download`) only over HTTPS, only from hosts
-that resolve to public addresses, at every redirect, never from an address the
-call itself sent, and never past the size the library keeps.
+Files a result holds are fetched (`download`) only from hosts that resolve to
+public addresses, at every redirect, never from an address the call itself
+sent, and never past the size the library keeps. A result that gives a plain
+`http://` address, as some providers' storage links are written (MiniMax's),
+is asked for over HTTPS first and in the clear only where its host does not
+answer that way: what the person sees is the copy the library keeps, served
+from Moody's own storage, so a provider's plain link still shows, which a
+browser would refuse to show on Moody's HTTPS page as it was given.
 """
 
 from __future__ import annotations
@@ -133,9 +138,9 @@ def dig(value: Any, path: str) -> Any:
 
 
 def urls_in(value: Any) -> Iterator[str]:
-    """Every HTTPS address in an answer, in the order it holds them."""
+    """Every web address in an answer, HTTPS or plain, in the order it holds them."""
     if isinstance(value, str):
-        if value.startswith("https://"):
+        if value.startswith(("https://", "http://")):
             yield value
     elif isinstance(value, dict):
         for item in value.values():
@@ -446,17 +451,26 @@ class Treg:
         return dig(settled, str(how.get("path") or "output"))
 
     def download(self, url: str, limit_bytes: int, sent: list[str]) -> tuple[bytes, str]:
-        """A result's file and its content type, fetched as the module docblock says.
+        """A result's file and its content type, fetched as the module docblock says: a plain address over HTTPS first.
 
         Raises:
             TooLarge: the file is larger than `limit_bytes`; nothing of it is kept.
-            NotFetched: an address that is not HTTPS, not public, or one the call sent; a redirect too many; or a
-                host that did not hand the file over.
+            NotFetched: an address that is not a web address, not public, or one the call sent; a redirect too many;
+                or a host that did not hand the file over either way.
         """
+        if url.startswith("http://") and url not in sent:
+            try:
+                return self.fetched("https://" + url[len("http://") :], limit_bytes, sent)
+            except NotFetched:
+                pass
+        return self.fetched(url, limit_bytes, sent)
+
+    def fetched(self, url: str, limit_bytes: int, sent: list[str]) -> tuple[bytes, str]:
+        """A file at one address, following its redirects, each held to the rules `download` names."""
         for _ in range(REDIRECTS_MOST + 1):
             parts = urlsplit(url)
-            if parts.scheme != "https" or not parts.hostname or url in sent or not public(parts.hostname, self.resolve):
-                raise NotFetched(f"{parts.hostname or 'an address'} is not a public HTTPS address a result is fetched from")
+            if parts.scheme not in ("https", "http") or not parts.hostname or url in sent or not public(parts.hostname, self.resolve):
+                raise NotFetched(f"{parts.hostname or 'an address'} is not a public address a result is fetched from")
             name = parts.path.rsplit("/", 1)[-1] or "a file"
             try:
                 with self.files.stream("GET", url) as response:

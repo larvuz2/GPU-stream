@@ -14,7 +14,7 @@ import treg as treg_module
 from scripted_treg import (
     AVATAR, FILES, PICTURE, PICTURE_BYTES, PROFILE, READER, STATUS, VOICE, VOICE_BYTES, ScriptedTreg,
 )
-from treg import NotFetched, TooLarge, Treg, TregRefused
+from treg import NotFetched, TooLarge, Treg, TregRefused, urls_in
 
 TOKEN = "treg-token-of-the-tests"
 META = {"customer": "user-1", "workspace": "project-1", "feature": "moody"}
@@ -131,9 +131,21 @@ def test_a_ceiling_refusal_says_what_the_call_needs_and_the_providers_refusal_is
     assert provider.value.message.startswith("the provider refused the call (400)") and "handle must not start with @" in provider.value.message
 
 
-def test_files_are_fetched_only_over_https_from_public_hosts_and_never_from_what_the_call_sent(client, scripted):
+def test_a_result_given_as_a_plain_http_address_is_kept_over_https_where_its_host_answers_so_else_as_given(client, scripted):
+    answer = {"data": {"image_urls": ["http://storage.example/out/a.jpeg?Expires=1&Signature=x"]}, "id": "abc"}
+    assert list(urls_in(answer)) == ["http://storage.example/out/a.jpeg?Expires=1&Signature=x"]
+    assert client.download("http://storage.example/out/a.jpeg?Expires=1", 1000, []) == (PICTURE_BYTES, "image/webp")
+    assert str(scripted.requests[-1].url).startswith("https://storage.example/"), "asked over HTTPS first"
+    scripted.files["https://plain.example/b.jpeg"] = httpx.Response(503)
+    assert client.download("http://plain.example/b.jpeg", 1000, []) == (PICTURE_BYTES, "image/webp")
+    assert [str(request.url) for request in scripted.requests[-2:]] == ["https://plain.example/b.jpeg", "http://plain.example/b.jpeg"]
+    with pytest.raises(NotFetched):
+        client.download("http://internal.example/c.jpeg", 1000, [])
+
+
+def test_files_are_fetched_only_from_public_hosts_and_never_from_what_the_call_sent(client, scripted):
     assert client.download(f"{FILES}/one.webp", 1000, []) == (PICTURE_BYTES, "image/webp")
-    for url in ("http://replicate.delivery/out/one.webp", "https://metadata.example/latest", "https://internal.example/a.png",
+    for url in ("ftp://replicate.delivery/out/one.webp", "https://metadata.example/latest", "https://internal.example/a.png",
                 "https://loopback.example/a.png", "https://[::1]/a.png"):
         with pytest.raises(NotFetched):
             client.download(url, 1000, [])

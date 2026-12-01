@@ -311,6 +311,11 @@ export interface Project {
    * for the repository's default branch.
    */
   github_branch?: string | null;
+  /**
+   * The branch its agent works on in the linked repository, `moody/<adjective>-<name>-<id>`, named from
+   * the project's id (absent from an older control plane).
+   */
+  agent_branch?: string;
   /** The library's sections, in the order they are shown; the project's own, never a fixed list. */
   library_sections: string[];
   /** The agent's plan. */
@@ -1470,6 +1475,7 @@ const isProjectReport: Guard<ProjectReport> = (value): value is ProjectReport =>
   isString(value.updated_at) &&
   isNullableString(value.github_repo) &&
   optional(isNullableString)(value.github_branch) &&
+  optional(isString)(value.agent_branch) &&
   isStrings(value.library_sections) &&
   isPlan(value.plan) &&
   optional(isAnswers)(value.permissions);

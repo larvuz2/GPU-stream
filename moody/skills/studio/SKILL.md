@@ -145,7 +145,7 @@ minute it runs, whether or not anyone is using it, and most of a project needs n
 | Research on the web | Converting, trimming, or measuring a file the person brought |
 | Generating pictures, video, and sound (the `generate_*` tools) | Exporting a deliverable |
 | Building and ordering the library (`library_list`, `library_upsert`, `set_library_sections`) | Looking at an application's screen, or the person working in it by hand |
-| Reading the linked repository (`github_read`, `unreal_assets`) | |
+| Reading the linked repository (`github_read`, `unreal_assets`), bringing its pictures into the library (`github_import`), and its pull request (`github_pr`, `github_checks`, `github_merge`) | |
 | Any of these, handed to a subagent | |
 
 - **Start an engine at the first step that is in the right column, or when the person asks for

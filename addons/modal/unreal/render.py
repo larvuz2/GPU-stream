@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+"""Renders a Level Sequence of the open Unreal project into a video in the project folder.
+
+    selkies-modal-unreal-render SEQUENCE [--final] [--level LEVEL] [--name NAME]
+
+A glimpse by default: the sequence rendered small and with the cheapest
+settings (`sequence_render.PRESETS`), so its motion and framing can be judged
+before anything is rendered for real; `--final` renders it at 1920x1080 with
+the cinematic settings. SEQUENCE is the asset's path in the project, such as
+`/Game/Cinematics/SEQ_Arrival`; LEVEL is the level it plays in, the one open in
+the editor unless given.
+
+The render runs in the Unreal Editor that has the project open, started
+through its Remote Control API on loopback, as the Blender bridge's imports
+are (`send_to_unreal.py`): `sequence_render.start` sets up and starts a Movie
+Render Queue job and answers at once with the shot's length, and this command
+waits for the marker file the job writes when it ends. Its frames are then made
+into an H.264 MP4 with ffmpeg, at `renders/<name>-glimpse.mp4` (or `-final`)
+in the project folder (`selkies-modal-project`), where the agent's `preview`
+shows it and `library_keep` keeps it. The frames stay beside it, in a folder of
+the same name.
+
+A glimpse also says roughly how long the final render of the same shot would
+take, in minutes, for the person. Its time per frame is read from its frames'
+own timestamps, first to last, which leaves out the editor's warm-up before
+the first frame (a first render compiles shaders, and counting that would
+inflate every estimate); that is scaled by what a final frame was measured to
+cost against a glimpse frame, and the final render's fixed start and its
+encoding are added (`FINAL_PER_GLIMPSE_FRAME`, `FINAL_FIXED_SECONDS`).
+Measured on a T4 with the Third Person template's mannequin jogging for 96
+frames (2026-12-01): a glimpse frame took 0.0145 s and a final one 0.618 s, 43
+times as long, and the final render spent 7 s before its first frame and
+encoding. An estimate from one scene: a heavier one keeps roughly the ratio.
+
+A final render takes as long as it takes, so it is run as a session job
+(`selkies-modal-job start render -- selkies-modal-unreal-render ... --final`),
+which the session counts as use while it runs; a glimpse is waited for.
+
+Exit status: 0 rendered, 1 the editor did not take the job (not running, its
+Remote Control off, or the job refused, with the editor's words), 3 the render
+ended without succeeding, 4 it did not end in time, 5 ffmpeg failed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path[:0] = ["/usr/local/share/selkies-modal/unreal", str(Path(__file__).resolve().parent)]
+
+from editor import EditorError, Ran, run  # noqa: E402
+
+RESULT_PREFIX = "MOODY_RENDER "
+# How long each kind of render is waited for before it is called stuck
+WAIT_SECONDS = {"glimpse": 15 * 60, "final": 6 * 60 * 60}
+# What a final frame costs against a glimpse frame, and the final render's time before its first frame and
+# after its last (encoding), as measured on a T4 (the module docblock)
+FINAL_PER_GLIMPSE_FRAME = 43.0
+FINAL_FIXED_SECONDS = 7.0
+ENCODE = {
+    "glimpse": ["-preset", "veryfast", "-crf", "28"],
+    "final": ["-preset", "medium", "-crf", "18"],
+}
+
+
+def project_folder() -> Path:
+    """The session's project folder, where renders are written."""
+    finder = shutil.which("selkies-modal-project")
+    if finder is not None:
+        return Path(subprocess.run([finder], check=True, capture_output=True, text=True).stdout.strip())
+    return Path.home() / "workspace" / "projects" / "default"
+
+
+def fail(status: int, message: str) -> None:
+    """Say why the render did not happen and end with `status`."""
+    print(message, file=sys.stderr)
+    sys.exit(status)
+
+
+def answer_of(ran: Ran) -> dict:
+    """What `sequence_render.run` printed after its prefix.
+
+    Raises:
+        SystemExit: 1 where the editor's Python raised or the job was refused.
+    """
+    for line in ran.lines:
+        if line.startswith(RESULT_PREFIX):
+            answer = json.loads(line[len(RESULT_PREFIX):])
+            if "error" in answer:
+                fail(1, f"The Unreal Editor did not start the render: {answer['error']}")
+            return answer
+    fail(1, f"The Unreal Editor did not start the render: {ran.traceback.splitlines()[-1] if ran.traceback else 'it said nothing'}")
+    return {}
+
+
+def wait_for(marker: Path, frames_folder: Path, total: int, limit: float) -> dict:
+    """The job's end as its marker says it, saying how far it is every half minute.
+
+    Raises:
+        SystemExit: 4 where it did not end within `limit` seconds.
+    """
+    began = time.monotonic()
+    said = began
+    while time.monotonic() - began < limit:
+        if marker.exists():
+            return json.loads(marker.read_text())
+        if time.monotonic() - said >= 30:
+            done = sum(1 for path in frames_folder.iterdir() if path.is_file()) if frames_folder.exists() else 0
+            print(f"{done} of {total} frames", flush=True)
+            said = time.monotonic()
+        time.sleep(1)
+    fail(4, f"The render did not end within {round(limit / 60)} minutes; it may still be running in the editor.")
+    return {}
+
+
+def encode(frames_folder: Path, fps: float, video: Path, preset: str) -> None:
+    """Make the frames an H.264 MP4 that plays in any browser.
+
+    Raises:
+        SystemExit: 5 where ffmpeg fails or there are no frames.
+    """
+    images = sorted(path for path in frames_folder.iterdir() if path.suffix.lower() in (".jpg", ".jpeg", ".png"))
+    if not images:
+        fail(5, f"The render wrote no frames into {frames_folder}.")
+    command = [
+        "ffmpeg", "-y", "-loglevel", "error", "-framerate", f"{fps:g}", "-pattern_type", "glob",
+        "-i", str(frames_folder / f"*{images[0].suffix}"), "-c:v", "libx264", *ENCODE[preset],
+        "-pix_fmt", "yuv420p", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-movflags", "+faststart", str(video),
+    ]
+    finished = subprocess.run(command, capture_output=True, text=True)
+    if finished.returncode != 0:
+        fail(5, f"ffmpeg could not make the video: {finished.stderr.strip()[-300:]}")
+
+
+def final_minutes(frames_folder: Path, frames: int, seconds: float) -> int:
+    """Roughly how long the final render of a shot would take, in whole minutes, from its glimpse's frames.
+
+    The glimpse's time per frame is its frames' first-to-last span over their count, or, with a single
+    frame, the whole render's time.
+    """
+    times = sorted(path.stat().st_mtime for path in frames_folder.iterdir() if path.is_file())
+    per_frame = (times[-1] - times[0]) / (len(times) - 1) if len(times) > 1 else seconds
+    return max(1, math.ceil((FINAL_FIXED_SECONDS + frames * per_frame * FINAL_PER_GLIMPSE_FRAME) / 60))
+
+
+def main() -> int:
+    """Render, encode, and report."""
+    parser = argparse.ArgumentParser(description="Render a Level Sequence of the open Unreal project into a video.")
+    parser.add_argument("sequence", help="the Level Sequence's path in the project, like /Game/Cinematics/SEQ_Arrival")
+    parser.add_argument("--final", action="store_true", help="the full render, not a glimpse")
+    parser.add_argument("--level", default="", help="the level it plays in (default: the one open in the editor)")
+    parser.add_argument("--name", default="", help="the video's name (default: the sequence's)")
+    options = parser.parse_args()
+    preset = "final" if options.final else "glimpse"
+    name = options.name or options.sequence.rstrip("/").split("/")[-1].split(".")[0]
+    renders = project_folder() / "renders"
+    frames_folder = renders / f"{name}-{preset}"
+    video = renders / f"{name}-{preset}.mp4"
+    marker = renders / f".{name}-{preset}.done"
+    shutil.rmtree(frames_folder, ignore_errors=True)
+    frames_folder.mkdir(parents=True)
+    command = (
+        "import sequence_render\n"
+        f"sequence_render.run({options.sequence!r}, {options.level!r}, {str(frames_folder)!r}, {preset!r}, {str(marker)!r})\n"
+    )
+    began = time.monotonic()
+    try:
+        shot = answer_of(run(command))
+    except EditorError as error:
+        fail(1, str(error))
+    print(f"Rendering {shot['frames']} frames at {shot['fps']:g} fps ({preset}) from {shot['sequence']} in {shot['level']}", flush=True)
+    ended = wait_for(marker, frames_folder, shot["frames"], WAIT_SECONDS[preset])
+    if not ended.get("success"):
+        fail(3, f"The render ended without succeeding after {ended.get('seconds')} s; the editor's Output Log says why.")
+    encode(frames_folder, shot["fps"], video, preset)
+    seconds = round(time.monotonic() - began, 1)
+    report = {
+        "video": str(video),
+        "preset": preset,
+        "frames": shot["frames"],
+        "fps": shot["fps"],
+        "seconds_long": round(shot["frames"] / shot["fps"], 2),
+        "render_seconds": seconds,
+    }
+    if preset == "glimpse":
+        report["final_render_minutes"] = final_minutes(frames_folder, shot["frames"], ended.get("seconds", seconds))
+    print(json.dumps(report))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
