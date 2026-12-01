@@ -101,3 +101,16 @@ def test_python_runs_in_the_editor_through_remote_control_and_its_failure_is_tol
     environment["MOODY_UNREAL_REMOTE_CONTROL"] = f"http://127.0.0.1:{free_port()}"
     closed = subprocess.run([sys.executable, str(HERE / "python.py"), str(script)], capture_output=True, text=True, env=environment)
     assert closed.returncode == 1 and "not open" in closed.stderr
+
+
+def test_a_render_whose_frames_are_all_black_says_the_level_is_unlit_and_one_that_shows_something_says_nothing(tmp_path: Path) -> None:
+    from PIL import Image
+
+    dark, lit = tmp_path / "dark", tmp_path / "lit"
+    dark.mkdir()
+    lit.mkdir()
+    for index in range(12):
+        Image.new("RGB", (32, 18), (1, 1, 2)).save(dark / f"{index:04d}.png")
+        Image.new("RGB", (32, 18), (1, 1, 2) if index < 6 else (90, 110, 140)).save(lit / f"{index:04d}.png")
+    assert "no light" in render.unlit(dark)
+    assert render.unlit(lit) == "", "a shot that fades in from black is not called unlit"

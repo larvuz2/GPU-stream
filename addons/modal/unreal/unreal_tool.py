@@ -12,7 +12,7 @@
     selkies-modal-unreal-tool still SEQUENCE [--frame N]
     selkies-modal-unreal-tool looks SEQUENCE [--frame N] [--moods warm,cool,night,noir]
     selkies-modal-unreal-tool import FILE...
-    selkies-modal-unreal-tool playtest [--seconds S] [--rate PICTURES_PER_SECOND]
+    selkies-modal-unreal-tool playtest [--seconds S] [--rate PICTURES_PER_SECOND] [--at X,Y,Z] [--console COMMAND]...
     selkies-modal-unreal-tool health
     selkies-modal-unreal-tool fetch ASSET --branch BRANCH [--overwrite]
     selkies-modal-unreal-tool keep [--quit]
@@ -41,7 +41,11 @@ line of JSON: what it made and where.
   since Unreal's importers do not read them.
 - `playtest`: the open level played in the editor for a while, the player
   walking by itself, filmed from its camera into a video, with the editor's
-  frame rate meanwhile.
+  frame rate meanwhile, how far the player got, the errors and warnings the
+  editor logged while it played (the whole of that log in
+  `renders/playtest.log`), and a verdict, `passed` or `problems` with why. A
+  scenario makes it repeatable after a fix: `--at` is where the player starts,
+  and each `--console` a command run as play begins.
 - `health`: a report (`renders/health.md`) of what the project holds, the
   references that lead nowhere, missing meshes and plugins, the heaviest
   assets, and the errors in the editor's log.
@@ -82,6 +86,11 @@ CONVERT_PICTURES = (".webp", ".avif", ".heic")
 CONVERT_SOUNDS = (".mp3", ".m4a", ".aac", ".opus")
 # How long a playtest may take beyond its own length before it is called stuck
 PLAYTEST_GRACE_SECONDS = 120
+# What a playtest calls playable: an average frame rate, and one for its slowest frames, below which it says so
+PLAYABLE_FPS = 30.0
+CHOPPY_FPS = 15.0
+# The most errors and warnings of the play log a playtest names; the whole log is in renders/playtest.log
+PLAY_LOG_MOST = 25
 # How many times `keep` asks a playing editor to end its play session before giving up, two seconds apart
 KEEP_TRIES = 10
 # What the health report reads in the editor's log as an error worth naming, at most this many
@@ -224,6 +233,47 @@ def log_errors(logs: Path) -> list[str]:
                 if len(found) >= LOG_ERRORS_MOST:
                     return found
     return found
+
+
+def newest_log(project_dir: Path) -> Path | None:
+    """The editor's log of this run, the newest in the project's `Saved/Logs`."""
+    logs = sorted((project_dir / "Saved" / "Logs").glob("*.log"), key=lambda path: path.stat().st_mtime, reverse=True)
+    return logs[0] if logs else None
+
+
+def play_log(log: Path | None, offset: int, kept: Path) -> dict[str, list[str]]:
+    """The errors and warnings the editor logged after `offset`, each once, the whole of it written to `kept`."""
+    if log is None or not log.exists():
+        return {"errors": [], "warnings": []}
+    with log.open("rb") as read:
+        read.seek(min(offset, log.stat().st_size))
+        text = read.read().decode("utf-8", "replace")
+    kept.write_text(text)
+    found: dict[str, list[str]] = {"errors": [], "warnings": []}
+    for line in text.splitlines():
+        message = re.sub(r"^\[[^\]]*\]\[[^\]]*\]", "", line).strip()
+        kind = "errors" if re.search(r"\bError\b:|: error:|Script Msg|Accessed None", message) else "warnings" if "Warning:" in message else ""
+        if kind and message[:300] not in found[kind] and len(found[kind]) < PLAY_LOG_MOST:
+            found[kind].append(message[:300])
+    return found
+
+
+def playtest_verdict(ended: dict, logged: dict[str, list[str]], failing: list[str]) -> dict:
+    """`passed`, or `problems` with each reason in words, from how the play session went."""
+    reasons = []
+    if not ended.get("success"):
+        reasons.append(f"the play session did not end cleanly: {ended.get('error') or 'no reason given'}")
+    if logged["errors"]:
+        reasons.append(f"{len(logged['errors'])} error(s) in the log while it played")
+    if failing:
+        reasons.append(f"{len(failing)} Blueprint(s) do not compile and were played past")
+    if ended.get("average_fps", 0) < PLAYABLE_FPS:
+        reasons.append(f"it ran at {ended.get('average_fps')} fps on average, under {PLAYABLE_FPS:g}")
+    if ended.get("low_fps", 0) < CHOPPY_FPS:
+        reasons.append(f"its slowest frames ran at {ended.get('low_fps')} fps")
+    if ended.get("travelled_m", 0) < 1.0:
+        reasons.append("the player did not move")
+    return {"verdict": "passed" if not reasons else "problems", "reasons": reasons}
 
 
 def missing_plugins(project_dir: Path, engine: Path = Path("/opt/unreal/Engine")) -> list[str]:
@@ -375,6 +425,8 @@ def main() -> int:
     play = commands.add_parser("playtest")
     play.add_argument("--seconds", type=float, default=20.0)
     play.add_argument("--rate", type=float, default=8.0)
+    play.add_argument("--at", default="", help="where the player starts, X,Y,Z in centimeters")
+    play.add_argument("--console", action="append", default=[], help="a console command run as play begins")
     commands.add_parser("health")
     commands.add_parser("keep").add_argument("--quit", action="store_true")
     get = commands.add_parser("fetch")
@@ -432,14 +484,27 @@ def main() -> int:
         folder = renders() / "playtest"
         shutil.rmtree(folder, ignore_errors=True)
         marker = renders() / ".playtest.done"
-        answer = tool("playtest", folder=str(folder), marker=str(marker), seconds=options.seconds, rate=options.rate)
+        start = [float(part) for part in options.at.split(",")] if options.at else None
+        if start is not None and len(start) != 3:
+            fail(1, "--at is a world location, X,Y,Z in centimeters, such as 0,0,200")
+        log = newest_log(Path(tool("project_dir")["project_dir"]))
+        offset = log.stat().st_size if log else 0
+        answer = tool(
+            "playtest", folder=str(folder), marker=str(marker), seconds=options.seconds, rate=options.rate,
+            start=start, commands=options.console,
+        )
         ended = wait_for_marker(marker, options.seconds + PLAYTEST_GRACE_SECONDS)
+        logged = play_log(log, offset, renders() / "playtest.log")
         if not ended.get("pictures"):
             fail(3, f"The playtest took no pictures: {ended.get('error') or 'no reason given'}")
         video = renders() / "playtest.mp4"
         gamma = brightened(folder)
         encode(folder, ended.get("actual_rate") or options.rate, video, "glimpse")
-        result = {**answer, **ended, "video": str(video), "brightened_gamma": gamma}
+        verdict = playtest_verdict(ended, logged, answer.get("blueprints_with_errors") or [])
+        result = {
+            **verdict, **answer, **ended, **logged, "log": str(renders() / "playtest.log"), "video": str(video),
+            "brightened_gamma": gamma,
+        }
     elif options.command == "fetch":
         result = fetched(options.asset, options.branch, options.overwrite)
     elif options.command == "keep":
