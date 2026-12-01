@@ -27,8 +27,11 @@ kind: `opening`, and each kind's line, icon, and first library sections under
    access token.
 2. The studio asks the control plane for a session, with that token. The
    control plane asks Supabase who the token belongs to, then records the
-   session through a database function that checks the user's credits and
-   session limit and whether there is room, in one transaction.
+   session through a database function that checks the user's credits (a first
+   minute of every machine the account has open, the new one with them) and
+   whether there is room, in one transaction. An account runs as many machines
+   as its credits cover, in one project or many, unless an operator capped it
+   (`profiles.max_sessions`, empty for none).
 3. A job starts a Modal Sandbox for it, with only that user's directory of the
    workspace Volume mounted, and marks the session running when Selkies
    answers. A session beyond the deployment's capacity waits in a queue and
@@ -108,7 +111,10 @@ invitation (below), then `20261130000000_browser_engines.sql`,
 `20261201000000_queued_messages.sql`, and `20261201000001_attachments.sql`,
 each of which says at its top what it adds, then
 [`20261202000000_linked_turn.sql`](supabase/migrations/20261202000000_linked_turn.sql),
-which starts the agent's short turn when a project is linked to a repository. A
+which starts the agent's short turn when a project is linked to a repository,
+then
+[`20261203000000_many_machines.sql`](supabase/migrations/20261203000000_many_machines.sql),
+which lifts the cap of one machine per account. A
 project that already ran the earlier ones runs
 only those it has not. `github_app` deletes the GitHub connections an OAuth
 App made before, whose users connect again. `agent_loop` drops
