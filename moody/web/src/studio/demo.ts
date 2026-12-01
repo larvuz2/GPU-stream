@@ -1168,6 +1168,8 @@ function demoProjects(now: number): Project[] {
   ): Project => ({
     pinned: false,
     github_repo: null,
+    // A stand-in for the control plane's name, which it draws from the project's id
+    agent_branch: `moody/peaceful-melies-${fields.id.slice(0, 8)}`,
     library_sections: [],
     plan: [],
     created_at: new Date(now - age - 2 * DAY).toISOString(),

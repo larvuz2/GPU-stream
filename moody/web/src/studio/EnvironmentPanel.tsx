@@ -36,23 +36,30 @@
  * when the person asks to look again, never on a timer: reading the machine counts as use of it,
  * and a page left open must not keep an engine from shutting down once it is idle.
  *
- * Repositories are a list: the ones the project is linked to, each with its branch where one is
- * set and the controls that open or unlink it. A project links one today, and the list holds as
- * many as it comes to have. GitHub is the person's own account, connected once through the control
- * plane's GitHub App and then linked per project to a repository of the app's installations they
- * reach. A repository the
- * list lacks is one the app is not installed on: "Don't see your repository?" opens the app's
- * installation page, where the person installs it, or asks their organization's owners to. The app
- * makes no repositories, so a new one is made on GitHub's own page and then linked. The block says
+ * The GitHub block is a few plain rows, each a mark and a name, as a coding tool's file tree is: the
+ * linked repository under GitHub's mark, and under it the branch the agent works on, under a branch
+ * mark (`agent_branch`, named from the project's id, so it shows before the agent first saves). A
+ * row says more in a small card when pointed at or focused, and pressing it shows what it can do as
+ * a line of icons: the repository's open, change, and unlink, with the account's add repositories,
+ * reconnect, and disconnect; the branch's copy, open, and its pull requests. GitHub is the person's
+ * own account, connected once through the control plane's GitHub App; a repository the picker lacks
+ * is one the app is not installed on, and "Don't see your repository?" opens the app's installation
+ * page, where the person installs it, or asks their organization's owners to. The app makes no
+ * repositories, so a new one is made on GitHub's own page and then linked. The block says
  * plainly when this server has no GitHub configured, or no studio routes yet, instead of failing.
  * @module
  */
 import { useEffect, useId, useMemo, useState, type ReactNode, type SubmitEvent } from 'react';
 import {
+  ArrowLeftRight,
   Box,
+  Check,
   CircleStop,
+  Copy,
   ExternalLink,
   FolderGit2,
+  GitBranch,
+  GitPullRequest,
   LogOut,
   Monitor,
   MonitorPlay,
@@ -94,7 +101,7 @@ import { clock, minutesText, sizeText, timestamp } from '../lib/format';
 import { FoldSection } from './FoldSection';
 import { useNow } from './hooks';
 import type { LocalEngine } from './useBrowserEngine';
-import { GitHubMark, Menu } from './Menu';
+import { GitHubMark } from './Menu';
 import { describeEndReason, describeError } from './messages';
 import { ErrorNotice, Notice } from './Notice';
 import { RepoList } from './RepoList';
@@ -975,10 +982,11 @@ interface GitHubSectionProps {
 export function GitHubSection({ project, github, health, returned, onLink, onUnlink }: GitHubSectionProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  // Which row shows its actions, and whether the repository picker is open to change the link
+  const [open, setOpen] = useState<'repo' | 'branch' | null>(null);
+  const [picking, setPicking] = useState(false);
   const status = github.status;
-  // A project links one repository today; the list below holds as many as it comes to have.
-  const repositories =
-    project.github_repo === null ? [] : [{ repo: project.github_repo, branch: project.github_branch ?? null }];
+  const repo = project.github_repo;
 
   /**
    * Runs an action, showing its progress and what it failed with.
@@ -997,87 +1005,118 @@ export function GitHubSection({ project, github, health, returned, onLink, onUnl
     }
   }
 
+  /**
+   * Shows a row's actions, or hides them where they show.
+   *
+   * @param row The row.
+   */
+  function toggle(row: 'repo' | 'branch'): void {
+    setOpen((current) => (current === row ? null : row));
+    setPicking(false);
+  }
+
   let body;
   if (health?.github === false || status?.configured === false) {
-    body = (
-      <Notice tone="info">
-        GitHub is not configured on this server yet. Projects work without it; linking arrives once it is.
-      </Notice>
-    );
+    body = <p className="px-2 text-sm text-faint">GitHub is not configured on this server yet.</p>;
   } else if (github.availability === 'missing' || github.availability === 'offline') {
-    body = <p className="text-sm text-faint">GitHub arrives with the studio&rsquo;s backend.</p>;
+    body = <p className="px-2 text-sm text-faint">GitHub arrives with the studio&rsquo;s backend.</p>;
   } else if (github.availability === 'loading') {
-    body = <div className="h-9 animate-pulse rounded-xl bg-white/[0.04]" aria-label="Loading GitHub" />;
+    body = <div className="h-8 animate-pulse rounded-lg bg-white/[0.04]" aria-label="Loading GitHub" />;
   } else if (github.availability === 'failed' || status === null) {
-    body = <p className="text-sm text-bad">Could not read your GitHub connection.</p>;
+    body = <p className="px-2 text-sm text-bad">Could not read your GitHub connection.</p>;
   } else if (!status.connected) {
     body = (
-      <div>
-        <p className="text-sm text-muted">
-          Keep the script, the library manifest, and the shot list in a repository of your own.
-        </p>
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm mt-3 w-full"
-          disabled={busy}
-          onClick={() => {
-            void run(() => github.connect());
-          }}
-        >
-          {busy ? <span className="spinner size-3.5" aria-hidden="true" /> : <GitHubMark className="size-4" />}
-          Connect GitHub
-        </button>
-      </div>
+      <button
+        type="button"
+        className="git-row"
+        disabled={busy}
+        onClick={() => {
+          void run(() => github.connect());
+        }}
+      >
+        {busy ? <span className="spinner size-3.5" aria-hidden="true" /> : <GitHubMark className="size-4" />}
+        <span className="min-w-0 flex-1 truncate">Connect GitHub</span>
+      </button>
     );
   } else {
-    body = (
-      <div className="grid grid-cols-1 gap-3">
-        <div className="flex items-center gap-2.5">
-          <Avatar url={status.avatar_url} login={status.login} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium">{status.login ?? 'Connected'}</span>
-            <span className="block text-xs text-faint">GitHub connected</span>
-          </span>
-          <Menu
-            label="GitHub account"
-            trigger={<GitHubMark className="size-3.5" />}
-            triggerClassName="icon-btn"
-            items={[
-              {
-                label: 'Add repositories',
-                icon: <Plus aria-hidden="true" />,
-                onSelect: () => {
-                  void run(() => github.install());
-                },
-              },
-              {
-                label: 'Reconnect GitHub',
-                icon: <RefreshCw aria-hidden="true" />,
-                onSelect: () => {
-                  void run(() => github.connect());
-                },
-              },
-              {
-                label: 'Disconnect GitHub',
-                icon: <LogOut aria-hidden="true" />,
-                danger: true,
-                onSelect: () => {
-                  void run(github.disconnect);
-                },
-              },
-            ]}
-          />
-        </div>
-        {repositories.length === 0 ? (
-          <RepoPicker
-            project={project}
-            loadRepos={github.repos}
-            busy={busy}
-            onLink={(link) => run(() => onLink(link))}
-            onInstall={() => run(() => github.install())}
-          />
-        ) : null}
+    const account = status.login ?? 'your account';
+    const accountActions = (
+      <>
+        <span className="mx-1 h-4 w-px bg-line" aria-hidden="true" />
+        <IconAction label="Add repositories" disabled={busy} onClick={() => void run(() => github.install())}>
+          <Plus aria-hidden="true" />
+        </IconAction>
+        <IconAction label="Reconnect GitHub" disabled={busy} onClick={() => void run(() => github.connect())}>
+          <RefreshCw aria-hidden="true" />
+        </IconAction>
+        <IconAction label="Disconnect GitHub" disabled={busy} onClick={() => void run(github.disconnect)}>
+          <LogOut aria-hidden="true" />
+        </IconAction>
+      </>
+    );
+    const picker = (
+      <div className="mt-2">
+        <RepoPicker
+          project={project}
+          loadRepos={github.repos}
+          busy={busy}
+          onLink={(link) =>
+            run(async () => {
+              await onLink(link);
+              setPicking(false);
+              setOpen(null);
+            })
+          }
+          onInstall={() => run(() => github.install())}
+        />
       </div>
+    );
+    body = (
+      <ul className="grid grid-cols-1 gap-0.5" aria-label="GitHub">
+        <GitRow
+          icon={<GitHubMark className="size-4" />}
+          label={repo ?? 'Link a repository'}
+          hint={repo ?? 'No repository linked'}
+          detail={`GitHub · ${account}`}
+          expanded={open === 'repo'}
+          onToggle={() => {
+            toggle('repo');
+          }}
+        >
+          {repo === null ? null : (
+            <>
+              <IconLink label={`Open ${repo} on GitHub`} href={`https://github.com/${repo}`}>
+                <ExternalLink aria-hidden="true" />
+              </IconLink>
+              <IconAction
+                label="Change repository"
+                pressed={picking}
+                disabled={busy}
+                onClick={() => {
+                  setPicking((now) => !now);
+                }}
+              >
+                <ArrowLeftRight aria-hidden="true" />
+              </IconAction>
+              <IconAction label={`Unlink ${repo}`} disabled={busy} onClick={() => void run(onUnlink)}>
+                <Unlink aria-hidden="true" />
+              </IconAction>
+            </>
+          )}
+          {accountActions}
+        </GitRow>
+        {open === 'repo' && (repo === null || picking) ? <li>{picker}</li> : null}
+        {repo === null || project.agent_branch === undefined ? null : (
+          <BranchRow
+            repo={repo}
+            branch={project.agent_branch}
+            expanded={open === 'branch'}
+            onToggle={() => {
+              toggle('branch');
+            }}
+          />
+        )}
+      </ul>
     );
   }
 
@@ -1088,82 +1127,37 @@ export function GitHubSection({ project, github, health, returned, onLink, onUnl
         <>
           <GitHubMark className="size-3" />
           Repositories
-          {repositories.length === 0 ? null : (
-            <span className="font-normal tracking-normal tabular-nums">{repositories.length}</span>
-          )}
+          {repo === null ? null : <span className="font-normal tracking-normal tabular-nums">1</span>}
         </>
       }
     >
-      {repositories.length === 0 ? null : (
-        <ul className="mt-2 grid grid-cols-1 gap-1.5" aria-label="Linked repositories">
-          {repositories.map((repository) => (
-            <li key={repository.repo} className="env-row">
-              <span className="icon-tile size-8 rounded-lg">
-                <FolderGit2 className="size-3.5" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <a
-                  className="block truncate text-sm font-medium hover:underline"
-                  href={`https://github.com/${repository.repo}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {repository.repo}
-                </a>
-                <span className="block truncate text-xs text-muted">{repository.branch ?? 'Default branch'}</span>
-              </span>
-              <a
-                className="icon-btn icon-btn-sm"
-                href={`https://github.com/${repository.repo}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Open ${repository.repo} on GitHub`}
-              >
-                <ExternalLink aria-hidden="true" />
-              </a>
-              <button
-                type="button"
-                className="icon-btn icon-btn-sm"
-                aria-label={`Unlink ${repository.repo}`}
-                title="Unlink"
-                disabled={busy}
-                onClick={() => {
-                  void run(onUnlink);
-                }}
-              >
-                <Unlink aria-hidden="true" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="mt-2">
-        {returned === 'connected' && status?.connected === true ? (
-          <div className="mb-2.5">
-            <Notice tone="info">GitHub is connected. Link this project to a repository below.</Notice>
+      <div className="mt-1.5">
+        {returned === 'connected' && status?.connected === true && repo === null ? (
+          <div className="mb-2">
+            <Notice tone="info">GitHub is connected. Link a repository below.</Notice>
           </div>
         ) : null}
         {returned === 'installed' ? (
-          <div className="mb-2.5">
-            <Notice tone="info">Moody&rsquo;s GitHub App is installed. Its repositories are listed below.</Notice>
+          <div className="mb-2">
+            <Notice tone="info">Moody&rsquo;s GitHub App is installed on the repositories you chose.</Notice>
           </div>
         ) : null}
         {returned === 'requested' ? (
-          <div className="mb-2.5">
+          <div className="mb-2">
             <Notice tone="info">
               Your organization&rsquo;s owners were asked to install Moody&rsquo;s GitHub App. Its repositories appear
-              here once one of them approves.
+              once one of them approves.
             </Notice>
           </div>
         ) : null}
         {returned === 'failed' ? (
-          <div className="mb-2.5">
+          <div className="mb-2">
             <Notice tone="warn">GitHub did not connect. Try again, and approve the access GitHub asks for.</Notice>
           </div>
         ) : null}
         {body}
         {error === null ? null : (
-          <div className="mt-2.5">
+          <div className="mt-2">
             <ErrorNotice error={error} />
           </div>
         )}
@@ -1172,38 +1166,162 @@ export function GitHubSection({ project, github, health, returned, onLink, onUnl
   );
 }
 
-/** Props of {@link Avatar}. */
-interface AvatarProps {
-  /** The avatar's address, or `null`. */
-  url: string | null;
-  /** The login it stands for. */
-  login: string | null;
+/** Props of {@link GitRow}. */
+interface GitRowProps {
+  /** The row's mark. */
+  icon: ReactNode;
+  /** What the row names. */
+  label: string;
+  /** The hover card's first line. */
+  hint: string;
+  /** Its quieter second line. */
+  detail: string;
+  /** Whether the row's actions show. */
+  expanded: boolean;
+  /** Shows or hides them. */
+  onToggle: () => void;
+  /** The actions, as icons. */
+  children: ReactNode;
 }
 
 /**
- * Renders a GitHub avatar, or the login's initial where the image is missing.
+ * Renders one row of the GitHub block: a mark and a name that say more in a small card when pointed
+ * at or focused, and show what the row can do as a line of icons under it when pressed.
  *
  * @param props The component's props.
- * @returns The avatar.
+ * @returns The list item.
  */
-function Avatar({ url, login }: AvatarProps) {
-  const [failed, setFailed] = useState(false);
-  if (url === null || failed) {
-    return (
-      <span className="grid size-8 place-items-center rounded-full border border-line-strong bg-ink-700 text-xs font-semibold uppercase">
-        {login?.charAt(0) ?? '?'}
-      </span>
-    );
-  }
+function GitRow({ icon, label, hint, detail, expanded, onToggle, children }: GitRowProps) {
+  const hintId = useId();
   return (
-    <img
-      src={url}
-      alt=""
-      className="size-8 rounded-full border border-line-strong"
-      onError={() => {
-        setFailed(true);
-      }}
-    />
+    <li className="git-item relative">
+      <button type="button" className="git-row" aria-expanded={expanded} aria-describedby={hintId} onClick={onToggle}>
+        {icon}
+        <span className="min-w-0 flex-1 truncate">{label}</span>
+      </button>
+      <span role="tooltip" id={hintId} className="git-hint">
+        <span className="block truncate text-sm text-fg">{hint}</span>
+        <span className="block truncate text-xs text-faint">{detail}</span>
+      </span>
+      {expanded ? <div className="flex flex-wrap items-center gap-0.5 py-1 pl-8">{children}</div> : null}
+    </li>
+  );
+}
+
+/** Props of {@link BranchRow}. */
+interface BranchRowProps {
+  /** The linked repository, as `owner/name`. */
+  repo: string;
+  /** The agent's branch in it. */
+  branch: string;
+  /** Whether the row's actions show. */
+  expanded: boolean;
+  /** Shows or hides them. */
+  onToggle: () => void;
+}
+
+/**
+ * Renders the branch the agent works on in the linked repository, with the ways to copy its name, open
+ * it on GitHub, and see its pull requests.
+ *
+ * The name is the project's own (`agent_branch`), so it shows before the agent first saves and
+ * makes the branch; until then GitHub has no such branch to open.
+ *
+ * @param props The component's props.
+ * @returns The list item.
+ */
+function BranchRow({ repo, branch, expanded, onToggle }: BranchRowProps) {
+  const [copied, setCopied] = useState(false);
+  const pulls = `https://github.com/${repo}/pulls?q=${encodeURIComponent(`is:pr head:${branch}`)}`;
+  return (
+    <GitRow
+      icon={<GitBranch aria-hidden="true" />}
+      label={branch}
+      hint="The agent's branch"
+      detail="Its work goes here, then in by a pull request"
+      expanded={expanded}
+      onToggle={onToggle}
+    >
+      <IconAction
+        label={copied ? 'Copied' : 'Copy the branch name'}
+        onClick={() => {
+          void navigator.clipboard.writeText(branch).then(() => {
+            setCopied(true);
+            window.setTimeout(() => {
+              setCopied(false);
+            }, 1500);
+          });
+        }}
+      >
+        {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+      </IconAction>
+      <IconLink label={`Open ${branch} on GitHub`} href={`https://github.com/${repo}/tree/${branch}`}>
+        <ExternalLink aria-hidden="true" />
+      </IconLink>
+      <IconLink label="Its pull requests" href={pulls}>
+        <GitPullRequest aria-hidden="true" />
+      </IconLink>
+    </GitRow>
+  );
+}
+
+/** Props of {@link IconAction}. */
+interface IconActionProps {
+  /** What it does, as its accessible name and tooltip. */
+  label: string;
+  /** Does it. */
+  onClick: () => void;
+  /** Whether it is off. */
+  disabled?: boolean;
+  /** Whether it is on, for one that toggles. */
+  pressed?: boolean;
+  /** Its icon. */
+  children: ReactNode;
+}
+
+/**
+ * Renders a small icon button of a GitHub row's actions.
+ *
+ * @param props The component's props.
+ * @returns The button.
+ */
+function IconAction({ label, onClick, disabled = false, pressed, children }: IconActionProps) {
+  return (
+    <button
+      type="button"
+      className="icon-btn icon-btn-sm"
+      aria-label={label}
+      title={label}
+      aria-pressed={pressed}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Props of {@link IconLink}. */
+interface IconLinkProps {
+  /** Where it leads, as its accessible name and tooltip. */
+  label: string;
+  /** The page, opened in a new tab. */
+  href: string;
+  /** Its icon. */
+  children: ReactNode;
+}
+
+/**
+ * Renders a small icon link of a GitHub row's actions, to a page on GitHub.
+ *
+ * @param props The component's props.
+ * @returns The link.
+ */
+function IconLink({ label, href, children }: IconLinkProps) {
+  return (
+    <a className="icon-btn icon-btn-sm" href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}>
+      {children}
+    </a>
   );
 }
 
