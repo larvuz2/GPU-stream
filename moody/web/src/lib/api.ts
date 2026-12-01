@@ -487,6 +487,11 @@ export interface UserMessageData {
   messages?: number[];
   /** The library entries it attaches, by identifier, in the order they were attached. */
   attachments?: string[];
+  /**
+   * The repository just linked to the project, for the studio's note that opens the turn in which the
+   * agent says what it is: its text is the note to the agent, not the person's words.
+   */
+  linked?: string;
 }
 
 /** That the agent was handed a message the person queued. */
@@ -1563,7 +1568,8 @@ const isUserMessage: Guard<UserMessageData> = (value): value is UserMessageData 
   optional(isBoolean)(value.queued) &&
   optional(oneOf(MESSAGE_PRIORITIES))(value.priority) &&
   optional(arrayOf(isNumber))(value.messages) &&
-  optional(isStrings)(value.attachments);
+  optional(isStrings)(value.attachments) &&
+  optional(isString)(value.linked);
 
 /** Checks a value into a {@link MessageReadData}. */
 const isMessageRead: Guard<MessageReadData> = (value): value is MessageReadData =>

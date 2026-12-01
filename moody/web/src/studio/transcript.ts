@@ -31,7 +31,9 @@
  *   until a `message_read` names it, and then is a message like any other. One whose turn ended
  *   without reading it is `unsent`, unless the next turn opens with it: such an opening names the
  *   messages it carries (`messages`), which wait again until that turn reads them, and is no
- *   message of its own, since its words are theirs.
+ *   message of its own, since its words are theirs. One that names a repository just `linked` is
+ *   the studio's note to the agent, not the person's words, and is a line saying the repository was
+ *   linked: it answers no `ask` and locks in no card.
  * - An `ask` is answered by the person's next message, whichever way it was sent: a choice button
  *   or the composer. The option it names as `recommended` is kept as the agent's recommendation
  *   where it is one of the options offered.
@@ -169,6 +171,8 @@ export type TranscriptItem =
   | { type: 'plan'; key: string; items: PlanItem[] }
   | { type: 'library'; key: string; asset: Asset }
   | { type: 'engine'; key: string; engine: Session }
+  /** A repository linked to the project, whose turn the agent spends saying what it is. */
+  | { type: 'linked'; key: string; repo: string }
   | {
       type: 'usage';
       key: string;
@@ -415,6 +419,10 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
               standing(id, 'queued');
             }
           }
+          break;
+        }
+        if (event.data.linked !== undefined) {
+          items.push({ type: 'linked', key, repo: event.data.linked });
           break;
         }
         for (const index of openAsks.splice(0)) {

@@ -679,6 +679,7 @@ export function Workspace(props: WorkspaceProps) {
                 returned={props.githubReturned}
                 onLink={async (link) => {
                   projects.accept(await connected(client).linkRepo(project.id, link));
+                  data.readNow();
                 }}
                 onUnlink={async () => {
                   projects.accept(await connected(client).unlinkRepo(project.id));

@@ -80,6 +80,7 @@ import { AgentsBlock } from './AgentsBlock';
 import { ApprovalCard } from './ApprovalCard';
 import { AssetThumb } from './AssetThumb';
 import { MessageAttachments } from './Attachments';
+import { GitHubMark } from './Menu';
 import { groupCalls } from './calls';
 import { ErrorNotice, Notice } from './Notice';
 import { DisciplineIcon } from '../components/DisciplineIcon';
@@ -804,6 +805,8 @@ function Entry({
       return <LibraryLine asset={item.asset} onOpenAsset={onOpenAsset} />;
     case 'engine':
       return <EngineLine engine={item.engine} onShowEngine={onShowEngine} />;
+    case 'linked':
+      return <LinkedLine repo={item.repo} />;
     case 'error': {
       const { limit } = item;
       return limit === null ? (
@@ -1036,6 +1039,32 @@ function LibraryLine({ asset, onOpenAsset }: LibraryLineProps) {
           to {asset.section}
         </span>
       </button>
+    </li>
+  );
+}
+
+/** Props of {@link LinkedLine}. */
+interface LinkedLineProps {
+  /** The repository, as `owner/name`. */
+  repo: string;
+}
+
+/**
+ * Renders the line that says a repository was linked to the project, where the studio's note to the
+ * agent stands: the agent's answer under it says what the repository is.
+ *
+ * @param props The component's props.
+ * @returns The list item.
+ */
+function LinkedLine({ repo }: LinkedLineProps) {
+  return (
+    <li className="pl-10">
+      <span className="flex flex-wrap items-center gap-2 text-xs text-faint">
+        <GitHubMark className="size-3.5" />
+        <span>
+          Linked <span className="mono break-all">{repo}</span>
+        </span>
+      </span>
     </li>
   );
 }

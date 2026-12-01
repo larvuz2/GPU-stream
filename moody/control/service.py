@@ -195,6 +195,14 @@ BROWSER_RESULT_LIMIT_BYTES = 256 * 1024
 BROWSER_ERROR_CHARACTERS = 500
 BROWSER_RESULT_FILES = 12
 MESSAGE_LIMIT = 20000
+# What the agent is handed when a repository is linked to the project (`introduce_repo`): the studio's note, not the
+# person's words, which the page shows as a line saying the repository was linked
+LINKED_NOTE = (
+    "A note from the studio, not the person's words: they just linked the repository {repo} to this project. "
+    "Take a quick look, its top level and its README with github_read and nothing more, then tell them in one or "
+    "two short sentences what it is, and ask whether you should scan the whole project. Start no engine, save "
+    "nothing, and show no card."
+)
 # The library section a file attached to a message is kept in, and the most files one message attaches
 ATTACHMENTS = "Attachments"
 ATTACHMENTS_PER_MESSAGE = 20
@@ -2705,7 +2713,8 @@ class Sessions:
         """Link the user's project to a repository they can read (`readable_repo`), at its default branch or `branch`.
 
         The branch is the one an Unreal engine clones as it starts; the agent's own branch is made
-        from the default branch whatever this is.
+        from the default branch whatever this is. A repository the project did not have before is
+        introduced by the agent (`introduce_repo`).
         """
         project = self.owned_project(user, project_id)
         full_name, chosen = self.readable_repo(user, repo, branch)
@@ -2714,7 +2723,41 @@ class Sessions:
             {"github_repo": full_name, "github_branch": chosen, "updated_at": now()},
             id=f"eq.{project['id']}",
         )
+        if full_name != project["github_repo"]:
+            self.introduce_repo(user, project["id"], full_name)
         return self.public_project(changed[0])
+
+    def introduce_repo(self, user: User, project_id: str, repo: str) -> None:
+        """Start the short turn in which the agent looks at a repository just linked and says what it is.
+
+        The turn opens with the studio's note (`LINKED_NOTE`) as its message, which names the
+        repository (`linked`, `moody_begin_linked_turn`), so the page shows a line saying it was
+        linked rather than words the person wrote. The agent reads the repository's top level and
+        README, answers in a sentence or two, and asks whether to scan the whole project, so the
+        person learns what came in without asking and nothing long runs on their credits unasked.
+        Linking the repository the project already has starts nothing.
+
+        No turn starts while the agent is off or a turn of the project runs: the person is busy
+        with the agent, and the next turn reads the link in the project's state. A turn that could
+        not be started has said so in the log (`run_turn`). The link stands either way.
+        """
+        if not self.config.agent:
+            return
+        try:
+            turn_id = self.store.rpc(
+                "moody_begin_linked_turn",
+                p_project=project_id,
+                p_user=user.id,
+                p_text=LINKED_NOTE.format(repo=repo),
+                p_repo=repo,
+                p_stale_seconds=TURN_STALE_SECONDS,
+            )
+        except Refused:
+            return
+        try:
+            self.run_turn(project_id, turn_id)
+        except Refused:
+            return
 
     def unlink_repo(self, user: User, project_id: str) -> dict[str, Any]:
         """Unlink the user's project from its repository, which stays as it is on GitHub."""
