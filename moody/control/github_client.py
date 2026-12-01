@@ -226,6 +226,15 @@ def agent_branch(project_id: str) -> str:
     return f"{BRANCH_PREFIX}{adjective}-{name}-{project_id[:8]}"
 
 
+def is_listing(data: bytes) -> bool:
+    """Whether a contents answer is a folder's listing (entries with a `type` and a `path`) rather than a JSON file."""
+    try:
+        found = json.loads(data)
+    except ValueError:
+        return False
+    return isinstance(found, list) and all(isinstance(entry, dict) and {"type", "path"} <= entry.keys() for entry in found)
+
+
 def seconds(value: Any) -> int | None:
     """A lifetime GitHub sent, in seconds, or nothing where it sent none."""
     return value if isinstance(value, int) and not isinstance(value, bool) else None
@@ -431,6 +440,42 @@ class GitHub:
         if body.get("encoding") != "base64":
             raise GitHubError(413, "That file is too large to read through the contents API.")
         return {"text": base64.b64decode(body["content"]).decode("utf-8", errors="replace"), "sha": body["sha"]}
+
+    def raw(self, token: str, full_name: str, path: str, limit_bytes: int) -> bytes:
+        """A file's bytes on the default branch, any kind of file, as GitHub's raw media type serves them.
+
+        That serves a file of up to 100 MB, where the contents API's JSON
+        stops at one. A file Git LFS keeps comes back as its pointer, which
+        the caller tells apart.
+
+        Raises:
+            GitHubError: GitHub's refusal; 400 for a folder, whose listing comes back instead of a file;
+                413 for a file over `limit_bytes`, of which nothing is kept.
+        """
+        with self.http.stream(
+            "GET",
+            f"{API_URL}/repos/{full_name}/contents/{quote(path)}",
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Accept": "application/vnd.github.raw",
+                "X-GitHub-Api-Version": "2022-11-28",
+            },
+        ) as response:
+            if response.status_code >= 400:
+                response.read()
+                try:
+                    message = response.json().get("message", "")
+                except ValueError:
+                    message = ""
+                raise GitHubError(response.status_code, message or f"GitHub answered {response.status_code}")
+            data = bytearray()
+            for chunk in response.iter_bytes():
+                data += chunk
+                if len(data) > limit_bytes:
+                    raise GitHubError(413, f"{path} is larger than the library keeps from a repository.")
+            if response.headers.get("content-type", "").startswith("application/json") and is_listing(bytes(data)):
+                raise GitHubError(400, f"{path} is a folder; name a file in it.")
+            return bytes(data)
 
     def save(self, token: str, full_name: str, path: str, content: str, message: str, branch: str) -> dict[str, Any]:
         """Write a file in one commit on a branch, creating it or replacing what is there; returns the commit."""

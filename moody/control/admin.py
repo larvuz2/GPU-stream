@@ -109,7 +109,7 @@ ENGINES = "engine"
 # skill, a card, a question. An engine's tools reach the engine, by its app where the tool is that app's own.
 CONNECTORS: dict[str, str] = {
     **{name: "fal" for name in (*GENERATORS, "fal_models", "fal_model")},
-    **{name: "github" for name in ("github_save", "github_read", "github_pr", "github_checks", "github_merge")},
+    **{name: "github" for name in ("github_save", "github_read", "github_import", "github_pr", "github_checks", "github_merge")},
     "unreal_assets": "github",
     "web_search": "web",
     "web_fetch": "web",

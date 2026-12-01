@@ -1205,20 +1205,68 @@ class Sessions:
         profile = self.me(user)
         if offered["status"] == "team" and (profile["email"] or user.email).lower() not in self.config.team_emails:
             raise Refused(403, f"{offered['name']} is open to the team's accounts only.")
-        row = self.store.rpc(
-            "moody_request_session",
-            p_user=user.id,
-            p_app=app,
-            p_tier=tier,
-            p_region=region,
-            p_credits_per_minute=self.catalog.tiers[tier]["credits_per_minute"],
-            p_capacity=self.config.capacity,
-            p_project=project_id,
-            p_app_seats=self.config.nuke_seats if app == "nuke" else None,
-        )
+        try:
+            row = self.store.rpc(
+                "moody_request_session",
+                p_user=user.id,
+                p_app=app,
+                p_tier=tier,
+                p_region=region,
+                p_credits_per_minute=self.catalog.tiers[tier]["credits_per_minute"],
+                p_capacity=self.config.capacity,
+                p_project=project_id,
+                p_app_seats=self.config.nuke_seats if app == "nuke" else None,
+            )
+        except Refused as refused:
+            if refused.message == Store.REFUSALS["session_limit"][1]:
+                raise self.session_limit(user) from None
+            raise
         if row["status"] == "starting":
             self.jobs.start(row["id"])
         return self.public(row)
+
+    def open_machines(self, user: User, outside: str | None = None) -> list[dict[str, Any]]:
+        """The user's open machines, oldest first, each with its app, tier, state, since when, and project's name.
+
+        These are what the database's limit of open machines counts (`moody_request_session`), across
+        every project of the account; `outside` leaves out one project's, for a listing beside them.
+        """
+        rows = self.store.rows("sessions", user_id=f"eq.{user.id}", status=f"in.({','.join(OPEN)})", order="created_at.asc")
+        rows = [row for row in rows if outside is None or row.get("project_id") != outside]
+        names = {p["id"]: p["name"] for p in self.store.rows("projects", user_id=f"eq.{user.id}")} if rows else {}
+        return [
+            {
+                "id": row["id"],
+                "app": self.catalog.apps.get(row["app"], {}).get("name", row["app"]),
+                "tier": self.catalog.tiers.get(row["tier"], {}).get("name", row["tier"]),
+                "status": row["status"],
+                "since": row.get("started_at") or row["created_at"],
+                "project": names.get(row.get("project_id")),
+            }
+            for row in rows
+        ]
+
+    def session_limit(self, user: User) -> Refused:
+        """The refusal of a start past the account's limit, naming the machines that hold it and how to free one.
+
+        The database says only that the limit is reached; a person or an agent told which machine,
+        in which project, and since when can stop it or wait for it, where "a session is open" sent
+        them looking in a project that has none.
+        """
+        held = [
+            f"{machine['app']} on {machine['tier']}, {machine['status']} since "
+            f"{datetime.fromisoformat(machine['since']).astimezone(timezone.utc):%H:%M} UTC"
+            + (f", in the project {machine['project']}" if machine["project"] else "")
+            + f" (engine {machine['id']})"
+            for machine in self.open_machines(user)
+        ]
+        if not held:
+            return Refused(409, "Your account's machine is just closing. Try again in a moment.")
+        return Refused(
+            409,
+            f"Your account already has a machine open: {'; '.join(held)}. One machine is open at a time; stop it, "
+            "or wait for it to end, before starting another.",
+        )
 
     def link(self, user: User, session_id: str, stream: str | None = None) -> str:
         """A fresh link to the user's running session: its desktop, or the picture `stream` names.

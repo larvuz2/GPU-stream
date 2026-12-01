@@ -242,7 +242,7 @@ class FakeStore:
         if profile["credits"] < max(p_credits_per_minute, 1):
             raise Refused(402, "out of credits")
         if sum(s["user_id"] == p_user and s["status"] in OPEN for s in self.sessions.values()) >= profile["max_sessions"]:
-            raise Refused(409, "session limit")
+            raise Refused(*Store.REFUSALS["session_limit"])
         if p_app_seats is not None and sum(s["app"] == p_app and s["status"] in OPEN for s in self.sessions.values()) >= p_app_seats:
             raise Refused(*Store.REFUSALS["no_seats"])
         running = sum(s["status"] in ("starting", "running") for s in self.sessions.values())
@@ -732,6 +732,8 @@ class FakeGitHub:
         self.check_results: dict[str, list[dict[str, Any]]] = {}
         self.merges: list[tuple[str, int, str, str]] = []
         self.deleted_branches: list[tuple[str, str]] = []
+        # Files of a repository's default branch that are not text, by repository and path
+        self.binaries: dict[tuple[str, str], bytes] = {}
         self.tree_calls: list[tuple[str, bool]] = []
         self.tree_limit = 100_000
         self.redirects: list[str] = []
@@ -915,6 +917,21 @@ class FakeGitHub:
             raise GitHubError(404, f"Branch {branch} not found")
         sha = self.commit(full_name, branch, {**self.branch_files(full_name, branch), path: content})
         return {"html_url": f"https://github.com/{full_name}/commit/{sha}", "message": message}
+
+    def raw(self, token: str, full_name: str, path: str, limit_bytes: int) -> bytes:
+        self.repo(token, full_name)
+        files = self.at(full_name, None)
+        if (full_name, path) in self.binaries:
+            data = self.binaries[(full_name, path)]
+        elif path in files:
+            data = files[path].encode()
+        elif any(name.startswith(f"{path}/") for name in files):
+            raise GitHubError(400, f"{path} is a folder; name a file in it.")
+        else:
+            raise GitHubError(404, "Not Found")
+        if len(data) > limit_bytes:
+            raise GitHubError(413, f"{path} is larger than the library keeps from a repository.")
+        return data
 
     def shown_pull(self, full_name: str, found: dict[str, Any]) -> dict[str, Any]:
         """A pull request as GitHub shows it, its head the branch's commit now, while the branch is there."""
@@ -3374,6 +3391,48 @@ def test_the_agents_work_reaches_the_default_branch_by_a_pull_request_merged_onl
     assert github.merges == [(repo, 1, moved, outcome["merge_commit"])]
     assert github.branch_files(repo, "main")["script.fountain"] == "FADE IN:"
     assert outcome["branch_deleted"] and (repo, branch) not in github.refs, "the next save starts a fresh branch"
+
+
+def test_a_picture_in_the_repository_is_brought_into_the_library_to_be_a_reference(studio):
+    client, model, github = studio.client, studio.model, studio.github
+    film = new_project(client)
+    connect_alice(studio)
+    github.commit("alice-gh/film", "main", {**github.branch_files("alice-gh/film", "main"), "art/notes.md": "art",
+                                             "art/coach.png": "", "art/big.png": "", "art/lfs.png": ""})
+    github.binaries[("alice-gh/film", "art/coach.png")] = b"\x89PNG\r\n\x1a\n" + bytes(64)
+    github.binaries[("alice-gh/film", "art/lfs.png")] = b"version https://git-lfs.github.com/spec/v1\noid sha256:abc\nsize 9\n"
+    link_repo(studio, film["id"], "alice-gh/film")
+    coach = {"section": "Characters", "name": "Coach Waters", "tag": "@coach-waters"}
+    brought, folder, lfs = use("github_import", path="art/coach.png", save_to=coach), use("github_import", path="art", save_to=coach), use(
+        "github_import", path="art/lfs.png", save_to=coach)
+    model.script(reply(brought, folder, lfs), reply(say("Coach Waters is in the library.")))
+    message(client, film["id"], "Bring in Coach Waters' picture")
+    results = tool_results(model.requests[-1])
+    kept = json.loads(results[brought["id"]]["content"])
+    assert (kept["tag"], kept["kept"]["kind"]) == ("@coach-waters", "image")
+    assert results[folder["id"]]["is_error"] and "folder" in results[folder["id"]]["content"]
+    assert results[lfs["id"]]["is_error"] and "Git LFS" in results[lfs["id"]]["content"]
+    library = client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"]
+    assert [m["kind"] for m in next(a for a in library if a["tag"] == "@coach-waters")["media"]] == ["image"], "one picture, kept once"
+
+
+def test_a_start_past_the_one_machine_limit_names_the_machine_and_the_project_that_hold_it(studio):
+    client, model = studio.client, studio.model
+    capyverse = new_project(client, name="capyverse", discipline="games", format="Game")
+    film = new_project(client)
+    held = client.post(f"/v1/projects/{capyverse['id']}/engines", headers=auth("alice-token"), json={"app": "filmcraft", "tier": "cpu"})
+    assert held.status_code == 200, held.text
+    started, listed = use("engine_start", app="blender", tier="cpu"), use("engine_list")
+    model.script(reply(started, listed), reply(say("Another machine is open.")))
+    message(client, film["id"], "Open Blender")
+    results = tool_results(model.requests[-1])
+    refusal = results[started["id"]]["content"]
+    assert "FilmCraft" in refusal and "capyverse" in refusal and held.json()["engine"]["id"] in refusal, refusal
+    (other,) = json.loads(results[listed["id"]]["content"])
+    assert (other["id"], other["elsewhere"]) == (held.json()["engine"]["id"], "capyverse"), "the blocker is listed, marked"
+    assert ended(client, film["id"])[-1]["summary"] == "No engines open, 1 open in another project"
+    direct = client.post(f"/v1/projects/{film['id']}/engines", headers=auth("alice-token"), json={"app": "blender", "tier": "cpu"})
+    assert direct.status_code == 409 and "capyverse" in direct.json()["detail"], "the page is told the same"
 
 
 def test_a_repository_the_account_cannot_push_to_is_refused_and_left_as_it_is(studio):
