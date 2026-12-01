@@ -25,9 +25,15 @@
  *    kept together, between its borders, at every depth of nesting.
  * 5. **Places.** Each layer is placed at the least squared distance from where its links pull it,
  *    weighted to keep long links straight, under the gaps each pair of neighbors needs (pool
- *    adjacent violators, solved exactly per layer); sweeps alternate down and up.
- * 6. **Drawing.** A link is a smooth curve through its chain, from border to border of the shapes
- *    it joins, or of the cluster it names; its text sits on a small pill at its middle point.
+ *    adjacent violators, solved exactly per layer); sweeps alternate down and up. A turned link
+ *    pulls less, and two links between the same nodes keep a wider gap, so a link back to the
+ *    node before reads as its own arc beside the forward one. The last sweeps pull each cluster's
+ *    borders onto one line per side, so its box is straight and boxes beside each other stay apart.
+ * 6. **Drawing.** A link is a smooth curve through every point of its chain (a centripetal
+ *    Catmull-Rom spline), so its text, on its middle point, sits on the curve. The links on one
+ *    side of a node are spread along it in the order of where they come from; a flat side is met
+ *    square, a pointed or round outline where the line to the next point crosses it, and a
+ *    cluster's border where a link names the cluster.
  *
  * Every pass is bounded by the size of the graph, which the caller has already capped.
  * @module
@@ -83,8 +89,11 @@ const STRAIGHT_SWEEPS = 8;
 /** How hard a border is pulled to the line of its side of its cluster, against the links' pulls. */
 const STRAIGHT_PULL = 60;
 
-/** How far a link runs straight out of a node's side before it bends. */
-const STUB = 8;
+/** The gap between two links that join the same two nodes. */
+const PAIR_GAP = 24;
+
+/** How hard a turned link pulls its points into line, against the forward links' pull. */
+const REVERSED_PULL = 0.25;
 
 /** The shapes whose sides facing the layers are flat, so links can meet them anywhere along them. */
 const FLAT_SIDES: ReadonlySet<NodeShape> = new Set(['rect', 'round', 'stadium', 'subroutine', 'cylinder', 'state', 'flag', 'bar']);
@@ -728,7 +737,9 @@ export function layoutGraph(graph: Graph, measure: Measure, title: string | null
       const b = chain[step + 1];
       if (a !== undefined && b !== undefined) {
         const dummies = Number(a.kind === 'dummy') + Number(b.kind === 'dummy');
-        segments.push({ upper: a, lower: b, weight: dummies === 2 ? 8 : dummies === 1 ? 2 : 1 });
+        // A turned link pulls less, so the forward link between the same two nodes keeps the straight line.
+        const pull = (dummies === 2 ? 8 : dummies === 1 ? 2 : 1) * (edge.reversed ? REVERSED_PULL : 1);
+        segments.push({ upper: a, lower: b, weight: pull });
       }
     }
     edge.chain = chain;
@@ -855,7 +866,8 @@ export function layoutGraph(graph: Graph, measure: Measure, title: string | null
       renumber(layer);
     }
     const count = crossings();
-    if (count < fewest) {
+    // A later order that crosses no more is kept: it has had more sweeps to settle.
+    if (count <= fewest) {
       fewest = count;
       best = layers.map((layer) => [...layer]);
     }
@@ -866,6 +878,11 @@ export function layoutGraph(graph: Graph, measure: Measure, title: string | null
   });
 
   // 5. Places: each layer fit to its pulls under its gaps.
+  // Two links between the same two nodes, either way, are kept further apart, so each reads as its own arc.
+  const pairOf = (at: number): string => {
+    const edge = edges[at];
+    return edge === undefined ? '' : `${Math.min(edge.from, edge.to)}:${Math.max(edge.from, edge.to)}`;
+  };
   const gapBetween = (a: Item, b: Item): number => {
     let gap: number;
     if (a.kind === 'border' && b.kind === 'border') {
@@ -876,6 +893,8 @@ export function layoutGraph(graph: Graph, measure: Measure, title: string | null
       gap = b.side === 1 ? CLUSTER_PAD : CLUSTER_GAP;
     } else if (a.kind === 'node' && b.kind === 'node') {
       gap = NODE_GAP;
+    } else if (a.kind === 'dummy' && b.kind === 'dummy' && pairOf(a.edge) === pairOf(b.edge)) {
+      gap = PAIR_GAP;
     } else {
       gap = EDGE_GAP;
     }
@@ -1058,28 +1077,28 @@ export function layoutGraph(graph: Graph, measure: Measure, title: string | null
   }
   const rankUnit: [number, number] = direction === 'TB' ? [0, 1] : direction === 'BT' ? [0, -1] : direction === 'LR' ? [1, 0] : [-1, 0];
   /**
-   * Finds where a link meets a node, and the point a little way out from there it runs straight to.
+   * Finds where a link meets a node.
+   *
+   * A side that is flat is met square, a little way along it from the middle, so the link leaves
+   * or arrives along the layers' flow. A pointed or round shape is met where the line to the next
+   * point of the link crosses its outline, and the link leaves along that line.
    *
    * @param nodeAt The node.
    * @param offset How far along the node's side from its middle.
    * @param after Whether the link leaves toward the later layers.
-   * @returns The two points, the one on the node first.
+   * @param toward The next point of the link.
+   * @returns The point, and whether the link meets it square to the side.
    */
-  const port = (nodeAt: number, offset: number, after: boolean): [[number, number], [number, number]] => {
+  const port = (nodeAt: number, offset: number, after: boolean, toward: Item): { point: [number, number]; square: boolean } => {
     const one = nodeItems[nodeAt];
     const shape = nodes[nodeAt]?.shape ?? 'rect';
-    const center = centerOf(one?.rank ?? 0);
-    const half = (one?.depth ?? 0) / 2;
-    const sign = after ? 1 : -1;
-    const x = one?.x ?? 0;
-    let point: [number, number];
     if (FLAT_SIDES.has(shape)) {
-      point = screen(x + offset, center + sign * half);
-    } else {
-      const [tx, ty] = screen(x + offset * 1.5, center + sign * (half + 40));
-      point = borderPoint(shape, nodeBox(nodeAt), tx, ty);
+      const center = centerOf(one?.rank ?? 0);
+      const half = (one?.depth ?? 0) / 2;
+      return { point: screen((one?.x ?? 0) + offset, center + (after ? half : -half)), square: true };
     }
-    return [point, [point[0] + rankUnit[0] * sign * STUB, point[1] + rankUnit[1] * sign * STUB]];
+    const [tx, ty] = screen(toward.x + offset, centerOf(toward.rank));
+    return { point: borderPoint(shape, nodeBox(nodeAt), tx, ty), square: false };
   };
 
   const labels: Shape[] = [];
@@ -1092,13 +1111,20 @@ export function layoutGraph(graph: Graph, measure: Measure, title: string | null
     let points = edge.chain.map((one): [number, number] => screen(one.x, centerOf(one.rank)));
     const top = edge.chain[0];
     const bottom = edge.chain.at(-1);
-    if (upperCluster === null && top !== undefined) {
-      const [point, stub] = port(top.node, ports.get(`${at}:upper`) ?? 0, true);
-      points = [point, stub, ...points.slice(1)];
+    const second = edge.chain[1];
+    const before = edge.chain.at(-2);
+    // Where an end meets a flat side, the curve leaves or arrives along the layers' flow.
+    let leaves: [number, number] | null = null;
+    let arrives: [number, number] | null = null;
+    if (upperCluster === null && top !== undefined && second !== undefined) {
+      const met = port(top.node, ports.get(`${at}:upper`) ?? 0, true, second);
+      points[0] = met.point;
+      leaves = met.square ? rankUnit : null;
     }
-    if (lowerCluster === null && bottom !== undefined) {
-      const [point, stub] = port(bottom.node, ports.get(`${at}:lower`) ?? 0, false);
-      points = [...points.slice(0, -1), stub, point];
+    if (lowerCluster === null && bottom !== undefined && before !== undefined) {
+      const met = port(bottom.node, ports.get(`${at}:lower`) ?? 0, false, before);
+      points[points.length - 1] = met.point;
+      arrives = met.square ? rankUnit : null;
     }
     points = clipToBoxes(
       points,
@@ -1107,10 +1133,11 @@ export function layoutGraph(graph: Graph, measure: Measure, title: string | null
     );
     if (edge.reversed) {
       points.reverse();
+      [leaves, arrives] = [arrives === null ? null : flip(arrives), leaves === null ? null : flip(leaves)];
     }
     const className =
       edge.edge.stroke === 'thick' ? 'dg-edge dg-edge-thick' : edge.edge.stroke === 'dotted' ? 'dg-edge dg-edge-dotted' : 'dg-edge';
-    shapes.push({ type: 'path', commands: basis(points), className, start: edge.edge.tail, end: edge.edge.head });
+    shapes.push({ type: 'path', commands: throughPoints(points, leaves, arrives), className, start: edge.edge.tail, end: edge.edge.head });
     const carrier = edge.chain.find((one) => one.label);
     if (carrier !== undefined) {
       const [cx, cy] = screen(carrier.x, centerOf(carrier.rank));
@@ -1221,6 +1248,16 @@ function leftOf(shape: Shape): number {
 }
 
 /**
+ * Turns a direction around.
+ *
+ * @param direction The direction.
+ * @returns The opposite direction.
+ */
+function flip(direction: [number, number]): [number, number] {
+  return [-direction[0], -direction[1]];
+}
+
+/**
  * Cuts a link's points back to the borders of the clusters it names at its ends.
  *
  * @param points The points, from its upper end to its lower.
@@ -1247,42 +1284,59 @@ function clipToBoxes(points: [number, number][], upper: Box | null, lower: Box |
 }
 
 /**
- * Draws a smooth curve through a link's points: a uniform cubic B-spline, which starts and ends
- * on the end points and runs near the ones between without kinks.
+ * Draws a smooth curve through every one of a link's points: a centripetal Catmull-Rom spline.
+ *
+ * Passing through the points, rather than near them, puts the curve exactly where the layout
+ * made room for it, so a link's text, which sits on one of its points, sits on the curve, and two
+ * links between the same nodes are as far apart as their points. The centripetal form never loops
+ * or overshoots where points are unevenly spaced.
+ *
+ * A link that meets a flat side leaves or arrives square to it: its first or last segment is
+ * given that direction instead of the one its neighbors would give it.
  *
  * @param points The points.
+ * @param leaves The direction the curve leaves its first point in, or `null` for its own.
+ * @param arrives The direction the curve arrives at its last point in, or `null` for its own.
  * @returns The path's commands.
  */
-function basis(points: readonly [number, number][]): PathCommand[] {
-  const [first, second] = points;
+function throughPoints(points: readonly [number, number][], leaves: [number, number] | null, arrives: [number, number] | null): PathCommand[] {
+  const [first] = points;
   if (first === undefined) {
     return [];
   }
   const commands: PathCommand[] = [{ op: 'M', x: first[0], y: first[1] }];
-  if (second === undefined) {
-    return commands;
+  for (let at = 0; at + 1 < points.length; at += 1) {
+    const p1 = points[at] ?? first;
+    const p2 = points[at + 1] ?? p1;
+    const p0 = points[at - 1] ?? p1;
+    const p3 = points[at + 2] ?? p2;
+    // The distances' square roots and the distances themselves, as the centripetal form weights them.
+    const l01 = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+    const l12 = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+    const l23 = Math.hypot(p3[0] - p2[0], p3[1] - p2[1]);
+    const r01 = Math.sqrt(l01);
+    const r12 = Math.sqrt(l12);
+    const r23 = Math.sqrt(l23);
+    let c1: [number, number] = p1;
+    let c2: [number, number] = p2;
+    if (r01 > 1e-6) {
+      const a = 2 * l01 + 3 * r01 * r12 + l12;
+      const n = 3 * r01 * (r01 + r12);
+      c1 = [(p1[0] * a - p0[0] * l12 + p2[0] * l01) / n, (p1[1] * a - p0[1] * l12 + p2[1] * l01) / n];
+    }
+    if (r23 > 1e-6) {
+      const b = 2 * l23 + 3 * r23 * r12 + l12;
+      const m = 3 * r23 * (r23 + r12);
+      c2 = [(p2[0] * b + p1[0] * l23 - p3[0] * l12) / m, (p2[1] * b + p1[1] * l23 - p3[1] * l12) / m];
+    }
+    if (at === 0 && leaves !== null) {
+      c1 = [p1[0] + (leaves[0] * l12) / 3, p1[1] + (leaves[1] * l12) / 3];
+    }
+    if (at + 2 === points.length && arrives !== null) {
+      c2 = [p2[0] - (arrives[0] * l12) / 3, p2[1] - (arrives[1] * l12) / 3];
+    }
+    commands.push({ op: 'C', x1: c1[0], y1: c1[1], x2: c2[0], y2: c2[1], x: p2[0], y: p2[1] });
   }
-  if (points.length === 2) {
-    commands.push({ op: 'L', x: second[0], y: second[1] });
-    return commands;
-  }
-  let [x0, y0] = first;
-  let [x1, y1] = second;
-  const segment = (x: number, y: number): PathCommand => ({
-    op: 'C',
-    x1: (2 * x0 + x1) / 3,
-    y1: (2 * y0 + y1) / 3,
-    x2: (x0 + 2 * x1) / 3,
-    y2: (y0 + 2 * y1) / 3,
-    x: (x0 + 4 * x1 + x) / 6,
-    y: (y0 + 4 * y1 + y) / 6,
-  });
-  commands.push({ op: 'L', x: (5 * x0 + x1) / 6, y: (5 * y0 + y1) / 6 });
-  for (const [x, y] of points.slice(2)) {
-    commands.push(segment(x, y));
-    [x0, y0, x1, y1] = [x1, y1, x, y];
-  }
-  commands.push(segment(x1, y1), { op: 'L', x: x1, y: y1 });
   return commands;
 }
 
