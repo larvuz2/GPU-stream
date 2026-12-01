@@ -1,6 +1,6 @@
 ---
 name: unreal
-description: Work on an Unreal Engine project, from a GitHub repository a whole team shares or from a template. Bring a developer's game into a cloud Unreal engine step by step (start the engine, which clones the linked repository, report what the project is, open it in the editor, switch the view to Unreal), answer what is in it (maps, animations, textures, meshes, materials, blueprints, sounds, effects, UI, data) from the repository with unreal_assets, and leave the team's branches and files as they are. Use for Games, Architecture, and Experiences projects, and whenever someone asks about an Unreal project or wants to work in Unreal Engine.
+description: Work on an Unreal Engine project, from a GitHub repository a whole team shares or from a template. Bring a developer's game into a cloud Unreal engine step by step (start the engine, which clones the linked repository, report what the project is, open it in the editor, switch the view to Unreal), answer what is in it (maps, animations, textures, meshes, materials, blueprints, sounds, effects, UI, data) from the repository with unreal_assets, and leave the team's branches and files as they are. Show the project with Moody's Unreal tools on its machine: a catalog of its characters and props, a turntable, an animation sheet, a shot of a character with a camera move, a level flythrough, a 4K still, mood variants, a playtest, a health report, and files of the library brought in as assets; every shot a quick glimpse first, rendered in full only when the person says so. Use for Games, Architecture, and Experiences projects, and whenever someone asks about an Unreal project or wants to work in Unreal Engine.
 operator_tools: unreal_projects, unreal_assets, unreal_open
 ---
 
@@ -43,6 +43,9 @@ operator_tools: unreal_projects, unreal_assets, unreal_open
    plugins, Git LFS, and the size. Then offer to open it.
 3. When they say yes, `unreal_open` it. It switches their screen to the Unreal view. Say that the
    editor takes a while to appear, longest the first time, and why (below).
+4. Once the editor answers, run `selkies-modal-unreal-tool catalog` (Moody's Unreal tools, below),
+   show the two contact sheets, and keep each character's picture in the library: from then on the
+   project's characters are on hand as pictures, for the person and as references for generation.
 
 ## A new project (no repository yet)
 
@@ -120,29 +123,61 @@ Everyone on the game works in this repository; the person you work with is one o
   files are binary; never write them. In a running engine, run no `git` command that commits,
   pushes, resets, or cleans: the person commits from the GitHub client.
 
+## Moody's Unreal tools
+
+The open project has a toolbox on its machine, `selkies-modal-unreal-tool`, run with `engine_exec`
+once the project is open (`unreal_open`). Each prints one line of JSON last: what it made, and the
+files under `renders/` in the project folder, which `preview(engine_id, "renders/...", caption)`
+shows and `library_keep` keeps. Asset paths are the project's, like
+`/Game/Characters/Hero/SK_Hero`; find them with `catalog`, with `unreal_assets`, or by the asset
+registry (`selkies-modal-unreal-python`). Use them without being asked where they serve the person:
+
+| When | Run | What comes back |
+|---|---|---|
+| A project is opened for the first time in a session | `catalog` | A picture of every character and prop, two contact sheets (`renders/catalog/characters.png`, `props.png`), and the levels by name |
+| The person asks to see a character or a prop | `turntable ASSET [--animation ANIM]` | A glimpse of it turning once on a floor |
+| Choosing an animation, or the person asks what a character can do | `anim-sheet SKELETAL_MESH [--limit 9]` | One glimpse of up to that many animations side by side, and their names in order (rows from the top, left to right) |
+| A shot or a sequence of a character | `shot CHARACTER --animation ANIM --move MOVE [--travel CM] [--at stage\|player_start] [--seconds S] [--name NAME]` | A Level Sequence under `/Game/Moody/Sequences` and its glimpse |
+| The person asks to see a level | `flythrough [--seconds 8]` | A glimpse flying half round the open level |
+| A poster, a store page, a thumbnail | `still SEQUENCE [--frame N]` | One 3840x2160 frame with the cinematic settings |
+| Choosing a mood or a grade | `looks SEQUENCE [--frame N] [--moods warm,cool,night,noir]` | One frame under each mood side by side, and each mood's copy of the sequence |
+| Pictures, sounds, or video of the library wanted in the game | `engine_import` the entries into the engine, then `import FILE...` | Each file as an asset under `/Game/Moody/Imported` (WebP made PNG and MP3 made WAV first) |
+| The person asks how the game plays, or whether it runs smoothly | `playtest [--seconds 20]` | The open level played with the player walking by itself, filmed from its camera, and the frame rate |
+| Before a long render or a build, or the person asks what is wrong | `health` | `renders/health.md`: broken references, missing meshes and plugins, the heaviest assets, errors in the log |
+
+The moves of `shot`: `push_in` (closer through the shot), `orbit` (a third of a turn round the
+character), `dolly` (sideways past it), `over_shoulder` (behind it, looking where it goes), `wide`
+(far, the whole scene), `static`. `--travel` moves the character forward that many centimeters, for
+a walk or a run; `--at stage` films it on a plain floor above the level, `player_start` in the
+level where the player starts. Pick the move from what the shot is for, and say which you chose.
+
+After `catalog`, keep each character's picture in the library (`library_keep` of
+`renders/catalog/characters/<name>.png`, a tag of its name): that is the picture a generation of the
+character takes as its reference. Show the contact sheets, not every picture.
+
+What the tools make in the project is theirs alone, under `/Game/Moody`; they never change the
+team's levels or assets. A sequence the tools cannot build (two characters, a cut between shots, a
+prop in a hand) is written as Python with Unreal's Python API, run with
+`selkies-modal-unreal-python /tmp/<name>.py`: a new sequence under `/Game/Moody/Sequences`, every
+actor in it a spawnable (`add_spawnable_from_class`, its template given the mesh), the animation on
+a skeletal animation track, the camera on a camera cut track; then render it with
+`selkies-modal-unreal-render SEQUENCE`.
+
 ## Sequences: a glimpse before the render
 
 When the person asks to see a shot, a sequence, or an animation, show them a glimpse first and
 render it for real only when they say so:
 
-1. **Build the Level Sequence in the open editor** (open the project first, `unreal_open`). Write a
-   Python file with Unreal's Python API to `/tmp` (`engine_exec`) and run it there with
-   `selkies-modal-unreal-python /tmp/<name>.py`, which prints what the file printed. Make a new
-   sequence under `/Game/Moody/Sequences`, never edit theirs; add the character, the camera, and
-   anything else as spawnables (`add_spawnable_from_class`), so the level is left as it was; put
-   the animation on a skeletal animation track and the camera on a camera cut track; save the new
-   sequence only. Find the project's characters, animations, and levels with the asset registry in
-   the same way, or with `unreal_assets` from the repository.
-2. **Render a glimpse**: `selkies-modal-unreal-render /Game/Moody/Sequences/<SEQ>` (`engine_exec`).
-   It takes seconds to a minute and prints one line of JSON: the video, its length, and
-   `final_render_minutes`, how long the full render would take.
-3. **Show it**: `preview(engine_id, "renders/<SEQ>-glimpse.mp4", caption)`, and keep it in the
+1. **Build it and render the glimpse**: `shot` (above) does both; for anything else, build the
+   sequence and run `selkies-modal-unreal-render SEQUENCE`. Either takes seconds to a minute and
+   prints the video, its length, and `final_render_minutes`, how long the full render would take.
+2. **Show it**: `preview(engine_id, "renders/<SEQ>-glimpse.mp4", caption)`, and keep it in the
    library with `library_keep`.
-4. **Ask**: say in one line that this is a glimpse, small and quick, not the final render; then
+3. **Ask**: say in one line that this is a glimpse, small and quick, not the final render; then
    `ask_user` "Do you like it? Shall I render it in full? It takes about N minutes." (N from
    `final_render_minutes`), with "Render it in full" and "Change something first". Never mention
    cost.
-5. **On yes, render it in full as a job**, which runs as long as it needs:
+4. **On yes, render it in full as a job**, which runs as long as it needs:
    `selkies-modal-job start render-<seq> -- selkies-modal-unreal-render <path> --final`. Check it
    with `selkies-modal-job status render-<seq>` until it is done, then preview and keep
    `renders/<SEQ>-final.mp4` the same way.
