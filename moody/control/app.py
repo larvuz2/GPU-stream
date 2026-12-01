@@ -82,6 +82,7 @@ MODULES = (
     "launcher.py",
     "generation.py",
     "treg.py",
+    "relay.py",
     "github_client.py",
     "unreal.py",
 )
@@ -94,6 +95,18 @@ AGENT_TURN_MEMORY_MB = 2048
 T = TypeVar("T")
 
 app = modal.App("moody-control")
+
+
+def own_address() -> str:
+    """The address the API answers at, as Modal published it, where `MOODY_API_URL` does not name it.
+
+    A machine reaches the connector relay there (`relay.environment`), and a
+    start runs in a job, with no request whose address it could take instead.
+    """
+    try:
+        return modal.Function.from_name("moody-control", "api").get_web_url() or ""
+    except Exception:  # no deployment to ask, as in a local run: the relay is not offered
+        return ""
 secret = modal.Secret.from_name("moody")
 packages = (
     modal.Image.debian_slim(python_version="3.12")
@@ -178,6 +191,7 @@ def config() -> Any:
         agent_model=os.environ.get("MOODY_AGENT_MODEL", ""),
         fal_key=os.environ.get("FAL_KEY", ""),
         treg_token=os.environ.get("TREG_TOKEN", ""),
+        elevenlabs_key=os.environ.get("ELEVENLABS_API_KEY", ""),
         github_app_client_id=os.environ.get("GITHUB_APP_CLIENT_ID", ""),
         github_app_client_secret=os.environ.get("GITHUB_APP_CLIENT_SECRET", ""),
         github_app_slug=os.environ.get("GITHUB_APP_SLUG", ""),
@@ -188,7 +202,11 @@ def config() -> Any:
             email.strip().lower() for email in os.environ.get("MOODY_TEAM_EMAILS", "").split(",") if email.strip()
         ),
         nuke_seats=int(os.environ.get("MOODY_NUKE_SEATS", "2")),
-        api_url=os.environ.get("MOODY_API_URL", "").rstrip("/"),
+        workspace_capacity=int(os.environ.get("MOODY_WORKSPACE_CAPACITY", "50")),
+        workspace_per_account=int(os.environ.get("MOODY_WORKSPACE_PER_ACCOUNT", "5")),
+        workspace_start_seconds=float(os.environ.get("MOODY_WORKSPACE_START_SECONDS", "300")),
+        workspace_command_seconds=int(os.environ.get("MOODY_WORKSPACE_COMMAND_SECONDS", "1800")),
+        api_url=(os.environ.get("MOODY_API_URL", "") or own_address()).rstrip("/"),
         preview_limit_bytes=megabytes("MOODY_PREVIEW_MAX_MB", 50),
         preview_original_bytes=megabytes("MOODY_PREVIEW_ORIGINAL_MAX_MB", 8),
         preview_files=int(os.environ.get("MOODY_PREVIEW_MAX_FILES", "12")),
@@ -218,15 +236,16 @@ class ModalJobs:
 def sessions() -> Any:
     """The service, or nothing while no Supabase project is configured."""
     from launcher import ModalLauncher
-    from service import Catalog, Sessions, Store
+    from service import WORKSPACE, Catalog, Sessions, Store
 
     settings = config()
     if not settings.supabase:
         return None
     store = Store(settings.supabase_url, settings.supabase_key)
-    return Sessions(
-        settings, Catalog(Path("/root/catalog.json")), store, ModalLauncher(site_url=settings.site_url), ModalJobs()
-    )
+    catalog = Catalog(Path("/root/catalog.json"))
+    # The agent's workspace runs on another app's machine, the one its catalog entry names
+    launcher = ModalLauncher(site_url=settings.site_url, runs_as={WORKSPACE: catalog.workspace["image"]})
+    return Sessions(settings, catalog, store, launcher, ModalJobs())
 
 
 @app.function(image=image, secrets=[secret], timeout=600)

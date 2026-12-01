@@ -107,7 +107,7 @@ from generation import (
     video_kilotokens,
 )
 from scripted_fal import EDIT, FILES, IMAGE_TO_3D, MUSIC, REALTIME, RETIRED, SUNBURST, TEXT_TO_3D, TEXT_TO_IMAGE, TRAINER, VIDEO, ScriptedFal
-from scripted_treg import PICTURE, PROFILE, READER, STATUS, VOICE, ScriptedTreg
+from scripted_treg import CLONE, PICTURE, PROFILE, READER, SPEAK, SPEECH_BYTES, STATUS, VOICE, ScriptedTreg
 import treg as treg_module
 from treg import Treg
 import agent as agent_module
@@ -140,6 +140,31 @@ class Counter:
     def __next__(self) -> int:
         self.last += 1
         return self.last
+
+
+class RowLock:
+    """The lock a database row takes for one transaction, held by one caller at a time.
+
+    It pickles as a fresh lock, since the store that holds it is handed to another process as a
+    pickle (`Counter`), and a lock in hand is not.
+    """
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+
+    def __enter__(self) -> None:
+        self.lock.acquire()
+
+    def __exit__(self, *_: object) -> None:
+        self.lock.release()
+
+    def __getstate__(self) -> dict[str, Any]:
+        return {}
+
+    def __setstate__(self, _: dict[str, Any]) -> None:
+        self.lock = threading.Lock()
+
+
 ALICE = User(id="00000000-0000-0000-0000-00000000000a", email="alice@example.test")
 BOB = User(id="00000000-0000-0000-0000-00000000000b", email="bob@example.test")
 TOKENS = {"alice-token": ALICE, "bob-token": BOB}
@@ -192,6 +217,10 @@ class FakeStore:
         # Who is invited, by address in lowercase, each with the credits its account starts on or None
         self.invites: dict[str, int | None] = {}
         self.ledger: list[tuple[str, int, str | None]] = []
+        # The connector relay's counts, by (account, connector) for today and (session, connector), and what accounts made
+        self.connector_daily: dict[tuple[str, str], dict[str, int]] = {}
+        self.connector_usage: dict[tuple[str, str], dict[str, int]] = {}
+        self.connector_resources: dict[tuple[str, str], dict[str, Any]] = {}
         self.tables: dict[str, dict[Any, dict[str, Any]]] = {
             "sessions": self.sessions, "api_keys": self.keys, "profiles": self.profiles,
             **{
@@ -205,6 +234,7 @@ class FakeStore:
         self.files: dict[str, tuple[bytes, str]] = {}
         self.serial = Counter()
         self.clock = Counter()
+        self.asking = RowLock()
         # Called with each event of a project's log once it is stored: a browser tab open on the project (`Tab`)
         self.watching: list[Callable[[dict[str, Any]], None]] = []
 
@@ -233,24 +263,44 @@ class FakeStore:
 
     def moody_request_session(
         self, p_user: str, p_app: str, p_tier: str, p_region: str, p_credits_per_minute: int, p_capacity: int,
-        p_project: str | None = None, p_app_seats: int | None = None,
+        p_project: str | None = None, p_app_seats: int | None = None, p_account_seats: int | None = None,
+        p_id: str | None = None,
+    ) -> dict[str, Any]:
+        # The profile's row lock, which holds every ask of an account in turn
+        with self.asking:
+            return self.requested(p_user, p_app, p_tier, p_region, p_credits_per_minute, p_capacity, p_project, p_app_seats, p_account_seats, p_id)
+
+    def requested(
+        self, p_user: str, p_app: str, p_tier: str, p_region: str, p_credits_per_minute: int, p_capacity: int,
+        p_project: str | None, p_app_seats: int | None, p_account_seats: int | None, p_id: str | None,
     ) -> dict[str, Any]:
         profile = self.profiles[p_user]
         projects = self.tables["projects"]
+        workspace = p_app == "workspace"
         if p_project is not None and projects.get(p_project, {}).get("user_id") != p_user:
             raise Refused(*Store.REFUSALS["no_project"])
-        if profile["credits"] < max(p_credits_per_minute, 1):
-            raise Refused(402, "out of credits")
-        held = [s for s in self.sessions.values() if s["user_id"] == p_user and s["status"] in OPEN]
-        if profile["credits"] < sum(s["credits_per_minute"] for s in held) + max(p_credits_per_minute, 1):
-            raise Refused(*Store.REFUSALS["credits_committed"])
-        if profile["max_sessions"] is not None and len(held) >= profile["max_sessions"]:
-            raise Refused(*Store.REFUSALS["session_limit"])
+        if workspace:
+            if p_project is None:
+                raise Refused(*Store.REFUSALS["no_project"])
+            found = [s for s in self.sessions.values() if s["project_id"] == p_project and s["app"] == "workspace" and s["status"] in OPEN]
+            if found:
+                return dict(found[0])
+        else:
+            if profile["credits"] < max(p_credits_per_minute, 1):
+                raise Refused(402, "out of credits")
+            held = [s for s in self.sessions.values() if s["user_id"] == p_user and s["app"] != "workspace" and s["status"] in OPEN]
+            if profile["credits"] < sum(s["credits_per_minute"] for s in held) + max(p_credits_per_minute, 1):
+                raise Refused(*Store.REFUSALS["credits_committed"])
+            if profile["max_sessions"] is not None and len(held) >= profile["max_sessions"]:
+                raise Refused(*Store.REFUSALS["session_limit"])
+        mine = [s for s in self.sessions.values() if s["user_id"] == p_user and s["app"] == p_app and s["status"] in OPEN]
+        if p_account_seats is not None and len(mine) >= p_account_seats:
+            raise Refused(*Store.REFUSALS["account_seats"])
         if p_app_seats is not None and sum(s["app"] == p_app and s["status"] in OPEN for s in self.sessions.values()) >= p_app_seats:
             raise Refused(*Store.REFUSALS["no_seats"])
-        running = sum(s["status"] in ("starting", "running") for s in self.sessions.values())
+        running = sum(s["status"] in ("starting", "running") and (s["app"] == "workspace") == workspace for s in self.sessions.values())
         session = {
-            "id": str(uuid.uuid4()), "user_id": p_user, "project_id": p_project, "app": p_app, "tier": p_tier,
+            "id": p_id or str(uuid.uuid4()), "user_id": p_user, "project_id": p_project, "app": p_app, "tier": p_tier,
             "region": p_region, "status": "starting" if running < p_capacity else "queued", "sandbox_id": None,
             "credits_per_minute": p_credits_per_minute, "credits_used": 0, "created_at": "2026-11-21T00:00:00+00:00",
             "claimed_at": "2026-11-21T00:00:00+00:00", "started_at": None, "ended_at": None, "end_reason": None,
@@ -265,6 +315,52 @@ class FakeStore:
         session.update(status="running", sandbox_id=p_sandbox_id, started_at="2026-11-21T00:00:10+00:00")
         return dict(session)
 
+    def connector_rows(self, p_user: str, p_connector: str, p_session: str | None) -> tuple[dict[str, int], dict[str, int] | None]:
+        """The account's row for today on a connector and the machine's, made empty where there is none yet."""
+        daily = self.connector_daily.setdefault((p_user, p_connector), {"calls": 0, "spend_micro": 0})
+        used = self.connector_usage.setdefault((p_session, p_connector), {"calls": 0, "spend_micro": 0}) if p_session else None
+        return daily, used
+
+    def connector_totals(self, daily: dict[str, int], used: dict[str, int] | None, **extra: Any) -> dict[str, Any]:
+        return {**extra, "calls": (used or {}).get("calls", 0), "spend_micro": (used or {}).get("spend_micro", 0),
+                "day_calls": daily["calls"], "day_spend_micro": daily["spend_micro"]}
+
+    def moody_connector_reserve(
+        self, p_user: str, p_connector: str, p_session: str | None, p_calls_most: int | None, p_spend_most_micro: int | None,
+        p_day_calls_most: int | None, p_day_spend_most_micro: int | None,
+    ) -> dict[str, Any]:
+        daily, used = self.connector_rows(p_user, p_connector, p_session)
+        allowed = (
+            (p_day_calls_most is None or daily["calls"] < p_day_calls_most)
+            and (p_day_spend_most_micro is None or daily["spend_micro"] < p_day_spend_most_micro)
+            and (used is None or p_calls_most is None or used["calls"] < p_calls_most)
+            and (used is None or p_spend_most_micro is None or used["spend_micro"] < p_spend_most_micro)
+        )
+        if allowed:
+            daily["calls"] += 1
+            if used is not None:
+                used["calls"] += 1
+        return self.connector_totals(daily, used, allowed=allowed)
+
+    def moody_connector_spent(self, p_user: str, p_connector: str, p_session: str | None, p_micro: int) -> None:
+        daily, used = self.connector_rows(p_user, p_connector, p_session)
+        for row in (daily, used):
+            if row is not None:
+                row["spend_micro"] += max(p_micro, 0)
+
+    def moody_connector_totals(self, p_user: str, p_connector: str, p_session: str | None) -> dict[str, Any]:
+        empty = {"calls": 0, "spend_micro": 0}
+        return self.connector_totals(self.connector_daily.get((p_user, p_connector), empty), self.connector_usage.get((p_session, p_connector)))
+
+    def moody_connector_own(self, p_connector: str, p_resource: str, p_user: str, p_project: str | None, p_kind: str) -> str:
+        return self.connector_resources.setdefault((p_connector, p_resource), {"user_id": p_user, "project_id": p_project, "kind": p_kind})["user_id"]
+
+    def moody_connector_owners(self, p_connector: str, p_resources: list[str]) -> list[dict[str, str]]:
+        return [
+            {"resource_id": one, "user_id": self.connector_resources[(p_connector, one)]["user_id"]}
+            for one in p_resources if (p_connector, one) in self.connector_resources
+        ]
+
     def moody_end_session(self, p_session: str, p_reason: str, p_failed: bool) -> dict[str, Any]:
         session = self.sessions[p_session]
         if session["status"] not in ("ended", "failed"):
@@ -274,9 +370,12 @@ class FakeStore:
     def moody_charge_session(self, p_session: str, p_final: bool) -> int:
         return self.profiles[self.sessions[p_session]["user_id"]]["credits"]
 
-    def moody_claim_queued(self, p_capacity: int) -> list[dict[str, Any]]:
-        running = sum(s["status"] in ("starting", "running") for s in self.sessions.values())
-        claimed = [s for s in self.sessions.values() if s["status"] == "queued"][: max(p_capacity - running, 0)]
+    def moody_claim_queued(self, p_capacity: int, p_workspace_capacity: int = 0) -> list[dict[str, Any]]:
+        claimed = []
+        for workspace, capacity in ((False, p_capacity), (True, p_workspace_capacity)):
+            pool = [s for s in self.sessions.values() if (s["app"] == "workspace") == workspace]
+            running = sum(s["status"] in ("starting", "running") for s in pool)
+            claimed += [s for s in pool if s["status"] == "queued"][: max(capacity - running, 0)]
         for session in claimed:
             session["status"] = "starting"
         return [dict(s) for s in claimed]
@@ -449,6 +548,8 @@ class FakeStore:
                 rows = [r for r in rows if text(r[field].get(key)) == value]
             elif operator == "eq":
                 rows = [r for r in rows if text(r.get(column)) == value]
+            elif operator == "neq":
+                rows = [r for r in rows if text(r.get(column)) != value]
             elif operator == "in":
                 rows = [r for r in rows if text(r.get(column)) in value.strip("()").split(",")]
             elif operator == "is":
@@ -582,16 +683,18 @@ class FakeLauncher:
         # What each Sandbox's machine says of its idle clock, where it says anything
         self.clocks: dict[str, dict[str, Any]] = {}
         self.clock_reads: list[str] = []
+        self.envs: list[dict[str, str]] = []
 
     def start(
         self, session: dict[str, Any], tier: dict[str, Any], region: str | None, own_copy: OwnCopy | None = None,
-        clone: Clone | None = None,
+        clone: Clone | None = None, env: dict[str, str] | None = None,
     ) -> str:
         if self.fail_start:
             raise RuntimeError("Please add a payment method to use T4 GPU sandboxes.")
         self.started.append((session, tier, region))
         self.own_copies.append(own_copy)
         self.clones.append(clone)
+        self.envs.append(env or {})
         return f"sb-{len(self.started)}"
 
     def clone_status(self, sandbox_id: str) -> dict[str, Any] | None:
@@ -4539,12 +4642,12 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
     known = {activity["id"] for activity in CATALOG.data["activities"]}
     assert all(definition["activity"] in known for definition in TOOLS) and all(built_in.activity in known for built_in in BUILT_INS.values())
     assert {name for name, definition in SPECS.items() if definition["approval"] == "ask"} == {
-        "engine_start", "generate_video", "fal_run", "treg_call", "github_pr", "github_merge"}, (
-        "the costly and open-ended runs ask, and so does what the repository's team sees; an image, a sound, and a "
-        "treg call under its ceiling run at once (costs_nothing)")
+        "engine_start", "generate_video", "fal_run", "treg_call", "connector_call", "github_pr", "github_merge"}, (
+        "the costly and open-ended runs ask, and so does what the repository's team sees; an image, a sound, a "
+        "treg call under its ceiling, and a read of a connected service run at once (costs_nothing)")
     assert {name for name, definition in SPECS.items() if definition["read_only"]} == {
         "library_list", "library_look", "library_read", "engine_list", "engine_files", "github_read", "github_checks",
-        "unreal_assets", "unreal_projects", "fal_models", "fal_model", "treg_search", "treg_tool"}
+        "unreal_assets", "unreal_projects", "fal_models", "fal_model", "treg_search", "treg_tool", "connectors"}
     assert [name for name, definition in SPECS.items() if definition["main_only"]] == ["ask_user", "show_ui", "github_pr", "github_merge"]
     fewer = tmp_path / "catalog.json"
     fewer.write_text(json.dumps({**CATALOG.data, "activities": [a for a in CATALOG.data["activities"] if a["id"] != "creating"]}))
@@ -6040,6 +6143,42 @@ def test_a_turn_that_would_end_with_engines_open_is_told_so_once(studio):
     assert studio.launcher.stopped == ["sb-1"] and len(model.requests) == 6
 
 
+def test_engine_stop_answers_once_the_machine_has_stopped_and_the_turn_end_does_not_raise_it_again(studio, monkeypatch):
+    client, model = studio.client, studio.model
+    model.stop_hooks = True
+    film = new_project(client)
+    engine = start_engine(studio, film["id"])
+    # The machine keeps its apps' work first, so its stop job ends it a moment after it was asked
+    monkeypatch.setattr(agent_module, "STOP_POLL_SECONDS", 0.05)
+    monkeypatch.setattr(studio.jobs, "stop", lambda session_id, reason: threading.Timer(0.3, studio.sessions.run_stop, (session_id, reason)).start())
+    stop = use("engine_stop", engine_id=engine["id"])
+    model.script(reply(stop), reply(say("FilmCraft is stopped.")))
+    message(client, film["id"], "We're done, stop it")
+
+    answered = json.loads(tool_results(model.requests[-1])[stop["id"]]["content"])
+    assert answered["status"] == "ended" and "note" not in answered, "what the agent tells the person is so"
+    assert len(model.requests) == 2, "the end of the turn raises no engine: the one it stopped has stopped"
+    log = events(client, film["id"])["events"]
+    assert [e["data"]["summary"] for e in log if e["kind"] == "tool_end"][-1] == "Stopped FilmCraft"
+
+
+def test_an_engine_still_stopping_past_the_wait_says_so_and_the_turn_end_does_not_raise_it(studio, monkeypatch):
+    client, model = studio.client, studio.model
+    model.stop_hooks = True
+    film = new_project(client)
+    engine = start_engine(studio, film["id"])
+    monkeypatch.setattr(agent_module, "STOP_WAIT_SECONDS", 0.3)
+    monkeypatch.setattr(agent_module, "STOP_POLL_SECONDS", 0.05)
+    monkeypatch.setattr(studio.jobs, "stop", lambda session_id, reason: None)
+    stop = use("engine_stop", engine_id=engine["id"])
+    model.script(reply(stop), reply(say("FilmCraft is stopping and keeps its work on the way.")))
+    message(client, film["id"], "Stop it")
+
+    answered = json.loads(tool_results(model.requests[-1])[stop["id"]]["content"])
+    assert answered["status"] == "running" and "need not be stopped again" in answered["note"]
+    assert len(model.requests) == 2, "a stop already asked for is not raised as an open engine"
+
+
 def test_a_message_can_lock_in_a_card_the_agent_showed_and_the_model_reads_which_and_with_what(studio):
     client, model, store = studio.client, studio.model, studio.store
     film, other = new_project(client), new_project(client, name="Other")
@@ -7089,6 +7228,76 @@ def test_treg_refusals_reach_the_model_as_failed_calls_and_a_deployment_without_
     assert "Outside tools (treg): not configured on this deployment" in said(model.requests[-2])[1]
 
 
+def test_a_voice_is_cloned_on_treg_from_recordings_in_the_library_and_on_an_engine_and_its_line_needs_the_header_it_was_given(studio, treg_catalog):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    film = new_project(client, name="Capy MKT")
+    engine = start_engine(studio, film["id"], app="cutroom")
+    folder = f"/home/ubuntu/workspace/projects/{film['id']}"
+    for n in (1, 2, 3):
+        launcher.files[f"{folder}/voice_bob/ref_0{n}.wav"] = f"RIFF Bob reading part {n}".encode()
+        launcher.answers.append((f"stat -c %s ./voice_bob/ref_0{n}.wav", (0, "22\n")))
+    keeps = [
+        use("library_keep", engine_id=engine["id"], path=f"voice_bob/ref_0{n}.wav",
+            save_to={"section": "Voices", "name": f"Bob ref 0{n}", "tag": f"@bob-ref-0{n}"})
+        for n in (1, 2)
+    ]
+    clone = use(
+        "treg_call", tool=CLONE,
+        input={"type": "tts", "title": "Bob - Capyverse dev diary", "train_mode": "fast", "visibility": "private",
+               "texts": ["Hey everyone.", "Okay, but this part is my favorite!", "Now, here's a question for you."]},
+        files=[{"field": "voices", "tag": "@bob-ref-01"}, {"field": "voices", "tag": "@bob-ref-02", "name": "ref_02.wav"},
+               {"field": "voices", "engine_id": engine["id"], "path": f"{folder}/voice_bob/ref_03.wav"}],
+    )
+    line = use(
+        "treg_call", tool=SPEAK, input={"text": "(excited) Hey! This is Bob!", "reference_id": "voice-bob", "format": "wav"},
+        headers={"model": "s2.1-pro", "X-Treg-Token": "a token of the agent's own", "Authorization": "Bearer x"},
+        save_to={"section": "Voices", "name": "Bob test line", "tag": "@bob-test"},
+    )
+    unheaded = use("treg_call", tool=SPEAK, input={"text": "Hey!", "reference_id": "voice-bob"})
+    model.script(reply(*keeps), reply(clone), reply(line), reply(unheaded), reply(say("Bob's voice is voice-bob.")))
+    message(client, film["id"], "Clone Bob's voice on treg from the three recordings, then test it")
+
+    made = json.loads(tool_results(model.requests[2])[clone["id"]]["content"])
+    assert made["answer"] == {"_id": "voice-bob", "state": "trained"}
+    assert made["sent_files"] == [{"field": "voices", "name": f"ref_0{n}.wav", "size": "1 KB"} for n in (1, 2, 3)]
+    _, request = next(call for call in treg_catalog.calls if call[0] == CLONE)
+    assert request.headers["content-type"].startswith("multipart/form-data")
+    for n in (1, 2, 3):
+        assert f'name="voices"; filename="ref_0{n}.wav"'.encode() in request.content
+        assert f"RIFF Bob reading part {n}".encode() in request.content, "the library's copies and the engine's file, byte for byte"
+    assert request.content.count(b'name="texts"') == 3, "one transcript part per recording, in order"
+
+    spoken = json.loads(tool_results(model.requests[3])[line["id"]]["content"])
+    assert spoken["kept"] == ["audio"] and spoken["saved_to"] == "@bob-test"
+    assert spoken["headers_dropped"]["names"] == ["X-Treg-Token", "Authorization"]
+    sent = next(request for tool, request in reversed(treg_catalog.calls) if tool == SPEAK and request.headers.get("model"))
+    assert sent.headers["x-treg-token"] == TREG_TOKEN and sent.headers["model"] == "s2.1-pro"
+    failed = tool_results(model.requests[4])[unheaded["id"]]
+    assert failed["is_error"] and "model header" in failed["content"], "without the header the provider's refusal comes back"
+    library = client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"]
+    kept = next(asset for asset in library if asset["tag"] == "@bob-test")
+    assert [media["kind"] for media in kept["media"]] == ["audio"]
+    assert any(data == SPEECH_BYTES for data, _ in studio.store.files.values()), "the line is stored as the provider sent it"
+
+
+def test_files_over_what_one_treg_call_uploads_are_refused_before_any_is_read_or_sent(studio, treg_catalog, monkeypatch):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    film = new_project(client)
+    engine = start_engine(studio, film["id"], app="cutroom")
+    launcher.answers.append(("stat -c %s ./long.wav", (0, "4096\n")))
+    monkeypatch.setattr(treg_module, "UPLOAD_MOST_BYTES", 1000)
+    sending = use("treg_call", tool=CLONE, input={"type": "tts", "title": "Long"},
+                  files=[{"field": "voices", "engine_id": engine["id"], "path": "long.wav"}])
+    nameless = use("treg_call", tool=CLONE, input={"type": "tts", "title": "Nameless"}, files=[{"field": "voices"}])
+    model.script(reply(sending, nameless), reply(say("Too long.")))
+    message(client, film["id"], "Clone from the long recording")
+    results = tool_results(model.requests[-1])
+    assert results[sending["id"]]["is_error"] and "4 KB" in results[sending["id"]]["content"]
+    assert results[nameless["id"]]["is_error"] and "library tag" in results[nameless["id"]]["content"]
+    assert not any(tool == CLONE for tool, _ in treg_catalog.calls), "nothing reached treg"
+    assert not launcher.reads, "a file too large is never read"
+
+
 def test_a_treg_call_allowed_over_a_quarter_asks_the_person_with_the_catalogs_price_and_one_under_runs_at_once(studio, treg_catalog):
     client, model, agent = studio.client, studio.model, studio.agent
     film = new_project(client, asks=True)
@@ -7745,3 +7954,210 @@ def test_files_queued_as_a_turn_ends_open_the_next_turn_with_their_listing_and_p
     assert [block["type"] for block in blocks] == ["text", "text", "image", "text"]
     assert blocks[0]["text"].startswith("And this board\n\nThe person attached 1 file to this message")
     assert blocks[1]["text"] == "@board: Board.png" and blocks[-1]["text"].startswith("<project_state>")
+
+
+# The agent's workspace: its own computer for a project, which no person sees
+
+
+def workspace_rows(store: FakeStore) -> list[dict[str, Any]]:
+    """Every session of the agent's workspace the database holds, open or over."""
+    return [session for session in store.sessions.values() if session["app"] == "workspace"]
+
+
+def test_the_workspace_starts_once_per_project_and_is_reused(studio):
+    client, model, launcher, store = studio.client, studio.model, studio.launcher, studio.store
+    film, other = new_project(client), new_project(client, name="Other")
+    first = use("workspace", command="ffmpeg -version", description="Checking the converter")
+    second = use("workspace", command="python3 -c 'print(2)'", description="Running a script", seconds=99999)
+    model.script(reply(first), reply(second), reply(say("Both work.")))
+    message(client, film["id"], "Check the tools")
+    model.script(reply(use("workspace", command="ls", description="Listing the files")), reply(say("Listed.")))
+    message(client, film["id"], "And list them")
+
+    (machine,) = workspace_rows(store)
+    assert [session["app"] for session, _, _ in launcher.started] == ["workspace"], "one machine for every command of the project"
+    assert (machine["project_id"], machine["tier"], machine["credits_per_minute"]) == (film["id"], "cpu", 0)
+    folder = project_folder(film["id"])
+    ran = [command for sandbox, command in launcher.commands if sandbox == "sb-1"]
+    assert [command.split("\n", 1)[1] for command in ran] == ["ffmpeg -version", "python3 -c 'print(2)'", "ls"]
+    assert all(command.startswith(f"mkdir -p {folder} && cd {folder} || exit 1\n") for command in ran), "each runs in the project's folder"
+    told = tool_results(model.requests[2])[second["id"]]["content"]
+    assert told.startswith("exit status 0\n")
+    assert [title for title, _, _ in tools_shown(client, film["id"])] == ["Checking the converter", "Running a script", "Listing the files"]
+
+    model.script(reply(use("workspace", command="ls", description="Listing the files")), reply(say("Listed.")))
+    message(client, other["id"], "List them here")
+    assert [session["project_id"] for session, _, _ in launcher.started] == [film["id"], other["id"]], "another project, its own"
+
+
+def test_a_workspace_that_stopped_itself_is_closed_and_the_next_command_starts_another(studio):
+    client, model, launcher, store = studio.client, studio.model, studio.launcher, studio.store
+    film = new_project(client)
+    model.script(reply(use("workspace", command="true", description="Warming up")), reply(say("Up.")))
+    message(client, film["id"], "Get ready")
+    launcher.exits["sb-1"] = 0
+    model.script(reply(use("workspace", command="ls", description="Listing the files")), reply(say("Listed.")))
+    message(client, film["id"], "List them")
+
+    gone, now = sorted(workspace_rows(store), key=lambda session: session["sandbox_id"])
+    assert (gone["status"], gone["end_reason"]) == ("ended", "idle"), "closed as the reconciler would close it"
+    assert now["status"] == "running" and launcher.commands[-1][0] == "sb-2", "the command went to the new machine"
+
+
+def test_two_concurrent_asks_for_a_projects_workspace_start_one(studio, monkeypatch):
+    sessions, store, launcher = studio.sessions, studio.store, studio.launcher
+    film = new_project(studio.client)
+    # Both asks find no workspace open, as two containers asking at the same moment do, and both ask the database
+    both_looked = threading.Barrier(2)
+    rows = store.rows
+
+    def looking(table: str, **query: str) -> list[dict[str, Any]]:
+        found = rows(table, **query)
+        if query.get("app") == "eq.workspace" and "project_id" in query:
+            both_looked.wait(timeout=5)
+        return found
+
+    monkeypatch.setattr(store, "rows", looking)
+    given: list[dict[str, Any]] = []
+    asks = [threading.Thread(target=lambda: given.append(sessions.workspace(ALICE, film["id"]))) for _ in range(2)]
+    for ask in asks:
+        ask.start()
+    for ask in asks:
+        ask.join(timeout=10)
+
+    assert len(given) == 2 and given[0]["id"] == given[1]["id"], "the second ask is given what the first made"
+    assert len(workspace_rows(store)) == 1 and len(launcher.started) == 1, "and only the ask that made it starts a machine"
+
+
+def test_the_workspace_is_never_listed_or_shown(studio):
+    client, model, launcher, store, sessions = studio.client, studio.model, studio.launcher, studio.store, studio.sessions
+    film = new_project(client)
+    engine = start_engine(studio, film["id"])
+    work = use("workspace", command="ls", description="Listing the files")
+    shown = use("engine_show", engine_id="workspace")
+    looked = use("engine_screenshot", engine_id="workspace")
+    stopped = use("engine_stop", engine_id="workspace")
+    listed = use("engine_list")
+    model.script(reply(work), reply(shown, looked, stopped), reply(listed), reply(say("Done.")))
+    message(client, film["id"], "Look around")
+    (machine,) = workspace_rows(store)
+
+    assert "workspace" not in CATALOG.apps, "the page's app lists are the catalog's apps"
+    assert [e["id"] for e in client.get(f"/v1/projects/{film['id']}/engines", headers=auth("alice-token")).json()["engines"]] == [engine["id"]]
+    assert [s["id"] for s in client.get("/v1/sessions", headers=auth("alice-token")).json()["sessions"]] == [engine["id"]]
+    assert [m["id"] for m in sessions.open_machines(ALICE)] == [engine["id"]]
+    for asked in (client.post(f"/v1/sessions/{machine['id']}/link", headers=auth("alice-token")),
+                  client.delete(f"/v1/sessions/{machine['id']}", headers=auth("alice-token")),
+                  client.get(f"/v1/projects/{film['id']}/engines/{machine['id']}/clock", headers=auth("alice-token"))):
+        assert asked.status_code == 404, asked.text
+    assert client.post(f"/v1/projects/{film['id']}/engines", headers=auth("alice-token"), json={"app": "workspace", "tier": "cpu"}).status_code == 400
+
+    log = events(client, film["id"])["events"]
+    assert not any(e["kind"] in ("engine", "screen") for e in log), "its start is announced nowhere, and it is never on the screen"
+    results = tool_results(model.requests[2])
+    assert all(results[call["id"]]["is_error"] and "yours alone" in results[call["id"]]["content"] for call in (shown, looked, stopped))
+    assert [e["id"] for e in json.loads(tool_results(model.requests[3])[listed["id"]]["content"])] == [engine["id"]]
+    _, state = said(model.requests[-1])
+    assert machine["id"] not in state and machine["sandbox_id"] not in state, "the project's state names no workspace"
+    assert not any(word in title for title, _, _ in tools_shown(client, film["id"]) for word in ("Cut Room", "machine", "workspace"))
+    assert launcher.stopped == [], "the agent cannot stop it either; it stops itself when unused"
+
+    assert client.delete(f"/v1/projects/{film['id']}", headers=auth("alice-token")).status_code in (200, 204)
+    assert machine["sandbox_id"] in launcher.stopped, "deleting the project stops its workspace with its engines"
+
+
+def test_the_workspace_costs_no_credits(studio):
+    client, model, launcher, store, sessions = studio.client, studio.model, studio.launcher, studio.store, studio.sessions
+    film = new_project(client)
+    store.profiles[ALICE.id]["credits"] = 0
+    model.script(reply(use("workspace", command="ls", description="Listing the files")), reply(say("Listed.")))
+    message(client, film["id"], "List them")
+    (machine,) = workspace_rows(store)
+    assert machine["status"] == "running" and machine["credits_per_minute"] == 0, "it starts on an account with no credits"
+
+    did = sessions.reconcile()
+    assert did["out_of_credits"] == 0 and launcher.stopped == [], "and is not stopped when the credits are gone"
+    assert store.profiles[ALICE.id]["credits"] == 0
+    refused = client.post(f"/v1/projects/{film['id']}/engines", headers=auth("alice-token"), json={"app": "filmcraft", "tier": "cpu"})
+    assert refused.status_code == 402, "an engine still needs credits"
+
+
+def test_the_workspaces_pool_takes_no_app_capacity_and_apps_take_none_of_its(studio):
+    client, store, sessions, launcher = studio.client, studio.store, studio.sessions, studio.launcher
+    with_config(studio, capacity=1, workspace_capacity=1, workspace_per_account=2)
+    film, other, third = (new_project(client, name=name) for name in ("Film", "Other", "Third"))
+    engine = start_engine(studio, film["id"])
+    assert store.sessions[engine["id"]]["status"] == "running"
+    first = sessions.workspace(ALICE, film["id"])
+    assert store.sessions[first["id"]]["status"] == "running", "a workspace starts with every app's place taken"
+    waiting = sessions.workspace(ALICE, other["id"])
+    assert waiting["status"] == "queued", "past the workspaces' own capacity the next one waits"
+    queued_engine = start_engine(studio, other["id"])
+    assert queued_engine["status"] == "queued", "an app waits for an app's place, whatever the workspaces hold"
+    with pytest.raises(Refused) as refused:
+        sessions.workspace(ALICE, third["id"])
+    assert refused.value.status == 409 and "busy" in refused.value.message, "an account has no more open than its own number"
+
+    launcher.exits[store.sessions[first["id"]]["sandbox_id"]] = 0
+    sessions.reconcile()
+    assert store.sessions[waiting["id"]]["status"] == "running", "a freed workspace's place goes to the workspace waiting"
+    assert store.sessions[queued_engine["id"]]["status"] == "queued", "and not to the app"
+
+
+def test_workspace_resolves_in_library_keep_preview_and_treg_call_files(studio, treg_catalog):
+    client, model, launcher, store = studio.client, studio.model, studio.launcher, studio.store
+    film = new_project(client, name="Capy MKT")
+    engine = start_engine(studio, film["id"], app="cutroom")
+    folder = project_folder(film["id"])
+    launcher.files[f"{folder}/voice/ref.wav"] = b"RIFF a line of Bob"
+    launcher.answers += [
+        ("stat -c %s ./voice/ref.wav", (0, "18\n")), probe("previews/frame.png", 240_000, PNG),
+        ("find ./voice/ref.wav -maxdepth 0", (0, "f\t18\t1795582875.75\tref.wav\n")),
+    ]
+    made = use("workspace", command="ffmpeg -i in.m4a voice/ref.wav", description="Converting the recording")
+    keep = use("library_keep", engine_id="workspace", path="voice/ref.wav", save_to={"section": "Voices", "name": "Bob", "tag": "@bob"})
+    shown = use("preview", engine_id="workspace", path="previews/frame.png", caption="The frame")
+    clone = use("treg_call", tool=CLONE, input={"type": "tts", "title": "Bob"}, files=[{"field": "voices", "engine_id": "workspace", "path": "voice/ref.wav"}])
+    sent = use("engine_send", from_engine_id="workspace", path="voice/ref.wav", to_engine_id=engine["id"])
+    model.script(reply(made), reply(keep, shown), reply(clone), reply(sent), reply(say("Done.")))
+    message(client, film["id"], "Make Bob's voice from the recording")
+
+    for step, call in ((2, keep), (2, shown), (3, clone), (4, sent)):
+        result = tool_results(model.requests[step])[call["id"]]
+        assert not result.get("is_error"), result
+    (machine,) = workspace_rows(store)
+    workspace_sandbox = machine["sandbox_id"]
+    read = [path for sandbox, path in launcher.reads if sandbox == workspace_sandbox]
+    assert sorted(read) == [f"{folder}/previews/frame.png", f"{folder}/voice/ref.wav", f"{folder}/voice/ref.wav"]
+    _, request = next(call for call in treg_catalog.calls if call[0] == CLONE)
+    assert b"RIFF a line of Bob" in request.content, "treg is sent the workspace's file"
+    assert launcher.sent == [(workspace_sandbox, f"{folder}/voice/ref.wav", engine_sandbox(store, engine), f"{folder}/voice/ref.wav")]
+    preview = previews(client, film["id"])[0]
+    assert preview["caption"] == "The frame" and preview["engine_id"] == "workspace"
+    assert len(launcher.started) == 2, "the engine and one workspace for every call that named it"
+
+
+def engine_sandbox(store: FakeStore, engine: dict[str, Any]) -> str:
+    """The Sandbox an engine runs in, as its row holds it."""
+    return store.sessions[engine["id"]]["sandbox_id"]
+
+
+def test_the_turn_end_reminder_leaves_the_workspace_out(studio):
+    client, model = studio.client, studio.model
+    model.stop_hooks = True
+    film = new_project(client)
+    model.script(reply(use("workspace", command="ls", description="Listing the files")), reply(say("Listed.")))
+    message(client, film["id"], "List them")
+    assert len(model.requests) == 2, "with only the workspace open the turn just ends"
+    assert workspace_rows(studio.store)[0]["status"] == "running"
+
+
+def test_the_launcher_runs_the_workspace_on_the_machine_it_names():
+    module = FakeSandboxModule()
+    launcher = ModalLauncher(module, app="modal-app", runs_as={"workspace": "cutroom"})
+    project = str(uuid.uuid4())
+    launcher.start({"id": str(uuid.uuid4()), "user_id": ALICE.id, "app": "workspace", "project_id": project}, {"gpu": None, "cpu": 2, "memory_gb": 4}, None)
+    ((_, settings),) = module.started
+    assert module.images == ["cutroom"] and settings["image"] == "image:cutroom" and settings["application"] == "cutroom"
+    assert settings["env"]["SELKIES_MODAL_PROJECT"] == f"projects/{project}", "it opens in the project's folder as an engine does"
+    assert CATALOG.workspace["image"] == "cutroom" and CATALOG.workspace["credits_per_minute"] == 0

@@ -33,8 +33,9 @@ it, is the skill's "Engines only when needed".
 ## Python on every engine
 
 Every engine's machine has the studio's Python, so a script, whether yours or one the person brings
-from another session, runs with `engine_exec` and plain `python3` on any engine, with no install
-first. `pip` is there too.
+from another session, runs with plain `python3`, with no install first. `pip` is there too. Your
+workspace has the same, and a script of yours runs there (`workspace`); start no engine for one,
+and use `engine_exec` for a script that works on what an engine already holds.
 
 - **Video and pictures:** numpy, opencv-python-headless (`cv2`), pillow, moviepy, imageio.
   MoviePy runs the machine's FFmpeg, which has subtitles, Rubber Band, and loudnorm.
@@ -66,6 +67,9 @@ folder, and that folder is how work moves. Each engine's machine has its own vie
   afterwards** finds it there with nothing to do.
 - **Two engines that are both running do not see each other's new files**, however long you wait;
   the folder cannot be refreshed under a running application.
+- **Your workspace is in the same folder**, under the same rules: what it writes is there for an
+  engine started afterwards, and reaches one already running with `engine_send` naming
+  `"workspace"` as the sender (or as the receiver, to work on an engine's file yourself).
 - **`engine_send` carries a file or a folder from one running engine to another**:
 
 ```text

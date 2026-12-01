@@ -8,7 +8,10 @@ starts is the one `selkies-modal up` starts. What the service adds is where:
 every session mounts its user's own directory of the workspace Volume
 (`/users/<user id>`), and an engine of a project opens in that project's folder
 of it (`SELKIES_MODAL_PROJECT=projects/<project id>`), so the engines of one
-project read and write the same files. Every session also lets the site show
+project read and write the same files. A session may run on another app's
+machine (`runs_as`): the agent's workspace is the Cut Room's image and
+application under a session of its own, which is how it opens in the same
+project folder with the same tools and starts no app of its own. Every session also lets the site show
 it in a frame (`SELKIES_FRAME_ANCESTORS`, the site's origin): the studio's Screen
 panel is that frame, and Selkies otherwise allows only its own origin to frame
 the client.
@@ -97,9 +100,11 @@ class ModalLauncher:
     `launcher` is the `sandbox` module of `addons/modal` and `app` the Modal
     app its Sandboxes belong to; both are looked up where not given.
     `site_url` is the site whose pages may frame a session, none where empty.
+    `runs_as` names, by a session's app, the app whose image and application
+    its machine runs instead (`machine_app`).
     """
 
-    def __init__(self, launcher: Any = None, app: Any = None, site_url: str = "") -> None:
+    def __init__(self, launcher: Any = None, app: Any = None, site_url: str = "", runs_as: dict[str, str] | None = None) -> None:
         if launcher is None:
             sys.path.insert(0, LAUNCHER_DIR)
             import sandbox as launcher
@@ -111,6 +116,12 @@ class ModalLauncher:
         self.app = app
         self.images: dict[str, Any] = {}
         self.frame_ancestor = origin(site_url)
+        self.runs_as = dict(runs_as or {})
+
+    def machine_app(self, session: dict[str, Any]) -> str:
+        """The app whose image and application the session's machine runs: its own, or the one `runs_as` names."""
+        app = session.get("app") or "blender"
+        return self.runs_as.get(app, app)
 
     @staticmethod
     def sandbox(sandbox_id: str) -> Any:
@@ -125,7 +136,7 @@ class ModalLauncher:
         Raises:
             RuntimeError: For the user's own copy of Unreal Engine, a launcher without `unreal_image`.
         """
-        app = session.get("app") or "blender"
+        app = self.machine_app(session)
         if app == "nuke":
             return self.launcher.nuke_image(f"users/{session['user_id']}")
         if app == "unreal" and own_copy is not None:
@@ -148,6 +159,7 @@ class ModalLauncher:
         region: str | None,
         own_copy: OwnCopy | None = None,
         clone: Clone | None = None,
+        env: dict[str, str] | None = None,
     ) -> str:
         """Start the session's Sandbox in its user's own directory of the workspace and wait until it streams.
 
@@ -158,7 +170,7 @@ class ModalLauncher:
         ephemeral Secret of this start's own.
         """
         project = session.get("project_id")
-        env = {}
+        env = dict(env or {})
         if project:
             env["SELKIES_MODAL_PROJECT"] = f"projects/{project}"
         if self.frame_ancestor:
@@ -185,7 +197,7 @@ class ModalLauncher:
             workspace=f"/users/{session['user_id']}",
             tags=tags,
             image=self.image(session, own_copy),
-            application=session.get("app") or "blender",
+            application=self.machine_app(session),
             **extra,
         )
         try:

@@ -15,6 +15,8 @@
  * by which name, how a minute is charged and that a balance never goes below
  * zero, that a payment delivered twice is credited once, that an engine starts
  * only in its user's project and a seat-capped app stops at its seats, that a
+ * project's agent has one workspace however often it asks, counted in a pool of
+ * its own and charged nothing, that a
  * project runs one turn at a time and a dead turn does not hold it, that a
  * message sent while a turn runs is queued under it and one the turn never
  * read starts the next turn, unless the person stopped the turn first, that the
@@ -28,6 +30,9 @@
  * that an account has no name and has changed no setting until it does,
  * that an address is invited only by a row of the list, however it is
  * capitalized, and its account starts on the credits that row names,
+ * that a call to a connected service is counted against its machine and its
+ * account's day and refused past either, and that a thing an account made
+ * there has that account as its owner, whoever records it later,
  * and that the keys a browser holds reach no row and no function. The migrations also
  * apply to a database with no Storage at all, as the first did, moving to the
  * GitHub App drops the OAuth App's grants a database already held, and moving
@@ -227,6 +232,71 @@ await one("select * from moody_end_session($1,'stopped',false)", [n1.id]);
 await one("select * from moody_end_session($1,'stopped',false)", [other.id]);
 check("a freed seat can be taken again", (await refused("select * from moody_request_session($1,'nuke','cpu','auto',1,5,null,1)", [B])) === null);
 await db.exec("update sessions set status = 'ended' where status in ('queued','starting','running')");
+
+// The agent's workspace: one per project, a pool of its own, and no credits.
+const W1 = "00000000-0000-0000-0000-0000000000e1", W2 = "00000000-0000-0000-0000-0000000000e2";
+const wc = await one("insert into projects (user_id,name,discipline) values ($1,'Work','media') returning *", [C]);
+const ask = "select * from moody_request_session($1,'workspace','cpu','auto',0,$2,$3,null,$4,$5)";
+const w1 = await one(ask, [C, 1, wc.id, 2, W1]);
+check("a workspace starts for an account with no credits, under the id its asker named", w1.status === "starting" && w1.id === W1 && w1.credits_per_minute === 0, w1);
+const again = await one(ask, [C, 1, wc.id, 2, W2]);
+check("asking again for the project's workspace is given the same one", again.id === W1 && (await one("select count(*)::int n from sessions where project_id=$1", [wc.id])).n === 1, again);
+check("a second open workspace of a project is refused whoever writes it",
+  /duplicate key/.test(await refused(`insert into sessions (user_id,app,tier,status,credits_per_minute,project_id) values ('${C}','workspace','cpu','queued',0,'${wc.id}')`) ?? ""));
+check("a workspace belongs to a project", (await refused("select * from moody_request_session($1,'workspace','cpu','auto',0,5,null,null,2)", [C])) === "no_project");
+const app1 = await one("select * from moody_request_session($1,'blender','cpu','auto',1,1)", [A]);
+check("an app's machine starts beside a workspace at an apps' capacity of one", app1.status === "starting", app1);
+const wd = await one("insert into projects (user_id,name,discipline) values ($1,'Work 2','media') returning *", [C]);
+const w2 = await one(ask, [C, 1, wd.id, 2, null]);
+check("and a workspace past the workspaces' capacity queues, whatever the apps run", w2.status === "queued" && w2.id !== W1, w2);
+check("its queue position counts the workspaces waiting alone", (await one("select moody_queue_position($1) n", [w2.id])).n === 1);
+const we = await one("insert into projects (user_id,name,discipline) values ($1,'Work 3','media') returning *", [C]);
+check("an account has no more workspaces open than its seats", (await refused(ask, [C, 1, we.id, 2, null])) === "account_seats");
+await db.exec(`update profiles set max_sessions = 1 where id='${A}'`);
+const wa = await one("insert into projects (user_id,name,discipline) values ($1,'Mine','media') returning *", [A]);
+const w3 = await one(ask, [A, 5, wa.id, 2, null]);
+check("an operator's cap on an account's machines leaves its workspaces out", w3.status === "starting", w3);
+check("and its workspaces leave that cap to its machines",
+  (await refused("select * from moody_request_session($1,'blender','cpu','auto',1,5)", [A])) === "session_limit");
+await db.exec(`update profiles set max_sessions = null where id='${A}'`);
+await one("select * from moody_end_session($1,'idle',false)", [w3.id]);
+await one("select * from moody_session_started($1,'sb-w1')", [W1]);
+await db.exec(`update sessions set charged_until = now() - interval '10 minutes' where id='${W1}'`);
+check("a workspace's minutes cost nothing", (await one("select moody_charge_session($1,false) n", [W1])).n === 0
+  && (await one("select credits_used from sessions where id=$1", [W1])).credits_used === 0);
+const queuedApp = await one("select * from moody_request_session($1,'blender','cpu','auto',1,1)", [B]);
+check("past the apps' capacity an app's machine queues", queuedApp.status === "queued", queuedApp);
+check("a claim that names no workspaces' capacity leaves a waiting workspace queued",
+  (await db.query<Row>("select * from moody_claim_queued(5)")).rows.every((row) => row.app !== "workspace"));
+await one("select * from moody_end_session($1,'idle',false)", [W1]);
+const freed = (await db.query<Row>("select * from moody_claim_queued(0,1)")).rows;
+check("a place freed in the workspaces' pool goes to the workspace waiting, not to an app",
+  freed.length === 1 && freed[0]?.id === w2.id && freed[0]?.status === "starting", freed);
+await db.exec("update sessions set status = 'ended' where status in ('queued','starting','running')");
+
+// The connector relay: each call counted against its machine and its account's day, and what an account made kept its own.
+const reserve = "select moody_connector_reserve($1,$2,$3,$4,$5,$6,$7) r";
+const first_call = (await one(reserve, [A, "fal", s1.id, 1, null, 3, null])).r as Row;
+check("a call within the limits is allowed and counted on its machine and its account's day",
+  first_call.allowed === true && first_call.calls === 1 && first_call.day_calls === 1, first_call);
+const over = (await one(reserve, [A, "fal", s1.id, 1, null, 3, null])).r as Row;
+check("a machine's call past its limit is refused and not counted", over.allowed === false && over.calls === 1 && over.day_calls === 1, over);
+const agents = (await one(reserve, [A, "fal", null, 1, null, 3, null])).r as Row;
+check("the agent's own call counts against the day alone", agents.allowed === true && agents.calls === 0 && agents.day_calls === 2, agents);
+await one(reserve, [A, "fal", null, 1, null, 3, null]);
+check("the day's limit holds for the agent too", ((await one(reserve, [A, "fal", null, 1, null, 3, null])).r as Row).allowed === false);
+check("another account's day is its own", ((await one(reserve, [B, "fal", null, 1, null, 3, null])).r as Row).day_calls === 1);
+await one("select moody_connector_spent($1,'treg',$2,18000)", [A, s1.id]);
+await one("select moody_connector_spent($1,'treg',$2,-500)", [A, s1.id]);
+const spent = (await one("select moody_connector_totals($1,'treg',$2) r", [A, s1.id])).r as Row;
+check("a cost is added to the machine and the day, a refund counts as nothing, and reading counts no call",
+  spent.spend_micro === 18000 && spent.day_spend_micro === 18000 && spent.calls === 0, spent);
+check("a machine that spent its limit is refused", ((await one(reserve, [A, "treg", s1.id, 10, 18000, 10, null])).r as Row).allowed === false
+  && ((await one(reserve, [A, "treg", s1.id, 10, 18001, 10, null])).r as Row).allowed === true);
+check("the first account to record a thing made keeps it", (await one("select moody_connector_own('elevenlabs','v-1',$1,$2,'voice') o", [A, pa.id])).o === A
+  && (await one("select moody_connector_own('elevenlabs','v-1',$1,null,'voice') o", [B])).o === A);
+const owners = (await db.query<Row>("select * from moody_connector_owners('elevenlabs', array['v-1','premade'])")).rows;
+check("only the things an account made have an owner", owners.length === 1 && owners[0]?.resource_id === "v-1" && owners[0]?.user_id === A, owners);
 
 // One agent turn at a time per project.
 /**
@@ -494,7 +564,8 @@ for (const role of ["anon", "authenticated"]) {
   check(`${role} sees no profile rows`, (await one("select count(*)::int n from profiles")).n === 0);
   check(`${role} sees no session rows`, (await one("select count(*)::int n from sessions")).n === 0);
   check(`${role} sees no api key rows`, (await one("select count(*)::int n from api_keys")).n === 0);
-  for (const table of ["projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "invites"]) {
+  for (const table of ["projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "invites",
+    "connector_usage", "connector_daily", "connector_resources"]) {
     check(`${role} sees no ${table} rows`, (await one(`select count(*)::int n from ${table}`)).n === 0);
   }
   check(`${role} cannot start a turn`, /permission denied/.test(await refused("select moody_begin_turn($1,$2,'x',120)", [pa.id, A]) ?? "")
@@ -507,6 +578,10 @@ for (const role of ["anon", "authenticated"]) {
   check(`${role} cannot start an engine`, /permission denied/.test(await refused("select * from moody_request_session($1,'blender','cpu','auto',1,5,$2)", [A, pa.id]) ?? ""));
   check(`${role} cannot ask who is invited, or invite anyone`, /permission denied/.test(await refused("select moody_invited($1,'b@x.test')", [B]) ?? "")
     && /row-level security/.test(await refused("insert into invites (email) values ('stranger@x.test')") ?? ""));
+  check(`${role} cannot count, spend, or claim on a connector`,
+    /permission denied/.test(await refused("select moody_connector_reserve($1,'fal',null,null,null,null,null)", [A]) ?? "")
+    && /permission denied/.test(await refused("select moody_connector_own('elevenlabs','v-2',$1,null,'voice')", [A]) ?? "")
+    && /permission denied/.test(await refused("select * from moody_connector_owners('elevenlabs', array['v-1'])") ?? ""));
   check(`${role} cannot grant itself credits`, /permission denied/.test(await refused("select moody_add_credits($1,999,'grant',null)", [A]) ?? ""));
   check(`${role} cannot insert a profile`, /row-level security/.test(await refused(`insert into profiles (id) values ('${C}')`) ?? "") || /duplicate/.test(await refused(`insert into profiles (id) values ('${C}')`) ?? "x") === false);
   await db.exec("reset role");

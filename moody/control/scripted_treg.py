@@ -36,6 +36,8 @@ PICTURE = "replicate.image-gen.flux-schnell"
 STATUS = "replicate.predictions.get"
 VOICE = "elevenlabs.text-to-speech"
 READER = "treg.web.extract"
+CLONE = "fishaudio.voices.create"
+SPEAK = "fishaudio.tts.s2-1-pro"
 FILES = "https://replicate.delivery/out"
 AVATAR = "https://p16.tiktokcdn.example/avatar.jpeg"
 PUBLIC_ADDRESS = "93.184.216.34"
@@ -76,6 +78,20 @@ ENDPOINTS: dict[str, dict[str, Any]] = {
         "input": {"pathParams": {"voice_id": {"type": "string", "required": True}},
                   "body": {"text": {"type": "string", "required": True}}},
     },
+    CLONE: {
+        "id": CLONE, "name": "Create a voice", "summary": "A reusable private voice from reference recordings and their transcripts.",
+        "kind": "account", "method": "POST", "path": "/model", "platform": "voice-gen",
+        "cost": {"usd": 0.0, "type": "free", "unit": "call"}, "async": False,
+        "input": {"body": {"type": {"type": "string", "required": True}, "title": {"type": "string", "required": True},
+                           "voices": {"type": "file", "required": True}, "texts": {"type": "array"}},
+                  "bodyType": "multipart"},
+    },
+    SPEAK: {
+        "id": SPEAK, "name": "Speech, S2.1 Pro", "summary": "Speech in a reference voice, as WAV.",
+        "kind": "data", "method": "POST", "path": "/v1/tts", "platform": "voice-gen",
+        "cost": {"usd": 0.015, "type": "per_call", "unit": "call", "note": "Send the header model: s2.1-pro."}, "async": False,
+        "input": {"body": {"text": {"type": "string", "required": True}, "reference_id": {"type": "string"}}},
+    },
     READER: {
         "id": READER, "name": "Read a web page", "summary": "A web page's text and links, rendered, from the cheapest reader that answers.",
         "kind": "routed", "method": "POST", "path": "/treg/web/extract", "platform": "treg",
@@ -89,8 +105,9 @@ ANSWERS: dict[str, Any] = {
     READER: {"output": {"title": "A page", "text": "The page's words.", "links": []},
              "raw": {"provider": "firecrawl", "everything": "x" * 50}, "_treg": {"served_by": "firecrawl.scrape", "charged_micro": 1000}},
 }
-COSTS = {PROFILE: 2000, PICTURE: 3000, STATUS: 0, VOICE: 30000, READER: 1000}
+COSTS = {PROFILE: 2000, PICTURE: 3000, STATUS: 0, VOICE: 30000, READER: 1000, CLONE: 0, SPEAK: 15000}
 VOICE_BYTES = b"ID3 a voice line"
+SPEECH_BYTES = b"RIFF a line in Bob's voice WAVE"
 PICTURE_BYTES = b"RIFF a picture WEBP"
 
 
@@ -169,6 +186,15 @@ class ScriptedTreg:
             return httpx.Response(200, json=settled, headers=headers)
         if tool == VOICE:
             return httpx.Response(200, content=VOICE_BYTES, headers={**headers, "content-type": "audio/mpeg"})
+        if tool == CLONE:
+            # As Fish Audio answers: the reference recordings have to come as file parts of a multipart body
+            if not request.headers.get("content-type", "").startswith("multipart/form-data") or b'name="voices"; filename=' not in request.content:
+                return httpx.Response(422, json={"detail": "voices: Does not match any accepted form of this field"})
+            return httpx.Response(200, json={"_id": "voice-bob", "state": "trained"}, headers={**headers, "x-treg-served-by": CLONE})
+        if tool == SPEAK:
+            if request.headers.get("model") != "s2.1-pro":
+                return httpx.Response(400, json={"message": "The model header is required: s2.1-pro."})
+            return httpx.Response(200, content=SPEECH_BYTES, headers={**headers, "content-type": "audio/wav"})
         if tool == READER:
             return httpx.Response(200, json=ANSWERS[READER], headers={**headers, "x-treg-served-by": "firecrawl.scrape"})
         return httpx.Response(200, json=ANSWERS[tool], headers={**headers, "x-treg-served-by": tool})

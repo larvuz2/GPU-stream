@@ -319,7 +319,7 @@ def test_a_step_the_person_approves_is_asked_refused_and_approved_the_same_on_bo
     refused = next(iter(answered(first).values()))
     assert refused["is_error"] and "The person declined" in text_of(refused)
     nudged = moody.provider.asked(AGENT_PROMPT)[-1].messages[-1]["parts"][0]["text"]
-    opened = moody.agent.open_engines(SimpleNamespace(user=ALICE, project_id=moody.films[MOODY]["id"]))
+    opened = moody.agent.open_engines(SimpleNamespace(user=ALICE, project_id=moody.films[MOODY]["id"], stopping=set()))
     assert opened and nudged == engines_note(opened), "the engines left open are said in the SDK loop's words"
 
 

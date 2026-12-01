@@ -12,9 +12,9 @@ import pytest
 
 import treg as treg_module
 from scripted_treg import (
-    AVATAR, FILES, PICTURE, PICTURE_BYTES, PROFILE, READER, STATUS, VOICE, VOICE_BYTES, ScriptedTreg,
+    AVATAR, CLONE, FILES, PICTURE, PICTURE_BYTES, PROFILE, READER, SPEAK, SPEECH_BYTES, STATUS, VOICE, VOICE_BYTES, ScriptedTreg,
 )
-from treg import NotFetched, TooLarge, Treg, TregRefused, urls_in
+from treg import NotFetched, TooLarge, Treg, TregRefused, Upload, forwardable, urls_in
 
 TOKEN = "treg-token-of-the-tests"
 META = {"customer": "user-1", "workspace": "project-1", "feature": "moody"}
@@ -161,3 +161,57 @@ def test_files_are_fetched_only_from_public_hosts_and_never_from_what_the_call_s
     scripted.files[f"{FILES}/gone.webp"] = httpx.Response(404)
     with pytest.raises(NotFetched):
         client.download(f"{FILES}/gone.webp", 1000, [])
+
+
+def parts(request: httpx.Request) -> list[tuple[str, str | None, bytes]]:
+    """A multipart request's parts as treg receives them: each one's field name, file name, and bytes."""
+    boundary = request.headers["content-type"].split("boundary=", 1)[1].encode()
+    found = []
+    for chunk in request.content.split(b"--" + boundary)[1:-1]:
+        head, _, body = chunk.strip(b"\r\n").partition(b"\r\n\r\n")
+        disposition = next(line for line in head.split(b"\r\n") if line.lower().startswith(b"content-disposition"))
+        name = disposition.split(b'name="', 1)[1].split(b'"', 1)[0].decode()
+        filename = disposition.split(b'filename="', 1)[1].split(b'"', 1)[0].decode() if b"filename=" in disposition else None
+        found.append((name, filename, body))
+    return found
+
+
+def test_files_make_a_multipart_call_each_field_a_part_and_a_list_repeated_once_per_item_as_the_clis_upload_does(client, scripted):
+    recordings = [Upload("voices", f"ref_0{n}.wav", f"RIFF recording {n}".encode(), "audio/wav") for n in (1, 2, 3)]
+    given = {"type": "tts", "title": "Bob", "train_mode": "fast", "texts": ["one", "two", "three"], "enhance": False}
+    called = client.call(CLONE, given, 0.2, META, always, 60, uploads=recordings)
+    assert called.body == {"_id": "voice-bob", "state": "trained"}
+    _, request = scripted.calls[-1]
+    assert request.headers["content-type"].startswith("multipart/form-data") and request.headers["x-treg-token"] == TOKEN
+    sent = parts(request)
+    assert [(name, value.decode()) for name, filename, value in sent if filename is None] == [
+        ("type", "tts"), ("title", "Bob"), ("train_mode", "fast"), ("texts", "one"), ("texts", "two"), ("texts", "three"), ("enhance", "false")]
+    assert [(name, filename, value) for name, filename, value in sent if filename] == [
+        ("voices", f"ref_0{n}.wav", f"RIFF recording {n}".encode()) for n in (1, 2, 3)]
+
+    with pytest.raises(TregRefused) as refused:
+        client.call(CLONE, {"type": "tts", "title": "Bob", "voices": ["@bob-ref-01"]}, 0.2, META, always, 60)
+    assert refused.value.status == 422 and "voices" in refused.value.message, "a tag in place of a file is what Fish Audio refused"
+
+
+def test_extra_headers_ride_with_the_call_and_none_of_them_sets_a_credential_or_one_of_tregs_own(client, scripted):
+    kept, dropped = forwardable({"model": "s2.1-pro", "X-Treg-Token": "stolen", "x-treg-route-max-cost": "99",
+                                 "Authorization": "Bearer x", "cookie": "a=b", "Idempotency-Key": "k", "Bad: Name": "v"})
+    assert kept == {"model": "s2.1-pro"}
+    assert dropped == ["X-Treg-Token", "x-treg-route-max-cost", "Authorization", "cookie", "Idempotency-Key", "Bad: Name"]
+    spoken = client.call(SPEAK, {"text": "Hey! This is Bob!", "reference_id": "voice-bob"}, 0.2, META, always, 60, extra_headers=kept)
+    _, request = scripted.calls[-1]
+    assert request.headers["model"] == "s2.1-pro" and request.headers["x-treg-token"] == TOKEN
+    assert request.headers["x-treg-route-max-cost"] == "0.2000", "the ceiling is Moody's, whatever the headers asked"
+    assert (spoken.data, spoken.content_type, spoken.cost_usd) == (SPEECH_BYTES, "audio/wav", 0.015)
+    with pytest.raises(TregRefused) as refused:
+        client.call(SPEAK, {"text": "Hey!", "reference_id": "voice-bob"}, 0.2, META, always, 60)
+    assert refused.value.status == 400 and "model header" in refused.value.message
+
+
+def test_uploads_over_what_one_call_sends_are_refused_before_anything_is_sent(client, scripted, monkeypatch):
+    monkeypatch.setattr(treg_module, "UPLOAD_MOST_BYTES", 10)
+    before = len(scripted.calls)
+    with pytest.raises(TooLarge) as large:
+        client.call(CLONE, {"type": "tts", "title": "Bob"}, 0.2, META, always, 60, uploads=[Upload("voices", "a.wav", b"x" * 11, "audio/wav")])
+    assert "one call may upload" in str(large.value) and len(scripted.calls) == before

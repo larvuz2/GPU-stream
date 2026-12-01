@@ -109,6 +109,75 @@ and encoding in software. `--cpu` and `--memory` are what the session
 reserves, 2 cores and 4096 MiB unless given, and it uses more as Blender needs
 it.
 
+## treg on every machine
+
+Every session image has `treg` (`relay/treg.py`), Moody's own client of treg's
+catalog, which takes the commands and flags of treg's CLI (`treg call TOOL
+--upload NAME=@FILE -H 'K: V' --data @body.json`, `treg catalog search`, plain
+`treg`), so instructions written for treg run on a machine as they are. It
+reaches the control plane's connector relay (`moody/control/relay.py`) at
+`TREG_URL` with the machine's own token in `TREG_TOKEN`, both of which the
+control plane starts a machine with; the relay sends each call on with Moody's
+key, so no key is on the machine, and it caps a call at $0.25 and a machine at
+$5. A session started with `up` has neither variable, and `treg` says so.
+treg's own CLI is not installed: its licence keeps it out of a service sold to
+others without its maker's written leave.
+
+Checked on 2026-12-01 through relay.py's own forwarding against treg and Fish
+Audio: a line spoken with `-H 'model: s2.1-pro'` came back as WAV ($0.0017), a
+private voice was made from that line with `--upload voices=@line.wav` and a
+text (`state` `trained`, free), a line was spoken with it ($0.0008, 3.6 s),
+and the voice was deleted (`-p id=...`; asked again, Fish answers 404).
+
+## Connected services from any program
+
+A machine the control plane starts with its relay has every program's HTTPS
+pointed at the machine's own proxy, `selkies-modal-proxy` (`relay/proxy.py`)
+on `127.0.0.1:3129`. So `curl https://api.elevenlabs.io/...`, fal's Python
+client, or a pasted script reaches a connected service as it would in a Claude
+Code session, with no key on the machine. The control plane sets
+`MOODY_RELAY_URL`, `MOODY_RELAY_TOKEN`, `MOODY_CONNECTOR_HOSTS` (`{host:
+connector}`), the proxy variables, and the certificate variables; a session
+started with `up` has none of them, and runs no proxy.
+
+- **A connected host.** Its TLS is terminated with a certificate of the
+  machine's own. Each request goes to `{MOODY_RELAY_URL}/{connector}{path}`
+  with `X-Moody-Relay-Token` and `X-Moody-Host`, and the relay adds Moody's
+  key.
+- **Every other host.** A blind tunnel, never decrypted.
+- **Plain `http://`.** Forwarded as it is.
+
+The proxy fails closed. When the relay cannot be reached, a connected host's
+request is answered 502 with why, and is never sent anywhere else. Its log,
+`/tmp/selkies-modal/proxy.log`, names each request's method, host, path,
+status, and sizes, and never a header value, a query, or a body.
+
+session.sh makes the certificates first of all, as root (`selkies-modal-proxy
+ca`), in `/tmp/selkies-modal/ca`:
+
+- a CA name-constrained to the connected hosts;
+- one leaf for them all;
+- `bundle.pem`, the system's CAs and that CA, which `SSL_CERT_FILE`,
+  `REQUESTS_CA_BUNDLE`, and `CURL_CA_BUNDLE` name (`NODE_EXTRA_CA_CERTS` names
+  `ca.pem`).
+
+The CA is added to the system's store and to Firefox's policy
+(`Certificates`, in the Nuke and Unreal images), and its key is thrown away
+once the leaf is signed. The bundle is written even where no CA can be made, as the
+system's own CAs. The proxy then runs as the session's user before anything
+of the session starts, and session.sh starts it again within a second whenever
+it ends.
+
+Checked on 2026-12-01 in a sandbox, against a stand-in relay that forwards
+with that sandbox's own egress:
+
+- `curl https://treg.to/catalog/search?q=voice` through the proxy answered 200
+  with treg's 13 voice tools;
+- Python's `requests` read a tool's catalog entry through it;
+- with 100 programs at once, 300 relayed requests went through in 1.7 s;
+- a blind tunnel carried 200 MB at about 1 GB/s;
+- a killed proxy was listening again 0.7 s later.
+
 ## Files
 
 `/home/ubuntu/workspace` is the Modal Volume `selkies-workspace`, which
