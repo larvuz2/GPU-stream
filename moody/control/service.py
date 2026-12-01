@@ -134,7 +134,7 @@ import httpx
 
 import genui
 import reading
-from github_client import EPIC_FLOW, EPIC_SCOPE, GitHub, GitHubError, Grant, read_state, seal, sign_state, unseal
+from github_client import EPIC_FLOW, EPIC_SCOPE, GitHub, GitHubError, Grant, agent_branch, read_state, seal, sign_state, unseal
 from models import CAN, CLAUDE_SDK, LOOPS, MOODY, Model, Models
 from turn import PRIORITIES
 import unreal
@@ -1376,8 +1376,12 @@ class Sessions:
 
     @staticmethod
     def public_project(row: dict[str, Any]) -> dict[str, Any]:
-        """A project as the API shows it, without its turn's bookkeeping."""
-        return {name: row[name] for name in PROJECT_FIELDS}
+        """A project as the API shows it, without its turn's bookkeeping, and with the branch its agent works on.
+
+        The branch is named from the project's id (`agent_branch`), so the page shows it before the agent
+        has made it.
+        """
+        return {**{name: row[name] for name in PROJECT_FIELDS}, "agent_branch": agent_branch(row["id"])}
 
     def projects(self, user: User) -> list[dict[str, Any]]:
         """The user's projects, most recently updated first."""
@@ -2647,8 +2651,9 @@ class Sessions:
         if error.status == 403 and "not accessible by integration" in error.message.lower():
             return Refused(
                 409,
-                "Moody's GitHub App may not do that in this repository: it is not installed there, or the "
-                "installation does not include this repository.",
+                "Moody's GitHub App may not do that in this repository: it is not installed there, the installation "
+                "does not include this repository, or its owner has not yet accepted the app's permissions for pull "
+                "requests and checks (GitHub's settings, Applications, Moody, Review request).",
             )
         if error.status in (403, 409, 422):
             return Refused(409, f"GitHub refused: {error.message}")

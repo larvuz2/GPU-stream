@@ -51,10 +51,25 @@ the project's repository with when it starts. Each key derived from the secret
 is for one purpose, so a signed state can never be read as a sealed token or
 the reverse.
 
+The agent's branch in a project's repository is named the way a coding
+agent's session branch is (`agent_branch`): `moody/`, an adjective and a name
+picked from the project's id, and the id's first eight characters, such as
+`moody/peaceful-melies-977ee74f`. Being drawn from the id, it is the same for
+the project's whole life whatever the project is called, needs no record of
+its own, and is shown to the person before anything is saved; the id at its
+end is what tells it from a teammate's branch in a repository they share.
+
 A write names its branch (`GitHub.save`), on the read of what is there and on
 the commit alike: the contents API commits to the repository's default branch
 when none is named, and the default branch of a team's repository is the one
 place Moody's agent must never write (`agent.py`, `tool_github_save`).
+
+The agent's work reaches the default branch only through a pull request from
+its branch (`GitHub.open_pull`), merged when the person says so and only once
+every check on its head has passed (`GitHub.checks`), with that head's SHA
+pinned (`GitHub.merge`), so a commit that lands after the person looked is
+never merged with it. A merge commit is used where the repository allows one,
+else a squash, else a rebase, as the repository's settings decide.
 
 A repository's files are listed through the Git Trees API (`GitHub.files`),
 recursive in one call where GitHub can, and walked a subtree at a time where
@@ -94,6 +109,28 @@ STATE_SECONDS = 600
 TREE_CALLS = 200
 # What GitHub lists per page at most
 PAGE_SIZE = 100
+# The agent's branches, and the words a project's is named with (`agent_branch`): makers of pictures, film, and sound
+# who are no longer living, so no branch carries a living person's name
+BRANCH_PREFIX = "moody/"
+BRANCH_ADJECTIVES = (
+    "bold", "brave", "bright", "calm", "clever", "cosmic", "curious", "dreamy", "eager", "fond", "gentle", "golden",
+    "gracious", "happy", "jolly", "keen", "kind", "lively", "lucid", "merry", "nimble", "noble", "patient", "peaceful",
+    "quiet", "quirky", "radiant", "serene", "sharp", "steady", "sunny", "swift", "tender", "upbeat", "vibrant", "vivid",
+    "warm", "wise", "witty", "zealous",
+)
+BRANCH_NAMES = (
+    "adams", "arbus", "bass", "cameron", "chaplin", "daguerre", "eames", "eisenstein", "escher", "fellini", "gaudi",
+    "goya", "hitchcock", "hokusai", "hopper", "kahlo", "kandinsky", "keaton", "klimt", "kubrick", "kurosawa", "lange",
+    "lovelace", "lumiere", "matisse", "melies", "mondrian", "monet", "muybridge", "okeeffe", "ozu", "picasso",
+    "rembrandt", "satie", "tarkovsky", "turner", "varda", "vermeer", "welles", "wright",
+)
+# How a check run that finished reads, by its conclusion: what passed, what was left out, and the rest failed
+PASSED_CONCLUSIONS = ("success",)
+SKIPPED_CONCLUSIONS = ("neutral", "skipped")
+# How a commit status reads, by its state
+STATUS_STATES = {"success": "passed", "failure": "failed", "error": "failed", "pending": "pending"}
+# The ways to merge a pull request, in the order tried, each with the repository setting that allows it
+MERGE_METHODS = (("merge", "allow_merge_commit"), ("squash", "allow_squash_merge"), ("rebase", "allow_rebase_merge"))
 
 
 class Grant(NamedTuple):
@@ -176,6 +213,17 @@ def unseal(secret: str, sealed: str) -> str | None:
         return Fernet(base64.urlsafe_b64encode(_key(secret, "github token"))).decrypt(sealed.encode()).decode()
     except InvalidToken:
         return None
+
+
+def agent_branch(project_id: str) -> str:
+    """The branch a project's agent works on: `moody/<adjective>-<name>-<the id's first eight characters>`.
+
+    The two words are picked by a hash of the whole id, so they look chosen at random and stay the same.
+    """
+    digest = hashlib.sha256(project_id.encode()).digest()
+    adjective = BRANCH_ADJECTIVES[digest[0] % len(BRANCH_ADJECTIVES)]
+    name = BRANCH_NAMES[digest[1] % len(BRANCH_NAMES)]
+    return f"{BRANCH_PREFIX}{adjective}-{name}-{project_id[:8]}"
 
 
 def seconds(value: Any) -> int | None:
@@ -400,3 +448,88 @@ class GitHub:
         if sha:
             body["sha"] = sha
         return self._call("PUT", f"{API_URL}/repos/{full_name}/contents/{quote(path)}", token, json=body)["commit"]
+
+    def pulls(self, token: str, full_name: str, branch: str, state: str = "open") -> list[dict[str, Any]]:
+        """The pull requests from one of the repository's own branches, newest first: open ones, or `all`."""
+        owner = full_name.split("/", 1)[0]
+        return self._call(
+            "GET",
+            f"{API_URL}/repos/{full_name}/pulls",
+            token,
+            params={"head": f"{owner}:{branch}", "state": state, "sort": "created", "direction": "desc", "per_page": PAGE_SIZE},
+        ) or []
+
+    def pull(self, token: str, full_name: str, number: int) -> dict[str, Any]:
+        """One pull request, with whether it can be merged (`mergeable`, `mergeable_state`), which a listing leaves out."""
+        return self._call("GET", f"{API_URL}/repos/{full_name}/pulls/{int(number)}", token)
+
+    def open_pull(self, token: str, full_name: str, branch: str, base: str, title: str, body: str) -> dict[str, Any]:
+        """Open a pull request from one of the repository's branches into `base`."""
+        return self._call(
+            "POST", f"{API_URL}/repos/{full_name}/pulls", token, json={"title": title, "head": branch, "base": base, "body": body}
+        )
+
+    def checks(self, token: str, full_name: str, sha: str) -> list[dict[str, Any]]:
+        """What CI says of a commit: each check run and each commit status as `name`, `state`, and `url`.
+
+        A state is `passed`, `failed`, `pending` (queued or running), or
+        `skipped` (a neutral or skipped check run). A check run that finished
+        any other way (failure, cancelled, timed out, action required) failed.
+        Commit statuses are the combined status's, the latest of each context.
+        """
+        runs = self._call(
+            "GET", f"{API_URL}/repos/{full_name}/commits/{quote(sha)}/check-runs", token, params={"per_page": PAGE_SIZE}
+        )
+        found = []
+        for run in runs.get("check_runs") or []:
+            if run.get("status") != "completed":
+                state = "pending"
+            elif run.get("conclusion") in PASSED_CONCLUSIONS:
+                state = "passed"
+            elif run.get("conclusion") in SKIPPED_CONCLUSIONS:
+                state = "skipped"
+            else:
+                state = "failed"
+            found.append({"name": run.get("name") or "check", "state": state, "url": run.get("details_url") or run.get("html_url")})
+        combined = self._call("GET", f"{API_URL}/repos/{full_name}/commits/{quote(sha)}/status", token)
+        for status in combined.get("statuses") or []:
+            found.append(
+                {
+                    "name": status.get("context") or "status",
+                    "state": STATUS_STATES.get(status.get("state"), "pending"),
+                    "url": status.get("target_url"),
+                }
+            )
+        return found
+
+    def merge(self, token: str, full_name: str, number: int, sha: str, repo: dict[str, Any]) -> dict[str, Any]:
+        """Merge a pull request whose head is still `sha`, by the first way the repository allows; returns GitHub's answer.
+
+        A setting the repository's reply leaves out counts as allowed, and a
+        way GitHub refuses as not allowed (405) is followed by the next.
+
+        Raises:
+            GitHubError: GitHub's refusal, the last way's where every way was refused.
+        """
+        methods = [method for method, setting in MERGE_METHODS if repo.get(setting, True)] or ["merge"]
+        refusal = GitHubError(405, "This repository allows no way of merging a pull request.")
+        for method in methods:
+            try:
+                return {
+                    **self._call(
+                        "PUT",
+                        f"{API_URL}/repos/{full_name}/pulls/{int(number)}/merge",
+                        token,
+                        json={"sha": sha, "merge_method": method},
+                    ),
+                    "method": method,
+                }
+            except GitHubError as error:
+                if error.status != 405 or "not allowed" not in error.message.lower():
+                    raise
+                refusal = error
+        raise refusal
+
+    def delete_branch(self, token: str, full_name: str, branch: str) -> None:
+        """Delete a branch, as GitHub's "Delete branch" button does after a merge."""
+        self._call("DELETE", f"{API_URL}/repos/{full_name}/git/refs/heads/{quote(branch)}", token)
