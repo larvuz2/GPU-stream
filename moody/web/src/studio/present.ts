@@ -7,10 +7,11 @@
 /**
  * How the studio presents what the catalog and the control plane name: a discipline's name, an
  * app's status, the plan's progress, a limit of a turn, the agent's loops and models, a library
- * tag, how long ago something happened, and opening a stream in a new tab.
+ * tag, how long ago something happened, opening a stream in a new tab, and what a GPU engine's
+ * machine says while it is made ready.
  * @module
  */
-import type { AgentModels, PlanItem, TurnLimit } from '../lib/api';
+import type { AgentModels, PlanItem, Session, TurnLimit } from '../lib/api';
 import {
   brand,
   catalog,
@@ -19,12 +20,33 @@ import {
   findDiscipline,
   findLoop,
   findProvider,
+  findTier,
   isOwnLicense,
   ownLicenseLabel,
   settingApp,
   type CatalogApp,
 } from '../lib/catalog';
 import { creditCount, usd } from '../lib/format';
+
+/** What a starting engine on a GPU tier says, wherever its start shows. */
+export const GPU_STARTING = 'Getting a GPU machine ready';
+
+/**
+ * Roughly how long a GPU engine's machine takes to be ready: Modal places a GPU machine and loads the
+ * engine's image onto it, measured from 37 seconds, where that machine already held the image, to three
+ * and a half minutes, where it did not (Unreal's, 66 GB).
+ */
+export const GPU_STARTING_TIME = '~2 min';
+
+/**
+ * Whether an engine is starting on a tier with a GPU, whose machine takes minutes rather than seconds.
+ *
+ * @param engine The engine.
+ * @returns Whether it is starting there.
+ */
+export function startingOnGpu(engine: Session): boolean {
+  return engine.status === 'starting' && (findTier(engine.tier)?.gpu ?? null) !== null;
+}
 
 /**
  * The name of a discipline.
