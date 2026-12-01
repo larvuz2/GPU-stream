@@ -1,0 +1,609 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/*
+ * The rich blocks of a reply (`Prose.tsx`, `rich/`), on the site's tokens (`styles.css`).
+ *
+ * A reply's tables, code, pages, diagrams, and files are its content, so they are drawn in the
+ * neutral scale and carry neither accent: lavender stays the intelligence at work, lime what the
+ * person did or can do (an open tab of a block is the one place a block wears it, faintly). Every
+ * block is a framed figure with a quiet header, except a Markdown table and math, which read as
+ * part of the text.
+ *
+ * The rules are in the `components` layer, as the site's are, so a utility in the markup still
+ * overrides one; the layer order is stated here as well, since this sheet may load before the
+ * site's.
+ */
+
+@layer theme, base, components, utilities;
+
+@layer components {
+  /* Blocks nested in a list item, a quote, or an alert keep the text's rhythm. */
+  .prose-studio :is(li, blockquote, .rich-alert-body) > * + * {
+    margin-top: 0.45em;
+  }
+
+  .prose-studio li > p {
+    margin: 0;
+  }
+
+  .prose-studio ul ul {
+    list-style: circle;
+  }
+
+  .prose-studio ul ul ul {
+    list-style: square;
+  }
+
+  .prose-studio h6 {
+    margin-top: 1.2em;
+    color: var(--color-soft);
+    font-size: 0.9375em;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .prose-studio h6 + * {
+    margin-top: 0.3em;
+  }
+
+  .prose-studio del {
+    color: var(--color-muted);
+  }
+
+  /* A task list: a box per item, done or to do, never a control (the agent's list is not the person's). */
+  .prose-studio ul.rich-tasks,
+  .prose-studio ol.rich-tasks {
+    padding-left: 0.1rem;
+    list-style: none;
+  }
+
+  .rich-task {
+    display: grid;
+    grid-template-columns: 1rem 1fr;
+    column-gap: 0.55rem;
+    align-items: start;
+  }
+
+  .rich-task > :not(.rich-check) {
+    grid-column: 2;
+  }
+
+  .rich-task + .rich-task {
+    margin-top: 0.3em;
+  }
+
+  .prose-studio .rich-task > .rich-check + * {
+    margin-top: 0;
+  }
+
+  .rich-check {
+    position: relative;
+    width: 0.9rem;
+    height: 0.9rem;
+    margin-top: 0.36em;
+    border: 1.5px solid var(--color-line-strong);
+    border-radius: 0.2rem;
+  }
+
+  .rich-check[data-checked] {
+    border-color: var(--color-soft);
+    background: var(--color-soft);
+  }
+
+  .rich-check[data-checked]::after {
+    content: '';
+    position: absolute;
+    top: 0.08rem;
+    left: 0.24rem;
+    width: 0.25rem;
+    height: 0.45rem;
+    border: solid var(--color-ink-950);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+
+  .rich-task:has(> .rich-check[data-checked]) > :not(.rich-check) {
+    color: var(--color-muted);
+  }
+
+  /* GitHub's alerts: a colored rule and a label, the text itself in the text's color. */
+  .rich-alert {
+    --alert: var(--color-info);
+    padding: 0.55rem 0.9rem 0.6rem;
+    border-left: 2px solid var(--alert);
+    border-radius: 0 0.5rem 0.5rem 0;
+    background: rgb(255 255 255 / 0.025);
+  }
+
+  .rich-alert[data-kind='tip'] {
+    --alert: var(--color-ok);
+  }
+
+  .rich-alert[data-kind='important'] {
+    --alert: var(--color-lavender);
+  }
+
+  .rich-alert[data-kind='warning'] {
+    --alert: var(--color-warn);
+  }
+
+  .rich-alert[data-kind='caution'] {
+    --alert: var(--color-bad);
+  }
+
+  .rich-alert-title {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.2rem;
+    color: var(--alert);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  /* A Markdown table: part of the text, in a box that scrolls sideways rather than squeezing its columns. */
+  .rich-table {
+    position: relative;
+    border: 1px solid var(--color-line);
+    border-radius: 0.6rem;
+    overflow: hidden;
+  }
+
+  .rich-table-scroll {
+    overflow-x: auto;
+  }
+
+  .rich-table table {
+    min-width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    overflow-wrap: normal;
+  }
+
+  .rich-table th {
+    padding: 0.5rem 0.8rem;
+    border-bottom: 1px solid var(--color-line-strong);
+    background: var(--color-ink-900);
+    color: var(--color-fg);
+    font-weight: 600;
+    text-align: left;
+    vertical-align: bottom;
+    white-space: nowrap;
+  }
+
+  .rich-table td {
+    min-width: 10rem;
+    max-width: 38rem;
+    padding: 0.5rem 0.8rem;
+    vertical-align: top;
+  }
+
+  .rich-table tbody tr + tr td {
+    border-top: 1px solid var(--color-line);
+  }
+
+  .rich-table tbody tr:hover td {
+    background: rgb(255 255 255 / 0.02);
+  }
+
+  .rich-table td code,
+  .rich-table th code {
+    white-space: nowrap;
+  }
+
+  .rich-table-tools {
+    position: absolute;
+    top: 0.3rem;
+    right: 0.3rem;
+    z-index: 1;
+    border-radius: 0.4rem;
+    background: var(--color-ink-900);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  .rich-table:hover .rich-table-tools,
+  .rich-table:focus-within .rich-table-tools {
+    opacity: 1;
+  }
+
+  /* The frame of every rich block. */
+  .rich-block {
+    border: 1px solid var(--color-line);
+    border-radius: 0.75rem;
+    background: var(--color-ink-900);
+    overflow: hidden;
+  }
+
+  .rich-block-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 2.1rem;
+    padding: 0 0.35rem 0 0.85rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .rich-block-label {
+    overflow: hidden;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .rich-block-actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.15rem;
+  }
+
+  .rich-block-body {
+    padding: 0.85rem 0.95rem;
+  }
+
+  .rich-block-body.rich-block-flush {
+    padding: 0;
+  }
+
+  .rich-icon-button {
+    display: inline-grid;
+    place-items: center;
+    width: 1.65rem;
+    height: 1.65rem;
+    border-radius: 0.4rem;
+    color: var(--color-muted);
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .rich-icon-button:hover:not(:disabled) {
+    background: rgb(255 255 255 / 0.07);
+    color: var(--color-fg);
+  }
+
+  .rich-icon-button:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .rich-tabs {
+    display: inline-flex;
+    margin-right: 0.25rem;
+    padding: 0.125rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.45rem;
+  }
+
+  .rich-tab {
+    height: 1.35rem;
+    padding: 0 0.55rem;
+    border-radius: 0.3rem;
+    color: var(--color-muted);
+    font-size: 0.72rem;
+    font-weight: 500;
+  }
+
+  .rich-tab:hover {
+    color: var(--color-fg);
+  }
+
+  .rich-tab[aria-pressed='true'] {
+    background: var(--color-ink-700);
+    color: var(--color-fg);
+  }
+
+  .rich-note {
+    padding: 0.55rem 0.95rem;
+    border-bottom: 1px solid var(--color-line);
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+  }
+
+  /* Code in its frame: the frame is the border, so the block has none of its own. */
+  .prose-studio .rich-block pre.rich-code {
+    margin: 0;
+    padding: 0.8rem 0.95rem;
+    border: 0;
+    border-radius: 0;
+    background: #050505;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    tab-size: 4;
+  }
+
+  .prose-studio pre.rich-code code {
+    font-size: inherit;
+  }
+
+  /* A spreadsheet: its header in view as it scrolls, its numbers right-aligned in even figures. */
+  .rich-sheet {
+    max-height: 26rem;
+    overflow: auto;
+  }
+
+  .rich-sheet table {
+    min-width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    overflow-wrap: normal;
+  }
+
+  .rich-sheet th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 0;
+    border-bottom: 1px solid var(--color-line-strong);
+    background: var(--color-ink-800);
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .rich-sheet th button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    width: 100%;
+    padding: 0.45rem 0.7rem;
+    color: var(--color-fg);
+    font: inherit;
+    white-space: nowrap;
+  }
+
+  .rich-sheet th.rich-number button {
+    justify-content: flex-end;
+  }
+
+  .rich-sheet td {
+    max-width: 24rem;
+    padding: 0.35rem 0.7rem;
+    border-bottom: 1px solid var(--color-line);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .rich-sheet tbody tr:hover td {
+    background: rgb(255 255 255 / 0.025);
+  }
+
+  .rich-number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rich-sheet .rich-sheet-index {
+    width: 1%;
+    padding-right: 0.55rem;
+    color: var(--color-faint);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  /* Files shown in place. */
+  .rich-embeds {
+    display: grid;
+    justify-items: start;
+    gap: 0.5rem;
+  }
+
+  .rich-embeds > .rich-pictures,
+  .rich-embeds > .rich-video {
+    justify-self: stretch;
+  }
+
+  .rich-pictures {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .rich-pictures[data-count='1'] {
+    grid-template-columns: minmax(0, 30rem);
+  }
+
+  .rich-pictures[data-count='2'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rich-picture {
+    display: block;
+    border: 1px solid var(--color-line);
+    border-radius: 0.6rem;
+    background: var(--color-ink-800);
+    overflow: hidden;
+    cursor: zoom-in;
+  }
+
+  .rich-picture img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .rich-pictures:not([data-count='1']) .rich-picture img {
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+
+  .rich-picture-large {
+    display: block;
+    max-width: 100%;
+    max-height: 78vh;
+    margin: 0.75rem auto 0;
+    border-radius: 0.5rem;
+  }
+
+  .rich-video {
+    display: block;
+    width: 100%;
+    max-width: 40rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.6rem;
+    background: #000;
+  }
+
+  .rich-audio {
+    display: grid;
+    gap: 0.35rem;
+    max-width: 28rem;
+  }
+
+  .rich-audio audio {
+    width: 100%;
+    color-scheme: dark;
+  }
+
+  .rich-file {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    max-width: 100%;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.6rem;
+    background: var(--color-ink-900);
+    color: var(--color-fg);
+    text-decoration: none;
+    transition: border-color 0.15s ease;
+  }
+
+  .rich-file:hover {
+    border-color: var(--color-line-strong);
+  }
+
+  .rich-file-name {
+    overflow: hidden;
+    color: var(--color-soft);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .rich-missing {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--color-faint);
+    font-size: 0.8125rem;
+  }
+
+  .rich-inline-image {
+    display: inline-block;
+    max-height: 1.6em;
+    vertical-align: middle;
+  }
+
+  /* A page running in its sandbox, and an SVG picture. */
+  .rich-html-frame {
+    display: block;
+    width: 100%;
+    border: 0;
+    background: transparent;
+  }
+
+  .rich-html-large {
+    max-height: 80vh;
+    margin-top: 0.75rem;
+    overflow: auto;
+  }
+
+  .rich-svg {
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+  }
+
+  .rich-svg img {
+    max-width: 100%;
+    max-height: 28rem;
+  }
+
+  .rich-diagram-large {
+    max-height: 80vh;
+    margin-top: 0.75rem;
+    overflow: auto;
+  }
+
+  .rich-math-block {
+    overflow-x: auto;
+    padding: 0.15rem 0;
+    text-align: center;
+  }
+
+  .rich-chart {
+    container-type: inline-size;
+  }
+
+  /* A document the agent wrote out: its own page in the reply, scrolled within it. */
+  .rich-document {
+    max-height: 32rem;
+    padding: 1rem 1.2rem;
+    overflow: auto;
+  }
+
+  /* A deck: one 16:9 slide at a time, its type scaled to the slide's width. */
+  .rich-deck {
+    container-type: inline-size;
+    outline: none;
+  }
+
+  .rich-deck:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--color-lime);
+  }
+
+  .rich-slide {
+    display: flex;
+    align-items: center;
+    aspect-ratio: 16 / 9;
+    padding: 5cqi 7cqi;
+    border-bottom: 1px solid var(--color-line);
+    background: var(--color-ink-950);
+    overflow: hidden;
+  }
+
+  .rich-slide-content {
+    width: 100%;
+    max-height: 100%;
+    overflow: auto;
+    font-size: clamp(0.8rem, 2.1cqi, 1.3rem);
+  }
+
+  .rich-slide-content .prose-studio {
+    font-size: 1em;
+  }
+
+  .rich-slide-content .prose-studio :is(h3, h4) {
+    margin-top: 0;
+    font-size: 1.7em;
+    letter-spacing: -0.02em;
+  }
+
+  .rich-deck-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    height: 2.4rem;
+  }
+
+  .rich-deck-count {
+    min-width: 3.5rem;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+}

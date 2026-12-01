@@ -505,6 +505,11 @@ class Store:
 
     REFUSALS = {
         "insufficient_credits": (402, "You are out of credits. Add credits to start a session."),
+        "credits_committed": (
+            402,
+            "Your credits cover only about a minute of the machines already open. Add credits to start another, "
+            "or stop one.",
+        ),
         "session_limit": (409, "You already have a session open. Stop it before starting another."),
         "no_profile": (409, "This account has no profile yet. Reload and try again."),
         "no_project": (404, "No such project."),
@@ -1183,9 +1188,9 @@ class Sessions:
         Raises:
             Refused: 400 for an app, tier, or region that is not on offer, the tier that runs in the
                 browser, or a tier without the GPU the app needs (`requires_gpu`: Unreal's editor renders
-                only on one), 402 without the credits for a first minute, 403 for a team app outside the
-                team, 409 at the user's session limit, with every seat of the app taken, or for a tier
-                that is switched off.
+                only on one), 402 without the credits for a first minute of every open machine with this
+                one, 403 for a team app outside the team, 409 at a cap an operator put on the account, with
+                every seat of the app taken, or for a tier that is switched off.
         """
         if tier == BROWSER_TIER:
             raise Refused(
@@ -1228,8 +1233,9 @@ class Sessions:
     def open_machines(self, user: User, outside: str | None = None) -> list[dict[str, Any]]:
         """The user's open machines, oldest first, each with its app, tier, state, since when, and project's name.
 
-        These are what the database's limit of open machines counts (`moody_request_session`), across
-        every project of the account; `outside` leaves out one project's, for a listing beside them.
+        These are what a start's first minute of credits covers with the new machine
+        (`moody_request_session`), and what a cap an operator put on the account counts, across every
+        project of the account; `outside` leaves out one project's, for a listing beside them.
         """
         rows = self.store.rows("sessions", user_id=f"eq.{user.id}", status=f"in.({','.join(OPEN)})", order="created_at.asc")
         rows = [row for row in rows if outside is None or row.get("project_id") != outside]
@@ -1247,11 +1253,12 @@ class Sessions:
         ]
 
     def session_limit(self, user: User) -> Refused:
-        """The refusal of a start past the account's limit, naming the machines that hold it and how to free one.
+        """The refusal of a start past a cap an operator put on the account, naming the machines that hold it.
 
-        The database says only that the limit is reached; a person or an agent told which machine,
-        in which project, and since when can stop it or wait for it, where "a session is open" sent
-        them looking in a project that has none.
+        An account runs as many machines as its credits cover unless an operator capped it
+        (`profiles.max_sessions`). The database says only that the cap is reached; a person or an
+        agent told which machines, in which projects, and since when can stop one or wait for one,
+        where "a session is open" sent them looking in a project that has none.
         """
         held = [
             f"{machine['app']} on {machine['tier']}, {machine['status']} since "
@@ -1261,11 +1268,12 @@ class Sessions:
             for machine in self.open_machines(user)
         ]
         if not held:
-            return Refused(409, "Your account's machine is just closing. Try again in a moment.")
+            return Refused(409, "Your account's machines are just closing. Try again in a moment.")
+        cap = self.me(user)["max_sessions"]
         return Refused(
             409,
-            f"Your account already has a machine open: {'; '.join(held)}. One machine is open at a time; stop it, "
-            "or wait for it to end, before starting another.",
+            f"This account is limited to {cap} machine{'' if cap == 1 else 's'} open at once, and has: "
+            f"{'; '.join(held)}. Stop one, or wait for one to end, before starting another.",
         )
 
     def link(self, user: User, session_id: str, stream: str | None = None) -> str:

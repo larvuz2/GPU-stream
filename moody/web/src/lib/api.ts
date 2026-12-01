@@ -165,8 +165,8 @@ export interface Me {
   email: string;
   /** The credit balance. */
   credits: number;
-  /** How many sessions the account may have active at once. */
-  max_sessions: number;
+  /** How many machines an operator capped the account at; `null` for none, where its credits alone bound them. */
+  max_sessions: number | null;
   /** What a turn of the account's may spend and take; absent from a control plane without such limits. */
   limits?: Limits;
   /** The name the person gave themselves, empty where they gave none; absent from a control plane without names. */
@@ -1435,7 +1435,7 @@ const isMe: Guard<Me> = (value): value is Me =>
   isString(value.id) &&
   isString(value.email) &&
   isNumber(value.credits) &&
-  isNumber(value.max_sessions) &&
+  isNullableNumber(value.max_sessions) &&
   optional(isLimits)(value.limits) &&
   optional(isNullableString)(value.name) &&
   optional(isSettingValues)(value.settings);

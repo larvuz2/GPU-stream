@@ -111,7 +111,7 @@ const A = "00000000-0000-0000-0000-00000000000a", B = "00000000-0000-0000-0000-0
 await db.exec(`insert into auth.users values ('${A}','a@x.test'),('${B}','b@x.test'),('${C}','c@x.test')`);
 
 let p = await one("select * from moody_ensure_profile($1,$2,$3)", [A, "a@x.test", 60]);
-check("a new profile gets its sign-up credits", p.credits === 60 && p.max_sessions === 1, p);
+check("a new profile gets its sign-up credits and no cap on its machines", p.credits === 60 && p.max_sessions === null, p);
 p = await one("select * from moody_ensure_profile($1,$2,$3)", [A, "a@x.test", 60]);
 check("asking again grants nothing more", p.credits === 60, p);
 check("one ledger row for the sign-up", (await one("select count(*)::int n from credit_ledger where user_id=$1", [A])).n === 1);
@@ -152,7 +152,17 @@ check("no profile, no session", (await refused("select * from moody_request_sess
 
 const s1 = await one("select * from moody_request_session($1,'blender','cpu','auto',1,1)", [A]);
 check("the first session starts, and says when it was claimed", s1.status === "starting" && s1.claimed_at !== null, s1);
-check("a second for the same user is refused", (await refused("select * from moody_request_session($1,'blender','cpu','auto',1,1)", [A])) === "session_limit");
+// What follows counts on A's one session, so the second machine and the refusals are rolled back
+await db.exec("begin");
+const beside = await one("select * from moody_request_session($1,'blender','cpu','auto',1,5)", [A]);
+check("a second machine of the same user starts beside the first", beside.user_id === A && beside.id !== s1.id, beside);
+await db.exec(`update profiles set credits = 2 where id='${A}'; savepoint short`);
+check("but not past a first minute of every machine open",
+  (await refused("select * from moody_request_session($1,'blender','cpu','auto',1,5)", [A])) === "credits_committed");
+await db.exec(`rollback to savepoint short; update profiles set credits = 60, max_sessions = 2 where id='${A}'; savepoint capped`);
+check("nor past a cap an operator put on the account",
+  (await refused("select * from moody_request_session($1,'blender','cpu','auto',1,5)", [A])) === "session_limit");
+await db.exec("rollback");
 const s2 = await one("select * from moody_request_session($1,'blender','t4','eu',3,1)", [B]);
 check("past capacity, another user's session queues unclaimed", s2.status === "queued" && s2.claimed_at === null, s2);
 check("its queue position is 1", (await one("select moody_queue_position($1) n", [s2.id])).n === 1);

@@ -1,6 +1,6 @@
 ---
 name: studio
-description: Run any project the way a studio does. Read it at the start of every project, and before you start or stop an engine, choose a model to generate with, hand a job to a subagent, answer with an interactive card, or pass work between engines. It holds how to keep a project moving (how a turn ends, proposing a direction, the limits on pushing), how to do what the person asks (what they name is used, an instruction is done, a limit is said first, nothing is spent unasked), how the person's rules are kept, what needs no engine (planning, writing, research, generating, the library) and what does, how an engine is started with the person's approval and stopped when its work is done, what makes a good job for a subagent, how to brief one and use its report, how to keep the person informed while others work, the project folder and hand-offs as files, how to show work in progress in the conversation, how a fal model is chosen and a picture made from a render keeps the design (references/generation.md), and when and how treg's outside tools are searched, priced, and called (references/outside-tools.md).
+description: Run any project the way a studio does. Read it at the start of every project, and before you start or stop an engine, choose a model to generate with, hand a job to a subagent, answer with an interactive card, or pass work between engines. It holds how to keep a project moving (how a turn ends, proposing a direction, the limits on pushing), how to do what the person asks (what they name is used, an instruction is done, a limit is said first, nothing is spent unasked), how the person's rules are kept, what needs no engine (planning, writing, research, generating, the library) and what does, how an engine is started with the person's approval and stopped when its work is done, what makes a good job for a subagent, how to brief one and use its report, how to keep the person informed while others work, the project folder and hand-offs as files, how to show work in progress in the conversation, how a fal model is chosen and a picture made from a render keeps the design (references/generation.md), when and how treg's outside tools are searched, priced, and called (references/outside-tools.md), and how a reply shows tables, diagrams, math, pages, data, charts, decks, and media in place (references/replies.md).
 disciplines: all
 ---
 
@@ -286,6 +286,7 @@ skill has the components and their rules; read it before your first card.
 | Results the person will explore: versions side by side, a 3D model to turn, a table | A card |
 | A choice among a few options that words say fully | `ask_user` |
 | Work in progress from an engine | `preview` |
+| Something to read or look at in the reply itself: a table, a diagram, math, a page to try, data, a chart | A rich reply ([replies.md](references/replies.md)) |
 | Anything else | Plain text |
 
 A card that asks waits for the person (`waits: true`): it ends your turn, and the values they

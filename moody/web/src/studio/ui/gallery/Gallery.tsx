@@ -16,7 +16,8 @@
  * given to a card is kept in the page (`standin.ts`).
  *
  * `?only=<id>` shows one card alone, for a screenshot or a check of that card, and
- * `#card=<a show_ui call>` shows the card that call would make (`try.ts`).
+ * `#card=<a show_ui call>` shows the card that call would make (`try.ts`). `?replies` shows the
+ * rich replies instead (`Replies.tsx`).
  * @module
  */
 import { useState } from 'react';
@@ -24,6 +25,7 @@ import { MoodyFace } from '../../../components/Moody';
 import { describeAnswer } from '../answer';
 import { UiCard } from '../UiCard';
 import { EXAMPLES, type Example } from './examples';
+import { Replies } from './Replies';
 import { keepInPage } from './standin';
 import { cardFromAddress } from './try';
 
@@ -85,7 +87,11 @@ function Exchange({ example }: ExchangeProps) {
  * @returns The page.
  */
 export function Gallery() {
-  const only = new URLSearchParams(window.location.search).get('only');
+  const search = new URLSearchParams(window.location.search);
+  if (search.has('replies')) {
+    return <Replies />;
+  }
+  const only = search.get('only');
   const tried = cardFromAddress();
   const shown = tried !== null ? [tried] : only === null ? EXAMPLES : EXAMPLES.filter((example) => example.id === only);
   return (

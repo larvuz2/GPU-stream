@@ -12,20 +12,22 @@
  * text up to a limit, then scrolls. Its text is held by the workspace, so a suggestion from
  * elsewhere (the welcome's openings) can fill it.
  *
- * While a turn runs the field stays open and a stop button stands beside the send button. What is
- * sent then is queued in the running turn, which reads it at the agent's next step (`next`), and
- * Enter does that. "Stop and send", a quiet button that shows once there is something to send, and
- * Ctrl+Enter (Command+Enter on a Mac) send it to be read at once instead (`now`): the agent stops
- * what it is writing and reads the message, which is how the person changes its course without
- * ending the turn. The stop button ends the turn as before.
+ * While a turn runs the field stays open, and one button stands at its corner: the send arrow while
+ * there is something to send, the stop square while the field is empty, as a coding agent's
+ * composer does. What is sent then joins the running turn, which reads it once the step in flight
+ * is done (`next`), before its next move, and Enter does that. Ctrl+Enter (Command+Enter on a Mac)
+ * has it read at once instead (`now`): the agent stops what it is writing and reads the message,
+ * still in the same turn. The send arrow's tooltip names that shortcut, and nothing else does,
+ * since a second way to send beside the arrow read as a second button to stop. The stop square
+ * ends the turn.
  *
  * Files are attached with the plus button at the box's left, by pasting them (a picture copied
  * from anywhere), or by dropping them on the conversation (`Workspace.tsx`), and show as chips
  * above the text (`Attachments.tsx`), whether the agent is working or not. Each goes into the
- * library as it is attached (`useAttachments.ts`), and Send, Queue, and Stop and send stay off
- * until every one is there: the message names its files by their entries, so one still on its
+ * library as it is attached (`useAttachments.ts`), and the send arrow stays off until every one is
+ * there: the message names its files by their entries, so one still on its
  * way, or one that was refused and not removed, would be sent as less than the person sees. A
- * message may be files alone, queued or read at once as any other.
+ * message may be files alone, sent mid-turn as any other.
  *
  * While the agent's open question recommends an answer (`agree`), Enter in the empty field sends
  * that answer: agreeing with the agent is then as short as saying yes, and the field's placeholder
@@ -40,7 +42,7 @@ import { ErrorNotice, Notice } from './Notice';
 import type { Attaching } from './useAttachments';
 import { turnRunningText } from './useProject';
 
-/** The key held with Enter to stop and send, by the name the person's keyboard gives it. */
+/** The key held with Enter to have a message read at once, by the name the person's keyboard gives it. */
 const NOW_KEY = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl';
 
 /** Props of {@link Composer}. */
@@ -237,8 +239,7 @@ export function Composer({ value, onChange, running, blocked, agree, onSend, onS
             </p>
           ) : running ? (
             <p className="hidden pl-1.5 text-[0.6875rem] text-faint sm:block">
-              <kbd className="font-sans">Enter</kbd> to queue · <kbd className="font-sans">{NOW_KEY}</kbd>+
-              <kbd className="font-sans">Enter</kbd> to stop and send
+              <kbd className="font-sans">Enter</kbd> to send · read after the current step
             </p>
           ) : (
             <p className="hidden pl-1.5 text-[0.6875rem] text-faint sm:block">
@@ -247,24 +248,7 @@ export function Composer({ value, onChange, running, blocked, agree, onSend, onS
             </p>
           )}
           <div className="ml-auto flex items-center gap-1.5">
-            {running && content ? (
-              <button
-                type="button"
-                className="send-now"
-                title={
-                  attachments.uploading
-                    ? 'Waiting for the files to upload'
-                    : `Stop what the agent is writing and have it read this now (${NOW_KEY}+Enter)`
-                }
-                disabled={!canSend}
-                onClick={() => {
-                  void send('now');
-                }}
-              >
-                Stop and send
-              </button>
-            ) : null}
-            {running ? (
+            {running && !content ? (
               <button
                 type="button"
                 className="send-btn send-btn-stop"
@@ -277,17 +261,16 @@ export function Composer({ value, onChange, running, blocked, agree, onSend, onS
               >
                 <Square className="size-3.5 fill-current" aria-hidden="true" />
               </button>
-            ) : null}
-            {running && !content ? null : (
+            ) : (
               <button
                 type="button"
                 className="send-btn"
-                aria-label={running ? 'Queue the message' : 'Send'}
+                aria-label="Send"
                 title={
                   attachments.uploading
                     ? 'Waiting for the files to upload'
                     : running
-                      ? 'Queue the message: the agent reads it at its next step'
+                      ? `Send: the agent reads it after its current step (${NOW_KEY}+Enter to have it read now)`
                       : 'Send'
                 }
                 disabled={!canSend}

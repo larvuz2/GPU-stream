@@ -227,7 +227,7 @@ class FakeStore:
         granted = self.invites.get(p_email.lower())
         return self.profiles.setdefault(
             p_user,
-            {"id": p_user, "email": p_email, "credits": p_signup_credits if granted is None else granted, "max_sessions": 1,
+            {"id": p_user, "email": p_email, "credits": p_signup_credits if granted is None else granted, "max_sessions": None,
              "turn_budget_usd": None, "turn_limit": None, "name": "", "settings": {}},
         )
 
@@ -241,7 +241,10 @@ class FakeStore:
             raise Refused(*Store.REFUSALS["no_project"])
         if profile["credits"] < max(p_credits_per_minute, 1):
             raise Refused(402, "out of credits")
-        if sum(s["user_id"] == p_user and s["status"] in OPEN for s in self.sessions.values()) >= profile["max_sessions"]:
+        held = [s for s in self.sessions.values() if s["user_id"] == p_user and s["status"] in OPEN]
+        if profile["credits"] < sum(s["credits_per_minute"] for s in held) + max(p_credits_per_minute, 1):
+            raise Refused(*Store.REFUSALS["credits_committed"])
+        if profile["max_sessions"] is not None and len(held) >= profile["max_sessions"]:
             raise Refused(*Store.REFUSALS["session_limit"])
         if p_app_seats is not None and sum(s["app"] == p_app and s["status"] in OPEN for s in self.sessions.values()) >= p_app_seats:
             raise Refused(*Store.REFUSALS["no_seats"])
@@ -1245,7 +1248,7 @@ def test_a_first_visit_makes_a_profile_with_the_sign_up_credits(world):
         "default": {"turn_budget_usd": 15.0, "turn_limit": 200},
         "max": {"turn_budget_usd": 100.0, "turn_limit": 1000},
     }
-    assert me == {"id": ALICE.id, "email": ALICE.email, "name": "", "credits": CATALOG.signup_credits, "max_sessions": 1, "limits": limits,
+    assert me == {"id": ALICE.id, "email": ALICE.email, "name": "", "credits": CATALOG.signup_credits, "max_sessions": None, "limits": limits,
                   "settings": {"video_hyperframes": False, "video_versions": False, **AGENT_DEFAULTS}}
 
 
@@ -1590,11 +1593,19 @@ def test_what_is_not_on_offer_is_refused(world):
     assert post({"app": "blender", "tier": "a10"}) == 409, "a tier the deployment has not switched on"
 
 
-def test_a_second_open_session_is_refused(world):
-    client = world[0]
+def test_an_account_runs_machines_while_its_credits_cover_a_first_minute_of_every_one(world):
+    client, store = world[0], world[2]
     body = {"app": "blender", "tier": "cpu"}
-    assert client.post("/v1/sessions", headers=auth("alice-token"), json=body).status_code == 200
-    assert client.post("/v1/sessions", headers=auth("alice-token"), json=body).status_code == 409
+    first = client.post("/v1/sessions", headers=auth("alice-token"), json=body)
+    second = client.post("/v1/sessions", headers=auth("alice-token"), json=body)
+    assert (first.status_code, second.status_code) == (200, 200), "a second machine starts beside the first"
+    per_minute = CATALOG.tiers["cpu"]["credits_per_minute"]
+    store.profiles[ALICE.id]["credits"] = 2 * per_minute
+    short = client.post("/v1/sessions", headers=auth("alice-token"), json=body)
+    assert short.status_code == 402 and "machines already open" in short.json()["detail"], short.text
+    store.profiles[ALICE.id].update(credits=100 * per_minute, max_sessions=2)
+    capped = client.post("/v1/sessions", headers=auth("alice-token"), json=body)
+    assert capped.status_code == 409 and "limited to 2 machines" in capped.json()["detail"], "an operator's cap still holds"
 
 
 def test_another_users_session_does_not_exist_for_this_one(world):
@@ -2033,8 +2044,10 @@ def test_an_engine_starts_in_its_projects_folder_on_the_users_credits(studio):
     assert engine["project_id"] == film["id"] and engine["app"] == "filmcraft"
     assert [e["id"] for e in client.get(f"/v1/projects/{film['id']}/engines", headers=auth("alice-token")).json()["engines"]] == [engine["id"]]
     assert client.get(f"/v1/projects/{other['id']}/engines", headers=auth("alice-token")).json()["engines"] == []
-    assert client.post(f"/v1/projects/{other['id']}/engines", headers=auth("alice-token"),
-                       json={"app": "blender", "tier": "cpu"}).status_code == 409, "one open session per user, as before"
+    beside = client.post(f"/v1/projects/{other['id']}/engines", headers=auth("alice-token"), json={"app": "blender", "tier": "cpu"})
+    assert beside.status_code == 200, "a machine in another project starts beside the first"
+    assert [e["id"] for e in client.get(f"/v1/projects/{other['id']}/engines", headers=auth("alice-token")).json()["engines"]] == [
+        beside.json()["engine"]["id"]], "each project lists its own"
     assert client.post(f"/v1/projects/{other['id']}/engines", headers=auth("alice-token"),
                        json={"app": "effectcraft", "tier": "cpu"}).status_code == 400, "an engine that is announced, not offered"
     assert client.post(f"/v1/sessions/{engine['id']}/link", headers=auth("alice-token")).json()["url"].startswith("https://sb-1.")
@@ -3416,12 +3429,19 @@ def test_a_picture_in_the_repository_is_brought_into_the_library_to_be_a_referen
     assert [m["kind"] for m in next(a for a in library if a["tag"] == "@coach-waters")["media"]] == ["image"], "one picture, kept once"
 
 
-def test_a_start_past_the_one_machine_limit_names_the_machine_and_the_project_that_hold_it(studio):
+def test_machines_run_in_several_projects_at_once_and_a_cap_names_the_machines_that_hold_it(studio):
     client, model = studio.client, studio.model
     capyverse = new_project(client, name="capyverse", discipline="games", format="Game")
     film = new_project(client)
     held = client.post(f"/v1/projects/{capyverse['id']}/engines", headers=auth("alice-token"), json={"app": "filmcraft", "tier": "cpu"})
     assert held.status_code == 200, held.text
+    beside = client.post(f"/v1/projects/{film['id']}/engines", headers=auth("alice-token"), json={"app": "filmcraft", "tier": "cpu"})
+    again = client.post(f"/v1/projects/{film['id']}/engines", headers=auth("alice-token"), json={"app": "blender", "tier": "cpu"})
+    assert (beside.status_code, again.status_code) == (200, 200), "another project, and a second machine in it, start too"
+    for opened in (beside, again):
+        assert client.delete(f"/v1/sessions/{opened.json()['engine']['id']}", headers=auth("alice-token")).status_code == 200
+    # An operator capped this account at one machine
+    studio.store.profiles[ALICE.id]["max_sessions"] = 1
     started, listed = use("engine_start", app="blender", tier="cpu"), use("engine_list")
     model.script(reply(started, listed), reply(say("Another machine is open.")))
     message(client, film["id"], "Open Blender")

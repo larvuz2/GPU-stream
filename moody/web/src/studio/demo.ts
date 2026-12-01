@@ -1517,7 +1517,7 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
     id: 'demo-user',
     email: DEMO_EMAIL,
     credits: 412,
-    max_sessions: 3,
+    max_sessions: null,
     ...(legacy
       ? {}
       : {

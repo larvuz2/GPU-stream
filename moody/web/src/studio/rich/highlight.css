@@ -1,0 +1,110 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/*
+ * The colors of a highlighted code block (`highlight.ts`), one class per kind of token
+ * (`hl-<kind>`), on the site's tokens (`styles.css`).
+ *
+ * The block is quiet: most of it stays the conversation's text color, and color picks out only
+ * what a reader scans for. Keywords are the intelligence's lavender; strings, numbers, functions,
+ * and tags take the status hues, each mixed toward the text color so that none shouts on the
+ * block's near-black; comments, operators, and punctuation step down the neutral scale. Electric
+ * Lime is kept for meta (decorators, attributes, preprocessor lines), which are rare, so the
+ * person's color stays the person's. Every hue reads at better than 4.5:1 on the block, and a
+ * kind never leans on color alone where it matters: comments are also italic, headings bold, and
+ * a diff's lines also wear a tinted band.
+ *
+ * The rules are in the `components` layer, as the site's are, so a utility in the markup still
+ * overrides one; the layer order is stated here as well, since this sheet may load before the
+ * site's.
+ */
+
+@layer theme, base, components, utilities;
+
+@layer components {
+  .prose-studio pre .hl-keyword {
+    color: var(--color-lavender);
+  }
+
+  .prose-studio pre .hl-string {
+    color: color-mix(in oklab, var(--color-ok) 80%, var(--color-fg));
+  }
+
+  .prose-studio pre .hl-number,
+  .prose-studio pre .hl-literal {
+    color: color-mix(in oklab, var(--color-warn) 85%, var(--color-fg));
+  }
+
+  .prose-studio pre .hl-comment {
+    color: var(--color-faint);
+    font-style: italic;
+  }
+
+  .prose-studio pre .hl-function {
+    color: color-mix(in oklab, var(--color-info) 85%, var(--color-fg));
+  }
+
+  .prose-studio pre .hl-type,
+  .prose-studio pre .hl-builtin {
+    color: color-mix(in oklab, var(--color-info) 55%, var(--color-fg));
+  }
+
+  .prose-studio pre .hl-tag {
+    color: color-mix(in oklab, var(--color-bad) 80%, var(--color-fg));
+  }
+
+  .prose-studio pre .hl-attribute {
+    color: color-mix(in oklab, var(--color-warn) 60%, var(--color-fg));
+  }
+
+  .prose-studio pre .hl-property {
+    color: color-mix(in oklab, var(--color-info) 30%, var(--color-fg));
+  }
+
+  .prose-studio pre .hl-variable {
+    color: color-mix(in oklab, var(--color-bad) 55%, var(--color-fg));
+  }
+
+  .prose-studio pre .hl-regex {
+    color: color-mix(in oklab, var(--color-bad) 70%, var(--color-warn));
+  }
+
+  .prose-studio pre .hl-operator,
+  .prose-studio pre .hl-punctuation {
+    color: var(--color-muted);
+  }
+
+  .prose-studio pre .hl-meta {
+    color: color-mix(in oklab, var(--color-lime) 70%, var(--color-fg));
+  }
+
+  .prose-studio pre .hl-heading {
+    color: var(--color-fg);
+    font-weight: 600;
+  }
+
+  .prose-studio pre .hl-emphasis {
+    color: var(--color-fg);
+    font-style: italic;
+  }
+
+  .prose-studio pre .hl-inserted,
+  .prose-studio pre .hl-deleted {
+    /* The band runs the whole line, whatever its length, so a diff reads by its edges as well as its color. */
+    display: inline-block;
+    min-width: 100%;
+  }
+
+  .prose-studio pre .hl-inserted {
+    color: var(--color-ok);
+    background: color-mix(in oklab, var(--color-ok) 10%, transparent);
+  }
+
+  .prose-studio pre .hl-deleted {
+    color: var(--color-bad);
+    background: color-mix(in oklab, var(--color-bad) 10%, transparent);
+  }
+}
