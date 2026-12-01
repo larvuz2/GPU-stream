@@ -68,3 +68,26 @@ def run(command: str) -> Ran:
         ) from None
     lines = [str(entry.get("Output", "")) for entry in reply.get("LogOutput") or [] if isinstance(entry, dict)]
     return Ran(lines, str(reply.get("CommandResult") or "").strip(), reply.get("ReturnValue") is True)
+
+
+def answers(seconds: float = 10.0) -> bool:
+    """Whether the editor runs a trivial command within `seconds`: `False` while a modal dialog holds it, or when it is not open.
+
+    A dialog (Play In Editor's about Blueprint errors among them) runs a loop of its own in which the
+    editor takes no Remote Control call, so a render waiting behind one is told apart from a slow one.
+    """
+    body = {
+        "objectPath": PYTHON_LIBRARY,
+        "functionName": "ExecutePythonCommandEx",
+        "parameters": {"PythonCommand": "pass"},
+        "generateTransaction": False,
+    }
+    request = urllib.request.Request(
+        f"{ENDPOINT}/remote/object/call", data=json.dumps(body).encode(), method="PUT", headers={"Content-Type": "application/json"}
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=seconds) as response:
+            response.read()
+        return True
+    except (urllib.error.URLError, ConnectionError, TimeoutError, OSError):
+        return False

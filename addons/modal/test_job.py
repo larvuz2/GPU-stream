@@ -41,3 +41,30 @@ def test_a_job_of_a_machine_that_ended_is_lost_on_the_next_even_where_its_proces
         pid = (tmp_path / "jobs" / "unreal-editor" / "pid").read_text().strip()
         subprocess.run(["kill", pid], capture_output=True)
         time.sleep(0.2)
+
+
+def test_a_job_counts_as_use_while_it_runs_unless_it_was_started_not_to(tmp_path: Path) -> None:
+    activity = tmp_path / "activity"
+    counted = job(tmp_path, "ta-one", "start", "render", "--", "sleep", "2")
+    assert counted.returncode == 0, counted.stderr
+    time.sleep(0.5)
+    assert activity.exists(), "a render marks the session in use"
+    activity.unlink()
+    environment_off = {"SELKIES_MODAL_JOB_COUNTS": "no"}
+    uncounted = subprocess.run(
+        ["bash", str(JOB), "start", "unreal-editor", "--", "sleep", "8"], capture_output=True, text=True,
+        env={**os.environ, "SELKIES_MODAL_WORKSPACE": str(tmp_path), "SELKIES_MODAL_ACTIVITY_FILE": str(activity),
+             "MODAL_TASK_ID": "ta-one", **environment_off},
+    )
+    assert uncounted.returncode == 0, uncounted.stderr
+    # The render, still running, touches it again within its 10 s; wait for it to end first
+    deadline = time.monotonic() + 5
+    while "running" in job(tmp_path, "ta-one", "status", "render").stdout and time.monotonic() < deadline:
+        time.sleep(0.1)
+    if activity.exists():
+        activity.unlink()
+    time.sleep(0.5)
+    assert "running" in job(tmp_path, "ta-one", "status", "unreal-editor").stdout
+    assert not activity.exists(), "a job started not to count leaves the session's idle timeout to others"
+    assert (tmp_path / "jobs" / "unreal-editor" / "counts").read_text().strip() == "no"
+    job(tmp_path, "ta-one", "stop", "unreal-editor")

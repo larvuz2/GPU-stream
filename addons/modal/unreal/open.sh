@@ -23,8 +23,15 @@
 #      the first START_SECONDS, with the end of its log.
 #   0  It is running: building the project's C++ modules first where it has
 #      any, then the editor. It runs as the session job `unreal-editor`
-#      (`selkies-modal-job status|log|stop unreal-editor`), which counts as use
-#      of the session for as long as it runs.
+#      (`selkies-modal-job status|log|stop unreal-editor`).
+#
+# The editor counts as use of the session while it is at work on its own: while
+# it starts (the build, then until its Remote Control answers) and while it
+# compiles shaders (a ShaderCompileWorker runs), each of which can take longer
+# than the idle timeout. An editor that is open and idle does not count, or a
+# session with one would run until its lifetime ends whoever used it: the person
+# in the Unreal view (view/gateway.py), the agent's commands, and jobs such as a
+# render count instead.
 #
 # The editor is Epic's own, in /opt/unreal, started on the project with:
 #
@@ -83,6 +90,7 @@ JOB=unreal-editor
 # an earlier one compiled
 DDC="${SELKIES_MODAL_WORKSPACE:-${HOME}/workspace}/.unreal/DerivedDataCache"
 START_SECONDS=20
+REMOTE_CONTROL=http://127.0.0.1:30010
 
 say() {
   echo "selkies-modal-unreal-open: $*" >&2
@@ -97,9 +105,23 @@ print(value if isinstance(value, str) else len(value or []))
 ' "$1" "$2" 2> /dev/null
 }
 
+# Marks the session as in use every 10 s while the editor, the process $1, starts or compiles shaders,
+# until it ends. The editor takes this shell's process when it execs, so $1 is this shell's.
+editor_at_work() {
+  local editor=$1
+  while kill -0 "${editor}" 2> /dev/null; do
+    if [ "$(curl -s -o /dev/null -m 3 -w '%{http_code}' "${REMOTE_CONTROL}/remote/info")" = 000 ] ||
+      pgrep -f "Binaries/Linux/ShaderCompileWorker" > /dev/null 2>&1; then
+      touch "${SELKIES_MODAL_ACTIVITY_FILE:-/tmp/selkies-modal/activity}" 2> /dev/null
+    fi
+    sleep 10
+  done
+}
+
 # The job itself, as `selkies-modal-job` runs it: the C++ build where there is
 # one, then the editor in this process's place.
 if [ "${1-}" = "--run" ]; then
+  editor_at_work "$$" &
   project=$2
   name="$(basename "${project}" .uproject)"
   if [ "$(descriptor_field "${project}" Modules)" != 0 ]; then
@@ -178,7 +200,7 @@ if [ ! -e "${config}" ]; then
   fi
 fi
 
-selkies-modal-job start "${JOB}" -- "$0" --run "${project}" > /dev/null || exit 1
+SELKIES_MODAL_JOB_COUNTS=no selkies-modal-job start "${JOB}" -- "$0" --run "${project}" > /dev/null || exit 1
 for _ in $(seq 1 "${START_SECONDS}"); do
   sleep 1
   case "$(selkies-modal-job status "${JOB}" | cut -f 2)" in

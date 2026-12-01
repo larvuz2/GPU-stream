@@ -26,7 +26,18 @@ setting's custom playback range: a still, and each of the look variants.
 
 The job is added to the editor's own queue, the queue's other jobs set aside
 while it runs and restored after, and rendered with the in-editor executor
-(`MoviePipelinePIEExecutor`), which plays the sequence in its level. `start`
+(`MoviePipelinePIEExecutor`), which plays the sequence in its level.
+
+Playing the level runs the game, and Play In Editor asks, in a modal dialog,
+whether to play when a loaded Blueprint failed to compile (a team's Blueprint
+that needs a plugin this machine lacks, a branch mid-change); off screen
+nobody answers it, and the editor waits. The engine skips that question for a
+Blueprint whose status is not "error" (`ResolveDirtyBlueprints`), and after a
+person answers "play anyway" it stops asking about those Blueprints, which play
+as they are. `play_past_blueprint_errors` gives that answer for them: the
+Blueprints in error are marked compiled until Play In Editor has begun, then
+marked in error again, and are named in the answer so the person hears which
+ones fail. `moody_unreal.playtest` plays the level the same way. `start`
 returns at once with the shot's length; the render runs on the editor's frames,
 and when the executor finishes, the marker file `start` was given is written
 with whether it succeeded and how long it took, which is what `render.py` waits
@@ -66,6 +77,43 @@ PRESETS = {
 }
 # The render in progress: its executor, its callback, and the queue's jobs it set aside
 RUNNING: dict[str, object] = {}
+# How long Blueprints marked compiled wait for Play In Editor to begin before they are marked in error again
+PLAY_WAIT_SECONDS = 120.0
+
+
+def play_past_blueprint_errors() -> list[str]:
+    """Answer Play In Editor's question about Blueprints with errors before it is asked, as "play anyway".
+
+    Every loaded Blueprint whose status is error is marked compiled until Play In Editor has begun
+    (or `PLAY_WAIT_SECONDS` have passed), then marked in error again.
+
+    Returns:
+        The paths of the Blueprints that failed to compile, for the caller to name.
+    """
+    failing = [
+        blueprint for blueprint in unreal.ObjectIterator(unreal.Blueprint)
+        if blueprint.get_editor_property("status") == unreal.BlueprintStatus.BS_ERROR
+    ]
+    if not failing:
+        return []
+    for blueprint in failing:
+        blueprint.set_editor_property("status", unreal.BlueprintStatus.BS_UP_TO_DATE)
+    level = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+    asked = time.monotonic()
+    handle: list[object] = []
+
+    def restore(delta: float) -> None:
+        if not level.is_in_play_in_editor() and time.monotonic() - asked < PLAY_WAIT_SECONDS:
+            return
+        unreal.unregister_slate_post_tick_callback(handle[0])
+        for blueprint in failing:
+            try:
+                blueprint.set_editor_property("status", unreal.BlueprintStatus.BS_ERROR)
+            except Exception:  # a Blueprint collected meanwhile has nothing to mark
+                pass
+
+    handle.append(unreal.register_slate_post_tick_callback(restore))
+    return [blueprint.get_path_name() for blueprint in failing]
 
 
 def level_of_editor() -> str:
@@ -151,10 +199,14 @@ def start(sequence_path: str, level_path: str, folder: str, preset_name: str, ma
             json.dump({"success": bool(success), "seconds": round(time.monotonic() - began, 1)}, written)
         os.replace(f"{marker}.part", marker)
 
+    failing = play_past_blueprint_errors()
     executor = subsystem.render_queue_with_executor(unreal.MoviePipelinePIEExecutor)
     executor.on_executor_finished_delegate.add_callable_unique(finished)
     RUNNING.update(executor=executor, finished=finished)
-    return {"frames": frames, "fps": fps, "level": level, "sequence": sequence.get_path_name(), "unset": refused}
+    return {
+        "frames": frames, "fps": fps, "level": level, "sequence": sequence.get_path_name(), "unset": refused,
+        "blueprints_with_errors": failing,
+    }
 
 
 def run(sequence_path: str, level_path: str, folder: str, preset_name: str, marker: str, frame: int | None = None) -> None:

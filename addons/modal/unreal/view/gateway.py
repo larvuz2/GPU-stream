@@ -24,6 +24,17 @@ server does not answer yet, the request is answered with PAGE, which carries
 seconds and reloads once an answer comes without that header, so an open page
 turns into the player by itself.
 
+A person watching the editor is using the session even when no key or click
+reaches the desktop, since their input goes to the editor over WebRTC, which
+the desktop's idle counter never sees. So while a WebSocket the gateway passes
+through is open (the player's signalling connection, held for as long as the
+stream plays), the gateway marks the session as in use every
+`ACTIVITY_SECONDS` (`SELKIES_MODAL_ACTIVITY_FILE`, session.sh's idle timeout).
+A viewer who stops using the stream is disconnected by the player after a
+while (`TimeoutIfIdle` on the view's link, sandbox.py's `unreal_view_link`),
+which closes that connection, so a tab left open does not keep a session for
+its whole lifetime.
+
 This is Python because the base image has it, and its standard library is
 enough for a proxy that only rewrites a request line and passes bytes through.
 """
@@ -40,6 +51,8 @@ VIEW_HEADER = b"X-Selkies-Modal-View: placeholder"
 HEAD_LIMIT = 64 * 1024
 # How long a request's head may take to arrive
 HEAD_SECONDS = 30.0
+# How often an open stream marks the session as in use, well inside its idle timeout
+ACTIVITY_SECONDS = 10.0
 NOT_FOUND = b"HTTP/1.1 404 Not Found\r\nContent-Type: text/plain\r\nContent-Length: 10\r\nConnection: close\r\n\r\nNot found\n"
 
 
@@ -87,10 +100,23 @@ async def pipe(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> No
 class Gateway:
     """The view's port: the secret path, the signalling server behind it, and the page while it is not there."""
 
-    def __init__(self, page: bytes, backend_port: int, prefix: str) -> None:
+    def __init__(self, page: bytes, backend_port: int, prefix: str, activity: Path | None = None) -> None:
         self.page = page
         self.backend_port = backend_port
         self.prefix = prefix
+        self.activity = activity
+        # The WebSockets passed through now: each a viewer's stream
+        self.viewers = 0
+
+    async def mark_use(self) -> None:
+        """Mark the session as in use every `ACTIVITY_SECONDS` while a viewer's stream is open."""
+        while True:
+            if self.viewers > 0 and self.activity is not None:
+                try:
+                    self.activity.touch()
+                except OSError:
+                    pass
+            await asyncio.sleep(ACTIVITY_SECONDS)
 
     def placeholder(self, head_only: bool) -> bytes:
         """The page, never cached, with the header the page's own check looks for."""
@@ -129,15 +155,28 @@ class Gateway:
             return
         backend_writer.write(head)
         await backend_writer.drain()
-        await asyncio.gather(pipe(reader, backend_writer), pipe(backend_reader, writer))
+        viewer = any(line.lower().startswith(b"upgrade:") for line in head.split(b"\r\n"))
+        self.viewers += viewer
+        try:
+            if viewer and self.activity is not None:
+                self.activity.touch()
+            await asyncio.gather(pipe(reader, backend_writer), pipe(backend_reader, writer))
+        except OSError:
+            pass
+        finally:
+            self.viewers -= viewer
 
 
 async def serve(port: int, gateway: Gateway) -> None:
     """Listen on every address, since Modal's tunnel reaches the Sandbox on its own interface."""
     server = await asyncio.start_server(gateway.handle, "0.0.0.0", port, limit=HEAD_LIMIT)
     print(f"[unreal-view] the view is served on port {port}", file=sys.stderr, flush=True)
-    async with server:
-        await server.serve_forever()
+    marking = asyncio.create_task(gateway.mark_use())
+    try:
+        async with server:
+            await server.serve_forever()
+    finally:
+        marking.cancel()
 
 
 def main() -> int:
@@ -145,7 +184,10 @@ def main() -> int:
     if len(sys.argv) != 4:
         print("usage: gateway.py PORT PAGE BACKEND_PORT", file=sys.stderr)
         return 2
-    gateway = Gateway(Path(sys.argv[2]).read_bytes(), int(sys.argv[3]), os.environ.get("SELKIES_SUBFOLDER", "").strip("/"))
+    activity = os.environ.get("SELKIES_MODAL_ACTIVITY_FILE")
+    gateway = Gateway(
+        Path(sys.argv[2]).read_bytes(), int(sys.argv[3]), os.environ.get("SELKIES_SUBFOLDER", "").strip("/"), Path(activity) if activity else None
+    )
     asyncio.run(serve(int(sys.argv[1]), gateway))
     return 0
 

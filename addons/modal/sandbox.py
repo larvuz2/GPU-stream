@@ -192,6 +192,10 @@ TURN_PORT = 3478
 UNREAL_VIEW_PORT = 8090
 # Where the Unreal view's signalling server serves the player page on loopback, behind the view's gateway
 UNREAL_PLAYER_PORT = 8091
+# The player's own settings on the view's link: it disconnects a viewer who has not touched the stream for
+# ten minutes (Epic's frontend reads `TimeoutIfIdle` and `AFKTimeout` from the page's address), which ends
+# the view gateway's marking of the session as in use (unreal/view/gateway.py)
+UNREAL_VIEW_SETTINGS = "TimeoutIfIdle=true&AFKTimeout=600"
 # The file the launcher writes the TURN relay's public HOST:PORT to, which the signalling server waits for
 UNREAL_TURN_ADDRESS = "/tmp/selkies-modal/unreal/turn-address"
 # The Unreal view's player: Node.js at the version Epic's release names (its NODE_VERSION), and Epic's Pixel
@@ -834,12 +838,14 @@ def unreal_desktop(image: modal.Image) -> modal.Image:
         .add_local_file(unreal / "DefaultRemoteControl.ini", f"{SHARE}/unreal/DefaultRemoteControl.ini", copy=True)
         # Rendering a Level Sequence in the open editor: a glimpse, or the final render (unreal/render.py)
         .add_local_file(unreal / "sequence_render.py", f"{SHARE}/unreal/sequence_render.py", copy=True)
+        .add_local_file(unreal / "sequence_capture.py", f"{SHARE}/unreal/sequence_capture.py", copy=True)
         .add_local_file(unreal / "editor.py", f"{SHARE}/unreal/editor.py", copy=True)
         .add_local_file(unreal / "render.py", "/usr/local/bin/selkies-modal-unreal-render", copy=True)
         .add_local_file(unreal / "render.py", f"{SHARE}/unreal/render.py", copy=True)
         # Moody's Unreal tools: the editor's side, and the command the agent runs (unreal/unreal_tool.py)
         .add_local_file(unreal / "moody_unreal.py", f"{SHARE}/unreal/moody_unreal.py", copy=True)
         .add_local_file(unreal / "unreal_tool.py", "/usr/local/bin/selkies-modal-unreal-tool", copy=True)
+        .add_local_file(unreal / "fetch.py", f"{SHARE}/unreal/fetch.py", copy=True)
         # Python run in the open editor, as the agent assembles a sequence before it renders one (unreal/python.py)
         .add_local_file(unreal / "python.py", "/usr/local/bin/selkies-modal-unreal-python", copy=True)
         .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)
@@ -1328,7 +1334,8 @@ def unreal_view_link(sandbox: modal.Sandbox) -> str:
     command runs as root, so it hands the folder and the file to the session's
     user, whose services write beside them.
     Asking for it counts as use of the session, as asking for the desktop's
-    link does.
+    link does, and so does watching the stream it opens, until the player
+    disconnects a viewer who left it alone (`UNREAL_VIEW_SETTINGS`).
     """
     try:
         host, port = tcp_address(sandbox, TURN_PORT)
@@ -1349,9 +1356,9 @@ def unreal_view_link(sandbox: modal.Sandbox) -> str:
     process.wait()
     tunnel = sandbox.tunnels().get(UNREAL_VIEW_PORT) if path else None
     if tunnel is not None:
-        return f"{tunnel.url}/{path}/"
+        return f"{tunnel.url}/{path}/?{UNREAL_VIEW_SETTINGS}"
     credentials = sandbox.create_connect_token(port=UNREAL_VIEW_PORT)
-    return f"{credentials.url}/?_modal_connect_token={credentials.token}"
+    return f"{credentials.url}/?_modal_connect_token={credentials.token}&{UNREAL_VIEW_SETTINGS}"
 
 
 def cadcraft_requests(sandbox: modal.Sandbox, requests: str, wait_seconds: int) -> modal.container_process.ContainerProcess:
