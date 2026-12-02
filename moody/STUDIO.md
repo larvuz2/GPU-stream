@@ -419,11 +419,15 @@ UnrealProject  {path, name, engine_association, version: "same" | "older" | "new
           lfs: true | false | string | null, size_bytes: number | null}: a .uproject
           in the engine's workspace, `opens` saying how this engine opens it
 Asset    {id, section, name, tag, description, metadata, created_at, updated_at,
-          media: [{kind: "image" | "video" | "audio" | "file", url, name, size?}], thumbnail_url}:
+          media: [{kind: "image" | "video" | "audio" | "file", url, name, size?, thumb_url?}], thumbnail_url}:
           a file's kind is its content type's family, and `file` for everything else and
           for a vendor's own format (a DXF or DWG drawing, which browsers send as
           `image/vnd.…`): a drawing is opened by the engine that reads it, never shown as
-          a picture. `size` is the file's in bytes, where the library recorded it
+          a picture. `size` is the file's in bytes, where the library recorded it.
+          `thumb_url` is a small JPEG of the file, at most 512 px on its long side: a
+          picture scaled down, a video's first opening frame that is not black, a PDF's
+          first page; absent where none was made. `thumbnail_url` is the `thumb_url` of the
+          first file that has one, else the first image's `url`, else null
 Event    {id, turn_id, kind, data, created_at}, kind one of
            user_message  {text, queued?, priority?, messages?, attachments?: [asset id]}  `attachments` are the
                                               entries the message attaches, in order
@@ -434,8 +438,8 @@ Event    {id, turn_id, kind, data, created_at}, kind one of
                                               agent's own `description` of it on the tools
                                               whose input says little (a shell command, an app's
                                               command, an Unreal Editor tool), else derived
-           tool_end      {call_id, ok, summary, media?: [{kind, url}]}  `media` are the files a
-                                              call made; one whose file is gone is left out
+           tool_end      {call_id, ok, summary, media?: [{kind, url, thumb_url?}]}  `media` are the
+                                              files a call made; one whose file is gone is left out
            ask           {question, options: [string]}
            plan          {items}
            library       {asset}, or {sections} when the agent set the sections; the asset
@@ -444,7 +448,7 @@ Event    {id, turn_id, kind, data, created_at}, kind one of
            screen        {engine_id, stream}  the agent puts an engine, in one of its
                                               streams ("Desktop", "Unreal"), on the Screen
            preview       {engine_id, caption, compare, step?, items: [{kind: "image" | "audio" | "video"
-                         | "file", url, name, seconds?, width?, height?}]}  work in progress the
+                         | "file", url, name, seconds?, width?, height?, thumb_url?}]}  work in progress the
                                               agent shows: files an engine wrote, or its screen;
                                               `compare` makes two items a before and after pair;
                                               `step: true` marks a look at work in progress,
@@ -466,8 +470,15 @@ is the most capable Claude model by default (`MOODY_AGENT_MODEL`); it needs
 `moody`. Library media is stored in Supabase Storage (bucket `library`,
 private); `url` fields are signed and expire. The log keeps a file by its
 path, so every `url` in an event (a call's `media`, the files of a `library`
-event's asset, a preview's items) is signed for the reading of the log that
-returned it, and reading the log again gives a fresh one.
+event's asset, a preview's items, a card's `media`) is signed for the reading of
+the log that returned it, and reading the log again gives a fresh one. A file's
+`thumb_url` is its small picture, made when the file arrives and stored beside
+it, and signed in the same reading. A file stored before it had one gets it
+the first time its project's library is read: that reading asks a job to make
+the missing pictures, a bounded batch a job, each full batch asking for the
+next, and a later reading shows them. A file whose picture cannot be made is
+tried once and goes without one; one the machine or Storage failed to read for
+a passing reason is tried again by a later job.
 
 ### The operator's admin routes
 
@@ -895,7 +906,7 @@ approval         {approval_id, tool, title, detail}   the agent waits for the pe
                                             the call will cost, as far as that is known
 approval_result  {approval_id, decision: "once" | "always" | "deny" | "expired"}
 ui               {ui_id, title, kind: "components" | "html", spec?, html?, height?, submit: string | null,
-                 waits, media: [{name, kind, url}]}
+                 waits, media: [{name, kind, url, thumb_url?}]}
                                             an interactive card. `spec` is a tree of the components
                                             `moody/ui.json` defines; `html` is a document the page
                                             runs in a sandboxed frame, opened on the control

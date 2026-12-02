@@ -14,10 +14,12 @@
  * name, or of its address where it has no name: a 3D model, a document, an archive, or any other
  * file.
  *
- * An entry is drawn by its picture where it has one (its thumbnail, else its first image), and
- * otherwise by the kind of its newest file, which the control plane lists first. An entry with no
- * file yet is a picture still to come, which is what a library entry is first made for: a
- * character, a place, or a product waiting for its reference.
+ * A file is drawn by its small picture (`thumb_url`: a picture scaled down, a video's opening
+ * frame, a document's first page) where the control plane made one, and a picture without one by
+ * itself. An entry is drawn by the picture of its newest file that has one, else by its first
+ * image, and otherwise by the kind of its newest file, which the control plane lists first. An
+ * entry with no file yet is a picture still to come, which is what a library entry is first made
+ * for: a character, a place, or a product waiting for its reference.
  * @module
  */
 import type { Asset, Media } from '../lib/api';
@@ -114,13 +116,34 @@ export function fileKind(media: Media): FileKind {
 }
 
 /**
+ * The picture that stands for a file.
+ *
+ * @param media The file.
+ * @returns Its small picture, else the file itself where it is a picture, else `null`.
+ */
+export function filePicture(media: Media): string | null {
+  return media.thumb_url ?? (media.kind === 'image' ? media.url : null);
+}
+
+/**
+ * The file whose picture stands for an entry.
+ *
+ * @param asset The entry.
+ * @returns Its newest file with a small picture, else its first image, else `undefined`.
+ */
+export function entryCover(asset: Asset): Media | undefined {
+  return asset.media.find((media) => media.thumb_url !== undefined) ?? asset.media.find((media) => media.kind === 'image');
+}
+
+/**
  * The picture that stands for an entry.
  *
  * @param asset The entry.
- * @returns Its thumbnail, else its first image, else `null`.
+ * @returns Its cover's picture ({@link entryCover}), else its thumbnail, else `null`.
  */
 export function entryPicture(asset: Asset): string | null {
-  return asset.thumbnail_url ?? asset.media.find((media) => media.kind === 'image')?.url ?? null;
+  const cover = entryCover(asset);
+  return (cover === undefined ? null : filePicture(cover)) ?? asset.thumbnail_url;
 }
 
 /**

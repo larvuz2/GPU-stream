@@ -10,13 +10,17 @@
  * reads as an empty square. The library's grid and an entry's files, and the conversation's line
  * for an entry the agent made, draw it alike, from the icons the rest of the page uses for the same
  * kinds (lucide's): a picture whose address no longer loads gives way to its kind's icon too.
+ *
+ * The picture is the file's small one where the control plane made it (`thumb_url`), a few dozen
+ * kilobytes that draw at once where the file itself runs to megabytes (`kinds.ts`). A video drawn
+ * by its opening frame can carry a small mark that it plays, so it does not read as a still.
  * @module
  */
 import { useState } from 'react';
-import { Box, FileArchive, FileIcon, FileText, Film, ImageIcon, Music, type LucideIcon } from 'lucide-react';
+import { Box, FileArchive, FileIcon, FileText, Film, ImageIcon, Music, Play, type LucideIcon } from 'lucide-react';
 import type { Asset, Media } from '../lib/api';
 import { cx } from '../lib/cx';
-import { entryKind, entryPicture, fileKind, type FileKind } from './kinds';
+import { entryCover, entryKind, entryPicture, filePicture, fileKind, type FileKind } from './kinds';
 
 /** The icon of each kind of file. */
 const KIND_ICONS: Readonly<Record<FileKind, LucideIcon>> = {
@@ -58,6 +62,8 @@ interface SquareProps {
   className?: string;
   /** Classes for the icon. */
   iconClassName?: string;
+  /** Whether the picture is a video's, which a small mark in its corner says. */
+  plays?: boolean;
 }
 
 /**
@@ -66,7 +72,7 @@ interface SquareProps {
  * @param props The component's props.
  * @returns The square.
  */
-function Square({ picture, kind, className, iconClassName = 'size-1/3' }: SquareProps) {
+function Square({ picture, kind, className, iconClassName = 'size-1/3', plays = false }: SquareProps) {
   // The address that failed: a new one, as a fresh reading of the log brings, is tried again.
   const [failed, setFailed] = useState<string | null>(null);
   const shown = picture !== null && picture !== failed;
@@ -87,6 +93,11 @@ function Square({ picture, kind, className, iconClassName = 'size-1/3' }: Square
           <KindIcon kind={kind} className={iconClassName} />
         </span>
       )}
+      {shown && plays ? (
+        <span className="preview-badge bottom-1.5 left-1.5 px-1">
+          <Play className="size-2.5 fill-current" aria-hidden="true" />
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -99,6 +110,8 @@ interface AssetThumbProps {
   className?: string;
   /** Classes for the icon. */
   iconClassName?: string;
+  /** Whether an entry drawn by a video's frame carries the mark that it plays. */
+  marked?: boolean;
 }
 
 /**
@@ -107,9 +120,15 @@ interface AssetThumbProps {
  * @param props The component's props.
  * @returns The square.
  */
-export function AssetThumb({ asset, className, iconClassName }: AssetThumbProps) {
+export function AssetThumb({ asset, className, iconClassName, marked = false }: AssetThumbProps) {
   return (
-    <Square picture={entryPicture(asset)} kind={entryKind(asset)} className={className} iconClassName={iconClassName} />
+    <Square
+      picture={entryPicture(asset)}
+      kind={entryKind(asset)}
+      className={className}
+      iconClassName={iconClassName}
+      plays={marked && entryCover(asset)?.kind === 'video'}
+    />
   );
 }
 
@@ -132,10 +151,11 @@ interface MediaThumbProps {
 export function MediaThumb({ media, className, iconClassName }: MediaThumbProps) {
   return (
     <Square
-      picture={media.kind === 'image' ? media.url : null}
+      picture={filePicture(media)}
       kind={fileKind(media)}
       className={className}
       iconClassName={iconClassName}
+      plays={media.kind === 'video'}
     />
   );
 }

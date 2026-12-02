@@ -8,23 +8,40 @@
  * The body of the Latest module of the right column: the newest version of the piece, at hand
  * whatever the conversation has moved on to.
  *
- * It plays the newest version the session showed and names it (`versions` in `transcript.ts`:
- * the previews the agent called a version, or failing one the newest video or sound). The
- * versions before it are listed under it, each one press away: the one pressed plays in the
- * newest one's place, until the person goes back or a newer version arrives. Beside its name,
- * one control leads to where the version was shown in the conversation and one hands its file to
- * the person to keep ({@link downloadAddress}).
+ * It shows the newest version the session showed (`versions` in `transcript.ts`: the previews
+ * the agent called a version, or failing one the newest video or sound) and, under it, one line:
+ * the version's name, and three controls that lead to where it was shown in the conversation,
+ * hand its file to the person to keep ({@link downloadAddress}), and put it on the full screen.
+ * Where there are several versions, the name is a button that opens a menu of them all, the
+ * newest first: the one chosen shows in the newest one's place until the person chooses again
+ * or a newer version arrives.
  *
- * Full screen is the browser's own, asked of the player's frame: a video or a picture fills the
- * screen, and a sound, which has nothing to fill it with, is shown under the version's name and
- * what the agent said of it. A browser that offers none (a phone's, which gives a video its own
- * full screen control) is not offered the button. Nothing plays by itself.
+ * A video, a picture, or a sound plays in the browser's own player. A document the agent named a
+ * version shows a preview in the player's place ({@link DocumentPreview}).
+ *
+ * Full screen is the browser's own, asked of the player's frame: a video, a picture, or a
+ * document fills the screen, and a sound, which has nothing to fill it with, is shown under the
+ * version's name. A browser that offers none (a phone's, which gives a video its own full screen
+ * control) is not offered the button. Nothing plays by itself.
  * @module
  */
-import { useRef, useState } from 'react';
-import { AudioLines, Download, Film, Image, Maximize2, MessageSquare, type LucideIcon } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  AudioLines,
+  Check,
+  ChevronDown,
+  Download,
+  Film,
+  FileText,
+  Image,
+  Maximize2,
+  MessageSquare,
+  type LucideIcon,
+} from 'lucide-react';
 import { downloadAddress, type Media } from '../lib/api';
 import { MediaView } from './MediaView';
+import { Menu } from './Menu';
+import { Prose } from './Prose';
 import type { Version } from './transcript';
 
 /** The icon that says what kind of file a version is. */
@@ -32,8 +49,28 @@ const KIND_ICONS: Readonly<Record<Media['kind'], LucideIcon>> = {
   video: Film,
   audio: AudioLines,
   image: Image,
-  file: Film,
+  file: FileText,
 };
+
+/** The documents whose opening a preview reads, by extension, and how it draws them. */
+const TEXT_FORMATS: ReadonlyMap<string, 'markdown' | 'text'> = new Map([
+  ['md', 'markdown'],
+  ['markdown', 'markdown'],
+  ['txt', 'text'],
+]);
+
+/** The most of a text document's opening that its preview reads, in characters. */
+const OPENING = 4000;
+
+/**
+ * The name a version goes by.
+ *
+ * @param version The version.
+ * @returns What the agent called it, else its file's name, else what showed it.
+ */
+function nameOf(version: Version): string {
+  return version.label ?? version.media.name ?? version.caption;
+}
 
 /** Props of {@link LatestBody}. */
 interface LatestBodyProps {
@@ -44,14 +81,14 @@ interface LatestBodyProps {
 }
 
 /**
- * Renders the newest version with its player, and the versions before it.
+ * Renders the version on show with its player, and the line under it.
  *
  * @param props The component's props.
  * @returns The module's body, or nothing while there is no version.
  */
 export function LatestBody({ versions, onShow }: LatestBodyProps) {
   const frame = useRef<HTMLDivElement>(null);
-  // The version pressed in the list plays until a newer one arrives, which the newest's key tells.
+  // The version chosen in the menu shows until a newer one arrives, which the newest's key tells.
   const [picked, setPicked] = useState<{ key: string; newest: string } | null>(null);
   const newest = versions[0];
   if (newest === undefined) {
@@ -59,28 +96,72 @@ export function LatestBody({ versions, onShow }: LatestBodyProps) {
   }
   const playing =
     (picked?.newest === newest.key ? versions.find((version) => version.key === picked.key) : undefined) ?? newest;
+  const name = nameOf(playing);
 
   return (
-    <div className="grid grid-cols-1 gap-3">
+    <div className="grid grid-cols-1 gap-2">
       <div ref={frame} className="latest-frame" data-kind={playing.media.kind}>
-        <div className="latest-name">
-          <p className="text-2xl font-semibold tracking-tight">{playing.label ?? 'The newest the session showed'}</p>
-          <p className="mt-2 text-sm leading-relaxed text-muted">{playing.caption}</p>
-        </div>
-        <MediaView
-          key={playing.key}
-          media={playing.media}
-          label={playing.label ?? playing.caption}
-          className={playing.media.kind === 'audio' ? 'border-0 bg-transparent' : 'aspect-video w-full'}
-        />
+        <p className="latest-name text-2xl font-semibold tracking-tight">{name}</p>
+        {playing.media.kind === 'file' ? (
+          <DocumentPreview key={playing.key} media={playing.media} name={name} />
+        ) : (
+          <MediaView
+            key={playing.key}
+            media={playing.media}
+            label={name}
+            className={playing.media.kind === 'audio' ? 'border-0 bg-transparent [&>span]:hidden' : 'aspect-video w-full'}
+          />
+        )}
       </div>
-      <div className="flex items-start gap-1">
+      <div className="flex items-center gap-1">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold tracking-tight">
-            {playing.label ?? 'The newest the session showed'}
-            {playing === newest ? null : <span className="font-normal text-faint"> · an earlier version</span>}
-          </p>
-          <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted">{playing.caption}</p>
+          {versions.length < 2 ? (
+            <p className="truncate px-1 text-sm">{name}</p>
+          ) : (
+            <Menu
+              label={`${name}, one of ${String(versions.length)} versions`}
+              trigger={
+                <>
+                  <span className="truncate">{name}</span>
+                  <ChevronDown className="size-3.5 flex-none text-faint" aria-hidden="true" />
+                </>
+              }
+              triggerClassName="latest-pick"
+              placement="below-start"
+              menuClassName="w-72 max-w-[calc(100vw-2rem)]"
+              items={
+                <>
+                  {versions.map((version) => {
+                    const Icon = KIND_ICONS[version.media.kind];
+                    return (
+                      <button
+                        key={version.key}
+                        type="button"
+                        role="menuitem"
+                        className="menu-item"
+                        aria-current={version === playing ? 'true' : undefined}
+                        onClick={() => {
+                          setPicked(version === newest ? null : { key: version.key, newest: newest.key });
+                        }}
+                      >
+                        <Icon aria-hidden="true" />
+                        <span className="min-w-0 flex-1 truncate">{nameOf(version)}</span>
+                        {version === newest ? <span className="text-xs text-faint">Latest</span> : null}
+                        {version === playing ? (
+                          <>
+                            <Check aria-hidden="true" />
+                            <span className="sr-only">, showing</span>
+                          </>
+                        ) : (
+                          <span className="size-4 flex-none" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </>
+              }
+            />
+          )}
         </div>
         <button
           type="button"
@@ -118,34 +199,109 @@ export function LatestBody({ versions, onShow }: LatestBodyProps) {
           </button>
         ) : null}
       </div>
-      {versions.length < 2 ? null : (
-        <div>
-          <h3 className="section-label">
-            Versions <span className="font-normal tracking-normal tabular-nums">{versions.length}</span>
-          </h3>
-          <ul className="mt-1.5 grid grid-cols-1 gap-0.5">
-            {versions.map((version) => {
-              const Icon = KIND_ICONS[version.media.kind];
-              return (
-                <li key={version.key}>
-                  <button
-                    type="button"
-                    className="version-row"
-                    aria-current={version === playing ? 'true' : undefined}
-                    onClick={() => {
-                      setPicked(version === newest ? null : { key: version.key, newest: newest.key });
-                    }}
-                  >
-                    <Icon className="size-3.5 flex-none text-faint" aria-hidden="true" />
-                    <span className="min-w-0 flex-1 truncate">{version.label ?? version.caption}</span>
-                    {version === newest ? <span className="text-[0.6875rem] text-faint">Latest</span> : null}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
+    </div>
+  );
+}
+
+/**
+ * Reads the opening of a text file, taking no more of it than the preview shows: a document may
+ * run to megabytes, and the preview is its first lines.
+ *
+ * @param response The file's response.
+ * @returns Its first `OPENING` characters, or fewer where it is shorter.
+ */
+async function openingOf(response: Response): Promise<string> {
+  const reader = response.body?.getReader();
+  if (reader === undefined) {
+    return (await response.text()).slice(0, OPENING);
+  }
+  const decoder = new TextDecoder();
+  let text = '';
+  while (text.length < OPENING) {
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  void reader.cancel();
+  return text.slice(0, OPENING);
+}
+
+/** Props of {@link DocumentPreview}. */
+interface DocumentPreviewProps {
+  /** The document. */
+  media: Media;
+  /** The version's name. */
+  name: string;
+}
+
+/**
+ * Renders a preview of a document in the player's place.
+ *
+ * A document with a `thumb_url` (a PDF's first page, as the control plane draws it) shows that
+ * picture. A Markdown file's opening is read from its address and drawn as the conversation
+ * draws the agent's text ({@link Prose}), and a plain text file's opening as it is, its spacing
+ * kept. Anything else, and a text that is still on its way or cannot be read, is a still tile of
+ * the kind's icon and the document's name: never a loading animation. The site's content
+ * security policy lets the page read any `https:` address (`connect-src`) and show any `https:`
+ * picture (`img-src`), and embeds no document (`object-src 'none'`), which is why a PDF is shown
+ * by its picture.
+ *
+ * @param props The component's props.
+ * @returns The preview.
+ */
+function DocumentPreview({ media, name }: DocumentPreviewProps) {
+  const [opening, setOpening] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const extension = /\.([a-z]+)$/i.exec(media.name ?? new URL(media.url, window.location.href).pathname)?.[1] ?? '';
+  const format = media.thumb_url === undefined ? (TEXT_FORMATS.get(extension.toLowerCase()) ?? null) : null;
+  const url = media.url;
+
+  useEffect(() => {
+    if (format === null) {
+      return;
+    }
+    const leaving = new AbortController();
+    fetch(url, { signal: leaving.signal })
+      .then((response) => (response.ok ? openingOf(response) : null))
+      .then((text) => {
+        if (text !== null) {
+          setOpening(text);
+        }
+      })
+      .catch(() => {
+        // Gone, or the page moved on: the tile stays.
+      });
+    return () => {
+      leaving.abort();
+    };
+  }, [url, format]);
+
+  if (media.thumb_url !== undefined && !failed) {
+    return (
+      <img
+        src={media.thumb_url}
+        alt={name}
+        decoding="async"
+        className="latest-page"
+        onError={() => {
+          setFailed(true);
+        }}
+      />
+    );
+  }
+  if (opening !== null && format !== null) {
+    return (
+      <div className="latest-doc" role="document" aria-label={name}>
+        {format === 'markdown' ? <Prose text={opening} /> : <pre className="mono text-[0.6875rem]">{opening}</pre>}
+      </div>
+    );
+  }
+  return (
+    <div className="grid aspect-video w-full place-content-center justify-items-center gap-2 p-4 text-xs text-faint">
+      <FileText className="size-6" aria-hidden="true" />
+      <span className="max-w-full truncate">{name}</span>
     </div>
   );
 }

@@ -22,6 +22,7 @@ import { useId, useState } from 'react';
 import { ExternalLink, FileText, ImageOff } from 'lucide-react';
 import { Dialog } from '../../components/Dialog';
 import type { Embed } from '../markdown';
+import { videoAddress } from '../present';
 
 /** Props of {@link Embeds}. */
 interface EmbedsProps {
@@ -128,7 +129,7 @@ function OtherFile({ item }: FileProps) {
   switch (item.kind) {
     case 'video':
       return (
-        <video className="rich-video" src={item.url} controls preload="metadata" playsInline aria-label={item.label} onError={fail} />
+        <video className="rich-video" src={videoAddress(item.url)} controls preload="metadata" playsInline aria-label={item.label} onError={fail} />
       );
     case 'audio':
       return (

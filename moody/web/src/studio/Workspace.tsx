@@ -6,8 +6,10 @@
 
 /**
  * The open project: its header, conversation, and composer in the center, and in the right column
- * the Screen over the Latest (the newest version of the piece, once the session has shown one),
- * Environment (engines, repositories, and what the agent works with), Plan, and Library panels.
+ * the Screen, then the work under way where there is any, the Plan (once the agent has written one)
+ * and the Subagents (while one works), so it is seen first, then the Latest (the newest version of
+ * the piece, once the session has shown one), Library, and Environment (engines, repositories, and
+ * what the agent works with) panels.
  *
  * It renders three regions of the studio's grid (`studio.css`) and is keyed by the project, so
  * opening another project starts its data afresh. Each region knows how to lead to the others: a
@@ -33,7 +35,7 @@
  * @module
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type RefObject } from 'react';
-import { Layers, ListChecks, PanelRightClose, PanelRightOpen, Play, Plus, Server, Users } from 'lucide-react';
+import { PanelRightClose, PanelRightOpen, Plus } from 'lucide-react';
 import {
   ALWAYS,
   BROWSER_TIER,
@@ -133,6 +135,8 @@ interface WorkspaceProps {
   onFirstMessageTaken: () => void;
   /** Opens Settings on Billing, where credits are bought. */
   onAddCredits: () => void;
+  /** Opens Settings on Connections, where the accounts the agent's connectors stand on are managed. */
+  onConnections: () => void;
   /** Opens Settings on the Agent tab, at the limit a turn reached, or `null` where there are none to set. */
   onLimits: ((reached: TurnLimit) => void) | null;
   /** Drawn instead of the stream, where there is none to show. */
@@ -192,6 +196,8 @@ export function Workspace(props: WorkspaceProps) {
     props.firstMessage !== null && project.format === '' ? props.firstMessage : '',
   );
   const [screenId, setScreenId] = useState<string | null>(takenOver === null ? null : browserEngineId(takenOver));
+  // When the person last put an engine on screen, which one that had already ended is shown from.
+  const [screenAt, setScreenAt] = useState(0);
   const [picked, setPicked] = useState<Picked | null>(null);
   const [openAssetId, setOpenAssetId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -200,6 +206,8 @@ export function Workspace(props: WorkspaceProps) {
   const process = useMemo(() => processMedia(items), [items]);
   const working = useMemo(() => workingSubagents(items), [items]);
   const shown = useMemo(() => versions(items), [items]);
+  // What the Screen's player takes: a document is a version of the work, though nothing plays it.
+  const played = useMemo(() => shown.filter((version) => version.media.kind !== 'file'), [shown]);
   const environmentRef = useRef<HTMLDivElement>(null);
   const planRef = useRef<HTMLDivElement>(null);
   const libraryRef = useRef<HTMLDivElement>(null);
@@ -208,7 +216,7 @@ export function Workspace(props: WorkspaceProps) {
   const agentShown = data.screenRequest;
   // A minute's tick is enough for an engine that ended a while ago to leave the screen
   const now = useNow(true, 60_000);
-  const screen = pickScreen(engines, screenId, agentShown?.engineId ?? null, now);
+  const screen = pickScreen(engines, screenId, screenAt, agentShown?.engineId ?? null, now);
   // The versions take the screen where an edit of one is known: while no engine is at work on it,
   // and over the one engine the person chose them over, so another engine put on screen shows itself.
   const tracked = useMemo(() => shown.some((version) => version.edit !== null), [shown]);
@@ -326,6 +334,16 @@ export function Workspace(props: WorkspaceProps) {
   }
 
   /**
+   * Puts an engine on screen, noting when.
+   *
+   * @param id The engine.
+   */
+  function pickEngine(id: string): void {
+    setScreenId(id);
+    setScreenAt(Date.now());
+  }
+
+  /**
    * Puts an engine on screen.
    *
    * @param id The engine.
@@ -333,7 +351,7 @@ export function Workspace(props: WorkspaceProps) {
    *   request does, while the agent's leaves them reading the conversation.
    */
   function showEngine(id: string, switchTab = true): void {
-    setScreenId(id);
+    pickEngine(id);
     folds.unfold('screen');
     if (props.paneCollapsed && !focus) {
       props.onPaneCollapsed(false);
@@ -529,7 +547,7 @@ export function Workspace(props: WorkspaceProps) {
       <Stage
         engines={engines}
         engine={screen}
-        onSelect={setScreenId}
+        onSelect={pickEngine}
         stream={shownPicture}
         onStream={chooseStream}
         focus={focus}
@@ -555,12 +573,13 @@ export function Workspace(props: WorkspaceProps) {
           void data.refreshEngines();
         }}
         onStartEngine={() => {
+          folds.unfold('environment.engines');
           reveal('environment', environmentRef);
         }}
         narrow={narrow}
         mobileHidden={narrow && tab !== 'screen'}
         standIn={props.standIn}
-        versions={tracked ? shown : NO_VERSIONS}
+        versions={tracked ? played : NO_VERSIONS}
         versionsShown={versionsShown}
         onVersions={(over) => {
           setVersionsOver(over ? (screen?.id ?? null) : null);
@@ -573,37 +592,37 @@ export function Workspace(props: WorkspaceProps) {
         aria-label="Project panels"
         data-mobile-hidden={narrow && tab !== 'workspace'}
       >
-        {working.length === 0 ? null : (
-          <div className="border-b border-[var(--studio-line)]">
-            <Panel
-              title="Subagents"
-              icon={Users}
-              open={unfolded('working')}
-              onToggle={toggle('working')}
-              badge={String(working.length)}
-            >
-              <WorkingBody working={working} />
+        {plan.length === 0 ? null : (
+          <div ref={planRef}>
+            <Panel title="Plan" open={unfolded('plan')} onToggle={toggle('plan')} badge={planProgress(plan)}>
+              <PlanBody items={plan} running={data.running} />
             </Panel>
           </div>
+        )}
+        {working.length === 0 ? null : (
+          <Panel
+            title="Subagents"
+            open={unfolded('working')}
+            onToggle={toggle('working')}
+            badge={String(working.length)}
+          >
+            <WorkingBody working={working} />
+          </Panel>
         )}
         {shown.length === 0 || versionsOnScreen ? null : (
           <Panel
             title="Latest"
-            icon={Play}
             open={unfolded('latest')}
             onToggle={toggle('latest')}
-            badge={shown[0]?.label ?? undefined}
+            // Unfolded, the panel names what it shows itself, under the player.
+            badge={unfolded('latest') ? undefined : (shown[0]?.label ?? undefined)}
           >
             <LatestBody versions={shown} onShow={showInConversation} />
           </Panel>
         )}
-        <div
-          ref={libraryRef}
-          className={shown.length === 0 || versionsOnScreen ? undefined : 'border-t border-[var(--studio-line)]'}
-        >
+        <div ref={libraryRef}>
           <Panel
             title="Library"
-            icon={Layers}
             open={unfolded('library')}
             onToggle={toggle('library')}
             badge={data.library === null ? undefined : String(data.library.assets.length)}
@@ -635,10 +654,9 @@ export function Workspace(props: WorkspaceProps) {
             />
           </Panel>
         </div>
-        <div ref={environmentRef} className="border-t border-[var(--studio-line)]">
+        <div ref={environmentRef}>
           <Panel
             title="Environment"
-            icon={Server}
             open={unfolded('environment')}
             onToggle={toggle('environment')}
             badge={countRunning(engines)}
@@ -662,7 +680,7 @@ export function Workspace(props: WorkspaceProps) {
                     return;
                   }
                   const engine = await data.startEngine({ app, tier, region: AUTO_REGION });
-                  setScreenId(engine.id);
+                  showEngine(engine.id, false);
                 }}
                 onStop={async (id) => {
                   const local = locals.find((one) => one.engine.id === id);
@@ -704,19 +722,9 @@ export function Workspace(props: WorkspaceProps) {
                     await connected(client).updateProject(project.id, { permissions: withoutTool(project, tool) }),
                   );
                 }}
+                onConnections={props.onConnections}
               />
             </div>
-          </Panel>
-        </div>
-        <div ref={planRef} className="border-t border-[var(--studio-line)]">
-          <Panel
-            title="Plan"
-            icon={ListChecks}
-            open={unfolded('plan')}
-            onToggle={toggle('plan')}
-            badge={planProgress(plan)}
-          >
-            <PlanBody items={plan} />
           </Panel>
         </div>
       </aside>
@@ -752,28 +760,36 @@ const RECENT_END_MS = 10 * 60 * 1000;
  * The engine the screen shows: the one chosen while it is active, else the newest running one,
  * else the newest coming up.
  *
- * With none active, an ended engine shows only where the person chose it in this page, or where
- * the agent put it on screen and it ended within `RECENT_END_MS`. The agent's request is kept in
- * the project's log for good, so without that bound an engine that ended yesterday would greet
- * every visit with how it ended, and the page would keep asking it for a link it cannot give.
+ * With none active, an ended engine shows for `RECENT_END_MS` after it ended, or after the person
+ * put it on screen in this page where that was later, and only where they or the agent chose it.
+ * Past that the Screen has nothing to show and folds to its header again. The agent's request is
+ * kept in the project's log for good, so without the bound an engine that ended yesterday would
+ * greet every visit with how it ended, and the page would keep asking it for a link it cannot give.
  *
  * @param engines The project's engines.
  * @param picked The engine the person put on screen in this page, or `null`.
+ * @param pickedAt When they did, in milliseconds since the epoch.
  * @param asked The engine the agent last put on screen, or `null`.
  * @param now The time to measure "recently" from, in milliseconds.
  * @returns The engine, or `null` when none is to be shown.
  */
-function pickScreen(engines: Session[], picked: string | null, asked: string | null, now: number): Session | null {
+function pickScreen(
+  engines: Session[],
+  picked: string | null,
+  pickedAt: number,
+  asked: string | null,
+  now: number,
+): Session | null {
   const active = engines.filter(isActive).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
   const chosen = picked ?? asked;
-  const endedRecently = (engine: Session): boolean =>
-    engine.ended_at !== null && now - Date.parse(engine.ended_at) < RECENT_END_MS;
+  const lingers = (engine: Session, since = 0): boolean =>
+    engine.ended_at !== null && now - Math.max(Date.parse(engine.ended_at), since) < RECENT_END_MS;
   return (
     active.find((engine) => engine.id === chosen) ??
     active.find((engine) => engine.status === 'running') ??
     active[0] ??
-    engines.find((engine) => engine.id === picked) ??
-    engines.find((engine) => engine.id === asked && endedRecently(engine)) ??
+    engines.find((engine) => engine.id === picked && lingers(engine, pickedAt)) ??
+    engines.find((engine) => engine.id === asked && lingers(engine)) ??
     null
   );
 }

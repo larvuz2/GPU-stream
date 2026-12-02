@@ -94,11 +94,11 @@ def unprivileged() -> dict[str, Any]:
     return {"user": account.pw_uid, "group": account.pw_gid, "extra_groups": []}
 
 
-def run(folder: Path, command: list[str]) -> subprocess.CompletedProcess[str]:
+def run(folder: Path, command: list[str], seconds: int = LOOK_SECONDS) -> subprocess.CompletedProcess[str]:
     """Run one of ffmpeg's programs on the file in `folder`, kept from everything else of the worker.
 
     Raises:
-        NoPicture: It took longer than `LOOK_SECONDS`, or the worker has no account to run it as.
+        NoPicture: It took longer than `seconds`, or the worker has no account to run it as.
     """
     try:
         return subprocess.run(
@@ -109,12 +109,12 @@ def run(folder: Path, command: list[str]) -> subprocess.CompletedProcess[str]:
             text=True,
             # What a program says of a file can quote the file, in whatever encoding the file has
             errors="replace",
-            timeout=LOOK_SECONDS,
+            timeout=seconds,
             **unprivileged(),
         )
     except subprocess.TimeoutExpired:
         raise NoPicture(
-            f"reading the file took more than {LOOK_SECONDS} seconds"
+            f"reading the file took more than {seconds} seconds"
         ) from None
 
 

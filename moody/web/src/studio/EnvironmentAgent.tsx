@@ -6,17 +6,19 @@
 
 /**
  * What the project's agent works with, in the Environment panel under the engines and the
- * repositories: its connectors, the subagents it can hand work to, the skills it reads, and the
- * tools the person lets it run without asking.
+ * repositories: its connectors, and the tools the person lets it run without asking.
  *
- * the control plane's answer for the project (`GET
- * /v1/projects/{pid}/environment`); nothing here lists one. A connector says what it is for by its
- * icon and whether the agent can use it by its state: connected, available once the person
- * connects it, or off on this server. A control plane that does not serve the route shows none of
- * the three, as it showed none before, and no permissions either unless the project has some.
+ * The connectors are the control plane's answer for the project (`GET
+ * /v1/projects/{pid}/environment`). Each is a row of a small icon, which says what it is for, and
+ * its name; what it gives the agent is the row's title. One the agent cannot use yet, which the
+ * person connects or this server has off, reads dimmer, and its name for assistive technology says
+ * which. Pressing any of them opens Settings on Connections, where the accounts the studio works
+ * with are managed. Nothing is drawn while the answer is on its way, and a control plane that does
+ * not serve the route shows no connectors, as it showed none before.
  *
- * The last is the project's own `permissions`: each tool the person answered "always allow" for
- * in an approval, with a button that takes the answer back, after which the agent asks again.
+ * The last is the project's own `permissions`: each tool the person answered "always allow" for in
+ * an approval, with "Ask again" where the pointer or the keyboard is, after which the agent asks
+ * again. The section shows only while there are any.
  *
  * Each is a section that folds (`FoldSection.tsx`).
  * @module
@@ -24,8 +26,8 @@
 import { useState } from 'react';
 import { FolderGit2, Globe, KeyRound, Plug, ShieldCheck, Sparkles, Wrench, type LucideIcon } from 'lucide-react';
 import { ALWAYS, type ConnectorKind, type ConnectorState, type Environment } from '../lib/api';
-import { cx } from '../lib/cx';
 import { FoldSection } from './FoldSection';
+import { GitHubMark } from './Menu';
 import { ErrorNotice } from './Notice';
 import type { Availability } from './useAccount';
 
@@ -39,11 +41,10 @@ const KIND_ICONS: Readonly<Record<ConnectorKind, LucideIcon>> = {
   mcp: Plug,
 };
 
-/** How each state of a connector is said and drawn. */
-const CONNECTOR_STATES: Readonly<Record<ConnectorState, { label: string; dot: string; className: string }>> = {
-  connected: { label: 'Connected', dot: 'dot', className: 'text-fg' },
-  available: { label: 'Available', dot: 'dot dot-warn', className: 'text-muted' },
-  off: { label: 'Off', dot: 'dot dot-idle', className: 'text-faint' },
+/** What a connector's name adds for assistive technology in each state the agent cannot use it in. */
+const UNUSABLE: Readonly<Partial<Record<ConnectorState, string>>> = {
+  available: 'not connected',
+  off: 'off on this server',
 };
 
 /** Props of {@link AgentEnvironment}. */
@@ -56,134 +57,64 @@ interface AgentEnvironmentProps {
   permissions: Readonly<Record<string, string>>;
   /** Takes back the person's "always allow" for a tool. */
   onRevoke: (tool: string) => Promise<void>;
+  /** Opens Settings on Connections. */
+  onConnections: () => void;
 }
 
 /**
- * Renders the agent's connectors and skills, and the tools it may run without asking.
+ * Renders the agent's connectors, and the tools it may run without asking.
  *
  * @param props The component's props.
  * @returns The sections.
  */
-export function AgentEnvironment({ environment, status, permissions, onRevoke }: AgentEnvironmentProps) {
+export function AgentEnvironment({ environment, status, permissions, onRevoke, onConnections }: AgentEnvironmentProps) {
   const allowed = Object.entries(permissions)
     .filter(([, answer]) => answer === ALWAYS)
     .map(([tool]) => tool)
     .sort();
-  if ((status === 'missing' || status === 'offline') && allowed.length === 0) {
-    return null;
-  }
+  const connectors = status === 'failed' || (environment !== null && environment.connectors.length > 0);
   return (
     <>
-      {status === 'loading' ? (
+      {!connectors ? null : (
         <FoldSection id="environment.connectors" label="Connectors">
-          <div className="mt-2 grid grid-cols-1 gap-1.5" aria-label="Loading the environment">
-            {[0, 1, 2].map((row) => (
-              <div key={row} className="h-11 rounded-xl bg-white/[0.04]" />
-            ))}
-          </div>
+          {environment === null || status === 'failed' ? (
+            <p className="env-note text-bad">Could not read what the agent is connected to.</p>
+          ) : (
+            <ul aria-label="Connectors">
+              {environment.connectors.map((connector) => {
+                const Icon = KIND_ICONS[connector.kind];
+                const unusable = UNUSABLE[connector.state];
+                return (
+                  <li key={connector.id}>
+                    <button
+                      type="button"
+                      className="env-main w-full"
+                      data-dim={unusable === undefined ? undefined : 'true'}
+                      aria-label={unusable === undefined ? connector.name : `${connector.name}, ${unusable}`}
+                      title={connector.detail}
+                      onClick={onConnections}
+                    >
+                      {connector.id === 'github' ? <GitHubMark className="size-4" /> : <Icon aria-hidden="true" />}
+                      <span className="min-w-0 flex-1 truncate">{connector.name}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </FoldSection>
-      ) : status === 'failed' ? (
-        <FoldSection id="environment.connectors" label="Connectors">
-          <p className="mt-2 text-sm text-bad">Could not read what the agent is connected to.</p>
-        </FoldSection>
-      ) : environment === null ? null : (
-        <>
-          <FoldSection
-            id="environment.connectors"
-            label={
-              <>
-                Connectors <Count value={environment.connectors.length} />
-              </>
-            }
-          >
-            {environment.connectors.length === 0 ? (
-              <p className="mt-2 text-sm text-faint">Nothing is connected to this project&rsquo;s agent yet.</p>
-            ) : (
-              <ul className="mt-2 grid grid-cols-1 gap-1.5">
-                {environment.connectors.map((connector) => {
-                  const Icon = KIND_ICONS[connector.kind];
-                  const state = CONNECTOR_STATES[connector.state];
-                  return (
-                    <li key={connector.id} className="env-row" data-state={connector.state}>
-                      <span className="icon-tile size-8 rounded-lg">
-                        <Icon className="size-3.5" aria-hidden="true" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">{connector.name}</span>
-                        <span className="line-clamp-2 text-xs text-muted">{connector.detail}</span>
-                      </span>
-                      <span className={cx('flex flex-none items-center gap-1.5 text-xs', state.className)}>
-                        <span className={state.dot} aria-hidden="true" />
-                        {state.label}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </FoldSection>
-          <FoldSection
-            id="environment.skills"
-            label={
-              <>
-                Skills <Count value={environment.skills.length} />
-              </>
-            }
-          >
-            {environment.skills.length === 0 ? (
-              <p className="mt-2 text-sm text-faint">No skill is offered to this project yet.</p>
-            ) : (
-              <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1.5 px-0.5 text-xs leading-relaxed">
-                {environment.skills.map((skill) => (
-                  <div key={skill.name} className="contents">
-                    <dt className="mono text-fg">{skill.name}</dt>
-                    <dd className="text-muted">{skill.description}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-          </FoldSection>
-        </>
       )}
-      <FoldSection
-        id="environment.allowed"
-        label={
-          <>
-            Always allowed <Count value={allowed.length} />
-          </>
-        }
-      >
-        {allowed.length === 0 ? (
-          <p className="mt-2 text-sm text-faint">
-            Nothing. The agent asks before a tool that costs or changes something; &ldquo;Always allow&rdquo; puts
-            the tool here.
-          </p>
-        ) : (
-          <ul className="mt-2 grid grid-cols-1 gap-1.5">
+      {allowed.length === 0 ? null : (
+        <FoldSection id="environment.allowed" label="Always allowed">
+          <ul aria-label="Always allowed">
             {allowed.map((tool) => (
               <Permission key={tool} tool={tool} onRevoke={onRevoke} />
             ))}
           </ul>
-        )}
-      </FoldSection>
+        </FoldSection>
+      )}
     </>
   );
-}
-
-/** Props of {@link Count}. */
-interface CountProps {
-  /** How many the section holds. */
-  value: number;
-}
-
-/**
- * Renders the count after a section's label.
- *
- * @param props The component's props.
- * @returns The count, or nothing for an empty section.
- */
-function Count({ value }: CountProps) {
-  return value === 0 ? null : <span className="font-normal tracking-normal tabular-nums">{value}</span>;
 }
 
 /**
@@ -229,26 +160,28 @@ function Permission({ tool, onRevoke }: PermissionProps) {
 
   return (
     <li>
-      <div className="env-row">
-        <span className="icon-tile size-8 rounded-lg">
-          <ShieldCheck className="size-3.5 text-ok" aria-hidden="true" />
+      <div className="env-line">
+        <span className="env-main" title={tool}>
+          <ShieldCheck aria-hidden="true" />
+          <span className="min-w-0 flex-1 truncate">{toolTitle(tool)}</span>
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">{toolTitle(tool)}</span>
-          <span className="mono block truncate text-[0.6875rem] text-faint">{tool}</span>
+        <span className="env-end">
+          <span className="env-actions" data-shown={busy ? 'true' : undefined}>
+            <button
+              type="button"
+              className="btn btn-quiet btn-sm h-7 px-2 text-xs"
+              disabled={busy}
+              aria-label={`Ask again before ${toolTitle(tool)}`}
+              title="The agent asks before this tool again"
+              onClick={() => {
+                void revoke();
+              }}
+            >
+              {busy ? <span className="spinner size-3" aria-hidden="true" /> : null}
+              Ask again
+            </button>
+          </span>
         </span>
-        <button
-          type="button"
-          className="btn btn-quiet btn-sm h-7 flex-none px-2.5 text-xs"
-          disabled={busy}
-          title="The agent asks before this tool again"
-          onClick={() => {
-            void revoke();
-          }}
-        >
-          {busy ? <span className="spinner size-3" aria-hidden="true" /> : null}
-          Ask again
-        </button>
       </div>
       {error === null ? null : (
         <div className="mt-1.5">

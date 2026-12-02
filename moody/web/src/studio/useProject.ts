@@ -13,7 +13,8 @@
  * versions, the plan, what the agent last put on screen); the conversation keeps to its end while
  * those pages arrive above it. A log read during this page's life is kept in memory, by control
  * plane and project, so a session opened again shows at once and reads only what is new, and
- * goes on filling in where it stopped.
+ * goes on filling in where it stopped. Its library is kept the same way and drawn at once, while
+ * a fresh reading brings it up to date and signs its addresses again.
  *
  * After that the log is read after a cursor, the highest event identifier seen, so each poll returns
  * only what is new. One poll is in flight at a time and the next is scheduled when it settles:
@@ -59,8 +60,11 @@
  * addresses that expire, and the control plane signs them afresh for each reading. The page reads
  * each event once, so an address it holds can go stale while the project stays open:
  * {@link ProjectData.refreshLinks}, which a view calls when one of those files fails to load,
- * reads the log again from its start and takes the events as that reading returned them. It runs
- * at most once a minute, since a file that is truly gone fails every time.
+ * reads the log again from its start and takes the events as that reading returned them, and
+ * reads the library again for the same reason. It runs at most once a minute, since a file that
+ * is truly gone fails every time. A library reading that returns a file whose small picture is
+ * still being made is followed by another a few seconds later, twice at most, so the pictures a
+ * reading asked the control plane for appear in the session that asked.
  * @module
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -116,6 +120,12 @@ interface KeptLog {
 const kept = new WeakMap<ControlPlane, Map<string, KeptLog>>();
 
 /**
+ * The libraries read during this page's life, by control plane and project, so a session opened
+ * again draws its library at once while it is read afresh behind it.
+ */
+const keptLibraries = new WeakMap<ControlPlane, Map<string, Library>>();
+
+/**
  * What the agent last put on the Screen among some events.
  *
  * @param events The events, in log order.
@@ -139,12 +149,44 @@ function keptBy(client: ControlPlane): Map<string, KeptLog> {
   kept.set(client, logs);
   return logs;
 }
+
+/**
+ * The libraries kept for a control plane.
+ *
+ * @param client The control plane.
+ * @returns Its libraries, by project.
+ */
+function librariesOf(client: ControlPlane): Map<string, Library> {
+  const libraries = keptLibraries.get(client) ?? new Map<string, Library>();
+  keptLibraries.set(client, libraries);
+  return libraries;
+}
 /** How long a sent message counts its turn as running before the log shows the turn. */
 const TURN_GRACE_MS = 20_000;
 /** How often the engines are re-read while one is coming up or cloning the project's repository. */
 const ENGINE_POLL_MS = 3000;
 /** The least time between two readings of the whole log for fresh addresses. */
 const LINK_REFRESH_MS = 60_000;
+/** How long after a reading of the library whose pictures are still being made it is read again, and how often. */
+const LIBRARY_REREAD_MS = 6000;
+const LIBRARY_REREADS = 2;
+
+/**
+ * Whether a library holds a file whose small picture the control plane is still making: a
+ * picture, a video, or a PDF without `thumb_url`, which a job it was asked for adds shortly.
+ *
+ * @param library The library as read.
+ * @returns Whether any such file is there.
+ */
+function picturesPending(library: Library): boolean {
+  return library.assets.some((asset) =>
+    asset.media.some(
+      (media) =>
+        media.thumb_url === undefined &&
+        (media.kind === 'image' || media.kind === 'video' || /\.pdf$/i.test(media.name ?? '')),
+    ),
+  );
+}
 
 /** A message the control plane accepted, shown as sent until the log has it. */
 export interface PendingMessage {
@@ -176,7 +218,7 @@ export interface ScreenRequest {
 export interface ProjectData {
   /** The project's events, in log order. */
   events: StudioEvent[];
-  /** Reads the log again for freshly signed addresses, after a file of it failed to load. */
+  /** Reads the log and the library again for freshly signed addresses, after a file failed to load. */
   refreshLinks: () => void;
   /** Reads what is new in the log at once, after an action elsewhere that starts a turn (linking a repository). */
   readNow: () => void;
@@ -315,8 +357,12 @@ export function useProject(client: ControlPlane | null, project: Project, callba
   const [pending, setPending] = useState<PendingMessage | null>(null);
   const [engines, setEngines] = useState<Session[]>([]);
   const [enginesStatus, setEnginesStatus] = useState<Availability>(client === null ? 'offline' : 'loading');
-  const [library, setLibrary] = useState<Library | null>(null);
-  const [libraryStatus, setLibraryStatus] = useState<Availability>(client === null ? 'offline' : 'loading');
+  const [library, setLibrary] = useState<Library | null>(() =>
+    client === null ? null : (librariesOf(client).get(projectId) ?? null),
+  );
+  const [libraryStatus, setLibraryStatus] = useState<Availability>(
+    client === null ? 'offline' : library === null ? 'loading' : 'ready',
+  );
   const [screenRequest, setScreenRequest] = useState(() => lastScreen(held?.events ?? []));
   const [environment, setEnvironment] = useState<Environment | null>(null);
   const [environmentStatus, setEnvironmentStatus] = useState<Availability>(client === null ? 'offline' : 'loading');
@@ -328,6 +374,11 @@ export function useProject(client: ControlPlane | null, project: Project, callba
       keptBy(client).set(projectId, { events, cursor: cursor.current, before: before.current });
     }
   }, [client, projectId, events]);
+  useEffect(() => {
+    if (client !== null && library !== null) {
+      librariesOf(client).set(projectId, library);
+    }
+  }, [client, projectId, library]);
   const pendingRef = useRef<PendingMessage | null>(null);
   const wake = useRef<() => void>(() => undefined);
   const latest = useRef(callbacks);
@@ -596,19 +647,37 @@ export function useProject(client: ControlPlane | null, project: Project, callba
           setEnginesStatus(isMissing(failure) ? 'missing' : 'failed');
         }
       });
-    client
-      .getLibrary(projectId)
-      .then((loaded) => {
-        if (current) {
-          setLibrary(loaded);
-          setLibraryStatus('ready');
-        }
-      })
-      .catch((failure: unknown) => {
-        if (current) {
-          setLibraryStatus(isMissing(failure) ? 'missing' : 'failed');
-        }
-      });
+    let reread: number | undefined;
+    /**
+     * Reads the library, and again a little later while its pictures are being made, at most
+     * {@link LIBRARY_REREADS} times, so the pictures a reading asked for appear in this session.
+     * A library already held stays on screen when a reading fails.
+     *
+     * @param rereads How many times it was read again already.
+     */
+    const readLibrary = (rereads: number): void => {
+      client
+        .getLibrary(projectId)
+        .then((loaded) => {
+          if (current) {
+            setLibrary(loaded);
+            setLibraryStatus('ready');
+            if (rereads < LIBRARY_REREADS && picturesPending(loaded)) {
+              reread = window.setTimeout(() => {
+                readLibrary(rereads + 1);
+              }, LIBRARY_REREAD_MS);
+            }
+          }
+        })
+        .catch((failure: unknown) => {
+          if (current) {
+            setLibraryStatus((previous) =>
+              isMissing(failure) ? 'missing' : previous === 'ready' ? previous : 'failed',
+            );
+          }
+        });
+    };
+    readLibrary(0);
     client
       .getProject(projectId)
       .then((fresh) => {
@@ -634,6 +703,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
       });
     return () => {
       current = false;
+      window.clearTimeout(reread);
     };
   }, [client, projectId]);
 
@@ -685,6 +755,12 @@ export function useProject(client: ControlPlane | null, project: Project, callba
       }
       setEvents((previous) => previous.map((event) => fresh.get(event.id) ?? event));
     })();
+    client
+      .getLibrary(projectId)
+      .then(setLibrary)
+      .catch(() => {
+        // The library held stays as it is; the next file that fails asks again.
+      });
   }, [client, projectId]);
 
   const send = useCallback(

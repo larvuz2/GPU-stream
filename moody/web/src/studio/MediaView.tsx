@@ -8,14 +8,18 @@
  * Media the agent generated or the person uploaded: images, videos, audio, and other files.
  *
  * Every address is a signed one that expires, so a file that no longer loads gives way to a quiet
- * placeholder naming it rather than a broken image. A video shows its first frame and plays
- * inline only when asked; it never autoplays with sound.
+ * placeholder naming it rather than a broken image. A video plays inline only when asked and
+ * never autoplays with sound.
+ *
+ * A video always shows a picture before it plays: its `thumb_url` as its poster where the control
+ * plane made one, else a frame from just after its start (`videoAddress` in `present.ts`).
  * @module
  */
 import { useState } from 'react';
 import { FileText, ImageOff, Music } from 'lucide-react';
 import type { Media } from '../lib/api';
 import { cx } from '../lib/cx';
+import { videoAddress } from './present';
 
 /** Props of {@link MediaView}. */
 interface MediaViewProps {
@@ -68,7 +72,8 @@ export function MediaView({ media, label, className, cover = false, onPlayer }: 
       return (
         <video
           ref={onPlayer}
-          src={media.url}
+          src={videoAddress(media.url, media.thumb_url)}
+          poster={media.thumb_url}
           controls
           playsInline
           preload="metadata"

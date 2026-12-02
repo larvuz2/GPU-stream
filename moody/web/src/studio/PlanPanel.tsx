@@ -5,88 +5,61 @@
  */
 
 /**
- * The Plan panel's body: the agent's steps for the project, each with its state, under a bar of
- * how many are done. The agent writes the plan (`plan` events); the panel only shows it.
+ * The Plan panel's body: the agent's steps for the project, one row each, a mark and the step.
+ *
+ * The agent writes the plan (`plan` events) and leaves the step it is on `active` when its turn
+ * ends, as where the work stands. So a step is drawn as under way, the mark turning, only while a
+ * turn runs; with none running the same step is the next one, a still mark in full ink among the
+ * quieter pending ones, and nothing on the panel moves. Each state has its own shape (a check, a
+ * ring with a dot, an empty ring, a ring with an exclamation mark) and its name for assistive
+ * technology, so color is never the only sign. How many steps are done is the panel's summary in
+ * its header.
  * @module
  */
-import { Check, CircleAlert, Circle, LoaderCircle } from 'lucide-react';
+import { Check, Circle, CircleAlert, CircleDot, LoaderCircle, type LucideIcon } from 'lucide-react';
 import type { PlanItem, PlanStatus } from '../lib/api';
 import { cx } from '../lib/cx';
 
-/** How each state of a step is drawn and said. */
-const STEP: Readonly<Record<PlanStatus, { label: string; className: string }>> = {
-  pending: { label: 'To do', className: 'text-faint' },
-  active: { label: 'In progress', className: 'text-fg' },
-  done: { label: 'Done', className: 'text-ok' },
-  blocked: { label: 'Blocked', className: 'text-warn' },
+/** How a step in each state is drawn and named, with no turn running. */
+const STEP: Readonly<Record<PlanStatus, { label: string; icon: LucideIcon; mark: string; text: string }>> = {
+  done: { label: 'Done', icon: Check, mark: 'text-faint', text: 'text-faint' },
+  active: { label: 'Next', icon: CircleDot, mark: 'text-fg', text: 'text-fg' },
+  pending: { label: 'To do', icon: Circle, mark: 'text-faint', text: 'text-muted' },
+  blocked: { label: 'Blocked', icon: CircleAlert, mark: 'text-warn', text: 'text-muted' },
 };
 
 /** Props of {@link PlanBody}. */
 interface PlanBodyProps {
-  /** The plan. */
+  /** The plan, with at least one step. */
   items: PlanItem[];
+  /** Whether a turn of the agent is running, which is what makes the active step under way. */
+  running: boolean;
 }
 
 /**
- * Renders the plan.
+ * Renders the plan's steps.
  *
  * @param props The component's props.
- * @returns The steps.
+ * @returns The list.
  */
-export function PlanBody({ items }: PlanBodyProps) {
-  if (items.length === 0) {
-    return <p className="text-sm text-faint">The agent writes its plan here as the work takes shape.</p>;
-  }
-  const done = items.filter((item) => item.status === 'done').length;
+export function PlanBody({ items, running }: PlanBodyProps) {
   return (
-    <div>
-      <div
-        className="plan-bar"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={items.length}
-        aria-valuenow={done}
-        aria-label="Plan progress"
-      >
-        <span style={{ width: `${(done / items.length) * 100}%` }} />
-      </div>
-      <ol className="mt-3 grid grid-cols-1 gap-0.5">
-        {items.map((item) => {
-          const step = STEP[item.status];
-          const Icon =
-            item.status === 'done'
-              ? Check
-              : item.status === 'active'
-                ? LoaderCircle
-                : item.status === 'blocked'
-                  ? CircleAlert
-                  : Circle;
-          return (
-            <li
-              key={item.id}
-              className={cx(
-                'flex items-start gap-2.5 rounded-lg px-2 py-1.5 text-sm',
-                item.status === 'active' && 'bg-ink-800',
-              )}
-            >
-              <Icon
-                className={cx(
-                  'mt-0.5 size-3.5 flex-none',
-                  step.className,
-                  item.status === 'active' && 'animate-spin [animation-duration:2.4s]',
-                )}
-                aria-label={step.label}
-              />
-              <span className={cx('min-w-0 flex-1', item.status === 'done' ? 'text-muted' : 'text-fg/90')}>
-                {item.title}
-              </span>
-              {item.status === 'blocked' || item.status === 'active' ? (
-                <span className={cx('text-[0.6875rem] font-medium', step.className)}>{step.label}</span>
-              ) : null}
-            </li>
-          );
-        })}
-      </ol>
-    </div>
+    <ol className="grid grid-cols-1">
+      {items.map((item) => {
+        const step = STEP[item.status];
+        const underWay = running && item.status === 'active';
+        const Icon = underWay ? LoaderCircle : step.icon;
+        return (
+          <li key={item.id} className="flex items-start gap-2.5 py-1 text-[0.8125rem]">
+            <Icon
+              className={cx('mt-[0.1875rem] size-3.5 flex-none', step.mark, underWay && 'animate-spin')}
+              role="img"
+              aria-label={underWay ? 'In progress' : step.label}
+            />
+            <span className={cx('min-w-0 flex-1', step.text)}>{item.title}</span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

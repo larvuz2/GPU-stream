@@ -32,6 +32,12 @@
  * listing's links never reload a frame that is up. Which picture is shown is the workspace's,
  * since the agent switches it too (a `screen` event).
  *
+ * With nothing to show, no engine, no versions, and no app of this tab's, the Screen in the column
+ * is its header alone, the title and one quiet way to start an engine, whatever its fold says; once
+ * something comes on screen it is unfolded unless the person folded it (`folds.ts`), and putting an
+ * engine on screen unfolds it. On a narrow screen the Screen is a tab of its own, so there the
+ * empty screen says how to start one instead.
+ *
  * Where the project keeps the versions of a video with their edits, the Screen shows them while
  * no engine is on it (`VersionsScreen.tsx`): the newest version playing over its tracks, drawn by
  * the page from the log, which costs no engine at all. An engine put on screen takes their place,
@@ -61,6 +67,7 @@ import {
   Minimize2,
   Monitor,
   MonitorPlay,
+  Plus,
   RefreshCw,
   type LucideIcon,
 } from 'lucide-react';
@@ -188,11 +195,12 @@ export function Stage({
   const appName = app?.name ?? engine?.app ?? 'Engine';
   const pictureName = shown?.name ?? appName;
   const choices = engines.filter(isActive);
-  const unfolded = open || focus || narrow;
   // The engines in this tab whose frames are drawn, and the one of them on screen.
   const framed = locals.filter((one) => one.snapshot.phase === 'loading' || one.snapshot.phase === 'ready');
   const local = engine === null ? null : (framed.find((one) => one.engine.id === engine.id) ?? null);
   const elsewhere = locals.filter((one) => one.snapshot.phase === 'elsewhere');
+  const showable = engine !== null || versionsShown || framed.length > 0 || elsewhere.length > 0;
+  const unfolded = focus || narrow || (open && showable);
   // By the names alone: the engine list is read again with fresh links, which must not count as
   // new pictures.
   const names = pictures.map((picture) => picture.name).join('\n');
@@ -237,20 +245,23 @@ export function Stage({
 
   return (
     <section className="studio-stage" aria-label="Screen" data-mobile-hidden={mobileHidden}>
-      <div className={cx('flex min-h-[2.9rem] items-center gap-2 py-1.5 pr-2', focus ? 'pl-4 sm:pl-6' : 'pl-4')}>
-        <button
-          type="button"
-          className="panel-toggle min-w-0 flex-none"
-          aria-expanded={unfolded}
-          disabled={focus || narrow}
-          onClick={onToggle}
-        >
-          <MonitorPlay aria-hidden="true" />
-          <span>Screen</span>
-          {focus || narrow ? null : (
-            <ChevronDown className={cx('panel-chevron', !open && '-rotate-90')} aria-hidden="true" />
-          )}
-        </button>
+      <div className={cx('flex min-h-[2.75rem] items-center gap-2 py-1 pr-2', focus ? 'pl-4 sm:pl-6' : 'pl-4')}>
+        {showable || focus || narrow ? (
+          <button
+            type="button"
+            className="panel-toggle min-w-0 flex-none"
+            aria-expanded={unfolded}
+            disabled={focus || narrow}
+            onClick={onToggle}
+          >
+            <span>Screen</span>
+            {focus || narrow ? null : (
+              <ChevronDown className={cx('panel-chevron', !unfolded && '-rotate-90')} aria-hidden="true" />
+            )}
+          </button>
+        ) : (
+          <h2 className="panel-toggle flex-none">Screen</h2>
+        )}
         {engine === null || !isActive(engine) ? (
           versionsShown ? (
             <span className="min-w-0 truncate text-xs text-muted">Versions</span>
@@ -306,6 +317,17 @@ export function Stage({
           <PictureToggle pictures={pictures} shown={shown.name} onStream={onStream} />
         ) : null}
         <div className="ml-auto flex flex-none items-center gap-0.5">
+          {showable || focus || narrow ? null : (
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Start an engine"
+              title="Start an engine"
+              onClick={onStartEngine}
+            >
+              <Plus aria-hidden="true" />
+            </button>
+          )}
           {running && !versionsShown ? (
             <button
               type="button"

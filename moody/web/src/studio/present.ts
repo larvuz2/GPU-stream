@@ -329,3 +329,24 @@ export async function openStreamTab(mint: () => Promise<string>, appName: string
     throw failure;
   }
 }
+
+/** The media fragment a video without a poster starts at, so its first painted frame is a real one. */
+const POSTER_FRAGMENT = '#t=0.1';
+
+/**
+ * A video's address as its player takes it, so that the player shows a picture before it plays.
+ *
+ * A video with a poster is shown by it. Without one, the address carries a media fragment that
+ * starts it a tenth of a second in: with `preload="metadata"`, WebKit then paints that frame where
+ * it would otherwise paint black, and Chromium paints it in place of a first frame that is itself
+ * black where a film fades in, neither downloading the film to do it. The fragment is a start,
+ * not a limit: the player still seeks back to zero, and a tenth of a second is below what a person
+ * notices where play begins or a caller following `currentTime` reads.
+ *
+ * @param url The file's address.
+ * @param poster The picture shown before it plays, where there is one.
+ * @returns The address, with the fragment where there is no poster and it names no fragment.
+ */
+export function videoAddress(url: string, poster?: string): string {
+  return poster !== undefined || url.includes('#') ? url : url + POSTER_FRAGMENT;
+}

@@ -6,54 +6,59 @@
 
 /**
  * The Environment panel: the project's engines, and its repositories. What the agent itself
- * works with (connectors, subagents, skills, and the tools it may run without asking) follows
- * them, from `EnvironmentAgent.tsx`.
+ * works with (its connectors, and the tools it may run without asking) follows them, from
+ * `EnvironmentAgent.tsx`. Every part is a quiet row: a small mark and a name, a right-aligned value
+ * at most, and the row's actions where the pointer or the keyboard is (`.env-line` in `studio.css`).
  *
- * Engines are catalog apps running as sessions of the project. Each shows its state, its clock
- * while it runs, and the controls that put it on the screen or stop it. One that is not up yet
- * reads as work under way, which is lavender here as everywhere: its card is edged in it, a bar
- * runs under its name, and its line counts the time since it was asked for ("Waiting for a
- * machine", then "Starting"), so nobody mistakes a machine being built for one that is ready,
- * whose light is lime. The start form offers the
- * discipline's engines first, then every other app, less the engines the person's settings set
- * aside (`appsSetAside`: of two engines Settings chooses between, the one not chosen); only an
- * available app, a team one, which the
- * control plane admits for the team's accounts alone, or one with a part on the person's own
- * license can be started, and the rest show their status. A tier the control plane does not list
- * as open is shown but cannot be chosen. Unreal Engine, whose editor runs on the person's Epic
- * account, starts at once whatever that account: the form says what the engine comes with, the
- * editor too where Epic's registry lets the person's Epic connection pull it, and otherwise offers
- * "Connect Epic" under the steps that link a GitHub account to Epic first. Nothing of it is
- * required to start: the engine starts as its desktop either way.
+ * Engines are catalog apps running as sessions of the project. Each row is a light and the app's
+ * name; pressing it puts the engine on the screen, and its stop sits at the right. One that is not
+ * up yet reads as work under way, which is lavender here as everywhere: its light and its value,
+ * which counts the time since it was asked for ("Waiting", then "Starting"), so nobody mistakes a
+ * machine being built for one that is ready, whose light is lime and whose value is its clock.
  *
- * A running Unreal engine's card lists the Unreal projects in its workspace, each with what it is
+ * With no engine the section is one row, "Add engine"; with engines, the same plus sits beside the
+ * section's title. Either opens a menu of the apps the project can start, the discipline's first and
+ * the rest behind "Other apps", less the engines the person's settings set aside (`appsSetAside`: of
+ * two engines Settings chooses between, the one not chosen). Choosing an app starts it at once where
+ * it starts best: in this tab for an app with a build for the browser, which costs nothing, else on
+ * the first open tier with a GPU. An app that runs on more than one kind of machine unfolds the
+ * others under it, each a choice of its own, and a tier the control plane does not list as open is
+ * not offered. Where starting on a machine needs something first, the app's row says so and leads
+ * there: "Add credits" opens Billing, and "At your limit" says the account runs all the machines it
+ * may. Unreal Engine, whose editor runs on the person's Epic account, starts at once whatever that
+ * account, as its desktop; where the editor does not come with it yet, the menu offers "Connect
+ * Epic" under it, whose title holds the catalog's steps that link a GitHub account to Epic.
+ *
+ * A running Unreal engine's row unfolds the Unreal projects in its workspace, each with what it is
  * and an "Open in Unreal" button that asks the agent to open it, the way the person would in a
- * message. An engine of a project linked to a repository clones it as it starts, and the card says
- * so ("Cloning MultiverseBR…") until the machine reports it done, then lists what it found; a clone
- * that failed says why, with the Desktop view a click away to clone by hand. Before there is a
- * project, the card says how one gets there. The list is read when the card appears, when the
- * clone finishes, whenever the agent starts or ends a turn (it may have cloned or made one), and
- * when the person asks to look again, never on a timer: reading the machine counts as use of it,
- * and a page left open must not keep an engine from shutting down once it is idle.
+ * message. An engine of a project linked to a repository clones it as it starts; its row's value
+ * says so ("Cloning") and the unfolded list says how far until the machine reports it done, then
+ * lists what it found; a clone that failed says why, with the Desktop view a click away to clone by
+ * hand. Before there is a project, the list says how one gets there. It is read when it unfolds,
+ * when the clone finishes, whenever the agent starts or ends a turn (it may have cloned or made one),
+ * and when the person asks to look again, never on a timer: reading the machine counts as use of
+ * it, and a page left open must not keep an engine from shutting down once it is idle.
  *
- * The GitHub block is a few plain rows, each a mark and a name, as a coding tool's file tree is: the
- * linked repository under GitHub's mark, and under it the branch the agent works on, under a branch
- * mark (`agent_branch`, named from the project's id, so it shows before the agent first saves). A
- * row says more in a small card when pointed at or focused, and pressing it shows what it can do as
- * a line of icons: the repository's open, change, and unlink, with the account's add repositories,
- * reconnect, and disconnect; the branch's copy, open, and its pull requests. GitHub is the person's
- * own account, connected once through the control plane's GitHub App; a repository the picker lacks
- * is one the app is not installed on, and "Don't see your repository?" opens the app's installation
- * page, where the person installs it, or asks their organization's owners to. The app makes no
- * repositories, so a new one is made on GitHub's own page and then linked. The block says
- * plainly when this server has no GitHub configured, or no studio routes yet, instead of failing.
+ * The repositories are a few plain rows, each a mark and a name, as a coding tool's file tree is:
+ * the linked repository under GitHub's mark, and under it the branch the agent works on, under a
+ * branch mark (`agent_branch`, named from the project's id, so it shows before the agent first
+ * saves). With none linked the section is one row, "Link a repository", which opens the picker. A
+ * row says more in its title, and pressing it shows what it can do as a line of icons: the
+ * repository's open, change, and unlink, with the account's add repositories, reconnect, and
+ * disconnect; the branch's copy, open, and its pull requests. GitHub is the person's own account,
+ * connected once through the control plane's GitHub App; a repository the picker lacks is one the
+ * app is not installed on, and "Don't see your repository?" opens the app's installation page, where
+ * the person installs it, or asks their organization's owners to. The app makes no repositories, so
+ * a new one is made on GitHub's own page and then linked. The section says plainly when this server
+ * has no GitHub configured, or no studio routes yet, instead of failing.
  * @module
  */
-import { useEffect, useId, useMemo, useState, type ReactNode, type SubmitEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type MouseEvent, type ReactNode, type SubmitEvent } from 'react';
 import {
   ArrowLeftRight,
   Box,
   Check,
+  ChevronDown,
   CircleStop,
   Copy,
   ExternalLink,
@@ -62,8 +67,6 @@ import {
   GitPullRequest,
   LogOut,
   Monitor,
-  MonitorPlay,
-  Play,
   Plus,
   RefreshCw,
   Unlink,
@@ -94,18 +97,17 @@ import {
   isOwnLicense,
   minutesFor,
   type CatalogApp,
-  type Tier,
 } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { clock, minutesText, sizeText, timestamp } from '../lib/format';
 import { FoldSection } from './FoldSection';
 import { useNow } from './hooks';
 import type { LocalEngine } from './useBrowserEngine';
-import { GitHubMark } from './Menu';
+import { GitHubMark, Menu } from './Menu';
 import { describeEndReason, describeError } from './messages';
 import { ErrorNotice, Notice } from './Notice';
 import { RepoList } from './RepoList';
-import { appStatusLabel, appsSetAside, canStart, GPU_STARTING, GPU_STARTING_TIME, startingOnGpu } from './present';
+import { appsSetAside, canStart, GPU_STARTING, GPU_STARTING_TIME, startingOnGpu } from './present';
 import type { Epic, GitHub } from './useAccount';
 
 /** Props of {@link EngineSection}. */
@@ -151,7 +153,7 @@ interface EngineSectionProps {
 }
 
 /**
- * Renders the project's engines and the form that starts one.
+ * Renders the project's engines as rows, and the menu that starts one.
  *
  * @param props The component's props.
  * @returns The engines.
@@ -177,24 +179,119 @@ export function EngineSection({
   elsewhere,
   onTakeOver,
 }: EngineSectionProps) {
+  // The app asked for while the control plane answers, and what starting came to where it failed
+  const [pending, setPending] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  // The plus beside the title, which takes the focus from the "Add engine" row once rows replace it
+  const plus = useRef<HTMLSpanElement>(null);
+  const fromRow = useRef(false);
+  // Whether a start is under way, held apart from what is drawn so two quick choices cannot both pass
+  const starting = useRef(false);
   const active = engines.filter(isActive);
   const ended = engines
     .filter((engine) => !isActive(engine))
     .sort((a, b) => Date.parse(b.ended_at ?? b.created_at) - Date.parse(a.ended_at ?? a.created_at))
     .slice(0, 3);
+  const canAdd = enginesStatus !== 'missing';
+  const rows = active.length > 0 || pending !== null || elsewhere.length > 0;
+  useEffect(() => {
+    if (rows && fromRow.current) {
+      fromRow.current = false;
+      plus.current?.querySelector('button')?.focus();
+    }
+  }, [rows]);
+
+  /**
+   * Starts an app, showing it as asked for until the control plane has answered. One start at a
+   * time: a second choice made before the answer would start, and bill, a second machine.
+   *
+   * @param app The app.
+   * @param where The tier it starts on, or {@link BROWSER_TIER}.
+   */
+  async function start(app: CatalogApp, where: string): Promise<void> {
+    if (starting.current) {
+      return;
+    }
+    starting.current = true;
+    fromRow.current = !rows;
+    setPending(app.name);
+    setError(null);
+    try {
+      await onStart(app.id, where);
+    } catch (failure) {
+      setError(failure);
+    } finally {
+      starting.current = false;
+      setPending(null);
+    }
+  }
+
+  /**
+   * Runs an action of the Epic connection, keeping what it failed with.
+   *
+   * @param action The action.
+   */
+  function withEpic(action: () => Promise<void> | void): void {
+    setError(null);
+    Promise.resolve(action()).catch((failure: unknown) => {
+      setError(failure);
+    });
+  }
+
+  /**
+   * Renders the menu that starts an engine.
+   *
+   * @param row Whether it is the section's only row rather than the plus beside its title.
+   * @returns The menu.
+   */
+  const addMenu = (row: boolean) => (
+    <Menu
+      label="Add engine"
+      trigger={
+        row ? (
+          <>
+            <Plus aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate">Add engine</span>
+          </>
+        ) : (
+          <Plus aria-hidden="true" />
+        )
+      }
+      triggerClassName={row ? 'env-main w-full text-muted' : 'icon-btn icon-btn-sm'}
+      placement={row ? 'below-start' : 'below-end'}
+      menuClassName="thin-scroll max-h-[24rem] w-64 overflow-y-auto"
+      items={
+        <AddEngineItems
+          project={project}
+          health={health}
+          me={me}
+          epic={epic}
+          machines={active.filter((engine) => !inBrowser(engine)).length}
+          onPick={(app, where) => {
+            void start(app, where);
+          }}
+          onAddCredits={onAddCredits}
+          onEpic={withEpic}
+        />
+      }
+    />
+  );
+
   return (
-    <FoldSection id="environment.engines" label="Engines">
+    <FoldSection
+      id="environment.engines"
+      label="Engines"
+      summary={active.length === 0 ? undefined : `${active.length} running`}
+      action={canAdd && rows ? <span ref={plus}>{addMenu(false)}</span> : undefined}
+    >
       <EpicReturnNotice returned={epicReturned} epic={epic} />
       {enginesStatus === 'missing' ? (
-        <p className="mt-2 text-sm text-faint">Engines per project arrive with the studio&rsquo;s backend.</p>
+        <p className="env-note">Engines per project arrive with the studio&rsquo;s backend.</p>
       ) : enginesStatus === 'failed' ? (
-        <p className="mt-2 text-sm text-bad">Could not read the engines. They are read again shortly.</p>
-      ) : active.length === 0 ? (
-        <p className="mt-2 text-sm text-faint">
-          Nothing running. The agent starts what the work needs, or start one here.
-        </p>
-      ) : (
-        <ul className="mt-2 grid grid-cols-1 gap-2">
+        <p className="env-note text-bad">Could not read the engines. They are read again shortly.</p>
+      ) : null}
+      {rows ? (
+        <ul aria-label="Engines">
           {active.map((engine) => (
             <EngineRow
               key={engine.id}
@@ -202,55 +299,70 @@ export function EngineSection({
               onScreen={engine.id === screenId}
               onShow={onShow}
               onStop={onStop}
-            >
-              {engine.app === 'unreal' && engine.status === 'running' ? (
-                <UnrealProjects
-                  engine={engine}
-                  repo={project.github_repo}
-                  load={unrealProjects}
-                  agentRunning={agentRunning}
-                  canAsk={canAsk}
-                  onAsk={onAsk}
-                  onShowDesktop={() => {
-                    onShowPicture(engine.id, DESKTOP_STREAM);
-                  }}
-                />
-              ) : null}
-            </EngineRow>
+              detail={
+                engine.app === 'unreal' && engine.status === 'running' ? (
+                  <UnrealProjects
+                    engine={engine}
+                    repo={project.github_repo}
+                    load={unrealProjects}
+                    agentRunning={agentRunning}
+                    canAsk={canAsk}
+                    onAsk={onAsk}
+                    onShowDesktop={() => {
+                      onShowPicture(engine.id, DESKTOP_STREAM);
+                    }}
+                  />
+                ) : null
+              }
+            />
+          ))}
+          {pending === null ? null : (
+            <li className="env-line" aria-busy="true">
+              <span className="env-main">
+                <span className="env-mark">
+                  <span className="spinner size-3" aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1 truncate">{pending}</span>
+              </span>
+            </li>
+          )}
+          {elsewhere.map((one) => (
+            <li key={one.engine.id} className="env-line">
+              <span className="env-main" title={`${one.engine.app.name} is open in another tab of this browser.`}>
+                <span className="env-mark">
+                  <span className="dot dot-idle" aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1 truncate">{one.engine.app.name}</span>
+              </span>
+              <span className="env-end">
+                <span className="env-value">In another tab</span>
+                <span className="env-actions">
+                  <button
+                    type="button"
+                    className="btn btn-quiet btn-sm h-7 px-2 text-xs"
+                    onClick={() => {
+                      onTakeOver(one);
+                    }}
+                  >
+                    Use it here
+                  </button>
+                </span>
+              </span>
+            </li>
           ))}
         </ul>
-      )}
-      {elsewhere.map((one) => (
-        <p
-          key={one.engine.id}
-          className="mt-2 flex items-center gap-2 rounded-xl border border-line bg-white/[0.025] p-2.5 text-xs text-muted"
-        >
-          <span className="min-w-0 flex-1">{one.engine.app.name} is open in another tab of this browser.</span>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm h-7 flex-none px-2.5 text-xs"
-            onClick={() => {
-              onTakeOver(one);
-            }}
-          >
-            Use it here
-          </button>
-        </p>
-      ))}
-      {enginesStatus === 'missing' ? null : (
-        <StartForm
-          project={project}
-          health={health}
-          me={me}
-          epic={epic}
-          onStart={onStart}
-          onAddCredits={onAddCredits}
-        />
+      ) : canAdd && enginesStatus !== 'failed' ? (
+        addMenu(true)
+      ) : null}
+      {error === null ? null : (
+        <div className="mt-2">
+          <ErrorNotice error={error} onAddCredits={onAddCredits} />
+        </div>
       )}
       {ended.length === 0 ? null : (
-        <details className="mt-3 text-xs text-faint">
-          <summary className="w-fit rounded">Earlier engines</summary>
-          <ul className="mt-2 grid grid-cols-1 gap-1.5">
+        <details className="mt-1 text-xs text-faint">
+          <summary className="w-fit rounded px-2 py-1">Earlier engines</summary>
+          <ul className="grid grid-cols-1 gap-1.5 px-2 pt-1 pb-1">
             {ended.map((engine) => (
               <li key={engine.id} className="flex items-center gap-2">
                 <span className={cx('dot', engine.status === 'failed' ? 'dot-bad' : 'dot-idle')} aria-hidden="true" />
@@ -267,6 +379,265 @@ export function EngineSection({
   );
 }
 
+/** A place an app can start: this tab, or a tier of machine. */
+interface Place {
+  /** The tier's identifier, or {@link BROWSER_TIER}. */
+  id: string;
+  /** What the place is called. */
+  name: string;
+  /** What it is, in a few words, as the right of its row says. */
+  short: string;
+  /** What it is and costs, as its row's title says. */
+  note: string;
+}
+
+/** Props of {@link AddEngineItems}. */
+interface AddEngineItemsProps {
+  /** The open project. */
+  project: Project;
+  /** What the control plane can do. */
+  health: Health | null;
+  /** The signed-in account. */
+  me: Me | null;
+  /** The Epic connection, through which an app on the person's own license is linked. */
+  epic: Epic;
+  /** How many of the project's engines run on machines, which an account's cap counts. */
+  machines: number;
+  /** Starts an app on a place. */
+  onPick: (app: CatalogApp, where: string) => void;
+  /** Opens Settings on Billing, where credits are bought. */
+  onAddCredits: () => void;
+  /** Runs an action of the Epic connection. */
+  onEpic: (action: () => Promise<void> | void) => void;
+}
+
+/**
+ * Renders the content of the menu that starts an engine: an item per app, which starts it where it
+ * starts best, with the app's other places and what it needs first under it.
+ *
+ * The items that only unfold more of the menu ("Other apps", an app's other machines) stop their
+ * press short of the menu, which closes on any other item chosen.
+ *
+ * @param props The component's props.
+ * @returns The items.
+ */
+function AddEngineItems({ project, health, me, epic, machines, onPick, onAddCredits, onEpic }: AddEngineItemsProps) {
+  const discipline = findDiscipline(project.discipline);
+  const settings = me?.settings;
+  const [first, rest] = useMemo(() => {
+    const aside = appsSetAside(settings);
+    const offered = (app: CatalogApp): boolean => canStart(app) && !aside.has(app.id);
+    const own = (discipline?.engines ?? []).map(findApp).filter((app) => app !== undefined).filter(offered);
+    return [own, catalog.apps.filter((app) => offered(app) && !own.includes(app))];
+  }, [discipline, settings]);
+  const [unfolded, setUnfolded] = useState<string | null>(null);
+  const [others, setOthers] = useState(first.length === 0);
+  const openTiers = health?.tiers ?? null;
+  const broke = me !== null && me.credits <= 0;
+  const capped = me !== null && me.max_sessions !== null && machines >= me.max_sessions;
+
+  /**
+   * The places an app can start, the one it starts on by default first.
+   *
+   * @param app The app.
+   * @returns Its places, or none where nothing it can run on is open.
+   */
+  function placesFor(app: CatalogApp): Place[] {
+    const tiers = catalog.tiers.filter(
+      (tier) => (openTiers === null || openTiers.includes(tier.id)) && tierFits(tier, app),
+    );
+    const machinesOf = tiers.map((tier): Place => {
+      const minutes = me === null ? null : minutesFor(me.credits, tier);
+      return {
+        id: tier.id,
+        name: tier.name,
+        short: tier.gpu ?? 'No GPU',
+        note: `${gpuLabel(tier)} · ${tier.credits_per_minute} credits a minute${minutes === null ? '' : ` · about ${minutesText(minutes)} on your credits`}`,
+      };
+    });
+    const browser: Place[] =
+      app.browser === undefined
+        ? []
+        : [{ id: BROWSER_TIER, name: BROWSER_TIER_NAME, short: 'Free', note: 'Runs in this tab on your own computer. No credits.' }];
+    const best = browser[0] ?? machinesOf.find((place) => findTier(place.id)?.gpu !== null) ?? machinesOf[0];
+    return best === undefined ? [] : [best, ...[...browser, ...machinesOf].filter((place) => place !== best)];
+  }
+
+  /**
+   * Renders the item that starts an app on a place, or that leads to what starting there needs.
+   *
+   * @param app The app.
+   * @param place The place.
+   * @param main Whether it is the app's own item, which names the app, rather than one of its other places.
+   * @returns The item.
+   */
+  function placeItem(app: CatalogApp, place: Place, main: boolean): ReactNode {
+    const machine = place.id !== BROWSER_TIER;
+    const need = !machine ? null : capped ? 'At your limit' : broke ? 'Add credits' : null;
+    return (
+      <button
+        key={place.id}
+        type="button"
+        role="menuitem"
+        className={cx('menu-item', main ? 'w-auto min-w-0 flex-1' : 'py-1.5 pl-8 text-[0.8125rem] text-muted')}
+        disabled={need === 'At your limit'}
+        title={
+          need === 'At your limit'
+            ? `Your account runs as many machines as it may (${String(me?.max_sessions)}). Stop one to start another.`
+            : need === 'Add credits'
+              ? 'A machine runs on credits, and there are none left.'
+              : `${app.name} on ${place.name}: ${place.note}`
+        }
+        onClick={() => {
+          if (need === 'Add credits') {
+            onAddCredits();
+          } else {
+            onPick(app, place.id);
+          }
+        }}
+      >
+        <span className="min-w-0 flex-1 truncate">{main ? app.name : place.name}</span>
+        <span className="flex-none text-xs text-faint">{need ?? (main ? place.name : place.short)}</span>
+      </button>
+    );
+  }
+
+  /**
+   * Renders an app's item, the toggle that unfolds its other places, and, once unfolded, those.
+   *
+   * @param app The app.
+   * @returns The items.
+   */
+  function appItems(app: CatalogApp): ReactNode {
+    const [best, ...more] = placesFor(app);
+    const open = unfolded === app.id;
+    if (best === undefined) {
+      return (
+        <button key={app.id} type="button" role="menuitem" className="menu-item" disabled title="No machine it runs on is open now.">
+          <span className="min-w-0 flex-1 truncate">{app.name}</span>
+          <span className="flex-none text-xs text-faint">Off</span>
+        </button>
+      );
+    }
+    return (
+      <div key={app.id} role="none">
+        <div role="none" className="flex items-center">
+          {placeItem(app, best, true)}
+          {more.length === 0 ? null : (
+            <button
+              type="button"
+              role="menuitem"
+              className="icon-btn icon-btn-sm"
+              aria-label={`${app.name}: other machines`}
+              title="Other machines"
+              aria-expanded={open}
+              onClick={(event: MouseEvent) => {
+                event.stopPropagation();
+                setUnfolded(open ? null : app.id);
+              }}
+            >
+              <ChevronDown className={cx('transition-transform', !open && '-rotate-90')} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        {open ? more.map((place) => placeItem(app, place, false)) : null}
+        {isOwnLicense(app) ? <EpicItems app={app} epic={epic} health={health} onEpic={onEpic} /> : null}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {first.map(appItems)}
+      {first.length === 0 ? null : (
+        <>
+          <div role="separator" className="mx-2 my-1 h-px bg-line" />
+          <button
+            type="button"
+            role="menuitem"
+            className="menu-item text-muted"
+            aria-expanded={others}
+            onClick={(event: MouseEvent) => {
+              event.stopPropagation();
+              setOthers(!others);
+            }}
+          >
+            <span className="min-w-0 flex-1">Other apps</span>
+            <ChevronDown className={cx('transition-transform', !others && '-rotate-90')} aria-hidden="true" />
+          </button>
+        </>
+      )}
+      {others ? rest.map(appItems) : null}
+    </>
+  );
+}
+
+/** Props of {@link EpicItems}. */
+interface EpicItemsProps {
+  /** The app with a part on the person's own license: Unreal Engine, whose editor is. */
+  app: CatalogApp;
+  /** The Epic connection, which the editor is pulled with. */
+  epic: Epic;
+  /** What the control plane can do. */
+  health: Health | null;
+  /** Runs an action of the Epic connection. */
+  onEpic: (action: () => Promise<void> | void) => void;
+}
+
+/**
+ * Renders, under Unreal Engine in the menu, what brings the person's own editor with it, where it
+ * does not come yet: "Connect Epic", which connects the GitHub account linked to Epic, and once
+ * connected "Check Epic again", which asks Epic's registry anew after linking on Epic's site.
+ *
+ * The engine starts as its desktop either way, so neither stands in the way of starting it.
+ *
+ * @param props The component's props.
+ * @returns The items, or nothing where the editor comes already or Epic is not configured here.
+ */
+function EpicItems({ app, epic, health, onEpic }: EpicItemsProps) {
+  const status = epic.status;
+  if (health?.epic === false || status === null || !status.configured || status.linked === true) {
+    return null;
+  }
+  // The last of the catalog's steps is connecting here, which the item does
+  const steps = (app.license?.steps ?? []).slice(0, -1).join(' ');
+  const why = `${app.name} starts with a desktop either way: the GitHub client, Git LFS, Firefox, and Blender. Your own Unreal Editor comes on your Epic account, through the GitHub account linked to it. ${steps}`;
+  const item = 'menu-item py-1.5 pl-8 text-[0.8125rem] text-muted';
+  return (
+    <>
+      {status.connected && status.linked === null ? null : (
+        <button
+          type="button"
+          role="menuitem"
+          className={item}
+          title={why}
+          onClick={() => {
+            onEpic(epic.connect);
+          }}
+        >
+          <GitHubMark className="size-3.5" />
+          <span className="min-w-0 flex-1 truncate">{status.connected ? 'Connect Epic again' : 'Connect Epic'}</span>
+          {status.connected ? null : <span className="flex-none text-xs text-faint">Your editor</span>}
+        </button>
+      )}
+      {status.connected ? (
+        <button
+          type="button"
+          role="menuitem"
+          className={item}
+          title={status.linked === null ? `Moody could not check your Epic link: ${status.detail ?? 'no answer'}` : why}
+          onClick={() => {
+            onEpic(epic.refresh);
+          }}
+        >
+          <RefreshCw aria-hidden="true" />
+          <span className="min-w-0 flex-1 truncate">Check Epic again</span>
+        </button>
+      ) : null}
+    </>
+  );
+}
+
 /** Props of {@link EngineRow}. */
 interface EngineRowProps {
   /** The engine. */
@@ -277,27 +648,44 @@ interface EngineRowProps {
   onShow: (id: string) => void;
   /** Stops it. */
   onStop: (id: string) => Promise<void>;
-  /** What the card shows below its header, such as a running Unreal engine's projects. */
-  children?: ReactNode;
+  /** What unfolds from the row, such as a running Unreal engine's projects, or `null`. */
+  detail: ReactNode;
 }
 
 /**
- * Renders one active engine.
+ * Renders one active engine as a row: its light and name, which put it on screen, its state or its
+ * clock at the right, and there, where the pointer or the keyboard is, its stop and the toggle of
+ * what unfolds from it.
  *
  * @param props The component's props.
  * @returns The list item.
  */
-function EngineRow({ engine, onScreen, onShow, onStop, children }: EngineRowProps) {
+function EngineRow({ engine, onScreen, onShow, onStop, detail }: EngineRowProps) {
   const running = engine.status === 'running';
   const now = useNow(true);
   const [confirming, setConfirming] = useState(false);
+  const [unfolded, setUnfolded] = useState(false);
+  // The confirmation takes the focus from the stop it stands in for, and "Keep" gives it back
+  const keepButton = useRef<HTMLButtonElement>(null);
+  const stopButton = useRef<HTMLButtonElement>(null);
+  const kept = useRef(false);
+  useEffect(() => {
+    if (confirming) {
+      keepButton.current?.focus();
+    } else if (kept.current) {
+      kept.current = false;
+      stopButton.current?.focus();
+    }
+  }, [confirming]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const app = findApp(engine.app);
+  const detailId = useId();
+  const name = findApp(engine.app)?.name ?? engine.app;
   const tier = findTier(engine.tier);
   const started = timestamp(engine.started_at);
   const asked = timestamp(engine.created_at);
-  const waited = asked === null ? '' : ` · ${clock(now - asked)}`;
+  const waited = asked === null ? '' : ` ${clock(now - asked)}`;
+  const cloning = engine.clone?.state === 'cloning';
 
   /** Stops the engine. */
   async function stop(): Promise<void> {
@@ -313,52 +701,46 @@ function EngineRow({ engine, onScreen, onShow, onStop, children }: EngineRowProp
     }
   }
 
-  const state =
+  const value =
     engine.status === 'queued'
-      ? `Waiting for a machine${engine.queue_position === null ? '' : ` · #${engine.queue_position} in line`}${waited}`
+      ? `Waiting${engine.queue_position === null ? '' : ` #${engine.queue_position}`}${waited}`
       : engine.status === 'starting'
         ? `Starting${waited}`
-        : started === null
-          ? 'Running'
-          : `Running · ${clock(now - started)}`;
+        : cloning
+          ? 'Cloning'
+          : started === null
+            ? 'Running'
+            : clock(now - started);
+  const where = inBrowser(engine) ? BROWSER_TIER_NAME : (tier?.name ?? null);
+  const why = running
+    ? null
+    : inBrowser(engine)
+      ? 'Its program is loading into this tab: a few seconds, longer the first time. It costs no credits.'
+      : engine.status === 'queued'
+        ? 'A machine is being found for it. Nothing is billed until it runs.'
+        : startingOnGpu(engine)
+          ? `${GPU_STARTING} ${GPU_STARTING_TIME}. Nothing is billed until it runs.`
+          : 'Its machine is being built: usually about a minute. Nothing is billed until it runs.';
   return (
-    <li
-      className={cx(
-        'rounded-xl border bg-white/[0.025] p-2.5 transition-colors',
-        !running ? 'border-[var(--ai-line)]' : onScreen ? 'border-line-strong' : 'border-line',
-      )}
-      style={{ '--accent': app?.accent }}
-      aria-busy={!running}
-    >
-      <div className="flex items-center gap-2.5">
+    <li aria-busy={!running}>
+      <div className="env-line">
         <button
           type="button"
-          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg text-left"
+          className="env-main"
           disabled={!running}
-          title={running ? 'Show on the screen' : undefined}
+          aria-current={onScreen && running ? 'true' : undefined}
+          title={[running ? (onScreen ? 'On screen' : 'Show on screen') : why, where].filter(Boolean).join(' · ')}
           onClick={() => {
             onShow(engine.id);
           }}
         >
-          <span className="icon-tile size-8 rounded-lg">
-            <MonitorPlay className="size-3.5" aria-hidden="true" />
+          <span className="env-mark">
+            <span className={cx('dot dot-live', running ? '' : 'dot-busy')} aria-hidden="true" />
           </span>
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-medium">{app?.name ?? engine.app}</span>
-            <span className="flex items-center gap-1.5 text-xs text-muted">
-              <span className={cx('dot dot-live', running ? '' : 'dot-busy')} aria-hidden="true" />
-              <span className={cx('truncate tabular-nums', running ? '' : 'text-lavender')}>{state}</span>
-              {inBrowser(engine) ? (
-                <span className="flex-none text-faint">· {BROWSER_TIER_NAME}</span>
-              ) : tier === undefined ? null : (
-                <span className="flex-none text-faint">· {tier.name}</span>
-              )}
-            </span>
-          </span>
+          <span className="min-w-0 flex-1 truncate">{name}</span>
         </button>
-        {onScreen && running ? <span className="pill h-6 text-[0.6875rem] text-fg">On screen</span> : null}
         {confirming ? (
-          <span className="flex items-center gap-1">
+          <span className="flex flex-none items-center gap-1 pr-1">
             <button
               type="button"
               className="btn btn-danger btn-sm h-7 px-2.5 text-xs"
@@ -371,9 +753,11 @@ function EngineRow({ engine, onScreen, onShow, onStop, children }: EngineRowProp
               Stop
             </button>
             <button
+              ref={keepButton}
               type="button"
               className="btn btn-quiet btn-sm h-7 px-2 text-xs"
               onClick={() => {
+                kept.current = true;
                 setConfirming(false);
               }}
             >
@@ -381,39 +765,49 @@ function EngineRow({ engine, onScreen, onShow, onStop, children }: EngineRowProp
             </button>
           </span>
         ) : (
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label={`Stop ${app?.name ?? engine.app}`}
-            title="Stop"
-            onClick={() => {
-              setConfirming(true);
-            }}
-          >
-            <CircleStop aria-hidden="true" />
-          </button>
+          <span className="env-end">
+            <span className={cx('env-value flex items-center gap-1.5', !running || cloning ? 'text-lavender' : '')}>
+              {onScreen && running ? <Monitor className="size-3.5" aria-label="On screen" /> : null}
+              {value}
+            </span>
+            <span className="env-actions">
+              {detail === null ? null : (
+                <button
+                  type="button"
+                  className="icon-btn icon-btn-sm"
+                  aria-label={`${name} projects`}
+                  title="Unreal projects"
+                  aria-expanded={unfolded}
+                  aria-controls={unfolded ? detailId : undefined}
+                  onClick={() => {
+                    setUnfolded(!unfolded);
+                  }}
+                >
+                  <ChevronDown className={cx('transition-transform', !unfolded && '-rotate-90')} aria-hidden="true" />
+                </button>
+              )}
+              <button
+                ref={stopButton}
+                type="button"
+                className="icon-btn icon-btn-sm"
+                aria-label={`Stop ${name}`}
+                title="Stop"
+                onClick={() => {
+                  setConfirming(true);
+                }}
+              >
+                <CircleStop aria-hidden="true" />
+              </button>
+            </span>
+          </span>
         )}
       </div>
-      {running ? null : (
-        <div className="mt-2.5">
-          <div className="progress" role="progressbar" aria-label={`${app?.name ?? engine.app} is starting`} />
-          <p className="mt-1.5 text-[0.6875rem] text-faint">
-            {inBrowser(engine)
-              ? 'Its program is loading into this tab: a few seconds, longer the first time. It costs no credits.'
-              : engine.status === 'queued'
-                ? 'A machine is being found for it. Nothing is billed until it runs.'
-                : startingOnGpu(engine)
-                  ? `${GPU_STARTING} ${GPU_STARTING_TIME}. Nothing is billed until it runs.`
-                  : 'Its machine is being built: usually about a minute. Nothing is billed until it runs.'}
-          </p>
-        </div>
-      )}
       {error === null ? null : (
-        <div className="mt-2">
+        <div className="mt-1 mb-2">
           <ErrorNotice error={error} />
         </div>
       )}
-      {children}
+      {unfolded && detail !== null ? <div id={detailId}>{detail}</div> : null}
     </li>
   );
 }
@@ -448,9 +842,9 @@ function cloneName(clone: EngineClone, repo: string | null): string {
 }
 
 /**
- * Renders the Unreal projects a running Unreal engine found in its workspace, each with a button
- * that asks the agent to open it in the editor, after the clone the engine made as it started
- * while that is still running or where it failed.
+ * Renders the Unreal projects a running Unreal engine found in its workspace, unfolded under its
+ * row, each with a button that asks the agent to open it in the editor, after the clone the engine
+ * made as it started while that is still running or where it failed.
  *
  * @param props The component's props.
  * @returns The block, or nothing on a control plane that cannot list them.
@@ -503,27 +897,10 @@ function UnrealProjects({ engine, repo, load, agentRunning, canAsk, onAsk, onSho
     return null;
   }
   return (
-    <div className="mt-2.5 border-t border-line pt-2.5">
-      <div className="flex items-center gap-1.5">
-        <p className="flex flex-1 items-center gap-1.5 text-[0.6875rem] font-semibold tracking-wide text-faint uppercase">
-          <Box className="size-3" aria-hidden="true" />
-          Unreal projects
-        </p>
-        <button
-          type="button"
-          className="icon-btn icon-btn-sm"
-          aria-label="Look for projects again"
-          title="Look again"
-          onClick={() => {
-            setReading(reading + 1);
-          }}
-        >
-          <RefreshCw aria-hidden="true" />
-        </button>
-      </div>
+    <div className="mb-1 ml-[1.1rem] border-l border-line pl-3">
       <div aria-live="polite">
         {clone === undefined || clone.state === 'done' ? null : (
-          <div className="mt-1.5 text-xs leading-relaxed">
+          <div className="py-1.5 text-xs leading-relaxed">
             <p className={cx('flex items-center gap-1.5', cloning ? 'text-muted' : 'text-bad')}>
               {cloning ? (
                 <span className="spinner size-3" aria-hidden="true" />
@@ -536,7 +913,7 @@ function UnrealProjects({ engine, repo, load, agentRunning, canAsk, onAsk, onSho
             </p>
             {cloning && clone.detail !== '' ? <p className="mt-0.5 text-faint">{clone.detail}</p> : null}
             {cloning ? null : (
-              <button type="button" className="btn btn-ghost btn-sm mt-2 h-7 px-2.5 text-xs" onClick={onShowDesktop}>
+              <button type="button" className="btn btn-quiet btn-sm mt-1 h-7 px-2 text-xs" onClick={onShowDesktop}>
                 <Monitor className="size-3.5" aria-hidden="true" />
                 Clone it in the Desktop
               </button>
@@ -544,24 +921,24 @@ function UnrealProjects({ engine, repo, load, agentRunning, canAsk, onAsk, onSho
           </div>
         )}
         {cloning ? null : found === null ? (
-          <p className="mt-1.5 text-xs text-faint">
-            {failure === null ? 'Looking for projects…' : `Could not look for projects: ${describeError(failure)}`}
-          </p>
+          failure === null ? null : (
+            <p className="py-1.5 text-xs text-faint">Could not look for projects: {describeError(failure)}</p>
+          )
         ) : found.length === 0 ? (
-          <div className="mt-1.5 text-xs leading-relaxed text-muted">
+          <div className="py-1.5 text-xs leading-relaxed text-muted">
             <p>
               No project here yet. Link the project to your game&rsquo;s repository below and start Unreal again to clone
               it, clone it in the Desktop view&rsquo;s GitHub client, or ask the agent for a new one from a template.
             </p>
-            <button type="button" className="btn btn-ghost btn-sm mt-2 h-7 px-2.5 text-xs" onClick={onShowDesktop}>
+            <button type="button" className="btn btn-quiet btn-sm mt-1 h-7 px-2 text-xs" onClick={onShowDesktop}>
               <Monitor className="size-3.5" aria-hidden="true" />
               Show Desktop
             </button>
           </div>
         ) : (
-          <ul className="mt-1.5 grid grid-cols-1 gap-1.5">
+          <ul aria-label="Unreal projects">
             {found.map((project) => (
-              <UnrealProjectCard
+              <UnrealProjectRow
                 key={project.path}
                 project={project}
                 asked={agentRunning && asked === project.path}
@@ -575,8 +952,18 @@ function UnrealProjects({ engine, repo, load, agentRunning, canAsk, onAsk, onSho
           </ul>
         )}
       </div>
+      <button
+        type="button"
+        className="flex items-center gap-1.5 rounded py-1 text-xs text-faint hover:text-muted"
+        onClick={() => {
+          setReading(reading + 1);
+        }}
+      >
+        <RefreshCw className="size-3" aria-hidden="true" />
+        Look again
+      </button>
       {askError === null ? null : (
-        <div className="mt-2">
+        <div className="mt-1">
           <ErrorNotice error={askError} />
         </div>
       )}
@@ -584,8 +971,8 @@ function UnrealProjects({ engine, repo, load, agentRunning, canAsk, onAsk, onSho
   );
 }
 
-/** Props of {@link UnrealProjectCard}. */
-interface UnrealProjectCardProps {
+/** Props of {@link UnrealProjectRow}. */
+interface UnrealProjectRowProps {
   /** The project. */
   project: UnrealProject;
   /** Whether the agent was just asked to open it. */
@@ -599,12 +986,13 @@ interface UnrealProjectCardProps {
 }
 
 /**
- * Renders one Unreal project: its name, its version, what it is made of, and how it opens.
+ * Renders one Unreal project: its name and version, what it is made of under them, what may not
+ * come along, and the button that asks the agent to open it.
  *
  * @param props The component's props.
  * @returns The list item.
  */
-function UnrealProjectCard({ project, asked, askable, busyReason, onOpen }: UnrealProjectCardProps) {
+function UnrealProjectRow({ project, asked, askable, busyReason, onOpen }: UnrealProjectRowProps) {
   const facts = [
     project.cpp_modules.length === 0
       ? 'Blueprints'
@@ -616,301 +1004,32 @@ function UnrealProjectCard({ project, asked, askable, busyReason, onOpen }: Unre
   const opensAsIs = project.version === 'same';
   const refused = project.version === 'newer';
   return (
-    <li className="rounded-lg border border-line bg-white/[0.02] p-2.5">
-      <div className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 truncate text-sm font-medium" title={project.path}>
-          {project.name}
-        </span>
-        <span
-          className={cx('pill h-5 px-2 text-[0.6875rem]', refused ? 'text-bad' : opensAsIs ? 'text-ok' : 'text-warn')}
-        >
+    <li className="py-1.5" title={project.path}>
+      <div className="flex items-center gap-2 text-sm text-soft">
+        <Box className="size-3.5 flex-none text-muted" aria-hidden="true" />
+        <span className="min-w-0 flex-1 truncate">{project.name}</span>
+        <span className={cx('flex-none text-xs', refused ? 'text-bad' : opensAsIs ? 'text-faint' : 'text-warn')}>
           {project.engine_association === '' ? 'No version' : `UE ${project.engine_association}`}
         </span>
       </div>
-      <p className="mt-1 text-xs text-muted">{facts.join(' · ')}</p>
-      {opensAsIs ? null : <p className="mt-1 text-xs leading-relaxed text-faint">{project.opens}</p>}
+      <p className="mt-0.5 pl-5.5 text-xs text-faint">{facts.join(' · ')}</p>
+      {opensAsIs ? null : <p className="mt-0.5 pl-5.5 text-xs leading-relaxed text-faint">{project.opens}</p>}
       {project.plugins_to_check.length === 0 ? null : (
-        <p className="mt-1 text-xs leading-relaxed text-warn">
+        <p className="mt-0.5 pl-5.5 text-xs leading-relaxed text-warn">
           May not come along: {project.plugins_to_check.join(', ')}
         </p>
       )}
-      <div className="mt-2 flex items-center gap-2">
-        <button
-          type="button"
-          className="btn btn-primary btn-sm h-7 px-2.5 text-xs"
-          disabled={!askable || refused}
-          title={refused ? project.opens : (busyReason ?? undefined)}
-          onClick={onOpen}
-        >
-          {asked ? (
-            <span className="spinner size-3" aria-hidden="true" />
-          ) : (
-            <Box className="size-3.5" aria-hidden="true" />
-          )}
-          {asked ? 'Asked the agent' : 'Open in Unreal'}
-        </button>
-        <span className="mono min-w-0 flex-1 truncate text-[0.6875rem] text-faint" title={project.path}>
-          {project.path}
-        </span>
-      </div>
+      <button
+        type="button"
+        className="btn btn-ghost btn-sm mt-1.5 ml-5.5 h-7 px-2.5 text-xs"
+        disabled={!askable || refused}
+        title={refused ? project.opens : (busyReason ?? undefined)}
+        onClick={onOpen}
+      >
+        {asked ? <span className="spinner size-3" aria-hidden="true" /> : null}
+        {asked ? 'Asked the agent' : 'Open in Unreal'}
+      </button>
     </li>
-  );
-}
-
-/** Props of {@link StartForm}. */
-interface StartFormProps {
-  /** The open project. */
-  project: Project;
-  /** What the control plane can do. */
-  health: Health | null;
-  /** The signed-in account. */
-  me: Me | null;
-  /** The Epic connection, through which an app on the person's own license is linked. */
-  epic: Epic;
-  /** Starts an engine. */
-  onStart: (app: string, tier: string) => Promise<void>;
-  /** Opens Settings on Billing, where credits are bought. */
-  onAddCredits: () => void;
-}
-
-/**
- * Renders the form that starts an engine: an app and a tier.
- *
- * @param props The component's props.
- * @returns The form.
- */
-function StartForm({ project, health, me, epic, onStart, onAddCredits }: StartFormProps) {
-  const appId = useId();
-  const tierId = useId();
-  const discipline = findDiscipline(project.discipline);
-  const settings = me?.settings;
-  const [first, rest] = useMemo(() => {
-    const aside = appsSetAside(settings);
-    const own = (discipline?.engines ?? [])
-      .map(findApp)
-      .filter((app) => app !== undefined)
-      .filter((app) => !aside.has(app.id));
-    return [own, catalog.apps.filter((app) => !aside.has(app.id) && !own.includes(app))];
-  }, [discipline, settings]);
-  const [pickedApp, setPickedApp] = useState<string | null>(null);
-  const openTiers = health?.tiers ?? null;
-  const isOpen = (tier: Tier): boolean => openTiers === null || openTiers.includes(tier.id);
-  const [pickedTier, setPickedTier] = useState<string | null>(null);
-  // The app picked while it is still offered, else the first that can be started: a change in Settings can take the
-  // picked one out of the list
-  const offered = [...first, ...rest];
-  const app = offered.find((candidate) => candidate.id === pickedApp) ?? offered.find(canStart);
-  const usable = (candidate: Tier): boolean => isOpen(candidate) && (app === undefined || tierFits(candidate, app));
-  const tier =
-    catalog.tiers.find((candidate) => candidate.id === pickedTier && usable(candidate)) ??
-    catalog.tiers.find((candidate) => candidate.gpu !== null && usable(candidate)) ??
-    catalog.tiers.find(usable);
-  // An app with a build for the browser starts in this tab unless a machine is asked for: it
-  // costs nothing there, and a machine stays one choice away.
-  const inTab = app?.browser !== undefined && (pickedTier === null || pickedTier === BROWSER_TIER);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  const ready = app !== undefined && canStart(app) && (inTab || tier !== undefined);
-
-  /**
-   * Starts the engine the form describes.
-   *
-   * @param event The form's submission.
-   */
-  async function submit(event: SubmitEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault();
-    const where = inTab ? BROWSER_TIER : tier?.id;
-    if (!ready || where === undefined) {
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      await onStart(app.id, where);
-    } catch (failure) {
-      setError(failure);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const option = (candidate: (typeof catalog.apps)[number]) => {
-    const status = appStatusLabel(candidate);
-    return (
-      <option key={candidate.id} value={candidate.id} disabled={!canStart(candidate)}>
-        {candidate.name}
-        {status === '' ? '' : ` (${status})`}
-      </option>
-    );
-  };
-  const minutes = me === null || tier === undefined ? null : minutesFor(me.credits, tier);
-  return (
-    <form
-      className="mt-3 rounded-xl border border-dashed border-line-strong p-2.5"
-      onSubmit={(event) => {
-        void submit(event);
-      }}
-    >
-      <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] gap-1.5">
-        <label htmlFor={appId} className="sr-only">
-          App
-        </label>
-        <select
-          id={appId}
-          className="field field-sm"
-          value={app?.id ?? ''}
-          onChange={(event) => {
-            setPickedApp(event.target.value);
-          }}
-        >
-          {first.length === 0 ? null : (
-            <optgroup label={`For ${discipline?.name ?? 'this project'}`}>{first.map(option)}</optgroup>
-          )}
-          <optgroup label="Other apps">{rest.map(option)}</optgroup>
-        </select>
-        <label htmlFor={tierId} className="sr-only">
-          Tier
-        </label>
-        <select
-          id={tierId}
-          className="field field-sm"
-          value={inTab ? BROWSER_TIER : (tier?.id ?? '')}
-          onChange={(event) => {
-            setPickedTier(event.target.value);
-          }}
-        >
-          {app?.browser === undefined ? null : <option value={BROWSER_TIER}>{BROWSER_TIER_NAME}</option>}
-          {catalog.tiers.map((candidate) => (
-            <option key={candidate.id} value={candidate.id} disabled={!usable(candidate)} title={gpuLabel(candidate)}>
-              {candidate.name}
-              {!isOpen(candidate) ? ' (off)' : app !== undefined && !tierFits(candidate, app) ? ' (needs a GPU)' : ''}
-            </option>
-          ))}
-        </select>
-        <button type="submit" className="btn btn-ghost btn-sm h-9 rounded-[0.65rem] px-3" disabled={!ready || busy}>
-          {busy ? (
-            <span className="spinner size-3.5" aria-hidden="true" />
-          ) : (
-            <Play className="size-3.5" aria-hidden="true" />
-          )}
-          Start
-        </button>
-      </div>
-      <p className="mt-2 px-0.5 text-xs text-faint">
-        {inTab
-          ? 'Runs in this tab on your own computer. No credits.'
-          : tier === undefined
-            ? 'No tier is switched on right now.'
-            : `${gpuLabel(tier)}${minutes === null ? '' : ` · about ${minutesText(minutes)} on your credits`}`}
-      </p>
-      {app !== undefined && isOwnLicense(app) ? <EditorNote app={app} epic={epic} health={health} /> : null}
-      {error === null ? null : (
-        <div className="mt-2">
-          <ErrorNotice error={error} onAddCredits={onAddCredits} />
-        </div>
-      )}
-    </form>
-  );
-}
-
-/** Props of {@link EditorNote}. */
-interface EditorNoteProps {
-  /** The app with a part on the person's own license: Unreal Engine, whose editor is. */
-  app: CatalogApp;
-  /** The Epic connection, which the editor is pulled with. */
-  epic: Epic;
-  /** What the control plane can do. */
-  health: Health | null;
-}
-
-/**
- * Renders what an Unreal engine starts with: its desktop always, and the person's own copy of the
- * editor where Epic's registry lets their Epic connection pull it.
- *
- * Where it does not, the catalog's steps say how to link a GitHub account to Epic, and "Connect
- * Epic" connects that account; once linked on Epic's site, "Check again" asks the registry anew.
- * The engine starts either way, as its desktop.
- *
- * @param props The component's props.
- * @returns The note.
- */
-function EditorNote({ app, epic, health }: EditorNoteProps) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  const status = epic.status;
-  const desktop = 'Starts with a desktop: the GitHub client, Git LFS, Firefox, and Blender.';
-  if (status?.linked === true) {
-    return (
-      <p className="mt-1.5 px-0.5 text-xs leading-relaxed text-muted" aria-live="polite">
-        With your own Unreal Editor {app.version}, on your Epic account ({status.login ?? 'connected'}), beside a desktop
-        with the GitHub client, Git LFS, Firefox, and Blender.
-      </p>
-    );
-  }
-  if (health?.epic === false || !status?.configured) {
-    return (
-      <p className="mt-1.5 px-0.5 text-xs leading-relaxed text-muted" aria-live="polite">
-        {desktop} The Unreal Editor comes on your Epic account; the agent says how to link it when you open a project.
-      </p>
-    );
-  }
-
-  /** Sends the browser to GitHub to connect the account linked to Epic. */
-  async function connect(): Promise<void> {
-    setBusy(true);
-    setError(null);
-    try {
-      await epic.connect();
-    } catch (failure) {
-      setError(failure);
-      setBusy(false);
-    }
-  }
-
-  // The last of the catalog's steps is connecting here, which the button does
-  const steps = (app.license?.steps ?? []).slice(0, -1);
-  return (
-    <div className="mt-1.5 px-0.5 text-xs leading-relaxed text-muted" aria-live="polite">
-      <p>
-        {desktop}{' '}
-        {status.connected && status.linked === false
-          ? `Your GitHub account ${status.login ?? ''} is not linked to Epic yet, so the Unreal Editor does not come with it.`
-          : status.connected
-            ? `Moody could not check your Epic link: ${status.detail ?? 'no answer'}`
-            : 'The Unreal Editor comes on your own Epic account, through the GitHub account linked to it.'}
-      </p>
-      {steps.length === 0 || (status.connected && status.linked === null) ? null : (
-        <ol className="mt-1.5 list-decimal space-y-0.5 pl-4 text-faint">
-          {steps.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
-      )}
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm h-7 px-2.5 text-xs"
-          disabled={busy}
-          onClick={() => {
-            void connect();
-          }}
-        >
-          {busy ? <span className="spinner size-3" aria-hidden="true" /> : <GitHubMark className="size-3.5" />}
-          {status.connected ? 'Connect Epic again' : 'Connect Epic'}
-        </button>
-        {status.connected ? (
-          <button type="button" className="btn btn-quiet btn-sm h-7 px-2.5 text-xs" onClick={epic.refresh}>
-            <RefreshCw className="size-3.5" aria-hidden="true" />
-            Check again
-          </button>
-        ) : null}
-      </div>
-      {error === null ? null : (
-        <div className="mt-2">
-          <ErrorNotice error={error} />
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -938,7 +1057,7 @@ function EpicReturnNotice({ returned, epic }: EpicReturnNoticeProps) {
   }
   const linked = epic.status?.linked;
   return (
-    <div className="mt-2">
+    <div className="mb-2">
       {returned === 'failed' ? (
         <Notice tone="warn">Epic did not connect. Try again, and approve the access GitHub asks for.</Notice>
       ) : linked === true ? (
@@ -946,7 +1065,7 @@ function EpicReturnNotice({ returned, epic }: EpicReturnNoticeProps) {
       ) : (
         <Notice tone="warn">
           Epic is connected, but that GitHub account is not linked to an Epic account yet. Link it on Epic&rsquo;s site,
-          then check again under Unreal Engine.
+          then check again under Add engine.
         </Notice>
       )}
     </div>
@@ -1017,18 +1136,18 @@ export function GitHubSection({ project, github, health, returned, onLink, onUnl
 
   let body;
   if (health?.github === false || status?.configured === false) {
-    body = <p className="px-2 text-sm text-faint">GitHub is not configured on this server yet.</p>;
+    body = <p className="env-note">GitHub is not configured on this server yet.</p>;
   } else if (github.availability === 'missing' || github.availability === 'offline') {
-    body = <p className="px-2 text-sm text-faint">GitHub arrives with the studio&rsquo;s backend.</p>;
+    body = <p className="env-note">GitHub arrives with the studio&rsquo;s backend.</p>;
   } else if (github.availability === 'loading') {
-    body = <div className="h-8 rounded-lg bg-white/[0.04]" aria-label="Loading GitHub" />;
+    body = null;
   } else if (github.availability === 'failed' || status === null) {
-    body = <p className="px-2 text-sm text-bad">Could not read your GitHub connection.</p>;
+    body = <p className="env-note text-bad">Could not read your GitHub connection.</p>;
   } else if (!status.connected) {
     body = (
       <button
         type="button"
-        className="git-row"
+        className="env-main w-full"
         disabled={busy}
         onClick={() => {
           void run(() => github.connect());
@@ -1072,12 +1191,11 @@ export function GitHubSection({ project, github, health, returned, onLink, onUnl
       </div>
     );
     body = (
-      <ul className="grid grid-cols-1 gap-0.5" aria-label="GitHub">
+      <ul aria-label="GitHub">
         <GitRow
-          icon={<GitHubMark className="size-4" />}
+          icon={repo === null ? <Plus aria-hidden="true" /> : <GitHubMark className="size-4" />}
           label={repo ?? 'Link a repository'}
-          hint={repo ?? 'No repository linked'}
-          detail={`GitHub · ${account}`}
+          hint={`${repo ?? 'No repository linked'} · GitHub, as ${account}`}
           expanded={open === 'repo'}
           onToggle={() => {
             toggle('repo');
@@ -1121,17 +1239,8 @@ export function GitHubSection({ project, github, health, returned, onLink, onUnl
   }
 
   return (
-    <FoldSection
-      id="environment.repositories"
-      label={
-        <>
-          <GitHubMark className="size-3" />
-          Repositories
-          {repo === null ? null : <span className="font-normal tracking-normal tabular-nums">1</span>}
-        </>
-      }
-    >
-      <div className="mt-1.5">
+    <FoldSection id="environment.repositories" label="Repositories" summary={repo?.split('/').pop()}>
+      <div>
         {returned === 'connected' && status?.connected === true && repo === null ? (
           <div className="mb-2">
             <Notice tone="info">GitHub is connected. Link a repository below.</Notice>
@@ -1172,10 +1281,8 @@ interface GitRowProps {
   icon: ReactNode;
   /** What the row names. */
   label: string;
-  /** The hover card's first line. */
+  /** What the row says more, as its title. */
   hint: string;
-  /** Its quieter second line. */
-  detail: string;
   /** Whether the row's actions show. */
   expanded: boolean;
   /** Shows or hides them. */
@@ -1185,25 +1292,20 @@ interface GitRowProps {
 }
 
 /**
- * Renders one row of the GitHub block: a mark and a name that say more in a small card when pointed
- * at or focused, and show what the row can do as a line of icons under it when pressed.
+ * Renders one row of the repositories: a mark and a name, which say more in their title and show
+ * what the row can do as a line of icons under it when pressed.
  *
  * @param props The component's props.
  * @returns The list item.
  */
-function GitRow({ icon, label, hint, detail, expanded, onToggle, children }: GitRowProps) {
-  const hintId = useId();
+function GitRow({ icon, label, hint, expanded, onToggle, children }: GitRowProps) {
   return (
-    <li className="git-item relative">
-      <button type="button" className="git-row" aria-expanded={expanded} aria-describedby={hintId} onClick={onToggle}>
+    <li>
+      <button type="button" className="env-main w-full" aria-expanded={expanded} title={hint} onClick={onToggle}>
         {icon}
         <span className="min-w-0 flex-1 truncate">{label}</span>
       </button>
-      <span role="tooltip" id={hintId} className="git-hint">
-        <span className="block truncate text-sm text-fg">{hint}</span>
-        <span className="block truncate text-xs text-faint">{detail}</span>
-      </span>
-      {expanded ? <div className="flex flex-wrap items-center gap-0.5 py-1 pl-8">{children}</div> : null}
+      {expanded ? <div className="flex flex-wrap items-center gap-0.5 py-1 pl-7">{children}</div> : null}
     </li>
   );
 }
@@ -1237,8 +1339,7 @@ function BranchRow({ repo, branch, expanded, onToggle }: BranchRowProps) {
     <GitRow
       icon={<GitBranch aria-hidden="true" />}
       label={branch}
-      hint="The agent's branch"
-      detail="Its work goes here, then in by a pull request"
+      hint="The agent's branch: its work goes here, then in by a pull request"
       expanded={expanded}
       onToggle={onToggle}
     >
