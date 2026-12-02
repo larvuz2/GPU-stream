@@ -78,7 +78,7 @@ export function AgentEnvironment({ environment, status, permissions, onRevoke }:
         <FoldSection id="environment.connectors" label="Connectors">
           <div className="mt-2 grid grid-cols-1 gap-1.5" aria-label="Loading the environment">
             {[0, 1, 2].map((row) => (
-              <div key={row} className="h-11 animate-pulse rounded-xl bg-white/[0.04]" />
+              <div key={row} className="h-11 rounded-xl bg-white/[0.04]" />
             ))}
           </div>
         </FoldSection>

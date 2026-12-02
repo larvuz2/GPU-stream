@@ -82,7 +82,13 @@ One preview per stage, several files that belong together in one preview, `compa
 before and after pair. Render light when the point is structure and in full when the point is
 quality. `preview` gives you each file's facts; add `look: true` when you have to judge the
 picture yourself before you report on it. `engine_screenshot(engine_id)` shows the application's
-screen, to you and in the conversation, when what you need to see is the interface.
+screen, to you and in the conversation, when what you need to see is the interface. A look on the
+way (a draft, a check frame) is a step, drawn small: give it `step: true`; the stage's result goes
+without it.
+
+The person sees one line for each of your calls. Give each `engine_exec` and `engine_call` a
+`description`: what the step does in the work, in five to ten words ("Setting the key light to
+800 W"), never the command.
 
 ## Your report
 

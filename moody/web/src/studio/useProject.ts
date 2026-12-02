@@ -7,7 +7,15 @@
 /**
  * One open project's live data: the agent's event log, its engines, and its library.
  *
- * The event log is read after a cursor, the highest event identifier seen, so each poll returns
+ * Opening a project reads the end of its log first, from where the oldest turn in it started, so
+ * the conversation is drawn at once where the agent is now, and then fills in what came before in
+ * the background, a page at a time toward the start, since the panels read the whole log (the
+ * versions, the plan, what the agent last put on screen); the conversation keeps to its end while
+ * those pages arrive above it. A log read during this page's life is kept in memory, by control
+ * plane and project, so a session opened again shows at once and reads only what is new, and
+ * goes on filling in where it stopped.
+ *
+ * After that the log is read after a cursor, the highest event identifier seen, so each poll returns
  * only what is new. One poll is in flight at a time and the next is scheduled when it settles:
  * about once a second while a turn runs, every five seconds while idle, and every fifteen while
  * the tab is hidden. Sending a message or stopping a turn polls at once, and so do the tab
@@ -18,7 +26,17 @@
  * runs is queued under it, and shows as queued until the log has the message itself: the turn's
  * other events say nothing of it.
  *
- * The first page replays the whole log, which the conversation is folded from. Events that arrive
+ * A read that fails is retried quietly: a request the browser dropped while the tab was hidden is
+ * no news. Only a log that has not been readable for {@link RECONNECTING_MS} while the tab is in
+ * view is said to be reconnecting.
+ *
+ * The person looks at a session while it is open and the tab is in view, so the session is marked
+ * seen then ({@link ProjectCallbacks.onSeen}): as it opens, when the tab comes back into view, and
+ * when an event that would ask for them arrives (a question, a card, an approval, a turn's end).
+ * A turn's end then has the project list read again, once the mark is made, so the sidebar shows
+ * what changed elsewhere without saying this session wants a look.
+ *
+ * The first reading replays the log, which the conversation is folded from. Events that arrive
  * after it are live, and also update what they describe: a `library` event puts its asset in the
  * library or sets the library's sections, an `engine` event re-reads the engines, an approval
  * answered "always" re-reads the project, whose permissions it changed, and the end of a turn
@@ -78,7 +96,49 @@ const IDLE_MS = 5000;
 /** How often the log is read while the tab is hidden. */
 const HIDDEN_MS = 15_000;
 /** How long to wait after a failed read before the next. */
-const RETRY_MS = 8000;
+const RETRY_MS = 5000;
+/** How long the log has to be unreadable, while the tab is in view, before the page says it is reconnecting. */
+const RECONNECTING_MS = 20_000;
+/** The kinds of event that would ask for the person, which a session being looked at marks seen. */
+const ASKING: ReadonlySet<StudioEvent['kind']> = new Set(['ask', 'approval', 'ui', 'turn_end']);
+
+/** A log read during this page's life, kept so the session shows at once when it opens again. */
+interface KeptLog {
+  /** The events read, in log order. */
+  events: StudioEvent[];
+  /** The highest event identifier read. */
+  cursor: number;
+  /** The lowest event identifier read, where filling in goes on, or `null` once the log's start is read. */
+  before: number | null;
+}
+
+/** The logs read during this page's life, by control plane and project. */
+const kept = new WeakMap<ControlPlane, Map<string, KeptLog>>();
+
+/**
+ * What the agent last put on the Screen among some events.
+ *
+ * @param events The events, in log order.
+ * @returns The request of the newest `screen` event, or `null` where there is none.
+ */
+function lastScreen(events: readonly StudioEvent[]): ScreenRequest | null {
+  const shown = events.findLast((event) => event.kind === 'screen');
+  return shown?.kind === 'screen'
+    ? { engineId: shown.data.engine_id, stream: shown.data.stream, eventId: shown.id }
+    : null;
+}
+
+/**
+ * The logs kept for a control plane.
+ *
+ * @param client The control plane.
+ * @returns Its logs, by project.
+ */
+function keptBy(client: ControlPlane): Map<string, KeptLog> {
+  const logs = kept.get(client) ?? new Map<string, KeptLog>();
+  kept.set(client, logs);
+  return logs;
+}
 /** How long a sent message counts its turn as running before the log shows the turn. */
 const TURN_GRACE_MS = 20_000;
 /** How often the engines are re-read while one is coming up or cloning the project's repository. */
@@ -122,8 +182,8 @@ export interface ProjectData {
   readNow: () => void;
   /** How far the log has come. */
   eventsStatus: Availability;
-  /** Why the latest read of the log failed, or `null`. */
-  eventsError: unknown;
+  /** Whether the log has not been readable for a while with the tab in view. */
+  reconnecting: boolean;
   /** Whether a turn is running, as the log says or as a message just sent implies. */
   running: boolean;
   /** The message just sent, until the log has it. */
@@ -195,6 +255,10 @@ export interface ProjectCallbacks {
   onProject: (project: Project) => void;
   /** Marks the project as just changed. */
   onTouched: () => void;
+  /** Marks the project seen, as the person looks at it. */
+  onSeen: () => Promise<void>;
+  /** Reads the project list again, for what changed in other sessions. */
+  onProjectsStale: () => void;
   /** Re-reads the balance. */
   onSpent: () => void;
   /** Follows the agent putting an engine on the screen, as it happens. */
@@ -241,20 +305,29 @@ function withStreams(list: Session[], engine: Session): Session {
  */
 export function useProject(client: ControlPlane | null, project: Project, callbacks: ProjectCallbacks): ProjectData {
   const projectId = project.id;
-  const [events, setEvents] = useState<StudioEvent[]>([]);
-  const [eventsStatus, setEventsStatus] = useState<Availability>(client === null ? 'offline' : 'loading');
-  const [eventsError, setEventsError] = useState<unknown>(null);
+  const [held] = useState(() => (client === null ? undefined : keptBy(client).get(projectId)));
+  const [events, setEvents] = useState<StudioEvent[]>(held?.events ?? []);
+  const [eventsStatus, setEventsStatus] = useState<Availability>(
+    client === null ? 'offline' : held === undefined ? 'loading' : 'ready',
+  );
+  const [reconnecting, setReconnecting] = useState(false);
   const [serverRunning, setServerRunning] = useState(false);
   const [pending, setPending] = useState<PendingMessage | null>(null);
   const [engines, setEngines] = useState<Session[]>([]);
   const [enginesStatus, setEnginesStatus] = useState<Availability>(client === null ? 'offline' : 'loading');
   const [library, setLibrary] = useState<Library | null>(null);
   const [libraryStatus, setLibraryStatus] = useState<Availability>(client === null ? 'offline' : 'loading');
-  const [screenRequest, setScreenRequest] = useState<ScreenRequest | null>(null);
+  const [screenRequest, setScreenRequest] = useState(() => lastScreen(held?.events ?? []));
   const [environment, setEnvironment] = useState<Environment | null>(null);
   const [environmentStatus, setEnvironmentStatus] = useState<Availability>(client === null ? 'offline' : 'loading');
 
-  const cursor = useRef(0);
+  const cursor = useRef(held?.cursor ?? 0);
+  const before = useRef(held === undefined ? null : held.before);
+  useEffect(() => {
+    if (client !== null && (events.length > 0 || cursor.current > 0)) {
+      keptBy(client).set(projectId, { events, cursor: cursor.current, before: before.current });
+    }
+  }, [client, projectId, events]);
   const pendingRef = useRef<PendingMessage | null>(null);
   const wake = useRef<() => void>(() => undefined);
   const latest = useRef(callbacks);
@@ -338,6 +411,36 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     let inFlight = false;
     let wanted = false;
     let first = true;
+    let read = held !== undefined;
+    let failingSince: number | null = null;
+
+    const looking = (): boolean => document.visibilityState === 'visible';
+    const seen = (): Promise<void> => (looking() ? latest.current.onSeen() : Promise.resolve());
+
+    /** Fills in the log before what was read, a page at a time back to its start, retrying a page that fails. */
+    const fill = async (): Promise<void> => {
+      while (before.current !== null) {
+        const upTo = before.current;
+        try {
+          const page = await client.listEventsBefore(projectId, upTo);
+          if (canceled) {
+            return;
+          }
+          before.current = page.first;
+          const older = page.events.filter((event) => event.id < upTo);
+          if (older.length > 0) {
+            setEvents((previous) => [...older, ...previous]);
+            const request = lastScreen(older);
+            setScreenRequest((previous) => previous ?? request);
+          }
+        } catch {
+          await new Promise((resolve) => window.setTimeout(resolve, RETRY_MS));
+          if (canceled) {
+            return;
+          }
+        }
+      }
+    };
 
     const schedule = (delay: number): void => {
       window.clearTimeout(timer);
@@ -353,9 +456,16 @@ export function useProject(client: ControlPlane | null, project: Project, callba
      */
     const poll = async (): Promise<number> => {
       try {
-        const page = await client.listEvents(projectId, cursor.current);
+        const page = read
+          ? await client.listEvents(projectId, cursor.current)
+          : await client.listEventsBefore(projectId, null);
         if (canceled) {
           return IDLE_MS;
+        }
+        if (!read) {
+          read = true;
+          before.current = page.first;
+          void fill();
         }
         const after = cursor.current;
         if (page.cursor !== null) {
@@ -374,9 +484,16 @@ export function useProject(client: ControlPlane | null, project: Project, callba
               }
             }
           }
-          const shown = fresh.findLast((event) => event.kind === 'screen');
-          if (shown?.kind === 'screen') {
-            const request = { engineId: shown.data.engine_id, stream: shown.data.stream, eventId: shown.id };
+          if (!first && fresh.some((event) => ASKING.has(event.kind))) {
+            const ended = fresh.some((event) => event.kind === 'turn_end');
+            void seen().finally(() => {
+              if (ended) {
+                latest.current.onProjectsStale();
+              }
+            });
+          }
+          const request = lastScreen(fresh);
+          if (request !== null) {
             setScreenRequest(request);
             if (!first) {
               latest.current.onScreen(request);
@@ -398,7 +515,8 @@ export function useProject(client: ControlPlane | null, project: Project, callba
         }
         setServerRunning(page.running);
         setEventsStatus('ready');
-        setEventsError(null);
+        failingSince = null;
+        setReconnecting(false);
         first = false;
         if (page.running || pendingRef.current !== null) {
           return RUNNING_MS;
@@ -413,8 +531,10 @@ export function useProject(client: ControlPlane | null, project: Project, callba
           // A control plane without the studio's routes may be upgraded while the page is open.
           return 60_000;
         }
-        setEventsError(failure);
-        setEventsStatus((previous) => (previous === 'loading' ? 'failed' : previous));
+        failingSince ??= Date.now();
+        if (looking() && Date.now() - failingSince >= RECONNECTING_MS) {
+          setReconnecting(true);
+        }
         return RETRY_MS;
       }
     };
@@ -437,9 +557,16 @@ export function useProject(client: ControlPlane | null, project: Project, callba
       schedule(0);
     };
     void tick();
+    void seen();
+    if (read && before.current !== null) {
+      void fill();
+    }
     const onVisibility = (): void => {
-      if (document.visibilityState === 'visible') {
+      if (looking()) {
+        // What failed while the tab was hidden counts for nothing: the reading starts over now.
+        failingSince = null;
         schedule(0);
+        void seen();
       }
     };
     document.addEventListener('visibilitychange', onVisibility);
@@ -449,7 +576,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
       document.removeEventListener('visibilitychange', onVisibility);
       wake.current = () => undefined;
     };
-  }, [client, projectId, applyLive]);
+  }, [client, projectId, applyLive, held]);
 
   useEffect(() => {
     if (client === null) {
@@ -724,7 +851,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     refreshLinks,
     readNow,
     eventsStatus,
-    eventsError,
+    reconnecting,
     running: serverRunning || pending !== null,
     pending,
     send,

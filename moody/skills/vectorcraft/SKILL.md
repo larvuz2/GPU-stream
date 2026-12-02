@@ -375,4 +375,6 @@ preview(engine_id, path="previews/direction-a-v2.png", caption="Direction A with
 - `look: true` shows you the exported PNG itself, which the window's screenshot does not: use it
   to check an export before you call it done.
 - One preview per step, with what changed in the caption; the deliverables themselves are
-  delivery.md's, exported in full when the person has approved.
+  delivery.md's, exported in full when the person has approved. While you draw,
+  `engine_screenshot` of the window is the quick look, shown small as a step; the exported
+  artboard is what the person judges.

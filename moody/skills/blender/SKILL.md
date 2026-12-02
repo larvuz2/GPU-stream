@@ -354,14 +354,16 @@ preview(engine_id, path="previews/house-orbit.mp4", caption="One turn around the
 
 - A still: `render.py --out previews/<name>.png`; in clay with `--clay`; smaller with `--percent`.
 - A final frame or a clip the person may present gets a `version`; a draft and a clay view do
-  not.
+  not: they are steps, shown small with `step: true`.
 - A clip: `render.py --frames 1 96 --out previews/<name>/frame`, then the `ffmpeg` line of
   rendering.md writes `previews/<name>.mp4`.
 - A model to turn in the conversation or on a page: `print_check.py` (objects.md) writes a
   `.glb` of one object and `export_glb.py` (modeling.md) of a whole scene, and a card's `model`
   component shows it (the `cards` skill).
-- What the window looks like now: `engine_screenshot(engine_id)`, after closing a render window
-  that covers the viewport.
+- What the window looks like now, the quickest picture of a stretch of work (an object placed, a
+  modifier added, a material's parameter changed): `engine_screenshot(engine_id)`, after closing
+  a render window that covers the viewport. Say what changed in the craft's words: the object,
+  the modifier and its value, the material and its parameter.
 - One preview per stage, with the numbers in your message: the sizes, the sun's hour, the lens,
   the render time. `brightness` in the RENDER line says whether a picture is too dark (mean
   under 0.3) or burnt (`clipped` over 0.02) before you look; `look: true` when you must judge it.

@@ -670,7 +670,7 @@ def test_thinking_turned_off_uses_the_models_own_switch_and_never_one_the_model_
     assert api.bodies[0]["thinking"] == expected
 
 
-def test_compaction_is_asked_for_where_the_model_can_and_its_block_goes_back_as_it_came() -> None:
+def test_compaction_is_asked_for_at_the_requests_bound_where_the_model_can_and_its_block_goes_back_as_it_came() -> None:
     api = Anthropic(
         message_start()
         + [
@@ -682,11 +682,15 @@ def test_compaction_is_asked_for_where_the_model_can_and_its_block_goes_back_as_
         + message_end()
     )
     provider = api.provider()
-    message = ended(run(provider, request(compact=True))).message
+    message = ended(run(provider, request(compact=120_000))).message
     run(provider, request(messages=[asked(), message, asked("More.", "m-3")]))
-    run(provider, request(model(can=EVERYTHING - {"compaction"}), compact=True))
-    asking, replaying, unable = api.bodies
-    assert asking["context_management"] == {"edits": [{"type": "compact_20260112"}]}
+    run(provider, request(model(can=EVERYTHING - {"compaction"}), compact=120_000))
+    run(provider, request(compact=1_000))
+    asking, replaying, unable, tiny = api.bodies
+    assert asking["context_management"] == {
+        "edits": [{"type": "compact_20260112", "trigger": {"type": "input_tokens", "value": 120_000}}]
+    }
+    assert tiny["context_management"]["edits"][0]["trigger"]["value"] >= 50_000, "never under the least the API takes"
     assert "compact-2026-01-12" in api.headers[0]["anthropic-beta"]
     compaction = message["parts"][0]
     assert compaction["type"] == "provider" and compaction["data"] == {"type": "compaction", "content": "We painted the sky.", "encrypted_content": "enc-c"}

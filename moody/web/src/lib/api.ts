@@ -345,7 +345,20 @@ export interface Project {
    * may run in this project without an approval. Absent from a control plane that asks for none.
    */
   permissions?: Record<string, string>;
+  /**
+   * What the session asks of its person: `input` while the agent waits for them (a question, a card
+   * that waits, an approval), `done` once a turn ended with something they have not seen, `null`
+   * when nothing (or absent, from an older control plane). Looking at the session clears it
+   * ({@link ControlPlane.markSeen}).
+   */
+  attention?: Attention | null;
 }
+
+/** What a session asks of its person: an answer, or a look at what a turn finished. */
+export type Attention = (typeof ATTENTIONS)[number];
+
+/** Every {@link Attention}. */
+const ATTENTIONS = ['input', 'done'] as const;
 
 /** The answer kept for a tool the person always allows. */
 export const ALWAYS = 'always';
@@ -778,6 +791,8 @@ export interface PreviewData {
    * itself rather than a step on the way to it.
    */
   version?: string;
+  /** Whether it is a look at the work under way, such as a screenshot, rather than a result to judge. */
+  step?: boolean;
 }
 
 /** Something went wrong in the turn. */
@@ -952,6 +967,8 @@ export interface EventPage {
   running: boolean;
   /** The highest event identifier the page held, understood or not, or `null` for an empty page. */
   cursor: number | null;
+  /** The lowest event identifier the page held, understood or not, or `null` for an empty page. */
+  first: number | null;
 }
 
 /** The person's GitHub connection, through the control plane's GitHub App. */
@@ -1148,6 +1165,8 @@ export interface ControlPlane {
   createProject(project: NewProject): Promise<Project>;
   /** Reads one project. */
   getProject(id: string): Promise<Project>;
+  /** Clears what a project asks of its person, once they look at it, and returns it so. */
+  markSeen(id: string): Promise<Project>;
   /** Changes a project's name, pin, or library sections. */
   updateProject(id: string, changes: ProjectChanges): Promise<Project>;
   /** Deletes a project. */
@@ -1167,6 +1186,12 @@ export interface ControlPlane {
   keepEngine(projectId: string, engineId: string): Promise<EngineClock>;
   /** Reads a project's events after a cursor, and whether a turn is running. */
   listEvents(projectId: string, after: number): Promise<EventPage>;
+  /**
+   * Reads the end of a project's log, from where the oldest turn in it started, or with `before`
+   * the page of events before that one, which is empty once the log's start is reached; and
+   * whether a turn is running.
+   */
+  listEventsBefore(projectId: string, before: number | null): Promise<EventPage>;
   /**
    * Sends the person's message, which starts a turn, or, while one runs, is queued under it to be
    * read as `priority` says. With `ui`, the message locks in an interactive card with its state,
@@ -1510,7 +1535,8 @@ const isProjectReport: Guard<ProjectReport> = (value): value is ProjectReport =>
   optional(isString)(value.agent_branch) &&
   isStrings(value.library_sections) &&
   isPlan(value.plan) &&
-  optional(isAnswers)(value.permissions);
+  optional(isAnswers)(value.permissions) &&
+  optional(nullable(oneOf(ATTENTIONS)))(value.attention);
 
 /** Checks a value into a {@link Media}. */
 const isMedia: Guard<Media> = (value): value is Media =>
@@ -1560,7 +1586,8 @@ const isPreview: Guard<PreviewData> = (value): value is PreviewData =>
   isString(value.caption) &&
   arrayOf(isPreviewItem)(value.items) &&
   isBoolean(value.compare) &&
-  optional(isString)(value.version);
+  optional(isString)(value.version) &&
+  optional(isBoolean)(value.step);
 
 /** Checks a value into an {@link Asset}. */
 const isAsset: Guard<Asset> = (value): value is Asset =>
@@ -1796,16 +1823,18 @@ function parseEventPage(body: unknown): EventPage {
   }
   const events: StudioEvent[] = [];
   let cursor: number | null = null;
+  let first: number | null = null;
   for (const raw of body.events) {
     if (isRecord(raw) && isNumber(raw.id)) {
       cursor = Math.max(cursor ?? raw.id, raw.id);
+      first = Math.min(first ?? raw.id, raw.id);
     }
     const event = parseEvent(raw);
     if (event !== null) {
       events.push(event);
     }
   }
-  return { events, running: body.running, cursor };
+  return { events, running: body.running, cursor, first };
 }
 
 /** The GitHub status as it is sent, before an absent login or avatar is read as `null`. */
@@ -2219,6 +2248,8 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     createProject: async (project) =>
       toProject(field(await request('POST', '/v1/projects', project), 'project', isProjectReport)),
     getProject: async (id) => toProject(field(await request('GET', projectPath(id)), 'project', isProjectReport)),
+    markSeen: async (id) =>
+      toProject(field(await request('POST', projectPath(id, '/seen')), 'project', isProjectReport)),
     updateProject: async (id, changes) =>
       toProject(field(await request('PATCH', projectPath(id), changes), 'project', isProjectReport)),
     deleteProject: async (id) => {
@@ -2248,6 +2279,10 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
       ),
     listEvents: async (projectId, after) =>
       parseEventPage(await request('GET', projectPath(projectId, `/events?after=${after}`))),
+    listEventsBefore: async (projectId, before) =>
+      parseEventPage(
+        await request('GET', projectPath(projectId, before === null ? '/events?tail=true' : `/events?before=${before}`)),
+      ),
     sendMessage: async (projectId, text, ui, priority, attachments) =>
       expect(
         await request('POST', projectPath(projectId, '/messages'), {

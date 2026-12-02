@@ -24,6 +24,8 @@
  * once, that a turn's message keeps the card it locks in and the files it
  * attaches, as a queued message and the turn queued messages start keep theirs,
  * that an approval is answered once and "always" is remembered, that a
+ * session asks for its person while the agent waits on them and is done when
+ * a turn ends with nothing waiting, without moving the sidebar's order, that a
  * request to an engine in the person's browser is claimed once and answered
  * once per project, that an
  * account's limits of a turn are unset until it sets them and are never zero,
@@ -355,6 +357,40 @@ check("always is kept for the tool", (await one("select moody_resolve_approval($
   && JSON.stringify((await one("select permissions from projects where id=$1", [pa.id])).permissions) === '{"generate_video":"always"}');
 check("permissions are an object", /check/.test(await refused(`update projects set permissions='[]' where id='${pa.id}'`) ?? ""));
 
+// Which sessions need the person: kept by the log's trigger, with the sidebar's order left alone.
+const pn = await one(`insert into projects (user_id,name,discipline) values ($1,'Nudge','media') returning *`, [A]);
+/**
+ * What a project asks of its person now, and when it last changed.
+ * @returns The project's `attention` and `updated_at`.
+ */
+const attention = async (): Promise<Row> => one("select attention, updated_at from projects where id=$1", [pn.id]);
+check("a new project asks nothing of its person", (await attention()).attention === null);
+const tn = (await one("select moody_begin_turn($1,$2,'make it',120) t", [pn.id, A])).t;
+const opened = await attention();
+await db.exec(`insert into project_events (project_id,turn_id,kind,data) values ('${pn.id}','${String(tn)}','ui','{"ui_id":"c1","waits":false}')`);
+check("a card that does not wait asks nothing", (await attention()).attention === null);
+await db.exec(`insert into project_events (project_id,turn_id,kind,data) values ('${pn.id}','${String(tn)}','ask','{"question":"Day or night?","options":[]}')`);
+await one("select moody_end_turn($1,$2)", [pn.id, tn]);
+const asked = await attention();
+check("a question waits on the person through the turn's end, and the order of the list is left alone",
+  asked.attention === "input" && String(asked.updated_at) === String(opened.updated_at), asked);
+const tm = (await one("select moody_begin_turn($1,$2,'night',120) t", [pn.id, A])).t;
+check("their answer clears it", (await attention()).attention === null);
+await db.exec(`insert into project_events (project_id,turn_id,kind,data) values ('${pn.id}','${String(tm)}','approval','{"approval_id":"ap-n","tool":"engine_start"}')`);
+check("an approval waits on them", (await attention()).attention === "input");
+await one("select moody_resolve_approval($1,'ap-n','once')", [pn.id]);
+check("until it is answered", (await attention()).attention === null);
+await db.exec(`insert into project_events (project_id,turn_id,kind,data) values ('${pn.id}','${String(tm)}','ui','{"ui_id":"c2","waits":true}')`);
+check("a card that waits waits on them", (await attention()).attention === "input");
+await one("select moody_end_turn($1,$2)", [pn.id, tm]);
+check("a card that waits outlives its turn", (await attention()).attention === "input");
+const ts = (await one("select moody_begin_turn($1,$2,'go on',120) t", [pn.id, A])).t;
+await db.exec(`insert into project_events (project_id,turn_id,kind,data) values ('${pn.id}','${String(ts)}','approval','{"approval_id":"ap-s","tool":"engine_start"}')`);
+await one("select moody_end_turn($1,$2)", [pn.id, ts]);
+check("an approval left open when its turn ends asks nothing more, and the turn is done, unseen",
+  (await attention()).attention === "done");
+check("attention is input, done, or nothing", /check/.test(await refused(`update projects set attention='later' where id='${pn.id}'`) ?? ""));
+
 // An engine in the person's browser: a request is claimed once and answered once, whichever page is first.
 /**
  * Writes one event of a request to a page.
@@ -582,6 +618,8 @@ for (const role of ["anon", "authenticated"]) {
     /permission denied/.test(await refused("select moody_connector_reserve($1,'fal',null,null,null,null,null)", [A]) ?? "")
     && /permission denied/.test(await refused("select moody_connector_own('elevenlabs','v-2',$1,null,'voice')", [A]) ?? "")
     && /permission denied/.test(await refused("select * from moody_connector_owners('elevenlabs', array['v-1'])") ?? ""));
+  check(`${role} cannot call the trigger that keeps a session's attention`,
+    (await one("select has_function_privilege(current_user, 'public.moody_note_attention()', 'execute') ok")).ok === false);
   check(`${role} cannot grant itself credits`, /permission denied/.test(await refused("select moody_add_credits($1,999,'grant',null)", [A]) ?? ""));
   check(`${role} cannot insert a profile`, /row-level security/.test(await refused(`insert into profiles (id) values ('${C}')`) ?? "") || /duplicate/.test(await refused(`insert into profiles (id) values ('${C}')`) ?? "x") === false);
   await db.exec("reset role");
@@ -590,7 +628,8 @@ await db.exec("set role service_role");
 check("the service role may call the functions", (await refused("select moody_queue_position($1)", [s1.id])) === null
   && (await refused("select moody_turn_alive($1,$2)", [pa.id, A])) === null
   && (await refused("select moody_append_transcript($1,'-work','s-1','','[]')", [pa.id])) === null
-  && (await refused("select moody_resolve_approval($1,'ap-2','once')", [pa.id])) === null);
+  && (await refused("select moody_resolve_approval($1,'ap-2','once')", [pa.id])) === null
+  && (await one("select has_function_privilege('public.moody_note_attention()', 'execute') ok")).ok === true);
 await db.exec("reset role");
 
 console.log(failures === 0 ? "\nall checks passed" : `\n${failures} FAILED`);

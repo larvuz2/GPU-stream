@@ -5,26 +5,35 @@
  */
 
 /**
- * The agent's tool calls in the conversation: a quiet row per call, or per run of calls of one
- * kind (`calls.ts`), that unfolds to what the calls came to, with the media a call produced below
- * its row. The agent's own calls and a subagent's, inside its card, are drawn the same, but for
- * the size of the media: `compact` keeps a subagent's small, so its card stays a card.
+ * The agent's work in the conversation: a stretch of steps as one quiet line ({@link StretchRow}),
+ * and a tool call as a quiet row that unfolds to what it came to, with the media it produced
+ * below it ({@link ToolCard}). The agent's own work and a subagent's, inside its card, are drawn
+ * the same, but for the size of the media: `compact` keeps a subagent's small, so its card stays
+ * a card.
  *
- * A row is set as the agent's reasoning is (`ThinkingNote.tsx`), at the size, color, and height of
+ * A line is set as the agent's reasoning is (`ThinkingNote.tsx`), at the size, color, and height of
  * that line and in its column, with no border or ground of its own: the agent's words and what it
- * shows are what the person reads, and its calls are how it got there. The mark at its start is
- * small and muted: a spinner while a call runs, a check in a low tint once it is done, a warning
- * in a muted amber where one failed, with the word "failed" beside it so the color is not the only
- * sign, and a stop square for one the turn's end stopped. The tool's own name is left out of the
- * row, where its monospace was the loudest thing on the line, and kept in the unfolded detail of a
- * single call, for whoever needs it.
+ * shows are what the person reads, and its work is how it got there. While the agent works, the
+ * stretch under way is one line that the next step replaces, never a stack of rows; once it has
+ * moved on, the line says what the stretch did and unfolds to every step in order. The mark at a
+ * line's start is small and muted: a spinner while a call runs, with a dim clock of how long it
+ * has run, a check in a low tint once it is done, a warning in a muted amber where one failed,
+ * with the word "failed" beside it so the color is not the only sign, and a stop square for one
+ * the turn's end stopped. A thought's mark is its lavender sparkle and its own words, with no
+ * label. The tool's own name is left out of the row, where its monospace was the loudest thing on
+ * the line, and kept in the unfolded detail of a single call, for whoever needs it.
  * @module
  */
-import { Check, ChevronRight, CircleStop, LoaderCircle, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { Check, ChevronRight, CircleStop, LoaderCircle, Sparkle, TriangleAlert, type LucideIcon } from 'lucide-react';
 import type { Media } from '../lib/api';
 import { cx } from '../lib/cx';
-import { callName, callOutcome, runLabel, runStatus, type Call } from './calls';
+import { clock } from '../lib/format';
+import { callOutcome, stretchLabel, type Call, type Step, type Stretch } from './calls';
+import { useNow } from './hooks';
 import { MediaView } from './MediaView';
+import { StepPictures } from './PreviewCard';
+import { noteHead, noteTail } from './present';
+import { ThinkingNote } from './ThinkingNote';
 import type { ToolState } from './transcript';
 
 /** How each state of a tool call is drawn and said. */
@@ -106,48 +115,121 @@ export function ToolCard({ call, compact = false }: ToolCardProps) {
   );
 }
 
-/** Props of {@link CallRunRow}. */
-interface CallRunRowProps {
-  /** The run's calls, in order: two or more of one kind, none with media. */
-  calls: Call[];
+/** Props of {@link StretchRow}. */
+interface StretchRowProps {
+  /** The stretch. */
+  stretch: Stretch;
+  /** Whether it is the work under way: the newest entry of a running turn. */
+  live: boolean;
+  /** Whether its media are shown small, as in a subagent's card. */
+  compact?: boolean;
 }
 
 /**
- * Renders a run of calls of one kind as one quiet row: what they did, how many there were, and
- * how many failed, unfolding to every call with its mark, its name (`callName`), and what it came
- * to.
+ * Renders a stretch of the agent's work: its pictures of the work under way in a row, then one
+ * line that unfolds to every step in order.
+ *
+ * While the stretch is live, the line is the newest step, which the next one replaces: a
+ * thought's own words, or a call's title with its mark and how long it has run. Once the agent has
+ * moved on, it says what the stretch did (`stretchLabel`), or, for a stretch of thoughts alone,
+ * the last thought's start. A stretch of one step is that step's own row.
+ *
+ * @param props The component's props.
+ * @returns The stretch.
+ */
+export function StretchRow({ stretch, live, compact = false }: StretchRowProps) {
+  const { steps, pictures } = stretch;
+  const newest = steps.at(-1);
+  const label = stretchLabel(steps);
+  const lastThought = steps.findLast((step) => step.type === 'thinking');
+  return (
+    <div className="grid grid-cols-1 gap-2">
+      {pictures.length === 0 ? null : <StepPictures pictures={pictures} />}
+      {newest === undefined ? null : steps.length === 1 && !live ? (
+        <StepRow step={newest} compact={compact} />
+      ) : (
+        <details className="tool-row">
+          <summary>
+            {live ? (
+              <LiveStep step={newest} />
+            ) : label.text === '' && lastThought !== undefined ? (
+              <>
+                <Sparkle className="thinking-mark" aria-hidden="true" />
+                <span className="tool-title">{noteHead(lastThought.text)}</span>
+              </>
+            ) : (
+              <>
+                <StateMark state={label.state} />
+                <span className="tool-title">{label.text}</span>
+                {label.failed === 0 ? null : <span className="tool-failed">· {label.failed} failed</span>}
+                {label.stopped === 0 ? null : <span className="tool-count">· {label.stopped} stopped</span>}
+              </>
+            )}
+            <ChevronRight className="tool-chevron" aria-hidden="true" />
+          </summary>
+          <ol className="tool-body grid grid-cols-1 gap-0.5" aria-label="Each step">
+            {steps.map((step) => (
+              <li key={step.key}>
+                <StepRow step={step} compact={compact} />
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+    </div>
+  );
+}
+
+/** Props of {@link StepRow} and {@link LiveStep}. */
+interface StepProps {
+  /** The step. */
+  step: Step;
+  /** Whether its media are shown small. */
+  compact?: boolean;
+}
+
+/**
+ * Renders one step as its own row: a thought's note, or a call's row.
  *
  * @param props The component's props.
  * @returns The row.
  */
-export function CallRunRow({ calls }: CallRunRowProps) {
-  const label = runLabel(calls);
-  const status = runStatus(calls);
-  return (
-    <details className="tool-row">
-      <summary>
-        <StateMark state={status.state} />
-        <span className="tool-title">{label.text}</span>
-        <span className="tool-count">{label.count}</span>
-        {status.failed === 0 ? null : <span className="tool-failed">· {status.failed} failed</span>}
-        {status.stopped === 0 ? null : <span className="tool-count">· {status.stopped} stopped</span>}
-        <ChevronRight className="tool-chevron" aria-hidden="true" />
-      </summary>
-      <ol className="tool-body tool-list" aria-label={`${label.text}, each call`}>
-        {calls.map((call) => {
-          const outcome = callOutcome(call);
-          return (
-            <li key={call.key} data-state={call.state}>
-              <StateMark state={call.state} />
-              <span className="min-w-0">
-                <span className="tool-list-title">{callName(call)}</span>
-                {outcome === null ? null : <span className="tool-outcome"> · {outcome}</span>}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-    </details>
+function StepRow({ step, compact = false }: StepProps) {
+  return step.type === 'thinking' ? (
+    <ThinkingNote text={step.text} streaming={step.streaming} />
+  ) : (
+    <ToolCard call={step} compact={compact} />
+  );
+}
+
+/**
+ * Renders the step under way, as the live line of a stretch says it: a thought's words (its
+ * newest while it is written, else the whole thought, a few lines at most), or a call's mark,
+ * title, and, while it runs, how long it has run, dimmer than its words.
+ *
+ * @param props The component's props.
+ * @returns The line's contents, announced politely as they change.
+ */
+function LiveStep({ step }: StepProps) {
+  const running = step.type === 'tool' && step.state === 'running';
+  const now = useNow(running);
+  const began = Date.parse(step.at);
+  return step.type === 'thinking' ? (
+    <>
+      <Sparkle className="thinking-mark" aria-hidden="true" />
+      <span className="live-thought">
+        {step.streaming ? noteTail(step.text) : step.text}
+      </span>
+    </>
+  ) : (
+    <>
+      <StateMark state={step.state} />
+      <span className="tool-title" aria-live="polite">
+        {step.title}
+      </span>
+      {running && !Number.isNaN(began) ? <span className="tool-elapsed">{clock(now - began)}</span> : null}
+      {step.state === 'failed' ? <span className="tool-failed">· failed</span> : null}
+    </>
   );
 }
 

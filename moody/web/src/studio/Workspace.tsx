@@ -162,6 +162,8 @@ export function Workspace(props: WorkspaceProps) {
     onTouched: () => {
       projects.touch(project.id);
     },
+    onSeen: () => projects.seen(project.id),
+    onProjectsStale: projects.refresh,
     onSpent: account.refreshMe,
     onScreen: (request) => {
       setPicked({ engineId: request.engineId, stream: request.stream });

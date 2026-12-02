@@ -255,6 +255,7 @@ PROJECT_FIELDS = (
     "library_sections",
     "plan",
     "permissions",
+    "attention",
 )
 # What of a project the card that asks its kind sets, which is also the id of that card's one input
 KIND_FIELD = "format"
@@ -266,6 +267,9 @@ LIMITS = ("turn_budget_usd", "turn_limit")
 AGENT_LOOP_SETTING = "agent_loop"
 ASSET_FIELDS = ("id", "section", "name", "tag", "description", "metadata", "created_at", "updated_at")
 EVENT_FIELDS = ("id", "turn_id", "kind", "data", "created_at")
+# The most events one reading of a project's log returns, and how many of the newest its end starts from
+EVENTS_PAGE = 500
+EVENTS_TAIL = 200
 PLAN_STATUSES = ("pending", "active", "done", "blocked")
 SECTION_LIMIT = 30
 TAG_BODY = re.compile(r"[a-z0-9][a-z0-9_-]{0,47}")
@@ -446,6 +450,10 @@ class Config:
     agent_effort: str = "high"
     agent_thinking: bool = True
     agent_fallback_model: str = ""
+    # The most input tokens one request of the agent's may read before its conversation is summarized, on either loop:
+    # every request re-reads the whole conversation, so this bounds what a long project's step costs. The SDK's loop
+    # takes no less than 100,000
+    agent_context_tokens: int = 150_000
     # The models a subagent's `balanced` and `light` tiers run on; `inherit` is the agent's own
     agent_model_balanced: str = "claude-sonnet-5-5"
     agent_model_light: str = "claude-haiku-5-5"
@@ -1726,6 +1734,21 @@ class Sessions:
         self.store.remove_prefix(LIBRARY_BUCKET, f"{user.id}/{row['id']}")
         self.store.delete("projects", id=f"eq.{row['id']}", user_id=f"eq.{user.id}")
 
+    def mark_seen(self, user: User, project_id: str) -> dict[str, Any]:
+        """Clear what the user's project asks of their attention, as the page does once they look at it.
+
+        A project's `attention` is kept by the database as its log is written
+        (`input` while the agent waits for the person, `done` once a turn ends
+        without waiting), so the sidebar knows on every device which sessions
+        need the person. Looking at the session is what answers either, so
+        this clears it, and leaves `updated_at`, which orders the sidebar, as
+        it was.
+        """
+        row = self.owned_project(user, project_id)
+        if row["attention"] is None:
+            return self.public_project(row)
+        return self.public_project(self.store.update("projects", {"attention": None}, id=f"eq.{row['id']}")[0])
+
     def touch(self, project_id: str) -> None:
         """Mark a project changed now, which moves it to the top of its user's recent projects."""
         self.store.update("projects", {"updated_at": now()}, id=f"eq.{project_id}")
@@ -2468,8 +2491,33 @@ class Sessions:
         """
         project = self.owned_project(user, project_id)
         rows = self.store.rows(
-            "project_events", project_id=f"eq.{project['id']}", id=f"gt.{int(after)}", order="id.asc", limit="500"
+            "project_events", project_id=f"eq.{project['id']}", id=f"gt.{int(after)}", order="id.asc", limit=str(EVENTS_PAGE)
         )
+        return {"events": self.shown_events(rows), "running": self.turn_running(project)}
+
+    def events_before(self, user: User, project_id: str, before: int | None = None) -> dict[str, Any]:
+        """The end of the project's log, or with `before` the page of events before that one, and whether a turn is running.
+
+        A page opens a project on its log's end, so the conversation is drawn
+        at once where the agent is now, and fills in what came before behind
+        it. The end is the newest `EVENTS_TAIL` events reached back to where
+        the oldest turn among them started (its first event, the message that
+        opened it), so the turns it shows fold as they would from the log's
+        start; it never holds more than one page, so a turn longer than that
+        opens partway through and the page fills in its start. A page before
+        an event is the `EVENTS_PAGE` events before it, in order, which only
+        fill in the log toward its start and need no such edge: an empty one
+        means the start was reached.
+        """
+        project = self.owned_project(user, project_id)
+        newest = {"project_id": f"eq.{project['id']}", "order": "id.desc", "limit": str(EVENTS_PAGE)}
+        if before is not None:
+            newest["id"] = f"lt.{int(before)}"
+        rows = self.store.rows("project_events", **newest)[::-1]
+        if before is None:
+            turn = next((row["turn_id"] for row in rows[-EVENTS_TAIL:] if row["turn_id"]), None)
+            start = max(0, len(rows) - EVENTS_TAIL)
+            rows = rows[next((index for index, row in enumerate(rows) if turn and row["turn_id"] == turn), start):]
         return {"events": self.shown_events(rows), "running": self.turn_running(project)}
 
     @staticmethod

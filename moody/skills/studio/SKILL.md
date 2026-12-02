@@ -1,6 +1,6 @@
 ---
 name: studio
-description: Run any project the way a studio does. Read it at the start of every project, and before you start or stop an engine, choose a model to generate with, hand a job to a subagent, answer with an interactive card, or pass work between engines. It holds how to keep a project moving (how a turn ends, proposing a direction, the limits on pushing), how to do what the person asks (what they name is used, an instruction is done, a limit is said first, nothing is spent unasked), how the person's rules are kept, what needs no engine (planning, writing, research, generating, the library, and your own commands, which run on your workspace) and what does, how an engine is started with the person's approval and stopped when its work is done, what makes a good job for a subagent, how to brief one and use its report, how to keep the person informed while others work, the project folder and hand-offs as files, how to show work in progress in the conversation, how a fal model is chosen and a picture made from a render keeps the design (references/generation.md), when and how treg's outside tools are searched, priced, and called (references/outside-tools.md), and how a reply shows tables, diagrams, math, pages, data, charts, decks, and media in place (references/replies.md).
+description: Run any project the way a studio does. Read it at the start of every project, and before you start or stop an engine, choose a model to generate with, hand a job to a subagent, answer with an interactive card, or pass work between engines. It holds how to keep a project moving (how a turn ends, proposing a direction, the limits on pushing), how to do what the person asks (what they name is used, an instruction is done, a limit is said first, nothing is spent unasked), how the person's rules are kept, what needs no engine (planning, writing, research, generating, the library, and your own commands, which run on your workspace) and what does, how an engine is started with the person's approval and stopped when its work is done, what makes a good job for a subagent, how to brief one and use its report, how to keep the person informed (the line before a stretch of work, each step's line, small pictures of the work, and how a piece of work ends), the project folder and hand-offs as files, how to show work in progress in the conversation, how a fal model is chosen and a picture made from a render keeps the design (references/generation.md), when and how treg's outside tools are searched, priced, and called (references/outside-tools.md), and how a reply shows tables, diagrams, math, pages, data, charts, decks, and media in place (references/replies.md).
 disciplines: all
 ---
 
@@ -230,7 +230,7 @@ the shell for your work; the apps are for the person's.
 2. **Do first what needs no engine.**
 3. **For an engine: say the cost, start, show, and drive.** `engine_start` (the person
    approves), then `engine_show` so the person watches, then the engine's own commands.
-4. **Show the step.** `preview` what changed, with a line that says what it is.
+4. **Show the step**: a small picture of what changed ([Keeping the person informed](#keeping-the-person-informed)).
 5. **Hand off as a file**: `engine_send` it to an engine that is already running, and confirm it
    with `engine_files` ([In an engine](#in-an-engine)).
 6. **Stop what is done** and say what is still running and what it costs a minute.
@@ -307,13 +307,25 @@ operator.
 
 ## Keeping the person informed
 
-You cannot speak while a subagent, a start, a generation, or an export runs, so say what matters
-before and after:
+The person sees your words, one short line for each call, and the pictures you show: never a tool's
+result or your reasoning. What they read is about the work (the shot, the level, the material, a
+parameter and its value), never a machine, a path, a command, or a tool's name.
 
-- **Before**, in two or three lines: what is about to happen, who does what, what the person
-  will see when it is done, about how long it takes, and what it costs.
-- **After**: what was made, what failed, what was spent so far, and the one decision or step
-  that comes next.
+- **Before a stretch of work, one line** in their words: what you are about to do and why ("Lighting
+  the courtyard for dusk: the sun goes low behind the arches, then a test frame"). Before something
+  that runs a while (a subagent, a start, a generation, a render), add who does it, about how long it
+  takes, and what it costs. Not a line per call.
+- **When you learn something that changes the picture, say it in a sentence** and go on ("The level
+  has no light, so the render would be black; adding a sun first").
+- **Each step's line is the `description` you give it** on `engine_exec`, `engine_call`, `filmcraft`,
+  `unreal_mcp`, and `workspace`: five to ten words of what the step does in the work ("Listing the
+  capybara's animations", "Raising the bevel to 2 mm"), never the command.
+- **Show the work in small pictures**: when something has opened, after a change the person would
+  see, and before a long render; about one per stretch of work, never one per call.
+  `engine_screenshot` is the quickest (the screen, or in Unreal the editor's own view of the level);
+  `preview` with `step: true` shows a frame or a draft you exported. Both are drawn small, as part of
+  the process. A result the person judges, or a version of the piece, is a `preview` without `step`.
+  Each engine's skill says which picture shows its work best. After a hand-off, show where it landed.
 - **A limit first.** What cannot be done is the first sentence of the message, with the closest
   thing that can, before the work and before any other news.
 - **How a picture was made, unasked.** Under a picture made from others (a render, a drawing, a
@@ -321,14 +333,15 @@ before and after:
   sees it beside what it was made from ([generation.md](references/generation.md), "Saying how
   a picture was made"). They should never have to ask for the inputs.
 - Keep `update_plan` true as stages change, so the Plan panel says where the project is.
-- Say which engine you are opening and why before you open it, and what you are handing to which
-  engine before you hand it.
 - `engine_show(engine_id)` whenever the work moves to another engine, so the Screen panel follows
   it. An Unreal engine has two views; name the one to watch.
-- After a hand-off, show the result where it landed: `engine_screenshot` of the receiving engine,
-  and a line on what to look at.
-- Close a turn with what was made, where it is (the library, or its path in the project folder),
-  which engines still run, and what comes next.
+- **The message that ends a piece of work leads with the outcome.** Then, briefly: what was made or
+  changed and where to see it (the library, the Screen, the latest version); what you checked and
+  how; what you did not check or what did not work, said plainly; which engines still run; and the
+  one decision that is theirs, as a question with your recommendation. Short paragraphs or a short
+  list with bold lead-ins, and no headings on a short answer.
+- **Nothing is claimed that was not seen.** A step that failed is reported as failed, and numbers and
+  names are exact, as read: the level it opened, the value it set, the seconds it took.
 
 ## Answering with a card
 
@@ -408,8 +421,8 @@ In short:
 - **Hand-offs are files** in the project folder, under `handoff/<from>-to-<to>/`. An engine sees
   the folder as it was when it started, so a file goes to an engine that is already running with
   `engine_send`, and `engine_files` confirms it on the engine that is about to open it.
-- **Show your work** with `preview`: after each step that changed something, one card with a
-  line that says what it shows.
+- **Show your work** in small pictures as it goes, about one per stretch of work
+  ([Keeping the person informed](#keeping-the-person-informed)).
 
 ## Generating
 

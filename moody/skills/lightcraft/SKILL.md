@@ -351,4 +351,7 @@ preview(id, paths=["renders/1-before.png", "renders/1-after.png"],
   caption in the order shown.
 - With the picture goes the measurement: give the numbers from `selkies-modal-histogram` in your
   message, since the preview carries the picture and not the histogram.
-- One preview per step. The exports themselves are delivery's, made in full after approval.
+- One preview per step. A render you show on the way to a look, not for a decision, is a step:
+  `step: true`. Say what changed in a developer's words: the white balance in kelvin, the
+  exposure in stops, the curve. The exports themselves are delivery's, made in full after
+  approval.

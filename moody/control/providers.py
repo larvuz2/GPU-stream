@@ -148,9 +148,10 @@ class Request:
     its own side, offered beside `tools`. `effort` is one of `low`, `medium`,
     `high`, `xhigh`, `max`; an adapter takes the nearest its model accepts.
     `max_tokens` of `None` is the most the adapter's model writes. `compact`
-    asks the provider to compact the conversation on its own side where the
-    model can (`can` holds `compaction`), which its answer then carries as a
-    `ProviderPart`.
+    asks the provider to compact the conversation on its own side, where the
+    model can (`can` holds `compaction`), once a request's input reaches that
+    many tokens; its answer then carries the summary as a `ProviderPart`.
+    Zero asks for none.
     """
 
     model: Model
@@ -161,7 +162,7 @@ class Request:
     effort: str = "high"
     thinking: bool = True
     max_tokens: int | None = None
-    compact: bool = False
+    compact: int = 0
 
 
 @dataclass(frozen=True)

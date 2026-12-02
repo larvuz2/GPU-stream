@@ -392,7 +392,7 @@ preview(engine_id, paths=["edits/explainer_v1.mp4", "edits/explainer_v2.mp4"], c
   Make check frames with `cutroom sheet <file> --at <seconds>`: always frame 1, the frame a hook
   or a title lands on, and one of every caption position you changed.
 - A finished cut goes with a `version` ("Rough cut", "v2"), so the person's Latest panel plays
-  it. Check frames and sheets are steps, not versions: give them no `version`.
+  it. Check frames and sheets are steps, not versions: give them `step: true` and no `version`.
 - `preview` tells you the file's length, size, loudness, and peak. They should agree with
   `cutroom levels`.
 - Say in the caption what changed and what to listen for. One preview a stage, not a command.

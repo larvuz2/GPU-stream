@@ -35,6 +35,10 @@ agent counts on.
   same turn: after the results of the call in flight, or at once, cutting
   that call short, by the priority the loop hands the program with it; one
   sent once the turn has answered starts the next turn.
+- A long session is summarized by the program once a request reads near the
+  configured bound, and the next turn resumes from the summary.
+- An agent that works on without a word is reminded, by the hook after a
+  tool, to say where it is.
 
 The tests are skipped, with the reason, where the bundled program is not
 there or does not start (an install of the SDK for another platform). Run as
@@ -67,6 +71,7 @@ from loop import PREFIX, LoopClient, bundled_cli, sdk_loop
 from scripted_api import ScriptedAPI, system_text
 from scripted_loop import Reply
 from service import Sessions
+from turn import QUIET_NOTE, QUIET_STEPS
 from test_api import (
     ALICE,
     CATALOG,
@@ -349,6 +354,8 @@ def test_a_turn_runs_moodys_tools_and_the_model_is_offered_none_of_the_programs_
     usage = next(e["data"] for e in log["events"] if e["kind"] == "usage")
     assert (
         usage["input_tokens"] == 200
+        and usage["uncached_tokens"] == 200
+        and usage["cache_read_tokens"] == usage["cache_write_tokens"] == 0
         and usage["output_tokens"] == 40
         and usage["cost_usd"] > 0
         and usage["agents"] == 0
@@ -399,6 +406,8 @@ def test_a_turn_runs_moodys_tools_and_the_model_is_offered_none_of_the_programs_
     assert (
         child["ANTHROPIC_API_KEY"] == "sk-ant-scripted"
         and child["ANTHROPIC_BASE_URL"] == model.url
+        and child["CLAUDE_CODE_AUTO_COMPACT_WINDOW"]
+        == str(studio.sessions.config.agent_context_tokens)
     )
     assert sorted(child) == sorted(
         [
@@ -415,6 +424,7 @@ def test_a_turn_runs_moodys_tools_and_the_model_is_offered_none_of_the_programs_
             "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS",
             "CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS",
             "ENABLE_TOOL_SEARCH",
+            "CLAUDE_CODE_AUTO_COMPACT_WINDOW",
             "CLAUDE_CODE_ENTRYPOINT",
             "CLAUDE_AGENT_SDK_VERSION",
             "CLAUDE_CODE_SDK_READS_SESSION_STATE",
@@ -1189,6 +1199,62 @@ def test_a_turn_stops_at_its_persons_own_limits_and_says_which(studio):
         "turn_end",
     ], "its call still runs"
     assert log[-2]["data"]["cost_usd"] > 0.0001
+
+
+def test_a_long_session_is_summarized_by_the_program_at_the_configured_bound_and_the_next_turn_goes_on_from_the_summary(
+    studio,
+):
+    client, model = studio.client, studio.model
+    with_config(studio, agent_context_tokens=100_000)
+    film = new_project(client)
+    # What each request read, as the API reports it: under the bound at first, then as near it as a long project gets
+    short, near = (
+        {"input_tokens": 100, "output_tokens": 20, "cache_read_input_tokens": tokens, "cache_creation_input_tokens": 0}
+        for tokens in (40_000, 95_000)
+    )
+    answers = [
+        Reply([say("Looking at the library."), use("library_list")], usage=short),
+        Reply([say("Still looking."), use("library_list")], usage=near),
+        Reply([say("Mara is in the library.")], usage=short),
+        Reply([say("A lighthouse keeper.")], usage=short),
+    ]
+    summary = "The person asked for a film about Mara, a lighthouse keeper; the agent was checking the library."
+
+    def answered(body: dict[str, Any]) -> Reply:
+        if "<summary>" in spoken(body) and "Do NOT call any tools" in spoken(body):
+            return Reply([say(f"<analysis>Brief.</analysis>\n<summary>{summary}</summary>")], usage=short)
+        return answers.pop(0)
+
+    model.script(AGENT, *[answered] * 8)
+    message(client, film["id"], "Make a film about Mara, a lighthouse keeper")
+    asked = model.asked(AGENT)
+    summarized = [body for body in asked if "Do NOT call any tools" in spoken(body)]
+    assert len(summarized) == 1 and "Make a film about Mara" in spoken(summarized[0]), (
+        "the program summarized the session once a request read near the bound, from the conversation itself"
+    )
+    after = asked[asked.index(summarized[0]) + 1]
+    assert summary in spoken(after) and messages(after) == [], (
+        "the request after it opens with the summary, not with the conversation it replaced"
+    )
+    assert asked[0] is not after and len(asked) == 4 and not answers[:-1]
+
+    message(client, film["id"], "What was she?")
+    resumed = model.asked(AGENT)[-1]
+    assert summary in spoken(resumed) and messages(resumed) == ["What was she?"], (
+        "the next turn resumes the session from the summary, kept in the database"
+    )
+    assert "Make a film about Mara, a lighthouse keeper\"" not in spoken(resumed)
+    assert [e["kind"] for e in events(client, film["id"])["events"]][-3:] == ["text", "usage", "turn_end"]
+
+
+def test_an_agent_that_works_on_without_a_word_is_reminded_once_by_the_hook_after_a_tool(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    model.script(AGENT, *[reply(use("library_list")) for _ in range(QUIET_STEPS + 1)], reply(say("Done.")))
+    message(client, film["id"], "Tidy the library")
+    reminded = [index for index, body in enumerate(model.asked(AGENT)) if QUIET_NOTE in json.dumps(body["messages"][-2:])]
+    assert reminded[:1] == [QUIET_STEPS], "the results after a run of silent steps carry the note"
+    assert spoken(model.asked(AGENT)[-1]).count(QUIET_NOTE) == 1, "and only once for that run"
 
 
 def one_turn(phase: str, state: Path, root: Path, definitions: Path) -> dict[str, Any]:

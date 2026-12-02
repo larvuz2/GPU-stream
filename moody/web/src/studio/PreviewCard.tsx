@@ -24,6 +24,10 @@
  * which is clipped at the handle. The slider is a native range input laid over the pair, so it
  * works by pointer, touch, and the arrow keys with no handler of its own. A pair of anything
  * else sits side by side under "Before" and "After".
+ *
+ * A preview that is a `step`, a look at the work under way such as a screenshot, is no card: it is
+ * a medium thumbnail in the flow with its caption in one small line ({@link StepPictures}), several
+ * in a row where they follow each other, since it shows the way and not the result.
  * @module
  */
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
@@ -31,6 +35,7 @@ import { FileText, ImageOff, Maximize2, Music } from 'lucide-react';
 import { Dialog } from '../components/Dialog';
 import type { PreviewItem } from '../lib/api';
 import { cx } from '../lib/cx';
+import type { Picture } from './calls';
 
 /** How far outside the view, in CSS pixels, a card's sound and video are given their address. */
 const NEAR_VIEW_MARGIN = '600px';
@@ -152,6 +157,41 @@ export function PreviewCard({ caption, files, compare, engine }: PreviewCardProp
         </div>
       )}
     </figure>
+  );
+}
+
+/** Props of {@link StepPictures}. */
+interface StepPicturesProps {
+  /** The previews that are steps, in order. */
+  pictures: readonly Picture[];
+}
+
+/**
+ * Renders previews that are steps (screenshots of the work under way) as medium thumbnails in a
+ * row, each with its caption as one line of small muted text, and no card or edge that would make
+ * it read as a result. A picture opens larger as a card's does.
+ *
+ * @param props The component's props.
+ * @returns The row.
+ */
+export function StepPictures({ pictures }: StepPicturesProps) {
+  return (
+    <ul className="step-shots" aria-label="Pictures of the work under way">
+      {pictures.map(({ key, caption, files }) => (
+        <li key={key} data-entry={key}>
+          <figure className="step-shot">
+            {files.length === 0 ? <Gone name="This picture" /> : null}
+            {files.map((file, index) => (
+              // A preview's files never reorder, and two of them may share an address.
+              <PreviewFile key={`${index}:${file.url}`} file={file} />
+            ))}
+            <figcaption className="step-caption" title={caption}>
+              {caption}
+            </figcaption>
+          </figure>
+        </li>
+      ))}
+    </ul>
   );
 }
 

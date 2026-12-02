@@ -276,11 +276,14 @@ until it ends: say so when you start one, and stop the engine once nothing needs
 Most of what happens in Unreal the person watches live on the Screen. What you add to the
 conversation (the studio skill has `preview`'s rules):
 
-- **After each step of yours** (the engine started, the clone done, a project opened, a compile
-  that failed), `engine_screenshot(engine_id)`: it shows the Desktop view as a card in the
-  conversation, so the person scrolling back sees what the machine looked like then. The Unreal
-  view is a stream of its own that a screenshot does not capture: `engine_show` it and say what
-  to look at.
+- **After a stretch of work the person would see** (a level opened, actors placed, a light or a
+  camera changed), `engine_screenshot(engine_id)`: with the editor open it is the editor's own
+  view of the level, its active camera rendered offscreen without the panels, shown small in the
+  conversation as a step; where the editor does not answer yet, it is the Desktop. About one per
+  stretch of work. To have the person watch live, `engine_show` the Unreal view and say what to
+  look at.
+- **Say what changed in the editor's words**: the level, the actor by its label, the sequence and
+  the frame, the camera's lens, a light's intensity and color. Never a toolset's or a tool's name.
 - **A file is previewed like any other**, whatever made it: `preview(engine_id, path, caption)`
   takes a picture, a video, a sound, or a document anywhere in the project's folder, the clone
   included. Find it first with `engine_files`. That covers a render from the Desktop's Blender

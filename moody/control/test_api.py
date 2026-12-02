@@ -183,6 +183,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "projects": {
         "format": "", "pinned": False, "library_sections": [], "plan": [], "github_repo": None, "github_branch": None,
         "turn_id": None, "turn_seen_at": None, "stop_requested": False, "agent_session": None, "permissions": {},
+        "attention": None,
     },
     "assets": {"tag": None, "description": "", "metadata": {}, "media": []},
     "project_events": {"data": {}, "turn_id": None},
@@ -556,6 +557,8 @@ class FakeStore:
                 rows = [r for r in rows if r.get(column) is None]
             elif operator == "gt":
                 rows = [r for r in rows if r[column] > int(value)]
+            elif operator == "lt":
+                rows = [r for r in rows if r[column] < int(value)]
             elif operator == "gte":
                 # A time from on, which is what the admin reports filter by
                 rows = [r for r in rows if datetime.fromisoformat(r[column]) >= datetime.fromisoformat(value)]
@@ -2528,7 +2531,8 @@ def test_the_agent_works_through_its_tools_and_its_conversation_is_one_session_i
     assert starts[2]["title"] == "Generating 2 images" and starts[2]["activity"] == "creating"
     assert [start["call_id"] for start in starts] == [end["call_id"] for end in ends], "each call's end follows its own start"
     usage = next(e["data"] for e in log["events"] if e["kind"] == "usage")
-    assert usage == {"input_tokens": 600, "output_tokens": 120, "cost_usd": 0.006, "seconds": usage["seconds"], "agents": 0,
+    assert usage == {"input_tokens": 600, "uncached_tokens": 600, "cache_read_tokens": 0, "cache_write_tokens": 0,
+                     "output_tokens": 120, "cost_usd": 0.006, "seconds": usage["seconds"], "agents": 0,
                      "loop": "claude_sdk", "model": "claude-fable-5-2"}, "the cost line names the loop and the model that answered"
 
     # fal was asked for the right models, the references as positional names and signed links
@@ -4654,6 +4658,83 @@ def test_unreal_mcp_reads_the_catalog_while_the_editor_is_not_answering_and_a_ca
     assert told["is_error"] and "not answering" in told["content"], "a tool runs only in the editor"
 
 
+def test_a_step_is_titled_in_the_agents_words_and_derived_where_it_gives_none_and_the_words_never_reach_the_tool(studio):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    film = new_project(client)
+    eid = start_engine(studio, film["id"])["id"]
+    calls = [
+        use("engine_exec", engine_id=eid, command="ls renders", description="  Listing the capybara's animations "),
+        use("engine_exec", engine_id=eid, command="ls renders"),
+        use("engine_call", engine_id=eid, method="timeline.place", params={"clip": "a"}, description="Placing the interview on the timeline"),
+        use("engine_call", engine_id=eid, method="timeline.place"),
+        use("filmcraft", engine_id=eid, method="project.inspect", description="Reading the cut's tracks"),
+        use("engine_screenshot", engine_id=eid),
+        use("library_upsert", section="Characters", name="Mara", tag="mara", description="A climber in a red coat"),
+    ]
+    model.script(reply(*calls), reply(say("Done.")))
+    message(client, film["id"], "Go")
+    shown = tools_shown(client, film["id"])
+    assert [title for title, _, _ in shown] == [
+        "Listing the capybara's animations", "Running a command", "Placing the interview on the timeline",
+        "FilmCraft: timeline.place", "Reading the cut's tracks", "Looking at FilmCraft", "Saving mara to the library",
+    ]
+    assert all(ok for _, _, ok in shown), "a step's words are its title alone, never an input the tool refuses"
+    assert [params for *_, params in launcher.calls] == [{"clip": "a"}, None, None]
+    entry = next(row for row in studio.store.tables["assets"].values() if row["tag"] == "@mara")
+    assert entry["description"] == "A climber in a red coat", "an entry's description is its own, never a title"
+    assert agent_module.TITLED == {"workspace", "engine_exec", "engine_call", "filmcraft", "unreal_mcp"}
+
+
+def test_a_screenshot_and_a_preview_marked_as_a_step_are_looks_at_work_in_progress_and_a_version_never_is(studio):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    film = new_project(client)
+    eid = start_engine(studio, film["id"])["id"]
+    launcher.answers += [probe("previews/frame.png", 240_000, PNG)] * 3
+    model.script(
+        reply(
+            use("engine_screenshot", engine_id=eid),
+            use("preview", engine_id=eid, path="previews/frame.png", caption="The grade so far", step=True),
+            use("preview", engine_id=eid, path="previews/frame.png", caption="The graded shot"),
+            use("preview", engine_id=eid, path="previews/frame.png", caption="The cut", version="v3", step=True),
+        ),
+        reply(say("Shown.")),
+    )
+    message(client, film["id"], "Grade it")
+    screen, draft, result, version = previews(client, film["id"])
+    assert screen["step"] is True and draft["step"] is True, "a look at the work on its way is drawn small"
+    assert "step" not in result and "step" not in version and version["version"] == "v3", "a result and a version are cards"
+
+
+def test_an_unreal_screenshot_shows_the_editors_view_and_the_desktop_where_the_editor_does_not_answer(studio, unreal_for_everyone):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    game, engine, sandbox = running_unreal(studio)
+    captured = f"/home/ubuntu/workspace/projects/{game['id']}/renders/mcp/CaptureActiveEditorView-0.png"
+    launcher.files[captured] = PNG_START + b" the level from the editor's camera"
+    launcher.answers.append(("CaptureActiveEditorView", (0, json.dumps({"ok": True, "files": [captured]}) + "\n")))
+    looking = use("engine_screenshot", engine_id=engine["id"])
+    model.script(reply(looking), reply(say("The level is lit.")))
+    message(client, game["id"], "Show me the level")
+    asked = [command for _, command in launcher.commands if "selkies-modal-unreal-mcp call" in command]
+    assert len(asked) == 1 and agent_module.EDITOR_VIEW_TOOL in asked[0] and "--wait" not in asked[0], (
+        "the editor is asked for its view at once, never waited on"
+    )
+    (viewed,) = previews(client, game["id"])
+    assert viewed["step"] is True and viewed["caption"] == "The Unreal Editor's view" and viewed["items"][0]["name"] == "screen.png"
+    assert f"rm -f {captured}" in [command for _, command in launcher.commands], "the conversation keeps the picture, not the project's folder"
+    picture = tool_results(model.requests[-1])[looking["id"]]["content"][0]
+    assert picture["source"]["media_type"] == "image/png" and base64.b64decode(picture["source"]["data"]) == launcher.files[captured]
+
+    closed = {"ok": False, "error": "The Unreal Editor's MCP server is not answering: no project is open in the editor yet"}
+    launcher.answers.insert(0, ("CaptureActiveEditorView", (3, json.dumps(closed) + "\n")))
+    again = use("engine_screenshot", engine_id=engine["id"])
+    model.script(reply(again), reply(say("Only the desktop for now.")))
+    message(client, game["id"], "And now?")
+    desktop = previews(client, game["id"])[-1]
+    assert desktop["caption"] == "Unreal Engine's screen" and desktop["items"][0]["name"] == "screen.jpg" and desktop["step"] is True
+    told = tool_results(model.requests[-1])[again["id"]]["content"][0]
+    assert base64.b64decode(told["source"]["data"]) == launcher.screenshot(sandbox), "the desktop, where the editor gives no view"
+
+
 def test_the_unreal_tools_say_how_to_start_unreal_where_none_runs(studio):
     client, model = studio.client, studio.model
     studio.store.moody_ensure_profile(ALICE.id, ALICE.email, 60)["max_sessions"] = 2
@@ -4781,7 +4862,7 @@ def test_the_loops_process_is_started_with_the_key_and_the_turns_own_directories
     monkeypatch.setenv("FAL_KEY", "fal-never")
     monkeypatch.setenv("HTTPS_PROXY", "http://proxy.example.test:3128")
     settings = Settings(key="sk-ant-test", model="claude-fable-5-2", effort="high", thinking=True, fallback_model="", budget_usd=1.0,
-                        turn_limit=10, base_url="http://127.0.0.1:9", passed=frozenset({"HTTPS_PROXY", "NOT_SET_ANYWHERE"}), cli="")
+                        turn_limit=10, context_tokens=150_000, base_url="http://127.0.0.1:9", passed=frozenset({"HTTPS_PROXY", "NOT_SET_ANYWHERE"}), cli="")
     with Workspace(str(tmp_path / "loop"), "project-1") as workspace:
         variables = child_environment(settings, workspace)
         assert variables["ANTHROPIC_API_KEY"] == "sk-ant-test" and variables["ANTHROPIC_BASE_URL"] == "http://127.0.0.1:9"
@@ -5894,7 +5975,8 @@ def test_the_system_prompt_carries_no_skill_and_says_how_the_agent_works_with_en
                       "Skill tool", "<project_state>", "mcp__moody__<name>", "the Moody agent",
                       "Where a decision is the person's and you have a view, say which way you would go",
                       "`ask_user`'s `recommended`", "Keep interactive cards clean",
-                      "A long job (many steps, subagents, or minutes of work) ends with a report",
+                      "The message that ends a piece of work leads with the outcome",
+                      "After a long job (many steps, subagents, or minutes of work) they pick it up from that message alone",
                       "Your job is to keep the project moving", "never leave them at an empty box",
                       "A short exchange gets a short answer in plain sentences, with no headings"):
         assert flat.count(said_once) == 1, said_once
@@ -5931,16 +6013,22 @@ def test_the_system_prompt_carries_no_skill_and_says_how_the_agent_works_with_en
     assert "Starting one there tells you what its app does and does not do in a tab." in designed
 
 
-def test_the_system_prompt_says_how_to_work_fast_once_and_stays_within_its_budget_in_every_discipline():
+def test_the_system_prompt_says_how_to_work_fast_and_how_to_speak_once_and_stays_within_its_budget_in_every_discipline():
+    skills = [skill.name for skill in read_skills(skills_directory())]
     for discipline in CATALOG.disciplines:
-        prompt = system_prompt(CATALOG, {"id": "p", "discipline": discipline, "format": ""}, frozenset({"cpu"}))
+        prompt = system_prompt(CATALOG, {"id": "p", "discipline": discipline, "format": ""}, frozenset({"cpu"}), skills)
         assert len(prompt) < 12000, discipline
         flat = " ".join(prompt.split())
         for said_once in ("# Working fast", "never starts or waits on a machine", "check live only when the person asks",
                           "One call that does the whole job beats many", "Make independent calls together",
                           "Never wait in a `sleep` loop or poll a local service by hand", "never repeat a call as it was",
-                          "several at once when they are independent", "You understand what they want"):
+                          "several at once when they are independent", "You understand what they want",
+                          "Speak of the craft, never the plumbing", "Before a stretch of work, say in one line what you are about to do",
+                          "What a tool returns reaches you, not them", "A call's `description` is the line they see",
+                          "about one per stretch of work, never one per call", "`preview` with `step: true`",
+                          "Claim only what you read or saw", "a step that failed, as failed"):
             assert flat.count(said_once) == 1, (discipline, said_once)
+    assert "headings" in flat and "Put it under short headings" not in flat, "a closing message is headed only when it is long"
 
 
 def test_a_turns_state_says_whether_the_workspace_runs_and_which_services_are_connected(studio):

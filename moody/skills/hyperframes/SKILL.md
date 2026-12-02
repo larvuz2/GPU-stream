@@ -298,8 +298,8 @@ preview(engine_id, path="previews/first-video-frames.jpg", caption="Three frames
 preview(engine_id, path="renders/first-video.mp4", caption="The title, with the line coming in on the second beat", version="Rough cut")
 ```
 
-- `snapshot`'s contact sheet with `look: true` is how you see the composition. Copy it to
-  `previews/` first, as above.
+- `snapshot`'s contact sheet with `look: true` is how you see the composition, and a step for
+  the person (`step: true`). Copy it to `previews/` first, as above.
 - The live preview (`hyperframes-preview`) is for the person: say that the Screen shows it,
   and what to look at. It is not a version.
 - A render goes with a `version` ("Rough cut", "v2"), so the person's Latest panel plays it.

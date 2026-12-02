@@ -304,7 +304,10 @@ preview(engine_id, path="previews/chorus-v2.wav", caption="The chorus with the n
   agree with the bounce's own `lufs` within 0.1 LU. A waveform comes back with `look: true`.
 - A long WAV is shown as a compressed copy, so bounce previews as WAV and let the tool lighten
   them; the WAV in `previews/` is untouched.
-- Say in the caption what to listen for. One preview per stage, not per command.
+- Say in the caption what to listen for. One preview per stage, not per command. After a new
+  part or an arrangement change, `engine_screenshot` of the session shows its shape as a step;
+  the bounce is what the person judges. Say what changed in an engineer's words: the track, the
+  bus, the plugin and its value, the bars.
 
 **Cover art** is PhotoCraft's or `generate_image`'s (3000x3000, no small text); a lyric or
 visualizer video is FilmCraft's, with your master as its audio.

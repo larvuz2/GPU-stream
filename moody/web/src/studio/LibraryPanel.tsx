@@ -91,7 +91,7 @@ export function LibraryBody({
     return (
       <div className="grid grid-cols-2 gap-2.5" aria-label="Loading the library">
         {[0, 1, 2, 3].map((tile) => (
-          <div key={tile} className="aspect-[4/3] animate-pulse rounded-xl bg-white/[0.04]" />
+          <div key={tile} className="aspect-[4/3] rounded-xl bg-white/[0.04]" />
         ))}
       </div>
     );

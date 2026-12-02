@@ -174,7 +174,14 @@ export interface Projects {
   accept: (project: Project) => void;
   /** Marks a project as just changed, which moves it to the top of the recent ones. */
   touch: (id: string) => void;
+  /** Marks a project seen, which clears what it asked of the person; a failure leaves it for the next look. */
+  seen: (id: string) => Promise<void>;
+  /** Reads the list again, quietly. */
+  refresh: () => void;
 }
+
+/** How often the list is read again while the tab is in view, for what changed in other sessions. */
+const LIST_POLL_MS = 20_000;
 
 /**
  * Orders projects most recently updated first.
@@ -188,6 +195,10 @@ function byRecency(projects: Project[]): Project[] {
 
 /**
  * Loads the account's projects.
+ *
+ * The list is read again every {@link LIST_POLL_MS} while the tab is in view, and when it comes back
+ * into view, so what another session asks of the person (`attention`) shows in the sidebar without a
+ * reload; a read that fails leaves the list as it was.
  *
  * @param client The control plane, or `null` when none is connected.
  * @returns The projects and the actions over them.
@@ -220,6 +231,35 @@ export function useProjects(client: ControlPlane | null): Projects {
       current = false;
     };
   }, [client]);
+
+  const refresh = useCallback((): void => {
+    client
+      ?.listProjects()
+      .then((projects) => {
+        setList(byRecency(projects));
+      })
+      .catch(() => {
+        // The list shown stays; the next tick reads it again.
+      });
+  }, [client]);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        refresh();
+      }
+    }, LIST_POLL_MS);
+    const onVisibility = (): void => {
+      if (document.visibilityState === 'visible') {
+        refresh();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [refresh]);
 
   const accept = useCallback((project: Project): void => {
     setList((previous) =>
@@ -264,7 +304,18 @@ export function useProjects(client: ControlPlane | null): Projects {
     );
   }, []);
 
-  return { list, status, error, create, update, remove, accept, touch };
+  const seen = useCallback(
+    async (id: string): Promise<void> => {
+      try {
+        accept(await connected(client).markSeen(id));
+      } catch {
+        // Still asking; the next look marks it again.
+      }
+    },
+    [client, accept],
+  );
+
+  return { list, status, error, create, update, remove, accept, touch, seen, refresh };
 }
 
 /** The person's GitHub connection and the actions over it. */
