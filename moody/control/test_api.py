@@ -6805,6 +6805,16 @@ def test_the_launcher_starts_each_app_from_its_own_image_in_the_users_workspace(
     assert origin("javascript:alert(1)") == "" and origin("http://localhost:5173/x") == "http://localhost:5173"
 
 
+def test_an_unreal_machine_may_build_on_16_cores_beyond_its_reservation_and_another_app_on_twice_its_tier():
+    module = FakeSandboxModule()
+    launcher = ModalLauncher(module, app="modal-app", runs_as={"workspace": "cutroom"})
+    tier = {"gpu": "T4", "cpu": 4, "memory_gb": 16}
+    for app in ("unreal", "blender", "workspace"):
+        launcher.start({"id": str(uuid.uuid4()), "user_id": ALICE.id, "app": app, "project_id": None}, tier, None)
+    unreal, blender, workspace = (settings["cpu"] for _, settings in module.started)
+    assert unreal == (4, 20), "the tier's cores reserved, 16 more to build with"
+    assert blender == (4, 8) and workspace == (4, 8), "every other app keeps twice its tier's cores as its limit"
+
 
 def test_the_launcher_finds_an_apps_command_channel_by_the_apps_id_and_says_where_there_is_none():
     module = FakeSandboxModule()

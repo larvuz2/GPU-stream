@@ -1005,8 +1005,14 @@ agent's commands and jobs such as a render count as before. Where the image
 has no editor it opens nothing and says, with status 3, that the editor is not
 installed in this machine yet and what the user does to get it; a machine
 without a GPU (4), a project saved by a newer Unreal (5), and an editor that
-ends as it starts (1) are refused the same way. `unreal/open.sh` has the command
-line and where each flag comes from: none of it has run against an editor yet.
+ends as it starts (1) are refused the same way. The engine sizes its shader
+compilers from the cores the machine shows, which on Modal is the CPU limit;
+Moody's control plane gives an Unreal machine its tier's cores plus 16 as its
+limit (`BUILD_CORES` in `moody/control/launcher.py`), billed only while used,
+and the editor leaves a fifth of them to itself and the stream. A Studio (T4)
+machine so runs 16 compilers where it would run 5, and builds the same slice of
+a cold shader cache in 48 s rather than 120 s. `unreal/open.sh` has the command
+line and where each flag comes from.
 
 ### Rendering a sequence
 
