@@ -11,11 +11,16 @@
  * The tabs are "All", then the project's own sections (`useProject`, `sections`), then "Process".
  * A film has characters, environments, and props, a commercial products and shots, and the agent
  * adds sections as the work needs them, so nothing here names one: a tab appears when its section
- * does. Each asset is a card of its thumbnail, its `@tag`, and its name; its detail shows its
- * media, description, and metadata, and takes more media. An asset or a file with no picture of
- * its own (a sound, a video, a 3D model, a document) is drawn by its kind's icon, as the
- * conversation's line for a new entry draws it (`AssetThumb.tsx`). A person adds an asset with a
- * name, a tag, a description, and optionally a first file, in an existing section or a new one.
+ * does. The tabs and the grid are as quiet as the rest of the column: plain words, the selected
+ * tab underlined, and each asset its picture with its name and `@tag` under it, with no card
+ * around it. An asset's detail shows its media, description, and metadata, and takes more media.
+ *
+ * Every picture here is the file's small one where the control plane made it (`thumb_url`), so the
+ * grid draws at once. An asset or a file without one is drawn by its picture where it is one, and
+ * otherwise by its kind's icon, as the conversation's line for a new entry draws it
+ * (`AssetThumb.tsx`). An asset opened shows the small picture at once at the full size of its
+ * frame and the file over it once loaded ({@link FileView}). A person adds an asset with a name, a
+ * tag, a description, and optionally a first file, in an existing section or a new one.
  *
  * Process is no section and holds no assets: it is every picture, video, and sound the session
  * showed (what the agent's and its subagents' tools returned, previews, an engine's screenshots),
@@ -26,12 +31,13 @@
  * address for it, and otherwise says it is no longer available.
  * @module
  */
-import { useId, useMemo, useState, type SubmitEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type SubmitEvent } from 'react';
 import { ArrowLeft, CornerUpLeft, ImageOff, ImagePlus, Play, Plus, Trash2, Upload } from 'lucide-react';
-import type { Asset, NewAsset } from '../lib/api';
+import type { Asset, Media, NewAsset } from '../lib/api';
 import { cx } from '../lib/cx';
 import { shortDateTime, tagText } from '../lib/format';
 import { AssetThumb, KindIcon, MediaThumb } from './AssetThumb';
+import { filePicture } from './kinds';
 import { MediaView } from './MediaView';
 import { ErrorNotice, Notice } from './Notice';
 import { normalizeTag } from './present';
@@ -89,9 +95,9 @@ export function LibraryBody({
 
   if (data.libraryStatus === 'loading') {
     return (
-      <div className="grid grid-cols-2 gap-2.5" aria-label="Loading the library">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-4" aria-label="Loading the library">
         {[0, 1, 2, 3].map((tile) => (
-          <div key={tile} className="aspect-[4/3] rounded-xl bg-white/[0.04]" />
+          <div key={tile} className="aspect-[4/3] rounded-lg bg-white/[0.04]" />
         ))}
       </div>
     );
@@ -110,6 +116,7 @@ export function LibraryBody({
           onOpenAsset(null);
         }}
         onUpload={(file) => data.uploadMedia(open.id, file)}
+        onStale={data.refreshLinks}
         onDelete={async () => {
           await data.deleteAsset(open.id);
           onOpenAsset(null);
@@ -150,8 +157,6 @@ export function LibraryBody({
       ) : null}
       <SectionTabs
         sections={data.sections}
-        assets={assets}
-        processCount={process.length}
         selected={tab}
         panelId={panelId}
         onSelect={setPicked}
@@ -170,21 +175,19 @@ export function LibraryBody({
           the project needs.
         </p>
       ) : (
-        <div id={panelId} role="tabpanel" className="mt-3 grid grid-cols-1 gap-4">
+        <div id={panelId} role="tabpanel" className="mt-3 grid grid-cols-1 gap-5">
           {groups.map((group) => (
             <section key={group.section} aria-label={group.section}>
               {shown === null ? (
-                <h4 className="mb-2 flex items-baseline gap-2 text-xs font-semibold text-muted">
+                <h4 className="mb-2 flex items-baseline gap-2 text-xs text-muted">
                   {group.section}
-                  <span className="font-normal text-faint tabular-nums">{group.assets.length}</span>
+                  <span className="text-faint tabular-nums">{group.assets.length}</span>
                 </h4>
               ) : null}
               {group.assets.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-line px-3 py-3 text-xs text-faint">
-                  Nothing in {group.section} yet.
-                </p>
+                <p className="text-xs text-faint">Nothing yet.</p>
               ) : (
-                <ul className="grid grid-cols-2 gap-2.5 @[30rem]:grid-cols-3">
+                <ul className="grid grid-cols-2 gap-x-3 gap-y-4 @[30rem]:grid-cols-3">
                   {group.assets.map((asset) => (
                     <li key={asset.id}>
                       <AssetCard
@@ -209,10 +212,6 @@ export function LibraryBody({
 interface SectionTabsProps {
   /** The sections. */
   sections: string[];
-  /** Every asset, to count each section's. */
-  assets: Asset[];
-  /** How many files the session showed. */
-  processCount: number;
   /** The tab shown: a section, {@link ALL_TAB}, or {@link PROCESS_TAB}. */
   selected: string;
   /** The element the tabs control. */
@@ -230,15 +229,7 @@ interface SectionTabsProps {
  * @param props The component's props.
  * @returns The tabs.
  */
-function SectionTabs({
-  sections,
-  assets,
-  processCount,
-  selected,
-  panelId,
-  onSelect,
-  onAddSection,
-}: SectionTabsProps) {
+function SectionTabs({ sections, selected, panelId, onSelect, onAddSection }: SectionTabsProps) {
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState('');
   const [error, setError] = useState<unknown>(null);
@@ -261,43 +252,39 @@ function SectionTabs({
   }
 
   const tabs = [
-    { id: ALL_TAB, label: 'All', count: assets.length },
-    ...sections.map((section) => ({
-      id: section,
-      label: section,
-      count: assets.filter((asset) => asset.section === section).length,
-    })),
-    { id: PROCESS_TAB, label: 'Process', count: processCount },
+    { id: ALL_TAB, label: 'All' },
+    ...sections.map((section) => ({ id: section, label: section })),
+    { id: PROCESS_TAB, label: 'Process' },
   ];
   return (
     <div>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <div className="contents" role="tablist" aria-label="Library">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
               role="tab"
-              className="chip h-7 px-2.5 text-xs"
+              className="rounded-sm py-0.5 text-xs text-faint decoration-1 underline-offset-[5px] transition-colors hover:text-muted aria-selected:text-fg aria-selected:underline"
               aria-selected={selected === tab.id}
               aria-controls={panelId}
               onClick={() => {
                 onSelect(tab.id);
               }}
             >
-              {tab.label} <span className="chip-count">{tab.count}</span>
+              {tab.label}
             </button>
           ))}
         </div>
         {naming ? (
           <form
-            className="flex items-center gap-1"
+            className="flex items-center"
             onSubmit={(event) => {
               void add(event);
             }}
           >
             <input
-              className="field field-sm h-7 w-32 rounded-full px-2.5 text-xs"
+              className="field field-sm h-6 w-32 px-2 text-xs"
               aria-label="New section"
               placeholder="Section name"
               maxLength={60}
@@ -316,13 +303,14 @@ function SectionTabs({
         ) : (
           <button
             type="button"
-            className="chip h-7 border-dashed px-2.5 text-xs"
+            className="icon-btn size-6"
+            aria-label="Add a section"
+            title="Add a section"
             onClick={() => {
               setNaming(true);
             }}
           >
-            <Plus className="size-3" aria-hidden="true" />
-            Section
+            <Plus className="size-3.5" aria-hidden="true" />
           </button>
         )}
       </div>
@@ -363,7 +351,7 @@ function ProcessGrid({ id, entries, onShow, onStale }: ProcessGridProps) {
     );
   }
   return (
-    <ul id={id} role="tabpanel" aria-label="Process" className="mt-3 grid grid-cols-2 gap-2.5 @[30rem]:grid-cols-3">
+    <ul id={id} role="tabpanel" aria-label="Process" className="mt-3 grid grid-cols-2 gap-x-3 gap-y-4 @[30rem]:grid-cols-3">
       {entries.map((entry) => (
         <li key={entry.key}>
           <ProcessTile
@@ -397,29 +385,46 @@ interface ProcessTileProps {
  */
 function ProcessTile({ entry, onShow, onStale }: ProcessTileProps) {
   const { media, caption } = entry;
-  // The address that failed: the file is tried again once the log returns another for it.
+  // The addresses that failed, the file's and its picture's apart: each is tried again once the
+  // log returns another for it, and a video whose picture failed is still drawn by the video.
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [failedPicture, setFailedPicture] = useState<string | null>(null);
   const fail = (): void => {
     setFailedUrl(media.url);
     onStale();
   };
   const gone = failedUrl === media.url;
   const name = media.name ?? caption;
+  const small = filePicture(media);
+  const picture = small !== failedPicture ? small : media.kind === 'image' && small !== media.url ? media.url : null;
   return (
     <button
       type="button"
-      className="asset-card group w-full"
+      className="group block w-full min-w-0 rounded-lg text-left"
       aria-label={`Show ${name} in the conversation`}
       title="Show in the conversation"
       onClick={onShow}
     >
-      <span className="asset-thumb block">
+      <span className="asset-thumb block rounded-lg transition-opacity group-hover:opacity-85">
         {gone ? (
           <span className="absolute inset-0 grid place-items-center text-faint">
             <ImageOff className="size-5" aria-label="No longer available here" />
           </span>
-        ) : media.kind === 'image' ? (
-          <img src={media.url} alt="" loading="lazy" decoding="async" onError={fail} />
+        ) : picture !== null ? (
+          <img
+            src={picture}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onError={() => {
+              if (picture === small && picture !== media.url) {
+                setFailedPicture(picture);
+                onStale();
+              } else {
+                fail();
+              }
+            }}
+          />
         ) : media.kind === 'video' ? (
           <video src={media.url} muted playsInline preload="metadata" onError={fail} />
         ) : (
@@ -431,20 +436,16 @@ function ProcessTile({ entry, onShow, onStale }: ProcessTileProps) {
           </>
         )}
         {media.kind === 'video' && !gone ? (
-          <span className="preview-badge bottom-1.5 left-1.5">
-            <Play className="size-3 fill-current" aria-hidden="true" />
+          <span className="preview-badge bottom-1.5 left-1.5 px-1">
+            <Play className="size-2.5 fill-current" aria-hidden="true" />
           </span>
         ) : null}
         <span className="preview-badge top-1.5 right-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
           <CornerUpLeft className="size-3" aria-hidden="true" />
         </span>
       </span>
-      <span className="block min-w-0 px-2.5 pt-2 pb-2.5">
-        <span className="block truncate text-[0.8125rem] font-medium">{caption}</span>
-        <span className="block truncate text-[0.6875rem] text-faint">
-          {gone ? 'No longer available here' : (media.name ?? media.kind)}
-        </span>
-      </span>
+      <span className="mt-1.5 block truncate text-[0.8125rem] leading-tight">{caption}</span>
+      {gone ? <span className="mt-0.5 block text-[0.6875rem] text-faint">No longer available here</span> : null}
     </button>
   );
 }
@@ -465,18 +466,81 @@ interface AssetCardProps {
  */
 function AssetCard({ asset, onOpen }: AssetCardProps) {
   return (
-    <button type="button" className="asset-card w-full" onClick={onOpen}>
-      <AssetThumb asset={asset} iconClassName="size-6" />
-      <span className="block min-w-0 px-2.5 pt-2 pb-2.5">
-        <span className="block truncate text-[0.8125rem] font-medium">{asset.name}</span>
-        {asset.tag === null || asset.tag === '' ? (
-          <span className="block text-[0.6875rem] text-faint">No tag</span>
-        ) : (
-          <span className="mono block truncate text-[0.6875rem] text-fg">{tagText(asset.tag)}</span>
-        )}
-      </span>
+    <button type="button" className="group block w-full min-w-0 rounded-lg text-left" onClick={onOpen}>
+      <AssetThumb
+        asset={asset}
+        className="rounded-lg transition-opacity group-hover:opacity-85"
+        iconClassName="size-5"
+        marked
+      />
+      <span className="mt-1.5 block truncate text-[0.8125rem] leading-tight">{asset.name}</span>
+      {asset.tag === null || asset.tag === '' ? null : (
+        <span className="mono mt-0.5 block truncate text-[0.6875rem] text-faint">{tagText(asset.tag)}</span>
+      )}
     </button>
   );
+}
+
+/** Props of {@link FileView}. */
+interface FileViewProps {
+  /** The file. */
+  media: Media;
+  /** A name for it where the file carries none: the asset's. */
+  label: string;
+}
+
+/**
+ * Renders the file an asset's detail shows, its small picture first.
+ *
+ * A picture's small one is drawn at once at the frame's full size (the grid has most often put it
+ * in the browser's cache already), and the file itself is laid over it, hidden until it has
+ * loaded and then shown in one step, so the picture sharpens in place: the two have one shape and
+ * the small one holds the frame's size, so nothing moves and nothing flickers. A document's first
+ * page opens the document. A video, a sound, and a file without a small picture are drawn by
+ * {@link MediaView}, which shows a video's small picture as its poster. Where either picture fails
+ * to load (an address signed for an hour has expired), the view gives way to {@link MediaView},
+ * which says the file is no longer available here until a fresh reading brings new addresses.
+ *
+ * @param props The component's props.
+ * @returns The file's view.
+ */
+function FileView({ media, label }: FileViewProps) {
+  const [loaded, setLoaded] = useState(false);
+  const [broken, setBroken] = useState(false);
+  const name = media.name ?? label;
+  const fail = (): void => {
+    setBroken(true);
+  };
+  if (!broken && media.thumb_url !== undefined && media.kind === 'image') {
+    return (
+      <div className="relative">
+        <img src={media.thumb_url} alt="" className="block max-h-80 w-full object-contain" onError={fail} />
+        <img
+          src={media.url}
+          alt={name}
+          decoding="async"
+          className={cx('absolute inset-0 size-full object-contain', !loaded && 'opacity-0')}
+          onLoad={() => {
+            setLoaded(true);
+          }}
+          onError={fail}
+        />
+      </div>
+    );
+  }
+  if (!broken && media.thumb_url !== undefined && media.kind === 'file') {
+    return (
+      <a href={media.url} target="_blank" rel="noopener noreferrer" className="block" title={`Open ${name}`}>
+        <img
+          src={media.thumb_url}
+          alt={`Open ${name}`}
+          className="block max-h-80 w-full object-contain"
+          onError={fail}
+        />
+      </a>
+    );
+  }
+  return <MediaView media={media} label={label} className="max-h-80 w-full" />;
 }
 
 /** Props of {@link AssetDetail}. */
@@ -489,6 +553,8 @@ interface AssetDetailProps {
   onUpload: (file: File) => Promise<Asset>;
   /** Deletes it. */
   onDelete: () => Promise<void>;
+  /** Reports that one of its files failed to load, as an expired address does. */
+  onStale: () => void;
 }
 
 /**
@@ -513,17 +579,24 @@ function metadataText(value: unknown): string {
 /**
  * Renders an asset's detail: its media, description, and metadata.
  *
+ * An asset opened from far down the grid would open scrolled past its top, so the detail brings
+ * its first line into view as it opens, and leaves the column where it is when that line shows.
+ *
  * @param props The component's props.
  * @returns The detail.
  */
-function AssetDetail({ asset, onBack, onUpload, onDelete }: AssetDetailProps) {
+function AssetDetail({ asset, onBack, onUpload, onDelete, onStale }: AssetDetailProps) {
   const [shown, setShown] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const fileId = useId();
+  const top = useRef<HTMLButtonElement>(null);
   const media = asset.media[Math.min(shown, asset.media.length - 1)];
+  useEffect(() => {
+    top.current?.scrollIntoView({ block: 'nearest' });
+  }, [asset.id]);
   const metadata = Object.entries(asset.metadata ?? {});
 
   /**
@@ -563,15 +636,15 @@ function AssetDetail({ asset, onBack, onUpload, onDelete }: AssetDetailProps) {
 
   return (
     <div>
-      <button type="button" className="btn btn-quiet btn-sm -ml-2 h-7 px-2 text-xs" onClick={onBack}>
+      <button ref={top} type="button" className="btn btn-quiet btn-sm -ml-2 h-7 px-2 text-xs" onClick={onBack}>
         <ArrowLeft className="size-3.5" aria-hidden="true" />
         {asset.section}
       </button>
       <div className="mt-2 flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <h3 className="text-lg leading-tight font-semibold tracking-tight">{asset.name}</h3>
+          <h3 className="text-base leading-tight font-semibold">{asset.name}</h3>
           {asset.tag === null || asset.tag === '' ? null : (
-            <span className="tag-chip mt-1 inline-block">{tagText(asset.tag)}</span>
+            <span className="mono mt-0.5 block text-xs text-faint">{tagText(asset.tag)}</span>
           )}
         </div>
       </div>
@@ -580,16 +653,17 @@ function AssetDetail({ asset, onBack, onUpload, onDelete }: AssetDetailProps) {
         {media === undefined ? (
           <label
             htmlFor={fileId}
-            className="grid aspect-video place-items-center rounded-xl border border-dashed border-line-strong text-center text-xs text-faint transition-colors hover:border-white/30 hover:text-muted"
+            className="grid aspect-video place-items-center rounded-lg bg-white/[0.03] text-center text-xs text-faint transition-colors hover:text-muted"
           >
             <span>
               <ImagePlus className="mx-auto mb-1.5 size-5" aria-hidden="true" />
-              No reference yet. Upload one.
+              Upload a reference
             </span>
           </label>
         ) : (
-          <div className="overflow-hidden rounded-xl border border-line bg-black/40">
-            <MediaView key={media.url} media={media} label={asset.name} className="max-h-80 w-full" />
+          // A file's load error does not bubble, so the frame listens for it on the way down
+          <div className="overflow-hidden rounded-lg bg-black/40" onErrorCapture={onStale}>
+            <FileView key={media.url} media={media} label={asset.name} />
           </div>
         )}
         {asset.media.length > 1 ? (
@@ -599,8 +673,9 @@ function AssetDetail({ asset, onBack, onUpload, onDelete }: AssetDetailProps) {
               <li key={`${index}:${file.url}`}>
                 <button
                   type="button"
-                  className={cx('block size-12 rounded-lg border', index === shown ? 'border-fg' : 'border-line')}
+                  className={cx('block size-12 rounded-md', index === shown ? 'ring-1 ring-fg' : 'opacity-70 hover:opacity-100')}
                   aria-label={`Show ${file.name ?? `${file.kind} ${index + 1}`}`}
+                  aria-pressed={index === shown}
                   onClick={() => {
                     setShown(index);
                   }}
@@ -620,7 +695,7 @@ function AssetDetail({ asset, onBack, onUpload, onDelete }: AssetDetailProps) {
       )}
 
       {metadata.length === 0 ? null : (
-        <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 rounded-xl border border-line p-3 text-xs">
+        <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-xs">
           {metadata.map(([key, value]) => (
             <div key={key} className="contents">
               <dt className="text-faint">{key.replaceAll('_', ' ')}</dt>
@@ -774,7 +849,7 @@ function AddAsset({ sections, initialSection, onCancel, onCreate }: AddAssetProp
 
   return (
     <form
-      className="mb-4 grid grid-cols-1 gap-2.5 rounded-xl border border-line-strong bg-white/[0.025] p-3"
+      className="mb-4 grid grid-cols-1 gap-2.5 border-b border-line pb-4"
       onSubmit={(event) => {
         void submit(event);
       }}

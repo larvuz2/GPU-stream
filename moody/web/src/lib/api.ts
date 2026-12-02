@@ -406,6 +406,11 @@ export interface Media {
   name?: string;
   /** Its size in bytes, where the library recorded it. */
   size?: number;
+  /**
+   * A small picture of it, a signed address that expires: a picture scaled down, a frame from the
+   * start of a video, or a document's first page. Absent where the control plane made none.
+   */
+  thumb_url?: string;
 }
 
 /**
@@ -1544,7 +1549,8 @@ const isMedia: Guard<Media> = (value): value is Media =>
   oneOf(MEDIA_KINDS)(value.kind) &&
   isWebUrl(value.url) &&
   optional(isString)(value.name) &&
-  optional(isNumber)(value.size);
+  optional(isNumber)(value.size) &&
+  optional(isWebUrl)(value.thumb_url);
 
 const isMediaList = arrayOf(isMedia);
 

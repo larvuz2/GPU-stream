@@ -3429,8 +3429,8 @@ class Agent:
         """Store generated files in the library bucket: in the target entry where there is one, else beside the project.
 
         Returns the entry as changed, the files as the log keeps them under
-        the call (each by its path, which is signed when the log is read,
-        `Sessions.shown_events`), and the files themselves, each with a label
+        the call (each by its path and its picture's, which are signed when
+        the log is read, `Sessions.shown_events`), and the files themselves, each with a label
         and its kind, for `look` (`pictured`). The worker holds each file
         whole while it stores it, so none is fetched larger than any file it
         keeps may be (`Config.library_file_limit_bytes`): where `left` is
@@ -3444,7 +3444,7 @@ class Agent:
         fetch = fetch or self.require_generator().download
         limit = self.sessions.config.library_file_limit_bytes
         project = turn.project
-        paths = []
+        kept: list[dict[str, Any]] = []
         files = []
         for place, url in enumerate(urls, start=1):
             try:
@@ -3465,14 +3465,15 @@ class Agent:
             name = f"{stem}-{uuid.uuid4().hex[:6]}{extension}"
             if target is not None:
                 target = self.sessions.store_media(project, target, data, content_type, name)
-                paths.append((target["media"][0]["path"], target["media"][0]["kind"]))
+                newest = target["media"][0]
+                kept.append({key: newest[key] for key in ("kind", "path", "thumb") if key in newest})
             else:
                 path = f"{project['user_id']}/{project['id']}/generations/{uuid.uuid4().hex[:12]}-{name}"
                 self.store.upload(LIBRARY_BUCKET, path, data, content_type)
-                paths.append((path, typed_kind(content_type)))
+                kept.append(self.sessions.thumbnailed({"kind": typed_kind(content_type), "path": path}, data))
         if target is not None:
             turn.event("library", {"asset": self.sessions.kept_asset(target)})
-        return target, [{"kind": kind, "path": path} for path, kind in paths], files
+        return target, kept, files
 
     @staticmethod
     def labeled(prompt: str, chosen: list[tuple[dict[str, Any], dict[str, Any], str]]) -> tuple[str, dict[str, list[str]]]:
@@ -4594,8 +4595,9 @@ class Agent:
     ) -> None:
         """Store a preview's files under the project's `previews/` folder and put its card in the conversation.
 
-        The event keeps each file's path in the bucket, which a reading of the
-        log signs (`Sessions.shown_events`); nothing is written to the library.
+        The event keeps each file's path in the bucket, and its picture's
+        (`Sessions.thumbnailed`), which a reading of the log signs
+        (`Sessions.shown_events`); nothing is written to the library.
         `version` marks what is shown as a version of the piece itself, by a
         short label the event carries, which is how the page knows the latest
         one from a step along the way. `step` marks a look at work in
@@ -4606,7 +4608,7 @@ class Agent:
         for shown in files:
             path = f"{turn.project['user_id']}/{turn.project_id}/{PREVIEWS}/{uuid.uuid4().hex[:12]}-{safe_name(shown.stored_as)}"
             self.store.upload(LIBRARY_BUCKET, path, shown.data, shown.content_type)
-            items.append({**shown.item, "path": path})
+            items.append(self.sessions.thumbnailed({**shown.item, "path": path}, shown.data))
         data: dict[str, Any] = {"engine_id": engine_id, "caption": caption, "items": items, "compare": compare}
         label = version_label(version)
         if label:
@@ -4942,7 +4944,7 @@ class Agent:
                 found = next(((kind, item) for kind, item in kinds if wanted in (None, kind)), None)
                 if found is None:
                     raise Refused(409, f"{row['tag']} has no {wanted or 'file'} yet. Generate or upload one first, or show another entry.")
-                files.append({"name": request.name, "kind": found[0], "path": found[1]["path"]})
+                files.append({"name": request.name, "kind": found[0], "path": found[1]["path"]} | ({"thumb": found[1]["thumb"]} if found[1].get("thumb") else {}))
             else:
                 _, sandbox = self.engine_sandbox(turn, request.engine_id or "")
                 inside = folder_path(request.path or "", folder)
@@ -4968,6 +4970,7 @@ class Agent:
                     raise Refused(422, f"{inside} cannot be shown as {genui.article(file['kind'])} in a browser: {shown.facts.get('note', 'it is not one')}")
                 file["path"] = f"{turn.project['user_id']}/{turn.project_id}/{PREVIEWS}/{uuid.uuid4().hex[:12]}-{safe_name(shown.stored_as)}"
                 self.store.upload(LIBRARY_BUCKET, file["path"], shown.data, shown.content_type)
+                files[index] = self.sessions.thumbnailed(file, shown.data)
         finally:
             for sandbox in engines:
                 self.sessions.launcher.exec(sandbox, f"rm -rf {shlex.quote(scratch)}", EXEC_SECONDS)

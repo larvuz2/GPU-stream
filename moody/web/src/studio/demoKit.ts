@@ -37,13 +37,19 @@ export const DAY = 24 * HOUR;
 export const MACHINE_LIMIT = 8 * HOUR;
 
 /**
- * A still of the site's artwork, as a media file.
+ * A still of the site's artwork, as a media file, with the small picture the control plane makes of
+ * it (`moody/control/thumbs.py`), kept under `public/media/thumbs`.
  *
  * @param file Its file under `public/media`.
  * @param name The name it is shown under.
  * @returns The file.
  */
-export const still = (file: string, name: string): Media => ({ kind: 'image', url: `/media/${file}`, name });
+export const still = (file: string, name: string): Media => ({
+  kind: 'image',
+  url: `/media/${file}`,
+  thumb_url: `/media/thumbs/${file.replace(/\.\w+$/, '.jpg')}`,
+  name,
+});
 
 /** One state of a simulated engine, entered at a point in time. */
 export interface Phase {
@@ -167,6 +173,9 @@ export function asset(
     ...fields,
     created_at: time,
     updated_at: time,
-    thumbnail_url: fields.media.find((media) => media.kind === 'image')?.url ?? null,
+    thumbnail_url:
+      fields.media.find((media) => media.thumb_url !== undefined)?.thumb_url ??
+      fields.media.find((media) => media.kind === 'image')?.url ??
+      null,
   };
 }

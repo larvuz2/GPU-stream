@@ -5,35 +5,35 @@
  */
 
 /**
- * The shell every panel of the right column shares: a header that folds the panel away, with room
- * for a count and the panel's own actions, over its body.
+ * The shell every panel of the right column shares: a header that folds the panel away over its
+ * body.
  *
- * The body is unmounted while folded, so a folded panel does no work. The arrow that folds it is
- * quiet (`.panel-chevron` in `studio.css`): it shows while the pointer or the keyboard is on the
+ * The header reads as a quiet list's section title: the panel's name in a small plain weight, the
+ * arrow that folds it, and one summary at its right end (a count, the plan's progress), with the
+ * panel's own controls after it while it is unfolded. The summary is part of the folding button,
+ * so its name says both, title first. Panels stand apart by an inset hairline (`.studio-pane` in
+ * `studio.css`), never by a box. The body is unmounted while folded, so a folded panel does no
+ * work. The arrow is quiet (`.panel-chevron`): it shows while the pointer or the keyboard is on the
  * header, and stays faintly while the panel is folded.
  * @module
  */
 import { useId, type ReactNode } from 'react';
-import { ChevronDown, type LucideIcon } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 
 /** Props of {@link Panel}. */
 interface PanelProps {
   /** The panel's title. */
   title: string;
-  /** Its icon. */
-  icon: LucideIcon;
   /** Whether it is unfolded. */
   open: boolean;
   /** Folds or unfolds it. */
   onToggle: () => void;
-  /** A short note after the title, such as a count. */
+  /** The summary at the header's right end, such as a count; folded or not. */
   badge?: ReactNode;
   /** Controls at the header's end, shown while unfolded. */
   actions?: ReactNode;
   /** The body. */
   children: ReactNode;
-  /** Extra classes for the section. */
-  className?: string;
 }
 
 /**
@@ -42,16 +42,15 @@ interface PanelProps {
  * @param props The component's props.
  * @returns The panel.
  */
-export function Panel({ title, icon: Icon, open, onToggle, badge, actions, children, className }: PanelProps) {
+export function Panel({ title, open, onToggle, badge, actions, children }: PanelProps) {
   const bodyId = useId();
   return (
-    <section className={className === undefined ? 'panel' : `panel ${className}`} data-open={open} aria-label={title}>
+    <section className="panel" data-open={open} aria-label={title}>
       <div className="panel-header">
         <button type="button" className="panel-toggle" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
-          <Icon aria-hidden="true" />
           <span className="truncate">{title}</span>
-          {badge === undefined ? null : <span className="text-xs font-medium text-faint">{badge}</span>}
           <ChevronDown className="panel-chevron" aria-hidden="true" />
+          {badge === undefined ? null : <span className="panel-summary">{badge}</span>}
         </button>
         {open ? actions : null}
       </div>

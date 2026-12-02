@@ -40,7 +40,7 @@ import { NewProjectDialog, type ProjectDraft } from './NewProjectDialog';
 import { ErrorNotice, Notice } from './Notice';
 import { DisciplineIcon } from '../components/DisciplineIcon';
 import { SettingsDialog } from './settings/SettingsDialog';
-import { AGENT, BILLING, PROFILE, targetInAddress, writeTabToAddress, type SettingsTarget } from './settings/tabs';
+import { AGENT, BILLING, CONNECTIONS, PROFILE, targetInAddress, writeTabToAddress, type SettingsTarget } from './settings/tabs';
 import { Sidebar } from './Sidebar';
 import type { StreamStandIn } from './Stage';
 import { Uninvited } from './Uninvited';
@@ -286,6 +286,9 @@ export function Studio({
           onFirstMessageTaken={takeFirstMessage}
           onAddCredits={() => {
             setSettings({ tab: BILLING.id });
+          }}
+          onConnections={() => {
+            setSettings({ tab: CONNECTIONS.id });
           }}
           onLimits={
             account.me?.limits === undefined

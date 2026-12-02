@@ -638,6 +638,8 @@ class FakeStore:
         self.files[path] = (data, content_type)
 
     def download(self, bucket: str, path: str, limit: int) -> bytes:
+        if path not in self.files:
+            raise httpx.HTTPStatusError("Object not found", request=httpx.Request("GET", path), response=httpx.Response(404))
         data = self.files[path][0]
         if len(data) > limit:
             raise ValueError(f"{path} is larger than {limit} bytes")
@@ -789,6 +791,9 @@ class InlineJobs:
         self.turns.append((project_id, turn_id))
         if self.agent is not None:
             self.agent.run(project_id, turn_id)
+
+    def thumbnails(self, project_id: str) -> None:
+        self.sessions.make_thumbnails(project_id)
 
 
 class FakeGitHub:

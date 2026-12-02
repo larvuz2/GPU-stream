@@ -5,7 +5,7 @@
  */
 
 /**
- * The subagents at work now, at the top of the right column, there only while one works.
+ * The subagents at work now, under the Screen with the Plan, there only while one works.
  *
  * A subagent is worth a place beside the conversation while it works: the person sees who is on
  * which job and what each is doing at a glance, without scrolling to its card. Once none works the
@@ -26,23 +26,19 @@ interface WorkingBodyProps {
 }
 
 /**
- * Renders the subagents at work: each on its loader, with its title and what it is doing now.
+ * Renders the subagents at work, one line each: its loader, its title, and what it is doing now.
  *
  * @param props The component's props.
  * @returns The list.
  */
 export function WorkingBody({ working }: WorkingBodyProps) {
   return (
-    <ul className="grid grid-cols-1 gap-1.5" aria-live="polite">
+    <ul className="grid grid-cols-1" aria-live="polite">
       {working.map(({ agent, group, place }) => (
-        <li key={agent.id} className="env-row">
-          <span className="icon-tile h-8 w-10 rounded-lg">
-            <PixelLoader style={loaderStyle(group, place)} offset={loaderOffset(agent.id)} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium">{agent.title}</span>
-            <span className="line-clamp-2 text-xs text-muted">{agent.detail || agent.task}</span>
-          </span>
+        <li key={agent.id} className="flex items-center gap-2.5 py-1 text-[0.8125rem]">
+          <PixelLoader className="size-3.5 bg-transparent" style={loaderStyle(group, place)} offset={loaderOffset(agent.id)} />
+          <span className="max-w-[55%] flex-none truncate">{agent.title}</span>
+          <span className="min-w-0 flex-1 truncate text-faint">{agent.detail || agent.task}</span>
         </li>
       ))}
     </ul>

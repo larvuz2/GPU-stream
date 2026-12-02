@@ -5,8 +5,13 @@
  */
 
 /**
- * What is folded away in a project's right column: its modules (the Screen, Latest, Environment,
- * the Plan, the Library) and the sections inside Environment.
+ * What is folded away in a project's right column: its modules (the Screen, the Plan, Subagents,
+ * Latest, the Library, Environment) and the sections inside Environment.
+ *
+ * Only the person's folding is kept here. A part they did not fold is open, except the Screen with
+ * nothing to show, which is its header alone whatever is kept (`Stage.tsx`): so the Screen opens
+ * by itself when something comes on screen unless the person folded it, and putting an engine on
+ * screen unfolds it again.
  *
  * Each part that folds has an id: a module's is its name (`environment`), a section's is its
  * module's and its own (`environment.engines`). The ids folded are remembered in this browser per

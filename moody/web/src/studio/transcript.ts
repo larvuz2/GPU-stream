@@ -76,6 +76,7 @@ import type {
   VersionEdit,
 } from '../lib/api';
 import { cardMedia } from '../lib/api';
+import { fileKind } from './kinds';
 
 /** A tool call's state. */
 export type ToolState = 'running' | 'ok' | 'failed' | 'stopped';
@@ -943,7 +944,7 @@ export function processMedia(items: readonly TranscriptItem[]): ProcessEntry[] {
 export interface Version {
   /** A key of its own among the versions. */
   key: string;
-  /** The file to play: a video or a sound, or a picture for a version that holds nothing that plays. */
+  /** The file to play: a video or a sound, else a picture, else a document, by what the version holds. */
   media: Media;
   /** What the agent called the version, or `null` for a file that stands in where none was named. */
   label: string | null;
@@ -967,9 +968,10 @@ const PLAYED_BY: readonly Media['kind'][] = ['video', 'audio', 'image'];
  *
  * A version is a preview the agent called one (`version`), played by the file that carries the
  * version's edit, failing that its first video, failing that its first sound, failing that its
- * first picture. Where no preview names a version, the newest video or sound the session showed
- * stands in as the only one, so there is something to play as soon as anything that plays has
- * been shown.
+ * first picture, failing that its first document (a PDF, a script, a brief: `fileKind`), so a
+ * document the person asked for is a version only where the agent named it one. Where no preview
+ * names a version, the newest video or sound the session showed stands in as the only one, so
+ * there is something to play as soon as anything that plays has been shown.
  *
  * @param items The conversation.
  * @returns The versions, or none while the session has shown nothing that plays.
@@ -982,7 +984,8 @@ export function versions(items: readonly TranscriptItem[]): Version[] {
     }
     const media =
       item.files.find((file) => file.edit !== undefined) ??
-      PLAYED_BY.map((kind) => item.files.find((file) => file.kind === kind)).find((file) => file !== undefined);
+      PLAYED_BY.map((kind) => item.files.find((file) => file.kind === kind)).find((file) => file !== undefined) ??
+      item.files.find((file) => fileKind(file) === 'document');
     if (media !== undefined) {
       named.push({
         key: item.key,

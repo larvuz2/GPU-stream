@@ -3,13 +3,14 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Moody's control plane as a Modal app: `modal deploy moody/control/app.py`.
 
-Five functions, one image. `api` serves the web API and the MCP endpoint
-(`api.py`). `start_job` and `stop_job` do the seconds-long work a request hands
-off, each in a container of its own so a request never holds one, and
-`agent_turn` runs one turn of a project's agent (`agent.py`), which can take
-minutes. `reconcile` runs once a minute and is the service's upkeep
-(`Sessions.reconcile`). `check` is for an operator: it starts and stops one
-session the way the service does.
+Its functions share one image. `api` serves the web API and the MCP endpoint
+(`api.py`). `start_job`, `stop_job`, and `thumbnail_job` do the seconds-long
+work a request hands off (a Sandbox's start and stop, and the small pictures of a
+project's library files that have none, `Sessions.make_thumbnails`), each in a
+container of its own so a request never holds one, and `agent_turn` runs one
+turn of a project's agent (`agent.py`), which can take minutes. `reconcile`
+runs once a minute and is the service's upkeep (`Sessions.reconcile`). `check`
+is for an operator: it starts and stops one session the way the service does.
 
 A turn is the Claude Agent SDK's loop (`loop.py`), whose `claude` program the
 SDK's package carries and the worker runs as a child process, so `agent_turn`
@@ -75,6 +76,7 @@ MODULES = (
     "transcript.py",
     "definitions.py",
     "looking.py",
+    "thumbs.py",
     "reading.py",
     "edits.py",
     "browser.py",
@@ -239,6 +241,9 @@ class ModalJobs:
     def turn(self, project_id: str, turn_id: str) -> None:
         agent_turn.spawn(project_id, turn_id)
 
+    def thumbnails(self, project_id: str) -> None:
+        thumbnail_job.spawn(project_id)
+
 
 def sessions() -> Any:
     """The service, or nothing while no Supabase project is configured."""
@@ -265,6 +270,12 @@ def start_job(session_id: str) -> None:
 def stop_job(session_id: str, reason: str) -> None:
     """Stop one session's Sandbox (`Sessions.run_stop`)."""
     sessions().run_stop(session_id, reason)
+
+
+@app.function(image=image, secrets=[secret], timeout=600)
+def thumbnail_job(project_id: str) -> None:
+    """Make the pictures a project's library files have none of (`Sessions.make_thumbnails`)."""
+    sessions().make_thumbnails(project_id)
 
 
 @app.function(

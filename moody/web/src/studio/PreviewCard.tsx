@@ -36,6 +36,7 @@ import { Dialog } from '../components/Dialog';
 import type { PreviewItem } from '../lib/api';
 import { cx } from '../lib/cx';
 import type { Picture } from './calls';
+import { videoAddress } from './present';
 
 /** How far outside the view, in CSS pixels, a card's sound and video are given their address. */
 const NEAR_VIEW_MARGIN = '600px';
@@ -374,7 +375,8 @@ function PreviewVideo({ file }: PreviewFileProps) {
   return (
     <div ref={frame} className="preview-frame relative" style={{ aspectRatio: aspect(file) }}>
       <video
-        src={near ? file.url : undefined}
+        src={near ? videoAddress(file.url, file.thumb_url) : undefined}
+        poster={file.thumb_url}
         controls
         playsInline
         preload="metadata"

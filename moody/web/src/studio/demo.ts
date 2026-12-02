@@ -319,7 +319,12 @@ const RUNNERS = still('discipline-fashion.webp', 'runners.webp');
 const CHIME: Media = { kind: 'audio', url: '/media/card-sfx-bell.m4a', name: 'cog-chime.m4a' };
 
 /** The opening's animatic, which the film's agent kept in the library once it had shown it. */
-const ANIMATIC: Media = { kind: 'video', url: '/media/preview-cut.mp4', name: 'opening-animatic-v1.mp4' };
+const ANIMATIC: Media = {
+  kind: 'video',
+  url: '/media/preview-cut.mp4',
+  thumb_url: '/media/preview-cut-poster.webp',
+  name: 'opening-animatic-v1.mp4',
+};
 
 /** The name of an Unreal engine's second picture, the editor's own stream. */
 const UNREAL_STREAM = 'Unreal';
@@ -509,6 +514,24 @@ function filmLibrary(now: number): Asset[] {
         tag: '@cog-chime',
         description: 'A small bell struck twice, a little out of tune: how Cog says yes.',
         media: [CHIME],
+      },
+      made,
+    ),
+    asset(
+      {
+        id: 'a-cog-theme',
+        section: 'Sound',
+        name: 'Cog’s theme',
+        tag: '@cog-theme',
+        description: 'The lead sheet of the eight bars Cog hums, chords over the melody.',
+        media: [
+          {
+            kind: 'file',
+            url: '/media/preview-lead-sheet.pdf',
+            thumb_url: '/media/preview-lead-sheet.webp',
+            name: 'cog-theme-lead-sheet.pdf',
+          },
+        ],
       },
       made,
     ),
@@ -805,9 +828,13 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
     [{ kind: 'video', url: '/media/preview-boards.mp4', name: 'opening-boards.mp4', seconds: 6, width: 640, height: 360 }],
     { version: 'Boards cut' },
   );
-  show('c8', 'Showed 1 file: the opening’s shot list', 'The opening as a shot list: six shots, 24 seconds.', [
-    { kind: 'file', url: '/media/preview-shot-list.txt', name: 'opening-shot-list.txt' },
-  ]);
+  show(
+    'c8',
+    'Showed 1 file: the opening’s shot list',
+    'The opening as a shot list: six shots, 24 seconds.',
+    [{ kind: 'file', url: '/media/preview-shot-list.txt', name: 'opening-shot-list.txt' }],
+    { version: 'Shot list' },
+  );
   add({
     turn_id: t2,
     kind: 'tool_start',
@@ -817,9 +844,13 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
     { turn_id: t2, kind: 'tool_end', data: { call_id: 'c9', ok: true, summary: 'FilmCraft: file.exportFrame done' } },
     2 * SECOND,
   );
-  show('c10', 'Showed 1 image: shot 2', 'Shot 2, the violet flats: the frame the animatic cuts to at 0:03.', [
-    { kind: 'image', url: '/media/discipline-experiences.webp', name: 'shot02-flats.png', width: 1200, height: 800 },
-  ]);
+  show(
+    'c10',
+    'Showed 1 image: shot 2',
+    'Shot 2, the violet flats: the frame the animatic cuts to at 0:03.',
+    [{ kind: 'image', url: '/media/discipline-experiences.webp', name: 'shot02-flats.png', width: 1200, height: 800 }],
+    { version: 'Shot 2' },
+  );
   show(
     'c11',
     'Showed 2 images as before and after: the dusk grade',
@@ -851,6 +882,7 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
       {
         kind: 'video',
         url: '/media/preview-cut.mp4',
+        thumb_url: '/media/preview-cut-poster.webp',
         name: 'opening-animatic-v1.mp4',
         seconds: 6,
         width: 640,
@@ -1170,7 +1202,9 @@ function scoreEvents(start: number, engine: Session): Scheduled[] {
       turn_id: turn,
       kind: 'user_message',
       data: {
-        text: 'A theme for a lighthouse keeper: slow, warm, a little lonely. About two minutes. Start with piano alone.',
+        text:
+          'A theme for a lighthouse keeper: slow, warm, a little lonely. About two minutes. Start with piano alone, ' +
+          'and send me a lead sheet and notes for the strings.',
       },
     }),
     step(6, {
@@ -1223,6 +1257,35 @@ function scoreEvents(start: number, engine: Session): Scheduled[] {
       turn_id: turn,
       kind: 'tool_end',
       data: { call_id: 'm4', ok: true, summary: 'Showed 1 audio: the theme’s first eight bars' },
+    }),
+    step(81, {
+      turn_id: turn,
+      kind: 'preview',
+      data: {
+        engine_id: engine.id,
+        caption: 'The lead sheet of the eight bars, with the chords over the melody.',
+        items: [
+          {
+            kind: 'file',
+            url: '/media/preview-lead-sheet.pdf',
+            thumb_url: '/media/preview-lead-sheet.webp',
+            name: 'theme-lead-sheet.pdf',
+          },
+        ],
+        compare: false,
+        version: 'Lead sheet',
+      },
+    }),
+    step(82, {
+      turn_id: turn,
+      kind: 'preview',
+      data: {
+        engine_id: engine.id,
+        caption: 'Notes for the strings on the repeat.',
+        items: [{ kind: 'file', url: '/media/preview-cue-notes.md', name: 'strings-notes.md' }],
+        compare: false,
+        version: 'Strings notes',
+      },
     }),
     step(84, {
       turn_id: turn,
@@ -1342,6 +1405,8 @@ function demoProjects(now: number): Project[] {
         format: 'Game',
         library_sections: ['Environments', 'Props'],
         plan: gamePlan(false),
+        // Answered "always allow" in an earlier approval, so the Environment panel lists it
+        permissions: { engine_start: ALWAYS },
       },
       6 * MINUTE,
     ),
