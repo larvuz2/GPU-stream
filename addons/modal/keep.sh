@@ -39,6 +39,10 @@
 #   reopen what they hold, so nothing is asked of them here. The Cut Room and
 #   HyperFrames keep nothing open; their work is files.
 #
+# A keep while the editor runs but cannot be asked (its Remote Control not up
+# yet) leaves the project recorded at its open in place rather than writing no
+# project over it.
+#
 # What the editor is open on is recorded as it opens, too (`--opened`), not only
 # as the session ends: a machine that never got to keep its work (a crash, a
 # limit Modal enforced, an image from before keeping) still has the next one
@@ -111,6 +115,11 @@ keep_nuke() {
 
 keep() {
   local status=0 unreal="null" desktop=() kept
+  # An editor still running here keeps the project it was recorded opening on (`--opened`), even where it cannot be
+  # asked to save and name its level (its Remote Control not up yet), so the next machine still reopens it
+  if [ -f "${record}" ] && [ "$(selkies-modal-job status unreal-editor 2> /dev/null | cut -f 2)" = running ]; then
+    unreal="$(jq -c '.unreal // null' "${record}" 2> /dev/null || echo null)"
+  fi
   if kept="$(keep_unreal)"; then
     unreal="${kept}"
     say "the Unreal Editor saved its work and quit on $(jq -r .level <<< "${unreal}")"

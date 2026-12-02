@@ -26,7 +26,7 @@ KEEP = Path(__file__).resolve().parent / "keep.sh"
 STAND_INS = {
     "selkies-modal-project": 'mkdir -p "$PROJECT" && echo "$PROJECT"',
     "pgrep": 'name="${@: -1}"; grep -qx -- "$name" "$STATE/running" 2> /dev/null',
-    "curl": 'if grep -qx editor "$STATE/running"; then echo 200; else echo 000; exit 7; fi',
+    "curl": 'if grep -qx editor "$STATE/running" && ! grep -qx no-remote-control "$STATE/running"; then echo 200; else echo 000; exit 7; fi',
     "selkies-modal-unreal-tool": (
         'echo "$*" >> "$STATE/tool"; sed -i "/^editor$/d" "$STATE/running";'
         ' echo \'{"project": "\'"$UPROJECT"\'", "level": "/Game/Maps/Harbor"}\''
@@ -162,3 +162,16 @@ def test_recording_an_open_keeps_the_desktop_and_a_later_keep_writes_the_level_i
     assert keep(machine).returncode == 0
     assert json.loads(Path(machine["PROJECT"], ".moody", "open.json").read_text())["unreal"]["level"] == "/Game/Maps/Harbor"
     assert keep(machine, "--opened").returncode == 2, "a project is named"
+
+
+def test_a_stop_while_the_editor_cannot_be_asked_yet_keeps_the_project_recorded_at_its_open(machine: dict[str, str]) -> None:
+    machine = {**machine, "SELKIES_MODAL_APP": "unreal"}
+    record = Path(machine["PROJECT"], ".moody", "open.json")
+    assert keep(machine, "--opened", machine["UPROJECT"], "/Game/Maps/Start").returncode == 0
+    running(machine, "editor", "no-remote-control")
+    assert keep(machine).returncode == 0
+    kept = json.loads(record.read_text())
+    assert kept["unreal"] == {"project": machine["UPROJECT"], "level": "/Game/Maps/Start"}, "not written over with no project"
+    running(machine)
+    assert keep(machine).returncode == 0
+    assert json.loads(record.read_text())["unreal"] is None, "an editor that was closed leaves nothing to reopen"

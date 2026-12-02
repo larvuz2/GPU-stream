@@ -138,7 +138,7 @@ def test_toolsets_are_listed_one_line_each_and_found_by_words_in_any_case(editor
     assert listed["toolsets"][1] == "SequencerScripting.MovieSceneSectionExtensions: Reads and edits section channels, keys, ranges"
     status, found = mcp(editor, "toolsets", "--match", "KEYS", "evaluation")
     assert [line.split(":")[0] for line in found["toolsets"]] == ["SequencerScripting.MovieSceneSectionExtensions"]
-    assert Server.ended == ["s0", "s1"], "every command ends the session it opened"
+    assert Server.ended == Server.sessions and len(Server.sessions) >= 2, "every command ends every session it opened"
 
 
 def test_a_toolset_is_described_one_line_per_tool_with_whether_it_reads_or_writes(editor: dict[str, str]) -> None:

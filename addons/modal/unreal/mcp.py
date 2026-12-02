@@ -314,11 +314,17 @@ def arguments_of(options: argparse.Namespace) -> dict:
     return parsed
 
 
-def registered(session: Session, seconds: float = TOOLSETS_SECONDS) -> list[dict[str, str]]:
-    """The editor's toolsets, asked again while it lists none, for up to `seconds`: the moments after its server answers."""
+def registered(seconds: float = TOOLSETS_SECONDS) -> list[dict[str, str]]:
+    """The editor's toolsets, asked again while it lists none, for up to `seconds`: the moments after its server answers.
+
+    Each ask is a session of its own, ended before the command's own session
+    opens, so whatever the server remembers of what a session was listed
+    never thins the command's answer.
+    """
     deadline = time.monotonic() + seconds
     while True:
-        listed = toolsets(text_of(session.tool("list_toolsets", {})))
+        with Session() as asking:
+            listed = toolsets(text_of(asking.tool("list_toolsets", {})))
         if listed or time.monotonic() >= deadline:
             return listed
         time.sleep(TOOLSETS_POLL_SECONDS)
@@ -491,9 +497,9 @@ def main() -> int:
     if found is not None and not found["mcp"]:
         return closed(found, f"after waiting {options.wait:g} s")
     try:
+        if options.command in ("toolsets", "catalog") or (found and (found.get("seconds") or 0) < REGISTERING_SECONDS):
+            registered()
         with Session() as session:
-            if options.command in ("toolsets", "catalog") or (found and (found.get("seconds") or 0) < REGISTERING_SECONDS):
-                registered(session)
             answer = run(options, session)
     except ValueError as error:
         print(json.dumps({"ok": False, "error": str(error)}))
