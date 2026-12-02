@@ -181,7 +181,7 @@ ONE_PER_REQUEST = ("browser_claim", "browser_result")
 CONNECTIONS = ("github_connections", "epic_connections")
 DEFAULTS: dict[str, dict[str, Any]] = {
     "projects": {
-        "format": "", "pinned": False, "library_sections": [], "plan": [], "github_repo": None, "github_branch": None,
+        "format": "", "pinned": False, "library_sections": [], "plan": [], "github_repo": None, "github_repos": [], "github_branch": None,
         "turn_id": None, "turn_seen_at": None, "stop_requested": False, "agent_session": None, "permissions": {},
         "attention": None,
     },
@@ -3952,14 +3952,14 @@ def test_github_connects_as_the_apps_user_authorization_and_links_projects(studi
 
     film = new_project(client)
     link = lambda body: client.post(f"/v1/projects/{film['id']}/github", headers=auth("alice-token"), json=body)
-    # Each new repository starts the agent's short turn about it: three below
-    studio.model.script(*[reply(say("A repository. Shall I scan it all?"))] * 3)
+    # Each new repository starts the agent's short turn about it: two below
+    studio.model.script(*[reply(say("A repository. Shall I scan it all?"))] * 2)
     linked = link({"repo": "alice-gh/film"}).json()["project"]
     assert (linked["github_repo"], linked["github_branch"]) == ("alice-gh/film", None)
     github.add_repository("someone/sealed", push=False, pull=False)
     assert link({"repo": "someone/sealed"}).status_code == 403, "a repository the account cannot read"
     read_only = link({"repo": "someone/theirs"})
-    assert read_only.json()["project"]["github_repo"] == "someone/theirs", "reading is enough to link and ask about it"
+    assert read_only.json()["project"]["github_repos"][-1] == "someone/theirs", "reading is enough to link and ask about it"
     assert link({"repo": "someone/missing"}).status_code == 404
     assert link({"repo": "not a repo"}).status_code == 400
     assert link({}).status_code == 400
@@ -4080,7 +4080,7 @@ def test_a_newly_linked_repository_is_read_by_the_agent_which_says_what_it_is_an
     store.moody_begin_turn(film["id"], ALICE.id, "Cut it", 120)
     studio.github.add_repository("alice-gh/other", push=True)
     busy = client.post(f"/v1/projects/{film['id']}/github", headers=auth("alice-token"), json={"repo": "alice-gh/other"})
-    assert busy.status_code == 200 and busy.json()["project"]["github_repo"] == "alice-gh/other", "the link stands"
+    assert busy.status_code == 200 and busy.json()["project"]["github_repos"][-1] == "alice-gh/other", "the link stands"
     assert len(jobs.turns) == turns, "no turn starts beside the one that runs"
     assert not [e for e in events(client, film["id"])["events"] if e["data"].get("linked") == "alice-gh/other"]
 

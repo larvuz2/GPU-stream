@@ -40,12 +40,15 @@
  * it, and a page left open must not keep an engine from shutting down once it is idle.
  *
  * The repositories are a few plain rows, each a mark and a name, as a coding tool's file tree is:
- * the linked repository under GitHub's mark, and under it the branch the agent works on, under a
- * branch mark (`agent_branch`, named from the project's id, so it shows before the agent first
- * saves). With none linked the section is one row, "Link a repository", which opens the picker. A
- * row says more in its title, and pressing it shows what it can do as a line of icons: the
- * repository's open, change, and unlink, with the account's add repositories, reconnect, and
- * disconnect; the branch's copy, open, and its pull requests. GitHub is the person's own account,
+ * every linked repository under GitHub's mark, in the project's order, and under them the branch the
+ * agent works on in the first, the main one, under a branch mark (`agent_branch`, named from the
+ * project's id, so it shows before the agent first saves). The plus beside the title adds one, up to
+ * {@link MAX_REPOS}, through the picker, which shows those linked already without offering them; with
+ * none linked the section is also one row, "Link a repository", which opens it. A repository's row
+ * shows its open on GitHub and its unlink where the pointer or the keyboard is, and its unlink asks
+ * first on a line under it. A row says more in its title, and pressing it shows the rest of what it
+ * can do as a line of icons: a repository's change, with the account's add repositories to the app,
+ * reconnect, and disconnect; the branch's copy, open, and its pull requests. GitHub is the person's own account,
  * connected once through the control plane's GitHub App; a repository the picker lacks is one the
  * app is not installed on, and "Don't see your repository?" opens the app's installation page, where
  * the person installs it, or asks their organization's owners to. The app makes no repositories, so
@@ -56,6 +59,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type MouseEvent, type ReactNode, type SubmitEvent } from 'react';
 import {
   ArrowLeftRight,
+  ArrowUpRight,
   Box,
   Check,
   ChevronDown,
@@ -63,13 +67,14 @@ import {
   Copy,
   ExternalLink,
   FolderGit2,
+  FolderPlus,
   GitBranch,
   GitPullRequest,
   LogOut,
   Monitor,
   Plus,
   RefreshCw,
-  Unlink,
+  X,
 } from 'lucide-react';
 import {
   BROWSER_TIER,
@@ -78,6 +83,7 @@ import {
   inBrowser,
   isActive,
   isMissing,
+  MAX_REPOS,
   type GitHubRepo,
   type Health,
   type Me,
@@ -1065,15 +1071,26 @@ interface GitHubSectionProps {
   health: Health | null;
   /** The outcome of a return from GitHub, shown once. */
   returned: GitHubReturn;
-  /** Links the project to a repository. */
+  /** Adds a repository to the project's. */
   onLink: (link: RepoLink) => Promise<void>;
-  /** Unlinks it. */
-  onUnlink: () => Promise<void>;
+  /** Unlinks one of them, `owner/name`. */
+  onUnlink: (repo: string) => Promise<void>;
+}
+
+/** The picker of a repository, open to add one, or to put another in one's place. */
+interface Picking {
+  /** The repository the choice replaces, or `null` to add it. */
+  replacing: string | null;
 }
 
 /**
  * Renders the project's repositories as a list, over GitHub's own block: connecting, the account,
- * and linking a repository where none is.
+ * adding a repository, and unlinking one.
+ *
+ * The plus beside the title, and the "Link a repository" row while none is linked, open the picker,
+ * which closes on a choice, on Escape, and on a press outside it, and gives the focus back to what
+ * opened it. Unlinking a repository asks first, on a line under its row; once it is gone the focus
+ * moves to the row that took its place, else the one before, else the plus.
  *
  * @param props The component's props.
  * @returns The repositories block.
@@ -1081,23 +1098,77 @@ interface GitHubSectionProps {
 export function GitHubSection({ project, github, health, returned, onLink, onUnlink }: GitHubSectionProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  // Which row shows its actions, and whether the repository picker is open to change the link
-  const [open, setOpen] = useState<'repo' | 'branch' | null>(null);
-  const [picking, setPicking] = useState(false);
+  // Which row shows its line of actions: a repository's, the branch's, or the row that links the first
+  const [open, setOpen] = useState<string | null>(null);
+  const [picking, setPicking] = useState<Picking | null>(null);
+  // The repository whose unlinking is being asked about
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const section = useRef<HTMLDivElement>(null);
+  const plus = useRef<HTMLButtonElement>(null);
+  const pickerBox = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  // The repository whose row takes the focus once the list is drawn again: '' for the plus
+  const focusNext = useRef<string | null>(null);
   const status = github.status;
-  const repo = project.github_repo;
+  const repos = project.github_repos;
+  const main = repos[0] ?? null;
+
+  useEffect(() => {
+    if (picking === null) {
+      return;
+    }
+    pickerBox.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
+    const onPointerDown = (event: PointerEvent): void => {
+      if (
+        event.target instanceof Node &&
+        pickerBox.current?.contains(event.target) !== true &&
+        opener.current?.contains(event.target) !== true
+      ) {
+        setPicking(null);
+        setOpen((row) => (row === 'link' ? null : row));
+      }
+    };
+    const onKeyDown = (event: globalThis.KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        setPicking(null);
+        setOpen((row) => (row === 'link' ? null : row));
+        opener.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [picking]);
+
+  useEffect(() => {
+    const target = focusNext.current;
+    if (target === null) {
+      return;
+    }
+    focusNext.current = null;
+    const row =
+      target === '' ? null : section.current?.querySelector<HTMLElement>(`[data-repo="${CSS.escape(target)}"] .env-main`);
+    (row ?? plus.current ?? section.current?.querySelector<HTMLElement>('.env-main'))?.focus();
+  }, [repos]);
 
   /**
    * Runs an action, showing its progress and what it failed with.
    *
    * @param action The action.
+   * @param focus The repository whose row takes the focus once the action has changed the list, '' for
+   *   the plus.
    */
-  async function run(action: () => Promise<void>): Promise<void> {
+  async function run(action: () => Promise<void>, focus: string | null = null): Promise<void> {
     setBusy(true);
     setError(null);
+    focusNext.current = focus;
     try {
       await action();
     } catch (failure) {
+      focusNext.current = null;
       setError(failure);
     } finally {
       setBusy(false);
@@ -1107,14 +1178,48 @@ export function GitHubSection({ project, github, health, returned, onLink, onUnl
   /**
    * Shows a row's actions, or hides them where they show.
    *
-   * @param row The row.
+   * @param row The row: a repository, `branch`, or `link`.
    */
-  function toggle(row: 'repo' | 'branch'): void {
+  function toggle(row: string): void {
     setOpen((current) => (current === row ? null : row));
-    setPicking(false);
+    setPicking(null);
+    setConfirming(null);
+  }
+
+  /**
+   * Opens the picker, or closes it where the same control opened it.
+   *
+   * @param replacing The repository the choice replaces, or `null` to add one.
+   * @param from The control that opens it, which takes the focus back as it closes.
+   */
+  function openPicker(replacing: string | null, from: HTMLElement): void {
+    opener.current = from;
+    setConfirming(null);
+    setPicking((now) => (now !== null && now.replacing === replacing ? null : { replacing }));
+  }
+
+  /**
+   * Links the repository chosen in the picker, in place of the one it replaces where it replaces one.
+   *
+   * @param link The repository chosen.
+   */
+  function pick(link: RepoLink): void {
+    const replacing = picking?.replacing ?? null;
+    void run(
+      async () => {
+        await onLink(link);
+        if (replacing !== null) {
+          await onUnlink(replacing);
+        }
+        setPicking(null);
+        setOpen(null);
+      },
+      replacing === null ? '' : link.repo,
+    );
   }
 
   let body;
+  let linking = false;
   if (health?.github === false || status?.configured === false) {
     body = <p className="env-note">GitHub is not configured on this server yet.</p>;
   } else if (github.availability === 'missing' || github.availability === 'offline') {
@@ -1138,12 +1243,17 @@ export function GitHubSection({ project, github, health, returned, onLink, onUnl
       </button>
     );
   } else {
+    linking = true;
     const account = status.login ?? 'your account';
     const accountActions = (
       <>
         <span className="mx-1 h-4 w-px bg-line" aria-hidden="true" />
-        <IconAction label="Add repositories" disabled={busy} onClick={() => void run(() => github.install())}>
-          <Plus aria-hidden="true" />
+        <IconAction
+          label="Add repositories to Moody’s GitHub App"
+          disabled={busy}
+          onClick={() => void run(() => github.install())}
+        >
+          <FolderPlus aria-hidden="true" />
         </IconAction>
         <IconAction label="Reconnect GitHub" disabled={busy} onClick={() => void run(() => github.connect())}>
           <RefreshCw aria-hidden="true" />
@@ -1154,59 +1264,84 @@ export function GitHubSection({ project, github, health, returned, onLink, onUnl
       </>
     );
     const picker = (
-      <div className="mt-2">
+      <div ref={pickerBox} className="mt-1 mb-2">
         <RepoPicker
           project={project}
           loadRepos={github.repos}
+          linked={repos}
           busy={busy}
-          onLink={(link) =>
-            run(async () => {
-              await onLink(link);
-              setPicking(false);
-              setOpen(null);
-            })
-          }
+          onLink={pick}
           onInstall={() => run(() => github.install())}
         />
       </div>
     );
     body = (
-      <ul aria-label="GitHub">
-        <GitRow
-          icon={repo === null ? <Plus aria-hidden="true" /> : <GitHubMark className="size-4" />}
-          label={repo ?? 'Link a repository'}
-          hint={`${repo ?? 'No repository linked'} · GitHub, as ${account}`}
-          expanded={open === 'repo'}
-          onToggle={() => {
-            toggle('repo');
-          }}
-        >
-          {repo === null ? null : (
-            <>
-              <IconLink label={`Open ${repo} on GitHub`} href={`https://github.com/${repo}`}>
-                <ExternalLink aria-hidden="true" />
-              </IconLink>
-              <IconAction
-                label="Change repository"
-                pressed={picking}
-                disabled={busy}
-                onClick={() => {
-                  setPicking((now) => !now);
-                }}
-              >
-                <ArrowLeftRight aria-hidden="true" />
-              </IconAction>
-              <IconAction label={`Unlink ${repo}`} disabled={busy} onClick={() => void run(onUnlink)}>
-                <Unlink aria-hidden="true" />
-              </IconAction>
-            </>
-          )}
-          {accountActions}
-        </GitRow>
-        {open === 'repo' && (repo === null || picking) ? <li>{picker}</li> : null}
-        {repo === null || project.agent_branch === undefined ? null : (
-          <BranchRow
+      <ul aria-label="Repositories">
+        {repos.length === 0 ? (
+          <GitRow
+            icon={<Plus aria-hidden="true" />}
+            label="Link a repository"
+            hint={`No repository linked · GitHub, as ${account}`}
+            expanded={open === 'link'}
+            onToggle={(event) => {
+              const opening = open !== 'link';
+              toggle('link');
+              if (opening) {
+                openPicker(null, event.currentTarget);
+              }
+            }}
+          >
+            {accountActions}
+          </GitRow>
+        ) : null}
+        {picking?.replacing === null ? <li>{picker}</li> : null}
+        {repos.map((repo) => (
+          <RepoRow
+            key={repo}
             repo={repo}
+            hint={`${repo}${repo === main ? ' · Main repository' : ''} · GitHub, as ${account}`}
+            expanded={open === repo}
+            onToggle={() => {
+              toggle(repo);
+            }}
+            confirming={confirming === repo}
+            busy={busy}
+            onAsk={() => {
+              setPicking(null);
+              setConfirming(confirming === repo ? null : repo);
+            }}
+            onKeep={() => {
+              setConfirming(null);
+            }}
+            onUnlink={() => {
+              const at = repos.indexOf(repo);
+              void run(
+                async () => {
+                  await onUnlink(repo);
+                  setConfirming(null);
+                  setOpen(null);
+                },
+                repos[at + 1] ?? repos[at - 1] ?? '',
+              );
+            }}
+            picker={picking?.replacing === repo ? picker : null}
+          >
+            <IconAction
+              label="Change repository"
+              pressed={picking?.replacing === repo}
+              disabled={busy}
+              onClick={(event) => {
+                openPicker(repo, event.currentTarget);
+              }}
+            >
+              <ArrowLeftRight aria-hidden="true" />
+            </IconAction>
+            {accountActions}
+          </RepoRow>
+        ))}
+        {main === null || project.agent_branch === undefined ? null : (
+          <BranchRow
+            repo={main}
             branch={project.agent_branch}
             expanded={open === 'branch'}
             onToggle={() => {
@@ -1218,10 +1353,34 @@ export function GitHubSection({ project, github, health, returned, onLink, onUnl
     );
   }
 
+  const more = repos.length > 1 ? ` +${String(repos.length - 1)}` : '';
   return (
-    <FoldSection id="environment.repositories" label="Repositories" summary={repo?.split('/').pop()}>
-      <div>
-        {returned === 'connected' && status?.connected === true && repo === null ? (
+    <FoldSection
+      id="environment.repositories"
+      label="Repositories"
+      summary={main === null ? undefined : `${main.split('/').pop() ?? main}${more}`}
+      action={
+        linking && repos.length < MAX_REPOS ? (
+          <button
+            ref={plus}
+            type="button"
+            className="icon-btn icon-btn-sm"
+            aria-label="Add repository"
+            title="Add repository"
+            aria-expanded={picking?.replacing === null}
+            disabled={busy}
+            onClick={(event) => {
+              setOpen(null);
+              openPicker(null, event.currentTarget);
+            }}
+          >
+            <Plus aria-hidden="true" />
+          </button>
+        ) : undefined
+      }
+    >
+      <div ref={section}>
+        {returned === 'connected' && status?.connected === true && main === null ? (
           <div className="mb-2">
             <Notice tone="info">GitHub is connected. Link a repository below.</Notice>
           </div>
@@ -1255,6 +1414,125 @@ export function GitHubSection({ project, github, health, returned, onLink, onUnl
   );
 }
 
+/** Props of {@link RepoRow}. */
+interface RepoRowProps {
+  /** The repository, as `owner/name`. */
+  repo: string;
+  /** What the row says more, as its title. */
+  hint: string;
+  /** Whether the row's line of actions shows. */
+  expanded: boolean;
+  /** Shows or hides it. */
+  onToggle: () => void;
+  /** Whether the row asks whether to unlink the repository. */
+  confirming: boolean;
+  /** Whether a call is under way, when nothing more can be asked. */
+  busy: boolean;
+  /** Asks whether to unlink it, or stops asking. */
+  onAsk: () => void;
+  /** Keeps it. */
+  onKeep: () => void;
+  /** Unlinks it. */
+  onUnlink: () => void;
+  /** The picker that chooses a repository in its place, open under the row, or `null`. */
+  picker: ReactNode;
+  /** The row's line of actions. */
+  children: ReactNode;
+}
+
+/**
+ * Renders one linked repository as a row: GitHub's mark and its name, which shows the row's line of
+ * actions when pressed, and at its right, where the pointer or the keyboard is, its open on GitHub
+ * and its unlink, which asks first on a line under the row. Escape there keeps the repository and
+ * gives the focus back to the unlink.
+ *
+ * @param props The component's props.
+ * @returns The list item.
+ */
+function RepoRow({
+  repo,
+  hint,
+  expanded,
+  onToggle,
+  confirming,
+  busy,
+  onAsk,
+  onKeep,
+  onUnlink,
+  picker,
+  children,
+}: RepoRowProps) {
+  const nameId = useId();
+  const questionId = useId();
+  const unlinkButton = useRef<HTMLButtonElement>(null);
+
+  /** Keeps the repository, and gives the focus back to its unlink. */
+  function keep(): void {
+    onKeep();
+    unlinkButton.current?.focus();
+  }
+
+  return (
+    <li
+      data-repo={repo}
+      onKeyDown={(event) => {
+        if (confirming && event.key === 'Escape') {
+          event.stopPropagation();
+          keep();
+        }
+      }}
+    >
+      <div className="env-line">
+        <button type="button" className="env-main" aria-expanded={expanded} title={hint} onClick={onToggle}>
+          <GitHubMark className="size-4" />
+          <span id={nameId} className="min-w-0 flex-1 truncate">
+            {repo}
+          </span>
+        </button>
+        <span className="env-end">
+          <span className="env-actions" data-shown={confirming}>
+            <IconLink label="Open on GitHub" describedBy={nameId} href={`https://github.com/${repo}`}>
+              <ArrowUpRight aria-hidden="true" />
+            </IconLink>
+            <button
+              ref={unlinkButton}
+              type="button"
+              className="icon-btn icon-btn-sm"
+              aria-label="Unlink repository"
+              aria-describedby={nameId}
+              title="Unlink repository"
+              aria-expanded={confirming}
+              aria-controls={confirming ? questionId : undefined}
+              disabled={busy}
+              onClick={onAsk}
+            >
+              <X aria-hidden="true" />
+            </button>
+          </span>
+        </span>
+      </div>
+      {confirming ? (
+        <div
+          id={questionId}
+          role="group"
+          aria-label={`Unlink ${repo} from this project?`}
+          className="flex items-center gap-1 py-1 pr-1 pl-7"
+        >
+          <span className="min-w-0 flex-1 text-xs text-muted">Unlink {repo} from this project?</span>
+          <button type="button" className="btn btn-danger btn-sm h-7 px-2.5 text-xs" disabled={busy} onClick={onUnlink}>
+            Unlink
+          </button>
+          <button type="button" className="btn btn-quiet btn-sm h-7 px-2 text-xs" onClick={keep}>
+            Keep
+          </button>
+        </div>
+      ) : null}
+      {expanded ? <div className="flex flex-wrap items-center gap-0.5 py-1 pl-7">{children}</div> : null}
+      {picker}
+    </li>
+  );
+}
+
 /** Props of {@link GitRow}. */
 interface GitRowProps {
   /** The row's mark. */
@@ -1266,7 +1544,7 @@ interface GitRowProps {
   /** Whether the row's actions show. */
   expanded: boolean;
   /** Shows or hides them. */
-  onToggle: () => void;
+  onToggle: (event: MouseEvent<HTMLButtonElement>) => void;
   /** The actions, as icons. */
   children: ReactNode;
 }
@@ -1319,7 +1597,7 @@ function BranchRow({ repo, branch, expanded, onToggle }: BranchRowProps) {
     <GitRow
       icon={<GitBranch aria-hidden="true" />}
       label={branch}
-      hint="The agent's branch: its work goes here, then in by a pull request"
+      hint={`The agent's branch in ${repo}: its work goes here, then in by a pull request`}
       expanded={expanded}
       onToggle={onToggle}
     >
@@ -1351,7 +1629,7 @@ interface IconActionProps {
   /** What it does, as its accessible name and tooltip. */
   label: string;
   /** Does it. */
-  onClick: () => void;
+  onClick: (event: MouseEvent<HTMLButtonElement>) => void;
   /** Whether it is off. */
   disabled?: boolean;
   /** Whether it is on, for one that toggles. */
@@ -1388,6 +1666,8 @@ interface IconLinkProps {
   label: string;
   /** The page, opened in a new tab. */
   href: string;
+  /** The id of what describes it further, such as the name of the repository it opens. */
+  describedBy?: string;
   /** Its icon. */
   children: ReactNode;
 }
@@ -1398,9 +1678,17 @@ interface IconLinkProps {
  * @param props The component's props.
  * @returns The link.
  */
-function IconLink({ label, href, children }: IconLinkProps) {
+function IconLink({ label, href, describedBy, children }: IconLinkProps) {
   return (
-    <a className="icon-btn icon-btn-sm" href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}>
+    <a
+      className="icon-btn icon-btn-sm"
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={label}
+      aria-describedby={describedBy}
+      title={label}
+    >
       {children}
     </a>
   );
@@ -1443,10 +1731,12 @@ interface RepoPickerProps {
   project: Project;
   /** Lists the repositories of the GitHub App's installations the person reaches. */
   loadRepos: () => Promise<GitHubRepo[]>;
+  /** The repositories the project links already, which the list does not offer. */
+  linked: readonly string[];
   /** Whether a link is being made. */
   busy: boolean;
   /** Links the project. */
-  onLink: (link: RepoLink) => Promise<void>;
+  onLink: (link: RepoLink) => void;
   /** Sends the browser to the GitHub App's installation page. */
   onInstall: () => Promise<void>;
 }
@@ -1457,7 +1747,7 @@ interface RepoPickerProps {
  * @param props The component's props.
  * @returns The picker.
  */
-function RepoPicker({ project, loadRepos, busy, onLink, onInstall }: RepoPickerProps) {
+function RepoPicker({ project, loadRepos, linked, busy, onLink, onInstall }: RepoPickerProps) {
   const [mode, setMode] = useState<'existing' | 'new'>('existing');
   // Bumped to read the list again, as after a repository is made on GitHub
   const [reading, setReading] = useState(0);
@@ -1501,9 +1791,10 @@ function RepoPicker({ project, loadRepos, busy, onLink, onInstall }: RepoPickerP
           <RepoList
             key={reading}
             loadRepos={loadRepos}
+            linked={linked}
             busy={busy}
             onPick={(repo) => {
-              void onLink({ repo: repo.full_name });
+              onLink({ repo: repo.full_name });
             }}
             onInstall={() => {
               void onInstall();

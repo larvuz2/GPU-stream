@@ -127,6 +127,7 @@ export function movieProject(now: number): Project {
     created_at: time,
     updated_at: time,
     github_repo: null,
+    github_repos: [],
     library_sections: [],
     plan: [],
     permissions: {},

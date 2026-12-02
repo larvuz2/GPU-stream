@@ -300,9 +300,12 @@ only to a branch of its own, `moody/<project name>-<the project id's first
 eight characters>`, made from the default branch's head the first time; it
 never writes to the default branch or to a branch it did not make, and each
 save gives the person the compare link from which they open a pull request.
+A project links up to eight repositories; each GitHub tool takes `repo`, one of
+them, and acts on the main one without it. The agent's branch has the same
+name in each repository it saves to, with a pull request of its own in each.
 
-An Unreal engine of a project linked to a repository clones it as it starts:
-the control plane mints the person's token afresh (refreshing it where it has
+An Unreal engine of a project linked to a repository clones its main one (the
+first it links) as it starts: the control plane mints the person's token afresh (refreshing it where it has
 less than seven hours left) and hands it to the machine in an ephemeral Secret
 of that start, with the repository, the branch (the project's, else the
 default), and the name and `<id>+<login>@users.noreply.github.com` address the
@@ -390,8 +393,11 @@ GET    /v1/github/callback                 GitHub returns here; redirects to ret
 GET    /v1/github/repos                    {repos: [{full_name, private, html_url, updated_at}]}: the GitHub App's
                                            installations' repositories the person reaches
 DELETE /v1/github                          disconnects -> the same as GET /v1/github
-POST   /v1/projects/{pid}/github           {repo, branch?} -> {project}
-DELETE /v1/projects/{pid}/github           -> {project}
+POST   /v1/projects/{pid}/github           {repo, branch?} -> {project}: adds the repository to the project's
+                                           list (at most 8; one already linked, in any case, changes nothing);
+                                           branch only for the main one, the first
+DELETE /v1/projects/{pid}/github?repo=     -> {project}: unlinks repo, or every repository without it; the next
+                                           becomes main where the main one goes
 GET    /v1/epic                            {configured, connected, login?, linked: true | false | null, detail?}
 POST   /v1/epic/connect                    {return_to} -> {url}: the Epic OAuth App's authorization page
 GET    /v1/epic/callback                   GitHub returns here; redirects to return_to?epic=connected|failed
@@ -400,7 +406,8 @@ DELETE /v1/epic                            disconnects -> the same as GET /v1/ep
 
 ```text
 Project  {id, name, discipline, format, pinned, created_at, updated_at,
-          github_repo: "owner/name" | null, github_branch: string | null,
+          github_repos: ["owner/name"], the linked repositories in order, the first the main one,
+          github_repo: "owner/name" | null, the main one, github_branch: string | null, the main one's,
           agent_branch: "moody/<adjective>-<name>-<id's first 8>", library_sections: [string],
           plan: [{id, title, status: "pending" | "active" | "done" | "blocked"}],
           attention: "input" | "done" | null}: what the session asks of its person, kept by a trigger on

@@ -93,6 +93,11 @@
  * over the network would, reporting how far it has come, so the composer's chips can be seen on
  * their way; a message names only entries of its own project's library.
  *
+ * A project links up to {@link MAX_REPOS} of the GitHub account's repositories, as the control plane
+ * keeps them: a repository already linked, in any letter case, changes nothing, one past the limit
+ * is refused, and unlinking takes one, or every one where none is named. The first is the main one,
+ * and the branch an Unreal engine clones goes with it.
+ *
  * The agent runs on either of the catalog's loops and on the models of both its providers
  * ({@link demoModels}): Anthropic's, which either loop runs, and a few of OpenRouter's, as its
  * public list describes them, which only Moody's loop runs. Every turn's cost line names the loop
@@ -105,6 +110,7 @@ import {
   ALWAYS,
   ApiError,
   DESKTOP_STREAM,
+  MAX_REPOS,
   NETWORK_ERROR,
   type AgentModel,
   type AgentModels,
@@ -1423,6 +1429,27 @@ function attachmentTag(name: string, taken: ReadonlySet<string>): string {
   return tag;
 }
 
+/**
+ * A project's repositories as the control plane sends them: the list, and its first as the main one.
+ *
+ * @param repos The repositories, each `owner/name`, in order.
+ * @returns The project's fields that hold them.
+ */
+function linkedTo(repos: string[]): Pick<Project, 'github_repo' | 'github_repos'> {
+  return { github_repos: repos, github_repo: repos[0] ?? null };
+}
+
+/**
+ * Whether two `owner/name` are the same repository, as GitHub compares them, without regard to case.
+ *
+ * @param one A repository.
+ * @param other Another.
+ * @returns Whether they are the same.
+ */
+function sameRepo(one: string, other: string): boolean {
+  return one.toLowerCase() === other.toLowerCase();
+}
+
 /** The demo's projects, as the sidebar lists them. */
 function demoProjects(now: number): Project[] {
   const project = (
@@ -1430,7 +1457,7 @@ function demoProjects(now: number): Project[] {
     age: number,
   ): Project => ({
     pinned: false,
-    github_repo: null,
+    ...linkedTo([]),
     // A stand-in for the control plane's name, which it draws from the project's id
     agent_branch: `moody/peaceful-melies-${fields.id.slice(0, 8)}`,
     library_sections: [],
@@ -1447,7 +1474,7 @@ function demoProjects(now: number): Project[] {
         discipline: 'media',
         format: 'Film & TV',
         pinned: true,
-        github_repo: `${LOGIN}/the-beacon`,
+        ...linkedTo([`${LOGIN}/the-beacon`]),
         library_sections: ['Characters', 'Environments', 'Props', 'Sound', 'Cuts'],
         plan: filmPlan('opening'),
       },
@@ -1535,6 +1562,12 @@ function demoRepos(now: number): GitHubRepo[] {
       html_url: `https://github.com/${LOGIN}/portfolio`,
       updated_at: new Date(now - 9 * DAY).toISOString(),
     },
+    ...['beacon-score', 'beacon-unreal', 'brand-kit', 'shot-tools', 'sound-library', 'title-cards'].map((name, at) => ({
+      full_name: `${LOGIN}/${name}`,
+      private: true,
+      html_url: `https://github.com/${LOGIN}/${name}`,
+      updated_at: new Date(now - (at + 1) * HOUR).toISOString(),
+    })),
   ];
 }
 
@@ -2409,7 +2442,7 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
           pinned: false,
           created_at: now,
           updated_at: now,
-          github_repo: fields.github_repo ?? null,
+          ...linkedTo(fields.github_repo === undefined ? [] : [fields.github_repo]),
           library_sections: discipline === undefined ? [] : defaultSections(discipline, fields.format ?? ''),
           plan: [],
         };
@@ -2717,8 +2750,26 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
         github = { ...github, connected: false, login: null, avatar_url: null };
       }),
     linkRepo: (projectId, link) =>
-      soon(() => change(projectId, { github_repo: link.repo, github_branch: link.branch ?? null }), 600),
-    unlinkRepo: (projectId) => soon(() => change(projectId, { github_repo: null, github_branch: null })),
+      soon(() => {
+        const repos = find(projectId).github_repos;
+        if (repos.some((repo) => sameRepo(repo, link.repo))) {
+          return find(projectId);
+        }
+        if (repos.length >= MAX_REPOS) {
+          throw new ApiError(409, `A project links at most ${String(MAX_REPOS)} repositories.`);
+        }
+        return change(projectId, {
+          ...linkedTo([...repos, link.repo]),
+          ...(repos.length === 0 ? { github_branch: link.branch ?? null } : {}),
+        });
+      }, 600),
+    unlinkRepo: (projectId, unlinked) =>
+      soon(() => {
+        const repos = find(projectId).github_repos;
+        const kept = unlinked === undefined ? [] : repos.filter((repo) => !sameRepo(repo, unlinked));
+        // The branch an Unreal engine clones is the main repository's, so it goes with it
+        return change(projectId, { ...linkedTo(kept), ...(kept[0] === repos[0] ? {} : { github_branch: null }) });
+      }),
     epic: () => (legacy ? missing() : Promise.resolve(epic)),
     connectEpic: () =>
       soon(() => {
