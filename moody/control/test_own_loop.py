@@ -21,8 +21,10 @@ keeps a transcript of its own), that is held here on its own.
 from __future__ import annotations
 
 import base64
+import json
 import threading
 import time
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable
@@ -74,7 +76,7 @@ from test_api import (
     write_definitions,
 )
 from transcript import Transcript
-from turn import API_FAILURES, engines_note
+from turn import API_FAILURES, QUIET_NOTE, QUIET_REMINDERS, QUIET_STEPS, engines_note
 
 # Pieces of the system prompts a request is known by: the agent's, a subagent's, and a summary's
 AGENT_PROMPT, RESEARCH, SUMMARY = "You are the Moody agent", "RESEARCH-PROMPT", SUMMARY_SYSTEM[:40]
@@ -777,6 +779,47 @@ def test_a_conversation_that_fills_most_of_a_models_context_is_summarized_where_
     assert (usage_of(moody, film["id"])["loop"], usage_of(moody, film["id"])["model"]) == ("moody", "acme/tiny")
 
 
+def test_a_long_conversation_is_summarized_once_a_request_reads_the_deployments_bound_and_the_next_carries_the_thread(moody):
+    client, provider = moody.client, moody.provider
+    with_config(moody, agent_context_tokens=120_000)
+    film = new_project(client)
+    provider.script(reply(say("Mara is in the library.")))
+    message(client, film["id"], "Make a film about Mara")
+    assert provider.requests[-1].compact == 120_000, "a provider that compacts on its own side is told the bound"
+
+    # Where the loop summarizes itself, the bound holds below most of the model's context too
+    openrouter(moody)
+    moody.sessions.config = replace(moody.sessions.config, agent_context_tokens=5_000)
+    film = new_project(client)
+    provider.script(scripted(use("library_list"), usage=Usage(input_tokens=6_000, output_tokens=10)), reply(say("Listed.")))
+    provider.script_agent(SUMMARY, reply(say("SUMMARY: the person wants a film about Mara; the library was listed.")))
+    message(client, film["id"], "Make a film about Mara")
+    first, summary, after = provider.requests[-3:]
+    assert 6_000 < 0.7 * 10_000 and first.compact == 0, "the bound, not the model's context, called for the summary"
+    assert summary.system == SUMMARY_SYSTEM and "The person: Make a film about Mara" in summary.messages[0]["parts"][0]["text"]
+    assert after.messages[0]["parts"][0]["text"] == SUMMARIZED + "SUMMARY: the person wants a film about Mara; the library was listed."
+    assert len(after.messages) == 1 and errors_of(moody, film["id"]) == []
+
+
+def test_an_agent_that_works_on_without_a_word_is_reminded_to_say_where_it_is_a_few_times_a_turn(moody):
+    client, provider = moody.client, moody.provider
+    film = new_project(client)
+    silent = QUIET_STEPS * (QUIET_REMINDERS + 1) + 1
+    provider.script(*[reply(use("library_list")) for _ in range(silent)], reply(say("Done.")))
+    message(client, film["id"], "Tidy the library")
+    reminded = [index for index, request in enumerate(provider.requests) if QUIET_NOTE in json.dumps(request.messages[-1])]
+    assert reminded == [QUIET_STEPS * (n + 1) for n in range(QUIET_REMINDERS)], (
+        "after each run of silent steps, at most a few times a turn, in the results that follow the run"
+    )
+
+    provider.script(*[reply(say("Looking."), use("library_list")) for _ in range(QUIET_STEPS + 1)], reply(say("Done.")))
+    since = len(provider.requests)
+    message(client, film["id"], "Again, telling me as you go")
+    assert not any(QUIET_NOTE in json.dumps(request.messages[-1]) for request in provider.requests[since:]), (
+        "an agent that speaks is not"
+    )
+
+
 def test_a_call_whose_input_is_not_json_shows_failed_and_the_model_is_told_what_it_wrote(moody):
     client, provider, store = moody.client, moody.provider, moody.store
     film = new_project(client)
@@ -799,7 +842,8 @@ def test_a_turns_cost_line_names_the_loop_and_the_model_and_prices_every_kind_of
     price = CATALOG.data["agent"]["models"][0]["price"]
     assert CATALOG.data["agent"]["models"][0]["id"] == "claude-fable-5-2"
     expected = (1000 * price["input"] + 500 * price["output"] + 2000 * price["cache_read"] + 100 * price["cache_write"]) / 1_000_000
-    assert line == {"input_tokens": 3100, "output_tokens": 500, "cost_usd": round(expected, 4), "seconds": line["seconds"], "agents": 0,
+    assert line == {"input_tokens": 3100, "uncached_tokens": 1000, "cache_read_tokens": 2000, "cache_write_tokens": 100,
+                    "output_tokens": 500, "cost_usd": round(expected, 4), "seconds": line["seconds"], "agents": 0,
                     "loop": "moody", "model": "claude-fable-5-2"}
 
     # The provider's own figure is the cost where it gives one, and a reply its provider's fallback wrote is that model's

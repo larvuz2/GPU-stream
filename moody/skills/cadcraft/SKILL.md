@@ -235,7 +235,10 @@ preview(engine_id, path="previews/plan-geometry-v2.png", caption="The plan with 
   so they see it without opening anything.
 - Give the measured numbers in your message (areas, the closing dimension); the picture does not
   carry them. `look: true` hands you the render when you need to check it yourself.
-- One preview per stage, with what changed in the caption.
+- One preview per stage, with what changed in the caption. A look on the way (the walls before
+  the doors, a room being furnished) is a step: `engine_screenshot`, or a render with
+  `step: true`, drawn small. Say what changed as a drafter would: the wall moved, the dimension,
+  the room's area.
 
 ## Taste
 

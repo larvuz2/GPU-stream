@@ -44,7 +44,11 @@
  *   value; one not locked in is `current` until the person sends anything else.
  * - A `preview` is a card of work in progress. Each one knows how many previews its turn showed
  *   after it (`later`), which is what lets the conversation keep a long turn light: it shows the
- *   newest few of a turn and folds the ones before them behind one line.
+ *   newest few of a turn and folds the ones before them behind one line. A preview that is a
+ *   `step` (a look at the work under way, such as a screenshot) is drawn small and never folds,
+ *   so it neither counts nor is counted.
+ * - A `turn_end` is an entry of its own (`end`): when the turn ended, how long it took, and its
+ *   `usage`, which the control plane writes just before it.
  *
  * A turn's end closes what the turn left open, so nothing spins forever after a stop or a failure:
  * a tool call still running and a subagent still working were stopped, a block still being written
@@ -68,6 +72,7 @@ import type {
   TurnId,
   TurnLimit,
   UiData,
+  UsageData,
   VersionEdit,
 } from '../lib/api';
 import { cardMedia } from '../lib/api';
@@ -101,10 +106,20 @@ export type TranscriptItem =
       attachments: readonly string[];
     }
   | { type: 'agent'; key: string; text: string; streaming: boolean; first: boolean }
-  | { type: 'thinking'; key: string; text: string; streaming: boolean; first: boolean }
+  | {
+      type: 'thinking';
+      key: string;
+      text: string;
+      streaming: boolean;
+      first: boolean;
+      /** When it began, as an ISO 8601 timestamp. */
+      at: string;
+    }
   | {
       type: 'tool';
       key: string;
+      /** When it started, as an ISO 8601 timestamp. */
+      at: string;
       tool: string;
       title: string;
       /** What the tool looks like while it runs, as one of the catalog's `activities`. */
@@ -164,7 +179,9 @@ export type TranscriptItem =
       compare: boolean;
       /** What the agent called it, for a preview that shows a version of the piece itself; else `null`. */
       version: string | null;
-      /** How many previews the same turn showed after this one. */
+      /** Whether it is a look at the work under way (a screenshot), not a result to judge. */
+      step: boolean;
+      /** How many previews that are results the same turn showed after this one; a step's is 0. */
       later: number;
       first: boolean;
     }
@@ -174,17 +191,16 @@ export type TranscriptItem =
   /** A repository linked to the project, whose turn the agent spends saying what it is. */
   | { type: 'linked'; key: string; repo: string }
   | {
-      type: 'usage';
+      type: 'end';
       key: string;
+      /** When the turn ended, as an ISO 8601 timestamp. */
+      at: string;
+      /** How long it took, in seconds: its `usage`'s, else from its first event to its end. */
       seconds: number;
-      inputTokens: number;
-      outputTokens: number;
-      costUsd: number;
-      agents: number;
-      /** The loop the turn ran on, by the value of its setting, or `null` for a log that does not say. */
-      loop: string | null;
-      /** The model that answered, by its identifier, or `null` for a log that does not say. */
-      model: string | null;
+      /** What it took, or `null` for a turn whose log has no `usage`. */
+      usage: UsageData | null;
+      /** What the agent wrote in the turn, as Markdown, its pieces a blank line apart. */
+      answer: string;
     }
   | {
       type: 'error';
@@ -337,6 +353,9 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
   const cards = new Map<string, number>();
   /** Where each message the agent has not read yet is, by its event, and the turn it waits in. */
   const queued = new Map<number, { index: number; turn: TurnId | null }>();
+  /** When each turn's first event was written, and the `usage` it reported. */
+  const turnStarts = new Map<TurnId | null, string>();
+  const usages = new Map<TurnId | null, UsageData>();
 
   /**
    * Sets where a queued message stands.
@@ -396,7 +415,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
       prose.get(index)?.parts.push(part);
     } else {
       index = items.length;
-      items.push({ type, key: String(event.id), text: '', streaming: false, first: false });
+      items.push({ type, key: String(event.id), text: '', streaming: false, first: false, at: event.created_at });
       prose.set(index, { parts: [part], turn: event.turn_id });
     }
     if (name !== null) {
@@ -407,6 +426,9 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
 
   for (const event of events) {
     const key = String(event.id);
+    if (!turnStarts.has(event.turn_id)) {
+      turnStarts.set(event.turn_id, event.created_at);
+    }
     switch (event.kind) {
       case 'user_message': {
         const carried = event.data.messages;
@@ -471,6 +493,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
         items.push({
           type: 'tool',
           key,
+          at: event.created_at,
           tool: event.data.tool,
           title: event.data.title,
           activity: event.data.activity ?? TOOL_ACTIVITY,
@@ -494,6 +517,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
           items.push({
             type: 'tool',
             key,
+            at: event.created_at,
             tool: '',
             title: event.data.call_id,
             activity: TOOL_ACTIVITY,
@@ -574,14 +598,17 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
         });
         break;
       case 'preview': {
-        const earlier = turnPreviews.get(event.turn_id) ?? [];
-        for (const index of earlier) {
-          const shown = items[index];
-          if (shown?.type === 'preview') {
-            items[index] = { ...shown, later: shown.later + 1 };
+        const step = event.data.step === true;
+        if (!step) {
+          const earlier = turnPreviews.get(event.turn_id) ?? [];
+          for (const index of earlier) {
+            const shown = items[index];
+            if (shown?.type === 'preview') {
+              items[index] = { ...shown, later: shown.later + 1 };
+            }
           }
+          turnPreviews.set(event.turn_id, [...earlier, items.length]);
         }
-        turnPreviews.set(event.turn_id, [...earlier, items.length]);
         items.push({
           type: 'preview',
           key,
@@ -591,6 +618,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
           files: event.data.items,
           compare: event.data.compare,
           version: event.data.version ?? null,
+          step,
           later: 0,
           first: false,
         });
@@ -609,22 +637,12 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
         items.push({ type: 'engine', key, engine: event.data.engine });
         break;
       case 'usage':
-        items.push({
-          type: 'usage',
-          key,
-          seconds: event.data.seconds,
-          inputTokens: event.data.input_tokens,
-          outputTokens: event.data.output_tokens,
-          costUsd: event.data.cost_usd,
-          agents: event.data.agents,
-          loop: event.data.loop ?? null,
-          model: event.data.model ?? null,
-        });
+        usages.set(event.turn_id, event.data);
         break;
       case 'error':
         items.push({ type: 'error', key, message: event.data.message, limit: event.data.limit ?? null });
         break;
-      case 'turn_end':
+      case 'turn_end': {
         for (const [index, turn] of toolTurns) {
           const card = items[index];
           if (turn === event.turn_id && card?.type === 'tool' && card.state === 'running') {
@@ -659,7 +677,23 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
             standing(id, 'unsent');
           }
         }
+        const usage = usages.get(event.turn_id) ?? null;
+        const span = (Date.parse(event.created_at) - Date.parse(turnStarts.get(event.turn_id) ?? event.created_at)) / 1000;
+        items.push({
+          type: 'end',
+          key,
+          at: event.created_at,
+          seconds: usage?.seconds ?? (Number.isNaN(span) ? 0 : Math.max(0, span)),
+          usage,
+          answer: [...prose]
+            .flatMap(([index, kept]) => {
+              const item = items[index];
+              return kept.turn === event.turn_id && item?.type === 'agent' && item.text !== '' ? [item.text] : [];
+            })
+            .join('\n\n'),
+        });
         break;
+      }
       case 'screen':
         break;
     }

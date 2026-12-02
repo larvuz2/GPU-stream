@@ -22,7 +22,9 @@ test learns what the program needs beyond the Messages API.
 
 A reply can be a failure (`Reply.error`), which is answered with the status
 the API uses for it, and can be slowed (`Reply.delay`, between the pieces of
-its text), which is how a test sees an answer while it is being written.
+its text), which is how a test sees an answer while it is being written, and
+can say how much its request read (`Reply.usage`), which is how a test makes
+a conversation as long as the program measures it.
 """
 
 from __future__ import annotations
@@ -201,7 +203,7 @@ class ScriptedAPI:
                     "content": [],
                     "stop_reason": None,
                     "stop_sequence": None,
-                    "usage": USAGE,
+                    "usage": reply.usage or USAGE,
                 }
                 if not body.get("stream"):
                     self.send_json(

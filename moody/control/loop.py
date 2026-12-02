@@ -42,6 +42,17 @@ What the loop is given:
 - The person's words as they wrote them (`verbatim_prompts`): a message is
   text from outside, so nothing in it is read as a command of the loop or
   expanded into a file of the turn's machine.
+- A bound on what one request reads (`Settings.context_tokens`): the
+  program's auto-compact window (`CLAUDE_CODE_AUTO_COMPACT_WINDOW`, in Claude
+  Code's environment-variable reference). Every request re-reads the whole
+  session, and left to itself the bundled program compacts a session only near
+  its model's full context, a million tokens on Moody's models, so a long
+  project's every step read its whole history and a turn after the cache
+  expired wrote all of it to the cache again. With the window set, the
+  program summarizes the session once its last request read about that much
+  (somewhat before it, by a margin the program keeps), keeping the latest
+  messages word for word after the summary, in the same session and the same
+  turn, and the summary is what the next turn resumes from.
 - The system prompt and the tools' definitions as the code that runs the turn
   has them (`snapshot: False`). Left to itself the loop records both at a
   session's first request and sends that record on every later one, resumed
@@ -60,7 +71,7 @@ as a card; and what the turn cost, with the model that answered. A tool's own
 events (a plan, a library entry, an engine) come from its implementation,
 between its start and its end.
 
-Three things are decided here rather than by the model. A tool whose
+Four things are decided here rather than by the model. A tool whose
 definition says the person approves it first is not among the tools the loop
 may run unasked, so the loop asks (`TurnLoop.permit`), and the answer is the
 agent's to get: it writes an `approval` event and waits for the person. A tool
@@ -68,7 +79,10 @@ whose result ends the turn (a question for the person) stops the loop after
 that call (`TurnLoop.after`), so the turn's worker ends and the answer starts
 the next turn on the same session. And when the loop is about to end a turn
 with engines of the project still open, it is told so once
-(`TurnLoop.stopping`) and goes on, to stop them or say why they stay.
+(`TurnLoop.stopping`) and goes on, to stop them or say why they stay. After
+a run of its own requests in which it wrote the person nothing, a tool's
+result carries a short note telling it to say where it is
+(`BaseTurn.reminder`), as context the hook after a tool adds.
 
 A message the person sends while the turn works (`turn.Queued`) is handed to
 the program as soon as the turn finds it (`TurnLoop.hand_over`): another user
@@ -203,6 +217,8 @@ class Settings:
     fallback_model: str
     budget_usd: float
     turn_limit: int
+    # The most input tokens one request may read before the session is summarized (`Config.agent_context_tokens`)
+    context_tokens: int
     base_url: str
     # Variables of the worker's own environment the child also gets, such as a proxy's address
     passed: frozenset[str]
@@ -265,6 +281,8 @@ def child_environment(settings: Settings, workspace: Workspace) -> dict[str, str
     model's, no work left running behind a turn's back (a subagent runs to
     its end before the step that started it returns), no subagent but the
     ones defined, and every tool's definition given to the model up front.
+    The auto-compact window bounds what a request reads (the module's
+    docblock); the program takes no window under 100,000 tokens.
     """
     variables = {
         "ANTHROPIC_API_KEY": settings.key,
@@ -278,6 +296,7 @@ def child_environment(settings: Settings, workspace: Workspace) -> dict[str, str
         "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1",
         "CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS": "1",
         "ENABLE_TOOL_SEARCH": "false",
+        "CLAUDE_CODE_AUTO_COMPACT_WINDOW": str(settings.context_tokens),
         TURN_VARIABLE: workspace.token,
     }
     if settings.base_url:
@@ -635,16 +654,13 @@ class TurnLoop(BaseTurn):
         stopped = await self.close()
         result = self.result
         problem = None if stopped or self.crashed else self.problem(result)
-        used = (result.model_usage if result else None) or {}
+        used = list(((result.model_usage if result else None) or {}).values())
         await self.report(
             problem,
-            input_tokens=sum(
-                model.get("inputTokens", 0)
-                + model.get("cacheReadInputTokens", 0)
-                + model.get("cacheCreationInputTokens", 0)
-                for model in used.values()
-            ),
-            output_tokens=sum(model.get("outputTokens", 0) for model in used.values()),
+            uncached_tokens=sum(model.get("inputTokens", 0) for model in used),
+            cache_read_tokens=sum(model.get("cacheReadInputTokens", 0) for model in used),
+            cache_write_tokens=sum(model.get("cacheCreationInputTokens", 0) for model in used),
+            output_tokens=sum(model.get("outputTokens", 0) for model in used),
             cost_usd=(result.total_cost_usd if result else None) or 0.0,
             model=self.answered_by or self.settings.model,
         )
@@ -730,6 +746,7 @@ class TurnLoop(BaseTurn):
         counts from nothing.
         """
         self.steps += 1
+        self.quiet += 1
         if self.steps > self.turn_limit:
             self.over = True
             await self.interrupt()
@@ -754,6 +771,8 @@ class TurnLoop(BaseTurn):
                     else ("thinking", block.thinking)
                 )
                 if message.parent_tool_use_id is None:
+                    if kind == "text" and words.strip():
+                        self.quiet = 0
                     await self.blocks.finished(message.message_id, kind, words)
                 elif words.strip():
                     await self.emit(kind, self.owned({"text": words}, agent_id))
@@ -914,13 +933,22 @@ class TurnLoop(BaseTurn):
         }
 
     async def after(self, given: Any, call_id: str | None, _: Any) -> dict[str, Any]:
-        """After a tool ran: end the turn where the result of one of the agent's own calls says so."""
-        if call_id in self.ending and not given.get("agent_id"):
+        """After a tool ran: end the turn where the result of one of the agent's own calls says so, or remind it to speak.
+
+        Of a step's several calls, the first to end carries the reminder,
+        which resets the count, so a step is reminded once.
+        """
+        if given.get("agent_id"):
+            return {}
+        if call_id in self.ending:
             return {
                 "continue_": False,
                 "stopReason": "The turn ends here: the person answers next, and their answer starts the next turn.",
             }
-        return {}
+        note = self.reminder()
+        if note is None:
+            return {}
+        return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": note}}
 
     async def stopping(self, given: Any, _: str | None, __: Any) -> dict[str, Any]:
         """As the loop is about to end the turn: say once which engines are still open, so it stops them or says why not."""

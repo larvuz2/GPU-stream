@@ -366,12 +366,8 @@ function EmptyCenter({ status, error, connectedPlane, mobileHidden, onNewProject
       </Notice>
     );
   } else if (status === 'loading') {
-    content = (
-      <p className="flex items-center justify-center gap-2 text-sm text-muted" role="status">
-        <span className="spinner" aria-hidden="true" />
-        Opening your studio…
-      </p>
-    );
+    // Nothing is drawn while the account is read: no loader, as in the conversation.
+    content = null;
   } else if (status === 'missing') {
     content = (
       <div className="text-center">

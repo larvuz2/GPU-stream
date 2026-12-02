@@ -7,8 +7,9 @@
 /**
  * How the studio presents what the catalog and the control plane name: a discipline's name, an
  * app's status, the plan's progress, a limit of a turn, the agent's loops and models, a library
- * tag, how long ago something happened, opening a stream in a new tab, and what a GPU engine's
- * machine says while it is made ready.
+ * tag, how long ago something happened and how long a turn worked, the start or the end of a note
+ * of the agent's reasoning, opening a stream in a new tab, and what a GPU engine's machine says
+ * while it is made ready.
  * @module
  */
 import type { AgentModels, PlanItem, Session, TurnLimit } from '../lib/api';
@@ -226,6 +227,77 @@ export function ago(iso: string, now: number): string {
     return `${Math.floor(elapsed / HOUR)}h`;
   }
   return elapsed < 7 * DAY ? `${Math.floor(elapsed / DAY)}d` : monthDay.format(then);
+}
+
+/**
+ * Writes how long ago a moment was, in words, as the footer under an answer says it.
+ *
+ * @param iso An ISO 8601 timestamp.
+ * @param now The current time, in milliseconds since the epoch.
+ * @returns Text such as `just now`, `8 minutes ago`, `3 hours ago`, `2 days ago`, or `Nov 21`.
+ */
+export function agoText(iso: string, now: number): string {
+  const then = Date.parse(iso);
+  if (Number.isNaN(then)) {
+    return '';
+  }
+  const elapsed = Math.max(0, now - then);
+  const count = (amount: number, unit: string): string => `${amount} ${unit}${amount === 1 ? '' : 's'} ago`;
+  if (elapsed < MINUTE) {
+    return 'just now';
+  }
+  if (elapsed < HOUR) {
+    return count(Math.floor(elapsed / MINUTE), 'minute');
+  }
+  if (elapsed < DAY) {
+    return count(Math.floor(elapsed / HOUR), 'hour');
+  }
+  return elapsed < 7 * DAY ? count(Math.floor(elapsed / DAY), 'day') : monthDay.format(then);
+}
+
+/**
+ * Writes how long a turn worked, to the second under an hour.
+ *
+ * @param seconds The span, in seconds.
+ * @returns Text such as `12s`, `4m 12s`, or `1h 5m`.
+ */
+export function workedText(seconds: number): string {
+  const whole = Math.max(0, Math.round(seconds));
+  const hours = Math.floor(whole / 3600);
+  const minutes = Math.floor((whole % 3600) / 60);
+  if (hours > 0) {
+    return `${hours}h ${minutes}m`;
+  }
+  return minutes > 0 ? `${minutes}m ${whole % 60}s` : `${whole}s`;
+}
+
+/** How much of a note its folded line shows, in characters. */
+const PREVIEW_LENGTH = 140;
+
+/**
+ * The start of a note, for a line that shows it folded.
+ *
+ * @param text The note.
+ * @returns Its first line, cut to the preview's length.
+ */
+export function noteHead(text: string): string {
+  const line = text.trimStart().split('\n', 1)[0] ?? '';
+  return line.length > PREVIEW_LENGTH ? `${line.slice(0, PREVIEW_LENGTH).trimEnd()}…` : line;
+}
+
+/**
+ * The latest words of a note still being written, for a line that shows it folded.
+ *
+ * @param text The note so far.
+ * @returns Its end, cut at a word to the preview's length.
+ */
+export function noteTail(text: string): string {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  if (flat.length <= PREVIEW_LENGTH) {
+    return flat;
+  }
+  const cut = flat.slice(-PREVIEW_LENGTH);
+  return `…${cut.slice(cut.indexOf(' ') + 1)}`;
 }
 
 /**

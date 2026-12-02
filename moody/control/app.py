@@ -177,7 +177,12 @@ def config() -> Any:
             turn_budget_max_usd="MOODY_TURN_BUDGET_MAX_USD",
             approval_seconds="MOODY_APPROVAL_SECONDS",
         ),
-        **given(int, turn_limit="MOODY_TURN_LIMIT", turn_limit_max="MOODY_TURN_LIMIT_MAX"),
+        **given(
+            int,
+            turn_limit="MOODY_TURN_LIMIT",
+            turn_limit_max="MOODY_TURN_LIMIT_MAX",
+            agent_context_tokens="MOODY_AGENT_CONTEXT_TOKENS",
+        ),
         **given(switch, agent_thinking="MOODY_AGENT_THINKING", invite_only="MOODY_INVITE_ONLY"),
         **given(listed, loop_env="MOODY_LOOP_ENV", agent_loops="MOODY_AGENT_LOOPS"),
         supabase_url=os.environ.get("SUPABASE_URL", ""),

@@ -23,8 +23,8 @@
  * so that neither the mark nor the color is the only thing that says it.
  *
  * A card unfolds to what the subagent did: its task, and its own tool calls, reasoning, and notes
- * in order, with the media its tools returned, its runs of calls of one kind folded into a row
- * each as the conversation folds the agent's (`calls.ts`). The conversation never shows those
+ * in order, with the media its tools returned, its stretches of steps folded into a line each as
+ * the conversation folds the agent's (`calls.ts`). The conversation never shows those
  * itself, since only a subagent's final report is the agent's to use. The whole head of the card
  * is the control, and its arrow is quiet until the pointer or the keyboard is on it.
  *
@@ -43,9 +43,8 @@ import { spanText, tokenCount } from '../lib/format';
 import { loaderOffset, loaderStyle, type LoaderStyle } from '../lib/pixelLoader';
 import { showActivity } from './activity';
 import { Prose } from './Prose';
-import { ThinkingEyes, ThinkingNote } from './ThinkingNote';
-import { groupCalls } from './calls';
-import { CallRunRow, ToolCard } from './ToolCard';
+import { foldStretches } from './calls';
+import { StretchRow, ToolCard } from './ToolCard';
 import type { Reveal, Subagent } from './transcript';
 
 /** How each state of a subagent is said. */
@@ -218,19 +217,12 @@ function AgentCard({ agent, loader, open, onToggle, tags, onTag }: AgentCardProp
             </p>
           ) : (
             <ol className="mt-2.5 grid grid-cols-1 gap-2.5" aria-label={`What the ${agent.title} did`}>
-              {groupCalls(agent.entries).map((entry) => (
+              {foldStretches(agent.entries).map((entry, index, all) => (
                 <li key={entry.key}>
-                  {entry.type === 'calls' ? (
-                    <CallRunRow calls={entry.calls} />
+                  {entry.type === 'stretch' ? (
+                    <StretchRow stretch={entry} live={working && index === all.length - 1} compact />
                   ) : entry.type === 'tool' ? (
                     <ToolCard call={entry} compact />
-                  ) : entry.type === 'thinking' ? (
-                    <div className="flex items-start gap-2">
-                      {entry.streaming ? <ThinkingEyes /> : null}
-                      <div className="min-w-0 flex-1">
-                        <ThinkingNote text={entry.text} streaming={entry.streaming} />
-                      </div>
-                    </div>
                   ) : (
                     <Prose text={entry.text} tags={tags} onTag={onTag} streaming={entry.streaming} />
                   )}

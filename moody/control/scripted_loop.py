@@ -93,13 +93,17 @@ class Reply:
 
     `error` makes it a request that failed instead, of the kind the loop
     names (`rate_limit`, `server_error`). `delay` is the pause, in seconds,
-    between the pieces of its text as a scripted API streams it.
+    between the pieces of its text as a scripted API streams it, and `usage`
+    what that API says the request read, which is how a test makes a
+    conversation as long as the real program measures it.
     """
 
     content: list[dict[str, Any]]
     stop_reason: str | None = None
     error: str | None = None
     delay: float = 0.0
+    # The usage a scripted API reports with it, where not its own (`scripted_api.USAGE`)
+    usage: dict[str, int] | None = None
 
 
 Step = Reply | Callable[[dict[str, Any]], Reply]

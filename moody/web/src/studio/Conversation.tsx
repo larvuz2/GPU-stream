@@ -10,10 +10,12 @@
  * The person's messages sit on the right; the agent's entries share a gutter on the left, its mark
  * beside the first of each run: its prose, a block of cards for the subagents it handed work to
  * (`AgentsBlock.tsx`), its questions as buttons that answer by sending the choice, the one the
- * agent recommends marked as such, and the media its tools produced, inline. Its tool calls are
- * quiet rows set as its reasoning is, each unfolding to what the call came to (`ToolCard.tsx`),
- * and a run of calls of one kind is one row, counted, so a few dozen commands sent to one app read
- * as one line (`calls.ts`). A change the agent made to the plan, the library, or an engine reads as
+ * agent recommends marked as such, and the media its tools produced, inline. Its steps (thoughts
+ * and tool calls) between two things it shows the person are a stretch (`calls.ts`), drawn as one
+ * quiet line set as its reasoning is (`ToolCard.tsx`): once the agent has moved past it, the line
+ * says what it was ("12 FilmCraft commands" or "5 steps", with the calls that failed counted) and unfolds to every step in order. Pictures of the work under way (a `preview` that is
+ * a `step`, such as a screenshot) sit in a row of medium thumbnails above their stretch's line. A
+ * change the agent made to the plan, the library, or an engine reads as
  * a line that leads to it; an entry it added to the library reads as one quiet line with the square
  * that stands for the entry (`AssetThumb.tsx`), which opens it. A message just sent shows at once,
  * dimmed until the log has it. One sent while the agent works stands where it was sent, between
@@ -23,12 +25,14 @@
  * file as a chip, each opening its entry in the library (`Attachments.tsx`), dimmed with the
  * message while it waits; a message of files alone is those and no bubble.
  *
- * What the agent reasons is a quiet note that unfolds (`ThinkingNote.tsx`), with the eyes beside
- * it in the gutter while it is being written, and its answer grows while it is written, ending
- * in a caret until it is whole. Before a tool that costs or changes something it asks, as a card
- * with three answers (`ApprovalCard.tsx`), and a turn ends on one small line of what it took:
- * time, tokens, cost, the engine and the model it ran on where its `usage` names them (by the
- * names the control plane offers them under, `AgentModels`), and subagents. A turn that stopped
+ * What the agent reasons is a quiet note that unfolds (`ThinkingNote.tsx`), its sparkle and its
+ * own words with no label, and its answer grows while it is written, ending in a caret until it is
+ * whole. Before a tool that costs or changes something it asks, as a card with three answers
+ * (`ApprovalCard.tsx`). Under a finished turn's last entry is its footer, shown while that entry
+ * is hovered or holds focus (always where nothing hovers): a button that copies the turn's answer
+ * as Markdown, how long ago the turn ended, and how long it worked, whose title holds the tokens,
+ * cost, loop, and model its `usage` names (by the names the control plane offers them under,
+ * `AgentModels`), and its subagents. A turn that stopped
  * at one of the person's own limits (an `error` that names the `limit`) is no failure: its line is
  * a caution, not an error, and offers the dialog where that limit is set, beside the message where
  * both fit on a line and under it on a phone.
@@ -39,14 +43,17 @@
  * from that moment, before the log has the message. The message itself reads as one compact line
  * naming the card and what was chosen, never as the state's JSON.
  *
- * While a turn runs, one line under the newest entry says what the agent is doing right now: the
- * pixel eyes playing the activity, its label from the catalog, and the tool it is running
- * (`agentActivity`). The line is lavender, the color of the intelligence at work, and gives way
- * while something else on screen says the same: the answer being written, subagents at work, or
- * an approval that waits for the person.
+ * While a turn runs and its newest entry is a stretch, that stretch is the live line: the step
+ * under way (a thought's words, or a call's title and how long it has run), replaced by the next
+ * step as it starts, never a stack, with the pixel eyes playing its activity beside it. Where the
+ * turn ends on anything else, one line under the newest entry says what the agent is doing: the
+ * eyes, the catalog's label for the activity, and the tool it is running (`agentActivity`), in
+ * lavender, the color of the intelligence at work. It gives way while something else on screen
+ * says the same: the answer being written, subagents at work, or an approval that waits for the
+ * person.
  *
- * Work in progress the agent shows is a card of its own (`PreviewCard.tsx`). A turn that showed
- * many keeps its newest few in view and folds the earlier ones behind "Show earlier previews",
+ * Work in progress the agent shows as a result is a card of its own (`PreviewCard.tsx`). A turn
+ * that showed many keeps its newest few in view and folds the earlier ones behind "Show earlier previews",
  * so a long session stays light to scroll and to load (`foldPreviews`).
  *
  * The view follows the newest entry while the person is at the bottom, and stays where they are
@@ -68,27 +75,28 @@
  * @module
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowDown, Check, ChevronRight, CircleAlert, Clock, ListChecks, Lock, MonitorPlay } from 'lucide-react';
+import { ArrowDown, Check, ChevronRight, CircleAlert, Clock, Copy, ListChecks, Lock, MonitorPlay } from 'lucide-react';
 import { MoodyFace } from '../components/Moody';
 import { MoodyEyes } from '../components/MoodyEyes';
 import type { AgentModels, ApprovalDecision, Asset, PlanItem, Project, Session, TurnLimit, UiData } from '../lib/api';
 import { findApp, findTier, startersFor } from '../lib/catalog';
 import { cx } from '../lib/cx';
-import { midSentence, price, spanText, tagText, tokenCount } from '../lib/format';
+import { midSentence, price, shortDateTime, tagText, tokenCount } from '../lib/format';
 import { showActivity } from './activity';
 import { AgentsBlock } from './AgentsBlock';
 import { ApprovalCard } from './ApprovalCard';
 import { AssetThumb } from './AssetThumb';
 import { MessageAttachments } from './Attachments';
 import { GitHubMark } from './Menu';
-import { groupCalls } from './calls';
+import { foldStretches } from './calls';
 import { ErrorNotice, Notice } from './Notice';
 import { DisciplineIcon } from '../components/DisciplineIcon';
-import { disciplineName, loopName, modelName } from './present';
+import { useNow } from './hooks';
+import { agoText, disciplineName, loopName, modelName, workedText } from './present';
 import { PreviewCard } from './PreviewCard';
 import { Prose } from './Prose';
-import { ThinkingEyes, ThinkingNote } from './ThinkingNote';
-import { CallRunRow, ToolCard } from './ToolCard';
+import { ThinkingNote } from './ThinkingNote';
+import { StretchRow, ToolCard } from './ToolCard';
 import type { UploadFile } from './ui/context';
 import { UiCard } from './ui/UiCard';
 import {
@@ -199,7 +207,7 @@ interface ConversationProps {
   onUpload: UploadFile;
   /** Puts a suggestion in the composer. */
   onSuggest: (text: string) => void;
-  /** The loops and models the control plane offers, which name a turn's in its cost line; `null` until read. */
+  /** The loops and models the control plane offers, which name a turn's in its footer; `null` until read. */
   agent: AgentModels | null;
 }
 
@@ -214,18 +222,22 @@ export function Conversation(props: ConversationProps) {
   const question = openQuestion(items);
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(() => new Set());
   const folds = useMemo(() => foldPreviews(items, PREVIEWS_IN_VIEW, unfolded), [items, unfolded]);
-  // A folded preview is out of view and ends no run of calls; the line that unfolds them is in view, and does.
+  // A folded preview is out of view and ends no stretch; the line that unfolds them is in view, and does.
   const shown = useMemo(
-    () => groupCalls(items.filter((item) => !folds.hidden.has(item.key) || folds.lines.has(item.key))),
+    () => foldStretches(items.filter((item) => !folds.hidden.has(item.key) || folds.lines.has(item.key)), true),
     [items, folds],
   );
+  const tail = shown.at(-1);
+  const live = data.running && tail?.type === 'stretch' && tail.steps.length > 0 ? tail : null;
   const scroller = useRef<HTMLDivElement>(null);
   const [following, setFollowing] = useState(true);
-  const [seen, setSeen] = useState(0);
+  const newest = items.at(-1)?.key;
+  const [seen, setSeen] = useState<string>();
   const touched = useRef(0);
   const held = useRef<string | null>(null);
-  const activity = useMemo(() => (data.running ? agentActivity(items) : null), [data.running, items]);
-  const behind = !following && items.length > seen;
+  const activity = useMemo(() => (data.running && live === null ? agentActivity(items) : null), [data.running, live, items]);
+  // By the newest entry, not the count: what is filled in above the view is nothing new below it.
+  const behind = !following && newest !== seen;
 
   useLayoutEffect(() => {
     const element = scroller.current;
@@ -339,7 +351,7 @@ export function Conversation(props: ConversationProps) {
     const card = lastCard(element);
     const cardInView = card !== null && card.getBoundingClientRect().top >= element.getBoundingClientRect().top;
     if (atBottom || cardInView) {
-      setSeen(items.length);
+      setSeen(newest);
     }
   }
 
@@ -359,12 +371,7 @@ export function Conversation(props: ConversationProps) {
         onKeyDownCapture={onTouch}
       >
         <div className="mx-auto w-full max-w-[46rem] px-4 pt-6 pb-8 sm:px-6">
-          {data.eventsStatus === 'loading' ? (
-            <p className="flex items-center gap-2 pt-10 text-sm text-muted" role="status">
-              <span className="spinner" aria-hidden="true" />
-              Opening the conversation…
-            </p>
-          ) : data.eventsStatus === 'missing' ? (
+          {data.eventsStatus === 'loading' ? null : data.eventsStatus === 'missing' ? (
             <div className="pt-6">
               <Notice tone="info" title="The agent is on its way.">
                 This server does not run the studio&rsquo;s agent yet, so the conversation cannot start here. Engines,
@@ -376,10 +383,26 @@ export function Conversation(props: ConversationProps) {
           ) : (
             <ol className="grid grid-cols-1 gap-y-3" aria-label="Conversation">
               {shown.map((item) => {
-                if (item.type === 'calls') {
+                if (item.type === 'stretch') {
+                  const newest = item.steps.at(-1);
                   return (
-                    <AgentRow key={item.key} first={item.first} entry={item.key}>
-                      <CallRunRow calls={item.calls} />
+                    <AgentRow
+                      key={item.key}
+                      first={item.first}
+                      entry={item.key}
+                      mark={
+                        item === live ? (
+                          // The eyes stand beside the live line, under the stretch's pictures.
+                          <span className="mt-auto">
+                            <MoodyEyes
+                              expression={showActivity(newest?.type === 'tool' ? newest.activity : 'thinking').expression}
+                              tone="active"
+                            />
+                          </span>
+                        ) : undefined
+                      }
+                    >
+                      <StretchRow stretch={item} live={item === live} />
                     </AgentRow>
                   );
                 }
@@ -417,11 +440,11 @@ export function Conversation(props: ConversationProps) {
               {activity === null ? null : <ActivityLine activity={activity} />}
             </ol>
           )}
-          {data.eventsError === null ? null : (
-            <div className="mt-4">
-              <ErrorNotice error={data.eventsError} />
-            </div>
-          )}
+          {data.reconnecting ? (
+            <p className="mt-4 text-sm text-muted" role="status">
+              Reconnecting…
+            </p>
+          ) : null}
         </div>
       </div>
       {behind ? (
@@ -584,36 +607,63 @@ function UiEntry({ ui, locked, live, onLock, onUpload }: UiEntryProps) {
   );
 }
 
-/** Props of {@link UsageLine}. */
-interface UsageLineProps {
-  /** What the turn took. */
-  usage: Extract<TranscriptItem, { type: 'usage' }>;
+/** Props of {@link TurnFooter}. */
+interface TurnFooterProps {
+  /** The turn's end. */
+  end: Extract<TranscriptItem, { type: 'end' }>;
   /** The loops and models the control plane offers, which name the turn's; `null` until read. */
   agent: AgentModels | null;
 }
 
 /**
- * Renders what a turn took, as one line of small print at its end: its time, tokens, and cost,
- * the engine and the model that answered where the log names them, and its subagents.
+ * Renders the quiet footer under a finished turn's answer, shown under the latest turn, and under
+ * an earlier one while the answer or the footer is hovered or holds focus: a button that copies
+ * the turn's answer as Markdown, how long ago the turn ended (kept current, the exact time as its
+ * title), and how long it worked, whose title holds what it took (its tokens, cost, loop, model,
+ * and subagents) for whoever wants them.
  *
  * @param props The component's props.
  * @returns The list item.
  */
-function UsageLine({ usage, agent }: UsageLineProps) {
-  const tokens = usage.inputTokens + usage.outputTokens;
-  const parts = [
-    spanText(usage.seconds * 1000),
-    `${tokenCount(tokens)} tokens`,
-    price(usage.costUsd),
-    usage.loop === null ? null : loopName(usage.loop, agent),
-    usage.model === null ? null : modelName(usage.model, agent),
-    usage.agents === 0 ? null : `${usage.agents} ${usage.agents === 1 ? 'subagent' : 'subagents'}`,
-  ].filter((part) => part !== null);
+function TurnFooter({ end, agent }: TurnFooterProps) {
+  const now = useNow(true, 30_000);
+  const [copied, setCopied] = useState(false);
+  const { usage } = end;
+  const took =
+    usage === null
+      ? []
+      : [
+          `${tokenCount(usage.input_tokens)} tokens read, ${tokenCount(usage.output_tokens)} written`,
+          price(usage.cost_usd),
+          usage.loop === undefined || usage.loop === null ? null : loopName(usage.loop, agent),
+          usage.model === undefined || usage.model === null ? null : modelName(usage.model, agent),
+          usage.agents === 0 ? null : `${usage.agents} ${usage.agents === 1 ? 'subagent' : 'subagents'}`,
+        ].filter((part) => part !== null);
   return (
-    <li className="usage-line pl-10">
-      <span title={`${tokenCount(usage.inputTokens)} tokens read, ${tokenCount(usage.outputTokens)} written`}>
-        {parts.join(' · ')}
-      </span>
+    <li className="turn-footer pl-10">
+      {end.answer === '' ? null : (
+        <button
+          type="button"
+          className="turn-copy"
+          aria-label={copied ? 'Copied' : 'Copy the answer'}
+          title={copied ? 'Copied' : 'Copy'}
+          onClick={() => {
+            void navigator.clipboard.writeText(end.answer).then(() => {
+              setCopied(true);
+              window.setTimeout(() => {
+                setCopied(false);
+              }, 1500);
+            });
+          }}
+        >
+          {copied ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+        </button>
+      )}
+      <time dateTime={end.at} title={shortDateTime(end.at)}>
+        {agoText(end.at, now)}
+      </time>
+      <span aria-hidden="true">·</span>
+      <span title={took.length === 0 ? undefined : took.join(' · ')}>Worked for {workedText(end.seconds)}</span>
     </li>
   );
 }
@@ -722,7 +772,7 @@ function Entry({
       );
     case 'thinking':
       return (
-        <AgentRow first={item.first} mark={item.streaming ? <ThinkingEyes /> : undefined}>
+        <AgentRow first={item.first}>
           <ThinkingNote text={item.text} streaming={item.streaming} />
         </AgentRow>
       );
@@ -754,8 +804,8 @@ function Entry({
         </AgentRow>
       );
     }
-    case 'usage':
-      return <UsageLine usage={item} agent={agent} />;
+    case 'end':
+      return <TurnFooter end={item} agent={agent} />;
     case 'tool':
       return (
         <AgentRow first={item.first} entry={item.key}>

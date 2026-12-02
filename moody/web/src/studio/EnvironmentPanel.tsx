@@ -1021,7 +1021,7 @@ export function GitHubSection({ project, github, health, returned, onLink, onUnl
   } else if (github.availability === 'missing' || github.availability === 'offline') {
     body = <p className="px-2 text-sm text-faint">GitHub arrives with the studio&rsquo;s backend.</p>;
   } else if (github.availability === 'loading') {
-    body = <div className="h-8 animate-pulse rounded-lg bg-white/[0.04]" aria-label="Loading GitHub" />;
+    body = <div className="h-8 rounded-lg bg-white/[0.04]" aria-label="Loading GitHub" />;
   } else if (github.availability === 'failed' || status === null) {
     body = <p className="px-2 text-sm text-bad">Could not read your GitHub connection.</p>;
   } else if (!status.connected) {

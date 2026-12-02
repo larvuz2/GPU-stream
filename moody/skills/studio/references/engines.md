@@ -192,9 +192,10 @@ preview(engine_id, paths=["previews/shot04-before.png", "previews/shot04-after.p
   That is enough to report with. Add `look: true` only when you must judge the result yourself (is
   the frame too dark, did the cut land); it returns a small picture of each file, a sound's as
   its waveform.
-- **Do not flood the conversation.** One preview per step, not one per command; several files that
-  belong together go in one preview. `engine_screenshot` appears as the same kind of card, so
-  after one of those the person has already seen the screen.
+- **Do not flood the conversation.** About one picture per stretch of work, not one per command;
+  several files that belong together go in one preview. A look on the way (`step: true`, and every
+  `engine_screenshot`) is drawn small among your steps; a result or a version is a card. After a
+  screenshot the person has already seen the screen.
 - A preview is not a deliverable and is not kept in the library. What the person approves is
   exported in full, and generated pictures and video are kept in the library by the call that
   makes them (`save_to`).

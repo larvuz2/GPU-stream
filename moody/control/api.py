@@ -595,6 +595,10 @@ def create_app(
     def get_project(project_id: str, who: Who) -> dict[str, Any]:
         return {"project": service().public_project(service().owned_project(who, project_id))}
 
+    @app.post("/v1/projects/{project_id}/seen")
+    def project_seen(project_id: str, who: Who) -> dict[str, Any]:
+        return {"project": service().mark_seen(who, project_id)}
+
     @app.patch("/v1/projects/{project_id}")
     def update_project(project_id: str, body: ProjectChanges, who: Who) -> dict[str, Any]:
         changed = service().update_project(
@@ -632,7 +636,12 @@ def create_app(
     # The agent
 
     @app.get("/v1/projects/{project_id}/events")
-    def project_events(project_id: str, who: Who, after: int = 0) -> dict[str, Any]:
+    def project_events(
+        project_id: str, who: Who, after: int = 0, before: int | None = None, tail: bool = False
+    ) -> dict[str, Any]:
+        """The events after `after`, as a page polls; or the log's end (`tail`), or the page before `before`, as it opens."""
+        if tail or before is not None:
+            return service().events_before(who, project_id, before)
         return service().events(who, project_id, after)
 
     @app.post("/v1/projects/{project_id}/messages", status_code=202)

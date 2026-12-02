@@ -15,6 +15,11 @@
  * drawn dimmed with "Soon": it starts nothing, and where the catalog says what to expect of it,
  * choosing it shows that (`ComingDialog.tsx`).
  *
+ * A project row whose session needs the person has a small dot after its name, named for assistive
+ * technology: amber while the agent waits for their answer, and the name's own color once a turn
+ * finished with something they have not seen (`Project.attention`). The open project shows none:
+ * looking at it is what clears it.
+ *
  * Each project row has a menu to pin, rename, or delete it; a rename is edited in the row itself,
  * and a delete asks first. The search is a quiet icon at the end of the Recent heading's row (the
  * Pinned one's, for an account whose projects are all pinned). Pressing it opens the field in that
@@ -518,7 +523,7 @@ function ProjectLists({ projects, pinned, recent, search, selectedId, onSelect, 
       return (
         <div className="grid grid-cols-1 gap-1.5 pt-1" aria-label="Loading projects">
           {[0, 1, 2, 3].map((row) => (
-            <div key={row} className="h-8 animate-pulse rounded-lg bg-white/[0.04]" />
+            <div key={row} className="h-8 rounded-lg bg-white/[0.04]" />
           ))}
         </div>
       );
@@ -703,6 +708,14 @@ function ProjectRow({ project, active, hidden, now, onSelect, onDelete, onRename
           >
             {project.name}
           </button>
+        )}
+        {renaming || active || !project.attention ? null : (
+          <span
+            role="img"
+            aria-label={project.attention === 'input' ? 'Needs your answer' : 'New'}
+            title={project.attention === 'input' ? 'Needs your answer' : 'New'}
+            className={cx('size-1.5 flex-none rounded-full', project.attention === 'input' ? 'bg-warn' : 'bg-current')}
+          />
         )}
         <span className="row-end">
           {renaming ? null : (

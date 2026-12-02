@@ -46,7 +46,8 @@ What a request carries, and why:
   answered by the model Anthropic recommends for that kind of decline, in the
   same call. The answer then names that model, which is the reply's model.
 - Compaction on Anthropic's side where the request asks for it and the model
-  can, which the answer carries as a `compaction` block.
+  can, triggered at the request's bound (at least the API's least,
+  `COMPACTION_LEAST`), which the answer carries as a `compaction` block.
 
 The reply is kept losslessly for Anthropic. Each `thinking` or
 `redacted_thinking` block, signature and all, is the `ThinkingPart.opaque` of
@@ -127,7 +128,8 @@ FALLBACK_MODELS = frozenset(
 )
 # The beta of compaction on Anthropic's side, which also accepts the `compaction` blocks it leaves
 COMPACTION_BETA = "compact-2026-01-12"
-COMPACTION = {"edits": [{"type": "compact_20260112"}]}
+# The least input, in tokens, the API takes as the point a conversation is compacted at
+COMPACTION_LEAST = 50_000
 # The beta that lets a request say what becomes of a thinking block whose conversation changed
 BINDING_BETA = "thinking-binding-controls-2026-08-01"
 BINDING = {"prefix_mismatch_behavior": "drop_block"}
@@ -582,7 +584,8 @@ class AnthropicProvider:
         elif "fallback" in sent:
             betas.append(FALLBACK_BETA)
         if request.compact and "compaction" in model.can:
-            params["context_management"] = COMPACTION
+            trigger = {"type": "input_tokens", "value": max(request.compact, COMPACTION_LEAST)}
+            params["context_management"] = {"edits": [{"type": "compact_20260112", "trigger": trigger}]}
             betas.append(COMPACTION_BETA)
         elif "compaction" in sent:
             betas.append(COMPACTION_BETA)

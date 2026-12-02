@@ -18,9 +18,10 @@
  * open, and the agent asking how the film should open. On the way it generated a sound for Cog and
  * kept the animatic in the library, so the library holds pictures, a sound, and a video, and it cut
  * that animatic in a dozen FilmCraft commands between two notes of its reasoning, one of them
- * refused by a locked track, which the conversation folds into rows. Partway through the cut the
- * person asked for a shorter title: the message waited in the turn and was read after the next
- * command, and the rows of commands stand on either side of it. Time moves as it would: a message
+ * refused by a locked track, looking at the timeline twice on the way (screenshots, previews that
+ * are steps), which the conversation folds into a line per stretch with the screenshots in a row.
+ * Partway through the cut the person asked for a shorter title: the message waited in the turn and
+ * was read after the next command, and the stretches stand on either side of it. Time moves as it would: a message
  * sent here starts a turn whose events arrive over a few seconds, under the studio's own polling,
  * and one sent while a turn runs is queued in it and read at the turn's next step, or at once,
  * cutting the turn's script short (`queue`); an engine started here queues, starts, and runs. The
@@ -69,7 +70,11 @@
  * for an account the control plane does not serve, as one outside the invite list of a deployment
  * open by invitation, `still-there` for the film's machine unused long enough that it stops in
  * under two minutes, and `time-limit` for one near the longest a machine runs at a stretch, both
- * of which the Screen says in a line of its own.
+ * of which the Screen says in a line of its own, and `working` for the film with a third turn under
+ * way, which shows how the conversation follows the agent's work as it happens. `sessions` gives
+ * the film weeks of earlier turns, thousands of events, so it opens at its end and fills in behind
+ * (each page before the end answers slowly, and every third poll fails as a dropped request does),
+ * beside a game whose agent waits on the person and a score with a finished turn they have not seen.
  *
  * A running engine's clock is the control plane's: it stops {@link MACHINE_IDLE} after its last
  * use, which `keepEngine` makes now, and restarts at {@link MACHINE_LIMIT}. Reading the clock is
@@ -126,6 +131,7 @@ import {
   type MessagePriority,
   type SentMessage,
   type StudioEvent,
+  type EventPage,
   type TurnId,
   type TurnLimits,
   type UnrealProject,
@@ -599,6 +605,13 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
       add({ turn_id: t1, kind: 'library', data: { asset: entry } }, SECOND);
     }
   };
+  add({
+    turn_id: t1,
+    kind: 'thinking',
+    data: {
+      text: 'Every shot hangs on the two leads, so they come first; the places and the props can share a call each since they are lit the same way.',
+    },
+  });
   generate('c2', 'Reference: @pip', ['@pip'], 'Two variations; kept the warmer one.');
   generate('c3', 'Reference: @mara', ['@mara'], 'Wide, so her silhouette reads against the door.');
   generate(
@@ -719,6 +732,38 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
   command('f10', 'timeline.place');
   add({ turn_id: t2, kind: 'message_read', data: { event_id: note } }, SECOND);
   command('f11', 'sequence.inspect');
+  /**
+   * Looks at FilmCraft's screen the way the agent's screenshot tool does: its call, and the
+   * picture as a preview that is a step, which the conversation draws small.
+   *
+   * @param call The call's identifier.
+   * @param caption What the picture shows.
+   * @param url The picture.
+   */
+  const look = (call: string, caption: string, url: string): void => {
+    add({
+      turn_id: t2,
+      kind: 'tool_start',
+      data: { call_id: call, tool: 'engine_screenshot', title: 'Looking at the timeline', activity: 'analyzing' },
+    });
+    add(
+      {
+        turn_id: t2,
+        kind: 'preview',
+        data: {
+          engine_id: engine.id,
+          caption,
+          items: [{ kind: 'image', url, name: `${call}.png`, width: 1200, height: 675 }],
+          compare: false,
+          step: true,
+        },
+      },
+      2 * SECOND,
+    );
+    add({ turn_id: t2, kind: 'tool_end', data: { call_id: call, ok: true, summary: 'Took a screenshot' } }, SECOND);
+  };
+  look('s1', 'The boards sequence, two clips on V1', '/media/engine-filmcraft.webp');
+  look('s2', 'The animatic with the title over the city on V2', '/media/engine-cutroom.webp');
   command('f12', 'file.save');
   add({
     turn_id: t2,
@@ -853,6 +898,82 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
   add({ turn_id: t2, kind: 'turn_end', data: {} }, SECOND);
 
   return events.map((event, index) => ({ event, at: times[index] ?? now }));
+}
+
+/**
+ * The film's third turn, under way as the page opens, for the `working` scene: the person chose
+ * the cold open, and the agent has cut part of it in FilmCraft, looked at the timeline, had one
+ * command refused, and thinks and renders while the page watches, so the conversation shows its
+ * live line, the steps it already took folded behind it, and a picture of the work under way.
+ *
+ * @param now When the page opened.
+ * @param engine The film's FilmCraft engine.
+ * @returns The events, with their times, some of them still to come.
+ */
+function filmWorking(now: number, engine: Session): Scheduled[] {
+  const turn = 'turn-3';
+  const at = (seconds: number): number => now + seconds * SECOND;
+  const call = (id: string, seconds: number, title: string, ends: number, failure?: string): Scheduled[] => [
+    { at: at(seconds), event: { turn_id: turn, kind: 'tool_start', data: { call_id: id, tool: 'filmcraft', title } } },
+    {
+      at: at(ends),
+      event: {
+        turn_id: turn,
+        kind: 'tool_end',
+        data: { call_id: id, ok: failure === undefined, summary: failure ?? `${title} done` },
+      },
+    },
+  ];
+  const think = (seconds: number, text: string): Scheduled => ({
+    at: at(seconds),
+    event: { turn_id: turn, kind: 'thinking', data: { text } },
+  });
+  return [
+    {
+      at: at(-55),
+      event: { turn_id: turn, kind: 'user_message', data: { text: 'Cold open on Pip in the workshop as the lights die' } },
+    },
+    {
+      at: at(-52),
+      event: { turn_id: turn, kind: 'text', data: { text: 'Good call. Cutting the cold open now, from the boards we have.' } },
+    },
+    think(-50, 'The workshop needs three beats: Pip at the bench, the lamp flickering, the street going dark through the window.'),
+    ...call('w1', -47, 'FilmCraft: file.newSequence', -45),
+    ...call('w2', -43, 'FilmCraft: timeline.place', -41),
+    {
+      at: at(-39),
+      event: {
+        turn_id: turn,
+        kind: 'tool_start',
+        data: { call_id: 'w3', tool: 'engine_screenshot', title: 'Looking at the timeline', activity: 'analyzing' },
+      },
+    },
+    {
+      at: at(-37),
+      event: {
+        turn_id: turn,
+        kind: 'preview',
+        data: {
+          engine_id: engine.id,
+          caption: 'The cold open so far: the bench and the lamp on V1',
+          items: [{ kind: 'image', url: '/media/engine-filmcraft.webp', name: 'cold-open-1.png', width: 1200, height: 675 }],
+          compare: false,
+          step: true,
+        },
+      },
+    },
+    { at: at(-36), event: { turn_id: turn, kind: 'tool_end', data: { call_id: 'w3', ok: true, summary: 'Took a screenshot' } } },
+    ...call('w4', -33, 'FilmCraft: timeline.place', -31, 'The window board is 2 s, shorter than the 3 s slot.'),
+    think(-29, 'The window board is only two seconds. Holding its last frame for one more second keeps the beat without a new board.'),
+    ...call('w5', -25, 'FilmCraft: clip.hold', -22),
+    ...call('w6', -20, 'Rendering the cold open at 640 × 360', 3),
+    think(
+      4,
+      'The render holds: three beats in eight seconds, the street going dark on the last one. Next, a frame of the lamp to check the light falls off the way the dusk grade does.',
+    ),
+    ...call('w7', 9, 'Exporting a frame of the lamp to check the light', 600),
+    { at: at(601), event: { turn_id: turn, kind: 'turn_end', data: {} } },
+  ];
 }
 
 /**
@@ -1237,6 +1358,30 @@ function demoProjects(now: number): Project[] {
   ];
 }
 
+/**
+ * Weeks of the film's earlier work, for the `sessions` scene: sixty turns of a few dozen lines
+ * each, so its log is thousands of events long and opens at its end.
+ *
+ * @param from When the first was written.
+ * @returns The events, a minute apart.
+ */
+function earlierTurns(from: number): Scheduled[] {
+  const events: Scheduled[] = [];
+  for (let turn = 0; turn < 60; turn += 1) {
+    const turnId = `earlier-${turn}`;
+    const at = (): number => from + events.length * MINUTE;
+    events.push({ at: at(), event: { turn_id: turnId, kind: 'user_message', data: { text: `Revise shot ${turn + 1}.` } } });
+    for (let line = 0; line < 38; line += 1) {
+      events.push({
+        at: at(),
+        event: { turn_id: turnId, kind: 'text', data: { text: `Shot ${turn + 1}, pass ${line + 1}: timing tightened.` } },
+      });
+    }
+    events.push({ at: at(), event: { turn_id: turnId, kind: 'turn_end', data: {} } });
+  }
+  return events;
+}
+
 /** The repositories the demo's GitHub account has. */
 function demoRepos(now: number): GitHubRepo[] {
   return [
@@ -1508,6 +1653,17 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
     ['demo-game', gameEvents(gameStart, gameCloned, snapshot(gameSimulation, gameStart + 70 * SECOND))],
     ['demo-score', scoreEvents(scoreStart, snapshot(scoreSimulation, scoreStart + 24 * SECOND))],
   ]);
+  if (scene === 'working') {
+    logs.get('demo-film')?.push(...filmWorking(opened, snapshot(filmSimulation, opened - 11 * MINUTE)));
+  }
+  if (scene === 'sessions') {
+    logs.set('demo-film', [...earlierTurns(opened - 3 * DAY), ...log('demo-film')]);
+    projects = projects.map((project) =>
+      project.id === 'demo-game' || project.id === 'demo-score'
+        ? { ...project, attention: project.id === 'demo-game' ? 'input' : 'done' }
+        : project,
+    );
+  }
   /** The demo's GitHub account, connected. */
   const demoGitHub: GitHubStatus = { configured: true, connected: true, login: LOGIN, avatar_url: AVATAR };
   let github: GitHubStatus = offline
@@ -1529,6 +1685,7 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
   ];
   let counter = 100;
   let reads = 0;
+  let polls = 0;
   /** What the account set of a turn's limits itself. */
   let own: Limits['own'] = { turn_budget_usd: atLimit ? LOW_BUDGET_USD : null, turn_limit: null };
   /**
@@ -1957,6 +2114,38 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
     return entry;
   }
 
+  /**
+   * A project's log as far as it is written now, as one reading returns it.
+   *
+   * @param projectId The project.
+   * @returns Its events, numbered from one.
+   */
+  function written(projectId: string): StudioEvent[] {
+    find(projectId);
+    const now = Date.now();
+    const events: StudioEvent[] = [];
+    reads += 1;
+    log(projectId).forEach((scheduled, index) => {
+      if (scheduled.at <= now) {
+        events.push({ ...readAs(scheduled.event, reads), id: index + 1, created_at: new Date(scheduled.at).toISOString() });
+      }
+    });
+    return events;
+  }
+
+  /**
+   * A page of a project's log, with whether a turn runs.
+   *
+   * @param projectId The project.
+   * @param events The events of the page.
+   * @returns The page.
+   */
+  function page(projectId: string, events: StudioEvent[]): EventPage {
+    const now = Date.now();
+    const running = pauses.has(projectId) || log(projectId).some((scheduled) => scheduled.at > now);
+    return { events, running, cursor: events.at(-1)?.id ?? null, first: events[0]?.id ?? null };
+  }
+
   /** Answers after a moment, as a request over the network would. */
   /** The files apps in the person's tab stored with their projects, by project, app, and name. */
   const browserFiles = new Map<string, Blob>();
@@ -2097,6 +2286,7 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
         return project;
       }, 500),
     getProject: (id) => (legacy ? missing() : soon(() => find(id))),
+    markSeen: (id) => soon(() => change(id, { attention: null }), 150),
     updateProject: (id, changes) =>
       soon(() =>
         change(id, {
@@ -2166,20 +2356,25 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
       if (legacy) {
         return missing();
       }
+      polls += 1;
+      if (scene === 'sessions' && polls % 3 === 0) {
+        // A poll the browser dropped, which the page retries without a word.
+        return Promise.reject(new TypeError('Failed to fetch'));
+      }
+      return soon(() => page(projectId, written(projectId).filter((event) => event.id > after)), 120);
+    },
+    listEventsBefore: (projectId, before) => {
+      if (legacy) {
+        return missing();
+      }
+      if (before !== null) {
+        return soon(() => page(projectId, written(projectId).filter((event) => event.id < before).slice(-500)), 700);
+      }
       return soon(() => {
-        find(projectId);
-        const now = Date.now();
-        const entries = log(projectId);
-        const events: StudioEvent[] = [];
-        reads += 1;
-        entries.forEach((scheduled, index) => {
-          const id = index + 1;
-          if (scheduled.at <= now && id > after) {
-            events.push({ ...readAs(scheduled.event, reads), id, created_at: new Date(scheduled.at).toISOString() });
-          }
-        });
-        const running = pauses.has(projectId) || entries.some((scheduled) => scheduled.at > now);
-        return { events, running, cursor: events.at(-1)?.id ?? null };
+        const events = written(projectId);
+        const turn = events.slice(-200).find((event) => event.turn_id !== null)?.turn_id;
+        const start = turn === undefined ? events.length - 200 : events.findIndex((event) => event.turn_id === turn);
+        return page(projectId, events.slice(Math.max(0, Math.min(start, events.length - 200))));
       }, 120);
     },
     sendMessage: (projectId, text, ui, priority, attachments) =>

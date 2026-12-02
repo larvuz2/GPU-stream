@@ -60,10 +60,19 @@ path's own words (`turn.BaseTurn`):
   deployment's fallback model where there is one, which the rest of the turn
   keeps; a conversation too long for the model is compacted and sent again
   once (`history.py`); any other failure ends the turn at once.
+- How much one request reads: a conversation whose last request read more
+  than the deployment's bound (`OwnSettings.context_tokens`) is summarized
+  before the next, by the provider where it compacts on its own side (told
+  the bound as its trigger) and by the loop otherwise (`OwnTurn.outgrown`),
+  since every request re-reads the whole conversation and a long project's
+  would otherwise grow toward the model's full context.
 - A reply cut off at its length is told to go on; one the provider paused is
   sent again as it stands; one the model refused ends the turn.
 - A turn about to end with engines of the project still open is told so once,
   in the words the SDK's loop uses, and goes on (`OwnTurn.nudge`).
+- After a run of the agent's requests with nothing written for the person,
+  the results of the last carry a note telling it to say where it is
+  (`BaseTurn.reminder`), as the SDK's loop adds it after a tool's result.
 - The person stopping the turn cancels the reply being streamed (`watch`); a
   tool already running runs to its own end, since the tools look at the stop
   themselves between their steps, and its events belong to the turn.
@@ -123,6 +132,7 @@ from providers import (
     ToolCallPart,
     ToolDefinition,
     ToolResultPart,
+    Usage,
     priced,
 )
 from turn import (
@@ -199,6 +209,8 @@ class OwnSettings:
     thinking: bool
     budget_usd: float
     turn_limit: int
+    # The most input tokens one request may read before the conversation is summarized (`Config.agent_context_tokens`)
+    context_tokens: int
 
 
 @dataclass
@@ -441,7 +453,9 @@ class OwnTurn(BaseTurn):
             messages=list(messages),
         )
         self.cost = 0.0
-        self.input_tokens = 0
+        self.uncached_tokens = 0
+        self.cache_read_tokens = 0
+        self.cache_write_tokens = 0
         self.output_tokens = 0
         # The model the agent's last answer came from: the turn's own, or its fallback
         self.answered_by = settings.model.id
@@ -546,7 +560,7 @@ class OwnTurn(BaseTurn):
             server_tools=frozenset(tool for tool in actor.server_tools if SERVER_CAN[tool] in model.can),
             effort=self.settings.effort,
             thinking=self.settings.thinking and "thinking" in model.can,
-            compact="compaction" in model.can,
+            compact=self.settings.context_tokens if "compaction" in model.can else 0,
         )
 
     # The turn
@@ -614,7 +628,9 @@ class OwnTurn(BaseTurn):
         stopped = await self.close()
         await self.report(
             None if stopped or self.crashed else self.problem,
-            input_tokens=self.input_tokens,
+            uncached_tokens=self.uncached_tokens,
+            cache_read_tokens=self.cache_read_tokens,
+            cache_write_tokens=self.cache_write_tokens,
             output_tokens=self.output_tokens,
             cost_usd=self.cost,
             model=self.answered_by,
@@ -658,6 +674,8 @@ class OwnTurn(BaseTurn):
                 reply = ended.message
                 await self.keep(actor, [reply])
                 said = words(reply["parts"]).strip()
+                if actor.agent_id is None:
+                    self.quiet = 0 if said else self.quiet + 1
                 actor.final = said or actor.final
                 if ended.stop == "refusal":
                     return self.halt(actor, self.declined())
@@ -670,6 +688,8 @@ class OwnTurn(BaseTurn):
                     answer["parts"] += notes
                     if not ends:
                         answer["parts"] += await self.read_queue(actor)
+                        if actor.agent_id is None and (note := self.reminder()) is not None:
+                            answer["parts"].append(text_part(note))
                     await self.keep(actor, [answer])
                     actor.waiting = []
                     if ends or self.turn.stopped.is_set():
@@ -882,10 +902,7 @@ class OwnTurn(BaseTurn):
         usage = ended.usage
         named = ended.message.get("model") or model.id
         wrote = model if named == model.id else self.known(named) or model
-        read = usage.input_tokens + usage.cache_read_tokens + usage.cache_write_tokens
-        self.cost += priced(wrote, usage)
-        self.input_tokens += read
-        self.output_tokens += usage.output_tokens
+        read = self.count(wrote, usage)
         actor.requests += 1
         actor.tokens += read + usage.output_tokens
         actor.last_input = read
@@ -894,19 +911,30 @@ class OwnTurn(BaseTurn):
         else:
             await self.cards.progress(actor.agent_id, round(time.monotonic() - actor.began, 1), actor.tokens)
 
+    def count(self, model: Model, usage: Usage) -> int:
+        """Add a request's cost and tokens to the turn's, and return the input tokens it read, of every kind."""
+        self.cost += priced(model, usage)
+        self.uncached_tokens += usage.input_tokens
+        self.cache_read_tokens += usage.cache_read_tokens
+        self.cache_write_tokens += usage.cache_write_tokens
+        self.output_tokens += usage.output_tokens
+        return usage.input_tokens + usage.cache_read_tokens + usage.cache_write_tokens
+
     # Compaction
 
     def outgrown(self, actor: Actor) -> bool:
-        """Whether an actor's conversation is to be summarized before its next request: its last one filled too much.
+        """Whether an actor's conversation is to be summarized before its next request: its last one read too much.
 
-        A model whose provider compacts on its own side is left to it.
+        Too much is more than the deployment's bound (`OwnSettings.context_tokens`)
+        or than most of the model's context, whichever is less. A model whose
+        provider compacts on its own side is left to it, at the same bound
+        (`request`).
         """
         model = actor.model
-        return (
-            "compaction" not in model.can
-            and model.context > 0
-            and actor.last_input > COMPACT_SHARE * model.context
-        )
+        bound = self.settings.context_tokens
+        if model.context > 0:
+            bound = min(bound, COMPACT_SHARE * model.context)
+        return "compaction" not in model.can and actor.last_input > bound
 
     async def compact(self, actor: Actor) -> None:
         """Summarize an actor's conversation with its own model, keep the summary, and go on from it.
@@ -941,9 +969,7 @@ class OwnTurn(BaseTurn):
                 if error.kind not in RETRIED or tries >= TRIES or wait > LONGEST_WAIT_SECONDS:
                     raise Unanswered(error.kind) from error
                 await anyio.sleep(wait)
-        self.cost += priced(model, ended.usage)
-        self.input_tokens += ended.usage.input_tokens + ended.usage.cache_read_tokens + ended.usage.cache_write_tokens
-        self.output_tokens += ended.usage.output_tokens
+        self.count(model, ended.usage)
         summary = words(ended.message["parts"]).strip()
         if not summary:
             raise Unanswered("context")

@@ -382,6 +382,9 @@ preview(engine_id, path="previews/dusk-poster-v3.jpg", caption="The poster with 
 - Several directions for one decision go in one preview, named in the caption in the order shown.
 - `look: true` hands you the picture when you have to check it yourself at a glance; for the
   100% checks, `engine_screenshot` at 100% zoom is still the tool.
+- While you work, `engine_screenshot` of the window is the quick look the person sees small, as a
+  step; the flat copy is what they decide on. Say what changed in a retoucher's words: the layer,
+  the mask, the adjustment and its value.
 
 ## Credits
 

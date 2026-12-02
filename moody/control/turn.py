@@ -105,6 +105,11 @@ API_FAILURE = "The model could not be reached. Try again."
 # What the person is told of a turn that ended some other way than the agent finishing
 DECLINED = "The model declined to go on with this. Try asking another way."
 BROKE = "Something went wrong on our side, and this turn stopped."
+# How many of the agent's requests in a row may pass with nothing written for the person before the agent is
+# reminded to say where it is, how many times one turn reminds it, and what it is told
+QUIET_STEPS = 5
+QUIET_REMINDERS = 2
+QUIET_NOTE = "The person hasn't heard from you in a while: say in a few words what you're doing, then go on."
 # The summary of a call the person's stop ended, whoever ends it: the only trace a stop leaves in the log, which the
 # admin reports read (`admin.TurnFacts.outcome`)
 STOPPED = "Stopped"
@@ -584,6 +589,25 @@ class BaseTurn:
         self.looked_through = 0
         self.looked_at = -QUEUE_SECONDS
         self.looking = anyio.Lock()
+        # The agent's own requests since it last wrote the person something, and how often it was reminded to
+        self.quiet = 0
+        self.reminded = 0
+
+    def reminder(self) -> str | None:
+        """What the agent is told before its next request where it has worked too long without a word, or nothing.
+
+        A person watching a run of calls with nothing said cannot tell the
+        agent is on the right path, so after `QUIET_STEPS` silent requests
+        the agent is told to say where it is, at most `QUIET_REMINDERS`
+        times a turn so a long job is not interrupted without end. The note
+        is added after the results it follows, never in place of anything,
+        so the conversation stays a prefix of the next request.
+        """
+        if self.quiet < QUIET_STEPS or self.reminded >= QUIET_REMINDERS:
+            return None
+        self.quiet = 0
+        self.reminded += 1
+        return QUIET_NOTE
 
     async def emit(self, kind: str, data: dict[str, Any]) -> None:
         """Write an event of the turn without holding the loop up for the database."""
@@ -738,22 +762,29 @@ class BaseTurn:
         self,
         problem: dict[str, Any] | None,
         *,
-        input_tokens: int,
+        uncached_tokens: int,
+        cache_read_tokens: int,
+        cache_write_tokens: int,
         output_tokens: int,
         cost_usd: float,
         model: str,
     ) -> None:
         """Say why the turn stopped where `problem` gives a reason, then what it cost and which loop and model ran it.
 
-        `input_tokens` counts every kind: read from the cache, written to it,
-        and neither. `model` is the id of the model that answered the agent.
+        The input is told in its three kinds, since they are priced far apart
+        (a token read from the cache costs a fraction of one written to it),
+        and as their sum, `input_tokens`, which the admin page and the page's
+        footer read. `model` is the id of the model that answered the agent.
         """
         if problem:
             await self.emit("error", problem)
         await self.emit(
             "usage",
             {
-                "input_tokens": input_tokens,
+                "input_tokens": uncached_tokens + cache_read_tokens + cache_write_tokens,
+                "uncached_tokens": uncached_tokens,
+                "cache_read_tokens": cache_read_tokens,
+                "cache_write_tokens": cache_write_tokens,
                 "output_tokens": output_tokens,
                 "cost_usd": round(cost_usd, 4),
                 "seconds": round(time.monotonic() - self.started, 1),

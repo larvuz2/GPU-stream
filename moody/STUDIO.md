@@ -181,7 +181,7 @@ with `pip` for anything else for the session's length (`addons/modal/README.md`,
   machines. A file kept from a tab also meets the 200 MB bound of the page's
   upload first.
 - **The agent shows its work.** `preview(engine_id, path | paths, caption,
-  kind?, compare?, look?)` brings files an engine wrote in the project's
+  kind?, compare?, look?, step?)` brings files an engine wrote in the project's
   folder into the conversation as a work-in-progress card: a frame, a range
   the agent bounced or exported, a render, a document, of whatever length the
   agent chose with that engine's own commands. Nothing in the tool is about
@@ -198,7 +198,12 @@ with `pip` for anything else for the session's length (`addons/modal/README.md`,
   dimensions, size, and for sound its integrated loudness and true peak, read
   by ffmpeg), not the picture or the sound; `look` also hands it one small
   picture of each file (the image, four frames of a video, a sound's
-  waveform). `engine_screenshot` shows its picture as the same card. Previews
+  waveform). `step` marks a look at work in progress (a viewport, a draft
+  frame), which the page draws small among the agent's steps rather than as a
+  result card; a version is never one. `engine_screenshot` shows its picture
+  the same way, always as a step: the engine's screen, or in an Unreal engine
+  whose editor answers, the editor's own view of its level
+  (`CaptureActiveEditorView`), since the editor draws off the desktop. Previews
   are files of the bucket under `<user id>/<project id>/previews/`, never
   library entries, and go when the project does.
 - **An engine can run in the person's own browser tab.** An app whose catalog
@@ -351,7 +356,15 @@ ANY    /v1/relay/{connector}/{path}        a machine's request to a connected se
                                            token, 403 for another host or path, 402 at a limit
 POST   /v1/sessions/{sid}/link             {stream?} -> {url}: a fresh link to the desktop, or to the stream named
 DELETE /v1/sessions/{sid}                  stops an engine (existing)
-GET    /v1/projects/{pid}/events?after=N   {events: [Event], running}
+GET    /v1/projects/{pid}/events?after=N   {events: [Event], running}: up to 500 events after N, as a page polls
+GET    /v1/projects/{pid}/events?tail=true {events, running}: the log's end, the newest 200 events reached back to
+                                           where the oldest turn among them started (its opening message), 500 at
+                                           most, so a page opens a session at its end in one request and the
+                                           turns fold
+GET    /v1/projects/{pid}/events?before=N  {events, running}: up to 500 events before N, in order, which a page
+                                           fills in behind the end with, toward the start; empty at the start
+POST   /v1/projects/{pid}/seen             {project}: clears `attention`, as the page does while the person looks
+                                           at the session (open, tab in view); leaves `updated_at` as it was
 POST   /v1/projects/{pid}/messages         {text, priority?, attachments?: [asset id]} -> 202 {turn_id, queued}:
                                            starts a turn, or, while one runs, is queued in it (`queued: true`,
                                            the running turn's id). `attachments` are entries of this project's
@@ -389,7 +402,12 @@ DELETE /v1/epic                            disconnects -> the same as GET /v1/ep
 Project  {id, name, discipline, format, pinned, created_at, updated_at,
           github_repo: "owner/name" | null, github_branch: string | null,
           agent_branch: "moody/<adjective>-<name>-<id's first 8>", library_sections: [string],
-          plan: [{id, title, status: "pending" | "active" | "done" | "blocked"}]}
+          plan: [{id, title, status: "pending" | "active" | "done" | "blocked"}],
+          attention: "input" | "done" | null}: what the session asks of its person, kept by a trigger on
+          the log (20261205000000_attention.sql): an `ask`, an `approval`, or a `ui` card that waits sets
+          `input`; a `user_message` or an `approval_result` clears it; a `turn_end` sets `done` unless it
+          is `input`. The sidebar shows it as a dot (amber, or the name's color) on every row but the
+          open one, and re-reads the list every 20 s while the tab is in view and when a turn ends
 Session  the existing session shape, with project_id and app, and streams?: [{name, url}]
          for a running engine that streams more than its desktop: an Unreal engine's
          [{name: "Desktop", url}, {name: "Unreal", url}], each link minted for that
@@ -412,6 +430,10 @@ Event    {id, turn_id, kind, data, created_at}, kind one of
            message_read  {event_id}     the agent was handed a queued message
            text          {text}            a piece of the agent's reply, in order
            tool_start    {call_id, tool, title}
+                                              `title` says what the step does in the work: the
+                                              agent's own `description` of it on the tools
+                                              whose input says little (a shell command, an app's
+                                              command, an Unreal Editor tool), else derived
            tool_end      {call_id, ok, summary, media?: [{kind, url}]}  `media` are the files a
                                               call made; one whose file is gone is left out
            ask           {question, options: [string]}
@@ -421,10 +443,12 @@ Event    {id, turn_id, kind, data, created_at}, kind one of
            engine        {engine: Session}
            screen        {engine_id, stream}  the agent puts an engine, in one of its
                                               streams ("Desktop", "Unreal"), on the Screen
-           preview       {engine_id, caption, compare, items: [{kind: "image" | "audio" | "video"
+           preview       {engine_id, caption, compare, step?, items: [{kind: "image" | "audio" | "video"
                          | "file", url, name, seconds?, width?, height?}]}  work in progress the
                                               agent shows: files an engine wrote, or its screen;
-                                              `compare` makes two items a before and after pair.
+                                              `compare` makes two items a before and after pair;
+                                              `step: true` marks a look at work in progress,
+                                              drawn small, never a version.
                                               Each `url` is signed for the reading of the log
                                               that returned it, and an item whose file is gone
                                               is left out
@@ -527,7 +551,10 @@ message route spawned. The SDK runs its `claude` program as a child process
 of that worker; the program gets the Anthropic key, directories made for the
 turn, and the variables the deployment names (`MOODY_LOOP_ENV`), and nothing
 else of the worker's environment, so no other secret of the deployment is in
-a process the model steers.
+a process the model steers. The program summarizes a session once a request
+reads near the deployment's bound (`MOODY_AGENT_CONTEXT_TOKENS`, 150,000 by
+default, at least 100,000), keeping its latest messages word for word, since
+every step re-reads the whole session; the next turn resumes from the summary.
 
 - **Tools.** Moody's tools (`TOOLS` and `Agent.tool_<name>` in
   `moody/control/agent.py`) are served to the loop in process, which names
@@ -877,9 +904,11 @@ ui               {ui_id, title, kind: "components" | "html", spec?, html?, heigh
                                             button's label, null for a card with nothing to send
                                             back. `media` are the files the card shows, signed for
                                             each reading of the log
-usage            {input_tokens, output_tokens, cost_usd, seconds, agents}   once per turn, before turn_end.
-                                            `input_tokens` counts what was read from and written to
-                                            the cache too, `agents` the subagents the turn started
+usage            {input_tokens, uncached_tokens, cache_read_tokens, cache_write_tokens, output_tokens,
+                 cost_usd, seconds, agents}   once per turn, before turn_end. `input_tokens` is the
+                                            sum of the three kinds of input (read from the cache,
+                                            written to it, and neither), which are priced far apart;
+                                            `agents` the subagents the turn started
 ```
 
 ## Contract: the agent on Moody's own loop
@@ -931,9 +960,11 @@ calls differs.
   edited, since a provider checks that replayed reasoning belongs to the
   conversation and its cache is a prefix. A reply whose calls never got
   results (a worker that died between) is answered with errors when the
-  conversation is next read. A conversation that grows past most of its
-  model's context is summarized by that model and goes on from the summary;
-  Claude compacts on Anthropic's side where the model can. A model's
+  conversation is next read. A conversation whose last request read more
+  than the deployment's bound (`MOODY_AGENT_CONTEXT_TOKENS`, 150,000) or most
+  of its model's context is summarized by that model and goes on from the
+  summary; Claude compacts on Anthropic's side where the model can, with the
+  bound as its trigger. A model's
   reasoning is sent back only to the model and provider that wrote it.
 - **Switching** loop between turns starts a new session on the other loop,
   told what was said before from the project's log (`recap`), so neither
