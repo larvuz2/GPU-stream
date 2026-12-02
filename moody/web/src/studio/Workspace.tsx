@@ -53,6 +53,7 @@ import { AgentEnvironment } from './EnvironmentAgent';
 import { EngineSection, GitHubSection, type EpicReturn, type GitHubReturn } from './EnvironmentPanel';
 import { GitHubMark } from './Menu';
 import { FoldsContext, useFolds } from './folds';
+import { useNow } from './hooks';
 import { LatestBody } from './LatestPanel';
 import { LibraryBody } from './LibraryPanel';
 import { WorkingBody } from './WorkingPanel';
@@ -203,7 +204,9 @@ export function Workspace(props: WorkspaceProps) {
   const firstTaken = useRef(false);
 
   const agentShown = data.screenRequest;
-  const screen = pickScreen(engines, screenId ?? agentShown?.engineId ?? null);
+  // A minute's tick is enough for an engine that ended a while ago to leave the screen
+  const now = useNow(true, 60_000);
+  const screen = pickScreen(engines, screenId, agentShown?.engineId ?? null, now);
   // The versions take the screen where an edit of one is known: while no engine is at work on it,
   // and over the one engine the person chose them over, so another engine put on screen shows itself.
   const tracked = useMemo(() => shown.some((version) => version.edit !== null), [shown]);
@@ -740,21 +743,35 @@ function withoutTool(project: Project, tool: string): Record<string, typeof ALWA
   );
 }
 
+/** How long after it ended an engine the agent put on screen still shows there, saying how it ended. */
+const RECENT_END_MS = 10 * 60 * 1000;
+
 /**
  * The engine the screen shows: the one chosen while it is active, else the newest running one,
  * else the newest coming up.
  *
+ * With none active, an ended engine shows only where the person chose it in this page, or where
+ * the agent put it on screen and it ended within `RECENT_END_MS`. The agent's request is kept in
+ * the project's log for good, so without that bound an engine that ended yesterday would greet
+ * every visit with how it ended, and the page would keep asking it for a link it cannot give.
+ *
  * @param engines The project's engines.
- * @param chosen The engine the person or the agent put on screen, or `null`.
- * @returns The engine, or `null` when none is active.
+ * @param picked The engine the person put on screen in this page, or `null`.
+ * @param asked The engine the agent last put on screen, or `null`.
+ * @param now The time to measure "recently" from, in milliseconds.
+ * @returns The engine, or `null` when none is to be shown.
  */
-function pickScreen(engines: Session[], chosen: string | null): Session | null {
+function pickScreen(engines: Session[], picked: string | null, asked: string | null, now: number): Session | null {
   const active = engines.filter(isActive).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const chosen = picked ?? asked;
+  const endedRecently = (engine: Session): boolean =>
+    engine.ended_at !== null && now - Date.parse(engine.ended_at) < RECENT_END_MS;
   return (
     active.find((engine) => engine.id === chosen) ??
     active.find((engine) => engine.status === 'running') ??
     active[0] ??
-    engines.find((engine) => engine.id === chosen) ??
+    engines.find((engine) => engine.id === picked) ??
+    engines.find((engine) => engine.id === asked && endedRecently(engine)) ??
     null
   );
 }

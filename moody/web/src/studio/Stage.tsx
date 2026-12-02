@@ -71,7 +71,7 @@ import { cx } from '../lib/cx';
 import { clock, timestamp } from '../lib/format';
 import { useNow } from './hooks';
 import { MachineNotice } from './MachineNotice';
-import { describeEndReason, describeError } from './messages';
+import { describeEndReason, describeError, endedAtTimeLimit } from './messages';
 import { GPU_STARTING, GPU_STARTING_TIME, openStreamTab, startingOnGpu } from './present';
 import type { Version } from './transcript';
 import type { LocalEngine } from './useBrowserEngine';
@@ -645,6 +645,22 @@ function Empty({ engines, elsewhere, onStartEngine, onTakeOver }: EmptyProps) {
   );
 }
 
+/**
+ * How an engine that is over ended, in the words after its name.
+ *
+ * Only an engine that never ran "did not start"; one that ran and failed stopped unexpectedly,
+ * and one that reached its time limit simply stopped, as the reason under it says.
+ *
+ * @param engine The engine, ended or failed.
+ * @returns The words, such as `did not start`.
+ */
+function endedHow(engine: Session): string {
+  if (engine.status !== 'failed' || endedAtTimeLimit(engine.end_reason)) {
+    return 'has stopped';
+  }
+  return engine.started_at === null ? 'did not start' : 'stopped unexpectedly';
+}
+
 /** Props of {@link Waiting}. */
 interface WaitingProps {
   /** The engine, queued, starting, or ended. */
@@ -692,7 +708,7 @@ function Waiting({ engine, appName }: WaitingProps) {
         ) : (
           <>
             <p className="text-sm font-medium">
-              {appName} {engine.status === 'failed' ? 'did not start' : 'has stopped'}
+              {appName} {endedHow(engine)}
             </p>
             <p className="mt-1.5 text-xs text-muted">
               {describeEndReason(engine.end_reason) ?? 'Start it again from Environment.'}
