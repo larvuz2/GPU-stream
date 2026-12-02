@@ -35,11 +35,14 @@
  * that a call to a connected service is counted against its machine and its
  * account's day and refused past either, and that a thing an account made
  * there has that account as its owner, whoever records it later,
+ * that a project links at most eight repositories, none twice in any letter
+ * case, the first kept as its one repository whichever column a writer sets,
  * and that the keys a browser holds reach no row and no function. The migrations also
  * apply to a database with no Storage at all, as the first did, moving to the
  * GitHub App drops the OAuth App's grants a database already held, and moving
  * to the agent's loop keeps a project's events while its replayed conversation
- * goes. `npm test` runs it; it exits non-zero on a failure.
+ * goes, and moving to several repositories keeps a project's one as its list.
+ * `npm test` runs it; it exits non-zero on a failure.
  * @module
  */
 import { PGlite } from '@electric-sql/pglite';
@@ -537,6 +540,34 @@ await db.exec(`insert into github_connections (user_id,login,token_encrypted,ref
   values ('${A}','mara-films','gAAAA-sealed','gAAAA-refresh',now() + interval '8 hours',1001,'Mara')`);
 await db.exec(`insert into epic_connections (user_id,login,token_encrypted,scope) values ('${A}','mara-films','gAAAA-epic','read:packages')`);
 check("a project names no branch until it chooses one", (await one("select github_branch from projects where id=$1", [pa.id])).github_branch === null);
+// A project's repositories: the list, its first kept as `github_repo` for every writer, and what the list may hold.
+/**
+ * A project's repositories as the database holds them.
+ * @param id The project's id.
+ * @returns Its list, and the one repository the column from before names.
+ */
+const repos = async (id: unknown): Promise<string> => {
+  const row = await one("select github_repos, github_repo from projects where id=$1", [id]);
+  return `${JSON.stringify(row.github_repos)} ${String(row.github_repo)}`;
+};
+check("a project links no repository until it links one", await repos(pa.id) === "[] null", await repos(pa.id));
+await db.exec(`update projects set github_repos='{alice-gh/film,alice-gh/art,studio/sound}' where id='${pa.id}'`);
+check("the first of the list is the project's one repository", await repos(pa.id) === '["alice-gh/film","alice-gh/art","studio/sound"] alice-gh/film', await repos(pa.id));
+await db.exec(`update projects set github_repos='{alice-gh/art,studio/sound}' where id='${pa.id}'`);
+check("removing the first makes the next the main one", await repos(pa.id) === '["alice-gh/art","studio/sound"] alice-gh/art', await repos(pa.id));
+await db.exec(`update projects set github_repo='alice-gh/film' where id='${pa.id}'`);
+check("a writer of the one column alone links that repository alone, as the control plane from before does", await repos(pa.id) === '["alice-gh/film"] alice-gh/film', await repos(pa.id));
+await db.exec(`update projects set github_repo=null where id='${pa.id}'`);
+check("and unlinking it there unlinks every one", await repos(pa.id) === "[] null", await repos(pa.id));
+const pr = await one("insert into projects (user_id,name,discipline,github_repo) values ($1,'Imported','games','studio/game') returning id", [A]);
+check("a project made with one repository has it as its list", await repos(pr.id) === '["studio/game"] studio/game', await repos(pr.id));
+const nine = Array.from({ length: 9 }, (_, n) => `alice-gh/r${n}`);
+check("a project links at most eight repositories", /check/.test(await refused("update projects set github_repos=$1 where id=$2", [nine, pr.id]) ?? "")
+  && (await refused("update projects set github_repos=$1 where id=$2", [nine.slice(1), pr.id])) === null);
+check("a repository is linked once, in any letter case", /check/.test(await refused("update projects set github_repos=$1 where id=$2", [["studio/game", "Studio/Game"], pr.id]) ?? ""));
+check("each is owner/name, and none is missing", /check/.test(await refused("update projects set github_repos=$1 where id=$2", [["studio/game", "no name"], pr.id]) ?? "")
+  && /check/.test(await refused("update projects set github_repos=$1 where id=$2", [["studio/game", null], pr.id]) ?? ""));
+await db.exec(`delete from projects where id='${pr.id}'`);
 check("one Epic connection per user", /duplicate key/.test(await refused(`insert into epic_connections (user_id,login,token_encrypted) values ('${A}','x','y')`) ?? ""));
 const pc = await one("insert into projects (user_id,name,discipline) values ($1,'Gone','media') returning *", [A]);
 const ec = await one("select * from moody_request_session($1,'blender','cpu','auto',1,5,$2)", [A, pc.id]);
@@ -583,6 +614,11 @@ check("nor a name or a setting, once it can", unnamed.credits === 60 && unnamed.
 await upgraded.exec(migrations[migration("invites")] ?? "");
 const uninvited = (await upgraded.query<Row>("select p.credits, moody_invited(p.id, p.email) ok from moody_ensure_profile($1,$2,$3) p", [A, "a@x.test", 60])).rows[0] ?? {};
 check("an account from before there was a list keeps what it has, and is on no list", uninvited.credits === 60 && uninvited.ok === false, uninvited);
+const linkedBefore = (await upgraded.query<Row>(`insert into projects (user_id,name,discipline,github_repo,github_branch) values ('${A}','Linked','games','studio/game','release') returning id`)).rows[0] ?? {};
+for (const sql of migrations.slice(migration("invites") + 1)) await upgraded.exec(sql);
+const listedNow = (await upgraded.query<Row>("select github_repos, github_repo, github_branch from projects where id=$1", [linkedBefore.id])).rows[0] ?? {};
+check("moving to several repositories makes a project's one repository its list, with its branch",
+  JSON.stringify(listedNow.github_repos) === '["studio/game"]' && listedNow.github_repo === "studio/game" && listedNow.github_branch === "release", listedNow);
 const bare = new PGlite();
 await bare.exec(SUPABASE);
 check("the migrations apply where there is no Storage", await (async () => {
@@ -620,6 +656,9 @@ for (const role of ["anon", "authenticated"]) {
     && /permission denied/.test(await refused("select * from moody_connector_owners('elevenlabs', array['v-1'])") ?? ""));
   check(`${role} cannot call the trigger that keeps a session's attention`,
     (await one("select has_function_privilege(current_user, 'public.moody_note_attention()', 'execute') ok")).ok === false);
+  check(`${role} cannot call the functions that keep a project's repositories`,
+    (await one("select has_function_privilege(current_user, 'public.moody_keep_main_repo()', 'execute') ok")).ok === false
+    && (await one("select has_function_privilege(current_user, 'public.moody_repos_valid(text[])', 'execute') ok")).ok === false);
   check(`${role} cannot grant itself credits`, /permission denied/.test(await refused("select moody_add_credits($1,999,'grant',null)", [A]) ?? ""));
   check(`${role} cannot insert a profile`, /row-level security/.test(await refused(`insert into profiles (id) values ('${C}')`) ?? "") || /duplicate/.test(await refused(`insert into profiles (id) values ('${C}')`) ?? "x") === false);
   await db.exec("reset role");

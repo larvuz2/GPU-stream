@@ -230,6 +230,15 @@ other changes what the whole team has, and only the agent itself, which can
 ask the person, may do either. After a merge the agent's branch is deleted, so
 its next save starts a fresh one from the default branch rather than carrying
 merged history into a second pull request.
+
+A project may link several repositories; the first is its main one. Every
+GitHub tool takes `repo`, one of them, and acts on the main one without it
+(`repository`), which reads the links afresh so a repository the person just
+unlinked is not reached. The agent's branch has the same name in each
+repository it saves to, and its pull request, its checks, and its merge are
+each read from that one repository and nothing kept across them, so a head
+commit the person agreed to in one repository can only merge that
+repository's pull request.
 """
 
 from __future__ import annotations
@@ -851,6 +860,8 @@ def tool(
 
 
 STRING = {"type": "string"}
+# The repository a GitHub tool acts in, among the project's linked ones (`Agent.repository`)
+REPO = {"type": "string", "description": "One of the linked repositories, as owner/name; the main one when left out."}
 STRINGS = {"type": "array", "items": {"type": "string"}}
 ENGINE_ID = {"type": "string", "description": "The engine's id, from engine_list or engine_start."}
 # An engine where a tool also reaches the agent's own workspace
@@ -1567,7 +1578,7 @@ TOOLS = [
     ),
     tool(
         "github_save",
-        "Save a text file to the project's GitHub repository in one commit, creating or replacing it, on the agent's "
+        "Save a text file to a linked GitHub repository in one commit, creating or replacing it, on the agent's "
         "own branch (moody/<two words>-<id>), which is made from the default branch the first time. It never writes to "
         "the default branch or to a branch the agent did not make. Returns the branch and a compare link; github_pr "
         "opens the pull request when the person asks.",
@@ -1575,6 +1586,7 @@ TOOLS = [
             "path": {"type": "string", "description": "A path in the repository, like script/mara.fountain."},
             "content": STRING,
             "message": {"type": "string", "description": "The commit message."},
+            "repo": REPO,
         },
         ["path", "content", "message"],
         activity="processing",
@@ -1582,35 +1594,36 @@ TOOLS = [
     tool(
         "github_pr",
         "Open a pull request from the agent's own branch into the repository's default branch, or find the one already "
-        "open from it. Only when the person asks for their work to be reviewed or brought in. Returns its number, link, "
-        "and head commit.",
+        "open from it; one per repository. Only when the person asks for their work to be reviewed or brought in. "
+        "Returns its number, link, and head commit.",
         {
             "title": {"type": "string", "description": "A short title that says what the work is."},
             "body": {"type": "string", "description": "What changed and why, in a few lines, for the team reviewing it."},
+            "repo": REPO,
         },
         ["title", "body"],
         activity="processing", approval="ask", main_only=True,
     ),
     tool(
         "github_checks",
-        "The agent's pull request as it stands: open, merged, or closed, its head commit, whether GitHub can merge it, "
-        "and each CI check on its head (passed, failed, pending, or skipped), with a verdict.",
-        {},
+        "The agent's pull request in a repository as it stands: open, merged, or closed, its head commit, whether GitHub "
+        "can merge it, and each CI check on its head (passed, failed, pending, or skipped), with a verdict.",
+        {"repo": REPO},
         [],
         activity="analyzing", reads=True,
     ),
     tool(
         "github_merge",
-        "Merge the agent's pull request into the default branch. Only when the person told you to merge, and only once "
-        "every check passed. Give the head commit github_checks reported, which the person agreed to: a pull request "
-        "that has moved on since is not merged. Deletes the agent's branch after.",
-        {"head": {"type": "string", "description": "The head commit's SHA, as github_checks reported it."}},
+        "Merge the agent's pull request in a repository into its default branch. Only when the person told you to merge "
+        "it, and only once every check passed. Give the head commit github_checks reported, which the person agreed to: "
+        "a pull request that has moved on since is not merged. Deletes the agent's branch there after.",
+        {"head": {"type": "string", "description": "The head commit's SHA, as github_checks reported it."}, "repo": REPO},
         ["head"],
         activity="processing", approval="ask", main_only=True,
     ),
     tool(
         "github_read",
-        "Read a text file of the project's GitHub repository, or list a folder ('' for the top).",
+        "Read a text file of a linked GitHub repository, or list a folder ('' for the top).",
         {
             "path": STRING,
             "ref": {
@@ -1619,13 +1632,14 @@ TOOLS = [
                 "description": "default: the repository's default branch, what the team has (the default). "
                 "agent: the agent's own branch, what it saved.",
             },
+            "repo": REPO,
         },
         ["path"],
         activity="analyzing", reads=True,
     ),
     tool(
         "github_import",
-        "Bring a file of the linked repository's default branch into the library, as the newest media of an entry: a "
+        "Bring a file of a linked repository's default branch into the library, as the newest media of an entry: a "
         "picture, a sound, a video, or any other file. Use it to make the picture of a character, a product, or a "
         "place that is in the repository a reference for generation, by the entry's tag, or to take a file into an "
         "app (engine_import). A file Git LFS keeps is not fetched. There is a size limit, which a refusal names.",
@@ -1636,13 +1650,14 @@ TOOLS = [
                 "description": "The library entry the file is kept in, as its newest media: an existing entry by its "
                 "tag, or a new one by section, name, and tag.",
             },
+            "repo": REPO,
         },
         ["path", "save_to"],
         activity="processing",
     ),
     tool(
         "unreal_assets",
-        "List the assets of the Unreal project in the linked GitHub repository, from the repository alone, with no "
+        "List the assets of the Unreal project in a linked GitHub repository, from the repository alone, with no "
         "engine running: the .uproject's engine version (EngineAssociation) and plugins, every kind's count, and the "
         "paths, by kind. Kinds are read from each asset's name (Epic's naming conventions) and folder, not from the "
         "editor's Asset Registry. Also says whether the repository stores its binaries with Git LFS.",
@@ -1652,6 +1667,7 @@ TOOLS = [
                 "type": "string",
                 "description": "Only assets inside this folder of the repository, like Content/Characters.",
             },
+            "repo": REPO,
         },
         [],
         activity="searching", reads=True,
@@ -2639,8 +2655,10 @@ class Agent:
         """
         project = turn.project
         github = self.sessions.github_status(turn.user)
-        if project["github_repo"]:
-            linked = f"linked to {project['github_repo']}"
+        if project["github_repos"]:
+            linked = "linked to " + ", ".join(project["github_repos"]) + (
+                " (the first is the main one; name another with repo)" if len(project["github_repos"]) > 1 else ""
+            )
         elif github["connected"]:
             linked = "not linked to a repository yet; the person links one in the Environment panel"
         else:
@@ -3062,10 +3080,12 @@ class Agent:
         engine's command channel, or a look at its screen, is titled with the engine's app, read
         from the engine the call names (one that names no engine of the project is "Engine"), a
         channel's call with the command it runs (`channel_command`), wherever the engine runs. A
-        generation on a fal endpoint, not a preset, names the endpoint. No title names the
-        agent's workspace or its machine: the person sees what was done, never where.
+        generation on a fal endpoint, not a preset, names the endpoint. A GitHub call names its
+        repository wherever the project links more than one, so an approval to open or merge a
+        pull request says which. No title names the agent's workspace or its machine: the person
+        sees what was done, never where.
         """
-        said = str(arguments.get("description") or "").strip() if name in TITLED else ""
+        said =str(arguments.get("description") or "").strip() if name in TITLED else ""
         if said:
             return said[:120]
         apps = self.sessions.catalog.apps
@@ -3084,6 +3104,9 @@ class Agent:
         command = self.channel_command(arguments.get("method", ""), arguments.get("params"))
         model = arguments.get("model")
         on = f" on {model}" if isinstance(model, str) and model not in (*IMAGE_MODELS, *VIDEO_MODELS) else ""
+        linked = turn.project["github_repos"]
+        repo = str(arguments.get("repo") or (linked[0] if len(linked) > 1 else ""))
+        hub = f"in {repo}" if repo else "on GitHub"
         return {
             "ask_user": "Asking you",
             "update_plan": "Updating the plan",
@@ -3121,13 +3144,13 @@ class Agent:
             "preview": "Preparing a preview",
             "show_ui": f"Showing {arguments.get('title') or 'a card'}",
             "filmcraft": f"{self.app_name('filmcraft')}: {command}",
-            "github_save": f"Saving {arguments.get('path', '')} to the agent's branch on GitHub",
-            "github_import": f"Bringing {arguments.get('path', '')} from GitHub into the library",
-            "github_pr": "Opening a pull request on GitHub",
-            "github_checks": "Checking the pull request on GitHub",
-            "github_merge": "Merging the pull request on GitHub",
+            "github_save": f"Saving {arguments.get('path', '')} to the agent's branch {hub}",
+            "github_import": f"Bringing {arguments.get('path', '')} from {repo or 'GitHub'} into the library",
+            "github_pr": f"Opening a pull request {hub}",
+            "github_checks": f"Checking the pull request {hub}",
+            "github_merge": f"Merging the pull request {hub}",
             "github_read": f"Reading {arguments.get('path', '') or 'the repository'} from "
-            f"{'the agent' if arguments.get('ref') == 'agent' else 'the default'} branch on GitHub",
+            f"{'the agent' if arguments.get('ref') == 'agent' else 'the default'} branch {hub}",
             "unreal_assets": f"Listing the Unreal project's {arguments.get('kind') or 'assets'}"
             + (f" in {arguments['path']}" if arguments.get("path") else ""),
             "unreal_projects": "Looking for Unreal projects in the engine",
@@ -5703,20 +5726,37 @@ class Agent:
 
     # GitHub
 
-    def repository(self, turn: Turn) -> tuple[str, str]:
-        """The project's repository and the token that reaches it.
+    def repository(self, turn: Turn, repo: str | None = None) -> tuple[str, str]:
+        """The linked repository a GitHub tool acts in, as the project names it, and the token that reaches it.
+
+        Without `repo` it is the project's main repository, the first it links. The links are read
+        from the database at each call, so a repository the person unlinked during the turn is not
+        reached; the token is the person's own, so nothing their GitHub connection cannot reach is.
+        A call that names none is refused where the main repository is no longer the one the turn
+        began with: what the person was shown, an approval's title above all, named that one
+        (`title`), and the call must not land in another.
 
         Raises:
-            Refused: 409 where the person has not connected GitHub or linked the project.
+            Refused: 409 where the person has not connected GitHub or linked the project, or the main
+                repository changed during the turn and none is named; 400 for a `repo` the project
+                does not link, with the ones it does.
         """
         token = self.sessions.require_github(turn.user.id)
-        repo = turn.project["github_repo"]
-        if not repo:
+        rows = self.store.rows("projects", id=f"eq.{turn.project_id}")
+        linked = rows[0]["github_repos"] if rows else []
+        if not linked:
             raise Refused(409, "This project is not linked to a GitHub repository; the person links one in the Environment panel.")
-        return token, repo
+        if repo is None:
+            if turn.project["github_repos"][:1] != linked[:1]:
+                raise Refused(409, f"The project's main repository changed during this turn. Name the one you mean with repo: {', '.join(linked)}.")
+            return token, linked[0]
+        found = next((name for name in linked if name.lower() == repo.strip().lower()), None)
+        if found is None:
+            raise Refused(400, f"{repo} is not linked to this project. Its repositories: {', '.join(linked)}.")
+        return token, found
 
     def own_branch(self, turn: Turn, token: str, repo: str) -> str | None:
-        """The agent's branch in the project's repository, if it made one: its own name, else one that ends in the id.
+        """The agent's branch in a linked repository, if it made one there: its own name, else one that ends in the id.
 
         The second is a branch made before the agent's branches were named by
         their two words (`agent_branch`), which the project keeps working on.
@@ -5726,8 +5766,8 @@ class Agent:
         named = agent_branch(turn.project_id)
         return named if named in branches else next(iter(branches), None)
 
-    def tool_github_save(self, turn: Turn, path: str, content: str, message: str) -> Result:
-        token, repo = self.repository(turn)
+    def tool_github_save(self, turn: Turn, path: str, content: str, message: str, repo: str | None = None) -> Result:
+        token, repo = self.repository(turn, repo)
         where = repository_path(path)
         if not where:
             raise Refused(400, "Name the file to save.")
@@ -5768,8 +5808,8 @@ class Agent:
             f"Committed {where} to {branch}" + (", a new branch" if made else ""),
         )
 
-    def tool_github_read(self, turn: Turn, path: str, ref: str = "default") -> Result:
-        token, repo = self.repository(turn)
+    def tool_github_read(self, turn: Turn, path: str, ref: str = "default", repo: str | None = None) -> Result:
+        token, repo = self.repository(turn, repo)
         where = repository_path(path)
         branch = None
         if ref == "agent":
@@ -5785,7 +5825,7 @@ class Agent:
         text = found["text"]
         return Result(text if len(text) <= READ_LIMIT else text[:READ_LIMIT] + "\n[cut]", f"{len(text)} characters{side}")
 
-    def tool_github_import(self, turn: Turn, path: str, save_to: dict[str, Any]) -> Result:
+    def tool_github_import(self, turn: Turn, path: str, save_to: dict[str, Any], repo: str | None = None) -> Result:
         """Keep a file of the repository's default branch as the newest media of a library entry (`github_import`).
 
         The entry is held to being one before GitHub is asked (`keeping_in`), the file is read whole up to
@@ -5796,7 +5836,7 @@ class Agent:
             Refused: as `repository` and `keeping_in` do; 400 for no path or a folder, 413 for a file over the limit,
                 409 for a file Git LFS keeps.
         """
-        token, repo = self.repository(turn)
+        token, repo = self.repository(turn, repo)
         where = repository_path(path)
         if not where:
             raise Refused(400, "Name the file in the repository to bring in.")
@@ -5830,8 +5870,8 @@ class Agent:
         found = self.sessions.github.pulls(token, repo, branch, state=state)
         return branch, (self.sessions.github.pull(token, repo, found[0]["number"]) if found else None)
 
-    def tool_github_pr(self, turn: Turn, title: str, body: str) -> Result:
-        token, repo = self.repository(turn)
+    def tool_github_pr(self, turn: Turn, title: str, body: str, repo: str | None = None) -> Result:
+        token, repo = self.repository(turn, repo)
         branch, pull = self.agent_pull(turn, token, repo, "open")
         github = self.sessions.github
         made = pull is None
@@ -5843,6 +5883,7 @@ class Agent:
         return Result(
             json.dumps(
                 {
+                    "repo": repo,
                     "number": pull["number"],
                     "url": pull["html_url"],
                     "head": pull["head"]["sha"],
@@ -5853,17 +5894,17 @@ class Agent:
                     "Merge only when the person tells you to.",
                 }
             ),
-            f"{'Opened' if made else 'Found the open'} pull request #{pull['number']} from {branch}",
+            f"{'Opened' if made else 'Found the open'} pull request #{pull['number']} from {branch} in {repo}",
         )
 
-    def tool_github_checks(self, turn: Turn) -> Result:
-        token, repo = self.repository(turn)
+    def tool_github_checks(self, turn: Turn, repo: str | None = None) -> Result:
+        token, repo = self.repository(turn, repo)
         branch, pull = self.agent_pull(turn, token, repo, "all")
         if pull is None:
             return Result(
-                json.dumps({"branch": branch, "pull_request": None, "note": "No pull request from the agent's branch yet: "
-                            "open one with github_pr when the person asks."}),
-                f"No pull request from {branch} yet",
+                json.dumps({"repo": repo, "branch": branch, "pull_request": None, "note": "No pull request from the agent's "
+                            "branch yet: open one with github_pr when the person asks."}),
+                f"No pull request from {branch} in {repo} yet",
             )
         state = "merged" if pull.get("merged") else pull["state"]
         checks = self.sessions.github.checks(token, repo, pull["head"]["sha"]) if state == "open" else []
@@ -5872,6 +5913,7 @@ class Agent:
         return Result(
             json.dumps(
                 {
+                    "repo": repo,
                     "number": pull["number"],
                     "url": pull["html_url"],
                     "state": state,
@@ -5881,11 +5923,11 @@ class Agent:
                     "verdict": verdict,
                 }
             ),
-            f"#{pull['number']}: {verdict}",
+            f"{repo}#{pull['number']}: {verdict}",
         )
 
-    def tool_github_merge(self, turn: Turn, head: str) -> Result:
-        token, repo = self.repository(turn)
+    def tool_github_merge(self, turn: Turn, head: str, repo: str | None = None) -> Result:
+        token, repo = self.repository(turn, repo)
         branch, pull = self.agent_pull(turn, token, repo, "open")
         if pull is None:
             raise Refused(409, "There is no open pull request from the agent's branch to merge.")
@@ -5917,6 +5959,7 @@ class Agent:
         return Result(
             json.dumps(
                 {
+                    "repo": repo,
                     "number": pull["number"],
                     "url": pull["html_url"],
                     "merge_commit": merged.get("sha"),
@@ -5928,13 +5971,15 @@ class Agent:
                        if kept else f"{branch} could not be deleted; the person deletes it on GitHub."),
                 }
             ),
-            f"Merged pull request #{pull['number']} into {pull['base']['ref']}",
+            f"Merged pull request #{pull['number']} into {pull['base']['ref']} of {repo}",
         )
 
     # Unreal Engine
 
-    def tool_unreal_assets(self, turn: Turn, kind: str | None = None, path: str | None = None) -> Result:
-        token, repo = self.repository(turn)
+    def tool_unreal_assets(
+        self, turn: Turn, kind: str | None = None, path: str | None = None, repo: str | None = None
+    ) -> Result:
+        token, repo = self.repository(turn, repo)
         folder = repository_path(path or "")
         github = self.sessions.github
         base = github.repo(token, repo)["default_branch"]

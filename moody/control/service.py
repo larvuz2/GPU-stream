@@ -79,7 +79,9 @@ user's GitHub account is connected through a GitHub App whose
 user token, and the refresh token that renews it, are kept sealed
 (`github_client.py`); the token is refreshed only when it is about to expire
 (`github_token`), and the repositories offered are those of the app's
-installations the user reaches (`github_repos`).
+installations the user reaches (`github_repos`). A project links up to
+`LINKED_REPO_LIMIT` of them, in order (`link_repo`, `unlink_repo`): the first
+is its main repository, which `github_repo` names alone for whatever reads one.
 
 An app of status `byol` has a part that runs on a license the user brings.
 Unreal Engine's is the editor, on the user's Epic account, which Epic links to
@@ -98,7 +100,7 @@ every start of the app on a linked account and when the user connects Epic
 again, and forgotten when they disconnect it; it is never kept beside a session
 or used for another user's image.
 
-An Unreal engine of a project linked to a repository clones it as it starts:
+An Unreal engine of a project linked to a repository clones its main one as it starts:
 the start mints the user's GitHub App token afresh and hands it to the machine
 in an ephemeral Secret with the repository, its branch, and the name and
 address the user commits under (`clone_for`, `Clone`). The token is in no row,
@@ -230,7 +232,7 @@ MESSAGE_LIMIT = 20000
 # person's words, which the page shows as a line saying the repository was linked
 LINKED_NOTE = (
     "A note from the studio, not the person's words: they just linked the repository {repo} to this project. "
-    "Take a quick look, its top level and its README with github_read and nothing more, then tell them in one or "
+    "Take a quick look, its top level and its README with github_read (repo {repo}) and nothing more, then tell them in one or "
     "two short sentences what it is, and ask whether you should scan the whole project. Start no engine, save "
     "nothing, and show no card."
 )
@@ -255,6 +257,7 @@ PROJECT_FIELDS = (
     "created_at",
     "updated_at",
     "github_repo",
+    "github_repos",
     "github_branch",
     "library_sections",
     "plan",
@@ -279,6 +282,8 @@ SECTION_LIMIT = 30
 TAG_BODY = re.compile(r"[a-z0-9][a-z0-9_-]{0,47}")
 REPO_NAME = re.compile(r"[A-Za-z0-9._-]{1,100}")
 REPO_FULL_NAME = re.compile(r"[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}")
+# The most repositories one project links, which the database holds it to (`projects_github_repos_check`)
+LINKED_REPO_LIMIT = 8
 BRANCH_NAME = re.compile(r"[A-Za-z0-9._/-]{1,250}")
 # A GitHub App user token with less than this left is refreshed before it is used
 TOKEN_MARGIN_SECONDS = 300
@@ -1636,6 +1641,7 @@ class Sessions:
                 "format": project_format,
                 "library_sections": default_sections(offered, project_format),
                 "github_repo": linked[0],
+                "github_repos": [linked[0]] if linked[0] else [],
                 "github_branch": linked[1],
             },
         )
@@ -2934,8 +2940,8 @@ class Sessions:
             state, detail = "off", "GitHub is not configured on this deployment."
         elif not github["connected"]:
             state, detail = "available", "Connect GitHub to link a repository to this project."
-        elif project["github_repo"]:
-            state, detail = "connected", f"{project['github_repo']}, as {github.get('login', '')}; the agent saves to a branch of its own."
+        elif project["github_repos"]:
+            state, detail = "connected", f"{', '.join(project['github_repos'])}, as {github.get('login', '')}; the agent saves to a branch of its own."
         else:
             state, detail = "available", f"Connected as {github.get('login', '')}; no repository is linked to this project yet."
         found.append({"id": "github", "name": "GitHub", "kind": "repository", "state": state, "detail": detail})
@@ -3254,20 +3260,40 @@ class Sessions:
     def link_repo(
         self, user: User, project_id: str, repo: str | None = None, branch: str | None = None
     ) -> dict[str, Any]:
-        """Link the user's project to a repository they can read (`readable_repo`), at its default branch or `branch`.
+        """Add a repository the user can read (`readable_repo`) to their project's linked ones, at the end.
 
-        The branch is the one an Unreal engine clones as it starts; the agent's own branch is made
-        from the default branch whatever this is. A repository the project did not have before is
-        introduced by the agent (`introduce_repo`).
+        Linking one already linked, in any letter case, changes nothing and asks GitHub nothing,
+        except that the main repository (the first) is linked again with `branch`, which is the one an Unreal engine
+        clones as it starts (none: its default branch); the agent's own branch is made from the
+        default branch whatever this is. Only the main repository has such a branch, since a
+        machine clones only it. A repository the project did not have before is introduced by
+        the agent (`introduce_repo`). The list is written with its first as `github_repo`, which
+        the database also keeps so (`20261206000000_linked_repos.sql`).
+
+        Raises:
+            Refused: what `readable_repo` refuses; 400 for a branch of a repository that is not the
+                main one; 409 for a repository past `LINKED_REPO_LIMIT`.
         """
         project = self.owned_project(user, project_id)
+        linked = list(project["github_repos"])
+        if (repo or "").strip().lower() in [name.lower() for name in linked[1:]] and branch is None:
+            return self.public_project(project)
         full_name, chosen = self.readable_repo(user, repo, branch)
-        changed = self.store.update(
-            "projects",
-            {"github_repo": full_name, "github_branch": chosen, "updated_at": now()},
-            id=f"eq.{project['id']}",
-        )
-        if full_name != project["github_repo"]:
+        at = next((index for index, name in enumerate(linked) if name.lower() == full_name.lower()), len(linked))
+        added = at == len(linked)
+        if at > 0 and branch is not None:
+            raise Refused(400, f"Only the main repository, {linked[0]}, has a branch an engine clones.")
+        if added and len(linked) >= LINKED_REPO_LIMIT:
+            raise Refused(409, f"A project links at most {LINKED_REPO_LIMIT} repositories. Unlink one first.")
+        if not added and at > 0:
+            return self.public_project(project)
+        if added:
+            linked.append(full_name)
+        written = {"github_repos": linked, "github_repo": linked[0], "updated_at": now()}
+        if at == 0:
+            written["github_branch"] = chosen
+        changed = self.store.update("projects", written, id=f"eq.{project['id']}")
+        if added:
             self.introduce_repo(user, project["id"], full_name)
         return self.public_project(changed[0])
 
@@ -3279,7 +3305,7 @@ class Sessions:
         linked rather than words the person wrote. The agent reads the repository's top level and
         README, answers in a sentence or two, and asks whether to scan the whole project, so the
         person learns what came in without asking and nothing long runs on their credits unasked.
-        Linking the repository the project already has starts nothing.
+        Linking a repository the project already has starts nothing.
 
         No turn starts while the agent is off or a turn of the project runs: the person is busy
         with the agent, and the next turn reads the link in the project's state. A turn that could
@@ -3303,16 +3329,32 @@ class Sessions:
         except Refused:
             return
 
-    def unlink_repo(self, user: User, project_id: str) -> dict[str, Any]:
-        """Unlink the user's project from its repository, which stays as it is on GitHub."""
+    def unlink_repo(self, user: User, project_id: str, repo: str | None = None) -> dict[str, Any]:
+        """Unlink `repo` from the user's project, or every repository without it; each stays as it is on GitHub.
+
+        Unlinking the main repository makes the next one main, at its default branch. Unlinking
+        one the project does not link, in any letter case, changes nothing.
+
+        Raises:
+            Refused: 400 for a name that is not `owner/name`.
+        """
         project = self.owned_project(user, project_id)
-        changed = self.store.update(
-            "projects", {"github_repo": None, "github_branch": None, "updated_at": now()}, id=f"eq.{project['id']}"
-        )
+        if repo is not None and not REPO_FULL_NAME.fullmatch(repo):
+            raise Refused(400, "Name the repository as owner/name.")
+        linked = project["github_repos"]
+        kept = [name for name in linked if repo is not None and name.lower() != repo.lower()]
+        if len(kept) == len(linked):
+            return self.public_project(project)
+        written = {"github_repos": kept, "github_repo": kept[0] if kept else None, "updated_at": now()}
+        if not kept or kept[0] != linked[0]:
+            written["github_branch"] = None
+        changed = self.store.update("projects", written, id=f"eq.{project['id']}")
         return self.public_project(changed[0])
 
     def clone_for(self, session: dict[str, Any]) -> Clone | None:
         """For an Unreal start of a project linked to a repository, what its machine clones, with a fresh token.
+
+        The machine clones the project's main repository (`github_repo`, the first it links).
 
         The token is the user's GitHub App token, refreshed where it has less than
         `CLONE_TOKEN_SECONDS` left, so the clone and the work after it have most of its eight

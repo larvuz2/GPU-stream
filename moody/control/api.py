@@ -218,7 +218,7 @@ class Connect(BaseModel):
 
 
 class LinkRepo(BaseModel):
-    """What `POST /v1/projects/{pid}/github` takes: a repository, and the branch an engine clones where not its default."""
+    """What `POST /v1/projects/{pid}/github` takes: a repository to add, and, for the main one, the branch an engine clones."""
 
     repo: str | None = None
     branch: str | None = None
@@ -772,8 +772,8 @@ def create_app(
         return {"project": service().link_repo(who, project_id, body.repo, body.branch)}
 
     @app.delete("/v1/projects/{project_id}/github")
-    def unlink_repo(project_id: str, who: Who) -> dict[str, Any]:
-        return {"project": service().unlink_repo(who, project_id)}
+    def unlink_repo(project_id: str, who: Who, repo: str | None = None) -> dict[str, Any]:
+        return {"project": service().unlink_repo(who, project_id, repo)}
 
     # Epic: the GitHub account linked to it, which Unreal Engine's editor is pulled with
 

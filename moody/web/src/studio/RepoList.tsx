@@ -12,7 +12,8 @@
  * under it "Don't see your repository?" opens the app's installation page, where the person
  * installs it on their account or an organization, or, as an organization member who may not,
  * sends the request to its owners, who approve once. The Environment panel links a project with
- * it, and the new-project dialog imports one.
+ * it, showing the repositories it already links without offering them, and the new-project dialog
+ * imports one.
  * @module
  */
 import { useEffect, useState } from 'react';
@@ -31,6 +32,8 @@ interface RepoListProps {
   busy: boolean;
   /** The repository chosen, as `owner/name`, where the list holds a choice. */
   chosen?: string | null;
+  /** The repositories already linked, each `owner/name`, which the list shows and does not offer. */
+  linked?: readonly string[];
   /** Called with the repository the person picks. */
   onPick: (repo: GitHubRepo) => void;
   /** Sends the browser to the GitHub App's installation page. */
@@ -43,7 +46,7 @@ interface RepoListProps {
  * @param props The component's props.
  * @returns The list.
  */
-export function RepoList({ loadRepos, busy, chosen = null, onPick, onInstall }: RepoListProps) {
+export function RepoList({ loadRepos, busy, chosen = null, linked = [], onPick, onInstall }: RepoListProps) {
   const [repos, setRepos] = useState<GitHubRepo[] | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [query, setQuery] = useState('');
@@ -93,30 +96,34 @@ export function RepoList({ loadRepos, busy, chosen = null, onPick, onInstall }: 
             {repos?.length === 0 ? 'Moody’s GitHub App is on none of your repositories yet.' : 'No repository matches.'}
           </li>
         ) : (
-          shown.map((repo) => (
-            <li key={repo.full_name}>
-              <button
-                type="button"
-                className={cx(
-                  'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-white/[0.05]',
-                  chosen === repo.full_name && 'bg-white/[0.07]',
-                )}
-                aria-pressed={chosen === null ? undefined : chosen === repo.full_name}
-                disabled={busy}
-                onClick={() => {
-                  onPick(repo);
-                }}
-              >
-                {repo.private ? <Lock className="size-3 flex-none text-faint" aria-label="Private" /> : null}
-                <span className="min-w-0 flex-1 truncate">{repo.full_name}</span>
-                {chosen === repo.full_name ? (
-                  <Check className="size-3.5 flex-none text-fg" aria-hidden="true" />
-                ) : (
-                  <span className="text-[0.6875rem] text-faint">{ago(repo.updated_at, now)}</span>
-                )}
-              </button>
-            </li>
-          ))
+          shown.map((repo) => {
+            const isLinked = linked.some((one) => one.toLowerCase() === repo.full_name.toLowerCase());
+            return (
+              <li key={repo.full_name}>
+                <button
+                  type="button"
+                  className={cx(
+                    'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm',
+                    isLinked ? 'cursor-default text-faint' : 'hover:bg-white/[0.05]',
+                    chosen === repo.full_name && 'bg-white/[0.07]',
+                  )}
+                  aria-pressed={chosen === null ? undefined : chosen === repo.full_name}
+                  disabled={busy || isLinked}
+                  onClick={() => {
+                    onPick(repo);
+                  }}
+                >
+                  {repo.private ? <Lock className="size-3 flex-none text-faint" aria-label="Private" /> : null}
+                  <span className="min-w-0 flex-1 truncate">{repo.full_name}</span>
+                  {chosen === repo.full_name ? (
+                    <Check className="size-3.5 flex-none text-fg" aria-hidden="true" />
+                  ) : (
+                    <span className="text-[0.6875rem] text-faint">{isLinked ? 'Linked' : ago(repo.updated_at, now)}</span>
+                  )}
+                </button>
+              </li>
+            );
+          })
         )}
       </ul>
       <p className="mt-2 border-t border-line pt-2 text-xs leading-relaxed text-faint">

@@ -324,8 +324,14 @@ export interface Project {
   created_at: string;
   /** When anything of it last changed, as an ISO 8601 timestamp. */
   updated_at: string;
-  /** The GitHub repository it is linked to, as `owner/name`, or `null`. */
+  /** Its main repository, the first of {@link Project.github_repos}, or `null`. */
   github_repo: string | null;
+  /**
+   * The GitHub repositories it is linked to, each `owner/name`, in order, at most {@link MAX_REPOS}.
+   * The first is the main one: a machine clones it, and the agent's GitHub tools act on it unless
+   * told otherwise.
+   */
+  github_repos: string[];
   /**
    * The branch of it an Unreal engine clones, or `null` (or absent, from an older control plane)
    * for the repository's default branch.
@@ -1032,6 +1038,9 @@ export interface RepoLink {
   branch?: string;
 }
 
+/** The most repositories a project links. */
+export const MAX_REPOS = 8;
+
 /** What a connector is for. */
 const CONNECTOR_KINDS = ['generation', 'repository', 'search', 'tools', 'license', 'mcp'] as const;
 
@@ -1251,10 +1260,13 @@ export interface ControlPlane {
   githubRepos(): Promise<GitHubRepo[]>;
   /** Disconnects GitHub. */
   disconnectGitHub(): Promise<void>;
-  /** Links a project to a repository. */
+  /**
+   * Adds a repository to a project's, last; one already linked changes nothing, and the control
+   * plane refuses one past {@link MAX_REPOS}.
+   */
   linkRepo(projectId: string, link: RepoLink): Promise<Project>;
-  /** Unlinks a project from its repository. */
-  unlinkRepo(projectId: string): Promise<Project>;
+  /** Unlinks one repository from a project, `owner/name`, or every one where none is named. */
+  unlinkRepo(projectId: string, repo?: string): Promise<Project>;
   /** Reads the person's Epic connection, and whether Epic's registry lets it pull the editor. */
   epic(): Promise<EpicStatus>;
   /** Starts connecting Epic and returns GitHub's authorization page, which returns to `returnTo`. */
@@ -1512,17 +1524,24 @@ const isPlan = arrayOf(isPlanItem);
 const isAnswers: Guard<Record<string, string>> = (value): value is Record<string, string> =>
   isRecord(value) && Object.values(value).every(isString);
 
-/** A project as it is sent, before a format that is absent or `null` is read as none. */
-type ProjectReport = Omit<Project, 'format'> & { format?: string | null };
+/**
+ * A project as it is sent, before a format that is absent or `null` is read as none, and before a
+ * list of repositories that is absent, from a control plane that links one, is read from that one.
+ */
+type ProjectReport = Omit<Project, 'format' | 'github_repos'> & { format?: string | null; github_repos?: string[] };
 
 /**
  * Reads a project as it is sent.
  *
  * @param report The project as sent.
- * @returns The project, its format the empty string where it has none yet.
+ * @returns The project, its format the empty string where it has none yet, and its repositories listed.
  */
 function toProject(report: ProjectReport): Project {
-  return { ...report, format: report.format ?? '' };
+  return {
+    ...report,
+    format: report.format ?? '',
+    github_repos: report.github_repos ?? (report.github_repo === null ? [] : [report.github_repo]),
+  };
 }
 
 /** Checks a value into a {@link ProjectReport}. */
@@ -1536,6 +1555,7 @@ const isProjectReport: Guard<ProjectReport> = (value): value is ProjectReport =>
   isString(value.created_at) &&
   isString(value.updated_at) &&
   isNullableString(value.github_repo) &&
+  optional(isStrings)(value.github_repos) &&
   optional(isNullableString)(value.github_branch) &&
   optional(isString)(value.agent_branch) &&
   isStrings(value.library_sections) &&
@@ -2344,8 +2364,17 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     },
     linkRepo: async (projectId, link) =>
       toProject(field(await request('POST', projectPath(projectId, '/github'), link), 'project', isProjectReport)),
-    unlinkRepo: async (projectId) =>
-      toProject(field(await request('DELETE', projectPath(projectId, '/github')), 'project', isProjectReport)),
+    unlinkRepo: async (projectId, repo) =>
+      toProject(
+        field(
+          await request(
+            'DELETE',
+            projectPath(projectId, repo === undefined ? '/github' : `/github?repo=${encodeURIComponent(repo)}`),
+          ),
+          'project',
+          isProjectReport,
+        ),
+      ),
     epic: async () => {
       const report = expect(await request('GET', '/v1/epic'), isEpicReport);
       return {

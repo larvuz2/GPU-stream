@@ -467,10 +467,13 @@ export function Workspace(props: WorkspaceProps) {
               href={`https://github.com/${project.github_repo}`}
               target="_blank"
               rel="noopener noreferrer"
-              title={`${project.github_repo} on GitHub`}
+              title={`${project.github_repos.join(', ')} on GitHub`}
             >
               <GitHubMark className="size-3.5" />
               <span className="max-w-40 truncate">{project.github_repo}</span>
+              {project.github_repos.length > 1 ? (
+                <span className="text-faint">+{project.github_repos.length - 1}</span>
+              ) : null}
             </a>
           )}
           {narrow ? null : (
@@ -640,8 +643,8 @@ export function Workspace(props: WorkspaceProps) {
                   projects.accept(await connected(client).linkRepo(project.id, link));
                   data.readNow();
                 }}
-                onUnlink={async () => {
-                  projects.accept(await connected(client).unlinkRepo(project.id));
+                onUnlink={async (repo) => {
+                  projects.accept(await connected(client).unlinkRepo(project.id, repo));
                 }}
               />
               <AgentEnvironment
