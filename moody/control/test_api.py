@@ -681,6 +681,8 @@ class FakeLauncher:
         self.links: list[tuple[str, str]] = []
         # What a command containing each text answers, where it is not the default success
         self.answers: list[tuple[str, tuple[int, str]]] = []
+        # How many seconds a command containing each text runs before it answers, where that matters
+        self.durations: dict[str, float] = {}
         # The files a Sandbox holds, by path, where one's bytes matter; the reads made, and what was carried between two
         self.files: dict[str, bytes] = {}
         self.reads: list[tuple[str, str]] = []
@@ -745,6 +747,7 @@ class FakeLauncher:
 
     def exec(self, sandbox_id: str, command: str, timeout: int) -> tuple[int, str]:
         self.commands.append((sandbox_id, command))
+        time.sleep(next((seconds for text, seconds in self.durations.items() if text in command), 0))
         return next((answer for text, answer in self.answers if text in command), (0, f"ran in {sandbox_id}\n"))
 
     def read_file(self, sandbox_id: str, path: str, limit: int) -> bytes:
@@ -4632,6 +4635,9 @@ def test_an_editor_that_takes_no_call_or_crashed_is_said_in_the_machines_words_w
     assert "busy building shaders" in busy and "answer now" not in busy and "never wait inside one call" in busy
     silent = note("open", "not answering", "The Unreal Editor does not answer and its log has been still for 180 s.")
     assert "still for 180 s" in silent and "answer now" not in silent and "selkies-modal-job stop unreal-editor" in silent
+    assert silent.index("let it finish") < silent.index("selkies-modal-job stop unreal-editor"), (
+        "a long call of the agent's own writes nothing to the log either, so it is let finish before a restart"
+    )
     crashed = note("ended", "crashed", "The Unreal Editor crashed: Assertion failed: Fur.Num() > 0")
     assert "Assertion failed: Fur.Num() > 0" in crashed and "unreal_open opens EmberRidge again" in crashed
 
@@ -4699,20 +4705,30 @@ def test_unreal_mcp_reads_the_catalog_while_the_editor_is_not_answering_and_a_ca
     assert told["is_error"] and "not answering" in told["content"], "a tool runs only in the editor"
 
 
-def test_a_command_cut_off_at_its_limit_says_so_and_any_other_status_is_given_as_it_is(studio):
+def test_a_command_is_said_cut_off_only_where_it_ran_to_its_limit_and_any_other_status_is_given_as_it_is(studio):
     client, model, launcher = studio.client, studio.model, studio.launcher
     film = new_project(client)
     eid = start_engine(studio, film["id"])["id"]
-    launcher.answers += [("render-all", (agent_module.CUT_OFF_STATUS, "frame 212\n")), ("wait-job", (124, "still running\n"))]
-    cut, waited = use("engine_exec", engine_id=eid, command="render-all"), use("engine_exec", engine_id=eid, command="wait-job")
-    model.script(reply(cut, waited), reply(say("The render runs past the limit.")))
+    launcher.answers += [
+        ("render-all", (agent_module.CUT_OFF_STATUS, "frame 212\n")),
+        ("killed-job", (agent_module.CUT_OFF_STATUS, "frame 9\n")),
+        ("wait-job", (124, "still running\n")),
+    ]
+    launcher.durations["render-all"] = 1.0
+    cut = use("workspace", command="render-all", description="Rendering every shot", seconds=1)
+    ended, waited = use("engine_exec", engine_id=eid, command="killed-job"), use("engine_exec", engine_id=eid, command="wait-job")
+    model.script(reply(cut, ended, waited), reply(say("The render runs past the limit.")))
     message(client, film["id"], "Render it")
     results = tool_results(model.requests[-1])
     told = results[cut["id"]]
-    assert told["is_error"] and "cut off" in told["content"].lower() and "5-minute limit" in told["content"]
+    assert told["is_error"] and "cut off" in told["content"].lower() and "1-second limit" in told["content"]
     assert "may still be running" in told["content"] and "selkies-modal-job start" in told["content"] and "frame 212" in told["content"]
+    early = results[ended["id"]]
+    assert early["is_error"] and "without an exit status" in early["content"] and "before its 5-minute limit" in early["content"]
+    assert "cut off" not in early["content"].lower() and "frame 9" in early["content"], "a shell that ended early was not stopped at its limit"
     assert results[waited["id"]]["content"].startswith("exit status 124"), "a status Modal did not give for its limit means what the command says"
-    assert "Stopped at the 5-minute limit" in [summary for _, summary, _ in tools_shown(client, film["id"])]
+    summaries = [summary for _, summary, _ in tools_shown(client, film["id"])]
+    assert "Stopped at the 1-second limit" in summaries and "Ended without an exit status" in summaries
 
 
 def test_a_step_is_titled_in_the_agents_words_and_derived_where_it_gives_none_and_the_words_never_reach_the_tool(studio):
@@ -4759,6 +4775,19 @@ def test_a_preview_marked_as_a_step_is_a_look_at_work_in_progress_and_a_version_
     draft, result, version = previews(client, film["id"])
     assert draft["step"] is True, "a look at the work on its way is drawn small"
     assert "step" not in result and "step" not in version and version["version"] == "v3", "a result and a version are cards"
+
+
+def test_a_preview_is_counted_under_the_lock_that_keeps_the_unseen_work_as_tools_run_on_several_threads(studio):
+    film = new_project(studio.client)
+    turn = agent_module.Turn(studio.sessions, studio.store.rows("projects", id=f"eq.{film['id']}")[0], "turn-count", 3600)
+    shown = agent_module.Shown({"kind": "file", "name": "notes.txt"}, b"the shot list", "text/plain", "notes.txt", {})
+    showing = threading.Thread(target=studio.agent.show_preview, args=(turn, "eng-1", "The shot list", [shown], False))
+    with turn.unseen_lock:
+        showing.start()
+        showing.join(0.5)
+        assert showing.is_alive() and turn.pictures == 0, "the count waits while another thread holds the unseen work"
+    showing.join(5)
+    assert not showing.is_alive() and turn.pictures == 1
 
 
 def editor_view_answers(studio: SimpleNamespace, game: dict[str, Any]) -> bytes:
@@ -4822,6 +4851,31 @@ def test_an_unreal_editor_that_gives_no_view_shows_nothing_and_the_desktop_only_
     told = tool_results(model.requests[-1])[desktop["id"]]["content"]
     assert base64.b64decode(told[0]["source"]["data"]) == launcher.screenshot(sandbox), "with no editor open, the desktop"
     assert "nothing was shown to the person" in told[1]["text"] and previews(client, game["id"]) == [], "and only to the model"
+
+    crashed = {**opening, "editor": json.loads(editor_report(
+        "ended", phase="crashed", detail="The Unreal Editor crashed: Assertion failed: Fur.Num() > 0"))}
+    launcher.answers.insert(0, ("CaptureActiveEditorView", (3, json.dumps(crashed) + "\n")))
+    after = use("engine_screenshot", engine_id=engine["id"], caption="The lobby")
+    model.script(reply(after), reply(say("The editor crashed.")))
+    message(client, game["id"], "And now?")
+    told = tool_results(model.requests[-1])[after["id"]]["content"]
+    assert base64.b64decode(told[0]["source"]["data"]) == launcher.screenshot(sandbox), "a crashed editor's desktop, to the model"
+    assert "Assertion failed: Fur.Num() > 0" in told[1]["text"] and "nothing was shown to the person" in told[1]["text"], (
+        "with the crash in the machine's words"
+    )
+
+
+def test_an_unreal_capture_that_failed_in_an_answering_editor_says_the_editors_error_not_that_it_is_busy(studio, unreal_for_everyone):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    game, engine, sandbox = running_unreal(studio)
+    failed = {"ok": False, "error": "No active level viewport: the editor is playing the game."}
+    launcher.answers.insert(0, ("CaptureActiveEditorView", (1, json.dumps(failed) + "\n")))
+    look = use("engine_screenshot", engine_id=engine["id"], caption="The lobby")
+    model.script(reply(look), reply(say("The editor is playing the game.")))
+    message(client, game["id"], "Show me the lobby")
+    told = tool_results(model.requests[-1])[look["id"]]
+    assert isinstance(told["content"], str) and "No active level viewport: the editor is playing the game." in told["content"]
+    assert "busy" not in told["content"] and "Nothing was shown to the person" in told["content"] and previews(client, game["id"]) == []
 
 
 def test_the_unreal_tools_say_how_to_start_unreal_where_none_runs(studio):

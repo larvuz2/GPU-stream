@@ -46,7 +46,8 @@ with LFS set up does.
 
 **The token.** Git reaches it only through a credential helper,
 `selkies-modal-unreal-git-credential`, which reads it from the environment of
-the Git that asks. These commands alone are given that helper, through Git's
+the Git that asks. These commands alone, and those of `fetch.py`, which take
+the same environment (`git_environment`), are given that helper, through Git's
 configuration from the environment (`GIT_CONFIG_COUNT`), and every other helper
 is cleared for them first: a helper the developer set up, such as one storing
 into the keyring in the workspace, is never handed the token to keep. Git asks

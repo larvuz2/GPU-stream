@@ -116,7 +116,9 @@ def test_a_render_whose_frames_are_all_black_says_the_level_is_unlit_and_one_tha
     assert render.unlit(lit) == "", "a shot that fades in from black is not called unlit"
 
 
-def test_a_call_the_editor_does_not_answer_says_what_its_log_shows_it_doing(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_call_the_editor_has_not_finished_in_time_says_not_to_send_it_again_and_what_its_log_shows_it_doing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     with socket.socket() as listening:
         listening.bind(("127.0.0.1", 0))
         listening.listen()
@@ -126,7 +128,10 @@ def test_a_call_the_editor_does_not_answer_says_what_its_log_shows_it_doing(monk
         monkeypatch.setattr(editor.readiness, "activity", lambda: {"activity": "busy", "sentence": busy})
         with pytest.raises(editor.EditorError, match="busy building textures") as raised:
             editor.run("pass")
-    assert "not open" not in str(raised.value), "a busy editor is not called closed"
+    said = str(raised.value)
+    assert "not open" not in said, "a busy editor is not called closed"
+    assert "has not finished this call within 0.3 s" in said and "do not send it again" in said
+    assert "did not take the call" not in said, "a call the editor may be running is not said to be untaken"
 
 
 def test_a_stalled_render_waits_on_a_busy_editor_and_ends_at_once_on_a_crashed_one(
@@ -144,3 +149,16 @@ def test_a_stalled_render_waits_on_a_busy_editor_and_ends_at_once_on_a_crashed_o
     with pytest.raises(SystemExit) as crashed:
         render.wait_for(tmp_path / "marker", tmp_path / "frames", 10, 60)
     assert crashed.value.code == 4 and "The render stopped: The Unreal Editor crashed" in capsys.readouterr().err
+
+
+def test_a_stalled_render_that_finds_no_editor_says_none_runs_rather_than_a_dialog(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(render, "STALL_SECONDS", 0)
+    monkeypatch.setattr(render, "answers", lambda: False)
+    monkeypatch.setattr(render.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(render.readiness, "activity", lambda: {"activity": "not_open", "sentence": "No Unreal Editor runs on this machine."})
+    with pytest.raises(SystemExit) as ended:
+        render.wait_for(tmp_path / "marker", tmp_path / "frames", 10, 60)
+    said = capsys.readouterr().err
+    assert ended.value.code == 4 and "no Unreal Editor runs on this machine" in said and "dialog" not in said

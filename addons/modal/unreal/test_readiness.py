@@ -174,10 +174,13 @@ def test_an_open_editor_that_does_not_answer_reads_as_busy_with_what_while_its_l
     assert "building textures, meshes" in found["detail"] and found["log_seconds"] in (2, 3)
 
 
-def test_an_open_editor_whose_log_stays_still_and_does_not_answer_reads_as_silent(machine: dict) -> None:
+def test_an_open_editor_whose_log_stays_still_and_does_not_answer_reads_as_silent_naming_a_long_call_a_dialog_or_a_hang(
+    machine: dict,
+) -> None:
     logged(machine, START, STARTED, *building(4), still=readiness.SILENT_SECONDS + 60)
     found = readiness.state()
-    assert found["activity"] == "silent" and found["phase"] == "not answering" and "dialog" in found["detail"]
+    assert found["activity"] == "silent" and found["phase"] == "not answering"
+    assert all(cause in found["detail"] for cause in ("long call", "dialog", "hangs")) and "stop" not in found["detail"]
 
 
 def test_an_editor_compiling_shaders_reads_as_busy_however_long_its_log_stays_still(machine: dict) -> None:
@@ -220,19 +223,68 @@ def test_an_editor_whose_log_has_not_reached_its_start_is_still_opening(machine:
     assert found["editor"] == "opening" and found["activity"] == "opening" and found["phase"] == "starting the editor"
 
 
-def test_a_crash_in_the_log_reads_as_crashed_with_its_fatal_line_and_the_editor_is_not_asked(machine: dict, monkeypatch: pytest.MonkeyPatch) -> None:
-    def asked() -> bool:
-        raise AssertionError("a crashed editor is not asked")
-
-    monkeypatch.setattr(readiness, "mcp_answers", asked)
+def test_a_crash_in_the_log_reads_as_crashed_with_its_fatal_line_and_the_editor_is_not_asked_once_its_job_has_ended(
+    machine: dict, monkeypatch: pytest.MonkeyPatch,
+) -> None:
     logged(machine, START, STARTED, *building(3), "[2026.11.30-09.20.00:000][ 77]LogCore: === Critical error: ===",
            "Assertion failed: Fur.Num() > 0 [File:./Runtime/MadeUp.cpp] [Line: 12]", "", "0x00007f00 libUnrealEditor-MadeUp.so!Groom()")
     found = readiness.state()
     assert found["editor"] == "ended" and found["phase"] == "crashed" and found["activity"] == "crashed"
     assert found["fatal"].startswith("Assertion failed: Fur.Num() > 0") and "selkies-modal-job stop unreal-editor" in found["detail"]
+
+    def asked() -> bool:
+        raise AssertionError("the editor of a job that has ended is not asked")
+
+    monkeypatch.setattr(readiness, "mcp_answers", asked)
+    monkeypatch.setattr(readiness, "remote_control_answers", asked)
     machine["job"] = {"state": "failed (exit 134)", "started": ""}
+    assert readiness.state()["phase"] == "crashed"
     after = readiness.activity()
     assert after["activity"] == "crashed" and "Assertion failed" in after["sentence"], "the crash is still said once the job ended"
+
+
+def test_an_editor_that_answers_is_not_read_as_crashed_whatever_its_log_says(machine: dict) -> None:
+    machine["remote_control"] = True
+    logged(machine, START, STARTED, "[2026.11.30-09.20.00:000][ 77]LogCore: === Critical error: ===",
+           "Assertion failed: Fur.Num() > 0 [File:./Runtime/MadeUp.cpp] [Line: 12]")
+    found = readiness.state()
+    assert found["editor"] == "open" and found["activity"] == "idle" and found["phase"] == "ready"
+
+
+def test_only_the_engines_own_crash_lines_read_as_a_crash_and_a_scripts_output_never_does(machine: dict) -> None:
+    logged(machine, START, STARTED, "[2026.11.30-09.10.00:000][ 40]LogPython: Assertion failed: the made-up check of a script",
+           "[2026.11.30-09.10.01:000][ 41]LogPython: Fatal error in a made-up script, Unhandled Exception: SIGSEGV as text",
+           "[2026.11.30-09.10.02:000][ 42]LogTemp: Signal 11 caught by a made-up tool", "Signal 11 caught.", still=5)
+    assert readiness.state()["activity"] != "crashed" and readiness.state()["fatal"] is None
+    logged(machine, START, STARTED,
+           "[2026.11.30-09.20.00:000][ 77]LogCore: Error: appError called: Assertion failed: Thing != nullptr "
+           "[File:./Runtime/MadeUp/Private/Thing.cpp] [Line: 12]",
+           "[2026.11.30-09.20.00:000][ 77]LogCore: === Critical error: ===",
+           "Unhandled Exception: SIGSEGV: invalid attempt to write memory at address 0x0000000000000003",
+           "Assertion failed: Thing != nullptr [File:./Runtime/MadeUp/Private/Thing.cpp] [Line: 12]", still=5)
+    found = readiness.state()
+    assert found["activity"] == "crashed" and "Assertion failed: Thing != nullptr" in found["fatal"]
+    logged(machine, START, STARTED, "[2026.11.30-09.20.00:000][ 77]LogCore: === Critical error: ===",
+           "Unhandled Exception: SIGSEGV: invalid attempt to read memory at address 0x0000000000000008", still=5)
+    assert readiness.state()["fatal"].startswith("Unhandled Exception: SIGSEGV")
+
+
+def test_an_editor_stuck_before_its_start_with_a_still_log_reads_as_silent_not_about_to_answer(machine: dict) -> None:
+    machine["processes"] = {readiness.EDITOR_PROCESS}
+    logged(machine, START, "[2026.11.30-09.00.30:000][  0]LogModuleManager: Loaded a made-up plugin", still=readiness.SILENT_SECONDS + 60)
+    found = readiness.state()
+    assert found["activity"] == "silent" and found["phase"] == "not answering" and "usually answers" not in found["detail"]
+    assert readiness.activity()["activity"] == "silent"
+    machine["processes"] = {readiness.EDITOR_PROCESS, readiness.SHADER_PROCESS}
+    assert readiness.state()["activity"] == "opening", "a shader compiler at work is no stuck editor"
+
+
+def test_the_log_named_for_the_project_is_read_though_another_log_beside_it_is_newer(machine: dict) -> None:
+    logged(machine, START, STARTED, *building(40), still=30)
+    other = machine["project"].parent / "Capystone" / "Saved" / "Logs" / "made-up-browser.log"
+    other.write_text("a made-up line of another component\n")
+    found = readiness.state()
+    assert found["activity"] == "busy" and found["building"] == ["textures", "meshes"]
 
 
 def test_with_no_editor_job_the_reading_says_not_open(machine: dict) -> None:

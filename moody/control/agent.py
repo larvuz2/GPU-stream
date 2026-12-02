@@ -2070,10 +2070,13 @@ def editor_note(editor: dict[str, Any]) -> str:
     """What an Unreal machine's report on its editor means for the agent's next step, in a sentence or two.
 
     An open editor that takes no call (building what the project brought in,
-    or still on a dialog or a hang) and one that crashed are said in the
-    machine's own sentence (`detail`, from the editor's log), with the next
-    step, so the agent neither waits on an editor that is gone nor restarts
-    one that is working.
+    still on a dialog or a hang, or running one long script) and one that
+    crashed are said in the machine's own sentence (`detail`, from the
+    editor's log), with the next step, so the agent neither waits on an
+    editor that is gone nor restarts one that is working. An editor running
+    one long script writes nothing to its log, so one that is not answering
+    may be the agent's own long call: that is let finish before the person
+    is asked about a dialog or the editor is restarted.
     """
     project = editor.get("project") or "the project"
     state, phase, detail = editor.get("editor"), editor.get("phase") or "", editor.get("detail") or ""
@@ -2084,8 +2087,9 @@ def editor_note(editor: dict[str, Any]) -> str:
         )
     if state == "open" and phase == "not answering":
         return (
-            f"{detail} Ask the person whether the Unreal view shows a dialog, or restart the editor: "
-            f"`selkies-modal-job stop unreal-editor` in engine_exec, then unreal_open."
+            f"{detail} If you have a long call running in the editor, let it finish and check "
+            "`selkies-modal-unreal-mcp status` in engine_exec again. Otherwise ask the person whether the Unreal view "
+            "shows a dialog, or restart the editor: `selkies-modal-job stop unreal-editor` in engine_exec, then unreal_open."
         )
     if state == "ended" and phase == "crashed":
         return f"{detail} Tell the person plainly that it crashed; unreal_open opens {project} again."
@@ -2286,18 +2290,26 @@ def on_machine(arguments: dict[str, Any]) -> bool:
     return isinstance(engine_id, str) and engine_id not in ("", WORKSPACE_ID) and browser.app_of(engine_id) is None
 
 
-def shell_answer(status: int, output: str, seconds: int) -> Result:
+def shell_answer(status: int, output: str, seconds: int, took: float) -> Result:
     """What a shell command gives back, on an engine or the workspace: its status and its output's last `OUTPUT_LIMIT` characters.
 
     A command still running at its limit of `seconds` comes back with
-    `CUT_OFF_STATUS`, the one status Modal gives for that, so its answer
-    says what happened rather than leaving a bare number to be guessed at:
-    the command was stopped there, and what it started in the background
-    may still run.
+    `CUT_OFF_STATUS`, so its answer says what happened rather than leaving a
+    bare number to be guessed at: the command was stopped there, and what it
+    started in the background may still run. Modal gives that status also to
+    a command whose shell ended without one (killed, for one), so it means
+    the limit only where the call took (`took`, in seconds) the whole limit;
+    one that came back sooner says it ended without a status.
     """
     shown = output if len(output) <= OUTPUT_LIMIT else f"[the first {len(output) - OUTPUT_LIMIT} characters left out]\n{output[-OUTPUT_LIMIT:]}"
+    limit = f"{seconds // 60}-minute" if seconds % 60 == 0 else f"{seconds}-second"
+    if status == CUT_OFF_STATUS and took < seconds:
+        told = (
+            f"The command ended without an exit status after {round(took)} s, before its {limit} limit (its own shell "
+            "was ended, for one)."
+        )
+        return Result(f"{told}\n{shown}", "Ended without an exit status", ok=False)
     if status == CUT_OFF_STATUS:
-        limit = f"{seconds // 60}-minute" if seconds % 60 == 0 else f"{seconds}-second"
         told = (
             f"Cut off: the command was still running at its {limit} limit and was stopped there. What it started may "
             "still be running on the machine: check before running it again. Run long work as a job "
@@ -2384,6 +2396,11 @@ class Turn:
         """
         with self.unseen_lock:
             self.unseen = 0.0 if seconds is None else self.unseen + seconds
+
+    def showed_picture(self) -> None:
+        """Count a preview shown to the person, under the lock `unseen_work` keeps, as previews are shown from several threads."""
+        with self.unseen_lock:
+            self.pictures += 1
 
     def queued(self, after: int) -> list[dict[str, Any]]:
         """The messages the person queued under this turn after the event numbered `after`, oldest first, as rows."""
@@ -4539,8 +4556,7 @@ class Agent:
         row = self.running_workspace(turn)
         folder = shlex.quote(project_folder(turn.project_id))
         allowed = max(1, min(int(seconds or EXEC_SECONDS), self.sessions.config.workspace_command_seconds))
-        status, output = self.sessions.launcher.exec(row["sandbox_id"], f"mkdir -p {folder} && cd {folder} || exit 1\n{command}", allowed)
-        return shell_answer(status, output, allowed)
+        return self.shell(row["sandbox_id"], f"mkdir -p {folder} && cd {folder} || exit 1\n{command}", allowed)
 
     def tool_engine_start(self, turn: Turn, app: str, tier: str) -> Result:
         engine = self.sessions.start_engine(turn.user, turn.project_id, app, tier, "auto")
@@ -4658,7 +4674,11 @@ class Agent:
         machine's desktop is the program's window, handed to the model
         alone. An editor that is there but gives no view (busy, or still
         opening) gives no picture at all: its desktop shows nothing of the
-        work, so it stands in only where no editor is open.
+        work, so it stands in only where no editor is open, beside the
+        machine's report on the editor (`editor_note`), which names a crash.
+        An editor that answered that its capture failed (no level viewport,
+        a game playing) gives none either, and the agent is told its error
+        rather than that it is busy.
 
         Raises:
             Refused: 409 for the agent's workspace, which no one sees, and as `engine_sandbox` does.
@@ -4668,14 +4688,21 @@ class Agent:
         row, sandbox = self.engine_sandbox(turn, engine_id)
         name = self.app_name(row["app"])
         caption = (caption or "").strip() or None
+        said = ""
         if row["app"] == "unreal":
-            picture, editor = self.editor_view(sandbox)
+            picture, editor, failed = self.editor_view(sandbox)
             if picture is not None:
                 note = f"Shown to the person as: {caption}" if caption else (
                     "The editor's view of the level, for you alone: nothing was shown to the person. To show them the "
                     "work, aim the editor's camera at it and call again with a `caption` saying what it shows."
                 )
                 return self.screen_shown(turn, engine_id, picture, caption, note)
+            if failed:
+                return Result(
+                    f"The editor could not capture its view: {failed} Nothing was shown to the person.",
+                    "The editor could not capture its view",
+                    ok=False,
+                )
             if editor is None or editor.get("editor") not in NO_EDITOR:
                 said = editor_note(editor) + " " if editor else f"The Unreal Editor is open but busy: it gave no view within {VIEW_SECONDS} s. "
                 return Result(
@@ -4683,14 +4710,15 @@ class Agent:
                     "again when the step ends.",
                     "No picture while the editor is busy",
                 )
+            said = editor_note(editor) + " "
         note = (
-            f"{name}'s desktop, the program's window, for you alone: nothing was shown to the person. Show them the "
+            f"{said}{name}'s desktop, the program's window, for you alone: nothing was shown to the person. Show them the "
             "work with a frame you export and `preview`."
         )
         return self.screen_shown(turn, engine_id, self.sessions.launcher.screenshot(sandbox), None, note)
 
-    def editor_view(self, sandbox: str) -> tuple[bytes | None, dict[str, Any] | None]:
-        """The open Unreal Editor's view of its level now, as a picture, and the machine's report on its editor where it gave none.
+    def editor_view(self, sandbox: str) -> tuple[bytes | None, dict[str, Any] | None, str | None]:
+        """The open Unreal Editor's view of its level now, as a picture, the machine's report on its editor, and the capture's error.
 
         The editor's Unreal MCP renders its active camera offscreen
         (`CaptureActiveEditorView`), which the machine's client writes under
@@ -4702,8 +4730,10 @@ class Agent:
         picture, and so does an answer that is no picture; where the
         machine's client says its editor is not answering, its report
         (`editor_state`'s) comes back beside, so a caller can tell an editor
-        that is not open from one that is busy. An editor that took the
-        request and did not answer in time is busy, and gives no report.
+        that is not open from one that is busy. An editor that answered that
+        its capture tool failed (`ok` false with an `error`) gives that error
+        third, so it is not taken for a busy one. An editor that took the
+        request and did not answer in time is busy, and gives neither.
         """
         encoded = base64.b64encode(json.dumps(EDITOR_VIEW).encode()).decode()
         command = shlex.join(["selkies-modal-unreal-mcp", "call", EDITOR_VIEW_TOOL, "--arguments-base64", encoded])
@@ -4712,21 +4742,24 @@ class Agent:
         try:
             answer = json.loads(lines[-1]) if lines else {}
         except json.JSONDecodeError:
-            return None, None
+            return None, None, None
         if not isinstance(answer, dict):
-            return None, None
+            return None, None, None
         if status == UNREAL_MCP_CLOSED:
             editor = answer.get("editor")
-            return None, editor if isinstance(editor, dict) else None
+            return None, editor if isinstance(editor, dict) else None, None
+        error = answer.get("error")
+        if answer.get("ok") is False and isinstance(error, str) and error.strip():
+            return None, None, error.strip()
         files = answer.get("files") if status == 0 and answer.get("ok") else None
         if not isinstance(files, list) or not files or not isinstance(files[0], str):
-            return None, None
+            return None, None, None
         try:
             picture = self.sessions.launcher.read_file(sandbox, files[0], self.sessions.config.preview_limit_bytes)
         except (OSError, ValueError):
             picture = b""
         self.sessions.launcher.exec(sandbox, f"rm -f {shlex.quote(files[0])}", EXEC_SECONDS)
-        return (picture if any(picture.startswith(start) for start, _, _ in PICTURE_SIGNATURES) else None), None
+        return (picture if any(picture.startswith(start) for start, _, _ in PICTURE_SIGNATURES) else None), None, None
 
     def screen_shown(self, turn: Turn, engine_id: str, picture: bytes, caption: str | None, note: str) -> Result:
         """Hand a picture of an engine to the model with `note`, and show it to the person as a step where it has a caption.
@@ -4793,7 +4826,7 @@ class Agent:
         elif step:
             data["step"] = True
         turn.event("preview", data)
-        turn.pictures += 1
+        turn.showed_picture()
 
     def version_edit(self, sandbox: str, folder: str, version: str | None, chosen: list[str], files: list[Shown]) -> int | None:
         """Put on the file a v2 version's record names as its render what that record says of it (`edits`).
@@ -5175,8 +5208,13 @@ class Agent:
 
     def tool_engine_exec(self, turn: Turn, engine_id: str, command: str) -> Result:
         _, sandbox = self.engine_sandbox(turn, engine_id)
-        status, output = self.sessions.launcher.exec(sandbox, command, EXEC_SECONDS)
-        return shell_answer(status, output, EXEC_SECONDS)
+        return self.shell(sandbox, command, EXEC_SECONDS)
+
+    def shell(self, sandbox: str, command: str, seconds: int) -> Result:
+        """Run a shell command on a machine for at most `seconds`, and answer as `shell_answer` does with the time it took."""
+        began = time.monotonic()
+        status, output = self.sessions.launcher.exec(sandbox, command, seconds)
+        return shell_answer(status, output, seconds, time.monotonic() - began)
 
     def tool_engine_show(self, turn: Turn, engine_id: str, stream: str = DESKTOP) -> Result:
         if engine_id == WORKSPACE_ID:

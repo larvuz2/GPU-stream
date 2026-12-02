@@ -198,6 +198,56 @@ def test_the_time_limit_stops_the_walk_cleanly_keeping_what_it_wrote(team: Path,
     assert done.report()["not_fetched_yet"]["count"] == 2
 
 
+def test_a_round_stops_at_the_limit_after_a_batch_and_a_second_run_goes_further_without_downloading_again(
+    team: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(fetch, "LFS_BATCH", 1)
+    monkeypatch.setattr(fetch, "MOST_PACKAGES", 2)
+    first = fetch.fetch(team, "/Game/Chars/Hero/SK_Hero", "art")
+    assert first.written == ["Chars/Hero/SK_Hero.uasset", "Chars/Hero/M_Hero.uasset"], "the round stopped after its first batch"
+    assert "2 packages" in first.stopped and first.remaining == ["/Game/Shared/MF_Fade", "/Game/Textures/T_Hero_D"]
+    second = fetch.fetch(team, "/Game/Chars/Hero/SK_Hero", "art")
+    assert second.written == ["Textures/T_Hero_D.uasset", "Textures/T_Hero_D.ubulk"] and second.stopped == "", "what is kept is not counted"
+    git(team, "config", "lfs.url", f"file://{tmp_path}/gone.git")
+    third = fetch.fetch(team, "/Game/Chars/Hero/SK_Hero", "art")
+    assert third.written == [] and third.stopped == "", "what the clone's LFS store has is not downloaded again"
+
+
+def test_a_package_look_left_out_is_not_also_said_to_be_not_fetched_yet(island: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    reading = fetch.Branch.read
+    calls = {"count": 0}
+
+    def out_of_time_after_the_second_rounds_headers(self: fetch.Branch, paths: list) -> dict:
+        calls["count"] += 1
+        if calls["count"] == 4:
+            raise fetch.OutOfTime("cat-file blob")
+        return reading(self, paths)
+
+    monkeypatch.setattr(fetch.Branch, "read", out_of_time_after_the_second_rounds_headers)
+    done = fetch.fetch(island, "/Game/Maps/L_Isle", "art", look=True)
+    assert done.left_out == {"Blueprint": ["/Game/Props/BP_Door"]} and "limit" in done.stopped
+    assert "/Game/Chars/SK_Capy" in done.remaining and "/Game/Props/BP_Door" not in done.remaining
+
+
+def lives(pid: int) -> bool:
+    """Whether a process runs, a zombie being one that has ended."""
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
+    except OSError:
+        return False
+
+
+def test_a_git_command_at_the_time_limit_is_ended_with_everything_it_started(team: Path, tmp_path: Path) -> None:
+    child = tmp_path / "child"
+    with pytest.raises(fetch.OutOfTime):
+        fetch.git(team, "-c", f"alias.slow=!sleep 60 & echo $! > {child}; wait", "slow", deadline=fetch.time.monotonic() + 1)
+    pid = int(child.read_text())
+    gone = fetch.time.monotonic() + 2
+    while lives(pid) and fetch.time.monotonic() < gone:
+        fetch.time.sleep(0.05)
+    assert not lives(pid), "no child of git runs on"
+
+
 def test_a_fetch_that_fails_is_reported_rather_than_a_stale_branch_read(team: Path) -> None:
     git(team, "remote", "set-url", "origin", str(team.parent / "gone.git"))
     with pytest.raises(fetch.FetchError, match="could not fetch art from origin"):

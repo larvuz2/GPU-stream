@@ -25,12 +25,17 @@
 # stopped, 2 where there is no such job here, and 124 where it still runs, so
 # one command takes the place of a loop of `sleep` and `status`. It looks at
 # the job every `WAIT_POLL_SECONDS`, a local check that costs nothing. A wait
-# that ends with the job still running also says how long it has run and the
-# last `WAIT_LOG_LINES` lines of its log, so the caller learns how far it is.
+# that ends with the job still running also says how long it has run, where
+# its record holds when it started, and the last `WAIT_LOG_LINES` lines of its
+# log, so the caller learns how far it is.
 #
 # `stop` asks the job's process group to end (SIGTERM), gives it
 # `STOP_GRACE_SECONDS`, then kills what is left (SIGKILL), and returns once
-# the group is gone: an editor hung on its game thread ignores the first.
+# the group is gone: an editor hung on its game thread ignores the first. A job
+# that is not running here is signaled nothing and keeps its recorded state, so
+# a crash's `failed (exit 134)` is still read after a stop; that its record
+# says `running` is required too, since the number of a job that has ended may
+# have been given to another process since.
 #
 # A job that runs as long as the session itself, such as the Unreal Editor,
 # would keep the session from ever ending that way, so it is started with
@@ -172,7 +177,12 @@ case "${1-}" in
       done) exit 0 ;;
       running)
         alive "${dir}" || exit 1
-        echo "running for $(($(date -u +%s) - $(date -u -d "$(cat "${dir}/started")" +%s))) s; the end of its log:"
+        # An empty time would read as today's midnight
+        if [ -s "${dir}/started" ] && began="$(date -u -d "$(cat "${dir}/started")" +%s 2> /dev/null)"; then
+          echo "running for $(($(date -u +%s) - began)) s; the end of its log:"
+        else
+          echo "running, since a time its record does not hold; the end of its log:"
+        fi
         tail -n "${WAIT_LOG_LINES}" "${dir}/log" 2> /dev/null
         exit 124
         ;;
@@ -204,13 +214,16 @@ case "${1-}" in
   stop)
     valid_name "${2-}"
     pid="$(cat "${JOBS}/$2/pid" 2> /dev/null)" || { echo "selkies-modal-job: no job named $2" >&2; exit 1; }
-    # Only on the machine that started it: elsewhere its number is another process's
-    if alive "${JOBS}/$2"; then
-      kill -- "-${pid}" 2> /dev/null || kill "${pid}" 2> /dev/null
-      if ! group_ends "${pid}" "${STOP_GRACE_SECONDS}"; then
-        kill -KILL -- "-${pid}" 2> /dev/null
-        group_ends "${pid}" "${STOP_GRACE_SECONDS}" || { echo "selkies-modal-job: $2 did not end even when killed" >&2; exit 1; }
-      fi
+    # Only a job running on the machine that started it: elsewhere, or once it has ended, its number may be another process's
+    if [ "$(cat "${JOBS}/$2/state" 2> /dev/null)" != running ] || ! alive "${JOBS}/$2"; then
+      echo "$2 is not running here; its record stays as it is"
+      describe "${JOBS}/$2"
+      exit 0
+    fi
+    kill -- "-${pid}" 2> /dev/null || kill "${pid}" 2> /dev/null
+    if ! group_ends "${pid}" "${STOP_GRACE_SECONDS}"; then
+      kill -KILL -- "-${pid}" 2> /dev/null
+      group_ends "${pid}" "${STOP_GRACE_SECONDS}" || { echo "selkies-modal-job: $2 did not end even when killed" >&2; exit 1; }
     fi
     echo "stopped" > "${JOBS}/$2/state"
     echo "stopped $2"

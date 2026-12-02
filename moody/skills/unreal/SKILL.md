@@ -67,7 +67,8 @@ counts, from one `unreal_mcp` `toolsets` call with no engine_id.
   `engine_exec`.
 - **When the editor does not answer, read what it is doing**: `selkies-modal-unreal-mcp status`
   reads its log without asking it, in a moment. `activity` is `opening`, `idle`, `busy` (what it
-  builds, and that it is moving), `silent` (its log still: a dialog or a hang), or `crashed` (with
+  builds, and that it is moving), `silent` (its log still: a long call still running in it, a
+  dialog, or a hang, which the log cannot tell apart), or `crashed` (with
   `fatal`, the line that says why); `detail` says it in a sentence. Tell the person that sentence
   in plain words and about how long, then go on; never wait blind.
 - **A crashed or hung editor**: `selkies-modal-job stop unreal-editor`, which returns once it is
@@ -216,10 +217,13 @@ download a whole branch for that, and never write a closure of your own.
 - A map, or anything large: `fetch ... --look`, started as a job (`selkies-modal-job start
   fetch -- selkies-modal-unreal-tool fetch /Game/Maps/MAP --branch BRANCH --look`). A map brings
   its World Partition actors. `--look` leaves out Blueprints, sounds, and animation sequences,
-  which a picture does not need and which reach most of a game. Its log says each round's
-  progress (`selkies-modal-job wait fetch --timeout 240` shows it); its result lists `left_out`
-  by kind. Fetch one of those by name afterward when the shot needs it (an animation for a
-  character).
+  which a picture does not need and which reach most of a game. A prop or a character placed in
+  the map as a Blueprint is left out with them, so the picture can have holes where they stand.
+  `--look` reads each package to learn its class, so it saves following what a left-out package
+  references, not that package's own download. Its log says each round's progress
+  (`selkies-modal-job wait fetch --timeout 240` shows it); its result lists `left_out` by kind.
+  Fetch one of those by name, without `--look`, when the shot needs it (a Blueprint prop in view,
+  an animation for a character).
 - The first open of what came in builds it (textures, meshes, shaders), and the editor takes no
   call meanwhile: over ten minutes for about 900 files of a map. Say so to the person before you
   open it, and read `selkies-modal-unreal-mcp status` rather than wait blind. Finished builds are
@@ -287,7 +291,7 @@ render it for real only when they say so:
 
 The full render, `still`, and `playtest` play the level, which runs the game. Where the game cannot
 start on this machine (Blueprints that do not compile, often for a plugin it lacks), the tool stops
-within a minute and says the editor is waiting on a dialog. Never ask the person to click it: run
+within a minute and says the editor stopped answering, most often on a dialog. Never ask the person to click it: run
 `health`, name the Blueprints that fail and why, and offer what works now (the glimpse) and what
 would fix the rest. A job, a render or a download, keeps the machine running and counting minutes
 until it ends: say so when you start one, and stop the engine once nothing needs it.

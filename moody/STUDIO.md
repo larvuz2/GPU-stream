@@ -205,8 +205,11 @@ with `pip` for anything else for the session's length (`addons/modal/README.md`,
   editor answers within 15 seconds, the editor's own view of its level
   (`CaptureActiveEditorView`), since the editor draws off the desktop. Only
   that view is shown to the person, as a step under the `caption` the agent
-  gives it; a desktop is the program's window and is never shown, and an
-  editor that is open but busy gives no picture at all. Previews
+  gives it; a desktop is the program's window and is never shown (beside an
+  editor that ended or is not open, the model is told the machine's report
+  on it, a crash's fatal line included), and an editor that is open but busy,
+  or whose capture failed, gives no picture at all: a failed capture tells
+  the model the editor's own error. Previews
   are files of the bucket under `<user id>/<project id>/previews/`, never
   library entries, and go when the project does.
 - **An engine can run in the person's own browser tab.** An app whose catalog

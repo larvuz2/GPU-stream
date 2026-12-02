@@ -1105,19 +1105,20 @@ fields, or shaders for content just brought in takes no call on its game
 thread for minutes, and a call that times out cannot tell that from a dialog
 or a crash. `activity` is `not_open`, `opening`, `idle`, `busy` (with
 `building`, the plain names of what it builds, and `log_categories`, the lines
-of each log category in the log's last minute), `silent` (open, not answering,
-its log still for two minutes: a dialog or a hang), or `crashed` (`fatal`, the
-line that says why; `editor` then reads `ended`, so nothing waits for it);
-`log_seconds` is how long since the log grew, and `detail` says it all in one
-sentence. A call to the editor that does not answer (`selkies-modal-unreal-python`,
-`selkies-modal-unreal-render`, the tools) ends with that sentence, not "not
-open", and gives up after 240 s, under the agent's limit on one command. The
-log lines, categories, and the startup line were read from Unreal 5.9 editor
-logs of a real project, where the reading takes 25 to 45 ms; those logs held
-neither a build of new content nor a crash, so the build categories (any
-holding `Texture`, `Mesh`, `DistanceField`, `Nanite`, or `Shader`) and the
-crash markers (Unreal's `=== Critical error: ===`, `Fatal error`, `Assertion
-failed:`, an unhandled signal) are unmeasured on a live editor.
+of each log category in the log's last minute), `silent` (not answering, its
+log still for two minutes: a long call running in it, a dialog, or a hang,
+which the log cannot tell apart; an editor stuck before its start reads so
+too), or `crashed` (`fatal`, the line that says why; `editor` then reads
+`ended`, so nothing waits for it, though a running editor that answers is
+never read as crashed); `log_seconds` is how long since the log grew, and
+`detail` says it all in one sentence. A call to the editor that it has not
+finished within 240 s (`selkies-modal-unreal-python`,
+`selkies-modal-unreal-render`, the tools) says so, that it must not be sent
+again since the editor may still run it, and that sentence, so the agent has
+an answer before its 300 s limit on one command. The log categories that count
+as a build are whole names (`BUILDS`), and a crash is read from the engine's
+own lines alone (`CRASH`); `readiness.py`'s docblock says what was measured,
+on which editor, and what is not.
 
 `selkies-modal-job stop unreal-editor` ends the editor's process group: it
 asks with SIGTERM, kills what is left after 10 s, and returns once it is gone.
