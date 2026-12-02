@@ -32,6 +32,9 @@ for:
   and named in the report. Where anything else stops the editor in a dialog,
   which nobody can answer off screen, the editor stops answering; that is
   noticed within `STALL_SECONDS` of no progress and said, rather than waited out.
+  An editor that does not answer is read by its log (`readiness.activity`): one
+  still building what the shot needs is waited for, saying so; one silent or
+  crashed ends the render with that, and so does finding no editor at all.
 
 Its frames are then made into an H.264 MP4 with ffmpeg, at `renders/<name>-glimpse.mp4` (or `-final`)
 in the project folder (`selkies-modal-project`), where the agent's `preview`
@@ -73,12 +76,12 @@ from pathlib import Path
 
 sys.path[:0] = ["/usr/local/share/selkies-modal/unreal", str(Path(__file__).resolve().parent)]
 
-from editor import EditorError, Ran, answers, run  # noqa: E402
+from editor import EditorError, Ran, answers, readiness, run  # noqa: E402
 
 RESULT_PREFIX = "MOODY_RENDER "
 # How long each kind of render is waited for before it is called stuck
 WAIT_SECONDS = {"glimpse": 15 * 60, "still": 30 * 60, "final": 6 * 60 * 60}
-# A render with no new frame for this long is checked: an editor that no longer answers is stuck behind a dialog
+# A render with no new frame for this long is checked: an editor that no longer answers is read by its log
 STALL_SECONDS = 45
 # The size a glimpse is captured at, which `sequence_capture` takes for each frame
 GLIMPSE_SIZE = (960, 540)
@@ -128,7 +131,8 @@ def wait_for(marker: Path, frames_folder: Path, total: int, limit: float) -> dic
     """The job's end as its marker says it, saying how far it is every half minute.
 
     A render that writes no frame for `STALL_SECONDS` is asked after: the editor is pinged, and one
-    that does not answer is stuck (a modal dialog, most often Play In Editor's about Blueprint errors).
+    that does not answer is read by its log (`readiness.activity`): still building, it is waited for; silent, the
+    render ends with what that may be (a modal dialog most often, Play In Editor's about Blueprint errors).
 
     Raises:
         SystemExit: 4 where it did not end within `limit` seconds, or the editor stopped answering.
@@ -143,10 +147,18 @@ def wait_for(marker: Path, frames_folder: Path, total: int, limit: float) -> dic
         if now != done:
             done, progressed = now, time.monotonic()
         if time.monotonic() - progressed >= STALL_SECONDS:
-            if not answers():
-                fail(4, "The Unreal Editor stopped answering during the render: a dialog in it is waiting for an answer, which "
-                        "the Unreal view shows. A glimpse runs no game and works all the same; the full render plays the level, "
-                        "so whatever the dialog asks has to be answered or fixed first.")
+            doing = {"activity": "idle"} if answers() else readiness.activity()
+            if doing["activity"] == "busy":
+                print(doing["sentence"], file=sys.stderr, flush=True)
+            elif doing["activity"] == "crashed":
+                fail(4, f"The render stopped: {doing['sentence']}")
+            elif doing["activity"] == "not_open":
+                fail(4, "The render stopped: no Unreal Editor runs on this machine any more, and its log names no crash. "
+                        "Open the project again (selkies-modal-unreal-open) and render again.")
+            elif doing["activity"] != "idle":
+                fail(4, f"The Unreal Editor stopped answering during the render. {doing['sentence']} A glimpse runs no game and "
+                        "works all the same; the full render plays the level, so a dialog it raised has to be answered or fixed "
+                        "first.")
             progressed = time.monotonic()
         if time.monotonic() - said >= 30:
             print(f"{done} of {total} frames", file=sys.stderr, flush=True)

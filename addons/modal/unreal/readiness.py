@@ -29,6 +29,44 @@ the agent writing a loop of its own around `curl`:
 Ready means answering, not finished: MCP and Remote Control take requests
 while shaders compile, so reading the project never waits for them (`phase`
 says `compiling shaders` while they do).
+
+**What the editor is doing, asking it nothing** (`activity`). An editor whose
+game thread is building what a project just brought in (textures, meshes and
+their distance fields, shaders) takes no call for minutes, and a call that
+times out cannot tell that from a dialog, a hang, a crash, or no editor. So
+the editor's own log (`<project>.log` under the project's `Saved/Logs`, else
+the newest there) is read instead, its last `TAIL_BYTES`, with whether its job
+runs: how long since the log last grew, how many lines each log category wrote
+in the last minute of it (`BUILDS` names the ones that mean a build in plain
+words), whether the editor got past its start (its "Total Editor Startup Time"
+line, or a line of a frame past the first, the second bracket of every line),
+and the first line of a crash (`CRASH`, the engine's own lines alone, so a
+script's output cannot read as one). That reads as one of `not_open`,
+`opening`, `idle`, `busy` (with what), `silent` (its log still for
+`SILENT_SECONDS`, no C++ build and no shader compiler running, and no answer:
+a long call running in it, which writes nothing to the log, a dialog waiting
+for an answer, or a hang, which the log cannot tell apart; an editor stuck
+before its start, on a dialog on its first frame, reads so too), and `crashed`
+(with the fatal line), in milliseconds and whatever the editor is doing. While
+its job runs, a crash line reads as `crashed` only when the editor does not
+answer, since an editor that answers is not down whatever its log says; once
+the job has ended, a crash in this run's log is `crashed` without asking
+anything. `state` carries it (`activity` and its fields, `detail` its
+sentence), and a call that times out says it (`editor.py`, `render.py`).
+
+A still log alone does not mean a hang. Measured on the first open of a map
+fetched from a game's branch, on a T4's four cores: the editor wrote
+`LogTexture` and `LogMeshUtilities` lines for six minutes on one frame, then
+nothing for four while its four shader compilers worked through 2,823
+shaders, and took no call in all ten. So a running `ShaderCompileWorker`
+reads as busy whatever the log does; the workers end soon after their last
+job, so they are not there beside a dialog. That run then ended in a crash
+whose lines `CRASH` matches (`appError called: Assertion failed:`, the
+`=== Critical error: ===` banner, `Unhandled Exception: SIGSEGV`).
+
+The editor renames its last run's log as it starts and writes a new one, so a
+log last written before this machine's editor job started is the run
+before's, a crash in it included, and is not read.
 """
 
 from __future__ import annotations
@@ -36,6 +74,7 @@ from __future__ import annotations
 import calendar
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -60,6 +99,27 @@ CHECK_SECONDS = 2.0
 EDITOR_PROCESS = "Binaries/Linux/UnrealEditor( |$)"
 BUILD_PROCESS = "UnrealBuildTool|Build/BatchFiles/Linux/Build.sh"
 SHADER_PROCESS = "Binaries/Linux/ShaderCompileWorker"
+# How much of the end of the editor's log is read: more than a minute of a build's lines, read in milliseconds
+TAIL_BYTES = 2 * 1024**2
+# The span of the log's newest lines whose categories are counted
+WINDOW_SECONDS = 60
+# How long an editor that does not answer may keep its log still before it reads as silent rather than busy
+SILENT_SECONDS = 120
+# How many of the busiest categories a reading names
+CATEGORIES_MOST = 8
+# A line of the editor's log: `[2026.12.01-04.39.25:951][ 42]LogTexture: Display: ...`, its time, frame, and category
+LOG_LINE = re.compile(r"^\[(\d{4}\.\d\d\.\d\d-\d\d\.\d\d\.\d\d):(\d{3})\]\[\s*(\d+)\]([A-Za-z0-9_]+):")
+# The line the editor writes once it has started
+STARTED = "Total Editor Startup Time"
+# The lines of a crash, its time and frame taken off: the engine's own (`LogCore`) error, banner, assertion, or fatal error,
+# and the crash handler's unprefixed exception, assertion, and fatal error, which a script's output under its own
+# category never matches
+CRASH = re.compile(r"LogCore:.*(?:appError called|=== Critical error: ===|Assertion failed:|Fatal error)"
+                   r"|Unhandled Exception: SIG|Assertion failed:|Fatal error")
+# The log categories that mean the editor is building content, by the plain name a reading gives them: the ones the
+# measured build wrote, by their whole names (every start writes `LogTextureFormatASTC` lines, which are no build)
+BUILDS = (("textures", frozenset({"LogTexture"})), ("meshes", frozenset({"LogStaticMesh", "LogMeshUtilities"})),
+          ("shaders", frozenset({"LogShaderCompilers"})))
 
 
 def command(*argv: str, seconds: float = 10.0) -> str:
@@ -87,10 +147,10 @@ def editor_job() -> dict[str, str]:
     return {"state": state, "started": started}
 
 
-def seconds_since(stamp: str) -> int | None:
-    """Whole seconds since a UTC time as `selkies-modal-job` writes it (`2026-12-01T21:44:17Z`), or None."""
+def started_at(job: dict[str, str]) -> float | None:
+    """When a running editor job started, as seconds since the epoch, or None where it does not run or does not say."""
     try:
-        return max(0, int(time.time() - calendar.timegm(time.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ"))))
+        return float(calendar.timegm(time.strptime(job["started"], "%Y-%m-%dT%H:%M:%SZ"))) if job["state"] == "running" else None
     except ValueError:
         return None
 
@@ -162,33 +222,157 @@ def reopen_said() -> str:
     return next((line for line in reversed(lines) if "reopen" in line and "Blender" not in line and "GitHub" not in line), "")
 
 
+def editor_log(project_path: str) -> Path | None:
+    """The editor's log of this run, or None where there is none yet.
+
+    It is the log named for the project file (`Capystone.log` for
+    `Capystone.uproject`) under the project's `Saved/Logs`, else the newest
+    log there: another one there, such as a browser component's, can be
+    written after the editor's.
+    """
+    if not project_path:
+        return None
+    folder = Path(project_path).parent / "Saved" / "Logs"
+    own = folder / f"{Path(project_path).stem}.log"
+    if own.is_file():
+        return own
+    logs = list(folder.glob("*.log"))
+    try:
+        return max(logs, key=lambda log: log.stat().st_mtime) if logs else None
+    except OSError:
+        return None
+
+
+def log_reading(log: Path | None, since: float | None = None) -> dict:
+    """What the end of the editor's log says: seconds since it grew, its last minute's categories, its start, and a crash.
+
+    The fields are `log_seconds`, `log_categories` (lines per category over
+    the minute ending at its newest line, busiest first), `building` (the plain
+    names of `BUILDS` among them), `started`, and `fatal`, the first line of a
+    crash that says what it was (the line after Unreal's banner where the
+    banner comes first), without its time and frame. A log last written
+    before `since`, when the running editor's job started, is an earlier
+    run's and reads as no log.
+    """
+    found: dict = {"log_seconds": None, "log_categories": {}, "building": [], "started": False, "fatal": None}
+    try:
+        grown = log.stat() if log else None
+        if grown is None or (since is not None and grown.st_mtime < since):
+            return found
+        with log.open("rb") as read:
+            read.seek(max(0, grown.st_size - TAIL_BYTES))
+            text = read.read().decode("utf-8", "replace")
+    except OSError:
+        return found
+    found["log_seconds"] = max(0, round(time.time() - grown.st_mtime))
+    lines = text.splitlines()
+    stamped = []
+    for line in lines:
+        match = LOG_LINE.match(line)
+        if match:
+            at = calendar.timegm(time.strptime(match[1], "%Y.%m.%d-%H.%M.%S")) + int(match[2]) / 1000
+            stamped.append((at, int(match[3]), match[4]))
+    found["started"] = STARTED in text or any(frame > 0 for _, frame, _ in stamped)
+    counts: dict[str, int] = {}
+    for at, _, category in stamped:
+        if at >= stamped[-1][0] - WINDOW_SECONDS:
+            counts[category] = counts.get(category, 0) + 1
+    found["log_categories"] = dict(sorted(counts.items(), key=lambda item: -item[1])[:CATEGORIES_MOST])
+    found["building"] = [name for name, categories in BUILDS if categories & counts.keys()]
+    plain = [re.sub(r"^\[[^\]]*\]\[[^\]]*\]", "", line).strip() for line in lines]
+    for index, line in enumerate(plain):
+        if CRASH.match(line):
+            said = [rest for rest in plain[index + 1:] if rest and "Critical error" not in rest][:1] if "Critical error" in line else []
+            found["fatal"] = (said or [line])[0][:300]
+            break
+    return found
+
+
+def classify(reading: dict, running: bool, answering: bool, compiling: bool = False, cpp: bool = False) -> tuple[str, str]:
+    """What a log reading means, as `activity` names it, and one plain sentence saying so.
+
+    `running` is whether the editor's job runs here, `answering` whether the
+    editor answered a call, and `compiling` and `cpp` whether a shader
+    compiler or a C++ build runs, which is work the log may say nothing of.
+    """
+    building = reading["building"] + (["shaders"] if compiling and "shaders" not in reading["building"] else [])
+    still, what = reading["log_seconds"], ", ".join(building)
+    moving = still is not None and still < SILENT_SECONDS
+    if reading["fatal"] and not (running and answering):
+        return "crashed", (f"The Unreal Editor crashed: {reading['fatal']} Restart it: selkies-modal-job stop {JOB}, "
+                           "then open the project again.")
+    if not running:
+        return "not_open", "No Unreal Editor runs on this machine."
+    if answering:
+        if what:
+            return "busy", (f"The Unreal Editor answers while it builds {what} in the background, which does not hold up "
+                            "reading or editing the project.")
+        return "idle", "The Unreal Editor is open and answers."
+    if not reading["started"] and (still is None or moving or compiling or cpp):
+        return "opening", "The Unreal Editor is still opening" + (f"; its log moved {still} s ago." if still is not None else ".")
+    if compiling or moving:
+        doing = f"building {what}" if what else f"working (its log: {', '.join(list(reading['log_categories'])[:3])})"
+        proof = f"its log moved {still} s ago" if moving else "its shader compilers are running"
+        return "busy", f"The Unreal Editor is busy {doing} and takes no call until it finishes; {proof}, so it is moving."
+    return "silent", (f"The Unreal Editor does not answer and its log has been still for {still} s: a long call may still be "
+                      "running in it (a script writes nothing to the log), a dialog may be waiting for an answer (the Unreal "
+                      "view shows it), or it hangs; the log cannot tell which.")
+
+
+def activity(answering: bool = False) -> dict:
+    """What the editor is doing by its job and its log alone, asking it nothing (the module docblock).
+
+    `answering` is whether it answered the caller: a call that timed out did
+    not. The fields are `log_reading`'s, `activity`, and `sentence`.
+    """
+    job = editor_job()
+    path = OPEN_PROJECT.read_text().strip() if OPEN_PROJECT.exists() else ""
+    reading = log_reading(editor_log(path), started_at(job))
+    here = job["state"] == "running"
+    reading["activity"], reading["sentence"] = classify(
+        reading, here, answering, here and running(SHADER_PROCESS), here and running(BUILD_PROCESS))
+    return reading
+
+
 def state() -> dict:
     """What this machine says of its editor now: whether it is open, opening, reopening, ended, or not open, and why.
 
     The fields are `editor`, `project` (its name) and `project_path`, `phase`,
     `mcp` and `remote_control` (whether each answers), `seconds` since the
     editor's job started, `ready_in_seconds` (about how long until MCP answers,
-    where that can be told), and `detail`, a sentence saying it all.
+    where that can be told), and `detail`, a sentence saying it all; then
+    what its log says (`log_reading`'s fields, and `activity`), which keeps an
+    open editor that does not answer from reading as one still opening, one
+    stuck before its start from reading as one about to answer, and a
+    crashed one from being waited for (`editor` reads `ended`, `phase`
+    `crashed`, without asking it once its job has ended).
     """
     job = editor_job()
+    path = OPEN_PROJECT.read_text().strip() if OPEN_PROJECT.exists() else ""
+    since = started_at(job)
+    reading = log_reading(editor_log(path), since)
+    here = job["state"] == "running"
+    shaders, cpp = here and running(SHADER_PROCESS), here and running(BUILD_PROCESS)
+    mcp, remote = (mcp_answers(), remote_control_answers()) if here else (False, False)
     found: dict = {"editor": "not_open", "project": None, "project_path": None, "phase": "", "mcp": False,
-                   "remote_control": False, "seconds": None, "ready_in_seconds": None, "detail": ""}
-    if job["state"] == "running":
-        path = OPEN_PROJECT.read_text().strip() if OPEN_PROJECT.exists() else ""
+                   "remote_control": False, "seconds": None, "ready_in_seconds": None, "detail": "",
+                   **{key: reading[key] for key in ("log_seconds", "log_categories", "building", "fatal")}}
+    found["activity"], said = classify(reading, here, mcp or remote, shaders, cpp)
+    if found["activity"] == "crashed":
+        found.update(editor="ended", phase="crashed", project=Path(path).stem if path else None, project_path=path or None, detail=said)
+        return found
+    if here:
         name = Path(path).stem if path else "the project"
-        elapsed = seconds_since(job["started"])
-        mcp, remote = mcp_answers(), remote_control_answers()
-        shaders = running(SHADER_PROCESS)
+        elapsed = max(0, int(time.time() - since)) if since is not None else None
         found.update(project=name if path else None, project_path=path or None, mcp=mcp, remote_control=remote, seconds=elapsed)
         if mcp or remote:
             found.update(editor="open", phase="compiling shaders" if shaders else "ready")
-            found["detail"] = f"The Unreal Editor is open on {name}" + (
-                "; shaders are still compiling in the background, which does not hold up reading or editing the project."
-                if shaders else "."
-            )
-        elif running(BUILD_PROCESS) and not running(EDITOR_PROCESS):
-            found.update(editor="opening", phase="building C++ modules")
+            found["detail"] = f"The Unreal Editor is open on {name}." + (f" {said}" if found["activity"] == "busy" else "")
+        elif cpp and not running(EDITOR_PROCESS):
+            found.update(editor="opening", phase="building C++ modules", activity="opening")
             found["detail"] = f"{name} is building its C++ modules before the editor starts, which takes longest the first time."
+        elif reading["started"] or found["activity"] == "silent":
+            found.update(editor="open", phase="busy" if found["activity"] == "busy" else "not answering", detail=said)
         else:
             left = max(10, MCP_TYPICAL_SECONDS - elapsed) if elapsed is not None else None
             found.update(editor="opening", phase="starting the editor", ready_in_seconds=left)
@@ -210,10 +394,10 @@ def state() -> dict:
         if "did not reopen" in said:
             found["detail"] = f"{name} did not reopen as the session started ({said}); selkies-modal-unreal-open opens it."
         elif clone == "cloning":
-            found.update(editor="reopening", phase="waiting for the clone", ready_in_seconds=MCP_TYPICAL_SECONDS)
+            found.update(editor="reopening", phase="waiting for the clone", ready_in_seconds=MCP_TYPICAL_SECONDS, activity="opening")
             found["detail"] = f"{name} reopens once the repository's clone is up to date, then takes about a minute to answer."
         elif not said:
-            found.update(editor="reopening", phase="about to reopen", ready_in_seconds=MCP_TYPICAL_SECONDS)
+            found.update(editor="reopening", phase="about to reopen", ready_in_seconds=MCP_TYPICAL_SECONDS, activity="opening")
             found["detail"] = f"{name} is about to reopen, as the last session left it, and takes about a minute to answer."
         else:
             found["detail"] = f"No project is open in the Unreal Editor on this machine; selkies-modal-unreal-open opens {name}."

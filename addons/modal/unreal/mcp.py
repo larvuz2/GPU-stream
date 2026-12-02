@@ -67,7 +67,9 @@ error what the editor is doing (`readiness.py`). It does not wait where no
 editor is open or opening, and it never waits for shaders, which compile in
 the background while the editor answers. `status` prints how far the editor
 is, as one line of JSON (`readiness.state`), and with `--wait` waits the same
-way first.
+way first: what its log says it is doing (`activity`: opening, idle, busy and
+building what, silent, or crashed with the fatal line), which needs no answer
+from the editor, and `detail`, one plain sentence saying it.
 
 Exit status: 0 done, 1 the tool reported an error or the editor refused the
 request (the editor's words in `error`), 2 a request this command could not

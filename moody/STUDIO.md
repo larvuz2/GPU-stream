@@ -200,10 +200,16 @@ with `pip` for anything else for the session's length (`addons/modal/README.md`,
   picture of each file (the image, four frames of a video, a sound's
   waveform). `step` marks a look at work in progress (a viewport, a draft
   frame), which the page draws small among the agent's steps rather than as a
-  result card; a version is never one. `engine_screenshot` shows its picture
-  the same way, always as a step: the engine's screen, or in an Unreal engine
-  whose editor answers, the editor's own view of its level
-  (`CaptureActiveEditorView`), since the editor draws off the desktop. Previews
+  result card; a version is never one. `engine_screenshot` hands the model a
+  picture of the engine: a machine's desktop, or in an Unreal engine whose
+  editor answers within 15 seconds, the editor's own view of its level
+  (`CaptureActiveEditorView`), since the editor draws off the desktop. Only
+  that view is shown to the person, as a step under the `caption` the agent
+  gives it; a desktop is the program's window and is never shown (beside an
+  editor that ended or is not open, the model is told the machine's report
+  on it, a crash's fatal line included), and an editor that is open but busy,
+  or whose capture failed, gives no picture at all: a failed capture tells
+  the model the editor's own error. Previews
   are files of the bucket under `<user id>/<project id>/previews/`, never
   library entries, and go when the project does.
 - **An engine can run in the person's own browser tab.** An app whose catalog
@@ -233,8 +239,8 @@ with `pip` for anything else for the session's length (`addons/modal/README.md`,
   `engine` event, and is not the person's to approve, since an approval
   guards their credits and this spends none (`Agent.costs_nothing`);
   `engine_list` lists it while its page last said `ready`,
-  `engine_call` and `filmcraft` call it, `engine_screenshot` shows its
-  screen, `preview` shows files the app holds or exported, by their path or
+  `engine_call` and `filmcraft` call it, `engine_screenshot` hands the model
+  its window (never shown to the person, who has the tab), `preview` shows files the app holds or exported, by their path or
   name, as they are (a tab has no ffmpeg, so nothing is measured or encoded
   lighter, a file a browser does not play is a file to open, and a `look` is
   made by the turn's worker), `library_keep` keeps one in the library,

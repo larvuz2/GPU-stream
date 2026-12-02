@@ -360,10 +360,11 @@ preview(engine_id, path="previews/house-orbit.mp4", caption="One turn around the
 - A model to turn in the conversation or on a page: `print_check.py` (objects.md) writes a
   `.glb` of one object and `export_glb.py` (modeling.md) of a whole scene, and a card's `model`
   component shows it (the `cards` skill).
-- What the window looks like now, the quickest picture of a stretch of work (an object placed, a
-  modifier added, a material's parameter changed): `engine_screenshot(engine_id)`, after closing
-  a render window that covers the viewport. Say what changed in the craft's words: the object,
-  the modifier and its value, the material and its parameter.
+- The quickest picture of a stretch of work (an object placed, a modifier added, a material's
+  parameter changed) is a small `render.py --percent` still with `step: true`;
+  `engine_screenshot(engine_id)` is your own look at the window, after closing a render window
+  that covers the viewport. Say what changed in the craft's words: the object, the modifier and
+  its value, the material and its parameter.
 - One preview per stage, with the numbers in your message: the sizes, the sun's hour, the lens,
   the render time. `brightness` in the RENDER line says whether a picture is too dark (mean
   under 0.3) or burnt (`clipped` over 0.02) before you look; `look: true` when you must judge it.

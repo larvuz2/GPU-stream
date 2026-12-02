@@ -24,7 +24,18 @@
 # and prints its status line as `status` does: exit 0 for done, 1 for failed or
 # stopped, 2 where there is no such job here, and 124 where it still runs, so
 # one command takes the place of a loop of `sleep` and `status`. It looks at
-# the job every `WAIT_POLL_SECONDS`, a local check that costs nothing.
+# the job every `WAIT_POLL_SECONDS`, a local check that costs nothing. A wait
+# that ends with the job still running also says how long it has run, where
+# its record holds when it started, and the last `WAIT_LOG_LINES` lines of its
+# log, so the caller learns how far it is.
+#
+# `stop` asks the job's process group to end (SIGTERM), gives it
+# `STOP_GRACE_SECONDS`, then kills what is left (SIGKILL), and returns once
+# the group is gone: an editor hung on its game thread ignores the first. A job
+# that is not running here is signaled nothing and keeps its recorded state, so
+# a crash's `failed (exit 134)` is still read after a stop; that its record
+# says `running` is required too, since the number of a job that has ended may
+# have been given to another process since.
 #
 # A job that runs as long as the session itself, such as the Unreal Editor,
 # would keep the session from ever ending that way, so it is started with
@@ -60,6 +71,10 @@ mkdir -p "${JOBS}"
 # How long `wait` holds unless told, and how often it looks
 WAIT_SECONDS=240
 WAIT_POLL_SECONDS=2
+# How much of its log a wait that timed out shows: enough to see what the job is doing
+WAIT_LOG_LINES=5
+# How long a stopped job's processes have to end on SIGTERM before they are killed: an editor closing its files
+STOP_GRACE_SECONDS=10
 
 usage() {
   echo "usage: selkies-modal-job start NAME -- COMMAND... | status [NAME] | wait NAME [--timeout S] | log NAME | stop NAME" >&2
@@ -78,6 +93,20 @@ here() {
 # Whether the job in $1 runs: started on this machine, and its process alive
 alive() {
   [ -f "$1/pid" ] && here "$1" && kill -0 "$(cat "$1/pid")" 2> /dev/null
+}
+
+# Whether a process of the group led by $1 lives (a zombie has already ended)
+group_alive() {
+  ps -eo pgid=,stat= | awk -v group="$1" '$1 == group && $2 !~ /^Z/ { found = 1 } END { exit !found }'
+}
+
+# Wait up to $2 seconds for the group led by $1 to end; fails where it has not
+group_ends() {
+  local deadline=$((SECONDS + $2))
+  while group_alive "$1"; do
+    [ "${SECONDS}" -lt "${deadline}" ] || return 1
+    sleep 0.2
+  done
 }
 
 valid_name() {
@@ -146,7 +175,17 @@ case "${1-}" in
     describe "${dir}"
     case "$(cat "${dir}/state" 2> /dev/null)" in
       done) exit 0 ;;
-      running) alive "${dir}" && exit 124 || exit 1 ;;
+      running)
+        alive "${dir}" || exit 1
+        # An empty time would read as today's midnight
+        if [ -s "${dir}/started" ] && began="$(date -u -d "$(cat "${dir}/started")" +%s 2> /dev/null)"; then
+          echo "running for $(($(date -u +%s) - began)) s; the end of its log:"
+        else
+          echo "running, since a time its record does not hold; the end of its log:"
+        fi
+        tail -n "${WAIT_LOG_LINES}" "${dir}/log" 2> /dev/null
+        exit 124
+        ;;
       *) exit 1 ;;
     esac
     ;;
@@ -175,9 +214,16 @@ case "${1-}" in
   stop)
     valid_name "${2-}"
     pid="$(cat "${JOBS}/$2/pid" 2> /dev/null)" || { echo "selkies-modal-job: no job named $2" >&2; exit 1; }
-    # Only on the machine that started it: elsewhere its number is another process's
-    if alive "${JOBS}/$2"; then
-      kill -- "-${pid}" 2> /dev/null || kill "${pid}" 2> /dev/null
+    # Only a job running on the machine that started it: elsewhere, or once it has ended, its number may be another process's
+    if [ "$(cat "${JOBS}/$2/state" 2> /dev/null)" != running ] || ! alive "${JOBS}/$2"; then
+      echo "$2 is not running here; its record stays as it is"
+      describe "${JOBS}/$2"
+      exit 0
+    fi
+    kill -- "-${pid}" 2> /dev/null || kill "${pid}" 2> /dev/null
+    if ! group_ends "${pid}" "${STOP_GRACE_SECONDS}"; then
+      kill -KILL -- "-${pid}" 2> /dev/null
+      group_ends "${pid}" "${STOP_GRACE_SECONDS}" || { echo "selkies-modal-job: $2 did not end even when killed" >&2; exit 1; }
     fi
     echo "stopped" > "${JOBS}/$2/state"
     echo "stopped $2"

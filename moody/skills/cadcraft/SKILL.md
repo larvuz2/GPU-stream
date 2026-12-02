@@ -94,8 +94,8 @@ because the drawing is the source and the model follows it.
    line weights, text heights, dimension style, file names, and command details are yours.
 3. **Draw** exactly what was chosen, to real size, on its layer.
 4. **Check** by reading the drawing back ([checking.md](references/checking.md)), then show it:
-   `engine_screenshot(engine_id)` for the screen the person sees, or `ui.render` for a clean
-   picture of the drawing. Say what to look at and what you measured.
+   `engine_screenshot(engine_id)` is your own look at the window; `ui.render` makes the clean
+   picture of the drawing the person sees. Say what to look at and what you measured.
 5. **Record.** Save (`app.save`), update the plan, and write the decisions to the project's
    repository ([Saving the work](#saving-the-work)).
 
@@ -236,7 +236,7 @@ preview(engine_id, path="previews/plan-geometry-v2.png", caption="The plan with 
 - Give the measured numbers in your message (areas, the closing dimension); the picture does not
   carry them. `look: true` hands you the render when you need to check it yourself.
 - One preview per stage, with what changed in the caption. A look on the way (the walls before
-  the doors, a room being furnished) is a step: `engine_screenshot`, or a render with
+  the doors, a room being furnished) is a step: a `ui.render` previewed with
   `step: true`, drawn small. Say what changed as a drafter would: the wall moved, the dimension,
   the room's area.
 

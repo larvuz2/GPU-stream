@@ -60,8 +60,8 @@ picture becomes a finished one.
    formats, pixel sizes that follow from the answer they gave, and command details are yours.
 3. **Execute** exactly what was chosen, one step at a time, reading each answer.
 4. **Show.** `engine_show(engine_id)` once, so the Screen follows the work; after each stage
-   `engine_screenshot(engine_id)` and one line on what to look at. Look at the screenshot
-   yourself first: say what is wrong before the person has to.
+   a flat copy previewed with `step: true` and one line on what to look at. Look at the window
+   yourself first (`engine_screenshot`): say what is wrong before the person has to.
 5. **Save and record.** Save the master after every stage (see
    [Saving](#saving-and-coming-back)), and keep `update_plan(items)` current: Brief, Size and
    grid, Key art, Layout, Type, Retouch and grade, Review, Exports.
@@ -382,9 +382,9 @@ preview(engine_id, path="previews/dusk-poster-v3.jpg", caption="The poster with 
 - Several directions for one decision go in one preview, named in the caption in the order shown.
 - `look: true` hands you the picture when you have to check it yourself at a glance; for the
   100% checks, `engine_screenshot` at 100% zoom is still the tool.
-- While you work, `engine_screenshot` of the window is the quick look the person sees small, as a
-  step; the flat copy is what they decide on. Say what changed in a retoucher's words: the layer,
-  the mask, the adjustment and its value.
+- While you work, `engine_screenshot` of the window is your own quick look; a flat copy with
+  `step: true` is what the person sees small, and one without it is what they decide on. Say
+  what changed in a retoucher's words: the layer, the mask, the adjustment and its value.
 
 ## Credits
 

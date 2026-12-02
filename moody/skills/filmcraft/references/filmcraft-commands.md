@@ -317,7 +317,7 @@ Captions on one track never overlap. Transcription commands (`sequence.transcrib
 
 - `playhead.set {seconds}` then `ui.screenshot {panel: "Program"}`: the frame as the person sees
   it. Put the playhead back if they were watching somewhere else.
-- `engine_screenshot(engine_id)`: the whole app, to show the person the timeline.
+- `engine_screenshot(engine_id)`: the whole app, for you alone to see the timeline.
 - `file.exportFrame {"path":str?,"format":"png|jpeg|tiff|bmp"?,"time":ticks?,"target":"source|program"?}`:
   a still at the sequence size, written where `path` says (keep it in the project folder).
 - `scopes.read {time}`: the numbers behind the picture.

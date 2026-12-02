@@ -12,6 +12,17 @@ raised, its traceback (`CommandResult`). `selkies-modal-unreal-python` and
 `selkies-modal-unreal-render` (`python.py`, `render.py`) both call the editor
 through `run`; the bridge keeps its own copy, since it runs inside Blender's
 Python as an add-on, where this module is not on its path.
+
+A call the editor does not answer is said by what the editor is doing, read
+from its job and its log without asking it (`readiness.activity`): busy
+building textures, meshes, or shaders and moving; silent, a long call, a
+dialog, or a hang; crashed, with the fatal line; or not open. The call gives up
+waiting after `CALL_SECONDS`, so the agent gets an answer it can act on before
+its own 300 s limit on one command cuts the command off. Giving up cancels
+nothing: closing the socket does not reach the editor, so a call it took keeps
+running in it, and one queued behind a busy game thread runs once that thread
+is free. A call that timed out says so, and that it must not be sent again,
+since a second would run the script twice.
 """
 
 from __future__ import annotations
@@ -22,10 +33,12 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 
+import readiness
+
 ENDPOINT = os.environ.get("MOODY_UNREAL_REMOTE_CONTROL", "http://127.0.0.1:30010").rstrip("/")
 PYTHON_LIBRARY = "/Script/PythonScriptPlugin.Default__PythonScriptLibrary"
-# How long a command may take on the editor's main thread before the call gives up on it
-CALL_SECONDS = 600
+# How long a call waits for the editor's answer: an answer the agent can act on before its 300 s limit on one command
+CALL_SECONDS = 240
 
 
 class EditorError(Exception):
@@ -45,7 +58,8 @@ def run(command: str) -> Ran:
     """Run Python source in the open editor and return what it printed.
 
     Raises:
-        EditorError: the editor is not open, its Remote Control does not answer, or it refused the call.
+        EditorError: the editor refused the call, did not take it, or has not finished it within `CALL_SECONDS`, with what it
+            is doing (busy, silent, crashed, not open).
     """
     body = {
         "objectPath": PYTHON_LIBRARY,
@@ -62,6 +76,15 @@ def run(command: str) -> Ran:
     except urllib.error.HTTPError as error:
         raise EditorError(f"The Unreal Editor refused the call ({error.code}): {error.read().decode(errors='replace')[:300]}") from None
     except (urllib.error.URLError, ConnectionError, TimeoutError) as error:
+        doing = readiness.activity()
+        if isinstance(error, TimeoutError) or isinstance(getattr(error, "reason", None), TimeoutError):
+            raise EditorError(
+                f"The Unreal Editor has not finished this call within {CALL_SECONDS:g} s. A call it took keeps running in it, and "
+                "one it has not taken yet stays queued until it is free, so do not send it again; "
+                f"selkies-modal-unreal-mcp status says what the editor is doing. {doing['sentence']}"
+            ) from None
+        if doing["activity"] != "not_open":
+            raise EditorError(f"The Unreal Editor did not take the call ({getattr(error, 'reason', error)}). {doing['sentence']}") from None
         raise EditorError(
             f"The Unreal Editor is not open, or its Remote Control does not answer ({getattr(error, 'reason', error)}). "
             "Open the project first (selkies-modal-unreal-open)."

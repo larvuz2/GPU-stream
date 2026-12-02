@@ -14,7 +14,7 @@
     selkies-modal-unreal-tool import FILE...
     selkies-modal-unreal-tool playtest [--seconds S] [--rate PICTURES_PER_SECOND] [--at X,Y,Z] [--console COMMAND]...
     selkies-modal-unreal-tool health
-    selkies-modal-unreal-tool fetch ASSET --branch BRANCH [--overwrite]
+    selkies-modal-unreal-tool fetch ASSET --branch BRANCH [--overwrite] [--look] [--seconds S]
     selkies-modal-unreal-tool keep [--quit]
 
 Each runs its part inside the editor (`moody_unreal.py`, through the editor's
@@ -52,7 +52,9 @@ line of JSON: what it made and where.
 - `fetch`: an asset of another branch of the game's repository, with every
   package it references, written into the open project at their paths on that
   branch and loaded in the editor (`fetch.py` says how, without checking
-  anything out).
+  anything out). `--look` leaves out what does not change how it looks
+  (Blueprints, sounds, animation sequences) and lists it; the walk says each
+  round on standard error and stops cleanly after `--seconds`.
 - `keep`: every change the editor holds unsaved saved, a level that never had
   a file under `/Game/Moody/Kept`, and the open project and level named, which
   is what a session does as it ends so the next one reopens them
@@ -358,18 +360,18 @@ def wait_for_marker(marker: Path, limit: float) -> dict:
     return {}
 
 
-def fetched(asset: str, branch: str, overwrite: bool) -> dict:
+def fetched(asset: str, branch: str, overwrite: bool, look: bool, seconds: float | None) -> dict:
     """Fetch an asset of another branch with what it references (`fetch.py`), then have the editor take it in.
 
     Raises:
         SystemExit: 1 where nothing could be fetched, with why.
     """
-    from fetch import FetchError, fetch
+    from fetch import FETCH_SECONDS, FetchError, fetch
 
     project_dir = Path(tool("project_dir")["project_dir"])
     began = time.monotonic()
     try:
-        done = fetch(project_dir, asset, branch, overwrite)
+        done = fetch(project_dir, asset, branch, overwrite, look, FETCH_SECONDS if seconds is None else seconds)
     except FetchError as error:
         fail(1, str(error))
     report = done.report()
@@ -459,6 +461,8 @@ def main() -> int:
     get.add_argument("asset")
     get.add_argument("--branch", required=True)
     get.add_argument("--overwrite", action="store_true")
+    get.add_argument("--look", action="store_true", help="leave out Blueprints, sounds, and animation sequences")
+    get.add_argument("--seconds", type=float, help="stop cleanly after this long, keeping what was fetched")
     options = parser.parse_args()
     if options.command != "keep":
         editor_ready()
@@ -534,7 +538,7 @@ def main() -> int:
             "brightened_gamma": gamma,
         }
     elif options.command == "fetch":
-        result = fetched(options.asset, options.branch, options.overwrite)
+        result = fetched(options.asset, options.branch, options.overwrite, options.look, options.seconds)
     elif options.command == "keep":
         result = kept(options.quit)
     else:

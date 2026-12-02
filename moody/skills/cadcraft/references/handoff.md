@@ -237,7 +237,8 @@ windows, and fixtures came in as one object named `0` of 1735 vertices and no fa
   footprint (sill 0.9 m and head 2.1 m are common; ask), the same above a door, then a floor
   slab under the walls' bounding box, glass, and a ceiling if the camera looks up.
 - The flat wires on `A-DOOR` and `A-GLAZ` are guides to model against; hide them for renders.
-- `engine_screenshot(blender_id)` after framing the view, and say what was assumed.
+- `engine_screenshot(blender_id)` is your own look after framing the view; show the person a
+  small `render.py --percent` still previewed with `step: true`, and say what was assumed.
 
 Materials, light, cameras, and rendering are ordinary Blender work from here. Save the
 `.blend` in the project folder.
