@@ -9,7 +9,7 @@
  * body.
  *
  * The header reads as a quiet list's section title: the panel's name in a small plain weight, the
- * arrow that folds it, and one summary at its right end (a count, the plan's progress), with the
+ * arrow that folds it, and one summary at its right end (a count, a version's name), with the
  * panel's own controls after it while it is unfolded. The summary is part of the folding button,
  * so its name says both, title first. Panels stand apart by an inset hairline (`.studio-pane` in
  * `studio.css`), never by a box. The body is unmounted while folded, so a folded panel does no

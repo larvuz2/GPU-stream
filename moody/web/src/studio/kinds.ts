@@ -6,7 +6,8 @@
 
 /**
  * What kind of thing a file or a library entry is, for the square that stands for it where it has
- * no picture (`AssetThumb.tsx`).
+ * no picture (`AssetThumb.tsx`), and for the library's choice between a square and a row that
+ * plays (`entrySound`).
  *
  * The control plane sorts a file into four kinds by its content type (`media_kind` in
  * `moody/control/service.py`): a picture, a video, a sound, and a file for everything else, a 3D
@@ -144,6 +145,18 @@ export function entryCover(asset: Asset): Media | undefined {
 export function entryPicture(asset: Asset): string | null {
   const cover = entryCover(asset);
   return (cover === undefined ? null : filePicture(cover)) ?? asset.thumbnail_url;
+}
+
+/**
+ * The sound an entry plays, where its newest file is one: the library lists such an entry as a
+ * row with a play button rather than a square.
+ *
+ * @param asset The entry.
+ * @returns Its newest file where that is a sound, else `undefined`.
+ */
+export function entrySound(asset: Asset): Media | undefined {
+  const [newest] = asset.media;
+  return newest !== undefined && fileKind(newest) === 'audio' ? newest : undefined;
 }
 
 /**

@@ -6,10 +6,9 @@
 
 /**
  * The open project: its header, conversation, and composer in the center, and in the right column
- * the Screen, then the work under way where there is any, the Plan (once the agent has written one)
- * and the Subagents (while one works), so it is seen first, then the Latest (the newest version of
- * the piece, once the session has shown one), Library, and Environment (engines, repositories, and
- * what the agent works with) panels.
+ * the Screen, then Environment (engines, repositories, and what the agent works with) right under
+ * it, then the Subagents while one works, then the Latest (the newest version of the
+ * piece, once the session has shown one) and the Library, which starts folded.
  *
  * It renders three regions of the studio's grid (`studio.css`) and is keyed by the project, so
  * opening another project starts its data afresh. Each region knows how to lead to the others: a
@@ -35,7 +34,7 @@
  * @module
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type RefObject } from 'react';
-import { PanelRightClose, PanelRightOpen, Plus } from 'lucide-react';
+import { PanelRightClose, PanelRightOpen } from 'lucide-react';
 import {
   ALWAYS,
   BROWSER_TIER,
@@ -61,9 +60,8 @@ import { LibraryBody } from './LibraryPanel';
 import { WorkingBody } from './WorkingPanel';
 import { describeError } from './messages';
 import { Panel } from './Panel';
-import { PlanBody } from './PlanPanel';
 import { DisciplineIcon } from '../components/DisciplineIcon';
-import { disciplineName, normalizeTag, planProgress } from './present';
+import { disciplineName, normalizeTag } from './present';
 import { describeAnswer } from './ui/answer';
 import type { Uploaded } from './ui/context';
 import { Stage, type StreamStandIn } from './Stage';
@@ -85,7 +83,7 @@ import { useProject } from './useProject';
 export type MobileTab = 'projects' | 'chat' | 'screen' | 'workspace';
 
 /** A module of the right column, by the id it folds under. */
-type Module = 'screen' | 'working' | 'latest' | 'environment' | 'plan' | 'library';
+type Module = 'screen' | 'working' | 'latest' | 'environment' | 'library';
 
 /** A picture of an engine, as the person or the agent put it on screen. */
 interface Picked {
@@ -209,7 +207,6 @@ export function Workspace(props: WorkspaceProps) {
   // What the Screen's player takes: a document is a version of the work, though nothing plays it.
   const played = useMemo(() => shown.filter((version) => version.media.kind !== 'file'), [shown]);
   const environmentRef = useRef<HTMLDivElement>(null);
-  const planRef = useRef<HTMLDivElement>(null);
   const libraryRef = useRef<HTMLDivElement>(null);
   const firstTaken = useRef(false);
 
@@ -407,7 +404,6 @@ export function Workspace(props: WorkspaceProps) {
   const toggle = (name: Module) => () => {
     folds.toggle(name);
   };
-  const plan = data.plan;
 
   return (
     <FoldsContext value={folds}>
@@ -510,9 +506,6 @@ export function Workspace(props: WorkspaceProps) {
           }}
           onOpenAsset={openAsset}
           onShowEngine={showEngine}
-          onShowPlan={() => {
-            reveal('plan', planRef);
-          }}
           onChoose={data.send}
           onApprove={data.approve}
           onLimits={props.onLimits}
@@ -592,68 +585,6 @@ export function Workspace(props: WorkspaceProps) {
         aria-label="Project panels"
         data-mobile-hidden={narrow && tab !== 'workspace'}
       >
-        {plan.length === 0 ? null : (
-          <div ref={planRef}>
-            <Panel title="Plan" open={unfolded('plan')} onToggle={toggle('plan')} badge={planProgress(plan)}>
-              <PlanBody items={plan} running={data.running} />
-            </Panel>
-          </div>
-        )}
-        {working.length === 0 ? null : (
-          <Panel
-            title="Subagents"
-            open={unfolded('working')}
-            onToggle={toggle('working')}
-            badge={String(working.length)}
-          >
-            <WorkingBody working={working} />
-          </Panel>
-        )}
-        {shown.length === 0 || versionsOnScreen ? null : (
-          <Panel
-            title="Latest"
-            open={unfolded('latest')}
-            onToggle={toggle('latest')}
-            // Unfolded, the panel names what it shows itself, under the player.
-            badge={unfolded('latest') ? undefined : (shown[0]?.label ?? undefined)}
-          >
-            <LatestBody versions={shown} onShow={showInConversation} />
-          </Panel>
-        )}
-        <div ref={libraryRef}>
-          <Panel
-            title="Library"
-            open={unfolded('library')}
-            onToggle={toggle('library')}
-            badge={data.library === null ? undefined : String(data.library.assets.length)}
-            actions={
-              data.libraryStatus === 'ready' && openAssetId === null ? (
-                <button
-                  type="button"
-                  className="btn btn-quiet btn-sm h-7 px-2.5 text-xs"
-                  aria-pressed={adding}
-                  onClick={() => {
-                    setAdding(!adding);
-                  }}
-                >
-                  <Plus className="size-3.5" aria-hidden="true" />
-                  Add
-                </button>
-              ) : undefined
-            }
-          >
-            <LibraryBody
-              data={data}
-              openAssetId={openAssetId}
-              onOpenAsset={setOpenAssetId}
-              adding={adding}
-              onAdding={setAdding}
-              generation={account.health?.generation ?? null}
-              process={process}
-              onShowInConversation={showInConversation}
-            />
-          </Panel>
-        </div>
         <div ref={environmentRef}>
           <Panel
             title="Environment"
@@ -725,6 +656,46 @@ export function Workspace(props: WorkspaceProps) {
                 onConnections={props.onConnections}
               />
             </div>
+          </Panel>
+        </div>
+        {working.length === 0 ? null : (
+          <Panel
+            title="Subagents"
+            open={unfolded('working')}
+            onToggle={toggle('working')}
+            badge={String(working.length)}
+          >
+            <WorkingBody working={working} />
+          </Panel>
+        )}
+        {shown.length === 0 || versionsOnScreen ? null : (
+          <Panel
+            title="Latest"
+            open={unfolded('latest')}
+            onToggle={toggle('latest')}
+            // Unfolded, the panel names what it shows itself, under the player.
+            badge={unfolded('latest') ? undefined : (shown[0]?.label ?? undefined)}
+          >
+            <LatestBody versions={shown} onShow={showInConversation} />
+          </Panel>
+        )}
+        <div ref={libraryRef}>
+          <Panel
+            title="Library"
+            open={unfolded('library')}
+            onToggle={toggle('library')}
+            badge={data.library === null ? undefined : String(data.library.assets.length)}
+          >
+            <LibraryBody
+              data={data}
+              openAssetId={openAssetId}
+              onOpenAsset={setOpenAssetId}
+              adding={adding}
+              onAdding={setAdding}
+              generation={account.health?.generation ?? null}
+              process={process}
+              onShowInConversation={showInConversation}
+            />
           </Panel>
         </div>
       </aside>

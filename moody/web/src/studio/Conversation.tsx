@@ -14,9 +14,11 @@
  * and tool calls) between two things it shows the person are a stretch (`calls.ts`), drawn as one
  * quiet line set as its reasoning is (`ToolCard.tsx`): once the agent has moved past it, the line
  * says what it was ("12 FilmCraft commands" or "5 steps", with the calls that failed counted) and unfolds to every step in order. Pictures of the work under way (a `preview` that is
- * a `step`, such as a screenshot) sit in a row of medium thumbnails above their stretch's line. A
- * change the agent made to the plan, the library, or an engine reads as
- * a line that leads to it; an entry it added to the library reads as one quiet line with the square
+ * a `step`, such as a screenshot) sit in a row of medium thumbnails above their stretch's line. The
+ * agent's plan is one entry per turn that wrote one, at the end of the turn's work (`PlanCard.tsx`):
+ * a card for the newest turn, with the step under way under it while the turn runs, and a folded line
+ * for an earlier one. A change the agent made to the library or an engine reads as a line that
+ * leads to it; an entry it added to the library reads as one quiet line with the square
  * that stands for the entry (`AssetThumb.tsx`), which opens it. A message just sent shows at once,
  * dimmed until the log has it. One sent while the agent works stands where it was sent, between
  * the agent's entries, dimmed and marked Queued until the agent reads it; then it reads as any
@@ -75,10 +77,10 @@
  * @module
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowDown, Check, ChevronRight, CircleAlert, Clock, Copy, ListChecks, Lock, MonitorPlay } from 'lucide-react';
+import { ArrowDown, Check, ChevronRight, CircleAlert, Clock, Copy, Lock, MonitorPlay } from 'lucide-react';
 import { MoodyFace } from '../components/Moody';
 import { MoodyEyes } from '../components/MoodyEyes';
-import type { AgentModels, ApprovalDecision, Asset, PlanItem, Project, Session, TurnLimit, UiData } from '../lib/api';
+import type { AgentModels, ApprovalDecision, Asset, Project, Session, TurnLimit, UiData } from '../lib/api';
 import { findApp, findTier, startersFor } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { midSentence, price, shortDateTime, tagText, tokenCount } from '../lib/format';
@@ -89,10 +91,12 @@ import { AssetThumb } from './AssetThumb';
 import { MessageAttachments } from './Attachments';
 import { GitHubMark } from './Menu';
 import { foldStretches } from './calls';
+import { CatchingUp, ConnectionNotice } from './Connection';
 import { ErrorNotice, Notice } from './Notice';
 import { DisciplineIcon } from '../components/DisciplineIcon';
 import { useNow } from './hooks';
 import { agoText, disciplineName, loopName, modelName, workedText } from './present';
+import { PlanCard, PlanLine } from './PlanCard';
 import { PreviewCard } from './PreviewCard';
 import { Prose } from './Prose';
 import { ThinkingNote } from './ThinkingNote';
@@ -189,8 +193,6 @@ interface ConversationProps {
   onOpenAsset: (id: string) => void;
   /** Shows an engine on the screen. */
   onShowEngine: (id: string) => void;
-  /** Unfolds the plan. */
-  onShowPlan: () => void;
   /** Sends a choice the agent offered. */
   onChoose: (text: string) => Promise<void>;
   /** Answers an approval the running turn waits on. */
@@ -228,10 +230,19 @@ export function Conversation(props: ConversationProps) {
     [items, folds],
   );
   const tail = shown.at(-1);
-  const live = data.running && tail?.type === 'stretch' && tail.steps.length > 0 ? tail : null;
+  const beforeTail = shown.at(-2);
+  // The plan stands at the end of the turn's work, and the step under way stays under it. The
+  // two trade places, so they trade which of them starts the agent's run and carries its mark.
+  const ordered =
+    data.running && tail?.type === 'plan' && !tail.ended && beforeTail?.type === 'stretch' && beforeTail.steps.length > 0
+      ? [...shown.slice(0, -2), { ...tail, first: beforeTail.first }, { ...beforeTail, first: false }]
+      : shown;
+  const last = ordered.at(-1);
+  const live = data.running && last?.type === 'stretch' && last.steps.length > 0 ? last : null;
   const scroller = useRef<HTMLDivElement>(null);
   const [following, setFollowing] = useState(true);
-  const newest = items.at(-1)?.key;
+  // The plan keeps its key while it changes, so the newest entry is the newest other than it.
+  const newest = items.findLast((item) => item.type !== 'plan')?.key;
   const [seen, setSeen] = useState<string>();
   const touched = useRef(0);
   const held = useRef<string | null>(null);
@@ -361,7 +372,7 @@ export function Conversation(props: ConversationProps) {
   }
 
   const empty = items.length === 0 && data.pending === null;
-  return (
+  const view = (
     <div className="relative min-h-0 flex-1">
       <div
         ref={scroller}
@@ -382,7 +393,7 @@ export function Conversation(props: ConversationProps) {
             <Welcome project={project} canSend={canSend} onSuggest={props.onSuggest} />
           ) : (
             <ol className="grid grid-cols-1 gap-y-3" aria-label="Conversation">
-              {shown.map((item) => {
+              {ordered.map((item) => {
                 if (item.type === 'stretch') {
                   const newest = item.steps.at(-1);
                   return (
@@ -440,11 +451,7 @@ export function Conversation(props: ConversationProps) {
               {activity === null ? null : <ActivityLine activity={activity} />}
             </ol>
           )}
-          {data.reconnecting ? (
-            <p className="mt-4 text-sm text-muted" role="status">
-              Reconnecting…
-            </p>
-          ) : null}
+          <CatchingUp active={data.catchingUp} />
         </div>
       </div>
       {behind ? (
@@ -460,6 +467,17 @@ export function Conversation(props: ConversationProps) {
         </button>
       ) : null}
     </div>
+  );
+  return (
+    <>
+      {view}
+      <ConnectionNotice
+        connection={data.connection}
+        trying={data.trying}
+        onRetry={data.retry}
+        onDismiss={data.dismissConnection}
+      />
+    </>
   );
 }
 
@@ -742,7 +760,6 @@ function Entry({
   onTag,
   onOpenAsset,
   onShowEngine,
-  onShowPlan,
   onChoose,
   onApprove,
   onLimits,
@@ -850,7 +867,15 @@ function Entry({
       );
     }
     case 'plan':
-      return <PlanLine items={item.items} onShowPlan={onShowPlan} />;
+      return (
+        <AgentRow first={item.first} entry={item.key}>
+          {item.latest ? (
+            <PlanCard items={item.items} running={data.running && !item.ended} />
+          ) : (
+            <PlanLine items={item.items} />
+          )}
+        </AgentRow>
+      );
     case 'library':
       return <LibraryLine asset={item.asset} onOpenAsset={onOpenAsset} />;
     case 'engine':
@@ -1021,36 +1046,6 @@ function AskCard({ question, options, recommended, answer, live, onChoose }: Ask
         </div>
       )}
     </div>
-  );
-}
-
-/** Props of {@link PlanLine}. */
-interface PlanLineProps {
-  /** The plan as it now stands. */
-  items: PlanItem[];
-  /** Unfolds the plan. */
-  onShowPlan: () => void;
-}
-
-/**
- * Renders the line that says the agent changed the plan.
- *
- * @param props The component's props.
- * @returns The list item.
- */
-function PlanLine({ items, onShowPlan }: PlanLineProps) {
-  const done = items.filter((item) => item.status === 'done').length;
-  return (
-    <li className="pl-10">
-      <button
-        type="button"
-        className="flex items-center gap-2 rounded-lg text-xs text-faint hover:text-muted"
-        onClick={onShowPlan}
-      >
-        <ListChecks className="size-3.5" aria-hidden="true" />
-        Updated the plan · {done} of {items.length} done
-      </button>
-    </li>
   );
 }
 

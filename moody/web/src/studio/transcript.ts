@@ -10,7 +10,7 @@
  * The log is a flat list of what happened, in order (`moody/STUDIO.md`, `Event`); the conversation
  * is what a person reads: their messages, the agent's reply as prose, its reasoning as notes, a
  * card per tool call, a block of cards per group of subagents, its questions, approvals, and
- * interactive cards, and a line for each change it made to the plan, the library, or an engine.
+ * interactive cards, its plan, and a line for each change it made to the library or an engine.
  * The fold is a pure function of the events, so a page that polls only appends and re-folds:
  *
  * - Consecutive `text` events of one turn are paragraphs of one reply, a blank line apart, and so
@@ -49,6 +49,13 @@
  *   so it neither counts nor is counted.
  * - A `turn_end` is an entry of its own (`end`): when the turn ended, how long it took, and its
  *   `usage`, which the control plane writes just before it.
+ * - A turn's `plan` events are one entry, however many times the turn wrote the plan, holding the
+ *   newest list under the key of the first, so a step ticking off changes that entry rather than
+ *   adding one. It stands at the end of the turn's work: after the turn's last entry, but before
+ *   the question, approval, or card the turn ends on and before its `end`, so while the agent
+ *   works it is the last thing above the step under way. A turn whose newest plan is empty (the
+ *   agent cleared it) has none. Each knows whether its turn is the conversation's newest
+ *   (`latest`), which alone shows its plan in full, and whether the turn has ended.
  *
  * A turn's end closes what the turn left open, so nothing spins forever after a stop or a failure:
  * a tool call still running and a subagent still working were stopped, a block still being written
@@ -186,7 +193,17 @@ export type TranscriptItem =
       later: number;
       first: boolean;
     }
-  | { type: 'plan'; key: string; items: PlanItem[] }
+  | {
+      type: 'plan';
+      key: string;
+      /** The steps, as the turn last wrote them; never empty. */
+      items: PlanItem[];
+      /** Whether its turn is the conversation's newest, whose plan is shown in full. */
+      latest: boolean;
+      /** Whether its turn has ended, after which no step of it is under way. */
+      ended: boolean;
+      first: boolean;
+    }
   | { type: 'library'; key: string; asset: Asset }
   | { type: 'engine'; key: string; engine: Session }
   /** A repository linked to the project, whose turn the agent spends saying what it is. */
@@ -218,10 +235,12 @@ export type SubagentEntry = Extract<TranscriptItem, { type: 'agent' | 'thinking'
 export interface Subagent {
   /** Its identifier. */
   id: string;
-  /** What the page calls it, such as "Research agent". */
+  /** The kind of subagent it is, such as "Research agent". */
   title: string;
-  /** The job it was handed, in a line. */
+  /** The job it was handed, as the agent that started it named it, in a line. */
   task: string;
+  /** When it started: when its first event was written, as an ISO 8601 timestamp. */
+  since: string;
   /** Where it stands; one still working when its turn ended was stopped. */
   state: AgentState;
   /** What it is doing, as one of the catalog's `activities`. */
@@ -246,6 +265,7 @@ const AGENT_TYPES: ReadonlySet<TranscriptItem['type']> = new Set([
   'approval',
   'ui',
   'preview',
+  'plan',
 ]);
 
 /** The kinds of a subagent's events that go in its card. */
@@ -357,6 +377,12 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
   /** When each turn's first event was written, and the `usage` it reported. */
   const turnStarts = new Map<TurnId | null, string>();
   const usages = new Map<TurnId | null, UsageData>();
+  /** The turn of each entry, by where it is, which places each turn's plan among its entries. */
+  const turnOf: (TurnId | null)[] = [];
+  /** Each turn's plan, as it last wrote it, under the key of its first `plan` event. */
+  const plans = new Map<TurnId | null, { key: string; items: PlanItem[] }>();
+  const ended = new Set<TurnId | null>();
+  let newestTurn: TurnId | null = null;
 
   /**
    * Sets where a queued message stands.
@@ -430,6 +456,8 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
     if (!turnStarts.has(event.turn_id)) {
       turnStarts.set(event.turn_id, event.created_at);
     }
+    newestTurn = event.turn_id ?? newestTurn;
+    const added = items.length;
     switch (event.kind) {
       case 'user_message': {
         const carried = event.data.messages;
@@ -544,6 +572,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
             id: data.agent_id,
             title: data.title,
             task: data.task,
+            since: block.agents.find((other) => other.id === data.agent_id)?.since ?? event.created_at,
             state: data.state,
             activity: data.activity,
             detail: data.detail,
@@ -626,7 +655,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
         break;
       }
       case 'plan':
-        items.push({ type: 'plan', key, items: event.data.items });
+        plans.set(event.turn_id, { key: plans.get(event.turn_id)?.key ?? `plan:${key}`, items: event.data.items });
         break;
       case 'library':
         // The sections the agent set show in the library itself; an asset also gets a line here.
@@ -678,6 +707,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
             standing(id, 'unsent');
           }
         }
+        ended.add(event.turn_id);
         const usage = usages.get(event.turn_id) ?? null;
         const span = (Date.parse(event.created_at) - Date.parse(turnStarts.get(event.turn_id) ?? event.created_at)) / 1000;
         items.push({
@@ -698,23 +728,76 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
       case 'screen':
         break;
     }
+    turnOf.length = items.length;
+    turnOf.fill(event.turn_id, added);
   }
 
-  return items.flatMap((item, index): TranscriptItem[] => {
-    if ((item.type === 'agent' || item.type === 'thinking') && item.text === '' && !item.streaming) {
-      // Prose every block of which came to nothing has nothing to show.
-      return [];
-    }
+  const placed = withPlans(items, turnOf, plans, newestTurn, ended).filter(
+    // Prose every block of which came to nothing has nothing to show.
+    (item) => !((item.type === 'agent' || item.type === 'thinking') && item.text === '' && !item.streaming),
+  );
+  return placed.map((item, index): TranscriptItem => {
     if (!isAgents(item)) {
-      return [item];
+      return item;
     }
-    const before = items[index - 1];
+    const before = placed[index - 1];
     const first = before === undefined || !AGENT_TYPES.has(before.type);
     if (item.type === 'agents') {
-      return [{ ...item, first, agents: item.agents.map((agent) => ({ ...agent, entries: entriesOf(agent.id) })) }];
+      return { ...item, first, agents: item.agents.map((agent) => ({ ...agent, entries: entriesOf(agent.id) })) };
     }
-    return [{ ...item, first }];
+    return { ...item, first };
   });
+}
+
+/** The entries a turn can end on that its plan stands above: what waits for the person, and its end. */
+const AFTER_PLAN: ReadonlySet<TranscriptItem['type']> = new Set(['ask', 'approval', 'ui', 'end']);
+
+/**
+ * Puts each turn's plan among the conversation's entries, at the end of the turn's work: after its
+ * last entry but before the question, approval, or card it ends on and before its end. A turn
+ * with no entry of its own yet has its plan at the conversation's end.
+ *
+ * @param items The entries, without the plans.
+ * @param turnOf The turn of each entry, by where it is.
+ * @param plans Each turn's plan, as it last wrote it, under the key it keeps.
+ * @param newestTurn The conversation's newest turn.
+ * @param ended The turns that have ended.
+ * @returns The entries with every plan that has steps in its place.
+ */
+function withPlans(
+  items: readonly TranscriptItem[],
+  turnOf: readonly (TurnId | null)[],
+  plans: ReadonlyMap<TurnId | null, { key: string; items: PlanItem[] }>,
+  newestTurn: TurnId | null,
+  ended: ReadonlySet<TurnId | null>,
+): TranscriptItem[] {
+  /** The plans to put before each place, by that place; `items.length` is the end. */
+  const before = new Map<number, TranscriptItem[]>();
+  for (const [turn, plan] of plans) {
+    if (plan.items.length === 0) {
+      continue;
+    }
+    let place = turnOf.lastIndexOf(turn) + 1;
+    if (place === 0) {
+      place = items.length;
+    }
+    while (place > 0 && turnOf[place - 1] === turn && AFTER_PLAN.has(items[place - 1]?.type ?? 'end')) {
+      place -= 1;
+    }
+    const entry: TranscriptItem = {
+      type: 'plan',
+      key: plan.key,
+      items: plan.items,
+      latest: turn === newestTurn,
+      ended: ended.has(turn),
+      first: false,
+    };
+    before.set(place, [...(before.get(place) ?? []), entry]);
+  }
+  if (before.size === 0) {
+    return [...items];
+  }
+  return [...items, null].flatMap((item, index) => [...(before.get(index) ?? []), ...(item === null ? [] : [item])]);
 }
 
 /**
@@ -846,7 +929,8 @@ export function agentActivity(items: readonly TranscriptItem[]): Activity | null
   if (running?.type === 'tool') {
     return { activity: running.activity, detail: running.title };
   }
-  const last = since.at(-1);
+  // The plan stands after the agent's newest words, which may still be being written.
+  const last = since.findLast((item) => item.type !== 'plan');
   if ((last?.type === 'agent' || last?.type === 'thinking') && last.streaming) {
     return null;
   }

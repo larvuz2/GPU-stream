@@ -928,8 +928,9 @@ TOOLS = [
     ),
     tool(
         "update_plan",
-        "Replace the project's plan, which the person sees in the Plan panel. Give every task, in order, each with "
-        "its status; keep one task active while you work on it.",
+        "Replace the project's plan, which the person sees as a checklist in the conversation. Give every task, in order, each with "
+        "its status; keep one task active while you work on it. Write an empty plan once the work it was for is "
+        "finished or the person has moved on to something else, so no stale plan stays on their screen.",
         {
             "items": {
                 "type": "array",

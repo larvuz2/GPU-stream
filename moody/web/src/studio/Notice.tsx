@@ -7,6 +7,10 @@
 /**
  * The studio's inline messages: a banner, and the notice a failed request leaves beside the
  * control that made it.
+ *
+ * Every tone is the same quiet card, a hairline on the raised ground, told apart by its icon and
+ * its words: an error takes no red border or ground, since a message the person has to read is
+ * not made easier to read by alarm. Only a caution's dashed edge differs, as it asks for a choice.
  * @module
  */
 import type { ReactNode } from 'react';
@@ -15,14 +19,14 @@ import { ApiError } from '../lib/api';
 import { cx } from '../lib/cx';
 import { describeError, OUT_OF_CREDITS } from './messages';
 
-/** How serious a message is, which picks its color and icon. */
+/** How serious a message is, which picks its icon and edge. */
 type Tone = 'info' | 'warn' | 'bad';
 
-/** The class and the icon each tone is drawn with. */
-const TONES: Readonly<Record<Tone, { className: string; icon: LucideIcon }>> = {
+/** The class each tone is drawn with, its icon, and the icon's ink. */
+const TONES: Readonly<Record<Tone, { className: string; icon: LucideIcon; ink?: string }>> = {
   info: { className: 'notice-info', icon: Info },
   warn: { className: 'notice-warn', icon: TriangleAlert },
-  bad: { className: 'notice-bad', icon: CircleAlert },
+  bad: { className: 'notice-info', icon: CircleAlert, ink: 'text-muted' },
 };
 
 /** Props of {@link Notice}. */
@@ -40,16 +44,16 @@ interface NoticeProps {
 }
 
 /**
- * Renders a message in a tinted box.
+ * Renders a message in a quiet card.
  *
  * @param props The component's props.
  * @returns The message.
  */
 export function Notice({ tone, title, children, action, announce = false }: NoticeProps) {
-  const { className, icon: Icon } = TONES[tone];
+  const { className, icon: Icon, ink } = TONES[tone];
   return (
     <div className={cx('notice', className)} role={announce ? 'alert' : undefined}>
-      <Icon className="mt-0.5 size-4 flex-none" aria-hidden="true" />
+      <Icon className={cx('mt-0.5 size-4 flex-none', ink)} aria-hidden="true" />
       <div className="min-w-0 flex-1">
         {title === undefined ? null : <strong className="font-semibold text-fg">{title} </strong>}
         {children}

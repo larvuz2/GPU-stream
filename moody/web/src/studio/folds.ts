@@ -5,13 +5,14 @@
  */
 
 /**
- * What is folded away in a project's right column: its modules (the Screen, the Plan, Subagents,
+ * What is folded away in a project's right column: its modules (the Screen, Subagents,
  * Latest, the Library, Environment) and the sections inside Environment.
  *
- * Only the person's folding is kept here. A part they did not fold is open, except the Screen with
- * nothing to show, which is its header alone whatever is kept (`Stage.tsx`): so the Screen opens
- * by itself when something comes on screen unless the person folded it, and putting an engine on
- * screen unfolds it again.
+ * What is kept is the set of parts folded away, and every other part is open. A project with
+ * nothing kept starts with the Library folded (`FOLDED_FIRST`), since it is the longest part
+ * and the one looked into least while the work goes on; opening an entry from the conversation
+ * unfolds it. The Screen with nothing to show is folded whatever is kept, and opens only for a look
+ * at its empty screen (`Stage.tsx`); with something to show it is open unless the person folded it.
  *
  * Each part that folds has an id: a module's is its name (`environment`), a section's is its
  * module's and its own (`environment.engines`). The ids folded are remembered in this browser per
@@ -28,8 +29,15 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
 import { arrayOf, isString } from '../lib/narrow';
 import { readPreference, writePreference } from './hooks';
 
-/** The preference that holds what the last project was left with folded. */
-const LAST = 'folds';
+/**
+ * The preference that holds what the last project was left with folded, and the prefix of each
+ * project's own. Folds kept under the name `folds` are not read: they were written where every part
+ * started open, so an open Library in them is not the person's choice.
+ */
+const LAST = 'column-folds';
+
+/** What a project with nothing kept, in a browser that kept nothing, starts with folded. */
+const FOLDED_FIRST: readonly string[] = ['library'];
 
 const isIds = arrayOf(isString);
 
@@ -52,7 +60,7 @@ export interface Folds {
 export function useFolds(projectId: string): Folds {
   const key = `${LAST}.${projectId}`;
   const [folded, setFolded] = useState<ReadonlySet<string>>(
-    () => new Set(readPreference(key, isIds) ?? readPreference(LAST, isIds) ?? []),
+    () => new Set(readPreference(key, isIds) ?? readPreference(LAST, isIds) ?? FOLDED_FIRST),
   );
   const keep = useCallback(
     (next: ReadonlySet<string>): void => {
