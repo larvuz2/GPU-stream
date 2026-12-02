@@ -160,7 +160,9 @@ case "${1-}" in
     shift 2
     keeper=
     if [ "$(cat "${dir}/counts" 2> /dev/null)" != no ]; then
-      (while touch "${SELKIES_MODAL_ACTIVITY_FILE}"; do sleep 10; done) &
+      # Only while this runner lives: a runner killed with its command leaves no loop behind counting forever
+      runner=$$
+      (while kill -0 "${runner}" 2> /dev/null && touch "${SELKIES_MODAL_ACTIVITY_FILE}"; do sleep 10; done) &
       keeper=$!
     fi
     "$@" > "${dir}/log" 2>&1

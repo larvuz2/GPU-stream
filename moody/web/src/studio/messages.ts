@@ -54,6 +54,12 @@ export function describeError(error: unknown): string {
   }
 }
 
+/**
+ * The reasons an engine that reached its time limit ended with: the control plane's own, and the
+ * exit status Modal's timeout gave (124), which it wrote as a crash before it named the limit.
+ */
+const TIME_LIMIT_REASONS: ReadonlySet<string> = new Set(['time limit', 'crashed (exit 124)']);
+
 /** The reasons an engine ends that the studio can say better than the identifier does. */
 const END_REASONS: Readonly<Record<string, string>> = {
   idle: `Shut down after ${IDLE_SHUTDOWN_MINUTES} idle minutes`,
@@ -62,13 +68,25 @@ const END_REASONS: Readonly<Record<string, string>> = {
   stopped: 'Stopped by you',
   credits: 'Ran out of credits',
   out_of_credits: 'Ran out of credits',
+  'start timed out': 'Took too long to start',
 };
+
+/**
+ * Whether an engine ended by reaching its time limit, rather than failing.
+ *
+ * @param reason The session's `end_reason`.
+ * @returns Whether it is one of the time limit's reasons.
+ */
+export function endedAtTimeLimit(reason: string | null): boolean {
+  return reason !== null && TIME_LIMIT_REASONS.has(reason);
+}
 
 /**
  * Words why a session ended.
  *
  * The control plane's reason is an identifier or a short phrase; the ones known here read as a
- * sentence, and any other is shown as it came, with its underscores as spaces.
+ * sentence (a time limit, a start that failed, a crash, which says only that it stopped
+ * unexpectedly), and any other is shown as it came, with its underscores as spaces.
  *
  * @param reason The session's `end_reason`.
  * @returns The reason as text, or `null` when none was recorded.
@@ -77,9 +95,18 @@ export function describeEndReason(reason: string | null): string | null {
   if (reason === null || reason.trim() === '') {
     return null;
   }
+  if (endedAtTimeLimit(reason)) {
+    return 'Reached its time limit';
+  }
   const known = Object.hasOwn(END_REASONS, reason) ? END_REASONS[reason] : undefined;
   if (known !== undefined) {
     return known;
+  }
+  if (reason.startsWith('start failed')) {
+    return 'Could not start';
+  }
+  if (reason.startsWith('crashed')) {
+    return 'Stopped unexpectedly';
   }
   const words = reason.replaceAll('_', ' ').trim();
   return words.charAt(0).toUpperCase() + words.slice(1);

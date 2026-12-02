@@ -38,9 +38,9 @@
 #      waits for it with `--wait`.
 #
 # The editor counts as use of the session while it is at work on its own: while
-# it starts (the build, then until its Remote Control answers) and while it
-# compiles shaders (a ShaderCompileWorker runs), each of which can take longer
-# than the idle timeout. An editor that is open and idle does not count, or a
+# it starts (the build, then until it answers, for 20 minutes at most) and while
+# it compiles shaders (its compilers using CPU, within an hour), each of which can
+# take longer than the idle timeout (`editor_at_work`). An editor that is open and idle does not count, or a
 # session with one would run until its lifetime ends whoever used it: the person
 # in the Unreal view (view/gateway.py), the agent's commands, and jobs such as a
 # render count instead.
@@ -121,16 +121,43 @@ print(value if isinstance(value, str) else len(value or []))
 ' "$1" "$2" 2> /dev/null
 }
 
+# How long an editor counts as use while it starts (until it answers), and while its shaders compile after
+EDITOR_START_SECONDS=1200
+EDITOR_WORK_SECONDS=3600
+
+# Whether the editor takes a connection on its MCP or Remote Control port: it has started
+editor_answers() {
+  (exec 3<> "/dev/tcp/127.0.0.1/${MCP_PORT}") 2> /dev/null ||
+    [ "$(curl -s -o /dev/null -m 3 -w '%{http_code}' "${REMOTE_CONTROL}/remote/info")" != 000 ]
+}
+
+# The CPU time, in clock ticks, the shader compilers have used so far
+shader_ticks() {
+  local pid total=0 fields
+  for pid in $(pgrep -f "Binaries/Linux/ShaderCompileWorker" 2> /dev/null); do
+    { read -r -a fields < "/proc/${pid}/stat"; } 2> /dev/null || continue
+    total=$((total + fields[13] + fields[14]))
+  done
+  printf '%s' "${total}"
+}
+
 # Marks the session as in use every 10 s while the editor, the process $1, starts or compiles shaders,
 # until it ends. The editor takes this shell's process when it execs, so $1 is this shell's.
+#
+# Starting is until the editor answers, for `EDITOR_START_SECONDS` at most; compiling is while the
+# shader compilers use CPU, for `EDITOR_WORK_SECONDS` at most. The editor keeps its compilers alive,
+# idle, for as long as it runs, so their being there says nothing; and an editor that hangs before it
+# answers must not keep a machine billed to its lifetime.
 editor_at_work() {
-  local editor=$1
+  local editor=$1 began=${SECONDS} ticks last=0
   while kill -0 "${editor}" 2> /dev/null; do
-    if [ "$(curl -s -o /dev/null -m 3 -w '%{http_code}' "${REMOTE_CONTROL}/remote/info")" = 000 ] ||
-      pgrep -f "Binaries/Linux/ShaderCompileWorker" > /dev/null 2>&1; then
+    ticks="$(shader_ticks)"
+    if { [ $((SECONDS - began)) -lt "${EDITOR_START_SECONDS}" ] && ! editor_answers; } ||
+      { [ $((SECONDS - began)) -lt "${EDITOR_WORK_SECONDS}" ] && [ "${ticks}" -gt "${last}" ]; }; then
       touch "${SELKIES_MODAL_ACTIVITY_FILE:-/tmp/selkies-modal/activity}" 2> /dev/null
     fi
-    sleep 10
+    last=${ticks}
+    sleep "${SELKIES_MODAL_ACTIVITY_SECONDS:-10}"
   done
 }
 
