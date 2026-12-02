@@ -162,9 +162,10 @@ preview(engine_id, path="previews/scene2-cut-v3.mp4", caption="Scene 2 with the 
 - Preview at the end of each stage and before each checkpoint, with a caption that says what
   changed; not after every command. `look: true` hands you the frame, or four frames of a range,
   when you need to check your own work first.
-- A frame shown on the way (the grade so far, a title placed) is a step: `step: true`. When the
-  shape of the edit is the point, `engine_screenshot` shows the timeline itself. Say what changed
-  as an editor would: the clip, the cut point, the track, the grade's value.
+- A frame shown on the way (the grade so far, a title placed) is a step: `step: true`. The
+  timeline's shape is yours to see with `engine_screenshot`; the person is shown the frame or
+  range. Say what changed as an editor would: the clip, the cut point, the track, the grade's
+  value.
 
 ## Taste
 

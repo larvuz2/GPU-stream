@@ -144,3 +144,96 @@ def test_the_mcp_client_waits_for_nothing_where_no_editor_is_open_and_says_what_
     assert answer["editor"]["editor"] == "not_open" and "selkies-modal-unreal-open opens one" in answer["error"]
     status = subprocess.run([sys.executable, str(MCP), "status"], capture_output=True, text=True, env=environment)
     assert status.returncode == 0 and json.loads(status.stdout)["editor"] == "not_open"
+
+
+START = "[2026.11.30-09.00.00:000][  0]LogInit: Display: Starting the editor of a made-up game"
+STARTED = "[2026.11.30-09.01.00:000][  0]LogUnrealEdMisc: Total Editor Startup Time, took 60.000"
+
+
+def logged(machine: dict, *lines: str, still: float = 0.0) -> None:
+    """Have the editor of a made-up project running, its log holding `lines` and last grown `still` seconds ago."""
+    project = machine["project"].parent / "Capystone" / "Capystone.uproject"
+    started(machine, 600, str(project))
+    log = project.parent / "Saved" / "Logs" / "Capystone.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text("\n".join(lines) + "\n")
+    os.utime(log, (time.time() - still, time.time() - still))
+
+
+def building(count: int) -> list[str]:
+    """Lines of an editor building textures and distance fields after it started, a second apart."""
+    return [f"[2026.11.30-09.10.{index % 60:02d}:000][{index:3d}]{'LogTexture' if index % 2 else 'LogStaticMesh'}: Display: "
+            f"Building T_Fur_{index} of /Game/Capy/Hero" for index in range(count)]
+
+
+def test_an_open_editor_that_does_not_answer_reads_as_busy_with_what_while_its_log_moves(machine: dict) -> None:
+    logged(machine, START, STARTED, *building(40), still=2)
+    found = readiness.state()
+    assert found["editor"] == "open" and found["activity"] == "busy" and not found["mcp"], "not taken for an editor still opening"
+    assert found["building"] == ["textures", "meshes"] and found["log_categories"]["LogTexture"] == 20
+    assert "building textures, meshes" in found["detail"] and found["log_seconds"] in (2, 3)
+
+
+def test_an_open_editor_whose_log_stays_still_and_does_not_answer_reads_as_silent(machine: dict) -> None:
+    logged(machine, START, STARTED, *building(4), still=readiness.SILENT_SECONDS + 60)
+    found = readiness.state()
+    assert found["activity"] == "silent" and found["phase"] == "not answering" and "dialog" in found["detail"]
+
+
+def test_an_editor_compiling_shaders_reads_as_busy_however_long_its_log_stays_still(machine: dict) -> None:
+    logged(machine, START, STARTED, *building(4), still=readiness.SILENT_SECONDS + 60)
+    machine["processes"] = {readiness.SHADER_PROCESS}
+    found = readiness.state()
+    assert found["activity"] == "busy" and found["phase"] == "busy" and "dialog" not in found["detail"]
+    assert "shaders" in found["detail"] and "shader compilers are running" in readiness.activity()["sentence"]
+
+
+def test_the_texture_formats_every_start_lists_are_not_a_build(machine: dict) -> None:
+    machine["mcp"] = True
+    logged(machine, START, STARTED, "[2026.11.30-09.01.01:000][  1]LogTextureFormatASTC: Display: a made-up format line",
+           "[2026.11.30-09.01.02:000][  2]LogTextureFormatManager: Display: another made-up line")
+    found = readiness.state()
+    assert found["building"] == [] and found["activity"] == "idle"
+
+
+def test_a_crash_in_the_log_of_the_run_before_is_not_read_once_the_editor_starts_again(machine: dict) -> None:
+    logged(machine, START, STARTED, "[2026.11.30-09.20.00:000][ 77]LogCore: === Critical error: ===",
+           "Assertion failed: Fur.Num() > 0 [File:./Runtime/MadeUp.cpp] [Line: 12]", still=120)
+    assert readiness.state()["activity"] == "crashed"
+    started(machine, 5, machine["project"].read_text().strip())
+    found = readiness.state()
+    assert found["editor"] == "opening" and found["activity"] == "opening" and found["fatal"] is None
+
+
+def test_an_editor_that_answers_is_idle_or_busy_by_what_its_log_builds(machine: dict) -> None:
+    machine["mcp"] = True
+    logged(machine, START, STARTED, "[2026.11.30-09.02.00:000][ 12]LogSlate: Took 0.01 seconds to synchronously load a font")
+    assert readiness.state()["activity"] == "idle"
+    logged(machine, START, STARTED, *building(3))
+    answered = readiness.state()
+    assert answered["activity"] == "busy" and answered["editor"] == "open" and "background" in answered["detail"]
+
+
+def test_an_editor_whose_log_has_not_reached_its_start_is_still_opening(machine: dict) -> None:
+    logged(machine, START, "[2026.11.30-09.00.30:000][  0]LogModuleManager: Loaded a made-up plugin")
+    found = readiness.state()
+    assert found["editor"] == "opening" and found["activity"] == "opening" and found["phase"] == "starting the editor"
+
+
+def test_a_crash_in_the_log_reads_as_crashed_with_its_fatal_line_and_the_editor_is_not_asked(machine: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+    def asked() -> bool:
+        raise AssertionError("a crashed editor is not asked")
+
+    monkeypatch.setattr(readiness, "mcp_answers", asked)
+    logged(machine, START, STARTED, *building(3), "[2026.11.30-09.20.00:000][ 77]LogCore: === Critical error: ===",
+           "Assertion failed: Fur.Num() > 0 [File:./Runtime/MadeUp.cpp] [Line: 12]", "", "0x00007f00 libUnrealEditor-MadeUp.so!Groom()")
+    found = readiness.state()
+    assert found["editor"] == "ended" and found["phase"] == "crashed" and found["activity"] == "crashed"
+    assert found["fatal"].startswith("Assertion failed: Fur.Num() > 0") and "selkies-modal-job stop unreal-editor" in found["detail"]
+    machine["job"] = {"state": "failed (exit 134)", "started": ""}
+    after = readiness.activity()
+    assert after["activity"] == "crashed" and "Assertion failed" in after["sentence"], "the crash is still said once the job ended"
+
+
+def test_with_no_editor_job_the_reading_says_not_open(machine: dict) -> None:
+    assert readiness.activity()["activity"] == "not_open" and readiness.state()["activity"] == "not_open"

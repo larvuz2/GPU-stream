@@ -12,6 +12,14 @@ raised, its traceback (`CommandResult`). `selkies-modal-unreal-python` and
 `selkies-modal-unreal-render` (`python.py`, `render.py`) both call the editor
 through `run`; the bridge keeps its own copy, since it runs inside Blender's
 Python as an add-on, where this module is not on its path.
+
+A call the editor does not answer is said by what the editor is doing, read
+from its job and its log without asking it (`readiness.activity`): busy
+building textures, meshes, or shaders and moving; silent, a dialog or a hang;
+crashed, with the fatal line; or not open. A busy editor takes no call until
+its game thread is free, so the call gives up within `CALL_SECONDS`, under the
+agent's own limit on one command, rather than outlive the command and leave a
+request queued in the editor.
 """
 
 from __future__ import annotations
@@ -22,10 +30,12 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 
+import readiness
+
 ENDPOINT = os.environ.get("MOODY_UNREAL_REMOTE_CONTROL", "http://127.0.0.1:30010").rstrip("/")
 PYTHON_LIBRARY = "/Script/PythonScriptPlugin.Default__PythonScriptLibrary"
-# How long a command may take on the editor's main thread before the call gives up on it
-CALL_SECONDS = 600
+# How long a command may take on the editor's main thread before the call gives up on it: under the agent's 300 s on one command
+CALL_SECONDS = 240
 
 
 class EditorError(Exception):
@@ -45,7 +55,7 @@ def run(command: str) -> Ran:
     """Run Python source in the open editor and return what it printed.
 
     Raises:
-        EditorError: the editor is not open, its Remote Control does not answer, or it refused the call.
+        EditorError: the editor refused the call, or did not answer it, with what it is doing (busy, silent, crashed, not open).
     """
     body = {
         "objectPath": PYTHON_LIBRARY,
@@ -62,6 +72,9 @@ def run(command: str) -> Ran:
     except urllib.error.HTTPError as error:
         raise EditorError(f"The Unreal Editor refused the call ({error.code}): {error.read().decode(errors='replace')[:300]}") from None
     except (urllib.error.URLError, ConnectionError, TimeoutError) as error:
+        doing = readiness.activity()
+        if doing["activity"] != "not_open":
+            raise EditorError(f"The Unreal Editor did not take the call ({getattr(error, 'reason', error)}). {doing['sentence']}") from None
         raise EditorError(
             f"The Unreal Editor is not open, or its Remote Control does not answer ({getattr(error, 'reason', error)}). "
             "Open the project first (selkies-modal-unreal-open)."

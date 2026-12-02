@@ -114,3 +114,33 @@ def test_a_render_whose_frames_are_all_black_says_the_level_is_unlit_and_one_tha
         Image.new("RGB", (32, 18), (1, 1, 2) if index < 6 else (90, 110, 140)).save(lit / f"{index:04d}.png")
     assert "no light" in render.unlit(dark)
     assert render.unlit(lit) == "", "a shot that fades in from black is not called unlit"
+
+
+def test_a_call_the_editor_does_not_answer_says_what_its_log_shows_it_doing(monkeypatch: pytest.MonkeyPatch) -> None:
+    with socket.socket() as listening:
+        listening.bind(("127.0.0.1", 0))
+        listening.listen()
+        monkeypatch.setattr(editor, "ENDPOINT", f"http://127.0.0.1:{listening.getsockname()[1]}")
+        monkeypatch.setattr(editor, "CALL_SECONDS", 0.3)
+        busy = "The Unreal Editor is busy building textures and takes no call until it finishes; its log moved 2 s ago, so it is moving."
+        monkeypatch.setattr(editor.readiness, "activity", lambda: {"activity": "busy", "sentence": busy})
+        with pytest.raises(editor.EditorError, match="busy building textures") as raised:
+            editor.run("pass")
+    assert "not open" not in str(raised.value), "a busy editor is not called closed"
+
+
+def test_a_stalled_render_waits_on_a_busy_editor_and_ends_at_once_on_a_crashed_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(render, "STALL_SECONDS", 0)
+    monkeypatch.setattr(render, "answers", lambda: False)
+    monkeypatch.setattr(render.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(render.readiness, "activity", lambda: {"activity": "busy", "sentence": "busy building shaders"})
+    with pytest.raises(SystemExit) as waited:
+        render.wait_for(tmp_path / "marker", tmp_path / "frames", 10, 0.05)
+    said = capsys.readouterr().err
+    assert waited.value.code == 4 and "busy building shaders" in said and "did not end within" in said, "waited for to its own limit"
+    monkeypatch.setattr(render.readiness, "activity", lambda: {"activity": "crashed", "sentence": "The Unreal Editor crashed: Assertion failed"})
+    with pytest.raises(SystemExit) as crashed:
+        render.wait_for(tmp_path / "marker", tmp_path / "frames", 10, 60)
+    assert crashed.value.code == 4 and "The render stopped: The Unreal Editor crashed" in capsys.readouterr().err

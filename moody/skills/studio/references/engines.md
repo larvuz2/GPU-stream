@@ -171,9 +171,18 @@ preview(engine_id, paths=["previews/shot04-before.png", "previews/shot04-after.p
         caption="Shot 4 before and after the grade", compare=true)
 ```
 
-- **When.** After each step that changed something the person can see or hear; before you ask them
-  to decide, so they decide on what is in front of them; and whenever something changed that the
-  Screen does not show (a mix, a render, an export setting, a file another engine will open).
+- **When.** The first as soon as there is anything to see, not when the work is done; then after
+  each step that changed something the person can see or hear; before you ask them to decide, so
+  they decide on what is in front of them; and whenever something changed that the Screen does not
+  show (a mix, a render, an export setting, a file another engine will open). When nothing can be
+  shown yet (the app is busy, the step makes nothing visible), say so in one line with how long it
+  should take.
+- **The work, never the program.** A picture shows the work itself, framed on what changed: the
+  place once it opens, the character once it is in, the setup, the lighting, the frame before a
+  render. Never the program's window or the desktop: `engine_screenshot` of a desktop is for you
+  alone. In Unreal, aim the editor's camera at the subject and use `engine_screenshot` with a
+  `caption`, which shows the person the editor's view of the level; without a caption it is your
+  own look.
 - **What.** Whatever shows the change, made with that engine's own commands, which its skill
   lists: a frame, a range bounce, a low-resolution export of a range, a PNG of a page, a render.
   Write it under `previews/` in the project folder, named for what it is.
@@ -181,7 +190,8 @@ preview(engine_id, paths=["previews/shot04-before.png", "previews/shot04-after.p
   or the whole piece when the whole is the question. There is no fixed length. Render light
   (a lower resolution, a compressed range) when the point is the cut or the arrangement, and full
   quality when the point is the quality.
-- **Say what it shows** in the caption, in one line: what it is and what changed since the last.
+- **Say what it shows** in the caption, in one line in the person's language: what it is and what
+  changed since the last.
 - **Pictures, sound, video, and files** all work. A file too heavy for a conversation, or in a
   format browsers do not play (a WAV master, ProRes, an EXR), is shown as a lighter copy the engine
   encodes; the original stays where it is. A preview over the size limit is refused, and the
@@ -192,10 +202,10 @@ preview(engine_id, paths=["previews/shot04-before.png", "previews/shot04-after.p
   That is enough to report with. Add `look: true` only when you must judge the result yourself (is
   the frame too dark, did the cut land); it returns a small picture of each file, a sound's as
   its waveform.
-- **Do not flood the conversation.** About one picture per stretch of work, not one per command;
-  several files that belong together go in one preview. A look on the way (`step: true`, and every
-  `engine_screenshot`) is drawn small among your steps; a result or a version is a card. After a
-  screenshot the person has already seen the screen.
+- **Do not flood the conversation.** One picture per step the person would notice, not one per
+  command; several files that belong together go in one preview. A look on the way (`step: true`,
+  and a captioned `engine_screenshot`) is drawn small among your steps; a result or a version is a
+  card.
 - A preview is not a deliverable and is not kept in the library. What the person approves is
   exported in full, and generated pictures and video are kept in the library by the call that
   makes them (`save_to`).

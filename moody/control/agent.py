@@ -249,6 +249,7 @@ import difflib
 import functools
 import json
 import mimetypes
+import posixpath
 import re
 import shlex
 import threading
@@ -373,6 +374,8 @@ HEARTBEAT_SECONDS = 20
 ENGINE_START_SECONDS = 300
 ENGINE_POLL_SECONDS = 3
 EXEC_SECONDS = 300
+# The status Modal's `ContainerProcess.wait` gives a command its `timeout` cut off (it raises no error there)
+CUT_OFF_STATUS = -1
 # How often a tool waiting for the project's workspace to come up looks again
 WORKSPACE_POLL_SECONDS = 2
 # What a tool that shows or drives an engine for the person answers for the workspace, which is the agent's alone
@@ -397,6 +400,11 @@ UNREAL_MCP_READ_WAIT_SECONDS = 30
 UNREAL_MCP_CALL_WAIT_SECONDS = 150
 # How long reading what an Unreal machine's editor is doing may take, past any wait it was asked for
 EDITOR_STATUS_SECONDS = 30
+# How long the editor's view of its level may take: an idle editor renders it in a few seconds, and one that takes
+# longer is busy on its game thread (building textures, a long script), so waiting more only holds the call
+VIEW_SECONDS = 15
+# What an Unreal machine's report calls an editor that is not there, where its desktop is all a look can see
+NO_EDITOR = ("not_open", "ended")
 # Every toolset and tool of the Unreal Editor's MCP, captured from a live editor (`selkies-modal-unreal-mcp catalog`).
 # It sits beside the code, not in the Unreal skill, whose folder a turn copies whole and the model can read
 UNREAL_MCP_CATALOG = Path(__file__).with_name("unreal_mcp_catalog.json")
@@ -529,8 +537,6 @@ OPENED_WITH = {
 LOOK_SOURCE_BYTES = 256 * MEGABYTE
 # How a picture a page sends begins, by its content type, and the ending its name takes
 PICTURE_SIGNATURES = ((b"\x89PNG\r\n\x1a\n", "image/png", "png"), (b"\xff\xd8\xff", "image/jpeg", "jpg"))
-# The widest and tallest a screen is taken to be where a page says how large its picture is
-SCREEN_PIXELS = 16384
 # What a tool that needs a machine answers for an engine in the person's browser
 NO_MACHINE = (
     "An engine in the person's browser has no machine behind it, so no shell and no project folder, and this needs "
@@ -768,8 +774,9 @@ Plan the fewest calls that finish the job before the first: the person waits on 
   asks, saying it starts a paid machine.
 - One call that does the whole job beats many: a tool that finishes it, an app's script command with every line,
   one `engine_exec` for a whole step. Make independent calls together, in one step; reuse what you read.
-- Never wait in a `sleep` loop or poll a local service by hand: tools wait for their app, and a background job is
-  checked once, when due. Read a failure and change what failed; never repeat a call as it was.
+- Never wait in a `sleep` loop or poll a local service by hand: tools wait for their app. After a wait ends
+  unfinished, read where it is, say so and how long is left, and wait again only while it moves; at twice the time
+  you said, find out why. Read a failure and change what failed; never repeat a call as it was.
 
 # Doing what the person asks
 
@@ -784,24 +791,26 @@ These hold over everything above.
 - Never render or spend credits or money on work they did not ask for: propose it in a line.
 - Never send them to do the work in another tool while {brand} has a route: find it, as `fal_models` finds a
   model they name.
-- Read their words for intent through typos and dictation slips ("deer" for door, "its though" for it's
-  through). Ask only where two readings lead to different work.
+- Read their words for intent through typos and dictation slips ("deer" for door). Ask only where two readings
+  lead to different work.
 - When they sound frustrated (a repeat, "!!!", "not getting it"), answer in one or two sentences and act.
 
 # Communicating clearly
 
 Write for an intelligent reader who sees your words and one short line per call, never the calls' results or
-your reasoning. Use plain words in full sentences and no term you made up during the work.
+your reasoning. Use plain words in full sentences and no term you made up during the work, in their language,
+captions and plan titles too.
 
 - Speak of the craft, never the plumbing: in Unreal the level, actor, sequence, camera, a light and its value; in
   Blender the object, modifier, a material's parameter, render setting; in an edit the clip, cut, and track. Name
   no machine, path, command, or tool unless they ask.
-- Before a stretch of work, say in one line what you are about to do and why; not before every call. When
-  something you learn changes the picture, say so in a sentence and go on. What a tool returns reaches you, not
-  them: say what matters from it. A call's `description` is the line they see while it runs.
-- Show the work as it goes in small pictures: when you have opened something, after a change they would see, and
-  before a long render; about one per stretch of work, never one per call. `engine_screenshot` shows an engine
-  now, `preview` with `step: true` a frame you exported; a result they judge is a `preview` without `step`.
+- Before a stretch of work, say in one line what you are about to do, why, and how long it takes; not before
+  every call. When something you learn changes the picture, say so in a sentence and go on. What a tool returns
+  reaches you, not them: say what matters from it. A call's `description` is the line they see while it runs.
+- Show the work itself in pictures, framed on what changed (the place once open, the character in, the setup, the
+  lighting), never a program's window: the first once there is anything to see, then one per step they would
+  notice, captioned with what it shows. Use `preview` with `step: true` on an exported frame, or in Unreal
+  `engine_screenshot` with a `caption`, camera on the subject.
 - Claim only what you read or saw, so you never correct yourself later: numbers and names exactly as a tool gave
   them (the level opened, the value set, the seconds it took), and a step that failed, as failed.
 
@@ -1368,9 +1377,17 @@ TOOLS = [
     ),
     tool(
         "engine_screenshot",
-        "See what a running engine shows now, and show it to the person as a small step in the conversation: its "
-        "screen, or for an Unreal engine whose editor is open, the editor's own view of the level.",
-        {"engine_id": ENGINE_ID},
+        "See what a running engine shows now. For an Unreal engine whose editor is open it is the editor's view of "
+        "the level, which with a `caption` the person also sees as a step of the work: aim the editor's camera at the "
+        "subject first. Any other engine gives its desktop or window, which only you see.",
+        {
+            "engine_id": ENGINE_ID,
+            "caption": {
+                "type": "string",
+                "description": "Unreal's view only: one short line in the person's language saying what it shows, "
+                "like \"The capybara in place\". Left out, only you see the picture.",
+            },
+        },
         ["engine_id"],
         activity="analyzing",
     ),
@@ -2014,10 +2031,64 @@ def editor_facts(editor: dict[str, Any] | None) -> dict[str, Any] | None:
     return {key: editor.get(key) for key in ("editor", "project", "phase", "mcp", "seconds", "ready_in_seconds")}
 
 
+def project_named(given: str, projects: list[dict[str, Any]], folder: str) -> dict[str, Any] | None:
+    """The listed Unreal project a name the agent gave stands for, or nothing where none or several do.
+
+    The machine lists each `.uproject` by its path (`unreal.found_project`),
+    which the agent may give otherwise and mean the same one: the same path
+    written with `./` or relative to the project's folder or the workspace,
+    the file's path without the clone folder it sits in, or the project's
+    bare name. Each reading is tried in that order, the first that names
+    exactly one project wins, and none guesses between two.
+    """
+    def normal(path: str, base: str) -> str:
+        return posixpath.normpath(posixpath.join(base, path))
+
+    def listed(project: dict[str, Any]) -> str:
+        return normal(project["path"], WORKSPACE)
+
+    wanted = {normal(given, base) for base in (folder, WORKSPACE)}
+    bare = given.removesuffix(".uproject").casefold()
+    readings = (
+        lambda project: project["path"] == given,
+        lambda project: listed(project) in wanted,
+        lambda project: any(
+            posixpath.basename(listed(project)) == posixpath.basename(path)
+            and posixpath.dirname(listed(project)).startswith(posixpath.dirname(path) + "/")
+            for path in wanted
+        ),
+        lambda project: "/" not in given and str(project.get("name", "")).casefold() == bare,
+    )
+    for names in readings:
+        matched = [project for project in projects if names(project)]
+        if len(matched) == 1:
+            return matched[0]
+    return None
+
+
 def editor_note(editor: dict[str, Any]) -> str:
-    """What an Unreal machine's report on its editor means for the agent's next step, in a sentence or two."""
+    """What an Unreal machine's report on its editor means for the agent's next step, in a sentence or two.
+
+    An open editor that takes no call (building what the project brought in,
+    or still on a dialog or a hang) and one that crashed are said in the
+    machine's own sentence (`detail`, from the editor's log), with the next
+    step, so the agent neither waits on an editor that is gone nor restarts
+    one that is working.
+    """
     project = editor.get("project") or "the project"
-    state, phase = editor.get("editor"), editor.get("phase") or ""
+    state, phase, detail = editor.get("editor"), editor.get("phase") or "", editor.get("detail") or ""
+    if state == "open" and phase == "busy":
+        return (
+            f"{detail} Tell the person in a line what it is building. `selkies-modal-unreal-mcp status` in engine_exec "
+            "says when it is free: ask that between other steps, never wait inside one call."
+        )
+    if state == "open" and phase == "not answering":
+        return (
+            f"{detail} Ask the person whether the Unreal view shows a dialog, or restart the editor: "
+            f"`selkies-modal-job stop unreal-editor` in engine_exec, then unreal_open."
+        )
+    if state == "ended" and phase == "crashed":
+        return f"{detail} Tell the person plainly that it crashed; unreal_open opens {project} again."
     if state == "open":
         shaders = " Shaders still compile in the background, which holds up nothing." if phase == "compiling shaders" else ""
         return f"The Unreal Editor is open on {project}; unreal_mcp and Moody's Unreal tools answer now.{shaders}"
@@ -2209,9 +2280,30 @@ class Result:
     ends_turn: bool = False
 
 
-def shell_answer(status: int, output: str) -> Result:
-    """What a shell command gives back, on an engine or the workspace: its status and its output's last `OUTPUT_LIMIT` characters."""
+def on_machine(arguments: dict[str, Any]) -> bool:
+    """Whether a call names an engine on a machine: not the agent's workspace, which no one sees, nor one in a browser tab."""
+    engine_id = arguments.get("engine_id")
+    return isinstance(engine_id, str) and engine_id not in ("", WORKSPACE_ID) and browser.app_of(engine_id) is None
+
+
+def shell_answer(status: int, output: str, seconds: int) -> Result:
+    """What a shell command gives back, on an engine or the workspace: its status and its output's last `OUTPUT_LIMIT` characters.
+
+    A command still running at its limit of `seconds` comes back with
+    `CUT_OFF_STATUS`, the one status Modal gives for that, so its answer
+    says what happened rather than leaving a bare number to be guessed at:
+    the command was stopped there, and what it started in the background
+    may still run.
+    """
     shown = output if len(output) <= OUTPUT_LIMIT else f"[the first {len(output) - OUTPUT_LIMIT} characters left out]\n{output[-OUTPUT_LIMIT:]}"
+    if status == CUT_OFF_STATUS:
+        limit = f"{seconds // 60}-minute" if seconds % 60 == 0 else f"{seconds}-second"
+        told = (
+            f"Cut off: the command was still running at its {limit} limit and was stopped there. What it started may "
+            "still be running on the machine: check before running it again. Run long work as a job "
+            "(selkies-modal-job start NAME -- COMMAND)."
+        )
+        return Result(f"{told}\n{shown}", f"Stopped at the {limit} limit", ok=False)
     return Result(f"exit status {status}\n{shown}", f"Exit status {status}", ok=status == 0)
 
 
@@ -2238,6 +2330,11 @@ class Turn:
         self.stopping: set[str] = set()
         # The subagent the tool running on this thread was called by, where it was one
         self.actor = threading.local()
+        # Seconds spent in calls on machine engines since the person last saw a picture (`unseen_work`), and how many
+        # previews the turn has shown
+        self.unseen = 0.0
+        self.unseen_lock = threading.Lock()
+        self.pictures = 0
 
     @property
     def project_id(self) -> str:
@@ -2276,6 +2373,17 @@ class Turn:
         if agent_id and "agent_id" not in data:
             data = {**data, "agent_id": agent_id}
         self.sessions.add_event(self.project_id, self.turn_id, kind, data)
+
+    def unseen_work(self, seconds: float | None) -> None:
+        """Count seconds of work in a machine engine the person has seen no picture of, or, given none, start again.
+
+        The picture note (`turn.PICTURE_NOTE`) reads the count: time inside
+        engine calls, not the model's own time between them, measures how
+        long the work went on with nothing of it in the conversation.
+        Calls run on several threads at once, so the count is kept under a lock.
+        """
+        with self.unseen_lock:
+            self.unseen = 0.0 if seconds is None else self.unseen + seconds
 
     def queued(self, after: int) -> list[dict[str, Any]]:
         """The messages the person queued under this turn after the event numbered `after`, oldest first, as rows."""
@@ -2832,7 +2940,11 @@ class Agent:
         The call's `tool_start` is the loop's to write, as it reports the call.
         A tool kept to the agent itself is refused to a subagent, and nothing
         runs once the turn is stopped. A step's `description` is the call's
-        title alone (`TITLED`), so it never reaches the tool.
+        title alone (`TITLED`), so it never reaches the tool. The time a call
+        on a machine engine takes counts toward the picture note
+        (`Turn.unseen_work`), unless it showed the person a picture (a
+        preview, `show_preview`, or media of its result), which starts the
+        count again.
         """
         with turn.acting(agent_id):
             try:
@@ -2841,7 +2953,12 @@ class Agent:
                 if agent_id and SPECS[name]["main_only"]:
                     raise Refused(409, f"Only the agent itself can use {name}. Put what you need from the person in your report.")
                 given = {key: value for key, value in arguments.items() if not (key == "description" and name in TITLED)}
+                began, pictures = time.monotonic(), turn.pictures
                 result: Result = self.serving(name, given)(turn, **given)
+                if result.media or turn.pictures != pictures:
+                    turn.unseen_work(None)
+                elif on_machine(arguments):
+                    turn.unseen_work(time.monotonic() - began)
             except Refused as refused:
                 result = Result(refused.message, refused.message, ok=False)
             except GitHubError as error:
@@ -4423,7 +4540,7 @@ class Agent:
         folder = shlex.quote(project_folder(turn.project_id))
         allowed = max(1, min(int(seconds or EXEC_SECONDS), self.sessions.config.workspace_command_seconds))
         status, output = self.sessions.launcher.exec(row["sandbox_id"], f"mkdir -p {folder} && cd {folder} || exit 1\n{command}", allowed)
-        return shell_answer(status, output)
+        return shell_answer(status, output, allowed)
 
     def tool_engine_start(self, turn: Turn, app: str, tier: str) -> Result:
         engine = self.sessions.start_engine(turn.user, turn.project_id, app, tier, "auto")
@@ -4531,12 +4648,17 @@ class Agent:
             row = self.sessions.owned(turn.user, engine_id)
         return row
 
-    def tool_engine_screenshot(self, turn: Turn, engine_id: str) -> Result:
-        """Show what a running engine shows now, as a small step in the conversation and a picture for the model.
+    def tool_engine_screenshot(self, turn: Turn, engine_id: str, caption: str | None = None) -> Result:
+        """Look at what a running engine shows now, and show the person an Unreal level view the agent captions.
 
-        An Unreal engine's editor draws off the desktop, in a stream of its own, so its desktop
-        shows nothing of the work: the picture is the editor's own view of its level
-        (`editor_view`) wherever the editor answers, and the desktop only where it does not.
+        A picture for the person is a picture of the work, never the
+        program's window: an Unreal engine's editor renders its camera
+        offscreen with no interface in it (`editor_view`), which is shown as
+        a step under the agent's `caption`, a line saying what it shows. A
+        machine's desktop is the program's window, handed to the model
+        alone. An editor that is there but gives no view (busy, or still
+        opening) gives no picture at all: its desktop shows nothing of the
+        work, so it stands in only where no editor is open.
 
         Raises:
             Refused: 409 for the agent's workspace, which no one sees, and as `engine_sandbox` does.
@@ -4545,65 +4667,94 @@ class Agent:
             raise Refused(409, ONLY_YOURS)
         row, sandbox = self.engine_sandbox(turn, engine_id)
         name = self.app_name(row["app"])
-        viewed = self.editor_view(sandbox) if row["app"] == "unreal" else None
-        if viewed is not None:
-            return self.screen_shown(turn, engine_id, viewed, "The Unreal Editor's view")
-        return self.screen_shown(turn, engine_id, self.sessions.launcher.screenshot(sandbox), f"{name}'s screen")
+        caption = (caption or "").strip() or None
+        if row["app"] == "unreal":
+            picture, editor = self.editor_view(sandbox)
+            if picture is not None:
+                note = f"Shown to the person as: {caption}" if caption else (
+                    "The editor's view of the level, for you alone: nothing was shown to the person. To show them the "
+                    "work, aim the editor's camera at it and call again with a `caption` saying what it shows."
+                )
+                return self.screen_shown(turn, engine_id, picture, caption, note)
+            if editor is None or editor.get("editor") not in NO_EDITOR:
+                said = editor_note(editor) + " " if editor else f"The Unreal Editor is open but busy: it gave no view within {VIEW_SECONDS} s. "
+                return Result(
+                    said + "Nothing was shown to the person. Tell them in a line what the editor is doing, and look "
+                    "again when the step ends.",
+                    "No picture while the editor is busy",
+                )
+        note = (
+            f"{name}'s desktop, the program's window, for you alone: nothing was shown to the person. Show them the "
+            "work with a frame you export and `preview`."
+        )
+        return self.screen_shown(turn, engine_id, self.sessions.launcher.screenshot(sandbox), None, note)
 
-    def editor_view(self, sandbox: str) -> bytes | None:
-        """The open Unreal Editor's view of its level now, as a picture, or nothing where the editor does not give one.
+    def editor_view(self, sandbox: str) -> tuple[bytes | None, dict[str, Any] | None]:
+        """The open Unreal Editor's view of its level now, as a picture, and the machine's report on its editor where it gave none.
 
         The editor's Unreal MCP renders its active camera offscreen
         (`CaptureActiveEditorView`), which the machine's client writes under
         `renders/mcp/` and names in `files`; the file is removed once read, as
         the conversation keeps the picture. It is asked without waiting and
-        given `EDITOR_STATUS_SECONDS` to answer, since a look that waited on an
-        editor still opening or busy would hold the turn for what the desktop
-        shows at once; an editor closed, opening, busy, or refusing gives
-        nothing, and so does an answer that is no picture.
+        given `VIEW_SECONDS` to answer, since a look that waited on an editor
+        still opening or busy would hold the turn for a picture that is not
+        coming. An editor closed, opening, busy, or refusing gives no
+        picture, and so does an answer that is no picture; where the
+        machine's client says its editor is not answering, its report
+        (`editor_state`'s) comes back beside, so a caller can tell an editor
+        that is not open from one that is busy. An editor that took the
+        request and did not answer in time is busy, and gives no report.
         """
         encoded = base64.b64encode(json.dumps(EDITOR_VIEW).encode()).decode()
         command = shlex.join(["selkies-modal-unreal-mcp", "call", EDITOR_VIEW_TOOL, "--arguments-base64", encoded])
-        status, output = self.sessions.launcher.exec(sandbox, command, EDITOR_STATUS_SECONDS)
+        status, output = self.sessions.launcher.exec(sandbox, command, VIEW_SECONDS)
         lines = output.strip().splitlines()
         try:
-            answer = json.loads(lines[-1]) if status == 0 and lines else {}
+            answer = json.loads(lines[-1]) if lines else {}
         except json.JSONDecodeError:
-            return None
-        files = answer.get("files") if isinstance(answer, dict) and answer.get("ok") else None
+            return None, None
+        if not isinstance(answer, dict):
+            return None, None
+        if status == UNREAL_MCP_CLOSED:
+            editor = answer.get("editor")
+            return None, editor if isinstance(editor, dict) else None
+        files = answer.get("files") if status == 0 and answer.get("ok") else None
         if not isinstance(files, list) or not files or not isinstance(files[0], str):
-            return None
+            return None, None
         try:
             picture = self.sessions.launcher.read_file(sandbox, files[0], self.sessions.config.preview_limit_bytes)
         except (OSError, ValueError):
             picture = b""
         self.sessions.launcher.exec(sandbox, f"rm -f {shlex.quote(files[0])}", EXEC_SECONDS)
-        return picture if any(picture.startswith(start) for start, _, _ in PICTURE_SIGNATURES) else None
+        return (picture if any(picture.startswith(start) for start, _, _ in PICTURE_SIGNATURES) else None), None
 
-    def screen_shown(self, turn: Turn, engine_id: str, picture: bytes, caption: str, size: dict[str, int] | None = None) -> Result:
-        """Put a picture of an engine's screen in the conversation as a step of the work, and hand it to the model.
+    def screen_shown(self, turn: Turn, engine_id: str, picture: bytes, caption: str | None, note: str) -> Result:
+        """Hand a picture of an engine to the model with `note`, and show it to the person as a step where it has a caption.
 
-        It is stored as it is, under the type its first bytes say it is
-        (JPEG unless they say PNG), since a picture sent to the model under a
-        wrong type is refused with the whole request it is in. One larger than
-        a picture the model is handed (`LOOK_BYTES`) is handed over as the
-        smaller one the turn's worker makes of it (`picture_of`).
+        Only a picture of the work is given a caption (`tool_engine_screenshot`),
+        so the person never sees a program's window under a line that says
+        nothing of the work. It is stored as it is, under the type its first
+        bytes say it is (JPEG unless they say PNG), since a picture sent to the
+        model under a wrong type is refused with the whole request it is in.
+        One larger than a picture the model is handed (`LOOK_BYTES`) is handed
+        over as the smaller one the turn's worker makes of it (`picture_of`).
         """
         content_type, ending = next(
             ((kind, end) for start, kind, end in PICTURE_SIGNATURES if picture.startswith(start)), ("image/jpeg", "jpg")
         )
-        shown = Shown({"kind": "image", "name": f"screen.{ending}", **(size or {})}, picture, content_type, f"screen.{ending}", {})
-        self.show_preview(turn, engine_id, caption, [shown], compare=False, step=True)
-        told = f"{caption} now."
+        if caption:
+            shown = Shown({"kind": "image", "name": f"screen.{ending}"}, picture, content_type, f"screen.{ending}", {})
+            self.show_preview(turn, engine_id, caption, [shown], compare=False, step=True)
+        summary = "Shown" if caption else "Looked"
         if len(picture) <= LOOK_BYTES:
-            return Result([self.picture_block(picture, content_type), {"type": "text", "text": told}], "Screenshot")
+            return Result([self.picture_block(picture, content_type), {"type": "text", "text": note}], summary)
         try:
-            return Result([self.picture_block(picture_of(picture, "image")), {"type": "text", "text": told}], "Screenshot")
+            return Result([self.picture_block(picture_of(picture, "image")), {"type": "text", "text": note}], summary)
         except NoPicture as reason:
             return Result(
-                f"{caption} is shown to the person. It is {readable_size(len(picture))}, more than you can be handed, "
-                f"and no smaller picture could be made of it: {reason}",
-                "Screenshot",
+                f"{note} The picture is {readable_size(len(picture))}, more than you can be handed, and no smaller "
+                f"picture could be made of it: {reason}",
+                summary,
             )
 
     @staticmethod
@@ -4627,6 +4778,8 @@ class Agent:
         one from a step along the way. `step` marks a look at work in
         progress (a screen, a viewport as the work goes), which the page draws
         small among the steps rather than as a result; a version is never one.
+        The person has seen the work, which the call that showed it tells the
+        picture note (`run_tool`) by the turn's count of pictures.
         """
         items = []
         for shown in files:
@@ -4640,6 +4793,7 @@ class Agent:
         elif step:
             data["step"] = True
         turn.event("preview", data)
+        turn.pictures += 1
 
     def version_edit(self, sandbox: str, folder: str, version: str | None, chosen: list[str], files: list[Shown]) -> int | None:
         """Put on the file a v2 version's record names as its render what that record says of it (`edits`).
@@ -5022,7 +5176,7 @@ class Agent:
     def tool_engine_exec(self, turn: Turn, engine_id: str, command: str) -> Result:
         _, sandbox = self.engine_sandbox(turn, engine_id)
         status, output = self.sessions.launcher.exec(sandbox, command, EXEC_SECONDS)
-        return shell_answer(status, output)
+        return shell_answer(status, output, EXEC_SECONDS)
 
     def tool_engine_show(self, turn: Turn, engine_id: str, stream: str = DESKTOP) -> Result:
         if engine_id == WORKSPACE_ID:
@@ -5450,11 +5604,12 @@ class Agent:
     def browser_filmcraft(self, turn: Turn, engine_id: str, method: str, params: dict[str, Any] | None = None) -> Result:
         return self.browser_channel_call(turn, engine_id, method, params, only="filmcraft")
 
-    def browser_engine_screenshot(self, turn: Turn, engine_id: str) -> Result:
-        """Show what the app in the person's browser shows now, as the step and the picture `engine_screenshot` gives.
+    def browser_engine_screenshot(self, turn: Turn, engine_id: str, caption: str | None = None) -> Result:
+        """Look at what the app in the person's browser shows now, a picture for the model alone.
 
-        The page uploads the picture and names it; it is shown to the person as it is, and handed
-        to the model as `screen_shown` hands any screen.
+        The page uploads the picture and names it. It is the app's window, which the person has in
+        front of them in that tab, so it is handed to the model as `screen_shown` hands a desktop and
+        never shown, whatever `caption` says.
 
         Raises:
             Refused: 502 for a file that is no PNG or JPEG, and as `app_in_browser`, `ask_page`, and `page_file` do.
@@ -5465,12 +5620,8 @@ class Agent:
         picture = self.page_file(turn, app, answer, self.sessions.config.preview_limit_bytes, f"{name}'s screen")
         if not any(picture.startswith(start) for start, _, _ in PICTURE_SIGNATURES):
             raise Refused(502, f"What the person's page sent as {name}'s screen is not a picture. Try again.")
-        said = answer.result if isinstance(answer.result, dict) else {}
-        size = {
-            key: said[key] for key in ("width", "height")
-            if isinstance(said.get(key), int) and not isinstance(said[key], bool) and 0 < said[key] <= SCREEN_PIXELS
-        }
-        return self.screen_shown(turn, engine_id, picture, f"{name}'s screen", size)
+        note = f"{name}'s window in the person's tab, for you alone: nothing was shown to the person."
+        return self.screen_shown(turn, engine_id, picture, None, note)
 
     def browser_preview(
         self,
@@ -6067,19 +6218,16 @@ class Agent:
 
     def tool_unreal_open(self, turn: Turn, engine_id: str, path: str) -> Result:
         row = self.sessions.running_unreal(turn.user, turn.project_id, engine_id)
-        where = path.strip()
-        if not where.lower().endswith(".uproject") or any(character in where for character in "\0\r\n"):
+        given = path.strip()
+        if not given or any(character in given for character in "\0\r\n"):
             raise Refused(400, "Name the project's .uproject file, as unreal_projects gives it.")
-        found = next(
-            (
-                project
-                for project in self.sessions.unreal_projects(turn.user, turn.project_id, engine_id, quick=True)
-                if project["path"] == where
-            ),
-            None,
-        )
+        projects = self.sessions.unreal_projects(turn.user, turn.project_id, engine_id, quick=True)
+        found = project_named(given, projects, project_folder(turn.project_id))
         if found is None:
-            raise Refused(404, f"The engine's workspace has no {where}; unreal_projects lists the projects it has.")
+            listed = ", ".join(project["path"] for project in projects)
+            raise Refused(404, f"The engine's workspace has no {given}. " + (
+                f"Its projects: {listed}." if listed else "It has no Unreal project yet."))
+        where = found["path"]
         if found["version"] == "newer":
             raise Refused(409, found["opens"])
         launcher = self.sessions.launcher

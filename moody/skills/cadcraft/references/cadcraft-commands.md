@@ -24,7 +24,7 @@ returns its result, or the error CADCraft gave.
 | `cmdline.script` | `{text}` | Runs many lines as the command line would, in one call: a library of blocks, a plan's walls and furniture. A blank line is Enter. Returns `output`, the command line's lines. Run in the tab (web build 0.20.1); furnishing.md has its rules. |
 | `cmdline.state`, `cmdline.key` | `{key: "enter" \| "escape"}` | The prompt, and Enter or Escape. Escape cancels a command the person left running. |
 | `ui.inspect` | | The window: `session.documents` (`index`, `title`, `path`, `dirty`, `active`), `session.running`, `ui.dialog`, the view, `perf`. |
-| `ui.screenshot` | `{path?}` | A PNG of the window, 1920 × 1050. Give a `path` in a folder that exists; `engine_screenshot` is simpler for showing the person. |
+| `ui.screenshot` | `{path?}` | A PNG of the window, 1920 × 1050. Give a `path` in a folder that exists; `engine_screenshot` is simpler for looking yourself. |
 | `ui.render` | `{path?, width?, height?, fit?, window?, background?, plot_style?}` | A picture of the drawing without the interface. `background`: `"dark"`, `"white"`, `"paper"`, `"#rrggbb"`; `plot_style: "monochrome.ctb"` for how it prints. **Always give `path`**: the reply carries the PNG as base64 either way, and without a path that is all you get. |
 | `app.open`, `app.save`, `app.quit` | `{path}` | Open a drawing; save (Save As with a `path`); quit. |
 | `control.methods`, `ping` | | The methods; a health check answering `"pong"`. |

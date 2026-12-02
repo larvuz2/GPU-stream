@@ -65,6 +65,14 @@ counts, from one `unreal_mcp` `toolsets` call with no engine_id.
   plainly when none is open. So call the tool the work needs; never write a loop of `curl`,
   `sleep`, or `selkies-modal-job status`, and never send the editor's MCP raw requests through
   `engine_exec`.
+- **When the editor does not answer, read what it is doing**: `selkies-modal-unreal-mcp status`
+  reads its log without asking it, in a moment. `activity` is `opening`, `idle`, `busy` (what it
+  builds, and that it is moving), `silent` (its log still: a dialog or a hang), or `crashed` (with
+  `fatal`, the line that says why); `detail` says it in a sentence. Tell the person that sentence
+  in plain words and about how long, then go on; never wait blind.
+- **A crashed or hung editor**: `selkies-modal-job stop unreal-editor`, which returns once it is
+  gone, then `unreal_open` with the path exactly as `unreal_projects` gives it. Never `pkill` or
+  `killall` by name: the pattern matches the shell that runs it.
 
 ## Bringing in their game (an existing repository)
 
@@ -184,7 +192,7 @@ registry (`selkies-modal-unreal-python`). Use them without being asked where the
 | The person asks how the game plays, whether it runs smoothly, or whether a fix worked | `playtest [--seconds 20] [--at X,Y,Z] [--console CMD]...` | The open level played with the player walking by itself, filmed from its camera; a `verdict` (`passed`, or `problems` with each reason), the frame rate, how far the player got, and the errors and warnings the editor logged while it played (all of it in `renders/playtest.log`). The same `--at` and `--console` replay the same scenario after a fix |
 | A shot changed in part (a camera key, a section's timing), through `unreal_mcp` or by the person | `selkies-modal-unreal-render SEQUENCE --from F --to L` | Those frames alone, as a glimpse, in seconds |
 | Before a long render or a build, or the person asks what is wrong | `health` | `renders/health.md`: broken references, missing meshes and plugins, the heaviest assets, errors in the log |
-| A character, a prop, or a level that is on another branch of the repository | `fetch /Game/PATH --branch BRANCH [--overwrite]` | That asset and every package it references, from that branch alone, written into the open project at their paths there and loaded in the editor; the project's own files kept unless `--overwrite` |
+| A character, a prop, or a level that is on another branch of the repository | `fetch /Game/PATH --branch BRANCH [--look] [--overwrite] [--seconds S]` | That asset and every package it references, from that branch alone, written into the open project at their paths there and loaded in the editor; the project's own files kept unless `--overwrite`; with `--look`, what it `left_out`; where it `stopped` at its time limit, what is `not_fetched_yet` |
 
 The moves of `shot`: `push_in` (closer through the shot), `orbit` (a third of a turn round the
 character), `dolly` (sideways past it), `over_shoulder` (behind it, looking where it goes), `wide`
@@ -203,7 +211,19 @@ checked out, often in Git LFS, where a whole branch can be tens of gigabytes. To
 `fetch` it: it reads that asset and what it references (materials, textures, skeletons,
 animations, shared functions) from the branch without checking anything out, writes them into the
 project at their paths there so their references hold, and loads it. Never check out, switch, or
-download a whole branch for that. If the person asks for a whole branch, say its size (`git lfs
+download a whole branch for that, and never write a closure of your own.
+
+- A map, or anything large: `fetch ... --look`, started as a job (`selkies-modal-job start
+  fetch -- selkies-modal-unreal-tool fetch /Game/Maps/MAP --branch BRANCH --look`). A map brings
+  its World Partition actors. `--look` leaves out Blueprints, sounds, and animation sequences,
+  which a picture does not need and which reach most of a game. Its log says each round's
+  progress (`selkies-modal-job wait fetch --timeout 240` shows it); its result lists `left_out`
+  by kind. Fetch one of those by name afterward when the shot needs it (an animation for a
+  character).
+- The first open of what came in builds it (textures, meshes, shaders), and the editor takes no
+  call meanwhile: over ten minutes for about 900 files of a map. Say so to the person before you
+  open it, and read `selkies-modal-unreal-mcp status` rather than wait blind. Finished builds are
+  kept, so the next open is quick (29 seconds for the same map). If the person asks for a whole branch, say its size (`git lfs
 ls-files --size` on it) and that the machine keeps running, and counting minutes, until the
 download ends; then run it as a job and stop the engine when nothing else needs it.
 
@@ -260,8 +280,9 @@ render it for real only when they say so:
    `final_render_minutes`), with "Render it in full" and "Change something first". Never mention
    cost.
 4. **On yes, render it in full as a job**, which runs as long as it needs:
-   `selkies-modal-job start render-<seq> -- selkies-modal-unreal-render <path> --final`. Check it
-   with `selkies-modal-job status render-<seq>` until it is done, then preview and keep
+   `selkies-modal-job start render-<seq> -- selkies-modal-unreal-render <path> --final`.
+   `selkies-modal-job wait render-<seq> --timeout 240` returns as it ends, or with how long it has
+   run and its log's last lines; between waits, do other work. When it is done, preview and keep
    `renders/<SEQ>-final.mp4` the same way.
 
 The full render, `still`, and `playtest` play the level, which runs the game. Where the game cannot
@@ -273,15 +294,21 @@ until it ends: say so when you start one, and stop the engine once nothing needs
 
 ## Show your work
 
-Most of what happens in Unreal the person watches live on the Screen. What you add to the
-conversation (the studio skill has `preview`'s rules):
+The person follows the work through pictures of the work itself, each with a caption in their
+language saying what it shows: the place as soon as its map opens, the character once it stands
+there, the camera's frame, the lighting once set, the first frame before a render. The first
+picture is owed as soon as there is anything to see, never at the end (the studio skill has
+`preview`'s rules).
 
-- **After a stretch of work the person would see** (a level opened, actors placed, a light or a
-  camera changed), `engine_screenshot(engine_id)`: with the editor open it is the editor's own
-  view of the level, its active camera rendered offscreen without the panels, shown small in the
-  conversation as a step; where the editor does not answer yet, it is the Desktop. About one per
-  stretch of work. To have the person watch live, `engine_show` the Unreal view and say what to
-  look at.
+- **A picture of the level**: aim the editor's camera at the subject (`unreal_mcp` `call`
+  `EditorToolset.EditorAppToolset.SetCameraTransform` with `translation` and `rotation`, or the
+  editor's Python), then `engine_screenshot(engine_id, caption=...)`, which shows the level
+  through that camera with no interface in it. A frame, still, or sheet a tool wrote:
+  `preview(engine_id, path, caption, step: true)`.
+- Never show the program's window or the desktop, and never point the person at the live Screen
+  in place of a picture.
+- When the editor is busy and gives no picture, say in one line what it is doing and about how
+  long (`selkies-modal-unreal-mcp status`).
 - **Say what changed in the editor's words**: the level, the actor by its label, the sequence and
   the frame, the camera's lens, a light's intensity and color. Never a toolset's or a tool's name.
 - **A file is previewed like any other**, whatever made it: `preview(engine_id, path, caption)`

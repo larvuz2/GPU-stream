@@ -1069,7 +1069,7 @@ prints what it made as one line of JSON; everything it writes is under
 | `import FILE...` | Files as assets under `/Game/Moody/Imported`: pictures, sounds (WebP made PNG and MP3 made WAV first), video as a File Media Source, 3D | 4 files in 1.2 s |
 | `playtest` | The open level played in the editor, the player walking and turning by itself, filmed from its camera, with the frame rate, how far the player got, the errors and warnings logged while it played, and a verdict; `--at X,Y,Z` and `--console CMD` make a scenario to run again after a fix | 10 s of play, 53 pictures, 36 fps; 8 s from a start beside the player start, 42.6 m walked |
 | `health` | `renders/health.md`: assets by kind, broken references, missing meshes and plugins, the heaviest assets, errors in the log | 5.2 s |
-| `fetch ASSET --branch B` | That asset of another branch, and every package it references, read from the branch without a checkout (LFS objects fetched for those files alone), written into the project at their paths there, and loaded (`unreal/fetch.py`) | tested on a local repository with LFS (`unreal/test_fetch.py`) |
+| `fetch ASSET --branch B [--look] [--seconds S]` | That asset of another branch, and every package it references, read from the branch without a checkout (LFS objects fetched for those files alone, `git fetch` and `git lfs fetch` with the session's credential helper, a failed fetch an error), written into the project at their paths there, and loaded (`unreal/fetch.py`). A map brings its World Partition actors (`__ExternalActors__`, `__ExternalObjects__`). `--look` leaves out packages whose own asset is a Blueprint, a sound, or an animation sequence and lists them (`left_out`); each round is a line on standard error; it stops cleanly after `--seconds` (600 unless given), keeping what it wrote and naming what it had left (`not_fetched_yet`) | tested on local repositories with LFS (`unreal/test_fetch.py`); `--look`'s reading of a package's class is tested on bytes laid out as Unreal 5.1 and later write it, not measured on a real project's assets |
 
 The times above were measured with a Blueprint that does not compile loaded in
 the editor (its parent class deleted), as a team's often is on a machine
@@ -1095,6 +1095,34 @@ alone, both included, in the sequence's own numbering: a shot changed in part
 is seen again in seconds (24 frames of a glimpse in 2.5 to 6.8 s on a T4). A
 render whose sampled frames are all black says so in its report (`warning`),
 which is what a level with no light gives.
+
+### What the editor is doing
+
+`selkies-modal-unreal-mcp status` prints, as one line of JSON, how far the
+editor is (`unreal/readiness.py`), and what its own log says it is doing,
+without asking it: an editor building textures, meshes and their distance
+fields, or shaders for content just brought in takes no call on its game
+thread for minutes, and a call that times out cannot tell that from a dialog
+or a crash. `activity` is `not_open`, `opening`, `idle`, `busy` (with
+`building`, the plain names of what it builds, and `log_categories`, the lines
+of each log category in the log's last minute), `silent` (open, not answering,
+its log still for two minutes: a dialog or a hang), or `crashed` (`fatal`, the
+line that says why; `editor` then reads `ended`, so nothing waits for it);
+`log_seconds` is how long since the log grew, and `detail` says it all in one
+sentence. A call to the editor that does not answer (`selkies-modal-unreal-python`,
+`selkies-modal-unreal-render`, the tools) ends with that sentence, not "not
+open", and gives up after 240 s, under the agent's limit on one command. The
+log lines, categories, and the startup line were read from Unreal 5.9 editor
+logs of a real project, where the reading takes 25 to 45 ms; those logs held
+neither a build of new content nor a crash, so the build categories (any
+holding `Texture`, `Mesh`, `DistanceField`, `Nanite`, or `Shader`) and the
+crash markers (Unreal's `=== Critical error: ===`, `Fatal error`, `Assertion
+failed:`, an unhandled signal) are unmeasured on a live editor.
+
+`selkies-modal-job stop unreal-editor` ends the editor's process group: it
+asks with SIGTERM, kills what is left after 10 s, and returns once it is gone.
+A `selkies-modal-job wait` that times out prints how long the job has run and
+the last lines of its log beside its status.
 
 ### Unreal MCP
 

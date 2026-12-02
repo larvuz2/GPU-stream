@@ -3223,7 +3223,7 @@ def test_a_preview_reaches_only_the_projects_own_running_engine_and_its_folder(s
     assert {sandbox for sandbox, _ in launcher.commands} == {"sb-1"}, "no other engine was asked anything"
 
 
-def test_a_screenshot_is_shown_as_a_preview_card_and_previews_are_signed_at_each_reading(studio):
+def test_a_desktop_screenshot_is_handed_to_the_model_alone_and_previews_are_signed_at_each_reading(studio):
     client, model, store = studio.client, studio.model, studio.store
     film = new_project(client)
     eid = start_engine(studio, film["id"])["id"]
@@ -3241,19 +3241,19 @@ def test_a_screenshot_is_shown_as_a_preview_card_and_previews_are_signed_at_each
     )
     message(client, film["id"], "Show the cut")
 
-    screen, twice, rough, long = previews(client, film["id"])
-    assert "version" not in screen and "version" not in twice, "a step along the way is no version of the piece"
+    twice, rough, long = previews(client, film["id"])
+    assert "version" not in twice, "a step along the way is no version of the piece"
     assert rough["version"] == "Rough cut" and long["version"] == "x" * 40, "a version carries its label, kept short"
-    assert screen["caption"] == "FilmCraft's screen" and [(i["kind"], i["name"]) for i in screen["items"]] == [("image", "screen.jpg")]
     ended = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_end"]
-    assert not any("media" in end for end in ended), "the card is the preview, not a second picture under the call"
-    assert tool_results(model.requests[1])[model.requests[1]["messages"][-2]["content"][0]["id"]]["content"][0]["type"] == "image"
+    assert not any("media" in end for end in ended), "the program's window reaches the person neither as a card nor under the call"
+    looked = tool_results(model.requests[1])[model.requests[1]["messages"][-2]["content"][0]["id"]]["content"]
+    assert looked[0]["type"] == "image" and "nothing was shown to the person" in looked[1]["text"], "the model sees it, and is told so"
     rows = [row["data"] for row in store.tables["project_events"].values() if row["kind"] == "preview"]
     assert all("url" not in item and item["path"].startswith(f"{ALICE.id}/{film['id']}/previews/") for row in rows for item in row["items"]), (
         "the log keeps where a file is, never a link that expires"
     )
-    del store.files[rows[1]["items"][0]["path"]]
-    assert [len(p["items"]) for p in previews(client, film["id"])] == [1, 1, 1, 1], "a file that is gone is left out of its preview"
+    del store.files[rows[0]["items"][0]["path"]]
+    assert [len(p["items"]) for p in previews(client, film["id"])] == [1, 1, 1], "a file that is gone is left out of its preview"
     client.delete(f"/v1/projects/{film['id']}", headers=auth("alice-token"))
     assert not store.files, "a project's previews go with it"
 
@@ -4513,7 +4513,8 @@ def test_unreal_open_opens_the_editor_on_the_agents_branch_for_an_older_project_
     assert [result.get("is_error", False) for result in results] == [False, False, True, True]
     assert json.loads(results[0]["content"])["branch"] is None, "the engine's version opens as it is"
     assert json.loads(results[1]["content"])["branch"] == branch
-    assert "older editor" in results[2]["content"] and "unreal_projects" in results[3]["content"]
+    assert "older editor" in results[2]["content"]
+    assert all(listed in results[3]["content"] for listed in (same, older, newer)), "a path it lacks is answered with those it has"
     commands = [command for _, command in launcher.commands]
     opened = [command for command in commands if command.startswith("selkies-modal-unreal-open")]
     assert opened == [f"selkies-modal-unreal-open {same}", f"selkies-modal-unreal-open {older}"], "nothing newer is opened"
@@ -4525,6 +4526,29 @@ def test_unreal_open_opens_the_editor_on_the_agents_branch_for_an_older_project_
         "nothing of the team's is written"
     )
     assert screens(client, game["id"]) == [{"engine_id": engine["id"], "stream": "Unreal"}] * 2
+
+
+def test_unreal_open_takes_a_path_that_names_one_listed_project_and_lists_them_where_none_or_several_match(studio, unreal_for_everyone):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    game, engine, sandbox = running_unreal(studio)
+    folder = f"/home/ubuntu/workspace/projects/{game['id']}"
+    ridge, tools, copy_of = (f"{folder}/{path}" for path in ("ember-ridge/EmberRidge.uproject", "RidgeTools/RidgeTools.uproject",
+                                                             "backup/RidgeTools/RidgeTools.uproject"))
+    launcher.uprojects[sandbox] = [uproject(ridge), uproject(tools), uproject(copy_of)]
+    given = ["./ember-ridge/EmberRidge.uproject", f"projects/{game['id']}/ember-ridge/EmberRidge.uproject",
+             f"{folder}/EmberRidge.uproject", "emberridge", "RidgeTools", f"{folder}/Elsewhere.uproject"]
+    calls = [use("unreal_open", engine_id=engine["id"], path=path) for path in given]
+    model.script(reply(*calls), reply(say("Opened.")))
+    message(client, game["id"], "Open the game")
+
+    results = [tool_results(model.requests[-1])[call["id"]] for call in calls]
+    assert [json.loads(result["content"])["opened"] for result in results[:4]] == [ridge] * 4, (
+        "with ./, from the workspace, without its clone folder, and by its bare name"
+    )
+    assert all(result.get("is_error") for result in results[4:]), "a name two projects share, and a path none has, open nothing"
+    assert all(path in results[-1]["content"] for path in (ridge, tools, copy_of)) and "unreal_projects" not in results[-1]["content"]
+    opened = [command for _, command in launcher.commands if command.startswith("selkies-modal-unreal-open")]
+    assert opened == [f"selkies-modal-unreal-open {ridge}"] * 4, "the machine is given the path it listed"
 
 
 def test_unreal_open_says_plainly_where_the_machine_has_no_editor_yet(studio, unreal_for_everyone):
@@ -4600,6 +4624,18 @@ def test_unreal_open_lists_quickly_and_answers_once_the_editor_answers_or_with_h
     assert "EmberRidge is opening in Unreal: building C++ modules" in [e["data"]["summary"] for e in log if e["kind"] == "tool_end"]
 
 
+def test_an_editor_that_takes_no_call_or_crashed_is_said_in_the_machines_words_with_the_next_step():
+    def note(state: str, phase: str, detail: str) -> str:
+        return agent_module.editor_note(json.loads(editor_report(state, phase=phase, detail=detail)))
+
+    busy = note("open", "busy", "The Unreal Editor is busy building shaders and takes no call until it finishes.")
+    assert "busy building shaders" in busy and "answer now" not in busy and "never wait inside one call" in busy
+    silent = note("open", "not answering", "The Unreal Editor does not answer and its log has been still for 180 s.")
+    assert "still for 180 s" in silent and "answer now" not in silent and "selkies-modal-job stop unreal-editor" in silent
+    crashed = note("ended", "crashed", "The Unreal Editor crashed: Assertion failed: Fur.Num() > 0")
+    assert "Assertion failed: Fur.Num() > 0" in crashed and "unreal_open opens EmberRidge again" in crashed
+
+
 def test_the_listing_at_each_turns_start_is_quick_and_an_editor_call_with_none_open_says_unreal_open_opens_one(studio, unreal_for_everyone):
     client, model, launcher = studio.client, studio.model, studio.launcher
     game, engine, sandbox = running_unreal(studio)
@@ -4663,6 +4699,22 @@ def test_unreal_mcp_reads_the_catalog_while_the_editor_is_not_answering_and_a_ca
     assert told["is_error"] and "not answering" in told["content"], "a tool runs only in the editor"
 
 
+def test_a_command_cut_off_at_its_limit_says_so_and_any_other_status_is_given_as_it_is(studio):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    film = new_project(client)
+    eid = start_engine(studio, film["id"])["id"]
+    launcher.answers += [("render-all", (agent_module.CUT_OFF_STATUS, "frame 212\n")), ("wait-job", (124, "still running\n"))]
+    cut, waited = use("engine_exec", engine_id=eid, command="render-all"), use("engine_exec", engine_id=eid, command="wait-job")
+    model.script(reply(cut, waited), reply(say("The render runs past the limit.")))
+    message(client, film["id"], "Render it")
+    results = tool_results(model.requests[-1])
+    told = results[cut["id"]]
+    assert told["is_error"] and "cut off" in told["content"].lower() and "5-minute limit" in told["content"]
+    assert "may still be running" in told["content"] and "selkies-modal-job start" in told["content"] and "frame 212" in told["content"]
+    assert results[waited["id"]]["content"].startswith("exit status 124"), "a status Modal did not give for its limit means what the command says"
+    assert "Stopped at the 5-minute limit" in [summary for _, summary, _ in tools_shown(client, film["id"])]
+
+
 def test_a_step_is_titled_in_the_agents_words_and_derived_where_it_gives_none_and_the_words_never_reach_the_tool(studio):
     client, model, launcher = studio.client, studio.model, studio.launcher
     film = new_project(client)
@@ -4690,14 +4742,13 @@ def test_a_step_is_titled_in_the_agents_words_and_derived_where_it_gives_none_an
     assert agent_module.TITLED == {"workspace", "engine_exec", "engine_call", "filmcraft", "unreal_mcp"}
 
 
-def test_a_screenshot_and_a_preview_marked_as_a_step_are_looks_at_work_in_progress_and_a_version_never_is(studio):
+def test_a_preview_marked_as_a_step_is_a_look_at_work_in_progress_and_a_version_never_is(studio):
     client, model, launcher = studio.client, studio.model, studio.launcher
     film = new_project(client)
     eid = start_engine(studio, film["id"])["id"]
     launcher.answers += [probe("previews/frame.png", 240_000, PNG)] * 3
     model.script(
         reply(
-            use("engine_screenshot", engine_id=eid),
             use("preview", engine_id=eid, path="previews/frame.png", caption="The grade so far", step=True),
             use("preview", engine_id=eid, path="previews/frame.png", caption="The graded shot"),
             use("preview", engine_id=eid, path="previews/frame.png", caption="The cut", version="v3", step=True),
@@ -4705,39 +4756,72 @@ def test_a_screenshot_and_a_preview_marked_as_a_step_are_looks_at_work_in_progre
         reply(say("Shown.")),
     )
     message(client, film["id"], "Grade it")
-    screen, draft, result, version = previews(client, film["id"])
-    assert screen["step"] is True and draft["step"] is True, "a look at the work on its way is drawn small"
+    draft, result, version = previews(client, film["id"])
+    assert draft["step"] is True, "a look at the work on its way is drawn small"
     assert "step" not in result and "step" not in version and version["version"] == "v3", "a result and a version are cards"
 
 
-def test_an_unreal_screenshot_shows_the_editors_view_and_the_desktop_where_the_editor_does_not_answer(studio, unreal_for_everyone):
+def editor_view_answers(studio: SimpleNamespace, game: dict[str, Any]) -> bytes:
+    """Have the Unreal machine's editor answer its view with a picture; returns the picture's bytes."""
+    captured = f"/home/ubuntu/workspace/projects/{game['id']}/renders/mcp/CaptureActiveEditorView-0.png"
+    studio.launcher.files[captured] = PNG_START + b" the level from the editor's camera"
+    studio.launcher.answers.insert(0, ("CaptureActiveEditorView", (0, json.dumps({"ok": True, "files": [captured]}) + "\n")))
+    return studio.launcher.files[captured]
+
+
+def test_an_unreal_view_is_shown_to_the_person_only_under_the_agents_caption_and_is_always_the_models(studio, unreal_for_everyone):
     client, model, launcher = studio.client, studio.model, studio.launcher
     game, engine, sandbox = running_unreal(studio)
-    captured = f"/home/ubuntu/workspace/projects/{game['id']}/renders/mcp/CaptureActiveEditorView-0.png"
-    launcher.files[captured] = PNG_START + b" the level from the editor's camera"
-    launcher.answers.append(("CaptureActiveEditorView", (0, json.dumps({"ok": True, "files": [captured]}) + "\n")))
-    looking = use("engine_screenshot", engine_id=engine["id"])
-    model.script(reply(looking), reply(say("The level is lit.")))
-    message(client, game["id"], "Show me the level")
+    view = editor_view_answers(studio, game)
+    captioned = use("engine_screenshot", engine_id=engine["id"], caption="The capybara in place")
+    plain = use("engine_screenshot", engine_id=engine["id"])
+    model.script(reply(captioned, plain), reply(say("The capybara stands by the door.")))
+    message(client, game["id"], "Show me the capybara")
     asked = [command for _, command in launcher.commands if "selkies-modal-unreal-mcp call" in command]
-    assert len(asked) == 1 and agent_module.EDITOR_VIEW_TOOL in asked[0] and "--wait" not in asked[0], (
+    assert len(asked) == 2 and agent_module.EDITOR_VIEW_TOOL in asked[0] and "--wait" not in asked[0], (
         "the editor is asked for its view at once, never waited on"
     )
-    (viewed,) = previews(client, game["id"])
-    assert viewed["step"] is True and viewed["caption"] == "The Unreal Editor's view" and viewed["items"][0]["name"] == "screen.png"
-    assert f"rm -f {captured}" in [command for _, command in launcher.commands], "the conversation keeps the picture, not the project's folder"
-    picture = tool_results(model.requests[-1])[looking["id"]]["content"][0]
-    assert picture["source"]["media_type"] == "image/png" and base64.b64decode(picture["source"]["data"]) == launcher.files[captured]
+    (shown,) = previews(client, game["id"])
+    assert shown["step"] is True and shown["caption"] == "The capybara in place" and shown["items"][0]["name"] == "screen.png"
+    assert any(command.startswith("rm -f ") and "CaptureActiveEditorView-0.png" in command for _, command in launcher.commands), (
+        "the conversation keeps the picture, not the project's folder"
+    )
+    results = tool_results(model.requests[-1])
+    for call in (captioned, plain):
+        picture = results[call["id"]]["content"][0]
+        assert picture["source"]["media_type"] == "image/png" and base64.b64decode(picture["source"]["data"]) == view
+    assert "nothing was shown to the person" in results[plain["id"]]["content"][1]["text"], "without a caption the look is the agent's"
 
-    closed = {"ok": False, "error": "The Unreal Editor's MCP server is not answering: no project is open in the editor yet"}
-    launcher.answers.insert(0, ("CaptureActiveEditorView", (3, json.dumps(closed) + "\n")))
-    again = use("engine_screenshot", engine_id=engine["id"])
-    model.script(reply(again), reply(say("Only the desktop for now.")))
+
+def test_an_unreal_editor_that_gives_no_view_shows_nothing_and_the_desktop_only_where_no_editor_is_open(studio, unreal_for_everyone):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    game, engine, sandbox = running_unreal(studio)
+    launcher.answers.insert(0, ("CaptureActiveEditorView", (agent_module.CUT_OFF_STATUS, "")))
+    busy = use("engine_screenshot", engine_id=engine["id"], caption="The lobby")
+    model.script(reply(busy), reply(say("The editor is building the new level's textures.")))
+    message(client, game["id"], "Show me the lobby")
+    told = tool_results(model.requests[-1])[busy["id"]]
+    assert not told.get("is_error") and isinstance(told["content"], str), "no picture, not even the desktop"
+    assert "busy" in told["content"] and "Nothing was shown to the person" in told["content"] and "look again" in told["content"]
+    assert f"{agent_module.VIEW_SECONDS} s" in told["content"] and previews(client, game["id"]) == []
+
+    opening = {"ok": False, "error": "The Unreal Editor's MCP server is not answering.", "editor": json.loads(editor_report(
+        "opening", phase="building C++ modules"))}
+    launcher.answers.insert(0, ("CaptureActiveEditorView", (3, json.dumps(opening) + "\n")))
+    again = use("engine_screenshot", engine_id=engine["id"], caption="The lobby")
+    model.script(reply(again), reply(say("Still opening.")))
     message(client, game["id"], "And now?")
-    desktop = previews(client, game["id"])[-1]
-    assert desktop["caption"] == "Unreal Engine's screen" and desktop["items"][0]["name"] == "screen.jpg" and desktop["step"] is True
-    told = tool_results(model.requests[-1])[again["id"]]["content"][0]
-    assert base64.b64decode(told["source"]["data"]) == launcher.screenshot(sandbox), "the desktop, where the editor gives no view"
+    told = tool_results(model.requests[-1])[again["id"]]
+    assert isinstance(told["content"], str) and "building C++ modules" in told["content"], "what the machine said of its editor"
+
+    closed = {**opening, "editor": json.loads(editor_report("not_open", project=None))}
+    launcher.answers.insert(0, ("CaptureActiveEditorView", (3, json.dumps(closed) + "\n")))
+    desktop = use("engine_screenshot", engine_id=engine["id"], caption="The lobby")
+    model.script(reply(desktop), reply(say("No project is open.")))
+    message(client, game["id"], "And now?")
+    told = tool_results(model.requests[-1])[desktop["id"]]["content"]
+    assert base64.b64decode(told[0]["source"]["data"]) == launcher.screenshot(sandbox), "with no editor open, the desktop"
+    assert "nothing was shown to the person" in told[1]["text"] and previews(client, game["id"]) == [], "and only to the model"
 
 
 def test_the_unreal_tools_say_how_to_start_unreal_where_none_runs(studio):
@@ -5568,14 +5652,11 @@ def test_the_agent_starts_drives_and_closes_an_engine_in_the_persons_browser_thr
     assert json.loads(results[2]["content"]) == {"ok": True, "result": {"name": "Mara", "thumb": "[2400 characters of base64 left out]"}}
     assert screens(client, film["id"]) == [{"engine_id": eid, "stream": "Desktop"}]
 
-    # Its screen is the card and the picture a machine's is, under the type the picture has
+    # Its window is the model's alone, under the type the picture has: the person has the tab in front of them
     picture, words = results[4]["content"]
     assert picture["source"]["media_type"] == "image/png" and base64.b64decode(picture["source"]["data"]) == tab.screen
-    assert words["text"] == "FilmCraft's screen now."
-    screen, shown, notes = previews(client, film["id"])
-    assert screen["engine_id"] == eid and screen["caption"] == "FilmCraft's screen"
-    assert [{key: value for key, value in item.items() if key != "url"} for item in screen["items"]] == [
-        {"kind": "image", "name": "screen.png", "width": 1280, "height": 720}]
+    assert "nothing was shown to the person" in words["text"]
+    shown, notes = previews(client, film["id"])
 
     # A preview reads the app's own files through the page: shown as they are, and nothing of them measured
     assert shown["version"] == "v2" and [(item["kind"], item["name"]) for item in shown["items"]] == [("image", "frame.png"), ("file", "cut.mov")]
@@ -5668,10 +5749,10 @@ def test_looking_at_a_file_of_an_engine_in_the_browser_is_a_picture_the_turns_wo
     assert [kind for kind, _ in seen] == ["picture", "picture", "text"] and seen[0][1] == (1280, 720) and seen[1][1] == (1280, 320)
     frame, mix, broken = json.loads(seen[2][1])["files"]
     assert "look" not in frame and "look" not in mix and broken["look"].startswith("No picture could be made of it: ")
-    assert handed(screen["content"]) == [("picture", (1280, 720)), ("text", "FilmCraft's screen now.")], (
+    assert handed(screen["content"])[0] == ("picture", (1280, 720)), (
         "a screen larger than a picture the model is handed arrives as the smaller one the worker makes")
     assert screen["content"][0]["source"]["media_type"] == "image/jpeg"
-    assert stored_previews(studio, film["id"])["screen.png"] == (media[".png"], "image/png"), "the person is shown the screen itself"
+    assert "screen.png" not in stored_previews(studio, film["id"]), "the person is not shown the app's window"
 
 
 def test_what_needs_a_machine_is_refused_for_an_engine_in_the_browser_with_what_works_there(studio):
@@ -6030,7 +6111,9 @@ def test_the_system_prompt_says_how_to_work_fast_and_how_to_speak_once_and_stays
                           "several at once when they are independent", "You understand what they want",
                           "Speak of the craft, never the plumbing", "Before a stretch of work, say in one line what you are about to do",
                           "What a tool returns reaches you, not them", "A call's `description` is the line they see",
-                          "about one per stretch of work, never one per call", "`preview` with `step: true`",
+                          "never a program's window", "the first once there is anything to see", "`preview` with `step: true`",
+                          "`engine_screenshot` with a `caption`", "in their language", "wait again only while it moves",
+                          "at twice the time you said, find out why", "how long it takes",
                           "Claim only what you read or saw", "a step that failed, as failed"):
             assert flat.count(said_once) == 1, (discipline, said_once)
     assert "headings" in flat and "Put it under short headings" not in flat, "a closing message is headed only when it is long"

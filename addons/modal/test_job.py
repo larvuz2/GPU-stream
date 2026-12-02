@@ -119,3 +119,27 @@ def test_waiting_on_a_job_returns_as_it_ends_with_its_status_and_a_bounded_wait_
     finally:
         subprocess.run(["kill", (tmp_path / "jobs" / "long" / "pid").read_text().strip()], capture_output=True)
         time.sleep(0.2)
+
+
+def test_stop_ends_a_job_that_ignores_sigterm_and_returns_once_it_is_gone(tmp_path: Path) -> None:
+    assert job(tmp_path, "ta-one", "start", "unreal-editor", "--", "sh", "-c", "trap '' TERM; sleep 60").returncode == 0
+    pid = (tmp_path / "jobs" / "unreal-editor" / "pid").read_text().strip()
+    time.sleep(0.5)
+    began = time.monotonic()
+    stopped = job(tmp_path, "ta-one", "stop", "unreal-editor")
+    alive = subprocess.run(["ps", "-o", "stat=", "-g", pid], capture_output=True, text=True).stdout.split()
+    assert stopped.returncode == 0 and "stopped unreal-editor" in stopped.stdout
+    assert all(state.startswith("Z") for state in alive), "nothing of the job lives on when stop returns"
+    assert time.monotonic() - began < 20, "after the grace, it is killed"
+
+
+def test_a_wait_that_times_out_says_how_long_the_job_ran_and_the_end_of_its_log(tmp_path: Path) -> None:
+    assert job(tmp_path, "ta-one", "start", "fetch", "--", "sh", "-c", "echo round 1; echo round 2; sleep 30").returncode == 0
+    try:
+        held = job(tmp_path, "ta-one", "wait", "fetch", "--timeout", "1")
+        lines = held.stdout.splitlines()
+        assert held.returncode == 124 and "\trunning\t" in lines[0]
+        assert lines[1].startswith("running for ") and lines[1].endswith(" s; the end of its log:") and lines[2:] == ["round 1", "round 2"]
+    finally:
+        subprocess.run(["kill", "--", "-" + (tmp_path / "jobs" / "fetch" / "pid").read_text().strip()], capture_output=True)
+        time.sleep(0.2)

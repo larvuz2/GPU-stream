@@ -51,7 +51,7 @@ well.
   is busy there, fade it out with a gradient on its mask rather than boxing the type.
 
 Guides for a poster: `view.newGuideLayout {"columns": 6, "gutter": "0.25 in", "margin": "0.75 in",
-"clearExisting": true}`. Hide them for a screenshot the person will judge:
+"clearExisting": true}`. Hide them when the person will judge the poster on the Screen:
 `ui.menu.invoke {"id": "view.show.guides"}` (it answers `false` when hidden; call it again to show
 them).
 

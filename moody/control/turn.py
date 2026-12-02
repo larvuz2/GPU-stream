@@ -110,6 +110,15 @@ BROKE = "Something went wrong on our side, and this turn stopped."
 QUIET_STEPS = 5
 QUIET_REMINDERS = 2
 QUIET_NOTE = "The person hasn't heard from you in a while: say in a few words what you're doing, then go on."
+# How many seconds of calls on machine engines may pass with no picture shown before the agent is reminded to show the
+# work (two minutes: a step the person would notice, as an engine call of a minute or two is a normal one), how many
+# times one turn reminds it, and what it is told
+PICTURE_SECONDS = 120
+PICTURE_REMINDERS = 2
+PICTURE_NOTE = (
+    "The person has seen no picture of the work in a while. If there is something to see, show it now, framed on what "
+    "changed; if not, say in one line what is taking the time and about how long."
+)
 # The summary of a call the person's stop ended, whoever ends it: the only trace a stop leaves in the log, which the
 # admin reports read (`admin.TurnFacts.outcome`)
 STOPPED = "Stopped"
@@ -589,25 +598,36 @@ class BaseTurn:
         self.looked_through = 0
         self.looked_at = -QUEUE_SECONDS
         self.looking = anyio.Lock()
-        # The agent's own requests since it last wrote the person something, and how often it was reminded to
+        # The agent's own requests since it last wrote the person something, and how often it was reminded to; how
+        # often it was reminded to show a picture
         self.quiet = 0
         self.reminded = 0
+        self.pictured = 0
 
     def reminder(self) -> str | None:
-        """What the agent is told before its next request where it has worked too long without a word, or nothing.
+        """What the agent is told before its next request where it has worked too long without a word or a picture, or nothing.
 
         A person watching a run of calls with nothing said cannot tell the
         agent is on the right path, so after `QUIET_STEPS` silent requests
         the agent is told to say where it is, at most `QUIET_REMINDERS`
-        times a turn so a long job is not interrupted without end. The note
-        is added after the results it follows, never in place of anything,
-        so the conversation stays a prefix of the next request.
+        times a turn so a long job is not interrupted without end. Work in
+        an engine the person sees nothing of is the same: after
+        `PICTURE_SECONDS` of it with no picture (`agent.Turn.unseen_work`),
+        the agent is told to show it or say what holds it up, at most
+        `PICTURE_REMINDERS` times a turn. A note is added after the results
+        it follows, never in place of anything, so the conversation stays a
+        prefix of the next request.
         """
-        if self.quiet < QUIET_STEPS or self.reminded >= QUIET_REMINDERS:
-            return None
-        self.quiet = 0
-        self.reminded += 1
-        return QUIET_NOTE
+        notes = []
+        if self.quiet >= QUIET_STEPS and self.reminded < QUIET_REMINDERS:
+            self.quiet = 0
+            self.reminded += 1
+            notes.append(QUIET_NOTE)
+        if self.turn.unseen >= PICTURE_SECONDS and self.pictured < PICTURE_REMINDERS:
+            self.turn.unseen_work(None)
+            self.pictured += 1
+            notes.append(PICTURE_NOTE)
+        return " ".join(notes) or None
 
     async def emit(self, kind: str, data: dict[str, Any]) -> None:
         """Write an event of the turn without holding the loop up for the database."""

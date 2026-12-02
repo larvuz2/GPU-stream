@@ -14,8 +14,9 @@ the agent builds a sequence from the project's characters, animations, and
 cameras before it renders a glimpse of it (`selkies-modal-unreal-render`).
 Nothing is saved unless the file saves it.
 
-Exit status: 0 it ran, 1 the editor did not take it (not open, or its Remote
-Control off), 2 it raised, with its traceback.
+Exit status: 0 it ran, 1 the editor did not take it (not open, its Remote
+Control off, or busy, silent, or crashed, as its log says), 2 it raised, with
+its traceback.
 """
 
 from __future__ import annotations

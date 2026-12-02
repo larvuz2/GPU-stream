@@ -54,6 +54,7 @@ from test_api import (
     FakeLauncher,
     FakeStore,
     InlineJobs,
+    PNG,
     answering,
     attached,
     auth,
@@ -65,6 +66,7 @@ from test_api import (
     looks,
     message,
     new_project,
+    probe,
     queue_on,
     reply,
     said,
@@ -76,7 +78,8 @@ from test_api import (
     write_definitions,
 )
 from transcript import Transcript
-from turn import API_FAILURES, QUIET_NOTE, QUIET_REMINDERS, QUIET_STEPS, engines_note
+import turn as turn_module
+from turn import API_FAILURES, PICTURE_NOTE, PICTURE_REMINDERS, QUIET_NOTE, QUIET_REMINDERS, QUIET_STEPS, engines_note
 
 # Pieces of the system prompts a request is known by: the agent's, a subagent's, and a summary's
 AGENT_PROMPT, RESEARCH, SUMMARY = "You are the Moody agent", "RESEARCH-PROMPT", SUMMARY_SYSTEM[:40]
@@ -818,6 +821,44 @@ def test_an_agent_that_works_on_without_a_word_is_reminded_to_say_where_it_is_a_
     assert not any(QUIET_NOTE in json.dumps(request.messages[-1]) for request in provider.requests[since:]), (
         "an agent that speaks is not"
     )
+
+
+def test_work_in_an_engine_the_person_sees_no_picture_of_reminds_the_agent_to_show_it_a_few_times_a_turn(moody, monkeypatch):
+    client, provider = moody.client, moody.provider
+    film = new_project(client)
+    eid = start_engine(moody, film["id"])["id"]
+    # What the agent answers to being told at each turn's end that the engine is still open
+    OPEN = "FilmCraft stays open while you watch."
+
+    def reminded(since: int) -> list[int]:
+        return [index for index, request in enumerate(provider.requests[since:]) if PICTURE_NOTE in json.dumps(request.messages[-1])]
+
+    # Any time inside an engine's calls is due here, and none outside them
+    monkeypatch.setattr(turn_module, "PICTURE_SECONDS", 1e-9)
+    since = len(provider.requests)
+    provider.script(*[reply(use("library_list")) for _ in range(2)], reply(say("Listed.")), reply(say(OPEN)))
+    message(client, film["id"], "List the library")
+    assert reminded(since) == [], "work that is no engine's is not"
+
+    since = len(provider.requests)
+    provider.script(*[reply(use("engine_exec", engine_id=eid, command="ls")) for _ in range(PICTURE_REMINDERS + 2)], reply(say("Done.")),
+                    reply(say(OPEN)))
+    message(client, film["id"], "Cut it")
+    assert reminded(since) == [n + 1 for n in range(PICTURE_REMINDERS)], "after the engine's work, at most a few times a turn"
+
+    since = len(provider.requests)
+    moody.launcher.answers.append(probe("previews/frame.png", 240_000, PNG))
+    provider.script(reply(use("engine_exec", engine_id=eid, command="ls"),
+                          use("preview", engine_id=eid, path="previews/frame.png", caption="The cut so far", step=True)),
+                    reply(say("Shown.")), reply(say(OPEN)))
+    message(client, film["id"], "Show me")
+    assert reminded(since) == [], "not once a picture was shown"
+
+    monkeypatch.setattr(turn_module, "PICTURE_SECONDS", 3600)
+    since = len(provider.requests)
+    provider.script(reply(use("engine_exec", engine_id=eid, command="ls")), reply(say("Done.")), reply(say(OPEN)))
+    message(client, film["id"], "Again")
+    assert reminded(since) == [], "not before its time"
 
 
 def test_a_call_whose_input_is_not_json_shows_failed_and_the_model_is_told_what_it_wrote(moody):
