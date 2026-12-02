@@ -58,6 +58,13 @@ line of JSON: what it made and where.
   is what a session does as it ends so the next one reopens them
   (`selkies-modal-keep`); `--quit` has the editor quit after.
 
+Every tool but `keep` first waits for an editor that is still opening, up to
+`EDITOR_WAIT_SECONDS`, saying on standard error what it is doing (building,
+starting, about to reopen; `readiness.py`), so a tool run just after a project
+opens does its work rather than failing. Where no editor is open or opening it
+ends at once, saying how to open one. `keep` runs as a session ends, where
+waiting would only hold up the end.
+
 Exit status: 0 done, 1 the editor did not do it (not open, or the tool
 refused, in the editor's words), and the render statuses of `render.py`.
 """
@@ -67,6 +74,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -76,8 +84,9 @@ from pathlib import Path
 
 sys.path[:0] = ["/usr/local/share/selkies-modal/unreal", str(Path(__file__).resolve().parent)]
 
-from editor import EditorError, run  # noqa: E402
+from editor import EditorError, answers, run  # noqa: E402
 from render import encode, fail, project_folder, render_sequence  # noqa: E402
+import readiness  # noqa: E402
 
 RESULT_PREFIX = "MOODY_TOOL "
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
@@ -393,6 +402,23 @@ def built_and_glimpsed(answer: dict, name: str) -> dict:
     return {**answer, **report}
 
 
+# How long a tool waits for an editor that is still opening before it gives up, saying what the editor is doing
+EDITOR_WAIT_SECONDS = float(os.environ.get("SELKIES_MODAL_UNREAL_WAIT", "240"))
+
+
+def editor_ready() -> None:
+    """Return once the editor answers, waiting for one that is opening; end with why where it cannot.
+
+    Raises:
+        SystemExit: 1 where no editor is open or opening, or it did not answer within `EDITOR_WAIT_SECONDS`.
+    """
+    if answers(5.0):
+        return
+    found = readiness.wait(EDITOR_WAIT_SECONDS, "remote_control")
+    if not found["remote_control"]:
+        fail(1, f"The Unreal Editor is not ready: {found['detail']}")
+
+
 def main() -> int:
     """Run the tool asked for and print what it made."""
     parser = argparse.ArgumentParser(description="Moody's Unreal tools, for the project open in this machine's editor.")
@@ -434,6 +460,8 @@ def main() -> int:
     get.add_argument("--branch", required=True)
     get.add_argument("--overwrite", action="store_true")
     options = parser.parse_args()
+    if options.command != "keep":
+        editor_ready()
 
     if options.command == "catalog":
         folder = renders() / "catalog"

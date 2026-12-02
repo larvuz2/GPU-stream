@@ -22,6 +22,17 @@ The detail lives in two references; read the one a stage needs before you start 
 | [references/editing.md](references/editing.md) | the first cut, sound, color, titles, captions, delivery |
 | [references/filmcraft-commands.md](references/filmcraft-commands.md) | any `filmcraft` call: ids, parameters, units, traps |
 
+## What it can do
+
+Answer what it can do from here, without starting an engine; the sections below hold the commands.
+
+- **Edits** moving picture through its command channel: assembly, cut, color, mix, titles and captions, and
+  export, from the selected takes to delivery.
+- **Where and cost:** the person's browser tab at no cost, or a machine by tier.
+- **Not here:** speech to text is off in its release builds (captions come from the script), nothing is
+  generated inside it (a new shot is a generation), and a machine delivers H.264 or ProRes only (no AV1, no
+  H.265).
+
 ## When this applies
 
 There is moving picture to cut: takes the person selected in the library (the `movie` skill gets
@@ -62,7 +73,7 @@ Color, Titles and captions, Delivery.
 
 ## The edit in FilmCraft
 
-1. **Engine.** `engine_list()` first and reuse a running FilmCraft. Otherwise say the tier, its
+1. **Engine.** Reuse a running FilmCraft the turn's state lists. Otherwise say the tier, its
    price a minute, and your estimate, and call `engine_start("filmcraft", tier)`; the person
    approves the start (the `studio` skill has the rule). Pick the tier from the list in your
    instructions: one with a GPU for a full edit with grading and exports; the one without suits

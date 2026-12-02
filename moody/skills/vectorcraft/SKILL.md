@@ -24,6 +24,19 @@ The detail lives in three references; read the one a stage needs before you star
 | [references/vectorcraft-commands.md](references/vectorcraft-commands.md) | any `engine_call` to VectorCraft: commands, parameters, units, traps |
 | [references/delivery.md](references/delivery.md) | preparing files, export sizes, and the hand-offs to PhotoCraft and Blender |
 
+## What it can do
+
+Answer what it can do from here, without starting an engine; the sections below hold the commands.
+
+- **Designs** logos, identities, icon sets, illustrations, and repeat patterns with the person as creative
+  director: directions in one color, the chosen mark refined with real geometry (shapes, Pathfinder, the pen,
+  type set and outlined), and the system around it (lockups, one-color and reversed versions, palette, type).
+- **Delivers** named PNG, SVG, and PDF files for web, apps, and print, with hand-offs to PhotoCraft and Blender.
+- **Where and cost:** the person's browser tab at no cost, or a machine on `cpu` at 1 credit a minute, ready in
+  about 6 s; a whole mark is 60 to 80 commands, under half a minute.
+- **Not here:** no favicon `.ico` or app icon sets as such, few fonts, and no trademark search or Pantone
+  matching.
+
 ## When this applies
 
 The project's discipline is Design or Fashion, or the person asks for a logo, an identity, a

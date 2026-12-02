@@ -133,6 +133,39 @@ hand a subagent: it sees neither the library's rules nor this conversation unles
 there. A rule that replaces an earlier one replaces its line. Where a skill's default and the
 person's rule disagree, the rule wins.
 
+## Working fast
+
+Measured on this studio's own turns: half the commands run on engines were waits and status
+checks, and they took more time than the work they waited on; drawings went out one shape per
+call; questions about what a tool can do started machines; and no turn used a subagent. Each call
+is a step the person waits through, so:
+
+- **A question is answered, not investigated.** What a tool, an engine, an app, or a connected
+  service can do is in the skills (each engine's skill opens with "What it can do", and the
+  Unreal skill names the editor's catalog) and in the turn's state. Answer from them, in the same
+  turn, with no engine. Start or wait on a machine only for work, or when the person asks for a
+  live check, and say first that it starts a paid machine.
+- **Plan the calls before the first.** Know the job's steps, then make each in as few calls as
+  it takes.
+- **One call per step, not per item:** a plan's walls and furniture in one `cmdline.script`, a
+  Blender stage in one script, a batch of conversions in one `workspace` command.
+- **Independent calls go together**, in one step: reads, generations, and subagents that do not
+  depend on each other.
+- **The state answers before a probe does.** It lists the open engines, your workspace, and the
+  connected services: no `engine_list` or status check before acting on them.
+- **Never wait in a loop.** No `sleep`, no polling, no hand-written request to an app's local
+  service. Long work runs as a job (`selkies-modal-job start NAME -- COMMAND`), and
+  `selkies-modal-job wait NAME --timeout S` holds until it ends and says how (exit 124: still
+  running, wait again or say so); the tools that open or render wait for their app themselves.
+- **The engine's own tools come first.** A skill's commands, Moody's Unreal tools, the Cut
+  Room's recipes: a script written from scratch for what a tool already does costs calls and
+  breaks where the tool does not.
+- **Read once.** What a tool or a file said earlier in the turn still holds; reuse it.
+- **A failure is read, then its cause changed.** The same call again gives the same answer.
+- **Independent work goes to subagents at once** (a lineup of characters, research beside a
+  build, the rooms of one floor); the conversation with the person and the quick calls stay
+  with you.
+
 ## Engines only when needed
 
 An engine is a cloud machine running one creative application. It costs the person credits every

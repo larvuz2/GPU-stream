@@ -19,15 +19,20 @@ change, goes through MCP. Never rebuild a turntable or a shot from fifty MCP cal
 
 ## Calling it
 
-1. `unreal_mcp(engine_id, action="toolsets", match="sequence keys")`: the toolsets whose name or
-   description holds those words, one line each. Leave `match` out to list all of them, which is
-   long.
+Steps 1 to 3 need no engine. Without `engine_id` they answer at once from the catalog of every
+tool and its inputs ([mcp-catalog.md](mcp-catalog.md) lists the toolsets by module), so look tools
+up before the editor is even open. Give `engine_id` only to read a running editor's own list, where the project's
+plugins add toolsets, and to call.
+
+1. `unreal_mcp(action="toolsets", match="sequence keys")`: the toolsets whose name or description
+   holds those words, one line each. Leave `match` out to list all of them, which is long.
 2. `action="describe", names=["EditorToolset.ActorToolset"]`: that toolset's tools, each marked
-   `(read)`, `(write)`, or `(execute)`.
+   `(read)`, `(write)`, or `(execute)`. A name the catalog lacks comes back under `not_found`, with
+   the closest names it has.
 3. `action="schema", names=["EditorToolset.ActorToolset.GetActorTransform"]`: a tool's inputs.
    Never guess an input's name; read it here first.
-4. `action="call", tool="EditorToolset.ActorToolset.GetActorTransform", arguments={...}`: runs it.
-   The answer is in `structured.returnValue`.
+4. `unreal_mcp(engine_id, action="call", tool="EditorToolset.ActorToolset.GetActorTransform",
+   arguments={...})`: runs it in the open editor. The answer is in `structured.returnValue`.
 
 **Arguments.** An object (an asset, an actor, a sequence, a section) is written
 `{"refPath": "/Game/Path/Asset.Asset"}`. A handle that one call returns, such as a binding, a
@@ -37,8 +42,9 @@ channel, or a key, is passed back to the next call exactly as it came. Narrow ev
 saved under `renders/mcp/`: show it with `preview`, and never ask for it as text.
 
 **When it fails.** A refusal in the editor's own words means the arguments did not match the
-schema, or the object does not exist: read the schema and call again. "Not answering" means no
-project is open yet; `unreal_open` the project first. Calls run one at a time on the editor's game
+schema, or the object does not exist: read the schema and call again. A call waits on its own
+for an editor that is still opening; "not answering" after that says what the editor is doing, or
+that no project is open, which `unreal_open` fixes. Calls run one at a time on the editor's game
 thread, so don't fire many at once.
 
 ## What to reach for

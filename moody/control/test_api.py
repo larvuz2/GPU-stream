@@ -671,6 +671,8 @@ class FakeLauncher:
         # The .uproject files each Sandbox's workspace holds, as the machine reports them
         self.uprojects: dict[str, list[dict[str, Any]]] = {}
         self.project_reads: list[str] = []
+        # Whether each listing asked only what the descriptors say (`quick`)
+        self.quick_reads: list[bool] = []
         self.links: list[tuple[str, str]] = []
         # What a command containing each text answers, where it is not the default success
         self.answers: list[tuple[str, tuple[int, str]]] = []
@@ -722,8 +724,9 @@ class FakeLauncher:
         self.links.append((sandbox_id, "Unreal"))
         return f"https://{sandbox_id}-unreal.example.test/?_modal_connect_token=u"
 
-    def unreal_projects(self, sandbox_id: str) -> list[dict[str, Any]]:
+    def unreal_projects(self, sandbox_id: str, quick: bool = False) -> list[dict[str, Any]]:
         self.project_reads.append(sandbox_id)
+        self.quick_reads.append(quick)
         return copy.deepcopy(self.uprojects.get(sandbox_id, []))
 
     def stop(self, sandbox_id: str) -> None:
@@ -4505,8 +4508,9 @@ def test_unreal_open_opens_the_editor_on_the_agents_branch_for_an_older_project_
     commands = [command for _, command in launcher.commands]
     opened = [command for command in commands if command.startswith("selkies-modal-unreal-open")]
     assert opened == [f"selkies-modal-unreal-open {same}", f"selkies-modal-unreal-open {older}"], "nothing newer is opened"
-    switch = next(index for index, command in enumerate(commands) if "git switch" in command)
-    assert f"cd {folder}/OldRidge" in commands[switch] and branch in commands[switch]
+    switch = next(index for index, command in enumerate(commands) if "git symbolic-ref HEAD" in command)
+    assert f"cd {folder}/OldRidge" in commands[switch] and f"git branch {branch}" in commands[switch], (
+        "a new branch where the clone stands is named and made current, with no checkout over the Volume")
     assert commands.index(opened[1]) > switch, "the clone is on the agent's branch before the editor saves anything"
     assert not any(word in command for command in commands for word in ("git commit", "git push", "git reset")), (
         "nothing of the team's is written"
@@ -4530,6 +4534,75 @@ def test_unreal_open_says_plainly_where_the_machine_has_no_editor_yet(studio, un
     assert screens(client, game["id"]) == [], "the screen stays where it is"
     log = events(client, game["id"])["events"]
     assert [e["data"]["summary"] for e in log if e["kind"] == "tool_end"] == ["The Unreal Editor did not open"]
+
+
+def editor_report(state: str, **fields: Any) -> str:
+    """What an Unreal machine prints for `selkies-modal-unreal-mcp status` (`readiness.state`), as one line of JSON."""
+    report = {"ok": True, "editor": state, "project": "EmberRidge", "project_path": None, "phase": "", "mcp": False,
+              "remote_control": False, "seconds": None, "ready_in_seconds": None, "detail": "", **fields}
+    return json.dumps(report) + "\n"
+
+
+def test_engine_start_says_what_an_unreal_machine_is_reopening_and_that_its_tools_wait_for_it(studio, unreal_for_everyone):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    studio.store.moody_ensure_profile(ALICE.id, ALICE.email, 60)["max_sessions"] = 2
+    connect_alice(studio)
+    connect_epic(studio)
+    game = new_project(client, name="Ember Ridge", discipline="games", format="Game")
+    launcher.answers.append(("selkies-modal-unreal-mcp status", (0, editor_report(
+        "reopening", phase="waiting for the clone", ready_in_seconds=60))))
+    starting = [use("engine_start", app="unreal", tier="t4"), use("engine_start", app="cutroom", tier="cpu")]
+    model.script(reply(*starting), reply(say("Both run.")))
+    message(client, game["id"], "Start Unreal and the Cut Room")
+    unreal, cutroom = (json.loads(tool_results(model.requests[-1])[call["id"]]["content"]) for call in starting)
+    assert "reopening, as the last session left it, EmberRidge (waiting for the clone)" in unreal["ready"]
+    assert "about 60 s" in unreal["ready"] and "never poll" in unreal["ready"], "the agent is told not to write its own wait"
+    assert cutroom["ready"] == "Cut Room is up on the project folder; its tools work now."
+    asked = [command for _, command in launcher.commands if command.startswith("selkies-modal-unreal-mcp")]
+    assert asked == ["selkies-modal-unreal-mcp status"], "the Unreal machine is asked once, without waiting; no other machine is"
+
+
+def test_unreal_open_lists_quickly_and_answers_once_the_editor_answers_or_with_how_far_it_is(studio, unreal_for_everyone):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    game, engine, sandbox = running_unreal(studio)
+    path = f"/home/ubuntu/workspace/projects/{game['id']}/EmberRidge/EmberRidge.uproject"
+    launcher.uprojects[sandbox] = [uproject(path)]
+    launcher.answers.append(("selkies-modal-unreal-mcp status --wait", (0, editor_report(
+        "open", phase="compiling shaders", mcp=True, remote_control=True, seconds=64))))
+    opening = use("unreal_open", engine_id=engine["id"], path=path)
+    model.script(reply(opening), reply(say("Open.")))
+    message(client, game["id"], "Open it")
+    told = json.loads(tool_results(model.requests[-1])[opening["id"]]["content"])
+    assert told["ready"] is True and told["editor"]["phase"] == "compiling shaders"
+    assert any("answer now" in note and "holds up nothing" in note for note in told["notes"])
+    assert launcher.quick_reads[-1] is True, "opening reads the descriptors alone, never every asset on the Volume"
+    assert f"selkies-modal-unreal-mcp status --wait {agent_module.UNREAL_OPEN_WAIT_SECONDS}" in [command for _, command in launcher.commands]
+    log = events(client, game["id"])["events"]
+    assert "EmberRidge is open in Unreal" in [e["data"]["summary"] for e in log if e["kind"] == "tool_end"]
+
+    launcher.answers.insert(0, ("selkies-modal-unreal-mcp status --wait", (0, editor_report(
+        "opening", phase="building C++ modules"))))
+    again = use("unreal_open", engine_id=engine["id"], path=path)
+    model.script(reply(again), reply(say("Still building.")))
+    message(client, game["id"], "Open it again")
+    later = json.loads(tool_results(model.requests[-1])[again["id"]]["content"])
+    assert later["ready"] is False and any("wait for it on their own" in note for note in later["notes"])
+    log = events(client, game["id"])["events"]
+    assert "EmberRidge is opening in Unreal: building C++ modules" in [e["data"]["summary"] for e in log if e["kind"] == "tool_end"]
+
+
+def test_the_listing_at_each_turns_start_is_quick_and_an_editor_call_with_none_open_says_unreal_open_opens_one(studio, unreal_for_everyone):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    game, engine, sandbox = running_unreal(studio)
+    closed = {"ok": False, "error": "The Unreal Editor's MCP server is not answering (after waiting 150 s).",
+              "editor": json.loads(editor_report("not_open", project=None))}
+    launcher.answers.append(("selkies-modal-unreal-mcp call", (3, json.dumps(closed) + "\n")))
+    calling = use("unreal_mcp", engine_id=engine["id"], action="call", tool="EditorToolset.LevelToolset.GetCurrentLevel")
+    model.script(reply(calling), reply(say("Nothing is open.")))
+    message(client, game["id"], "Which level is open?")
+    assert launcher.quick_reads and all(launcher.quick_reads), "the turn's own listing walks no asset"
+    told = tool_results(model.requests[-1])[calling["id"]]
+    assert told["is_error"] and "unreal_open opens one" in told["content"]
 
 
 def test_unreal_mcp_runs_the_editors_own_tools_on_the_machine_with_arguments_never_quoted_for_a_shell(studio, unreal_for_everyone):
@@ -4556,24 +4629,29 @@ def test_unreal_mcp_runs_the_editors_own_tools_on_the_machine_with_arguments_nev
     ran = [command for _, command in launcher.commands if command.startswith("selkies-modal-unreal-mcp")]
     encoded = base64.b64encode(json.dumps(arguments).encode()).decode()
     assert ran == [
-        "selkies-modal-unreal-mcp toolsets --match keys section",
-        f"selkies-modal-unreal-mcp call SequencerScripting.MovieSceneSequenceExtensions.GetPlaybackEnd --arguments-base64 {encoded}",
-        f"selkies-modal-unreal-mcp call EditorToolset.ActorToolset.SetLabel --arguments-base64 {base64.b64encode(b'{}').decode()}",
-    ], "a request missing what its action needs never reaches the machine"
+        "selkies-modal-unreal-mcp toolsets --match keys section --wait 30",
+        f"selkies-modal-unreal-mcp call SequencerScripting.MovieSceneSequenceExtensions.GetPlaybackEnd --arguments-base64 {encoded} --wait 150",
+        f"selkies-modal-unreal-mcp call EditorToolset.ActorToolset.SetLabel --arguments-base64 {base64.b64encode(b'{}').decode()} --wait 150",
+    ], "a request missing what its action needs never reaches the machine; an editor still opening is waited for there"
     log = events(client, game["id"])["events"]
     assert "Unreal Editor: GetPlaybackEnd" in [e["data"]["summary"] for e in log if e["kind"] == "tool_end"]
 
 
-def test_unreal_mcp_says_the_editor_is_not_answering_where_no_project_is_open_yet(studio, unreal_for_everyone):
+def test_unreal_mcp_reads_the_catalog_while_the_editor_is_not_answering_and_a_call_says_so(studio, unreal_for_everyone):
     client, model, launcher = studio.client, studio.model, studio.launcher
     game, engine, sandbox = running_unreal(studio)
     closed = {"ok": False, "error": "The Unreal Editor's MCP server is not answering: no project is open in the editor yet"}
-    launcher.answers.append(("selkies-modal-unreal-mcp", (3, json.dumps(closed) + "\n")))
-    asking = use("unreal_mcp", engine_id=engine["id"], action="toolsets")
-    model.script(reply(asking), reply(say("The editor is not open yet.")))
+    launcher.answers += [("selkies-modal-unreal-mcp", (3, json.dumps(closed) + "\n"))] * 2
+    asking = use("unreal_mcp", engine_id=engine["id"], action="toolsets", match="actors")
+    calling = use("unreal_mcp", engine_id=engine["id"], action="call", tool="EditorToolset.ActorToolset.GetActorTransform")
+    model.script(reply(asking), reply(calling), reply(say("The editor is not open yet.")))
     message(client, game["id"], "What can the editor do?")
-    told = tool_results(model.requests[-1])[asking["id"]]
-    assert told["is_error"] and "not answering" in told["content"]
+    listed = tool_results(model.requests[1])[asking["id"]]
+    answer = json.loads(listed["content"])
+    assert not listed.get("is_error") and answer["source"] == "catalog" and answer["count"] >= 1
+    assert "not answering" in answer["editor"], "the answer says it came from the catalog because the editor is not up yet"
+    told = tool_results(model.requests[-1])[calling["id"]]
+    assert told["is_error"] and "not answering" in told["content"], "a tool runs only in the editor"
 
 
 def test_the_unreal_tools_say_how_to_start_unreal_where_none_runs(studio):
@@ -5851,6 +5929,53 @@ def test_the_system_prompt_carries_no_skill_and_says_how_the_agent_works_with_en
     assert designed.count(browser.MEASURED["cadcraft"]) == 1 and browser.MEASURED["filmcraft"] not in designed
     assert not any(browser.MEASURED[app] in flat for app in browser.MEASURED if app != "filmcraft")
     assert "Starting one there tells you what its app does and does not do in a tab." in designed
+
+
+def test_the_system_prompt_says_how_to_work_fast_once_and_stays_within_its_budget_in_every_discipline():
+    for discipline in CATALOG.disciplines:
+        prompt = system_prompt(CATALOG, {"id": "p", "discipline": discipline, "format": ""}, frozenset({"cpu"}))
+        assert len(prompt) < 12000, discipline
+        flat = " ".join(prompt.split())
+        for said_once in ("# Working fast", "never starts or waits on a machine", "check live only when the person asks",
+                          "One call that does the whole job beats many", "Make independent calls together",
+                          "Never wait in a `sleep` loop or poll a local service by hand", "never repeat a call as it was",
+                          "several at once when they are independent", "You understand what they want"):
+            assert flat.count(said_once) == 1, (discipline, said_once)
+
+
+def test_a_turns_state_says_whether_the_workspace_runs_and_which_services_are_connected(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    model.script(reply(say("Hello.")))
+    message(client, film["id"], "Hi")
+    state = turn_state(model.requests[-1]).splitlines()
+    assert "Your workspace (`workspace`, for your own commands): starts with your first command, in about a minute" in state
+    assert "Connected services (`connectors`; commands on a machine reach them as written): fal" in state, "fal's key is configured"
+    model.script(reply(use("workspace", command="ls", description="Listing the files")), reply(say("Listed.")), reply(say("Hello.")))
+    message(client, film["id"], "List them")
+    message(client, film["id"], "Again")
+    assert "Your workspace (`workspace`, for your own commands): running" in turn_state(model.requests[-1]).splitlines()
+
+
+def test_every_engine_skill_opens_with_what_it_can_do_and_none_probes_for_engines_the_state_lists():
+    skills = {skill.name: skill for skill in read_skills(skills_directory())}
+    engines = [name for name in skills if name in CATALOG.apps and name != "unreal"] + ["v2"]
+    assert len(engines) >= 10
+    for name in engines:
+        body = skills[name].body
+        block = body.find("## What it can do")
+        assert 0 <= block < body.find("## ", block + 1) and body.find("## ", block + 1) <= body.find("## When this applies"), name
+        assert "without starting an engine" in body[block : body.find("## ", block + 1)], name
+        assert "engine_list()" not in body, f"{name} reuses the running engine its turn's state lists"
+    assert "## Working fast" in skills["studio"].body and "A question is answered, not investigated" in skills["studio"].body
+
+
+def test_the_tools_that_invited_waits_probes_and_one_call_per_item_say_how_to_do_without():
+    assert "Never wait in it with sleep or a polling loop" in SPECS["engine_exec"]["description"]
+    assert "selkies-modal-job start NAME -- COMMAND" in SPECS["engine_exec"]["description"]
+    assert "never wait in it with sleep" in SPECS["workspace"]["description"]
+    assert "already lists this project's engines" in SPECS["engine_list"]["description"]
+    assert "cmdline.script" in SPECS["engine_call"]["description"] and "not a call per item" in SPECS["engine_call"]["description"]
 
 
 def test_subagents_are_read_from_files_offered_by_discipline_and_given_their_tools_skills_and_model(studio, tmp_path):

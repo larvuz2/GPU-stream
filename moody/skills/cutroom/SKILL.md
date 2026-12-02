@@ -60,6 +60,19 @@ The detail is in two references. Read the one a step needs before you run it:
 | [references/commands.md](references/commands.md) | your first command, and whenever you need a script's parameters, what it prints, or what its failures mean |
 | [references/cutting.md](references/cutting.md) | choosing what to keep, where a clip starts, how to frame it, and how to lay voices, for a vertical clip or an explainer |
 
+## What it can do
+
+Answer what it can do from here, without starting an engine; the sections below hold the commands.
+
+- **Edits video with commands**, no application to click: maps footage (a frame for every second, scene cuts,
+  a transcript with word times), finds the moments in it, cuts vertical clips with captions and a hook, cuts
+  horizontal explainers under a narration with subtitles, a headline, and music, lays and masters voices, mutes
+  swearing, checks the result, fits it to a size, and makes another language's version.
+- **Where and cost:** a machine on `cpu`, its minutes only; nothing in it costs anything else.
+- **Not here:** YouTube addresses are refused from the engine, nothing speaks in it (generate each line with
+  `generate_audio`), and the vertical cutter has no music or headline; the rest is in "What is not possible
+  yet".
+
 ## When this applies
 
 The turn's state names the Cut Room (`cutroom`) as where a video edited by code is made, or the
@@ -111,11 +124,11 @@ engine_exec(engine_id, "cutroom versions")        what the image holds, each par
   `cd "$(selkies-modal-project)" && ` to work in the project folder.
 - `engine_exec` waits five minutes at most. A cut and its check take about six times the
   clip's length together, so anything over forty seconds of output, and every batch, runs as a
-  job you start and then ask about:
+  job you start and then wait on:
 
 ```text
 engine_exec(engine_id, "selkies-modal-job start cut-01 -- cutroom cut jobs/<id> --pick 1 --layout blur --hook 'TEXT'")
-engine_exec(engine_id, "selkies-modal-job status cut-01")     running, done, or failed (exit N)
+engine_exec(engine_id, "selkies-modal-job wait cut-01")       returns as it ends: done, or failed (exit N)
 engine_exec(engine_id, "selkies-modal-job log cut-01")        what it printed
 ```
 

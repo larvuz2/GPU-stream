@@ -6,8 +6,9 @@
 # Keeps the work of every application open in the session as it ends, and
 # opens it again as the next session of the same project starts:
 #
-#     selkies-modal-keep            # as the session ends (session.sh)
-#     selkies-modal-keep --reopen   # as a session starts (an autostart)
+#     selkies-modal-keep                           # as the session ends (session.sh)
+#     selkies-modal-keep --reopen                  # as a session starts (an autostart)
+#     selkies-modal-keep --opened PROJECT [LEVEL]  # as the editor opens a project (unreal/open.sh)
 #
 # A person who leaves for two weeks comes back to the work as it was: the next
 # session opens the same files, on the same level, with nothing lost. A session
@@ -37,6 +38,17 @@
 #   own: their recovery folders are in the project folder and their autostarts
 #   reopen what they hold, so nothing is asked of them here. The Cut Room and
 #   HyperFrames keep nothing open; their work is files.
+#
+# A keep while the editor runs but cannot be asked (its Remote Control not up
+# yet) leaves the project recorded at its open in place rather than writing no
+# project over it.
+#
+# What the editor is open on is recorded as it opens, too (`--opened`), not only
+# as the session ends: a machine that never got to keep its work (a crash, a
+# limit Modal enforced, an image from before keeping) still has the next one
+# reopen the project, on the level it opened with. Keeping at the end then
+# writes the level it was on. The record keeps what else it holds (the
+# desktop's apps, when it was last kept).
 #
 # The desktop of an Unreal session also reopens the GitHub client and Blender
 # where they were open. Firefox does not: its profile cannot live on the
@@ -103,6 +115,11 @@ keep_nuke() {
 
 keep() {
   local status=0 unreal="null" desktop=() kept
+  # An editor still running here keeps the project it was recorded opening on (`--opened`), even where it cannot be
+  # asked to save and name its level (its Remote Control not up yet), so the next machine still reopens it
+  if [ -f "${record}" ] && [ "$(selkies-modal-job status unreal-editor 2> /dev/null | cut -f 2)" = running ]; then
+    unreal="$(jq -c '.unreal // null' "${record}" 2> /dev/null || echo null)"
+  fi
   if kept="$(keep_unreal)"; then
     unreal="${kept}"
     say "the Unreal Editor saved its work and quit on $(jq -r .level <<< "${unreal}")"
@@ -141,6 +158,20 @@ keep() {
   return "${status}"
 }
 
+# Records the project the editor just opened, and its level where given, keeping the rest of the record.
+opened() {
+  local project=$1 level=${2-} earlier='{}'
+  [ -f "${record}" ] && earlier="$(cat "${record}")"
+  mkdir -p "${record%/*}"
+  jq -n --argjson earlier "${earlier}" --arg app "${SELKIES_MODAL_APP-}" --arg project "${project}" --arg level "${level}" '
+    $earlier + {
+      app: $app,
+      unreal: {project: $project, level: (if $level == "" then null else $level end)},
+      desktop: ($earlier.desktop // []),
+      opened_at: (now | todate)
+    }' > "${record}.part" && mv "${record}.part" "${record}"
+}
+
 # Opens what the project's last session of this application left open, of what no autostart opens itself.
 reopen() {
   [ -f "${record}" ] || return 0
@@ -168,8 +199,15 @@ reopen() {
 case "${1-}" in
   "") keep ;;
   --reopen) reopen ;;
+  --opened)
+    [ -n "${2-}" ] || {
+      echo "usage: selkies-modal-keep --opened PROJECT [LEVEL]" >&2
+      exit 2
+    }
+    opened "$2" "${3-}"
+    ;;
   *)
-    echo "usage: selkies-modal-keep [--reopen]" >&2
+    echo "usage: selkies-modal-keep [--reopen | --opened PROJECT [LEVEL]]" >&2
     exit 2
     ;;
 esac

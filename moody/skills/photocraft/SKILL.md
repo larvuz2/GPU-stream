@@ -24,6 +24,18 @@ Three references hold the detail; read the one a stage needs before you start it
 | [references/retouching.md](references/retouching.md) | cleaning up or grading a photograph, cutting something out, combining generated images with photographs |
 | [references/photocraft-commands.md](references/photocraft-commands.md) | any `engine_call` on a PhotoCraft engine: methods, parameters, units, traps |
 
+## What it can do
+
+Answer what it can do from here, without starting an engine; the sections below hold the commands.
+
+- **Makes stills** with the person as art director: posters, key art, thumbnails, social images, retouches,
+  cut-outs, and composites of generated images with photographs, laid out with hierarchy and type that reads.
+- **How:** nothing destroyed (smart objects, masks, adjustment layers, named groups); a layered master first,
+  then a flat copy per destination.
+- **Where and cost:** a machine on `cpu`, 1 credit a minute; a GPU tier buys nothing.
+- **Not here:** no placing a file as a layer in one step, no linked files, no press-ready CMYK (one built-in
+  profile), no print PDF with marks, no AVIF or HEIC.
+
 ## When this applies
 
 The person wants a still image made or finished: a poster or key art, a cover, a thumbnail, an
@@ -101,7 +113,7 @@ margins, layer structure and names, the working file's format, and export format
 ## How a job runs
 
 1. **Brief.** The answers above, written back in five lines. Checkpoint.
-2. **Engine.** `engine_list()` first and reuse a running PhotoCraft. Otherwise
+2. **Engine.** Reuse a running PhotoCraft the turn's state lists. Otherwise
    `engine_start("photocraft", "cpu")`: PhotoCraft draws and composites on the CPU on every tier,
    so a GPU tier buys nothing (see [Cost and time](#cost-and-time)). Then
    `engine_show(engine_id)`.

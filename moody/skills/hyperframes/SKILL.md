@@ -22,6 +22,18 @@ knowledge, and it is on the machine**, in the skills that ship with the release 
 runs. They change with every release, so they are not copied here: read them there, each time,
 before you write.
 
+## What it can do
+
+Answer what it can do from here, without starting an engine; the sections below hold the commands.
+
+- **Makes video written as code:** HTML, CSS, and animation rendered frame by frame to MP4, for titles,
+  captions, charts, and motion design, with the library's footage, sound, and pictures brought in.
+- **Commands:** `init`, `lint`, `check` (the gate), `snapshot --at`, a live preview on the Screen, and `render`
+  (draft while working, full quality to judge).
+- **Where and cost:** a machine on `cpu`, its minutes only.
+- **Not here:** no speech, music, or transcripts made in the engine, no rendering on someone else's machines or
+  in Docker, and one live preview at a time.
+
 ## When this applies
 
 The turn's state names HyperFrames (`hyperframes`) as where a video edited by code is made.
@@ -229,12 +241,12 @@ Measured on the `cpu` tier:
 
 A render took between one and a bit over two times a piece's length for work of this weight,
 so a thirty-second piece is about a minute; a page that is heavy to draw takes longer.
-`engine_exec` waits five minutes. Start a render that will take longer as a job, and ask for
-its state:
+`engine_exec` waits five minutes. Start a render that will take longer as a job, and wait on it
+in one call:
 
 ```text
 cd "$(selkies-modal-project)" && selkies-modal-job start render-01 -- hyperframes render first-video --quiet -o renders/first-video.mp4
-selkies-modal-job status render-01
+selkies-modal-job wait render-01 --timeout 240
 ```
 
 ## What is not possible yet

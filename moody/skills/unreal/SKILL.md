@@ -12,6 +12,30 @@ operator_tools: unreal_projects, unreal_assets, unreal_open, unreal_mcp
 
 # Unreal Engine
 
+## What Unreal can do: answer from here
+
+A question about what Unreal, Moody's tools, or the editor's MCP can do ("list all the
+capabilities", "what tools are there", "can it edit Blueprints?") is answered from this skill and
+its catalog, at once. It never starts an engine or waits for one, even where the person no longer
+asks to approve starts. Offer to check a running editor only if they ask, and say it starts a paid
+machine.
+
+- **With no engine.**
+  - `unreal_assets`: what the linked repository holds, by kind.
+  - `unreal_mcp` with `toolsets`, `describe`, or `schema` and no engine_id: every tool of the editor,
+    from the catalog of Epic's Unreal MCP, which has 111 toolsets and 1,866 tools in Unreal
+    5.9. [references/mcp-catalog.md](references/mcp-catalog.md) lists them by module.
+- **Moody's Unreal tools, on a running engine** (`selkies-modal-unreal-tool`, table below):
+  - `catalog`, `turntable`, `anim-sheet`, `shot`, `flythrough`, `still`, `looks`;
+  - `import`, `playtest`, `health`, `fetch`, `keep`;
+  - a sequence's frames, with `selkies-modal-unreal-render`.
+- **Epic's MCP in the open editor** (`unreal_mcp` `call`): inspect and edit actors, assets, levels,
+  materials, meshes, Blueprints, Sequencer, Control Rig, Niagara, PCG, interface, gameplay, the log,
+  profiling, tests, scene capture, project settings, and source control.
+
+"List all capabilities" is these three groups. Give the MCP part as its modules with their
+counts, from one `unreal_mcp` `toolsets` call with no engine_id.
+
 ## The Unreal engine
 
 - `engine_start` with `unreal` needs a tier with a GPU (`cpu` has none) and nothing else: no
@@ -27,12 +51,20 @@ operator_tools: unreal_projects, unreal_assets, unreal_open, unreal_mcp
   account from the same page; each new start of the engine opens on that page again. Nothing else
   about Epic is theirs to do. If `unreal_open` says the editor is not installed, say so plainly:
   the machine has no editor yet, and nothing the person does changes that.
-- Work is never lost between machines. When the machine stops (unused for ten minutes, stopped, or
-  restarted at its eight hours) the editor saves everything unsaved and quits; the next Unreal
-  engine in the project reopens the editor by itself on the same project and level, once any clone
-  is done. So after a start, check `selkies-modal-job status unreal-editor` before you open
-  anything: `unreal_open` of the project already open just says so. `selkies-modal-unreal-tool
-  keep` saves now, when the person asks you to save.
+- Work is never lost between machines. A project is recorded the moment it opens, and when the
+  machine stops (unused for ten minutes, stopped, or restarted at its eight hours) the editor saves
+  everything unsaved and quits. The next Unreal engine in the project reopens what was open, after
+  any clone. `engine_start` says what the machine reports: the editor reopening a project and
+  about when it answers, or that nothing is open. Believe that, never an assumption: open a
+  project only when it says none is (`unreal_open` of the one already open just says so).
+  `selkies-modal-unreal-tool keep` saves now, when the person asks you to save.
+- **Waiting is the tools' job, never yours.** The editor answers about a minute after it starts;
+  shaders go on compiling for minutes after, which holds up nothing. `unreal_open` waits for the
+  editor to answer, about three minutes at most, and says how far it is when it answers first.
+  `unreal_mcp` and Moody's Unreal tools each wait for an editor that is still opening, and say
+  plainly when none is open. So call the tool the work needs; never write a loop of `curl`,
+  `sleep`, or `selkies-modal-job status`, and never send the editor's MCP raw requests through
+  `engine_exec`.
 
 ## Bringing in their game (an existing repository)
 
@@ -47,8 +79,9 @@ operator_tools: unreal_projects, unreal_assets, unreal_open, unreal_mcp
    `unreal_projects` and say in a few lines what you found: the name, the engine version it was
    saved with against the engine's and what `opens` says, C++ modules or Blueprints only, the
    plugins, Git LFS, and the size. Then offer to open it.
-3. When they say yes, `unreal_open` it. It switches their screen to the Unreal view. Say that the
-   editor takes a while to appear, longest the first time, and why (below).
+3. When they say yes, `unreal_open` it. It switches their screen to the Unreal view and answers
+   once the editor does, or with how far it is (building its C++ the first time, starting). Say
+   that in a line; a project with C++ takes longest the first time (below).
 4. Once the editor answers, run `selkies-modal-unreal-tool catalog` (Moody's Unreal tools, below),
    show the two contact sheets, and keep each character's picture in the library: from then on the
    project's characters are on hand as pictures, for the person and as references for generation.
@@ -197,15 +230,17 @@ Moody's tools; it does not replace them.
 - **Produce and show with Moody's tools.** Use them for everything the person looks at: turntables,
   shots, stills, looks, playtests, reports. A request that ends in a picture or a video ends with
   one of them.
-- **Discover, then call.** List the toolsets (`match` with a few words), describe the one you need
-  to see whether each tool reads or writes, and read a tool's schema before calling it. Never
-  guess a tool or an input name.
+- **Discover from the catalog, then call.** List the toolsets (`match` with a few words), describe
+  the one you need to see whether each tool reads or writes, and read a tool's schema, all with no
+  engine_id, so discovery costs no machine and no wait. Only `call` needs the running editor.
+  Never guess a tool or an input name.
 - **Writes change the team's project.** Do the ones the person asked for and say what changed; ask
   before others. Save what you change (`EditorToolset.AssetToolset.SaveAsset`).
 
-Read [references/mcp.md](references/mcp.md) before the first `unreal_mcp` call of a turn. It has
-the toolsets by need, how arguments are written, how a shot's camera is changed and shown again,
-how a gameplay fix is proved with `playtest`, and how a black render is fixed.
+Read [references/mcp.md](references/mcp.md) once before your first `call` in a project, not to
+answer a question. It has the toolsets by need, how arguments are written, how a shot's camera is
+changed and shown again, how a gameplay fix is proved with `playtest`, and how a black render is
+fixed.
 
 ## Sequences: a glimpse before the render
 

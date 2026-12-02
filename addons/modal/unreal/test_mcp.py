@@ -49,6 +49,9 @@ class Server(BaseHTTPRequestHandler):
     calls: list[dict] = []
     sessions: list[str] = []
     ended: list[str] = []
+    # How many times the toolsets are listed as none first, as an editor whose server answers before they register
+    registering = 0
+    listings = 0
 
     def log_message(self, *_: object) -> None:
         pass
@@ -78,7 +81,9 @@ class Server(BaseHTTPRequestHandler):
             name, arguments = body["params"]["name"], body["params"]["arguments"]
             Server.calls.append({"name": name, "arguments": arguments})
             if name == "list_toolsets":
-                result = {"content": [{"type": "text", "text": LISTING}]}
+                Server.listings += 1
+                registering = Server.listings <= Server.registering
+                result = {"content": [{"type": "text", "text": "" if registering else LISTING}]}
             elif name == "describe_toolsets":
                 result = {"content": [{"type": "text", "text": json.dumps(DESCRIBED)}]}
             elif arguments.get("tool_name", "").endswith("CaptureEditorViewport"):
@@ -103,6 +108,7 @@ class Server(BaseHTTPRequestHandler):
 def editor(tmp_path: Path) -> dict[str, str]:
     """The stand-in server on a free loopback port, and the environment that points the client at it."""
     Server.calls, Server.sessions, Server.ended = [], [], []
+    Server.registering, Server.listings = 0, 0
     server = ThreadingHTTPServer(("127.0.0.1", 0), Server)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     project = tmp_path / "project"
@@ -132,7 +138,7 @@ def test_toolsets_are_listed_one_line_each_and_found_by_words_in_any_case(editor
     assert listed["toolsets"][1] == "SequencerScripting.MovieSceneSectionExtensions: Reads and edits section channels, keys, ranges"
     status, found = mcp(editor, "toolsets", "--match", "KEYS", "evaluation")
     assert [line.split(":")[0] for line in found["toolsets"]] == ["SequencerScripting.MovieSceneSectionExtensions"]
-    assert Server.ended == ["s0", "s1"], "every command ends the session it opened"
+    assert Server.ended == Server.sessions and len(Server.sessions) >= 2, "every command ends every session it opened"
 
 
 def test_a_toolset_is_described_one_line_per_tool_with_whether_it_reads_or_writes(editor: dict[str, str]) -> None:
@@ -176,3 +182,40 @@ def test_a_tool_error_bad_arguments_and_a_closed_editor_each_say_what_happened(e
 def test_text_that_only_repeats_the_structured_answer_is_left_out(editor: dict[str, str]) -> None:
     status, answer = mcp(editor, "call", "SequencerScripting.MovieSceneSequenceExtensions.GetPlaybackEnd", "{}")
     assert status == 0 and answer["structured"] == {"returnValue": 48} and "text" not in answer
+
+
+def test_the_catalog_holds_every_toolset_and_each_tools_mode_description_and_inputs(editor: dict[str, str], tmp_path: Path) -> None:
+    out = tmp_path / "catalog.json"
+    status, made = mcp(editor, "catalog", "--out", str(out))
+    assert status == 0 and made["toolsets"] == 3 and made["file"] == str(out)
+    catalog = json.loads(out.read_text())
+    assert [entry["name"] for entry in catalog["toolsets"]] == [
+        "EditorToolset.ActorToolset", "SequencerScripting.MovieSceneSectionExtensions", "SceneCaptureToolset.SceneCaptureToolset",
+    ]
+    actor = catalog["toolsets"][0]["tools"][0]
+    assert actor["name"] == "EditorToolset.ActorToolset.GetActorTransform" and actor["mode"] == "read"
+    assert actor["description"] == "Returns the position.\nMore.", "the whole description, not its first line"
+    asked = [call["arguments"] for call in Server.calls if call["name"] == "describe_toolsets"]
+    assert all(one["include_schemas"] for one in asked) and sum(len(one["toolset_names"]) for one in asked) == 3
+    assert catalog["toolsets"][1]["description"].startswith("Reads and edits"), "a toolset the editor did not describe keeps its listed words"
+
+
+def test_the_index_groups_a_catalogs_toolsets_by_module_with_counts_and_needs_no_editor(tmp_path: Path) -> None:
+    catalog = tmp_path / "catalog.json"
+    catalog.write_text(json.dumps({"engine": "5.9.0", "captured_at": "2026-12-01T22:00:00Z", "toolsets": [
+        {"name": "EditorToolset.ActorToolset", "description": "Actors.\nMore.", "tools": [{"name": "EditorToolset.ActorToolset.A"}]},
+        {"name": "PCGToolset.Graph", "description": "", "tools": []},
+    ]}))
+    ran = subprocess.run([sys.executable, str(MCP), "index", str(catalog)], capture_output=True, text=True,
+                         env={**os.environ, "MOODY_UNREAL_MCP_URL": "http://127.0.0.1:9/mcp"})
+    assert ran.returncode == 0
+    assert "2 toolsets, 1 tools" in ran.stdout and "Unreal 5.9.0, captured 2026-12-01" in ran.stdout
+    assert "## EditorToolset\n\n- `EditorToolset.ActorToolset` (1): Actors." in ran.stdout
+    assert "- `PCGToolset.Graph` (0)\n" in ran.stdout, "a toolset with no words still shows, without a dangling colon"
+
+
+def test_an_editor_whose_toolsets_are_not_registered_yet_is_asked_again_rather_than_listing_none(editor: dict[str, str]) -> None:
+    Server.registering = 2
+    status, listed = mcp(editor, "toolsets")
+    assert status == 0 and listed["count"] == 3, "the first answers listed none; the command waited for the real list"
+    assert Server.listings >= 3

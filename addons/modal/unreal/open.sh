@@ -29,9 +29,13 @@
 #      the first START_SECONDS, with the end of its log.
 #   0  It is running: building the project's C++ modules first where it has
 #      any, then the editor. It runs as the session job `unreal-editor`
-#      (`selkies-modal-job status|log|stop unreal-editor`). It is 0 as well,
-#      saying so, where the editor is open on this project already, as it is
-#      once a session has reopened the work the last one left.
+#      (`selkies-modal-job status|log|stop unreal-editor`), and the project
+#      is recorded at once as what the next session reopens
+#      (`selkies-modal-keep --opened`). It is 0 as well, saying so, where the
+#      editor is open on this project already, as it is once a session has
+#      reopened the work the last one left. How far it is (building,
+#      starting, answering) is `selkies-modal-unreal-mcp status`, which
+#      waits for it with `--wait`.
 #
 # The editor counts as use of the session while it is at work on its own: while
 # it starts (the build, then until its Remote Control answers) and while it
@@ -228,6 +232,8 @@ if [ "$(selkies-modal-job status "${JOB}" 2> /dev/null | cut -f 2)" = running ];
 fi
 SELKIES_MODAL_JOB_COUNTS=no selkies-modal-job start "${JOB}" -- "$0" --run "${project}" ${level:+"${level}"} > /dev/null || exit 1
 printf '%s\n' "${project}" > "${OPEN_PROJECT}"
+# Recorded as it opens, so a machine that ends without keeping its work still has the next reopen it
+selkies-modal-keep --opened "${project}" ${level:+"${level}"} > /dev/null 2>&1 || say "what is open could not be recorded for the next session"
 for _ in $(seq 1 "${START_SECONDS}"); do
   sleep 1
   case "$(selkies-modal-job status "${JOB}" | cut -f 2)" in

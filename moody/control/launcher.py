@@ -264,13 +264,14 @@ class ModalLauncher:
         """
         return self.unreal_part("unreal_view_link")(self.sandbox(sandbox_id))
 
-    def unreal_projects(self, sandbox_id: str) -> list[dict[str, Any]]:
-        """The `.uproject` files the session's workspace holds (`unreal_projects`).
+    def unreal_projects(self, sandbox_id: str, quick: bool = False) -> list[dict[str, Any]]:
+        """The `.uproject` files the session's workspace holds (`unreal_projects`); `quick` without sizes or LFS state.
 
         Raises:
             RuntimeError: This launcher cannot list them.
         """
-        return self.unreal_part("unreal_projects")(self.sandbox(sandbox_id))
+        listing = self.unreal_part("unreal_projects")
+        return listing(self.sandbox(sandbox_id), quick=True) if quick else listing(self.sandbox(sandbox_id))
 
     def clone_status(self, sandbox_id: str) -> dict[str, Any] | None:
         """What the session's machine reports of the clone it made as it started (`clone_status`), or nothing.

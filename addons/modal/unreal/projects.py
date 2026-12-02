@@ -4,7 +4,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Find the Unreal projects in the workspace and describe each, as JSON.
 
-    selkies-modal-unreal-projects [FOLDER]
+    selkies-modal-unreal-projects [--quick] [FOLDER]
 
 A developer clones their team's repository into the workspace with the GitHub
 client, wherever they choose, so the session finds the `.uproject` files
@@ -44,6 +44,17 @@ and its tools regenerate (`Intermediate`, `Saved`, `DerivedDataCache`,
 - `size_bytes` and `size`: the project's files, without the folders skipped
   above, so the content actually checked out.
 
+**What it costs.** The workspace is a Modal Volume, which a new machine reads
+over the network: a file's metadata is cheap, but the first read of its
+content fetches it. So an LFS file is told from LFS's pointer by its size, a
+pointer being a few hundred bytes at most (`POINTER_MOST_BYTES`), and only a
+file that small is read to be sure. Reading the head of every asset instead
+fetched each one, which held a project of a few thousand assets for minutes
+before its editor could start. `--quick` leaves out what needs a walk of every
+file, `size_bytes` and the repository's `lfs` (both null), for a caller that
+needs only what the descriptors say: opening a project, and the listing at
+the start of each of the agent's turns.
+
 A `.uproject` that is not readable JSON is still listed, with `error` saying
 why and its fields empty. Git is asked with `safe.directory` open, so the
 description reads the same whichever user runs it; nothing here writes.
@@ -65,6 +76,8 @@ from urllib.parse import urlsplit, urlunsplit
 SKIPPED = frozenset({"Intermediate", "Saved", "DerivedDataCache", "Binaries", "node_modules"})
 MAX_DEPTH = 8
 LFS_POINTER = b"version https://git-lfs.github.com/spec/"
+# The largest a Git LFS pointer file is: its spec caps one at 1024 bytes, and a larger file holds content
+POINTER_MOST_BYTES = 1024
 VERSION = re.compile(r"\d+\.\d+(\.\d+)?")
 
 
@@ -206,8 +219,10 @@ def lfs_state(root: Path, folder: Path) -> dict[str, Any]:
     """Which files under `folder` Git LFS keeps, and how many of them hold their content rather than a pointer.
 
     The files are the ones Git tracks there whose `filter` attribute is `lfs`;
-    one still holding LFS's pointer text was never fetched. Git is asked from
-    `folder`, which names its files relative to it.
+    one still holding LFS's pointer text was never fetched. A file larger than
+    a pointer can be holds content, so only the small ones are read (the
+    module docblock's "What it costs"). Git is asked from `folder`, which
+    names its files relative to it.
     """
     listed = git(folder, "ls-files", "-z") or b""
     attributes = git(folder, "check-attr", "-z", "--stdin", "filter", data=listed) if listed else b""
@@ -215,8 +230,12 @@ def lfs_state(root: Path, folder: Path) -> dict[str, Any]:
     lfs_files = [fields[i] for i in range(0, len(fields) - 2, 3) if fields[i + 2] == b"lfs"]
     fetched = 0
     for name in lfs_files:
+        path = folder / os.fsdecode(name)
         try:
-            with open(folder / os.fsdecode(name), "rb") as file:
+            if path.stat().st_size > POINTER_MOST_BYTES:
+                fetched += 1
+                continue
+            with open(path, "rb") as file:
                 fetched += not file.read(len(LFS_POINTER)).startswith(LFS_POINTER)
         except OSError:
             pass
@@ -246,7 +265,7 @@ def submodules(root: Path) -> list[dict[str, Any]]:
     return result
 
 
-def repository(folder: Path) -> dict[str, Any] | None:
+def repository(folder: Path, quick: bool = False) -> dict[str, Any] | None:
     """The Git repository the project is in, or None outside one.
 
     Its root is found as the way up from the project folder (`--show-cdup`),
@@ -265,7 +284,7 @@ def repository(folder: Path) -> dict[str, Any] | None:
         "branch": branch.decode().strip() if branch else None,
         "remote": without_credentials(remote.decode().strip()) if remote else None,
         "submodules": submodules(root),
-        "lfs": lfs_state(root, folder),
+        "lfs": None if quick else lfs_state(root, folder),
     }
 
 
@@ -281,8 +300,8 @@ def size_text(size: int) -> str:
     return f"{value:.1f} TB"
 
 
-def describe(path: Path) -> dict[str, Any]:
-    """Everything this reports about one `.uproject`."""
+def describe(path: Path, quick: bool = False) -> dict[str, Any]:
+    """Everything this reports about one `.uproject`; with `quick`, without its size and LFS state."""
     folder = path.parent
     project: dict[str, Any] = {"path": str(path), "name": path.stem, "folder": str(folder)}
     try:
@@ -292,16 +311,16 @@ def describe(path: Path) -> dict[str, Any]:
         project["error"] = f"{path.name} is not readable as a project descriptor: {error}"
     association = descriptor.get("EngineAssociation")
     association = association if isinstance(association, str) else ""
-    size = sum(entry.stat(follow_symlinks=False).st_size for entry in walk_files(folder))
+    size = None if quick else sum(entry.stat(follow_symlinks=False).st_size for entry in walk_files(folder))
     project.update(
         {
             "engine_association": association,
             "engine_version": association if VERSION.fullmatch(association) else None,
             "modules": modules(descriptor),
             "plugins": enabled_plugins(descriptor, folder),
-            "repository": repository(folder),
+            "repository": repository(folder, quick),
             "size_bytes": size,
-            "size": size_text(size),
+            "size": None if size is None else size_text(size),
         }
     )
     return project
@@ -309,14 +328,17 @@ def describe(path: Path) -> dict[str, Any]:
 
 def main() -> int:
     """Print the description of every project under the folder given, or the workspace."""
-    if len(sys.argv) > 2 or sys.argv[1:2] in (["-h"], ["--help"]):
-        print("usage: selkies-modal-unreal-projects [FOLDER]", file=sys.stderr)
+    arguments = sys.argv[1:]
+    quick = "--quick" in arguments
+    arguments = [argument for argument in arguments if argument != "--quick"]
+    if len(arguments) > 1 or arguments[:1] in (["-h"], ["--help"]):
+        print("usage: selkies-modal-unreal-projects [--quick] [FOLDER]", file=sys.stderr)
         return 2
-    root = Path(sys.argv[1] if len(sys.argv) == 2 else os.environ.get("SELKIES_MODAL_WORKSPACE") or Path.cwd())
+    root = Path(arguments[0] if arguments else os.environ.get("SELKIES_MODAL_WORKSPACE") or Path.cwd())
     if not root.is_dir():
         print(f"selkies-modal-unreal-projects: {root} is not a folder", file=sys.stderr)
         return 2
-    json.dump([describe(path) for path in find_projects(root)], sys.stdout, indent=2)
+    json.dump([describe(path, quick) for path in find_projects(root)], sys.stdout, indent=2)
     sys.stdout.write("\n")
     return 0
 
