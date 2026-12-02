@@ -14,6 +14,12 @@
  * ring with a dot, an empty ring, a ring with an exclamation mark) and its name for assistive
  * technology, so color is never the only sign. How many steps are done is the panel's summary in
  * its header.
+ *
+ * A plan is shown only while it is the plan of the work at hand: one written during the project's
+ * newest turn (`currentPlan` in `Workspace.tsx`). A turn that does not write the plan leaves the
+ * one before it behind, so a plan the agent stopped following does not stay on the screen for
+ * good, and it comes back when the agent writes it again. The agent clears a finished plan by
+ * writing an empty one.
  * @module
  */
 import { Check, Circle, CircleAlert, CircleDot, LoaderCircle, type LucideIcon } from 'lucide-react';

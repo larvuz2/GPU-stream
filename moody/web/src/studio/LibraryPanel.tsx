@@ -28,16 +28,24 @@
  * filing anything. A file there leads back to the entry of the conversation it appeared in. Its
  * address is the signed one the log returned, which expires: a file that fails to load asks for
  * the log to be read again (`refreshLinks`), is shown again once that reading brought another
- * address for it, and otherwise says it is no longer available.
+ * address for it, and otherwise says it is no longer available. The library opens on Process
+ * where the session has shown a file, and on All where it has shown none, since an empty tab is a
+ * poor first sight; the tab a person picks holds while the panel stays open.
+ *
+ * A sound has no picture, so an entry whose newest file is a sound, and a sound under Process,
+ * is a row rather than a square ({@link SoundRow}): a round play button, the name, and how long
+ * it plays once that is known, listed after the squares of its section. The row plays the sound
+ * in place, and nothing of it is fetched before play is pressed. The library plays one sound at
+ * a time: starting one pauses the one playing.
  * @module
  */
 import { useEffect, useId, useMemo, useRef, useState, type SubmitEvent } from 'react';
-import { ArrowLeft, CornerUpLeft, ImageOff, ImagePlus, Play, Plus, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, CornerUpLeft, ImageOff, ImagePlus, Pause, Play, Plus, Trash2, Upload } from 'lucide-react';
 import type { Asset, Media, NewAsset } from '../lib/api';
 import { cx } from '../lib/cx';
-import { shortDateTime, tagText } from '../lib/format';
-import { AssetThumb, KindIcon, MediaThumb } from './AssetThumb';
-import { filePicture } from './kinds';
+import { clock, shortDateTime, tagText } from '../lib/format';
+import { AssetThumb, MediaThumb } from './AssetThumb';
+import { entrySound, filePicture } from './kinds';
 import { MediaView } from './MediaView';
 import { ErrorNotice, Notice } from './Notice';
 import { normalizeTag } from './present';
@@ -88,8 +96,16 @@ export function LibraryBody({
   process,
   onShowInConversation,
 }: LibraryBodyProps) {
-  const [picked, setPicked] = useState(ALL_TAB);
+  const [picked, setPicked] = useState<string | null>(null);
   const panelId = useId();
+  // The sound playing, which another one's start pauses.
+  const playing = useRef<HTMLAudioElement | null>(null);
+  const claim = (audio: HTMLAudioElement): void => {
+    if (playing.current !== audio) {
+      playing.current?.pause();
+      playing.current = audio;
+    }
+  };
   const assets = useMemo(() => data.library?.assets ?? [], [data.library]);
   const open = openAssetId === null ? undefined : assets.find((asset) => asset.id === openAssetId);
 
@@ -126,12 +142,21 @@ export function LibraryBody({
   }
 
   // A section that is gone leaves its tab's viewer on All.
-  const tab = picked === PROCESS_TAB || data.sections.includes(picked) ? picked : ALL_TAB;
+  const first = process.length > 0 ? PROCESS_TAB : ALL_TAB;
+  const tab = picked === null ? first : picked === PROCESS_TAB || data.sections.includes(picked) ? picked : ALL_TAB;
   const shown = tab === ALL_TAB || tab === PROCESS_TAB ? null : tab;
-  const groups = (shown === null ? data.sections : [shown]).map((section) => ({
-    section,
-    assets: assets.filter((asset) => asset.section === section),
-  }));
+  const groups = (shown === null ? data.sections : [shown]).map((section) => {
+    const inSection = assets.filter((asset) => asset.section === section);
+    return {
+      section,
+      assets: inSection,
+      tiles: inSection.filter((asset) => entrySound(asset) === undefined),
+      sounds: inSection.flatMap((asset) => {
+        const sound = entrySound(asset);
+        return sound === undefined ? [] : [{ asset, sound }];
+      }),
+    };
+  });
   return (
     <div className="@container">
       {generation === false ? (
@@ -141,6 +166,15 @@ export function LibraryBody({
           </Notice>
         </div>
       ) : null}
+      <SectionTabs
+        sections={data.sections}
+        selected={tab}
+        panelId={panelId}
+        onSelect={setPicked}
+        onAddSection={data.addSection}
+        adding={adding}
+        onAdding={onAdding}
+      />
       {adding ? (
         <AddAsset
           sections={data.sections}
@@ -155,19 +189,13 @@ export function LibraryBody({
           }}
         />
       ) : null}
-      <SectionTabs
-        sections={data.sections}
-        selected={tab}
-        panelId={panelId}
-        onSelect={setPicked}
-        onAddSection={data.addSection}
-      />
       {tab === PROCESS_TAB ? (
         <ProcessGrid
           id={panelId}
           entries={process}
           onShow={onShowInConversation}
           onStale={data.refreshLinks}
+          onPlay={claim}
         />
       ) : data.sections.length === 0 ? (
         <p id={panelId} role="tabpanel" className="mt-3 text-sm text-faint">
@@ -186,15 +214,34 @@ export function LibraryBody({
               ) : null}
               {group.assets.length === 0 ? (
                 <p className="text-xs text-faint">Nothing yet.</p>
-              ) : (
+              ) : null}
+              {group.tiles.length === 0 ? null : (
                 <ul className="grid grid-cols-2 gap-x-3 gap-y-4 @[30rem]:grid-cols-3">
-                  {group.assets.map((asset) => (
+                  {group.tiles.map((asset) => (
                     <li key={asset.id}>
                       <AssetCard
                         asset={asset}
                         onOpen={() => {
                           onOpenAsset(asset.id);
                         }}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {group.sounds.length === 0 ? null : (
+                <ul className={cx(group.tiles.length > 0 && 'mt-3')}>
+                  {group.sounds.map(({ asset, sound }) => (
+                    <li key={asset.id}>
+                      <SoundRow
+                        media={sound}
+                        name={asset.name}
+                        tag={asset.tag === null || asset.tag === '' ? null : tagText(asset.tag)}
+                        onOpen={() => {
+                          onOpenAsset(asset.id);
+                        }}
+                        onPlay={claim}
+                        onStale={data.refreshLinks}
                       />
                     </li>
                   ))}
@@ -220,16 +267,20 @@ interface SectionTabsProps {
   onSelect: (tab: string) => void;
   /** Adds a section. */
   onAddSection: (name: string) => Promise<void>;
+  /** Whether the form that adds an entry is open. */
+  adding: boolean;
+  /** Opens or closes that form. */
+  onAdding: (adding: boolean) => void;
 }
 
 /**
- * Renders the library's tabs (All, the project's sections, Process) and the control that adds a
- * section.
+ * Renders the library's tabs (All, the project's sections, Process), the control that adds a
+ * section, and at the row's end the upload button that opens the form adding an entry.
  *
  * @param props The component's props.
  * @returns The tabs.
  */
-function SectionTabs({ sections, selected, panelId, onSelect, onAddSection }: SectionTabsProps) {
+function SectionTabs({ sections, selected, panelId, onSelect, onAddSection, adding, onAdding }: SectionTabsProps) {
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState('');
   const [error, setError] = useState<unknown>(null);
@@ -258,61 +309,75 @@ function SectionTabs({ sections, selected, panelId, onSelect, onAddSection }: Se
   ];
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <div className="contents" role="tablist" aria-label="Library">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              className="rounded-sm py-0.5 text-xs text-faint decoration-1 underline-offset-[5px] transition-colors hover:text-muted aria-selected:text-fg aria-selected:underline"
-              aria-selected={selected === tab.id}
-              aria-controls={panelId}
-              onClick={() => {
-                onSelect(tab.id);
+      <div className="flex items-start gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="contents" role="tablist" aria-label="Library">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                className="rounded-sm py-0.5 text-xs text-faint decoration-1 underline-offset-[5px] transition-colors hover:text-muted aria-selected:text-fg aria-selected:underline"
+                aria-selected={selected === tab.id}
+                aria-controls={panelId}
+                onClick={() => {
+                  onSelect(tab.id);
+                }}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          {naming ? (
+            <form
+              className="flex items-center"
+              onSubmit={(event) => {
+                void add(event);
               }}
             >
-              {tab.label}
+              <input
+                className="field field-sm h-6 w-32 px-2 text-xs"
+                aria-label="New section"
+                placeholder="Section name"
+                maxLength={60}
+                value={name}
+                autoFocus
+                onChange={(event) => {
+                  setName(event.target.value);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    setNaming(false);
+                  }
+                }}
+              />
+            </form>
+          ) : (
+            <button
+              type="button"
+              className="icon-btn size-6"
+              aria-label="Add a section"
+              title="Add a section"
+              onClick={() => {
+                setNaming(true);
+              }}
+            >
+              <Plus className="size-3.5" aria-hidden="true" />
             </button>
-          ))}
+          )}
         </div>
-        {naming ? (
-          <form
-            className="flex items-center"
-            onSubmit={(event) => {
-              void add(event);
-            }}
-          >
-            <input
-              className="field field-sm h-6 w-32 px-2 text-xs"
-              aria-label="New section"
-              placeholder="Section name"
-              maxLength={60}
-              value={name}
-              autoFocus
-              onChange={(event) => {
-                setName(event.target.value);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') {
-                  setNaming(false);
-                }
-              }}
-            />
-          </form>
-        ) : (
-          <button
-            type="button"
-            className="icon-btn size-6"
-            aria-label="Add a section"
-            title="Add a section"
-            onClick={() => {
-              setNaming(true);
-            }}
-          >
-            <Plus className="size-3.5" aria-hidden="true" />
-          </button>
-        )}
+        <button
+          type="button"
+          className="icon-btn icon-btn-sm"
+          aria-label="Add to the library"
+          title="Add to the library"
+          aria-pressed={adding}
+          onClick={() => {
+            onAdding(!adding);
+          }}
+        >
+          <Upload aria-hidden="true" />
+        </button>
       </div>
       {error === null ? null : (
         <div className="mt-2">
@@ -333,15 +398,18 @@ interface ProcessGridProps {
   onShow: (entry: ProcessEntry) => void;
   /** Reports that a file failed to load, as an expired address does. */
   onStale: () => void;
+  /** Reports a sound starting, so the one playing pauses. */
+  onPlay: (audio: HTMLAudioElement) => void;
 }
 
 /**
- * Renders what the session showed, newest first.
+ * Renders what the session showed, newest first: the pictures and videos as squares, then the
+ * sounds as rows that play.
  *
  * @param props The component's props.
  * @returns The grid, or a line saying what will gather here.
  */
-function ProcessGrid({ id, entries, onShow, onStale }: ProcessGridProps) {
+function ProcessGrid({ id, entries, onShow, onStale, onPlay }: ProcessGridProps) {
   if (entries.length === 0) {
     return (
       <p id={id} role="tabpanel" className="mt-3 text-sm text-faint">
@@ -350,20 +418,45 @@ function ProcessGrid({ id, entries, onShow, onStale }: ProcessGridProps) {
       </p>
     );
   }
+  const tiles = entries.filter((entry) => entry.media.kind !== 'audio');
+  const sounds = entries.filter((entry) => entry.media.kind === 'audio');
   return (
-    <ul id={id} role="tabpanel" aria-label="Process" className="mt-3 grid grid-cols-2 gap-x-3 gap-y-4 @[30rem]:grid-cols-3">
-      {entries.map((entry) => (
-        <li key={entry.key}>
-          <ProcessTile
-            entry={entry}
-            onShow={() => {
-              onShow(entry);
-            }}
-            onStale={onStale}
-          />
-        </li>
-      ))}
-    </ul>
+    <div id={id} role="tabpanel" aria-label="Process" className="mt-3">
+      {tiles.length === 0 ? null : (
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-4 @[30rem]:grid-cols-3">
+          {tiles.map((entry) => (
+            <li key={entry.key}>
+              <ProcessTile
+                entry={entry}
+                onShow={() => {
+                  onShow(entry);
+                }}
+                onStale={onStale}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      {sounds.length === 0 ? null : (
+        <ul className={cx(tiles.length > 0 && 'mt-3')}>
+          {sounds.map((entry) => (
+            <li key={entry.key}>
+              <SoundRow
+                media={entry.media}
+                name={entry.media.name ?? entry.caption}
+                tag={null}
+                openLabel="Show in the conversation"
+                onOpen={() => {
+                  onShow(entry);
+                }}
+                onPlay={onPlay}
+                onStale={onStale}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -378,7 +471,7 @@ interface ProcessTileProps {
 }
 
 /**
- * Renders one file the session showed, as a tile that leads back to the conversation.
+ * Renders one picture or video the session showed, as a tile that leads back to the conversation.
  *
  * @param props The component's props.
  * @returns The tile.
@@ -425,15 +518,8 @@ function ProcessTile({ entry, onShow, onStale }: ProcessTileProps) {
               }
             }}
           />
-        ) : media.kind === 'video' ? (
-          <video src={media.url} muted playsInline preload="metadata" onError={fail} />
         ) : (
-          <>
-            <span className="absolute inset-0 grid place-items-center text-lavender">
-              <KindIcon kind="audio" className="size-6" />
-            </span>
-            <audio src={media.url} preload="metadata" className="hidden" onError={fail} />
-          </>
+          <video src={media.url} muted playsInline preload="metadata" onError={fail} />
         )}
         {media.kind === 'video' && !gone ? (
           <span className="preview-badge bottom-1.5 left-1.5 px-1">
@@ -447,6 +533,126 @@ function ProcessTile({ entry, onShow, onStale }: ProcessTileProps) {
       <span className="mt-1.5 block truncate text-[0.8125rem] leading-tight">{caption}</span>
       {gone ? <span className="mt-0.5 block text-[0.6875rem] text-faint">No longer available here</span> : null}
     </button>
+  );
+}
+
+/** Props of {@link SoundRow}. */
+interface SoundRowProps {
+  /** The sound. */
+  media: Media;
+  /** What the row is called: the entry's name, or what showed the sound. */
+  name: string;
+  /** The entry's tag as written, or `null` for none. */
+  tag: string | null;
+  /** What pressing the name does, where it is not opening the entry. */
+  openLabel?: string;
+  /** Opens the entry, or leads to where the sound appeared. */
+  onOpen: () => void;
+  /** Reports the sound starting, so the one playing pauses. */
+  onPlay: (audio: HTMLAudioElement) => void;
+  /** Reports that the sound failed to load, as an expired address does. */
+  onStale: () => void;
+}
+
+/**
+ * Renders a sound as one row: a round play button, the name that opens it, its tag, how long it
+ * plays, and a thin line of how far it has played.
+ *
+ * The `audio` element reads nothing before play is pressed (`preload="none"`), so a library of
+ * dozens of sounds costs nothing to draw, and its length shows once playing has read it. An
+ * address that fails asks for the log to be read again; a new address resets the element, and
+ * the same one is loaded afresh on the next press, so pressing play again tries once more.
+ *
+ * @param props The component's props.
+ * @returns The row.
+ */
+function SoundRow({ media, name, tag, openLabel, onOpen, onPlay, onStale }: SoundRowProps) {
+  const element = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const [length, setLength] = useState(0);
+  const [failed, setFailed] = useState<string | null>(null);
+
+  /** Plays the sound, or pauses it. */
+  function toggle(): void {
+    const audio = element.current;
+    if (audio === null) {
+      return;
+    }
+    if (!audio.paused) {
+      audio.pause();
+      return;
+    }
+    if (audio.error !== null) {
+      audio.load();
+    }
+    // A refused start (the address failed) is the element's error, which the row handles.
+    audio.play().catch(() => undefined);
+  }
+
+  return (
+    <div className="relative flex min-h-9 items-center gap-2.5 py-1">
+      <button
+        type="button"
+        className="grid size-7 flex-none place-items-center rounded-full bg-white/[0.07] text-fg transition-colors hover:bg-white/[0.13]"
+        aria-label={playing ? `Pause ${name}` : `Play ${name}`}
+        onClick={toggle}
+      >
+        {playing ? (
+          <Pause className="size-3 fill-current" aria-hidden="true" />
+        ) : (
+          <Play className="ml-px size-3 fill-current" aria-hidden="true" />
+        )}
+      </button>
+      <button
+        type="button"
+        className="flex min-w-0 flex-1 items-baseline gap-2 rounded-sm text-left text-[0.8125rem] leading-tight hover:text-fg"
+        title={openLabel}
+        onClick={onOpen}
+      >
+        <span className="truncate">{name}</span>
+        {tag === null ? null : <span className="mono truncate text-[0.6875rem] text-faint">{tag}</span>}
+      </button>
+      {failed === media.url ? (
+        <span className="text-[0.6875rem] text-faint">Could not play</span>
+      ) : length > 0 ? (
+        <span className="text-[0.6875rem] text-faint tabular-nums">{clock(length * 1000)}</span>
+      ) : null}
+      {time > 0 && length > 0 ? (
+        <span className="absolute right-0 bottom-0 left-9.5 h-px bg-line" aria-hidden="true">
+          <span className="block h-full bg-muted" style={{ width: `${Math.min(100, (time / length) * 100)}%` }} />
+        </span>
+      ) : null}
+      <audio
+        ref={element}
+        src={media.url}
+        preload="none"
+        onPlay={(event) => {
+          setPlaying(true);
+          setFailed(null);
+          onPlay(event.currentTarget);
+        }}
+        onPause={() => {
+          setPlaying(false);
+        }}
+        onLoadedMetadata={(event) => {
+          if (Number.isFinite(event.currentTarget.duration)) {
+            setLength(event.currentTarget.duration);
+          }
+        }}
+        onTimeUpdate={(event) => {
+          setTime(event.currentTarget.currentTime);
+        }}
+        onEnded={() => {
+          setTime(0);
+        }}
+        onError={() => {
+          setPlaying(false);
+          setFailed(media.url);
+          onStale();
+        }}
+      />
+    </div>
   );
 }
 
@@ -849,7 +1055,7 @@ function AddAsset({ sections, initialSection, onCancel, onCreate }: AddAssetProp
 
   return (
     <form
-      className="mb-4 grid grid-cols-1 gap-2.5 border-b border-line pb-4"
+      className="mt-3 grid grid-cols-1 gap-2.5 border-b border-line pb-4"
       onSubmit={(event) => {
         void submit(event);
       }}

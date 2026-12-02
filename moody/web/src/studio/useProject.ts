@@ -43,7 +43,8 @@
  * answered "always" re-reads the project, whose permissions it changed, and the end of a turn
  * marks the project as just changed, re-reads the balance the turn may have spent, and re-reads
  * the environment, whose connectors it may have changed. The plan is the latest `plan`
- * event's, or the project's own before any. The latest `screen` event, live or replayed, is what
+ * event's where the newest turn wrote it, and none otherwise: a plan from an earlier turn that the
+ * agent no longer writes is not the work at hand, and one older than the events held counts as old. The latest `screen` event, live or replayed, is what
  * the agent last put on the screen ({@link ScreenRequest}), which the workspace shows until the
  * person picks something else, and a live one is also handed to the workspace as it arrives, so it
  * can bring the screen into view.
@@ -250,7 +251,7 @@ export interface ProjectData {
   environment: Environment | null;
   /** How far the environment has come. */
   environmentStatus: Availability;
-  /** The agent's plan. */
+  /** The agent's plan, where the newest turn wrote it; else none. */
   plan: PlanItem[];
   /** The project's engines, as last read. */
   engines: Session[];
@@ -913,14 +914,10 @@ export function useProject(client: ControlPlane | null, project: Project, callba
   );
 
   const plan = useMemo(() => {
-    for (let index = events.length - 1; index >= 0; index -= 1) {
-      const event = events[index];
-      if (event?.kind === 'plan') {
-        return event.data.items;
-      }
-    }
-    return project.plan;
-  }, [events, project.plan]);
+    const newestTurn = events.findLast((event) => event.turn_id !== null)?.turn_id;
+    const written = events.findLast((event) => event.kind === 'plan');
+    return written?.kind === 'plan' && written.turn_id === newestTurn ? written.data.items : [];
+  }, [events]);
 
   return {
     events,

@@ -104,7 +104,7 @@ import { FoldSection } from './FoldSection';
 import { useNow } from './hooks';
 import type { LocalEngine } from './useBrowserEngine';
 import { GitHubMark, Menu } from './Menu';
-import { describeEndReason, describeError } from './messages';
+import { describeError } from './messages';
 import { ErrorNotice, Notice } from './Notice';
 import { RepoList } from './RepoList';
 import { appsSetAside, canStart, GPU_STARTING, GPU_STARTING_TIME, startingOnGpu } from './present';
@@ -188,10 +188,6 @@ export function EngineSection({
   // Whether a start is under way, held apart from what is drawn so two quick choices cannot both pass
   const starting = useRef(false);
   const active = engines.filter(isActive);
-  const ended = engines
-    .filter((engine) => !isActive(engine))
-    .sort((a, b) => Date.parse(b.ended_at ?? b.created_at) - Date.parse(a.ended_at ?? a.created_at))
-    .slice(0, 3);
   const canAdd = enginesStatus !== 'missing';
   const rows = active.length > 0 || pending !== null || elsewhere.length > 0;
   useEffect(() => {
@@ -358,22 +354,6 @@ export function EngineSection({
         <div className="mt-2">
           <ErrorNotice error={error} onAddCredits={onAddCredits} />
         </div>
-      )}
-      {ended.length === 0 ? null : (
-        <details className="mt-1 text-xs text-faint">
-          <summary className="w-fit rounded px-2 py-1">Earlier engines</summary>
-          <ul className="grid grid-cols-1 gap-1.5 px-2 pt-1 pb-1">
-            {ended.map((engine) => (
-              <li key={engine.id} className="flex items-center gap-2">
-                <span className={cx('dot', engine.status === 'failed' ? 'dot-bad' : 'dot-idle')} aria-hidden="true" />
-                <span className="text-muted">{findApp(engine.app)?.name ?? engine.app}</span>
-                <span className="truncate">
-                  {describeEndReason(engine.end_reason) ?? (engine.status === 'failed' ? 'Failed' : 'Ended')}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </details>
       )}
     </FoldSection>
   );

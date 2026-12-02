@@ -32,11 +32,15 @@
  * listing's links never reload a frame that is up. Which picture is shown is the workspace's,
  * since the agent switches it too (a `screen` event).
  *
- * With nothing to show, no engine, no versions, and no app of this tab's, the Screen in the column
- * is its header alone, the title and one quiet way to start an engine, whatever its fold says; once
- * something comes on screen it is unfolded unless the person folded it (`folds.ts`), and putting an
- * engine on screen unfolds it. On a narrow screen the Screen is a tab of its own, so there the
- * empty screen says how to start one instead.
+ * The Screen's header is its fold, and says at its right whether anything is on it: with nothing to
+ * show (no engine, no versions, and no app of this tab's or another's) a screen-off mark and the
+ * word Off; with something, the screen mark in the green of a running engine, folded or not. Its
+ * name for assistive technology says the same ("Screen, off"), so the state is never color alone.
+ * Off, the Screen is folded, and unfolding it shows the empty screen with the way to start an
+ * engine, for that look only, never kept. On, it is unfolded unless the person folded it
+ * (`folds.ts`), and putting an engine on screen unfolds it. Folded, the header is the title, the
+ * arrow, and the mark; the engine's name and the controls show while it is unfolded. On a narrow
+ * screen the Screen is a tab of its own, always open.
  *
  * Where the project keeps the versions of a video with their edits, the Screen shows them while
  * no engine is on it (`VersionsScreen.tsx`): the newest version playing over its tracks, drawn by
@@ -66,8 +70,8 @@ import {
   Maximize2,
   Minimize2,
   Monitor,
+  MonitorOff,
   MonitorPlay,
-  Plus,
   RefreshCw,
   type LucideIcon,
 } from 'lucide-react';
@@ -112,9 +116,9 @@ interface StageProps {
   focus: boolean;
   /** Turns focus mode on or off. */
   onFocus: (focus: boolean) => void;
-  /** Whether the panel is unfolded. */
+  /** Whether the panel is unfolded while something is on screen, as the person left it. */
   open: boolean;
-  /** Folds or unfolds it. */
+  /** Folds or unfolds it while something is on screen. */
   onToggle: () => void;
   /** Mints a link to a running engine's desktop, or to the picture named. */
   link: (id: string, stream?: string) => Promise<string>;
@@ -187,6 +191,8 @@ export function Stage({
   const [opening, setOpening] = useState(false);
   const [tabError, setTabError] = useState<string | null>(null);
   const [blockedLink, setBlockedLink] = useState<string | null>(null);
+  // A look at the empty screen while nothing is on it, which no reload keeps.
+  const [peek, setPeek] = useState(false);
   const app = engine === null ? undefined : findApp(engine.app);
   const running = engine?.status === 'running';
   const pictures: EngineStream[] =
@@ -200,7 +206,17 @@ export function Stage({
   const local = engine === null ? null : (framed.find((one) => one.engine.id === engine.id) ?? null);
   const elsewhere = locals.filter((one) => one.snapshot.phase === 'elsewhere');
   const showable = engine !== null || versionsShown || framed.length > 0 || elsewhere.length > 0;
-  const unfolded = focus || narrow || (open && showable);
+  const unfolded = focus || narrow || (showable ? open : peek);
+  // In the column, a folded Screen is its header alone: the title, the arrow, and whether it is on.
+  const headerOnly = !focus && !narrow && !unfolded;
+  const state = focus ? null : showable ? (
+    <Monitor className="size-3.5 flex-none text-led" aria-hidden="true" />
+  ) : (
+    <span className="flex flex-none items-center gap-1.5 text-faint" aria-hidden="true">
+      <MonitorOff className="size-3.5" />
+      <span className="rounded-full bg-white/[0.06] px-1.5 py-px text-[0.6875rem] leading-4">Off</span>
+    </span>
+  );
   // By the names alone: the engine list is read again with fresh links, which must not count as
   // new pictures.
   const names = pictures.map((picture) => picture.name).join('\n');
@@ -246,127 +262,125 @@ export function Stage({
   return (
     <section className="studio-stage" aria-label="Screen" data-mobile-hidden={mobileHidden}>
       <div className={cx('flex min-h-[2.75rem] items-center gap-2 py-1 pr-2', focus ? 'pl-4 sm:pl-6' : 'pl-4')}>
-        {showable || focus || narrow ? (
-          <button
-            type="button"
-            className="panel-toggle min-w-0 flex-none"
-            aria-expanded={unfolded}
-            disabled={focus || narrow}
-            onClick={onToggle}
-          >
-            <span>Screen</span>
-            {focus || narrow ? null : (
-              <ChevronDown className={cx('panel-chevron', !unfolded && '-rotate-90')} aria-hidden="true" />
+        <button
+          type="button"
+          className={cx('panel-toggle min-w-0', headerOnly ? 'flex-1' : 'flex-none')}
+          aria-expanded={unfolded}
+          aria-label={showable ? 'Screen, on' : 'Screen, off'}
+          disabled={focus || narrow}
+          onClick={() => {
+            if (showable) {
+              onToggle();
+            } else {
+              setPeek(!peek);
+            }
+          }}
+        >
+          <span>Screen</span>
+          {focus || narrow ? null : (
+            <ChevronDown className={cx('panel-chevron', !unfolded && '-rotate-90')} aria-hidden="true" />
+          )}
+          {headerOnly ? <span className="ml-auto flex pr-1.5">{state}</span> : null}
+        </button>
+        {headerOnly ? null : (
+          <>
+            {engine === null || !isActive(engine) ? (
+              versionsShown ? (
+                <span className="min-w-0 truncate text-xs text-muted">Versions</span>
+              ) : null
+            ) : versions.length > 0 ? (
+              <div className="segmented min-w-0 flex-none" role="group" aria-label="On screen">
+                <button
+                  type="button"
+                  className="segment"
+                  aria-pressed={versionsShown}
+                  onClick={() => {
+                    onVersions(true);
+                  }}
+                >
+                  <Layers aria-hidden="true" />
+                  Versions
+                </button>
+                <button
+                  type="button"
+                  className="segment"
+                  aria-pressed={!versionsShown}
+                  onClick={() => {
+                    onVersions(false);
+                  }}
+                >
+                  <span className={cx('dot', engineDot(engine))} aria-hidden="true" />
+                  <span className="truncate">{appName}</span>
+                </button>
+              </div>
+            ) : null}
+            {engine === null || versionsShown ? null : choices.length > 1 ? (
+              <select
+                className="field field-sm h-7 w-auto min-w-0 truncate py-0 pr-7 pl-2 text-xs"
+                aria-label="Engine on screen"
+                value={engine.id}
+                onChange={(event) => {
+                  onSelect(event.target.value);
+                }}
+              >
+                {choices.map((choice) => (
+                  <option key={choice.id} value={choice.id}>
+                    {findApp(choice.app)?.name ?? choice.app} · {findTier(choice.tier)?.name ?? choice.tier}
+                  </option>
+                ))}
+              </select>
+            ) : versions.length > 0 || (pictures.length > 0 && !focus) ? null : (
+              <span className="flex min-w-0 items-center gap-1.5 truncate text-xs text-muted">
+                <span className={cx('dot', engineDot(engine))} aria-hidden="true" />
+                <span className="truncate">{appName}</span>
+              </span>
             )}
-          </button>
-        ) : (
-          <h2 className="panel-toggle flex-none">Screen</h2>
+            {pictures.length > 0 && shown !== null && !versionsShown ? (
+              <PictureToggle pictures={pictures} shown={shown.name} onStream={onStream} />
+            ) : null}
+            <div className="ml-auto flex flex-none items-center gap-0.5">
+              {running && !versionsShown ? (
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label={`Open ${pictureName} in a new tab`}
+                  title="Open in a new tab"
+                  disabled={opening}
+                  onClick={() => {
+                    void openTab();
+                  }}
+                >
+                  {opening ? <span className="spinner size-3.5" aria-hidden="true" /> : <ExternalLink aria-hidden="true" />}
+                </button>
+              ) : null}
+              {narrow || (engine === null && !versionsShown) ? null : focus ? (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm h-8 px-3 text-[0.8125rem]"
+                  onClick={() => {
+                    onFocus(false);
+                  }}
+                >
+                  <Minimize2 className="size-3.5" aria-hidden="true" />
+                  Back to conversation
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label="Focus on the screen"
+                  title="Focus on the screen"
+                  onClick={() => {
+                    onFocus(true);
+                  }}
+                >
+                  <Maximize2 aria-hidden="true" />
+                </button>
+              )}
+              {state === null ? null : <span className="flex px-1.5">{state}</span>}
+            </div>
+          </>
         )}
-        {engine === null || !isActive(engine) ? (
-          versionsShown ? (
-            <span className="min-w-0 truncate text-xs text-muted">Versions</span>
-          ) : null
-        ) : versions.length > 0 ? (
-          <div className="segmented min-w-0 flex-none" role="group" aria-label="On screen">
-            <button
-              type="button"
-              className="segment"
-              aria-pressed={versionsShown}
-              onClick={() => {
-                onVersions(true);
-              }}
-            >
-              <Layers aria-hidden="true" />
-              Versions
-            </button>
-            <button
-              type="button"
-              className="segment"
-              aria-pressed={!versionsShown}
-              onClick={() => {
-                onVersions(false);
-              }}
-            >
-              <span className={cx('dot', engineDot(engine))} aria-hidden="true" />
-              <span className="truncate">{appName}</span>
-            </button>
-          </div>
-        ) : null}
-        {engine === null || versionsShown ? null : choices.length > 1 ? (
-          <select
-            className="field field-sm h-7 w-auto min-w-0 truncate py-0 pr-7 pl-2 text-xs"
-            aria-label="Engine on screen"
-            value={engine.id}
-            onChange={(event) => {
-              onSelect(event.target.value);
-            }}
-          >
-            {choices.map((choice) => (
-              <option key={choice.id} value={choice.id}>
-                {findApp(choice.app)?.name ?? choice.app} · {findTier(choice.tier)?.name ?? choice.tier}
-              </option>
-            ))}
-          </select>
-        ) : versions.length > 0 || (pictures.length > 0 && !focus) ? null : (
-          <span className="flex min-w-0 items-center gap-1.5 truncate text-xs text-muted">
-            <span className={cx('dot', engineDot(engine))} aria-hidden="true" />
-            <span className="truncate">{appName}</span>
-          </span>
-        )}
-        {pictures.length > 0 && shown !== null && !versionsShown ? (
-          <PictureToggle pictures={pictures} shown={shown.name} onStream={onStream} />
-        ) : null}
-        <div className="ml-auto flex flex-none items-center gap-0.5">
-          {showable || focus || narrow ? null : (
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Start an engine"
-              title="Start an engine"
-              onClick={onStartEngine}
-            >
-              <Plus aria-hidden="true" />
-            </button>
-          )}
-          {running && !versionsShown ? (
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label={`Open ${pictureName} in a new tab`}
-              title="Open in a new tab"
-              disabled={opening}
-              onClick={() => {
-                void openTab();
-              }}
-            >
-              {opening ? <span className="spinner size-3.5" aria-hidden="true" /> : <ExternalLink aria-hidden="true" />}
-            </button>
-          ) : null}
-          {narrow || (engine === null && !versionsShown) ? null : focus ? (
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm h-8 px-3 text-[0.8125rem]"
-              onClick={() => {
-                onFocus(false);
-              }}
-            >
-              <Minimize2 className="size-3.5" aria-hidden="true" />
-              Back to conversation
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Focus on the screen"
-              title="Focus on the screen"
-              onClick={() => {
-                onFocus(true);
-              }}
-            >
-              <Maximize2 aria-hidden="true" />
-            </button>
-          )}
-        </div>
       </div>
 
       {running && local === null ? (

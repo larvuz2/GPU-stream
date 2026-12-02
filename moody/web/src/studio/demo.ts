@@ -16,7 +16,7 @@
  * The sample is a short animated film part way through the film workflow (`moody/STUDIO.md`): a
  * script written, a bible of characters, environments, and props with reference images, FilmCraft
  * open, and the agent asking how the film should open. On the way it generated a sound for Cog and
- * kept the animatic in the library, so the library holds pictures, a sound, and a video, and it cut
+ * kept the animatic in the library, so the library holds pictures, sounds, and a video, and it cut
  * that animatic in a dozen FilmCraft commands between two notes of its reasoning, one of them
  * refused by a locked track, looking at the timeline twice on the way (screenshots, previews that
  * are steps), which the conversation folds into a line per stretch with the screenshots in a row.
@@ -532,6 +532,28 @@ function filmLibrary(now: number): Asset[] {
             name: 'cog-theme-lead-sheet.pdf',
           },
         ],
+      },
+      made,
+    ),
+    asset(
+      {
+        id: 'a-harbor',
+        section: 'Sound',
+        name: 'Harbor at dusk',
+        tag: '@harbor',
+        description: 'Gulls, rigging, and a far bell under Spire City’s lights going out.',
+        media: [{ kind: 'audio', url: '/media/card-cue-harbor.m4a', name: 'harbor-at-dusk.m4a' }],
+      },
+      made,
+    ),
+    asset(
+      {
+        id: 'a-knock',
+        section: 'Sound',
+        name: 'Workshop door',
+        tag: '@door-knock',
+        description: 'Three knocks on Pip’s workshop door, the night Mara arrives.',
+        media: [{ kind: 'audio', url: '/media/card-sfx-knock.m4a', name: 'workshop-door.m4a' }],
       },
       made,
     ),
