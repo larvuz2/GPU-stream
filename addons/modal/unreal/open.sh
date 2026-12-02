@@ -60,6 +60,17 @@
 #   `PixelStreaming2.Editor.UseRemoteSignallingServer` (the editor's embedded
 #   viewer would take port 8080 on Linux, which is Selkies'),
 #   `PixelStreaming2.SignallingURL`, and H.264, which every browser decodes.
+# - Shader compilers on four fifths of the cores the machine shows
+#   (`PercentageUnusedShaderCompilingThreads` of `[DevOptions.Shaders]`, in the
+#   same override, each entry of which names its own section). The engine sizes
+#   them from the cores it sees, which on Modal is the CPU limit: up to 12 it
+#   leaves 3 unused, above that half by default. An Unreal machine's limit is
+#   its tier's cores plus 16 (moody/control/launcher.py), so a Studio machine
+#   sees 20 and runs 16 workers rather than 10, keeping about its tier's own
+#   cores for the editor and the stream. The same slice of a cold build of the
+#   engine's global shaders took 120 s with 8 cores seen (5 workers), 68 s with
+#   20 (10 workers), and 48 s with 20 at this percentage (16 workers); the 16
+#   workers held 5.1 GB together, and the editor 4 GB.
 # - Its derived data cache (compiled shaders, cooked textures) as files in the
 #   workspace (`-DDC=` the shipped engine and project paks, then `InstalledLocal`,
 #   a FileSystem store, at `-LocalDataCachePath=`), so a later session reads
@@ -68,6 +79,14 @@
 #   `localhost`; that resolves to [::1] first, which the Sandbox does not
 #   route, so the editor finds no writable store and stops ("Unable to use
 #   cache graph 'Installed' because it has no writable nodes available").
+#   The cache is not filled ahead of the editor with Epic's
+#   `-run=DerivedDataCache -fill`, which was measured not to help: on the Third
+#   Person template's map it compiled 3,537 shaders in 258 s, and the editor's
+#   open of that map afterward compiled the same 334 shaders and took the same
+#   1,197 entries from the cache as an open with no fill. The commandlet caches
+#   each asset's cooked platform data; the editor compiles what it draws, and
+#   what it has compiled is kept in the workspace, so the build is paid once
+#   per map.
 # - Unreal MCP, Epic's MCP server in the editor (experimental), which binds
 #   127.0.0.1 and has no authentication, so nothing outside the machine reaches
 #   it: `-ModelContextProtocolStartServer` and `-ModelContextProtocolPort`, the
@@ -99,6 +118,8 @@ SIGNALLING_URL=ws://127.0.0.1:8888
 MCP_PORT=8000
 RESOLUTION=1920x1080
 PLUGINS=PixelStreaming2,PythonScriptPlugin,RemoteControl,ModelContextProtocol
+# The percentage of the cores it sees that the engine leaves unused by shader compilers, above 12 cores
+UNUSED_SHADER_PERCENT=20
 JOB=unreal-editor
 # The editor's derived data (its compiled shaders above all), in the workspace, so a later session reads what
 # an earlier one compiled
@@ -145,9 +166,9 @@ shader_ticks() {
 # until it ends. The editor takes this shell's process when it execs, so $1 is this shell's.
 #
 # Starting is until the editor answers, for `EDITOR_START_SECONDS` at most; compiling is while the
-# shader compilers use CPU, for `EDITOR_WORK_SECONDS` at most. The editor keeps its compilers alive,
-# idle, for as long as it runs, so their being there says nothing; and an editor that hangs before it
-# answers must not keep a machine billed to its lifetime.
+# shader compilers use CPU, for `EDITOR_WORK_SECONDS` at most. A compiler stays alive, idle, for about
+# 20 s after its last job (the engine's `WorkerTimeToLive`), so its being there says nothing; and an
+# editor that hangs before it answers must not keep a machine billed to its lifetime.
 editor_at_work() {
   local editor=$1 began=${SECONDS} ticks last=0
   while kill -0 "${editor}" 2> /dev/null; do
@@ -177,7 +198,7 @@ if [ "${1-}" = "--run" ]; then
     -RenderOffScreen \
     "-EditorPixelStreamingRes=${RESOLUTION}" \
     "-PixelStreamingURL=${SIGNALLING_URL}" \
-    "-ini:Engine:[ConsoleVariables]:PixelStreaming2.Editor.StartOnLaunch=true,[ConsoleVariables]:PixelStreaming2.Editor.UseRemoteSignallingServer=true,[ConsoleVariables]:PixelStreaming2.SignallingURL=${SIGNALLING_URL},[ConsoleVariables]:PixelStreaming2.Encoder.Codec=H264" \
+    "-ini:Engine:[ConsoleVariables]:PixelStreaming2.Editor.StartOnLaunch=true,[ConsoleVariables]:PixelStreaming2.Editor.UseRemoteSignallingServer=true,[ConsoleVariables]:PixelStreaming2.SignallingURL=${SIGNALLING_URL},[ConsoleVariables]:PixelStreaming2.Encoder.Codec=H264,[DevOptions.Shaders]:PercentageUnusedShaderCompilingThreads=${UNUSED_SHADER_PERCENT}" \
     "-DDC=(ProjectPak,InstalledProjectPak,EnginePak=InstalledEnginePak,InstalledLocal)" \
     "-LocalDataCachePath=${DDC}" \
     -ModelContextProtocolStartServer \

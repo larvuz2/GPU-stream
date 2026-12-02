@@ -79,6 +79,13 @@ LAUNCHER_DIR = "/root/launcher"
 # How long one call of an engine's command channel may take
 COMMAND_SECONDS = 60
 REGISTRY_SECRET_PREFIX = "moody-ghcr-"
+# Cores beyond its tier's that an app's machine may use while it builds, by app. A Modal machine shows as many
+# cores as its limit and Unreal sizes its shader compilers from the cores it sees, so a Studio machine that sees 20
+# rather than 8 builds a cold shader cache 2.5 times as fast on the same reservation. Modal grants the cores beyond
+# the reservation as they are free, and bills them only while they are used. Unreal alone gets them: its builds are
+# bursts that end, where a renderer in another app would hold every core it is given for hours. 16 is Modal's own
+# default burst beyond a reservation.
+BUILD_CORES = {"unreal": 16}
 
 
 def registry_secret(user_id: str) -> str:
@@ -183,12 +190,14 @@ class ModalLauncher:
             import modal
 
             extra["secrets"] = [modal.Secret.from_dict(clone.environment())]
+        app = self.machine_app(session)
+        limit = tier["cpu"] + BUILD_CORES[app] if app in BUILD_CORES else tier["cpu"] * 2
         sandbox = self.launcher.start_session(
             self.app,
             f"moody-{session['id']}",
             gpu=tier["gpu"],
             # Reserved, and the most it may use: Modal bills the higher of the reservation and the use
-            cpu=(tier["cpu"], tier["cpu"] * 2),
+            cpu=(tier["cpu"], limit),
             memory=tier["memory_gb"] * 1024,
             idle_seconds=IDLE_SECONDS,
             lifetime_seconds=LIFETIME_SECONDS,
@@ -197,7 +206,7 @@ class ModalLauncher:
             workspace=f"/users/{session['user_id']}",
             tags=tags,
             image=self.image(session, own_copy),
-            application=self.machine_app(session),
+            application=app,
             **extra,
         )
         try:
