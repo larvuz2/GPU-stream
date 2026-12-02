@@ -5,18 +5,29 @@
  */
 
 /**
- * The subagents at work now, under the Screen with the Plan, there only while one works.
+ * The subagents at work now, in the right column, there only while one works.
  *
- * A subagent is worth a place beside the conversation while it works: the person sees who is on
- * which job and what each is doing at a glance, without scrolling to its card. Once none works the
+ * A subagent is worth a place beside the conversation while it works: the person sees which jobs
+ * are under way and for how long at a glance, without scrolling to its card. Once none works the
  * panel is gone, since a list of agents that are idle tells the person nothing, and every card,
- * finished or not, stays in the conversation. Each row plays the pattern its card plays
- * (`loaderStyle` of its group and place, `loaderOffset` of its id), so the two read as one agent.
- * The rows are a live region, so a screen reader hears a subagent start and stop.
+ * finished or not, stays in the conversation. A row is named by its job, as the agent that
+ * started it named it (`subagentName`), and plays the pattern its card plays (`loaderStyle` of its
+ * group and place, `loaderOffset` of its id), so the two read as one; with motion turned down the
+ * loader holds its frame.
+ *
+ * A row's counter runs from when the subagent started, so it is right after a reload as well.
+ * Its whole name, the kind of subagent it is, and what it is doing now are the row's `title`, which
+ * keeps the row to one calm line.
+ *
+ * The rows are a live region, so a screen reader hears a subagent start and stop; the counter is
+ * hidden from it, since a figure changing every second would be read every second.
  * @module
  */
 import { PixelLoader } from '../components/PixelLoader';
+import { spanText } from '../lib/format';
 import { loaderOffset, loaderStyle } from '../lib/pixelLoader';
+import { useNow } from './hooks';
+import { subagentName } from './present';
 import type { WorkingSubagent } from './transcript';
 
 /** Props of {@link WorkingBody}. */
@@ -26,19 +37,29 @@ interface WorkingBodyProps {
 }
 
 /**
- * Renders the subagents at work, one line each: its loader, its title, and what it is doing now.
+ * Renders the subagents at work, one line each: its loader, its title, and how long it has worked.
  *
  * @param props The component's props.
  * @returns The list.
  */
 export function WorkingBody({ working }: WorkingBodyProps) {
+  const now = useNow(true);
   return (
     <ul className="grid grid-cols-1" aria-live="polite">
       {working.map(({ agent, group, place }) => (
-        <li key={agent.id} className="flex items-center gap-2.5 py-1 text-[0.8125rem]">
+        <li
+          key={agent.id}
+          className="flex items-center gap-2.5 py-1 text-[0.8125rem]"
+          title={[subagentName(agent), agent.title, agent.detail].filter((part) => part !== '').join(' · ')}
+        >
           <PixelLoader className="size-3.5 bg-transparent" style={loaderStyle(group, place)} offset={loaderOffset(agent.id)} />
-          <span className="max-w-[55%] flex-none truncate">{agent.title}</span>
-          <span className="min-w-0 flex-1 truncate text-faint">{agent.detail || agent.task}</span>
+          <span className="min-w-0 flex-1 truncate">
+            {subagentName(agent)}
+            <span className="sr-only">, working</span>
+          </span>
+          <span className="flex-none text-[0.75rem] text-faint tabular-nums" aria-hidden="true">
+            {spanText(Math.max(0, now - Date.parse(agent.since)))}
+          </span>
         </li>
       ))}
     </ul>

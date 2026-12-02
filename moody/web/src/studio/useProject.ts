@@ -10,7 +10,7 @@
  * Opening a project reads the end of its log first, from where the oldest turn in it started, so
  * the conversation is drawn at once where the agent is now, and then fills in what came before in
  * the background, a page at a time toward the start, since the panels read the whole log (the
- * versions, the plan, what the agent last put on screen); the conversation keeps to its end while
+ * versions, what the agent last put on screen); the conversation keeps to its end while
  * those pages arrive above it. A log read during this page's life is kept in memory, by control
  * plane and project, so a session opened again shows at once and reads only what is new, and
  * goes on filling in where it stopped. Its library is kept the same way and drawn at once, while
@@ -28,8 +28,19 @@
  * other events say nothing of it.
  *
  * A read that fails is retried quietly: a request the browser dropped while the tab was hidden is
- * no news. Only a log that has not been readable for {@link RECONNECTING_MS} while the tab is in
- * view is said to be reconnecting.
+ * no news. The connection counts as lost ({@link ProjectData.connection}) when the browser says it
+ * is offline, when the log has not been readable for {@link LOST_AFTER_MS} while the tab is in
+ * view, or when a message could not be sent because no answer came at all (a refusal is the
+ * sender's to show). Such a message is held, its sending still under way for whoever sent it, so
+ * "Try again" ({@link ProjectData.retry}) sends it once more and reads the log at once. The first
+ * read that succeeds ends the loss and hands a message still held back to its sender as not sent,
+ * so its words stay where they were written rather than going out unseen; the person closing the
+ * notice does the same, and the notice stays away until the next loss after a read succeeds.
+ *
+ * A session opened again from memory, or the tab coming back into view after it was hidden, has
+ * something to catch up on: when the read that follows has not returned within
+ * {@link CATCH_UP_MS}, the page says it is catching up ({@link ProjectData.catchingUp}) until that
+ * read returns. Ordinary polls never say so, nor does a read that answers quickly.
  *
  * The person looks at a session while it is open and the tab is in view, so the session is marked
  * seen then ({@link ProjectCallbacks.onSeen}): as it opens, when the tab comes back into view, and
@@ -42,9 +53,7 @@
  * library or sets the library's sections, an `engine` event re-reads the engines, an approval
  * answered "always" re-reads the project, whose permissions it changed, and the end of a turn
  * marks the project as just changed, re-reads the balance the turn may have spent, and re-reads
- * the environment, whose connectors it may have changed. The plan is the latest `plan`
- * event's where the newest turn wrote it, and none otherwise: a plan from an earlier turn that the
- * agent no longer writes is not the work at hand, and one older than the events held counts as old. The latest `screen` event, live or replayed, is what
+ * the environment, whose connectors it may have changed. The latest `screen` event, live or replayed, is what
  * the agent last put on the screen ({@link ScreenRequest}), which the workspace shows until the
  * person picks something else, and a live one is also handed to the workspace as it arrives, so it
  * can bring the screen into view.
@@ -72,6 +81,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ALWAYS,
   isMissing,
+  NETWORK_ERROR,
   TURN_RUNNING,
   ApiError,
   type Asset,
@@ -83,7 +93,6 @@ import {
   type Library,
   type MessagePriority,
   type NewAsset,
-  type PlanItem,
   type Project,
   type BrowserRequest,
   type Session,
@@ -92,6 +101,7 @@ import {
   type UiLock,
   type UnrealProject,
 } from '../lib/api';
+import { describeError } from './messages';
 import { connected, type Availability } from './useAccount';
 
 /** How often the log is read while a turn runs. */
@@ -102,8 +112,12 @@ const IDLE_MS = 5000;
 const HIDDEN_MS = 15_000;
 /** How long to wait after a failed read before the next. */
 const RETRY_MS = 5000;
-/** How long the log has to be unreadable, while the tab is in view, before the page says it is reconnecting. */
-const RECONNECTING_MS = 20_000;
+/** How long the log has to be unreadable, while the tab is in view, before the connection counts as lost. */
+const LOST_AFTER_MS = 20_000;
+/** How long a read after a return to the session may take before the page says it is catching up. */
+const CATCH_UP_MS = 250;
+/** What a held message is handed back to its sender with, once it is no longer held. */
+const NOT_SENT = 'Your message was not sent. Send it again when you are ready.';
 /** The kinds of event that would ask for the person, which a session being looked at marks seen. */
 const ASKING: ReadonlySet<StudioEvent['kind']> = new Set(['ask', 'approval', 'ui', 'turn_end']);
 
@@ -205,6 +219,48 @@ export interface PendingMessage {
   at: number;
 }
 
+/** A lost connection, as the notice above the composer tells it. */
+export interface ConnectionLost {
+  /** When it began, in milliseconds since the epoch. */
+  since: number;
+  /** What failed, in plain words. */
+  detail: string;
+}
+
+/** A message whose sending got no answer, held for "Try again" with its sender still waiting. */
+interface HeldMessage {
+  /** What it was sent with. */
+  args: Parameters<ProjectData['send']>;
+  /** Tells the sender it went out. */
+  resolve: () => void;
+  /** Tells the sender it did not. */
+  reject: (reason: unknown) => void;
+}
+
+/**
+ * Whether a request failed for want of a network rather than by a refusal.
+ *
+ * Only by what the request itself came to: a browser may say it is offline while requests get
+ * through (a VPN, a virtual adapter), and an answer that refuses, such as no credits left, is
+ * the server's word and is shown as such.
+ *
+ * @param failure What the request rejected with.
+ * @returns `true` when no answer came.
+ */
+function unreachable(failure: unknown): boolean {
+  return failure instanceof ApiError ? failure.status === NETWORK_ERROR : !navigator.onLine;
+}
+
+/**
+ * Words what a failed read of the log came to.
+ *
+ * @param failure What the read rejected with.
+ * @returns The sentence.
+ */
+function readDetail(failure: unknown): string {
+  return `The conversation could not be read: ${failure instanceof Error ? failure.message : describeError(failure)}`;
+}
+
 /** What the agent last put on the screen: an engine, and which of its pictures. */
 export interface ScreenRequest {
   /** The engine. */
@@ -225,8 +281,16 @@ export interface ProjectData {
   readNow: () => void;
   /** How far the log has come. */
   eventsStatus: Availability;
-  /** Whether the log has not been readable for a while with the tab in view. */
-  reconnecting: boolean;
+  /** The connection, while it is lost and the person has not closed its notice; else `null`. */
+  connection: ConnectionLost | null;
+  /** Whether "Try again" is under way. */
+  trying: boolean;
+  /** Sends a held message again, then reads the log at once. */
+  retry: () => void;
+  /** Hides the notice of a lost connection until the next loss, handing a held message back as not sent. */
+  dismissConnection: () => void;
+  /** Whether a read after a return to the session is taking a moment. */
+  catchingUp: boolean;
   /** Whether a turn is running, as the log says or as a message just sent implies. */
   running: boolean;
   /** The message just sent, until the log has it. */
@@ -251,8 +315,6 @@ export interface ProjectData {
   environment: Environment | null;
   /** How far the environment has come. */
   environmentStatus: Availability;
-  /** The agent's plan, where the newest turn wrote it; else none. */
-  plan: PlanItem[];
   /** The project's engines, as last read. */
   engines: Session[];
   /** How far the engines have come. */
@@ -353,7 +415,13 @@ export function useProject(client: ControlPlane | null, project: Project, callba
   const [eventsStatus, setEventsStatus] = useState<Availability>(
     client === null ? 'offline' : held === undefined ? 'loading' : 'ready',
   );
-  const [reconnecting, setReconnecting] = useState(false);
+  const [lost, setLost] = useState<ConnectionLost | null>(null);
+  const [dismissed, setDismissed] = useState(false);
+  const [trying, setTrying] = useState(false);
+  const [catchingUp, setCatchingUp] = useState(false);
+  const heldMessage = useRef<HeldMessage | null>(null);
+  /** Called once each when the next read of the log settles, for "Try again". */
+  const readWaiters = useRef<(() => void)[]>([]);
   const [serverRunning, setServerRunning] = useState(false);
   const [pending, setPending] = useState<PendingMessage | null>(null);
   const [engines, setEngines] = useState<Session[]>([]);
@@ -414,6 +482,23 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     }
   }, [client, projectId]);
 
+  /**
+   * Counts the connection as lost, keeping when the loss began if it already was.
+   *
+   * @param detail What failed, in plain words.
+   * @param since When the failing began, where it began before now.
+   */
+  const noteLost = useCallback((detail: string, since = Date.now()): void => {
+    setLost((previous) => ({ since: previous?.since ?? since, detail }));
+  }, []);
+
+  /** Hands a held message back to its sender as not sent. */
+  const release = useCallback((): void => {
+    const held = heldMessage.current;
+    heldMessage.current = null;
+    held?.reject(new ApiError(NETWORK_ERROR, NOT_SENT));
+  }, []);
+
   /** Applies what live events describe to the data they describe. */
   const applyLive = useCallback(
     (live: StudioEvent[]): void => {
@@ -465,6 +550,10 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     let first = true;
     let read = held !== undefined;
     let failingSince: number | null = null;
+    // A return to the session asks the next read to say it is catching up, should it take a moment.
+    let catchUpWanted = held !== undefined;
+    let catchUpTimer: number | undefined;
+    const readQueue = readWaiters.current;
 
     const looking = (): boolean => document.visibilityState === 'visible';
     const seen = (): Promise<void> => (looking() ? latest.current.onSeen() : Promise.resolve());
@@ -568,7 +657,9 @@ export function useProject(client: ControlPlane | null, project: Project, callba
         setServerRunning(page.running);
         setEventsStatus('ready');
         failingSince = null;
-        setReconnecting(false);
+        setLost(null);
+        setDismissed(false);
+        release();
         first = false;
         if (page.running || pendingRef.current !== null) {
           return RUNNING_MS;
@@ -584,8 +675,8 @@ export function useProject(client: ControlPlane | null, project: Project, callba
           return 60_000;
         }
         failingSince ??= Date.now();
-        if (looking() && Date.now() - failingSince >= RECONNECTING_MS) {
-          setReconnecting(true);
+        if (looking() && Date.now() - failingSince >= LOST_AFTER_MS) {
+          noteLost(readDetail(failure), failingSince);
         }
         return RETRY_MS;
       }
@@ -597,8 +688,24 @@ export function useProject(client: ControlPlane | null, project: Project, callba
         return;
       }
       inFlight = true;
+      const waiters = readQueue.splice(0);
+      const catching = catchUpWanted;
+      catchUpWanted = false;
+      if (catching) {
+        window.clearTimeout(catchUpTimer);
+        catchUpTimer = window.setTimeout(() => {
+          setCatchingUp(true);
+        }, CATCH_UP_MS);
+      }
       const delay = await poll();
       inFlight = false;
+      if (catching) {
+        window.clearTimeout(catchUpTimer);
+        setCatchingUp(false);
+      }
+      for (const settled of waiters) {
+        settled();
+      }
       if (!canceled) {
         schedule(wanted ? 0 : delay);
         wanted = false;
@@ -617,18 +724,37 @@ export function useProject(client: ControlPlane | null, project: Project, callba
       if (looking()) {
         // What failed while the tab was hidden counts for nothing: the reading starts over now.
         failingSince = null;
+        catchUpWanted = true;
         schedule(0);
         void seen();
       }
     };
+    const onOffline = (): void => {
+      noteLost('Your browser is offline.');
+    };
+    const onOnline = (): void => {
+      schedule(0);
+    };
+    if (!navigator.onLine) {
+      onOffline();
+    }
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
     return () => {
       canceled = true;
       window.clearTimeout(timer);
+      window.clearTimeout(catchUpTimer);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
       wake.current = () => undefined;
+      for (const settled of readQueue.splice(0)) {
+        settled();
+      }
+      release();
     };
-  }, [client, projectId, applyLive, held]);
+  }, [client, projectId, applyLive, held, noteLost, release]);
 
   useEffect(() => {
     if (client === null) {
@@ -764,7 +890,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
       });
   }, [client, projectId]);
 
-  const send = useCallback(
+  const deliver = useCallback(
     async (text: string, ui?: UiLock, priority?: MessagePriority, attachments?: readonly string[]): Promise<void> => {
       const sent = await connected(client).sendMessage(projectId, text, ui, priority, attachments);
       const message: PendingMessage = {
@@ -782,6 +908,76 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     },
     [client, projectId],
   );
+
+  /**
+   * Holds a message whose sending got no answer, handing back any held before it, and counts the
+   * connection as lost, showing the card again though the person closed it: a message held out of
+   * sight would leave its sender waiting with no way to send it again.
+   *
+   * @param message The message and its sender.
+   * @param failure What sending it rejected with.
+   */
+  const hold = useCallback(
+    (message: HeldMessage, failure: unknown): void => {
+      release();
+      heldMessage.current = message;
+      setDismissed(false);
+      noteLost(`A message could not be sent: ${describeError(failure)}`);
+    },
+    [release, noteLost],
+  );
+
+  const send = useCallback(
+    async (...args: Parameters<ProjectData['send']>): Promise<void> => {
+      try {
+        await deliver(...args);
+      } catch (failure) {
+        if (!unreachable(failure)) {
+          throw failure;
+        }
+        await new Promise<void>((resolve, reject) => {
+          hold({ args, resolve, reject }, failure);
+        });
+      }
+    },
+    [deliver, hold],
+  );
+
+  const retrying = useRef(false);
+  const retry = useCallback((): void => {
+    if (retrying.current) {
+      return;
+    }
+    retrying.current = true;
+    setTrying(true);
+    void (async (): Promise<void> => {
+      const held = heldMessage.current;
+      heldMessage.current = null;
+      if (held !== null) {
+        try {
+          await deliver(...held.args);
+          held.resolve();
+        } catch (failure) {
+          if (unreachable(failure)) {
+            hold(held, failure);
+          } else {
+            held.reject(failure);
+          }
+        }
+      }
+      await new Promise<void>((resolve) => {
+        readWaiters.current.push(resolve);
+        wake.current();
+      });
+      retrying.current = false;
+      setTrying(false);
+    })();
+  }, [deliver, hold]);
+
+  const dismissConnection = useCallback((): void => {
+    setDismissed(true);
+    release();
+  }, [release]);
 
   const approve = useCallback(
     async (approvalId: string, decision: ApprovalDecision): Promise<void> => {
@@ -913,18 +1109,16 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     [client, projectId, sections],
   );
 
-  const plan = useMemo(() => {
-    const newestTurn = events.findLast((event) => event.turn_id !== null)?.turn_id;
-    const written = events.findLast((event) => event.kind === 'plan');
-    return written?.kind === 'plan' && written.turn_id === newestTurn ? written.data.items : [];
-  }, [events]);
-
   return {
     events,
     refreshLinks,
     readNow,
     eventsStatus,
-    reconnecting,
+    connection: dismissed ? null : lost,
+    trying,
+    retry,
+    dismissConnection,
+    catchingUp: catchingUp && lost === null,
     running: serverRunning || pending !== null,
     pending,
     send,
@@ -933,7 +1127,6 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     approve,
     environment,
     environmentStatus,
-    plan,
     engines,
     enginesStatus,
     startEngine,

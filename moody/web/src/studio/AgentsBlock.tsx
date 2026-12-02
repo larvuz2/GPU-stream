@@ -44,6 +44,7 @@ import { loaderOffset, loaderStyle, type LoaderStyle } from '../lib/pixelLoader'
 import { showActivity } from './activity';
 import { Prose } from './Prose';
 import { foldStretches } from './calls';
+import { subagentName } from './present';
 import { StretchRow, ToolCard } from './ToolCard';
 import type { Reveal, Subagent } from './transcript';
 
@@ -185,7 +186,9 @@ function AgentCard({ agent, loader, open, onToggle, tags, onTag }: AgentCardProp
       <button type="button" className="agent-card-head" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
         <span className="agent-card-title">
           <GripVertical className="agent-card-mark" aria-hidden="true" />
-          <span className="agent-card-name">{agent.title}</span>
+          <span className="agent-card-name" title={subagentName(agent)}>
+            {subagentName(agent)}
+          </span>
           <ChevronRight className="agent-card-chevron" aria-hidden="true" />
         </span>
         <span className="agent-card-status">
@@ -208,7 +211,7 @@ function AgentCard({ agent, loader, open, onToggle, tags, onTag }: AgentCardProp
       {open ? (
         <div id={bodyId} className="agent-card-body">
           <p className="text-xs leading-relaxed text-faint">
-            <span className="font-medium text-muted">Task</span> {agent.task}
+            <span className="font-medium text-muted">{agent.title}</span>
             {facts.length === 0 ? '' : ` · ${facts.join(' · ')}`}
           </p>
           {agent.entries.length === 0 ? (
@@ -216,7 +219,7 @@ function AgentCard({ agent, loader, open, onToggle, tags, onTag }: AgentCardProp
               {working ? 'Nothing to show yet: its steps appear here as it takes them.' : 'It left no steps to show.'}
             </p>
           ) : (
-            <ol className="mt-2.5 grid grid-cols-1 gap-2.5" aria-label={`What the ${agent.title} did`}>
+            <ol className="mt-2.5 grid grid-cols-1 gap-2.5" aria-label={`The steps of ${subagentName(agent)}`}>
               {foldStretches(agent.entries).map((entry, index, all) => (
                 <li key={entry.key}>
                   {entry.type === 'stretch' ? (

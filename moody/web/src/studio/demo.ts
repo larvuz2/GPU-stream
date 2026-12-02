@@ -982,6 +982,30 @@ function filmWorking(now: number, engine: Session): Scheduled[] {
     at: at(seconds),
     event: { turn_id: turn, kind: 'thinking', data: { text } },
   });
+  // The turn writes its plan five times, the last two a few seconds after the page opens, so its
+  // card is seen ticking steps off in place; scoring waits on an engine the project does not have.
+  const plan = (seconds: number, done: number): Scheduled => ({
+    at: at(seconds),
+    event: {
+      turn_id: turn,
+      kind: 'plan',
+      data: {
+        items: [
+          'Lay the three beats on the timeline',
+          'Hold the window board to fill its slot',
+          'Render the cold open',
+          'Check the lamp’s light against the dusk grade',
+          'Export a draft for you to watch',
+        ]
+          .map((title, index): PlanItem => ({
+            id: `cold-${String(index)}`,
+            title,
+            status: index < done ? 'done' : index === done ? 'active' : 'pending',
+          }))
+          .concat({ id: 'cold-score', title: 'Score the cold open, once SoundCraft is added', status: 'blocked' }),
+      },
+    },
+  });
   return [
     {
       at: at(-55),
@@ -992,6 +1016,7 @@ function filmWorking(now: number, engine: Session): Scheduled[] {
       event: { turn_id: turn, kind: 'text', data: { text: 'Good call. Cutting the cold open now, from the boards we have.' } },
     },
     think(-50, 'The workshop needs three beats: Pip at the bench, the lamp flickering, the street going dark through the window.'),
+    plan(-49, 0),
     ...call('w1', -47, 'FilmCraft: file.newSequence', -45),
     ...call('w2', -43, 'FilmCraft: timeline.place', -41),
     {
@@ -1018,14 +1043,34 @@ function filmWorking(now: number, engine: Session): Scheduled[] {
     },
     { at: at(-36), event: { turn_id: turn, kind: 'tool_end', data: { call_id: 'w3', ok: true, summary: 'Took a screenshot' } } },
     ...call('w4', -33, 'FilmCraft: timeline.place', -31, 'The window board is 2 s, shorter than the 3 s slot.'),
+    plan(-30, 1),
     think(-29, 'The window board is only two seconds. Holding its last frame for one more second keeps the beat without a new board.'),
     ...call('w5', -25, 'FilmCraft: clip.hold', -22),
+    // Three subagents at work beside the cut, each on a job the agent named, one of them long.
+    ...[
+      { name: 'research', title: 'Research agent', task: 'Find how carbon-filament lamps glow', detail: 'Reading about carbon-filament lamps', seconds: 3905 },
+      { name: 'character', title: 'Continuity agent', task: 'Check Pip looks the same across every workshop board', detail: 'Comparing Pip across the boards', seconds: 290 },
+      { name: 'art-direction', title: 'Art direction agent', task: 'Match the dusk grade', detail: 'Matching the dusk grade', seconds: 8 },
+    ].map(
+      ({ name, title, task, detail, seconds }): Scheduled => ({
+        at: at(-24),
+        event: {
+          turn_id: turn,
+          kind: 'agent',
+          data: { agent_id: `w-${name}`, group: 'w-help', name, title, task, state: 'working', activity: 'thinking', detail, seconds },
+        },
+      }),
+    ),
+    plan(-21, 2),
     ...call('w6', -20, 'Rendering the cold open at 640 × 360', 3),
     think(
       4,
       'The render holds: three beats in eight seconds, the street going dark on the last one. Next, a frame of the lamp to check the light falls off the way the dusk grade does.',
     ),
-    ...call('w7', 9, 'Exporting a frame of the lamp to check the light', 600),
+    plan(5, 3),
+    ...call('w7', 9, 'Exporting a frame of the lamp to check the light', 11),
+    plan(11.5, 4),
+    ...call('w8', 12, 'Exporting a draft of the cold open at 1280 × 720', 600),
     { at: at(601), event: { turn_id: turn, kind: 'turn_end', data: {} } },
   ];
 }
@@ -2239,6 +2284,11 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
   const soon = <T>(value: () => T, delay = 250): Promise<T> =>
     new Promise((resolve, reject) => {
       window.setTimeout(() => {
+        if (!navigator.onLine) {
+          // No answer comes while the browser is offline, as with the control plane's own client.
+          reject(new ApiError(NETWORK_ERROR, 'Could not reach the control plane. Check your connection and try again.'));
+          return;
+        }
         try {
           resolve(value());
         } catch (failure) {

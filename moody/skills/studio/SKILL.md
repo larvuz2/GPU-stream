@@ -332,7 +332,7 @@ parameter and its value), never a machine, a path, a command, or a tool's name.
   photo, a library entry), one line names what went in, the model, and the prompt, and the person
   sees it beside what it was made from ([generation.md](references/generation.md), "Saying how
   a picture was made"). They should never have to ask for the inputs.
-- Keep `update_plan` true as stages change, so the Plan panel says where the project is.
+- Keep `update_plan` true as stages change, so the plan in the conversation says where the project is.
 - `engine_show(engine_id)` whenever the work moves to another engine, so the Screen panel follows
   it. An Unreal engine has two views; name the one to watch.
 - **The message that ends a piece of work leads with the outcome.** Then, briefly: what was made or

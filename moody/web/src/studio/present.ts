@@ -128,7 +128,7 @@ export function appStatusLabel(app: CatalogApp): string {
 }
 
 /**
- * The plan's progress, for the Plan panel's header.
+ * The plan's progress, for the line an earlier turn's plan folds to.
  *
  * @param items The plan.
  * @returns Text such as `3 of 7`, or `undefined` for an empty plan.
@@ -349,4 +349,19 @@ const POSTER_FRAGMENT = '#t=0.1';
  */
 export function videoAddress(url: string, poster?: string): string {
   return poster !== undefined || url.includes('#') ? url : url + POSTER_FRAGMENT;
+}
+
+/**
+ * The name a subagent is shown by: the job as the agent that started it named it.
+ *
+ * Any agent may start any number of subagents on jobs of its own naming, and several of one kind
+ * at once, so the kind ("Research agent") tells them apart no better than a role does people on
+ * the same shift. The job's name says what this one is doing. One whose job has no name falls
+ * back to its kind.
+ *
+ * @param agent The subagent's job and kind.
+ * @returns The name.
+ */
+export function subagentName(agent: { task: string; title: string }): string {
+  return agent.task.trim() === '' ? agent.title : agent.task;
 }

@@ -5,7 +5,7 @@
  */
 
 /**
- * What is folded away in a project's right column: its modules (the Screen, the Plan, Subagents,
+ * What is folded away in a project's right column: its modules (the Screen, Subagents,
  * Latest, the Library, Environment) and the sections inside Environment.
  *
  * What is kept is the set of parts folded away, and every other part is open. A project with

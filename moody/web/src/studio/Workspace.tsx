@@ -7,8 +7,7 @@
 /**
  * The open project: its header, conversation, and composer in the center, and in the right column
  * the Screen, then Environment (engines, repositories, and what the agent works with) right under
- * it, then the work under way where there is any, the Plan (while it is the newest turn's,
- * `useProject.ts`) and the Subagents (while one works), then the Latest (the newest version of the
+ * it, then the Subagents while one works, then the Latest (the newest version of the
  * piece, once the session has shown one) and the Library, which starts folded.
  *
  * It renders three regions of the studio's grid (`studio.css`) and is keyed by the project, so
@@ -61,9 +60,8 @@ import { LibraryBody } from './LibraryPanel';
 import { WorkingBody } from './WorkingPanel';
 import { describeError } from './messages';
 import { Panel } from './Panel';
-import { PlanBody } from './PlanPanel';
 import { DisciplineIcon } from '../components/DisciplineIcon';
-import { disciplineName, normalizeTag, planProgress } from './present';
+import { disciplineName, normalizeTag } from './present';
 import { describeAnswer } from './ui/answer';
 import type { Uploaded } from './ui/context';
 import { Stage, type StreamStandIn } from './Stage';
@@ -85,7 +83,7 @@ import { useProject } from './useProject';
 export type MobileTab = 'projects' | 'chat' | 'screen' | 'workspace';
 
 /** A module of the right column, by the id it folds under. */
-type Module = 'screen' | 'working' | 'latest' | 'environment' | 'plan' | 'library';
+type Module = 'screen' | 'working' | 'latest' | 'environment' | 'library';
 
 /** A picture of an engine, as the person or the agent put it on screen. */
 interface Picked {
@@ -209,7 +207,6 @@ export function Workspace(props: WorkspaceProps) {
   // What the Screen's player takes: a document is a version of the work, though nothing plays it.
   const played = useMemo(() => shown.filter((version) => version.media.kind !== 'file'), [shown]);
   const environmentRef = useRef<HTMLDivElement>(null);
-  const planRef = useRef<HTMLDivElement>(null);
   const libraryRef = useRef<HTMLDivElement>(null);
   const firstTaken = useRef(false);
 
@@ -407,7 +404,6 @@ export function Workspace(props: WorkspaceProps) {
   const toggle = (name: Module) => () => {
     folds.toggle(name);
   };
-  const plan = data.plan;
 
   return (
     <FoldsContext value={folds}>
@@ -510,11 +506,6 @@ export function Workspace(props: WorkspaceProps) {
           }}
           onOpenAsset={openAsset}
           onShowEngine={showEngine}
-          onShowPlan={() => {
-            if (plan.length > 0) {
-              reveal('plan', planRef);
-            }
-          }}
           onChoose={data.send}
           onApprove={data.approve}
           onLimits={props.onLimits}
@@ -667,13 +658,6 @@ export function Workspace(props: WorkspaceProps) {
             </div>
           </Panel>
         </div>
-        {plan.length === 0 ? null : (
-          <div ref={planRef}>
-            <Panel title="Plan" open={unfolded('plan')} onToggle={toggle('plan')} badge={planProgress(plan)}>
-              <PlanBody items={plan} running={data.running} />
-            </Panel>
-          </div>
-        )}
         {working.length === 0 ? null : (
           <Panel
             title="Subagents"
