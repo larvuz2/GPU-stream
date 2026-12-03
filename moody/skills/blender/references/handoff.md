@@ -121,20 +121,28 @@ way: `engine_import(engine_id, ["@tag"])` copies them to `library/<tag>/`.
 
 ## Blender to PhotoCraft: a render to retouch, a picture for a board
 
-Render the frame straight into the hand-off folder, in the depth the next step needs. As a job
-on `cpu` (3 minutes at full size):
+Render the approved view in full, in the depth the next step needs, as a job (3 minutes at full
+size on `cpu`; `--name` keeps it apart from the 8-bit final). Where the hand-off is known before the
+person says yes to the glimpse, make this the one full render and show it as the final.
 
 ```bash
-P="$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}"; selkies-modal-job start still-png16 -- blender -b "$P/house.blend" --python-exit-code 1 --python "$P/scripts/render.py" -- --camera "Exterior south-east" --out handoff/blender-to-photocraft/exterior-v1.png --format png16 --samples 128 --hide "Scale figure"
+P="$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}"; selkies-modal-job start still-png16 -- selkies-modal-blender-tool render "$P/house.blend" --camera "Exterior south-east" --final --format png16 --hide "Scale figure" --name exterior-v1
+```
+
+Once `selkies-modal-job wait still-png16 --timeout 240` says it is done, copy it into the
+hand-off folder:
+
+```bash
+cd "$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}" && mkdir -p handoff/blender-to-photocraft && cp renders/exterior-v1-final.png handoff/blender-to-photocraft/exterior-v1.png && ls -l handoff/blender-to-photocraft
 ```
 
 - **`--format png16`** for retouching and for a board: 1920 by 1080, 16 bits a channel, 7.6 MB.
   In a PhotoCraft engine started afterwards, `app.open {"path":
   "handoff/blender-to-photocraft/exterior-v1.png"}` opened it as a 16-bit RGB document
   (`document.inspect` → `"depth": 16`) that looks as the render does.
-- **`--format exr`** keeps the light itself, unexposed: it opened as a 32-bit document
-  (`"depth": 32`) that is white on screen, because a sunlit wall is 18 times over white until
-  the scene's exposure is applied. Send it only when the person wants to expose and grade it
+- **`--format exr`** (`renders/exterior-v1-final.exr`) keeps the light itself, unexposed: it
+  opened as a 32-bit document (`"depth": 32`) that is white on screen, because a sunlit wall
+  is 18 times over white until the scene's exposure is applied. Send it only when the person wants to expose and grade it
   there, say which exposure the scene used (-4.96 here), and know that applying it in
   PhotoCraft was not run for this skill.
 - A plain `--format png` (8 bits) is for the conversation. For anything that will be pushed in
@@ -150,10 +158,10 @@ and it adds no command:
 
 - **Use the renders that exist.** Keep each view the person named, as rendered with its
   materials, as a library entry, since references are tags:
-  `library_keep(engine_id, path="previews/exterior-final.png", save_to={"section": "Renders",
-  "name": "Exterior south-east, with materials", "tag": "@render-exterior"})`. A new render to
-  help the model (a closer view, another angle, a frame without the figure) is proposed in a
-  line with its minutes and credits, and waits for a yes.
+  `library_keep(engine_id, path="renders/house-exterior-south-east-final.png", save_to={"section":
+  "Renders", "name": "Exterior south-east, with materials", "tag": "@render-exterior"})`. A new
+  render to help the model (a closer view, another angle, a frame without the figure) is shown
+  as a glimpse, offered with its `final_render_minutes`, and waits for a yes.
 - **Read what the prompt states from the scene, not from memory**, while the engine runs: the
   camera's eye height and lens from the answer of look.md's light and camera script (`cameras`:
   `eye_m`, `lens_mm`); each door and window from the shell script's `PLAN_OPENINGS` and
@@ -168,11 +176,12 @@ and it adds no command:
 
 ## Blender to FilmCraft: a clip or frames for a cut
 
-Copy the encoded clip, and frames where they are wanted (here the first 29), into the hand-off
-folder:
+Hand over the full render (a glimpse may be a flipbook at 480 px): the orbit's `--final` job
+(archviz.md) leaves `renders/house-orbit-final.mp4` and every frame in `renders/house-orbit-final/`.
+Copy the mp4, and frames where they are wanted (here the first 29), into the hand-off folder:
 
 ```bash
-cd "$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}" && mkdir -p handoff/blender-to-filmcraft/house-orbit-v1 && cp previews/house-orbit.mp4 handoff/blender-to-filmcraft/house-orbit-v1.mp4 && cp previews/house-orbit/frame_00[0-2]*.png handoff/blender-to-filmcraft/house-orbit-v1/ && ls handoff/blender-to-filmcraft/house-orbit-v1 | wc -l && ls -l handoff/blender-to-filmcraft
+cd "$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}" && mkdir -p handoff/blender-to-filmcraft/house-orbit-v1 && cp renders/house-orbit-final.mp4 handoff/blender-to-filmcraft/house-orbit-v1.mp4 && cp renders/house-orbit-final/frame_00[0-2]*.png handoff/blender-to-filmcraft/house-orbit-v1/ && ls handoff/blender-to-filmcraft/house-orbit-v1 | wc -l && ls -l handoff/blender-to-filmcraft
 ```
 
 In a FilmCraft engine started afterwards, with full paths:
@@ -201,7 +210,7 @@ there. Before it leaves:
 
 - Apply scale and join what should be one object (modeling.md); name objects as the level
   should have them.
-- Give materials plain values: node textures arrive white (modeling.md).
+- Give materials plain values, or bake them (surfaces.md): node textures arrive white.
 - A GLB written here (`export_glb.py`, modeling.md) is the same kind of file the panel sends:
   meters and +Y up, which Unreal converts to its centimeters and +Z up, so a 4.6 m wall should
   arrive 460 units long.

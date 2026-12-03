@@ -69,14 +69,15 @@ import argparse
 import json
 import math
 import shutil
-import subprocess
 import sys
 import time
 from pathlib import Path
 
-sys.path[:0] = ["/usr/local/share/selkies-modal/unreal", str(Path(__file__).resolve().parent)]
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = ["/usr/local/share/selkies-modal/unreal", "/usr/local/share/selkies-modal", str(HERE), str(HERE.parent)]
 
 from editor import EditorError, Ran, answers, readiness, run  # noqa: E402
+from render_kit import encode, fail, project_folder  # noqa: E402
 
 RESULT_PREFIX = "MOODY_RENDER "
 # How long each kind of render is waited for before it is called stuck
@@ -91,24 +92,6 @@ DARK_BRIGHTNESS = 4.0
 # after its last (encoding), as measured on a T4 (the module docblock)
 FINAL_PER_GLIMPSE_FRAME = 4.8
 FINAL_FIXED_SECONDS = 9.0
-ENCODE = {
-    "glimpse": ["-preset", "veryfast", "-crf", "28"],
-    "final": ["-preset", "medium", "-crf", "18"],
-}
-
-
-def project_folder() -> Path:
-    """The session's project folder, where renders are written."""
-    finder = shutil.which("selkies-modal-project")
-    if finder is not None:
-        return Path(subprocess.run([finder], check=True, capture_output=True, text=True).stdout.strip())
-    return Path.home() / "workspace" / "projects" / "default"
-
-
-def fail(status: int, message: str) -> None:
-    """Say why the render did not happen and end with `status`."""
-    print(message, file=sys.stderr)
-    sys.exit(status)
 
 
 def answer_of(ran: Ran) -> dict:
@@ -166,25 +149,6 @@ def wait_for(marker: Path, frames_folder: Path, total: int, limit: float) -> dic
         time.sleep(1)
     fail(4, f"The render did not end within {round(limit / 60)} minutes; it may still be running in the editor.")
     return {}
-
-
-def encode(frames_folder: Path, fps: float, video: Path, preset: str) -> None:
-    """Make the frames an H.264 MP4 that plays in any browser.
-
-    Raises:
-        SystemExit: 5 where ffmpeg fails or there are no frames.
-    """
-    images = sorted(path for path in frames_folder.iterdir() if path.suffix.lower() in (".jpg", ".jpeg", ".png"))
-    if not images:
-        fail(5, f"The render wrote no frames into {frames_folder}.")
-    command = [
-        "ffmpeg", "-y", "-loglevel", "error", "-framerate", f"{fps:g}", "-pattern_type", "glob",
-        "-i", str(frames_folder / f"*{images[0].suffix}"), "-c:v", "libx264", *ENCODE[preset],
-        "-pix_fmt", "yuv420p", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-movflags", "+faststart", str(video),
-    ]
-    finished = subprocess.run(command, capture_output=True, text=True)
-    if finished.returncode != 0:
-        fail(5, f"ffmpeg could not make the video: {finished.stderr.strip()[-300:]}")
 
 
 def unlit(frames_folder: Path, sample: int = 5) -> str:

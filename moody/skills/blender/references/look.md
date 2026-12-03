@@ -9,7 +9,8 @@
 What makes a model read as a place or a thing: one clear light, a camera where a person would
 stand, and surfaces that answer light the way their material does. Every script and number here
 was run on Blender 5.2.4 on a cloud engine. The order on a job is light, then cameras, then
-materials: a material is judged in the light it will be seen in.
+materials: a material is judged in the light it will be seen in. Judging a glimpse and balancing
+lights by numbers are in quality.md; finishing and toon looks in finishing.md.
 
 ## Daylight: sun and sky for a place, a date, and an hour
 
@@ -117,13 +118,13 @@ within the hour either way.
   direction lights one face and shades the next. A high sun puts a wall under a deep overhang
   in shadow from top to bottom: at 57.5° a 0.9 m canopy shaded a 2.7 m wall entirely, and at
   40.8° it drew a band across the top third.
-- **A sun below the horizon is twilight.** `--sun-elevation -4` in `render.py` gave the blue
-  hour behind an evening interior.
+- **A sun below the horizon is twilight.** A render with `--sun-elevation -4` gave the blue hour
+  behind an evening interior, without changing the file (the evening view below).
 - **Under about 10° the exposure is set for the ground, not the walls.** The formula brings sunlit
   ground to 0.8, and a low sun hardly lights the ground while it shines straight onto a wall
   facing it. The test building at 3°, from its south-east camera, at the -0.6 the script set:
   a mean brightness of 0.825 with 12.5 percent clipped. At -2.6 it read 0.627 with none clipped.
-  Read the RENDER line and take whole stops off until `clipped` is 0.
+  Read `brightness` in the tool's JSON and take whole stops off (`--exposure`) until `clipped` is 0.
 - **A color that has to hold renders with `--view "Khronos PBR Neutral"`**: a sunset, lamplight,
   a brick, a paint the person chose. The file's AgX (Blender's own default) turns warm, bright
   light toward beige. The test building's sunlit wall at 3° was beige under AgX at -2.6
@@ -131,20 +132,30 @@ within the hour either way.
   0.61, 0.31), each with nothing clipped. PBR Neutral rolls off less at the top, so it wants
   about half a stop less exposure: at -2.6 it clipped 14 percent. At noon the two read alike
   in brightness (0.606 under AgX, 0.626 under PBR Neutral), PBR Neutral the more saturated.
+- **An exact color (a logo, a brand color) needs the Standard view** with exposure 0; every other
+  view moves it (quality.md has the measurements).
+- **The person chooses a mood or an exposure from one render** with `looks`, which saves them
+  side by side as `renders/house-looks.png`, each with its `brightness` and the settings to
+  write into the file once one is chosen; `--looks punchy,warm,cool` offers moods:
+
+```bash
+cd "$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}" && selkies-modal-blender-tool looks house.blend --exposures -3.5,-2.5,-1.5
+```
+
 - **EEVEE does not take the sky's sun disc**: under it this world lights the scene with the sky
   alone, dim and blue (a mean brightness of 0.44 where Cycles gave 0.62). Render daylight in
-  Cycles. Where EEVEE must do, a Sun light on the sky's bearing stands in for the disc. Its
-  strength, measured as what lit the ground in Cycles as the disc did:
+  Cycles. Where EEVEE must do, the script below puts a Sun light on the sky's bearing in place
+  of the disc and sets `scene.eevee.use_raytracing` and, on glass alone,
+  `material.use_raytrace_refraction` (both off by default; quality.md has what they change).
+  The light's strength, measured as what lit the ground in Cycles as the disc did:
 
 | Sun's elevation | 10° | 20° | 30° | 45° | 60° |
 |---|---|---|---|---|---|
 | Sun light strength, W/m² | 71 | 104 | 120 | 131 | 137 |
 
 ```python
-# Give the scene a Sun light that stands in for the Sky Texture's sun disc, on the same bearing and height,
-# for EEVEE, which does not take the disc. It changes the open scene and does not save: run it ahead of
-# render.py in one command, or through the bridge and save.
-#   blender -b house.blend --python scripts/sun_light.py --python scripts/render.py -- --engine BLENDER_EEVEE --out previews/exterior-eevee.png
+# For EEVEE: a Sun light that stands in for the Sky Texture's sun disc, on the same bearing and height, and
+# EEVEE's ray tracing, without which nothing of the scene shows in a reflection or through glass. Saves the file.
 import bpy, json, math
 from mathutils import Vector
 
@@ -163,12 +174,23 @@ toward_sun = Vector((math.sin(bearing) * math.cos(elevation), math.cos(bearing) 
 sun.rotation_euler = (-toward_sun).to_track_quat("-Z", "Y").to_euler()      # a light shines down its own -Z
 sun.data.energy, sun.data.angle = strength, math.radians(0.545)             # the sun's width in the sky
 sky.sun_disc = False                                                         # or Cycles would count the sun twice
-print("SUNLIGHT " + json.dumps({"elevation_deg": round(math.degrees(elevation), 1), "bearing_deg": round(math.degrees(bearing), 1), "strength_w_m2": round(strength, 1)}))
+scene.eevee.use_raytracing = True                                            # off by default
+glass = []
+for mat in bpy.data.materials:                                               # refraction through glass, on glass alone
+    bsdf = next((n for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled"), None) if mat.node_tree else None
+    if bsdf and bsdf.inputs["Transmission Weight"].default_value > 0:
+        mat.use_raytrace_refraction = True
+        glass.append(mat.name)
+bpy.ops.ed.undo_push(message="Sun light for EEVEE")
+bpy.ops.wm.save_mainfile()
+print("SUNLIGHT " + json.dumps({"elevation_deg": round(math.degrees(elevation), 1), "bearing_deg": round(math.degrees(bearing), 1),
+                                "strength_w_m2": round(strength, 1), "refracting": glass}))
 ```
 
-On the test building it printed `SUNLIGHT {"elevation_deg": 40.8, "bearing_deg": 149.6,
-"strength_w_m2": 127.9}`. Cycles then rendered the same picture with the light as with the
-disc (mean brightness 0.615 against 0.617), and EEVEE came to 0.59.
+Then `selkies-modal-blender-tool render house.blend --engine BLENDER_EEVEE`. On a test room it
+printed `SUNLIGHT {"elevation_deg": 30.0, "bearing_deg": 100.0, "strength_w_m2": 120.0,
+"refracting": ["Glass"]}`. On the test building (127.9 W/m² at 40.8°) Cycles rendered the same
+picture with the light as with the disc (mean brightness 0.615 against 0.617); EEVEE came to 0.59.
 
 ## A panorama for light and reflections
 
@@ -228,7 +250,7 @@ A room lit by daylight through windows is the slow case: little light gets in, a
 In order:
 
 1. **Exposure first.** About 3 stops over the exterior's: the test room rendered at -1.7 (mean
-   brightness 0.64) where its exterior took -4.96. Read `brightness.mean` in the RENDER line
+   brightness 0.64) where its exterior took -4.96. Read `brightness.mean` in the tool's JSON
    and aim for 0.45 to 0.7.
 2. **Glass that lets light in.** A pane with `visible_shadow = False` on its object, as the
    building script sets. With glass that casts shadows the same room lost its patch of sun
@@ -301,13 +323,19 @@ print(json.dumps({"portals": [o.name for o in portals.objects], "evening": {o.na
 
 It answers `{"portals": ["Portal Window east", "Portal Window north"], "evening": {"Ceiling
 panel": ["AREA", 180.0, 3000.0], "Bedside lamp": ["POINT", 40.0, 2700.0]}}`. An evening view is
-then `render.py … --show "Lights evening" --sun-elevation -4 --exposure -2.5`: in the test room
-a mean brightness of 0.60, lamp light on the walls, a blue-hour sky in the windows, and the
-lamps mirrored in the glass. At `--exposure 1.5` the same frame was burnt (half its pixels
-clipped), which the RENDER line said before anyone looked.
+then a render that shows the hidden lamps and leaves the file as it is:
+
+```bash
+cd "$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}" && selkies-modal-blender-tool render house.blend --camera "Interior from door" --show "Lights evening" --sun-elevation -4 --exposure -2.5 --name evening
+```
+
+In the test room: a mean brightness of 0.60, lamp light on the walls, a blue-hour sky in the
+windows, and the lamps mirrored in the glass. At `--exposure 1.5` the same frame was burnt (half
+its pixels clipped), which the JSON's `brightness` said before anyone looked. `looks` with
+`--exposures` puts several exposures of it side by side.
 
 - Light power is in watts of light, not of electricity: 180 W on a panel is a strong ceiling
-  fixture, 40 W a bright bedside lamp.
+  fixture, 40 W a bright bedside lamp. Balance lights by what reaches the subject (quality.md).
 - `use_temperature` with `temperature` in kelvin colors a lamp. 3000 and 2700 gave a deep
   orange room against the blue hour; that is what those numbers look like next to a twilight
   sky, so say it before the person is surprised.
@@ -337,11 +365,13 @@ clipped), which the RENDER line said before anyone looked.
 ## Materials
 
 A new material already holds a Principled BSDF and an output; set its inputs by name. (Do not
-set `use_nodes`: on a world it warns that the property goes away in Blender 6.0.) The inputs in
-5.2: `Base Color`, `Metallic`, `Roughness`, `IOR`, `Alpha`, `Normal`, `Subsurface Weight`,
-`Specular IOR Level`, `Anisotropic`, `Transmission Weight`, `Coat Weight`, `Coat Roughness`,
-`Sheen Weight`, `Sheen Roughness`, `Emission Color`, `Emission Strength`, `Thin Film Thickness`,
-and their companions.
+set `use_nodes`: on a world it warns that the property goes away in Blender 6.0.) Its inputs on
+5.2.4: `Base Color`, `Metallic`, `Roughness`, `IOR`, `Alpha`, `Thin Wall`, `Normal`,
+`Diffuse Roughness`, `Subsurface Weight`, `Subsurface Radius`, `Subsurface Scale`,
+`Subsurface Anisotropy`, `Specular IOR Level`, `Specular Tint`, `Anisotropic`,
+`Anisotropic Rotation`, `Tangent`, `Transmission Weight`, `Coat Weight`, `Coat Roughness`,
+`Coat IOR`, `Coat Tint`, `Coat Normal`, `Sheen Weight`, `Sheen Roughness`, `Sheen Tint`,
+`Emission Color`, `Emission Strength`, `Thin Film Thickness`, `Thin Film IOR`.
 
 | Material | Base color | Roughness | What else makes it |
 |---|---|---|---|
@@ -518,5 +548,5 @@ It answers `{"materials": [the ten names], "objects": 27, "without_material": ["
 - **A material nothing uses is not saved** (`use_fake_user = True` keeps one).
 - **Nodes do not leave Blender.** These textures render here and are lost in a GLB or an FBX
   (modeling.md): a model that leaves gets plain colors.
-- **Judge a material in a draft**, half size and 64 samples, from the final camera, before the
-  final frame is rendered.
+- **Judge a material in a glimpse** from the final camera (`render house.blend --camera NAME`),
+  before the full render. What makes one read as real, by numbers, is in quality.md.

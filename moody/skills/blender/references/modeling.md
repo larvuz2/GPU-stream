@@ -57,6 +57,9 @@ bpy.ops.mesh.primitive_plane_add(size=1.0, location=(0.5, 3.0, 1.0), rotation=(m
 obj = bpy.context.active_object
 ```
 
+For hundreds of objects, make them as data (scripting.md): 200 cubes by operator took about 400
+times as long as 200 objects made with `bpy.data.objects.new`.
+
 An operator that works on "the object" needs it selected and active first:
 
 ```text
@@ -101,7 +104,7 @@ mirror = obj.modifiers.new("Mirror", "MIRROR"); mirror.use_axis = (True, False, 
 solid = obj.modifiers.new("Thickness", "SOLIDIFY"); solid.thickness = 0.018            also .offset (-1 inward, 1 outward), .use_even_offset
 screw = obj.modifiers.new("Lathe", "SCREW"); screw.axis, screw.steps, screw.render_steps, screw.use_merge_vertices = "Z", 64, 64, True
 smooth = obj.modifiers.new("Smooth", "SUBSURF"); smooth.levels = smooth.render_levels = 2
-cut = obj.modifiers.new("Hole", "BOOLEAN"); cut.operation, cut.solver, cut.object = "DIFFERENCE", "EXACT", cutter
+cut = obj.modifiers.new("Hole", "BOOLEAN"); cut.operation, cut.solver, cut.object = "DIFFERENCE", "MANIFOLD", cutter
 bpy.ops.object.modifier_apply(modifier="Edges")                    the object selected and active
 ```
 
@@ -110,16 +113,24 @@ by 1.0 by 0.4 m and 288 vertices from 8; applied, the mesh had those 288. A 1 m 
 about the world's YZ plane and given 18 mm came to 2.0 by 1.0 by 0.018 m.
 
 **Smooth shading** without rounding hard edges: `bpy.ops.object.shade_auto_smooth(angle=math.radians(30))`
-on the active object (it adds a Smooth by Angle modifier, type `NODES`); `mesh.shade_smooth()`
-for a form that is all curve.
+adds a Smooth by Angle modifier (type `NODES`) to each **selected** object. With nothing selected it
+still returns `{'FINISHED'}` and adds nothing, and the active object counts only if it is
+selected. `mesh.shade_smooth()` for a form that is all curve.
 
 ## Booleans for openings
 
-A hole is a cutter object and a Boolean modifier set to `DIFFERENCE` with the `EXACT` solver
-(the others are `FLOAT` and `MANIFOLD`):
+A hole is a cutter object and a Boolean modifier set to `DIFFERENCE`. **The solver:**
 
-- Let the cutter pass clean through: 0.1 m beyond each face. A cutter face that lies in a
-  wall's face leaves slivers.
+- **`MANIFOLD` where both meshes are closed** (a primitive, a box from coordinates, a solidified
+  panel). On a 4-core machine with no GPU it gave the volume `EXACT` gave, with no non-manifold
+  edge, and was faster back to back in one process: about 10 times on a 0.3 m hole through a block
+  (1 to 2 ms against 17 to 22), and 25 to 60 times on twelve holes through a sphere.
+- **`EXACT` where either mesh is open** (a plane, a tube without caps, an import with holes). There
+  `MANIFOLD` leaves the object uncut, and only the log says why ("Cannot execute, object(s) ...
+  have non-manifold geometry"). Count non-manifold edges first (Measuring, below).
+- Let the cutter pass clean through: 0.1 m beyond each face. A cutter face lying in the
+  block's face came out right under `EXACT` and `MANIFOLD`, and under `FLOAT` left 4
+  non-manifold edges and the wrong volume.
 - Keep it live for a design that still moves: the cutter stays, drawn as a wire and left out of
   renders (`cutter.display_type, cutter.hide_render = "WIRE", True`), and moving it moves the hole.
 - Check the result by volume: a 0.3 m hole through the 0.4 m block took 0.0282 m³ of 2.396
@@ -138,6 +149,7 @@ bm.calc_volume()                                                    cubic meters
 sum(1 for e in bm.edges if not e.is_manifold)                       0 for a solid; bm.free() when done
 ```
 
+On a mesh of many thousand vertices, read positions with `foreach_get` instead (scripting.md).
 `obj.dimensions` is quicker and right for plain meshes. Under a Subdivision modifier it is the
 size of the cage: the vase of objects.md read 92.0 by 181.1 mm that way, and its surface, which
 is what renders and prints, is 88.5 by 179.7 mm.
@@ -152,9 +164,9 @@ object's origin at the middle of its bounds.
 |---|---|---|
 | DXF (CADCraft) | the `cadcraft` skill's `import_dxf.py`, which reads it with `ezdxf` | one mesh per layer in a collection named for the file, in meters at the plan's coordinates; closed outlines extruded by a height you give per layer; no annotation. Blender has no DXF importer of its own |
 | SVG | `bpy.ops.import_curve.svg(filepath=…)` | one curve per shape in a collection named for the file, flat, tiny: CADCraft's SVG of a 4.6 m room came in as 86 curves 0.45 m wide. Scale it by one known length. For a plan, take the DXF |
-| glTF, GLB | `bpy.ops.import_scene.gltf(filepath=…)` | meshes in meters, +Z up, with Principled materials and their pictures |
+| glTF, GLB | `bpy.ops.import_scene.gltf(filepath=…)` | meshes in meters, +Z up, with Principled materials and their pictures; armatures, skins, shape keys, and clips, a rig's arriving muted in an NLA track (animation.md plays it) |
 | OBJ | `bpy.ops.wm.obj_import(filepath=…)` | a mesh with its `.mtl` colors; stood up by a 90° rotation on the object: apply it |
-| FBX | `bpy.ops.wm.fbx_import(filepath=…)` | meshes, materials' base colors |
+| FBX | `bpy.ops.wm.fbx_import(filepath=…)` | meshes, materials' base colors; armatures (with an extra leaf bone each), skins, shape keys, and an action that plays at once |
 | STL | `bpy.ops.wm.stl_import(filepath=…, global_scale=0.001)` | one mesh, no material, flat shaded; the factor stays on the object as scale 0.001: apply it |
 | PLY | `bpy.ops.wm.ply_import(filepath=…)` | one mesh, no material |
 | USD | `bpy.ops.wm.usd_import(filepath=…)` | the hierarchy with its empties, and an extra empty named `_materials` |
@@ -191,53 +203,76 @@ coat; surface 88.5 by 88.5 by 179.7 mm, 14,850 vertices) and read back:
 | FBX | `bpy.ops.export_scene.fbx(filepath=…, use_selection=True, use_mesh_modifiers=True, bake_anim=False)` | 450 kB | the surface, smooth | size, base color | clear coat |
 | STL | `bpy.ops.wm.stl_export(filepath=…, export_selected_objects=True, apply_modifiers=True, global_scale=1000.0)` | 1.5 MB | triangles, flat shaded | size (in millimeters) | materials, smoothing, units, names |
 | PLY | `bpy.ops.wm.ply_export(filepath=…, export_selected_objects=True, apply_modifiers=True)` | 431 kB | triangles | size | materials, smoothing |
-| USD | `bpy.ops.wm.usd_export(filepath=…, selected_objects_only=True, export_animation=False)` | 14 kB | the cage of 898 vertices with its parent | base color, clear coat, the hierarchy | the Subdivision modifier's surface: the mesh read back is the cage, 92 by 181.1 mm, with no modifier on it |
+| USD | `bpy.ops.wm.usd_export(filepath=…, selected_objects_only=True, export_animation=False)` | 14 kB | the cage of 898 vertices with its parent | base color, clear coat, the hierarchy | the Subdivision modifier's surface: the mesh read back is the cage, 92 by 181.1 mm, with no modifier on it, unless `export_subdivision="TESSELLATE"` (below) |
 | Alembic | `bpy.ops.wm.alembic_export(filepath=…, selected=True, start=1, end=1)` | 32 kB | the cage of 898 vertices with its parent | the hierarchy | materials, the Subdivision's surface |
 
+- **USD keeps the surface with `export_subdivision="TESSELLATE"`.** A cylinder under Subdivision
+  level 2 came back as its 386 vertices, as Blender evaluates it; with the default, as the 32 of
+  its cage.
 - **For a printer: STL in millimeters**, after the check of objects.md. Say "millimeters" with
   the file: STL does not.
 - **For the web, a card in the conversation, and a game engine: GLB.** It is meters and +Y up by
   definition and the exporter converts. For a whole scene:
 
 ```python
-# Write the scene's model as one GLB, for a web viewer, a card in the conversation, or a game engine:
-# every mesh a render would show, less the names given.
+# Write the scene's model as one GLB, for a web viewer, a card in the conversation, or a game engine: every mesh,
+# collection instance, and Geometry Nodes instance a render would show, less the names given. The scene as it
+# stands on the saved frame; with --animation, its keyed motion too (a rig's, a turntable's).
 #   blender -b house.blend --python-exit-code 1 --python scripts/export_glb.py -- exports/house.glb Ground Tree "Scale figure"
 import json, os, sys, time
 import bpy
 
 arguments = sys.argv[sys.argv.index("--") + 1:]
+motion = "--animation" in arguments
+arguments = [a for a in arguments if a != "--animation"]
 out, leave_out = os.path.join(os.path.dirname(bpy.data.filepath), arguments[0]), tuple(arguments[1:])
 os.makedirs(os.path.dirname(out), exist_ok=True)
-bpy.ops.object.select_all(action="DESELECT")
-chosen = [o for o in bpy.context.scene.objects
-          if o.type == "MESH" and not o.hide_render and o.data.polygons and not (leave_out and o.name.startswith(leave_out))]
+layer = bpy.context.view_layer.objects             # an excluded collection's objects cannot be selected
+for obj in layer:
+    obj.select_set(False)
+chosen = [o for o in layer if not o.hide_render and not (leave_out and o.name.startswith(leave_out))
+          and ((o.type == "MESH" and (o.data.polygons or any(m.type == "NODES" for m in o.modifiers)))
+               or (o.type == "EMPTY" and o.instance_type == "COLLECTION" and o.instance_collection))]
 for obj in chosen:
     obj.select_set(True)
 bpy.context.view_layer.objects.active = chosen[0]
 began = time.time()
-# Modifiers are applied in the file written, not in the scene; glTF is meters with +Y up, and the exporter converts
-bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_apply=True, export_animations=False)
-procedural = sorted({m.name for o in chosen for m in o.data.materials if m and any(
+# Modifiers are applied in the file written, not in the scene; glTF is meters with +Y up, and the exporter converts.
+# Without export_current_frame a keyed Geometry Nodes input is written as of frame 1, whatever the saved frame.
+bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_apply=True, export_gn_mesh=True,
+                          export_animations=motion, export_current_frame=not motion)
+procedural = sorted({m.name for o in chosen if o.type == "MESH" for m in o.data.materials if m and any(
     link.to_node.bl_idname == "ShaderNodeBsdfPrincipled" and link.from_node.bl_idname != "ShaderNodeTexImage" and link.to_socket.name == "Base Color"
     for link in m.node_tree.links)})
-print("GLB " + json.dumps({"file": arguments[0], "bytes": os.path.getsize(out), "objects": len(chosen), "seconds": round(time.time() - began, 2),
-                           "arrive_white": procedural}))
+print("GLB " + json.dumps({"file": arguments[0], "bytes": os.path.getsize(out), "objects": len(chosen), "animation": motion,
+                           "seconds": round(time.time() - began, 2), "arrive_white": procedural}))
 ```
 
 ```bash
 cd "$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}" && blender -b house.blend --python-exit-code 1 --python scripts/export_glb.py -- exports/house.glb Ground Tree "Scale figure" 2>&1 | grep "^GLB\|rror:"
 ```
 
-It printed `GLB {"file": "exports/house.glb", "bytes": 327356, "objects": 22, "seconds": 4.87,
-"arrive_white": ["Concrete", "Oak boards"]}` for the test building: 22 objects in 327 kB.
+On a test scene saved on frame 24 (a cube, a ground left out, a mesh in an excluded collection shown
+by a collection-instance empty, a plane with 320 Geometry Nodes instances whose height is keyed, and a
+stool keyed to turn) it printed `GLB {"file": "exports/house.glb", "bytes": 51080, "objects": 4,
+"animation": false, "seconds": 0.08, "arrive_white": ["Concrete"]}`, and the GLB held all 320
+instances, the instanced mesh, and the stool turned as on frame 24.
 
-- **A texture made of nodes does not travel.** Read back, the building's walls were 4.6 by 4.0
+- **Select from `view_layer.objects`, with instancing empties and `export_gn_mesh=True`.** Taken
+  from `scene.objects`, the excluded mesh stopped the export ("Object 'Rock' cannot be selected
+  because it is not in View Layer"); meshes alone, with the default, wrote no instance of either kind.
+- **Add `--animation` after `--` for a rig, a turntable, or anything keyed that is delivered to
+  move.** The GLB then carries the actions (the stool's turn), and the rest is written as on the
+  first frame. Without it the scene is written as on the saved frame (`export_current_frame`):
+  the exporter's default writes keyed objects and a keyed Geometry Nodes input as of frame 1,
+  whatever the frame. A Geometry Nodes change over time does not move in a GLB either way.
+- **A texture made of nodes does not travel.** Read back, a test building's walls were 4.6 by 4.0
   by 2.7 m with the window cut in (the boolean applied), and plaster, paint, metal, glass, and
   fabric kept their color, roughness, metal, and transmission. The materials whose color comes
   from texture nodes (the wood boards, the concrete) arrived white, bumps were gone everywhere,
   and the box-projected picture was still attached but has no UV map to place it. The script
   names those materials (`arrive_white`): give them a plain color in a copy of the file before
-  a delivery that has to look right, and say what the model shows. There is no recipe here for
-  UV unwrapping or for baking textures into pictures.
-- **Before an export**: scale applied, objects named, what should be one object joined.
+  a delivery that has to look right, and say what the model shows, or unwrap and bake them into
+  pictures (surfaces.md).
+- **Before an export**: scale applied, objects named, what should be one object joined, and
+  `selkies-modal-blender-tool health house.blend` read (surfaces.md has what it finds).

@@ -23,14 +23,13 @@ that is about to change is work thrown away.
 | 3. Massing | openings, slabs, roof, site, block entourage | one or two clay views from eye height | the form: heights, roof, openings | `cpu` |
 | 4. Light | sun and sky for the place, date, and hour | the same clay view at two hours, side by side | the hour | `cpu` |
 | 5. Views | level cameras, outside and inside | each view in clay | which views become final frames | `cpu` |
-| 6. Materials | the palette, on the approved form | half-size drafts from the final cameras | the palette | `cpu` |
+| 6. Materials | the palette, on the approved form | glimpses from the final cameras | the palette | `cpu` |
 | 7. Final frames | full size, 128 samples; an interior with portals | the stills | changes, or done | `t4` for interiors; either for an exterior |
-| 8. Motion | an orbit or a walk, frames, a clip | the clip | done | `t4` |
+| 8. Motion | an orbit or a walk | a sheet, then the clip | done | `t4` |
 
-Stages 2 to 6 took scripts of about a second each and drafts of 18 to 60 s on `cpu`. A final
-exterior took 3 minutes there and 11 s on `t4`; a final interior 7 min 41 s and 24 s; a 4-second
-orbit 19 minutes and 63 s. Keep the `.blend` saved after every stage, and say at each one what
-it cost and what is next.
+Stages 2 to 6 took scripts of about a second each on `cpu`. In full, an exterior took 3 minutes
+there and 11 s on `t4`, an interior 7 min 41 s and 24 s, a 4-second orbit 19 minutes and 63 s.
+Keep the `.blend` saved after every stage, and say at each one what it cost and what is next.
 
 ## 1. What a plan cannot say
 
@@ -364,38 +363,43 @@ look.md has the script that sets sun, sky, exposure, and cameras, and the rules 
 
 - **The first view is from where a visitor arrives**, at eye height, 1.5 to 2.5 building heights
   away, showing two faces (a corner view): one lit, one in shade.
-- **Offer the hour as pictures.** Render the clay view at two or three hours (`--sun-elevation`
-  moves the sun's height only; for another bearing run the script again with another
-  `SOLAR_HOUR`) and show them side by side: people choose light by seeing it.
+- **Offer the hour as pictures**, side by side: people choose light by seeing it. Add
+  `--sun-elevation 15 --exposure -3.4 --name exterior-15` (look.md's exposure for 15°) to the
+  exterior command below; for another bearing run look.md's script with another `SOLAR_HOUR`.
 - **The interior view stands in a corner or a doorway**, 1.5 m up, 18 mm, looking along the
   room's diagonal toward a window, with both side walls in frame. An interior is judged by its
   light: render the hour the person named first.
-- **Show the massing in clay from the final cameras**:
+- **Show the massing in clay from the final cameras**; the interior takes its own exposure:
 
 ```bash
-cd "$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}" && for view in "Exterior south-east:exterior:-4.96" "Interior from door:interior:-1.7"; do IFS=: read camera name stops <<< "$view"; blender -b house.blend --python-exit-code 1 --python scripts/render.py -- --camera "$camera" --out "previews/$name-clay.png" --clay --percent 50 --exposure "$stops" 2>&1 | grep "^RENDER\|rror:"; done
+cd "$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}" && selkies-modal-blender-tool render house.blend --camera "Exterior south-east" --clay --name exterior-clay && selkies-modal-blender-tool render house.blend --camera "Interior from door" --clay --exposure -1.7 --name interior-clay
 ```
 
-The two drafts took 18.9 s and 44.2 s on `cpu`, with mean brightness 0.68 and 0.72.
+They land as `renders/exterior-clay-glimpse.png` and `renders/interior-clay-glimpse.png` (mean
+brightness 0.68 and 0.72 on the test building). `cameras house.blend --clay` sheets every view
+at the file's exposure, 3.3 stops under for the interior.
 
 ## 6 to 8. Materials, final frames, motion
 
-- **Materials** by the script of look.md, which assigns by the names the shell gave. The
-  palette is the person's: in an Architecture project it is the Materials section of the
-  library. Show half-size drafts from the final cameras (23 s and 60 s on `cpu`); change a
-  color or a roughness and render the draft again.
-- **Final frames** at full size and 128 samples (rendering.md). On `cpu` start each as a job. For
-  an interior, or more than two or three frames, the `t4` tier is both faster and cheaper
-  (SKILL.md, "Cost and time").
-- **An orbit** (rendering.md) for a building that is seen from all sides; **a walk** for an
-  approach or a pass along a front. Both are rendered as frames and encoded to an mp4.
-- **The building putting itself together** on the person's plan, then its materials arriving,
-  ending on the approved view: the `architecture` skill's `references/build-film.md` prepares
-  it from this file's model in a copy, `house-film.blend`, with a camera named `Build`, which
-  `render.py` renders as any range.
+- **Materials** by look.md's script, which assigns by the shell's names, from the person's
+  palette (in an Architecture project, the library's Materials section). Glimpse the final
+  cameras as above without `--clay` and `--name` (`renders/house-exterior-south-east-glimpse.png`),
+  and show each beside its clay; after a change of color or roughness, save and glimpse again.
+- **Final frames**: the same commands with `--final` (the file's size and samples), each as a
+  job. For an interior, or more than two or three, `t4` is faster and cheaper (SKILL.md).
+- **An orbit** for a building seen from all sides: `selkies-modal-blender-tool orbit house.blend
+  --target Building --target A-WALL` brings its own camera, keys nothing in the file, and writes
+  `renders/house-orbit-glimpse.mp4`. Name what it circles: with no target the 600 m ground set
+  its camera 2.3 km away. `--elevation` raises the eye (15° unless told).
+- **A walk** past a front is a keyed camera in the file, on a path the orbit cannot fly
+  (animation.md, "Camera moves"): `sheet house.blend --camera Walk`, then `render house.blend
+  --camera Walk --animation` (`renders/house-walk-glimpse.mp4`). **The building putting itself
+  together**, then its materials arriving, is the `architecture` skill's
+  `references/build-film.md`: a copy, `house-film.blend`, with a camera `Build` that `render
+  house-film.blend --camera Build --animation` renders (`renders/house-film-build-glimpse.mp4`).
 - **A model for the page**: a GLB of the building (modeling.md's exporter; 327 kB for this one)
   turns in a card's `model` component. It arrives at its real size with its plain colors; the
-  procedural wood and concrete arrive white, so say it is the massing, not the materials.
+  procedural wood and concrete arrive white unless baked (surfaces.md, "Baking pictures").
 
 ## When the design changes
 
@@ -403,10 +407,10 @@ The drawing changes first. Export the DXF under a new name, bring it to the engi
 (`engine_send` if both run), then run the import, the shell script, and the materials script, in
 that order, and save. The import replaces the plan's objects with new, bare ones and saves the
 scene as `<name>.blend`; the shell script cuts the openings again and saves under its own name;
-the materials script dresses the new walls. Cameras, lights, portals, and the orbit are not
-touched, so the same render commands show the changed building from the same views: put the
-two pictures side by side (`preview` with `compare`). Run on the test building: after a second
-import the three scripts brought it back to 6.962 m³ and 27 objects with materials.
+the materials script dresses the new walls. Cameras, lights, and portals are not touched, so
+the same commands show the changed building from the same views: put the two pictures side by
+side (`preview` with `compare`). Run on the test building: after a second import the three
+scripts brought it back to 6.962 m³ and 27 objects with materials.
 
 ## What this engine cannot give a building
 
@@ -418,5 +422,4 @@ import the three scripts brought it back to 6.962 m³ and 27 objects with materi
 - **No sloped roof and no stair were built.** Both are profiles pushed along a line
   (`bmesh.ops.extrude_face_region`, as `walls.py` pushes the plan up): build one, check its size,
   and say it is new ground.
-- **Interiors are slow on `cpu`**: the test room's final frame took 7 min 41 s there and 24 s
-  on `t4`. Quote before you render.
+- **Interiors are slow on `cpu`** (7 min 41 s for the test room, 24 s on `t4`): quote first.
