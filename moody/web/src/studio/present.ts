@@ -8,8 +8,8 @@
  * How the studio presents what the catalog and the control plane name: a discipline's name, an
  * app's status, the plan's progress, a limit of a turn, the agent's loops and models, a library
  * tag, how long ago something happened and how long a turn worked, the start or the end of a note
- * of the agent's reasoning, opening a stream in a new tab, and what a GPU engine's machine says
- * while it is made ready.
+ * of the agent's reasoning, opening a stream or a file in a new tab, and what a GPU engine's
+ * machine says while it is made ready.
  * @module
  */
 import type { AgentModels, PlanItem, Session, TurnLimit } from '../lib/api';
@@ -301,20 +301,25 @@ export function noteTail(text: string): string {
 }
 
 /**
- * Opens a stream in a new tab from a link minted on demand.
+ * Opens a link minted on demand in a new tab: a stream, or one of the project's files.
  *
  * The tab is opened before the link is asked for, while the click still counts as the person's
  * gesture: a tab opened after the request returns is a pop-up to the browser, and is blocked.
  *
  * @param mint Mints the link.
- * @param appName The app's name, for the waiting tab's title.
+ * @param name What the link opens, an app or a file, for the waiting tab's title.
+ * @param tab The tab to send to the link, where the caller opened it within the click to learn
+ *   whether the browser allows one; one is opened here otherwise.
  * @returns The link when the browser refused the tab, for the person to follow; `null` otherwise.
  * @throws ApiError When the link could not be minted; the waiting tab is closed first.
  */
-export async function openStreamTab(mint: () => Promise<string>, appName: string): Promise<string | null> {
-  const tab = window.open('', '_blank');
+export async function openMintedTab(
+  mint: () => Promise<string>,
+  name: string,
+  tab: Window | null = window.open('', '_blank'),
+): Promise<string | null> {
   if (tab !== null) {
-    tab.document.title = `Opening ${appName} — ${brand}`;
+    tab.document.title = `Opening ${name} — ${brand}`;
   }
   try {
     const url = await mint();

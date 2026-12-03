@@ -29,6 +29,7 @@ import type { Media } from '../lib/api';
 import { cx } from '../lib/cx';
 import { clock } from '../lib/format';
 import { callOutcome, stretchLabel, type Call, type Step, type Stretch } from './calls';
+import { FileLink } from './FileLink';
 import { useNow } from './hooks';
 import { MediaView } from './MediaView';
 import { StepPictures } from './PreviewCard';
@@ -251,13 +252,19 @@ function MediaTile({ media, single }: MediaTileProps) {
   const frame = cx('overflow-hidden rounded-xl border border-line', single ? 'max-w-md' : '');
   if (media.kind === 'image') {
     return (
-      <a href={media.url} target="_blank" rel="noopener noreferrer" className={cx('block', frame)}>
+      <FileLink
+        href={media.url}
+        name={media.name ?? media.kind}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cx('block', frame)}
+      >
         <MediaView
           media={media}
           cover
           className="aspect-[3/2] w-full transition-transform duration-300 hover:scale-[1.02]"
         />
-      </a>
+      </FileLink>
     );
   }
   return (

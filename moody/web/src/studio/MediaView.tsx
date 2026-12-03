@@ -19,6 +19,7 @@ import { useState } from 'react';
 import { FileText, ImageOff, Music } from 'lucide-react';
 import type { Media } from '../lib/api';
 import { cx } from '../lib/cx';
+import { FileLink } from './FileLink';
 import { videoAddress } from './present';
 
 /** Props of {@link MediaView}. */
@@ -94,15 +95,16 @@ export function MediaView({ media, label, className, cover = false, onPlayer }: 
       );
     case 'file':
       return (
-        <a
+        <FileLink
           href={media.url}
+          name={name}
           target="_blank"
           rel="noopener noreferrer"
           className={cx('flex items-center gap-2 rounded-xl border border-line bg-white/[0.03] p-3 text-sm', className)}
         >
           <FileText className="size-4 text-muted" aria-hidden="true" />
           <span className="truncate">{name}</span>
-        </a>
+        </FileLink>
       );
   }
 }

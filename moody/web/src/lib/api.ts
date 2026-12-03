@@ -406,7 +406,10 @@ export type MediaKind = (typeof MEDIA_KINDS)[number];
 export interface Media {
   /** What kind of file it is, which decides how it is shown. */
   kind: MediaKind;
-  /** Where it is served from; a signed address that expires. */
+  /**
+   * Where it is served from; a signed address that expires, which a link the person follows has
+   * signed again ({@link ControlPlane.freshLink}).
+   */
   url: string;
   /** Its file name, where one was given. */
   name?: string;
@@ -417,6 +420,17 @@ export interface Media {
    * start of a video, or a document's first page. Absent where the control plane made none.
    */
   thumb_url?: string;
+}
+
+/**
+ * Whether an address is a full `http` or `https` one, as the control plane signs, rather than one
+ * the page itself serves or holds (a relative, `blob:`, or `data:` address).
+ *
+ * @param url The address.
+ * @returns Whether it starts with `http://` or `https://`.
+ */
+export function isFullAddress(url: string): boolean {
+  return /^https?:\/\//i.test(url);
 }
 
 /**
@@ -432,7 +446,7 @@ export interface Media {
  * @returns Its address, asking to be saved under `media.name` where it has one.
  */
 export function downloadAddress(media: Media): string {
-  if (!/^https?:\/\//i.test(media.url)) {
+  if (!isFullAddress(media.url)) {
     return media.url;
   }
   return `${media.url}${media.url.includes('?') ? '&' : '?'}download=${encodeURIComponent(media.name ?? '')}`;
@@ -1241,6 +1255,16 @@ export interface ControlPlane {
   environment(projectId: string): Promise<Environment>;
   /** Reads a project's library. */
   getLibrary(projectId: string): Promise<Library>;
+  /**
+   * Signs an address to one of a project's files afresh, for a link the person follows: the
+   * addresses a reading of the log or the library returned expire, and one held since may have.
+   *
+   * @param projectId The project.
+   * @param url The address the page holds for the file.
+   * @returns An address to the same file, signed now.
+   * @throws ApiError With status 404 when the address names no file of the project, or the file is gone.
+   */
+  freshLink(projectId: string, url: string): Promise<string>;
   /** Adds an asset to a project's library. */
   createAsset(projectId: string, asset: NewAsset): Promise<Asset>;
   /** Uploads a media file to an asset. */
@@ -2335,6 +2359,8 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
       ),
     environment: async (projectId) => parseEnvironment(await request('GET', projectPath(projectId, '/environment'))),
     getLibrary: async (projectId) => expect(await request('GET', projectPath(projectId, '/library')), isLibrary),
+    freshLink: async (projectId, url) =>
+      field(await request('POST', projectPath(projectId, '/links'), { url }), 'url', isWebUrl),
     createAsset: async (projectId, asset) =>
       field(await request('POST', projectPath(projectId, '/library'), asset), 'asset', isAsset),
     uploadMedia: async (projectId, assetId, file) => {

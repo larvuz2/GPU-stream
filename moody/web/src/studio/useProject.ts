@@ -68,7 +68,9 @@
  *
  * The media of the log (a tool's results, previews, what a card shows) are served from signed
  * addresses that expire, and the control plane signs them afresh for each reading. The page reads
- * each event once, so an address it holds can go stale while the project stays open:
+ * each event once, so an address it holds can go stale while the project stays open. A link the
+ * person follows to one of those files has the address signed again at the click (`FileLink.tsx`),
+ * since a navigation that fails tells the page nothing. What a view shows renews itself:
  * {@link ProjectData.refreshLinks}, which a view calls when one of those files fails to load,
  * reads the log again from its start and takes the events as that reading returned them, and
  * reads the library again for the same reason. It runs at most once a minute, since a file that
