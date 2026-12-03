@@ -24,7 +24,9 @@
  *   error page.
  * - A link that opens the file in a new tab opens the tab at once, while the click still counts as
  *   the person's gesture, and sends it to the fresh address ({@link openMintedTab}). When no fresh
- *   address comes, the tab goes to the address held, which costs the session nothing.
+ *   address comes, the tab goes to the address held, which costs the session nothing. Where the
+ *   browser refuses a tab opened by the page, the click is left to the link itself, which a
+ *   browser follows to the address held.
  *
  * An address the page serves or holds itself (the demo's, a `blob:` or `data:` one) never expires
  * and is followed as it is, and so is every address outside an open project, where no
@@ -109,11 +111,15 @@ export function FileLink({ download, href, name, ...anchor }: FileLinkProps) {
     ) {
       return;
     }
-    event.preventDefault();
     if (download === undefined) {
-      void openMintedTab(() => mint(held).catch(() => held), name);
+      const tab = window.open('', '_blank');
+      if (tab !== null) {
+        event.preventDefault();
+        void openMintedTab(() => mint(held).catch(() => held), name, tab);
+      }
       return;
     }
+    event.preventDefault();
     mint(held).then(
       (fresh) => {
         save(download, fresh);

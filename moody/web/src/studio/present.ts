@@ -308,11 +308,16 @@ export function noteTail(text: string): string {
  *
  * @param mint Mints the link.
  * @param name What the link opens, an app or a file, for the waiting tab's title.
+ * @param tab The tab to send to the link, where the caller opened it within the click to learn
+ *   whether the browser allows one; one is opened here otherwise.
  * @returns The link when the browser refused the tab, for the person to follow; `null` otherwise.
  * @throws ApiError When the link could not be minted; the waiting tab is closed first.
  */
-export async function openMintedTab(mint: () => Promise<string>, name: string): Promise<string | null> {
-  const tab = window.open('', '_blank');
+export async function openMintedTab(
+  mint: () => Promise<string>,
+  name: string,
+  tab: Window | null = window.open('', '_blank'),
+): Promise<string | null> {
   if (tab !== null) {
     tab.document.title = `Opening ${name} — ${brand}`;
   }

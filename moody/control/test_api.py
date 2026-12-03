@@ -73,7 +73,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
 from types import SimpleNamespace
 from typing import Any, Callable
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 import anyio
 import httpx
@@ -650,7 +650,7 @@ class FakeStore:
 
     def signed_path(self, bucket: str, link: str) -> str | None:
         made = "https://storage.example.test/"
-        return link[len(made):].partition("?")[0] if link.startswith(made) else None
+        return unquote(link[len(made):].partition("?")[0]) if link.startswith(made) else None
 
     def remove(self, bucket: str, paths: list[str]) -> None:
         for path in paths:
@@ -2283,6 +2283,7 @@ def test_a_link_a_page_has_held_is_exchanged_for_one_signed_now_only_to_a_file_o
         (theirs, held[theirs["id"]], "alice-token"),
         (film, link, "bob-token"),
         (film, f"https://storage.example.test/{folder}/../{other['id']}/take.mp4?token=signed", "alice-token"),
+        (film, f"https://storage.example.test/{folder}/%2E%2e%2F{other['id']}/take.mp4?token=signed", "alice-token"),
         (film, f"https://storage.example.test/{folder}/shots//take.mp4?token=signed", "alice-token"),
         (film, f"https://storage.example.test/{folder}?token=signed", "alice-token"),
         (film, f"https://elsewhere.example.test/{path}?token=signed", "alice-token"),
