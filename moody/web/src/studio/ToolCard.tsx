@@ -29,7 +29,7 @@ import type { Media } from '../lib/api';
 import { cx } from '../lib/cx';
 import { clock } from '../lib/format';
 import { callOutcome, stretchLabel, type Call, type Step, type Stretch } from './calls';
-import { FileLink } from './FileLink';
+import { FileLink, SaveLink } from './FileLink';
 import { useNow } from './hooks';
 import { MediaView } from './MediaView';
 import { StepPictures } from './PreviewCard';
@@ -244,32 +244,46 @@ interface MediaTileProps {
 
 /**
  * Renders one file a tool produced: an image opens full size in a new tab, a video plays inline.
+ * Each can be kept by a faint icon ({@link SaveLink}): at the end of a sound's or a document's
+ * row, and under the corner of a picture or a video.
  *
  * @param props The component's props.
  * @returns The tile.
  */
 function MediaTile({ media, single }: MediaTileProps) {
-  const frame = cx('overflow-hidden rounded-xl border border-line', single ? 'max-w-md' : '');
-  if (media.kind === 'image') {
+  const frame = 'overflow-hidden rounded-xl border border-line';
+  const width = single ? 'max-w-md' : undefined;
+  if (media.kind === 'audio' || media.kind === 'file') {
     return (
-      <FileLink
-        href={media.url}
-        name={media.name ?? media.kind}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={cx('block', frame)}
-      >
-        <MediaView
-          media={media}
-          cover
-          className="aspect-[3/2] w-full transition-transform duration-300 hover:scale-[1.02]"
-        />
-      </FileLink>
+      <div className={cx(frame, width)}>
+        <MediaView media={media} className="w-full" aside={<SaveLink media={media} />} />
+      </div>
     );
   }
   return (
-    <div className={frame}>
-      <MediaView media={media} className={media.kind === 'video' ? 'aspect-video w-full' : 'w-full'} />
+    <div className={cx('min-w-0', width)}>
+      {media.kind === 'image' ? (
+        <FileLink
+          href={media.url}
+          name={media.name ?? media.kind}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cx('block', frame)}
+        >
+          <MediaView
+            media={media}
+            cover
+            className="aspect-[3/2] w-full transition-transform duration-300 hover:scale-[1.02]"
+          />
+        </FileLink>
+      ) : (
+        <div className={frame}>
+          <MediaView media={media} className="aspect-video w-full" />
+        </div>
+      )}
+      <div className="mt-2 flex justify-end">
+        <SaveLink media={media} />
+      </div>
     </div>
   );
 }

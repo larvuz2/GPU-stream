@@ -15,7 +15,7 @@
  * plane made one, else a frame from just after its start (`videoAddress` in `present.ts`).
  * @module
  */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { FileText, ImageOff, Music } from 'lucide-react';
 import type { Media } from '../lib/api';
 import { cx } from '../lib/cx';
@@ -34,6 +34,8 @@ interface MediaViewProps {
   cover?: boolean;
   /** Is handed the element that plays a video or a sound, and `null` when it goes, for a caller that follows its clock. */
   onPlayer?: (player: HTMLMediaElement | null) => void;
+  /** A control for the end of the row a sound or a document is drawn as. */
+  aside?: ReactNode;
 }
 
 /**
@@ -42,7 +44,7 @@ interface MediaViewProps {
  * @param props The component's props.
  * @returns The file's view.
  */
-export function MediaView({ media, label, className, cover = false, onPlayer }: MediaViewProps) {
+export function MediaView({ media, label, className, cover = false, onPlayer, aside }: MediaViewProps) {
   const [failed, setFailed] = useState(false);
   const name = media.name ?? label ?? media.kind;
   const fail = (): void => {
@@ -87,24 +89,29 @@ export function MediaView({ media, label, className, cover = false, onPlayer }: 
       return (
         <div className={cx('flex flex-col gap-2 rounded-xl border border-line bg-white/[0.03] p-3', className)}>
           <span className="flex items-center gap-2 text-sm text-muted">
-            <Music className="size-4" aria-hidden="true" />
-            <span className="truncate">{name}</span>
+            <Music className="size-4 flex-none" aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate">{name}</span>
+            {aside}
           </span>
           <audio ref={onPlayer} src={media.url} controls preload="metadata" className="w-full" onError={fail} />
         </div>
       );
     case 'file':
       return (
-        <FileLink
-          href={media.url}
-          name={name}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={cx('flex items-center gap-2 rounded-xl border border-line bg-white/[0.03] p-3 text-sm', className)}
-        >
-          <FileText className="size-4 text-muted" aria-hidden="true" />
-          <span className="truncate">{name}</span>
-        </FileLink>
+        <div className={cx('relative flex items-center gap-2 rounded-xl border border-line bg-white/[0.03] p-3 text-sm', className)}>
+          {/* The link covers the row, so all of it but the control at its end opens the file. */}
+          <FileLink
+            href={media.url}
+            name={name}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-w-0 flex-1 items-center gap-2 after:absolute after:inset-0"
+          >
+            <FileText className="size-4 flex-none text-muted" aria-hidden="true" />
+            <span className="truncate">{name}</span>
+          </FileLink>
+          {aside === undefined ? null : <span className="relative flex">{aside}</span>}
+        </div>
       );
   }
 }

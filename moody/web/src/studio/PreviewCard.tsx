@@ -11,7 +11,8 @@
  * labeled "Work in progress": it must never read as a deliverable, which is the plain bordered
  * tile a tool's finished media gets. It shows whatever the agent chose to render, of any kind
  * and length: a picture that opens larger, sound and video that play in place, a before and
- * after pair, and any other file as a row that opens it.
+ * after pair, and any other file as a row that opens it. Every file of a card can be kept: a faint
+ * icon ({@link SaveLink}) ends a row, and sits under the corner of a picture or a video.
  *
  * A long turn can show many previews, and each address is a signed one fetched on demand, so the
  * card stays light. A picture loads lazily. Sound and video are given their address only once
@@ -27,7 +28,8 @@
  *
  * A preview that is a `step`, a look at the work under way such as a screenshot, is no card: it is
  * a medium thumbnail in the flow with its caption in one small line ({@link StepPictures}), several
- * in a row where they follow each other, since it shows the way and not the result.
+ * in a row where they follow each other, since it shows the way and not the result, which is also
+ * why it carries no icon to keep it by.
  * @module
  */
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
@@ -36,7 +38,7 @@ import { Dialog } from '../components/Dialog';
 import type { PreviewItem } from '../lib/api';
 import { cx } from '../lib/cx';
 import type { Picture } from './calls';
-import { FileLink } from './FileLink';
+import { FileLink, SaveLink } from './FileLink';
 import { videoAddress } from './present';
 
 /** How far outside the view, in CSS pixels, a card's sound and video are given their address. */
@@ -137,10 +139,10 @@ export function PreviewCard({ caption, files, compare, engine }: PreviewCardProp
       ) : pair ? (
         <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Side label="Before">
-            <PreviewFile key={before.url} file={before} />
+            <CardFile key={before.url} file={before} />
           </Side>
           <Side label="After">
-            <PreviewFile key={after.url} file={after} />
+            <CardFile key={after.url} file={after} />
           </Side>
         </div>
       ) : (
@@ -149,12 +151,12 @@ export function PreviewCard({ caption, files, compare, engine }: PreviewCardProp
             <div className={cx('grid gap-2', pictures.length > 1 ? 'grid-cols-2' : 'grid-cols-1')}>
               {pictures.map((file, index) => (
                 // A preview's files never reorder, and two of them may share an address.
-                <PreviewFile key={`${index}:${file.url}`} file={file} />
+                <CardFile key={`${index}:${file.url}`} file={file} />
               ))}
             </div>
           )}
           {others.map((file, index) => (
-            <PreviewFile key={`${index}:${file.url}`} file={file} />
+            <CardFile key={`${index}:${file.url}`} file={file} />
           ))}
         </div>
       )}
@@ -248,6 +250,27 @@ interface PreviewFileProps {
 }
 
 /**
+ * Renders one file of a card, with the icon that keeps it: a row carries its own, and a picture or
+ * a video has it under its corner.
+ *
+ * @param props The component's props.
+ * @returns The file's view.
+ */
+function CardFile({ file }: PreviewFileProps) {
+  if (file.kind === 'audio' || file.kind === 'file') {
+    return <PreviewFile file={file} />;
+  }
+  return (
+    <div className="min-w-0">
+      <PreviewFile file={file} />
+      <div className="mt-2 flex justify-end">
+        <SaveLink media={file} />
+      </div>
+    </div>
+  );
+}
+
+/**
  * Renders one file of a preview by its kind.
  *
  * @param props The component's props.
@@ -263,17 +286,23 @@ function PreviewFile({ file }: PreviewFileProps) {
       return <PreviewVideo file={file} />;
     case 'file':
       return (
-        <FileLink
-          href={file.url}
-          name={file.name}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="preview-row hover:border-white/25"
-        >
-          <FileText className="size-4 flex-none text-muted" aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate">{file.name}</span>
-          <span className="text-xs text-faint">Open</span>
-        </FileLink>
+        <div className="preview-row relative hover:border-white/25">
+          {/* The link covers the row, so all of it but the icon at its end opens the file. */}
+          <FileLink
+            href={file.url}
+            name={file.name}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-w-0 flex-1 items-center gap-2 after:absolute after:inset-0"
+          >
+            <FileText className="size-4 flex-none text-muted" aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate">{file.name}</span>
+            <span className="text-xs text-faint">Open</span>
+          </FileLink>
+          <span className="relative flex">
+            <SaveLink media={file} />
+          </span>
+        </div>
       );
   }
 }
@@ -352,6 +381,7 @@ function PreviewSound({ file }: PreviewFileProps) {
         <Music className="size-4 flex-none text-lavender" aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate">{file.name}</span>
         {file.seconds === undefined ? null : <span className="mono text-xs text-faint">{clock(file.seconds)}</span>}
+        <SaveLink media={file} />
       </span>
       <audio
         src={near ? file.url : undefined}
@@ -424,35 +454,41 @@ function ComparePictures({ before, after }: ComparePicturesProps) {
     setFailed(true);
   };
   return (
-    <div className="preview-frame relative mt-2.5 select-none" style={{ aspectRatio: aspect(after) }}>
-      <img src={after.url} alt={`After: ${after.name}`} loading="lazy" decoding="async" className="size-full object-contain" onError={fail} />
-      <img
-        src={before.url}
-        alt={`Before: ${before.name}`}
-        loading="lazy"
-        decoding="async"
-        className="absolute inset-0 size-full object-contain"
-        style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }}
-        onError={fail}
-      />
-      <span className="compare-divider" style={{ left: `${split}%` }} aria-hidden="true" />
-      <span className="preview-badge top-1.5 left-1.5" aria-hidden="true">
-        Before
-      </span>
-      <span className="preview-badge top-1.5 right-1.5" aria-hidden="true">
-        After
-      </span>
-      <input
-        type="range"
-        min={0}
-        max={100}
-        value={split}
-        aria-label="How much of the picture shows as it was before"
-        className="compare-range"
-        onChange={(event) => {
-          setSplit(event.target.valueAsNumber);
-        }}
-      />
-    </div>
+    <>
+      <div className="preview-frame relative mt-2.5 select-none" style={{ aspectRatio: aspect(after) }}>
+        <img src={after.url} alt={`After: ${after.name}`} loading="lazy" decoding="async" className="size-full object-contain" onError={fail} />
+        <img
+          src={before.url}
+          alt={`Before: ${before.name}`}
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 size-full object-contain"
+          style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }}
+          onError={fail}
+        />
+        <span className="compare-divider" style={{ left: `${split}%` }} aria-hidden="true" />
+        <span className="preview-badge top-1.5 left-1.5" aria-hidden="true">
+          Before
+        </span>
+        <span className="preview-badge top-1.5 right-1.5" aria-hidden="true">
+          After
+        </span>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          value={split}
+          aria-label="How much of the picture shows as it was before"
+          className="compare-range"
+          onChange={(event) => {
+            setSplit(event.target.valueAsNumber);
+          }}
+        />
+      </div>
+      <div className="mt-2 flex justify-between">
+        <SaveLink media={before} />
+        <SaveLink media={after} />
+      </div>
+    </>
   );
 }

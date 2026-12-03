@@ -32,9 +32,13 @@
  * and is followed as it is, and so is every address outside an open project, where no
  * {@link FileLinks} offers a way to sign one. A link the agent wrote in a reply (`rich/Embeds.tsx`)
  * is not one of these: its address is the agent's own, to anywhere, and no reading signs it.
+ *
+ * {@link SaveLink} is the download in its quietest form, the icon beside a file the conversation
+ * shows.
  * @module
  */
 import { createContext, useContext, useMemo, type AnchorHTMLAttributes, type MouseEvent, type ReactNode } from 'react';
+import { Download } from 'lucide-react';
 import { downloadAddress, isFullAddress, type ControlPlane, type Media } from '../lib/api';
 import { openMintedTab } from './present';
 
@@ -137,6 +141,31 @@ export function FileLink({ download, href, name, ...anchor }: FileLinkProps) {
       download={download === undefined ? undefined : (download.name ?? '')}
       onClick={follow}
     />
+  );
+}
+
+/** Props of {@link SaveLink}. */
+interface SaveLinkProps {
+  /** The file it hands over. */
+  media: Media;
+}
+
+/**
+ * Renders the faint icon that hands a file the conversation shows to the person to keep.
+ *
+ * It ends the row of a sound or a document, and sits under the corner of a picture or a video
+ * rather than over it: a phone's own video controls fill the corners of the frame. Its margins are
+ * drawn in so that a row it ends keeps the height its text gives it.
+ *
+ * @param props The component's props.
+ * @returns The link.
+ */
+export function SaveLink({ media }: SaveLinkProps) {
+  const label = media.name === undefined ? 'Download' : `Download ${media.name}`;
+  return (
+    <FileLink download={media} className="icon-btn icon-btn-sm -my-1 text-faint hover:text-fg" aria-label={label} title={label}>
+      <Download aria-hidden="true" />
+    </FileLink>
   );
 }
 
