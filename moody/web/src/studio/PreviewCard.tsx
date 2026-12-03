@@ -36,6 +36,7 @@ import { Dialog } from '../components/Dialog';
 import type { PreviewItem } from '../lib/api';
 import { cx } from '../lib/cx';
 import type { Picture } from './calls';
+import { FileLink } from './FileLink';
 import { videoAddress } from './present';
 
 /** How far outside the view, in CSS pixels, a card's sound and video are given their address. */
@@ -262,11 +263,17 @@ function PreviewFile({ file }: PreviewFileProps) {
       return <PreviewVideo file={file} />;
     case 'file':
       return (
-        <a href={file.url} target="_blank" rel="noopener noreferrer" className="preview-row hover:border-white/25">
+        <FileLink
+          href={file.url}
+          name={file.name}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="preview-row hover:border-white/25"
+        >
           <FileText className="size-4 flex-none text-muted" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate">{file.name}</span>
           <span className="text-xs text-faint">Open</span>
-        </a>
+        </FileLink>
       );
   }
 }

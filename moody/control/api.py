@@ -201,6 +201,12 @@ class NewAsset(BaseModel):
     metadata: dict[str, Any] = {}
 
 
+class HeldLink(BaseModel):
+    """What `POST /v1/projects/{pid}/links` takes: the link the page holds to a file of the project."""
+
+    url: str
+
+
 class AssetChanges(BaseModel):
     """What `PATCH /v1/projects/{pid}/library/{aid}` takes; only the fields sent change, and a blank tag clears it."""
 
@@ -708,6 +714,10 @@ def create_app(
     @app.get("/v1/projects/{project_id}/browser/{app_id}/files/{name}")
     def browser_file_link(project_id: str, app_id: str, name: str, who: Who) -> dict[str, str]:
         return {"url": service().browser_file_link(who, project_id, app_id, name)}
+
+    @app.post("/v1/projects/{project_id}/links")
+    def fresh_link(project_id: str, body: HeldLink, who: Who) -> dict[str, str]:
+        return {"url": service().fresh_link(who, project_id, body.url)}
 
     # The library
 

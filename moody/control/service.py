@@ -45,7 +45,8 @@ a project: the same credits, queue, and capacity, opened in the project's
 folder of the user's workspace. The library's entries are rows of the project
 and their files objects of a private Storage bucket, handed out only as signed
 links that expire, each beside a small picture of it where one was made
-(`thumbs.py`, `thumbnailed`, `make_thumbnails`). What the agent does in a
+(`thumbs.py`, `thumbnailed`, `make_thumbnails`); a link a person follows is
+signed again as they follow it (`fresh_link`). What the agent does in a
 project arrives as an append-only log of events the page polls (`events`), and
 a message to the agent claims the project's one turn in the database before a
 job runs it (`send_message`, `agent.py`), or, sent while that turn runs, is
@@ -146,7 +147,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Protocol
-from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit, urlunsplit
 
 import httpx
 
@@ -715,6 +716,11 @@ class Store:
         response.raise_for_status()
         base = f"{self.http.base_url}".rstrip("/")
         return {item["path"]: f"{base}/storage/v1{item['signedURL']}" for item in response.json() if item.get("signedURL")}
+
+    def signed_path(self, bucket: str, link: str) -> str | None:
+        """The path in the bucket that a link `sign` made reads, whatever the link's age; `None` for any other address."""
+        made = f"{self.http.base_url}".rstrip("/") + f"/storage/v1/object/sign/{bucket}/"
+        return unquote(link[len(made) :].partition("?")[0]) if link.startswith(made) else None
 
     def remove(self, bucket: str, paths: list[str]) -> None:
         """Delete files of a bucket."""
@@ -2211,6 +2217,33 @@ class Sessions:
         project = self.owned_project(user, project_id)
         path = self.browser_path(project, app, name)
         links = self.store.sign(LIBRARY_BUCKET, [path], SIGNED_URL_SECONDS) if app in self.catalog.browser_apps else {}
+        if path not in links:
+            raise Refused(404, "No such file.")
+        return links[path]
+
+    def fresh_link(self, user: User, project_id: str, link: str) -> str:
+        """A link signed now to the file of the project that a link signed earlier reads.
+
+        A page holds the links of the reading that gave them, which expire
+        within the hour, and a person follows one (to download the file, or
+        to open it in a tab) whenever they come back to it. Following a dead
+        link takes the browser to Storage's refusal, so the page asks here
+        as the link is followed and follows the answer. The file is named by
+        the link itself, which is all a page holds of it, and is signed again
+        only where it lies under the project's own folder of the bucket:
+        Storage signs any path for this service, so that check is what keeps
+        one account's files from another's.
+
+        Raises:
+            Refused: 404 for a project that is not the user's, for an address that is no link of
+                Storage's to a file under that project's folder, and where the file is gone.
+        """
+        project = self.owned_project(user, project_id)
+        path = self.store.signed_path(LIBRARY_BUCKET, link)
+        parts = path.split("/") if path else []
+        if parts[:2] != [project["user_id"], project["id"]] or not parts[2:] or any(part in ("", ".", "..") for part in parts):
+            raise Refused(404, "No such file.")
+        links = self.store.sign(LIBRARY_BUCKET, [path], SIGNED_URL_SECONDS)
         if path not in links:
             raise Refused(404, "No such file.")
         return links[path]

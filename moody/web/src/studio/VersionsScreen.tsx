@@ -36,8 +36,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Download, MessageSquare } from 'lucide-react';
-import { downloadAddress } from '../lib/api';
 import { shortDateTime } from '../lib/format';
+import { FileLink } from './FileLink';
 import { MediaView } from './MediaView';
 import { tracksEnd, tracksOf, type Block, type Lane, type LaneId, type Tracked } from './tracks';
 import type { Version } from './transcript';
@@ -297,15 +297,9 @@ export function VersionsScreen({ versions, onShow }: VersionsScreenProps) {
         >
           <MessageSquare aria-hidden="true" />
         </button>
-        <a
-          className="icon-btn icon-btn-sm"
-          href={downloadAddress(shown.media)}
-          download={shown.media.name ?? ''}
-          aria-label="Download"
-          title="Download"
-        >
+        <FileLink download={shown.media} className="icon-btn icon-btn-sm" aria-label="Download" title="Download">
           <Download aria-hidden="true" />
-        </a>
+        </FileLink>
       </div>
 
       {versions.length < 2 ? null : (

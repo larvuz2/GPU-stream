@@ -45,6 +45,7 @@ import type { Asset, Media, NewAsset } from '../lib/api';
 import { cx } from '../lib/cx';
 import { clock, shortDateTime, tagText } from '../lib/format';
 import { AssetThumb, MediaThumb } from './AssetThumb';
+import { FileLink } from './FileLink';
 import { entrySound, filePicture } from './kinds';
 import { MediaView } from './MediaView';
 import { ErrorNotice, Notice } from './Notice';
@@ -736,14 +737,21 @@ function FileView({ media, label }: FileViewProps) {
   }
   if (!broken && media.thumb_url !== undefined && media.kind === 'file') {
     return (
-      <a href={media.url} target="_blank" rel="noopener noreferrer" className="block" title={`Open ${name}`}>
+      <FileLink
+        href={media.url}
+        name={name}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="block"
+        title={`Open ${name}`}
+      >
         <img
           src={media.thumb_url}
           alt={`Open ${name}`}
           className="block max-h-80 w-full object-contain"
           onError={fail}
         />
-      </a>
+      </FileLink>
     );
   }
   return <MediaView media={media} label={label} className="max-h-80 w-full" />;

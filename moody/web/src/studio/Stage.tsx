@@ -83,7 +83,7 @@ import { clock, timestamp } from '../lib/format';
 import { useNow } from './hooks';
 import { MachineNotice } from './MachineNotice';
 import { describeEndReason, describeError, endedAtTimeLimit } from './messages';
-import { GPU_STARTING, GPU_STARTING_TIME, openStreamTab, startingOnGpu } from './present';
+import { GPU_STARTING, GPU_STARTING_TIME, openMintedTab, startingOnGpu } from './present';
 import type { Version } from './transcript';
 import type { LocalEngine } from './useBrowserEngine';
 import { VersionsScreen } from './VersionsScreen';
@@ -251,7 +251,7 @@ export function Stage({
     setTabError(null);
     setBlockedLink(null);
     try {
-      setBlockedLink(await openStreamTab(() => link(engine.id, shown?.name), pictureName));
+      setBlockedLink(await openMintedTab(() => link(engine.id, shown?.name), pictureName));
     } catch (failure) {
       setTabError(describeError(failure));
     } finally {

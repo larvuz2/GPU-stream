@@ -648,6 +648,10 @@ class FakeStore:
     def sign(self, bucket: str, paths: list[str], seconds: int) -> dict[str, str]:
         return {path: f"https://storage.example.test/{path}?token=signed" for path in paths if path in self.files}
 
+    def signed_path(self, bucket: str, link: str) -> str | None:
+        made = "https://storage.example.test/"
+        return link[len(made):].partition("?")[0] if link.startswith(made) else None
+
     def remove(self, bucket: str, paths: list[str]) -> None:
         for path in paths:
             self.files.pop(path, None)
@@ -2251,6 +2255,45 @@ def test_the_library_keeps_entries_and_hands_out_their_files_as_signed_links(stu
 
     assert client.delete(f"{base}/{mara['id']}", headers=auth("alice-token")).status_code == 204
     assert store.files == {} and [a["name"] for a in client.get(base, headers=auth("alice-token")).json()["assets"]] == ["Raincoat"]
+
+
+def test_a_link_a_page_has_held_is_exchanged_for_one_signed_now_only_to_a_file_of_that_project(studio):
+    client, store = studio.client, studio.store
+    film, other, theirs = new_project(client), new_project(client, name="Other"), new_project(client, token="bob-token")
+    held = {}
+    for project, token in ((film, "alice-token"), (other, "alice-token"), (theirs, "bob-token")):
+        base = f"/v1/projects/{project['id']}/library"
+        take = client.post(base, headers=auth(token), json={"section": "Shots", "name": "Take"}).json()["asset"]
+        held[project["id"]] = client.post(f"{base}/{take['id']}/media", headers=auth(token),
+                                          files={"file": ("take.mp4", b"mp4", "video/mp4")}).json()["asset"]["media"][0]["url"]
+    link, folder = held[film["id"]], f"{ALICE.id}/{film['id']}"
+    path = store.signed_path("library", link)
+    signed, sign = [], store.sign
+    store.sign = lambda bucket, paths, seconds: signed.append(paths) or sign(bucket, paths, seconds)
+    fresh = lambda project, url, token="alice-token": client.post(f"/v1/projects/{project['id']}/links", headers=auth(token), json={"url": url})
+
+    assert path.startswith(f"{folder}/") and fresh(film, link).json() == {"url": link}
+    assert signed == [[path]], "the file the held link named is signed again"
+
+    # Storage signs whatever path the service asks for, so every one of these would be answered were it asked
+    store.files[f"{folder}/../{other['id']}/take.mp4"] = store.files[f"{folder}/shots//take.mp4"] = (b"mp4", "video/mp4")
+    for project, url, token in (
+        (film, held[other["id"]], "alice-token"),
+        (film, held[theirs["id"]], "alice-token"),
+        (theirs, held[theirs["id"]], "alice-token"),
+        (film, link, "bob-token"),
+        (film, f"https://storage.example.test/{folder}/../{other['id']}/take.mp4?token=signed", "alice-token"),
+        (film, f"https://storage.example.test/{folder}/shots//take.mp4?token=signed", "alice-token"),
+        (film, f"https://storage.example.test/{folder}?token=signed", "alice-token"),
+        (film, f"https://elsewhere.example.test/{path}?token=signed", "alice-token"),
+        (film, "", "alice-token"),
+    ):
+        assert fresh(project, url, token).status_code == 404, url
+    assert len(signed) == 1, "nothing is signed for an address that is not a link to a file of the project"
+    assert client.post(f"/v1/projects/{film['id']}/links", json={"url": link}).status_code == 401
+
+    del store.files[path]
+    assert fresh(film, link).status_code == 404, "a file that is gone has no link"
 
 
 def test_an_engine_starts_in_its_projects_folder_on_the_users_credits(studio):
@@ -7255,6 +7298,12 @@ def test_the_store_speaks_the_data_and_storage_apis():
     links = store.sign("library", ["u/p/a.png", "u/p/gone.png"], 3600)
     assert links == {"u/p/a.png": "https://project.example.test/storage/v1/object/sign/library/u/p/a.png?token=t"}
     assert json.loads(seen[-1].content) == {"expiresIn": 3600, "paths": ["u/p/a.png", "u/p/gone.png"]}
+    link = links["u/p/a.png"]
+    assert store.signed_path("library", link) == store.signed_path("library", f"{link}&download=a.png") == "u/p/a.png"
+    assert store.signed_path("library", link.replace("a.png", "front%20view.png")) == "u/p/front view.png"
+    for other in (link.replace("project.", "elsewhere."), link.replace("/sign/", "/public/"), "u/p/a.png", ""):
+        assert store.signed_path("library", other) is None, other
+    assert store.signed_path("pictures", link) is None, "a link reads the bucket it was signed for"
 
     store.remove_prefix("library", "u/p")
     removal = seen[-1]

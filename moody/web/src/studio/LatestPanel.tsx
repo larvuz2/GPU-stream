@@ -11,10 +11,10 @@
  * It shows the newest version the session showed (`versions` in `transcript.ts`: the previews
  * the agent called a version, or failing one the newest video or sound) and, under it, one line:
  * the version's name, and three controls that lead to where it was shown in the conversation,
- * hand its file to the person to keep ({@link downloadAddress}), and put it on the full screen.
- * Where there are several versions, the name is a button that opens a menu of them all, the
- * newest first: the one chosen shows in the newest one's place until the person chooses again
- * or a newer version arrives.
+ * hand its file to the person to keep under an address signed as it is clicked ({@link FileLink}),
+ * and put it on the full screen. Where there are several versions, the name is a button that
+ * opens a menu of them all, the newest first: the one chosen shows in the newest one's place
+ * until the person chooses again or a newer version arrives.
  *
  * A video, a picture, or a sound plays in the browser's own player. A document the agent named a
  * version shows a preview in the player's place ({@link DocumentPreview}).
@@ -38,7 +38,8 @@ import {
   MessageSquare,
   type LucideIcon,
 } from 'lucide-react';
-import { downloadAddress, type Media } from '../lib/api';
+import type { Media } from '../lib/api';
+import { FileLink } from './FileLink';
 import { MediaView } from './MediaView';
 import { Menu } from './Menu';
 import { Prose } from './Prose';
@@ -174,15 +175,9 @@ export function LatestBody({ versions, onShow }: LatestBodyProps) {
         >
           <MessageSquare aria-hidden="true" />
         </button>
-        <a
-          className="icon-btn icon-btn-sm"
-          href={downloadAddress(playing.media)}
-          download={playing.media.name ?? ''}
-          aria-label="Download"
-          title="Download"
-        >
+        <FileLink download={playing.media} className="icon-btn icon-btn-sm" aria-label="Download" title="Download">
           <Download aria-hidden="true" />
-        </a>
+        </FileLink>
         {document.fullscreenEnabled ? (
           <button
             type="button"

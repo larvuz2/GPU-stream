@@ -2640,6 +2640,8 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
             const project = find(projectId);
             return { sections: project.library_sections, assets: libraries.get(projectId) ?? [] };
           }),
+    // A demo address never expires, so the one held is as fresh as any.
+    freshLink: (_projectId, url) => Promise.resolve(url),
     createAsset: (projectId, fields) =>
       soon(() => {
         const project = find(projectId);

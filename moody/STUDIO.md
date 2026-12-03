@@ -392,6 +392,9 @@ POST   /v1/projects/{pid}/library          {section, name, tag?, description?, m
 POST   /v1/projects/{pid}/library/{aid}/media   multipart file -> {asset}
 PATCH  /v1/projects/{pid}/library/{aid}    {section?, name?, tag?, description?, metadata?} -> {asset}
 DELETE /v1/projects/{pid}/library/{aid}    204
+POST   /v1/projects/{pid}/links            {url} -> {url}: a link signed now to the file an earlier link of the
+                                           project's reads. 404 for an address that is no such link, for a
+                                           file outside the project's folder, and where the file is gone
 GET    /v1/github                          {configured, connected, login?, avatar_url?}
 POST   /v1/github/connect                  {return_to} -> {url}: the GitHub App's authorization page
 POST   /v1/github/install                  {return_to} -> {url}: the GitHub App's installation page
@@ -486,7 +489,10 @@ is the most capable Claude model by default (`MOODY_AGENT_MODEL`); it needs
 private); `url` fields are signed and expire. The log keeps a file by its
 path, so every `url` in an event (a call's `media`, the files of a `library`
 event's asset, a preview's items, a card's `media`) is signed for the reading of
-the log that returned it, and reading the log again gives a fresh one. A file's
+the log that returned it, and reading the log again gives a fresh one. A link
+a person follows, to download a file or open it in a tab, is asked for as it
+is followed (`POST /v1/projects/{pid}/links` with the link the page holds), so
+a page left open past the hour never sends its tab to a dead one. A file's
 `thumb_url` is its small picture, made when the file arrives and stored beside
 it, and signed in the same reading. A file stored before it had one gets it
 the first time its project's library is read: that reading asks a job to make
