@@ -155,15 +155,21 @@ interface SaveLinkProps {
  *
  * It ends the row of a sound or a document, and sits under the corner of a picture or a video
  * rather than over it: a phone's own video controls fill the corners of the frame. Its margins are
- * drawn in so that a row it ends keeps the height its text gives it.
+ * drawn in so that a row it ends keeps the height its text gives it, and it lies over the link
+ * such a row stretches across itself.
  *
  * @param props The component's props.
  * @returns The link.
  */
 export function SaveLink({ media }: SaveLinkProps) {
-  const label = media.name === undefined ? 'Download' : `Download ${media.name}`;
+  const label = `Download ${media.name ?? media.kind}`;
   return (
-    <FileLink download={media} className="icon-btn icon-btn-sm -my-1 text-faint hover:text-fg" aria-label={label} title={label}>
+    <FileLink
+      download={media}
+      className="icon-btn icon-btn-sm relative -my-1 text-faint hover:text-fg"
+      aria-label={label}
+      title={label}
+    >
       <Download aria-hidden="true" />
     </FileLink>
   );

@@ -13,6 +13,9 @@
  *
  * A video always shows a picture before it plays: its `thumb_url` as its poster where the control
  * plane made one, else a frame from just after its start (`videoAddress` in `present.ts`).
+ *
+ * A document is a row whose link is stretched over all of it, so the whole row opens the file but
+ * for a control the caller puts at its end.
  * @module
  */
 import { useState, type ReactNode } from 'react';
@@ -36,6 +39,8 @@ interface MediaViewProps {
   onPlayer?: (player: HTMLMediaElement | null) => void;
   /** A control for the end of the row a sound or a document is drawn as. */
   aside?: ReactNode;
+  /** Is told when the file fails to load and the placeholder takes its place. */
+  onFail?: () => void;
 }
 
 /**
@@ -44,11 +49,12 @@ interface MediaViewProps {
  * @param props The component's props.
  * @returns The file's view.
  */
-export function MediaView({ media, label, className, cover = false, onPlayer, aside }: MediaViewProps) {
+export function MediaView({ media, label, className, cover = false, onPlayer, aside, onFail }: MediaViewProps) {
   const [failed, setFailed] = useState(false);
   const name = media.name ?? label ?? media.kind;
   const fail = (): void => {
     setFailed(true);
+    onFail?.();
   };
 
   if (failed) {
@@ -99,7 +105,6 @@ export function MediaView({ media, label, className, cover = false, onPlayer, as
     case 'file':
       return (
         <div className={cx('relative flex items-center gap-2 rounded-xl border border-line bg-white/[0.03] p-3 text-sm', className)}>
-          {/* The link covers the row, so all of it but the control at its end opens the file. */}
           <FileLink
             href={media.url}
             name={name}
@@ -110,7 +115,7 @@ export function MediaView({ media, label, className, cover = false, onPlayer, as
             <FileText className="size-4 flex-none text-muted" aria-hidden="true" />
             <span className="truncate">{name}</span>
           </FileLink>
-          {aside === undefined ? null : <span className="relative flex">{aside}</span>}
+          {aside}
         </div>
       );
   }

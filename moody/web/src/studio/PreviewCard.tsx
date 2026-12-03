@@ -11,8 +11,9 @@
  * labeled "Work in progress": it must never read as a deliverable, which is the plain bordered
  * tile a tool's finished media gets. It shows whatever the agent chose to render, of any kind
  * and length: a picture that opens larger, sound and video that play in place, a before and
- * after pair, and any other file as a row that opens it. Every file of a card can be kept: a faint
- * icon ({@link SaveLink}) ends a row, and sits under the corner of a picture or a video.
+ * after pair, and any other file as a row that opens it. Every file of a card can be kept while it
+ * shows: a faint icon ({@link SaveLink}) ends a row, and sits under the corner of a picture or a
+ * video.
  *
  * A long turn can show many previews, and each address is a signed one fetched on demand, so the
  * card stays light. A picture loads lazily. Sound and video are given their address only once
@@ -139,10 +140,10 @@ export function PreviewCard({ caption, files, compare, engine }: PreviewCardProp
       ) : pair ? (
         <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Side label="Before">
-            <CardFile key={before.url} file={before} />
+            <PreviewFile key={before.url} file={before} save />
           </Side>
           <Side label="After">
-            <CardFile key={after.url} file={after} />
+            <PreviewFile key={after.url} file={after} save />
           </Side>
         </div>
       ) : (
@@ -151,12 +152,12 @@ export function PreviewCard({ caption, files, compare, engine }: PreviewCardProp
             <div className={cx('grid gap-2', pictures.length > 1 ? 'grid-cols-2' : 'grid-cols-1')}>
               {pictures.map((file, index) => (
                 // A preview's files never reorder, and two of them may share an address.
-                <CardFile key={`${index}:${file.url}`} file={file} />
+                <PreviewFile key={`${index}:${file.url}`} file={file} save />
               ))}
             </div>
           )}
           {others.map((file, index) => (
-            <CardFile key={`${index}:${file.url}`} file={file} />
+            <PreviewFile key={`${index}:${file.url}`} file={file} save />
           ))}
         </div>
       )}
@@ -247,47 +248,28 @@ function Gone({ name }: GoneProps) {
 interface PreviewFileProps {
   /** The file. */
   file: PreviewItem;
+  /** Whether it carries the icon that hands it to the person to keep, as a card's files do. */
+  save?: boolean;
 }
 
 /**
- * Renders one file of a card, with the icon that keeps it: a row carries its own, and a picture or
- * a video has it under its corner.
+ * Renders one file of a preview by its kind. A document is a row whose link is stretched over all
+ * of it, so the whole row but the icon at its end opens the file.
  *
  * @param props The component's props.
  * @returns The file's view.
  */
-function CardFile({ file }: PreviewFileProps) {
-  if (file.kind === 'audio' || file.kind === 'file') {
-    return <PreviewFile file={file} />;
-  }
-  return (
-    <div className="min-w-0">
-      <PreviewFile file={file} />
-      <div className="mt-2 flex justify-end">
-        <SaveLink media={file} />
-      </div>
-    </div>
-  );
-}
-
-/**
- * Renders one file of a preview by its kind.
- *
- * @param props The component's props.
- * @returns The file's view.
- */
-function PreviewFile({ file }: PreviewFileProps) {
+function PreviewFile({ file, save = false }: PreviewFileProps) {
   switch (file.kind) {
     case 'image':
-      return <PreviewPicture file={file} />;
+      return <PreviewPicture file={file} save={save} />;
     case 'audio':
-      return <PreviewSound file={file} />;
+      return <PreviewSound file={file} save={save} />;
     case 'video':
-      return <PreviewVideo file={file} />;
+      return <PreviewVideo file={file} save={save} />;
     case 'file':
       return (
         <div className="preview-row relative hover:border-white/25">
-          {/* The link covers the row, so all of it but the icon at its end opens the file. */}
           <FileLink
             href={file.url}
             name={file.name}
@@ -299,9 +281,7 @@ function PreviewFile({ file }: PreviewFileProps) {
             <span className="min-w-0 flex-1 truncate">{file.name}</span>
             <span className="text-xs text-faint">Open</span>
           </FileLink>
-          <span className="relative flex">
-            <SaveLink media={file} />
-          </span>
+          {save ? <SaveLink media={file} /> : null}
         </div>
       );
   }
@@ -313,7 +293,7 @@ function PreviewFile({ file }: PreviewFileProps) {
  * @param props The component's props.
  * @returns The picture, or its placeholder once it fails to load.
  */
-function PreviewPicture({ file }: PreviewFileProps) {
+function PreviewPicture({ file, save }: PreviewFileProps) {
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
   const title = useId();
@@ -321,7 +301,7 @@ function PreviewPicture({ file }: PreviewFileProps) {
     return <Gone name={file.name} />;
   }
   return (
-    <>
+    <div className="min-w-0">
       <button
         type="button"
         className="preview-frame group relative block w-full"
@@ -345,6 +325,11 @@ function PreviewPicture({ file }: PreviewFileProps) {
           <Maximize2 className="size-3" aria-hidden="true" />
         </span>
       </button>
+      {save ? (
+        <div className="mt-2 flex justify-end">
+          <SaveLink media={file} />
+        </div>
+      ) : null}
       <Dialog
         open={open}
         onClose={() => {
@@ -359,7 +344,7 @@ function PreviewPicture({ file }: PreviewFileProps) {
         </p>
         <img src={file.url} alt={file.name} className="mt-3 max-h-[72dvh] w-full rounded-lg bg-black object-contain" />
       </Dialog>
-    </>
+    </div>
   );
 }
 
@@ -369,7 +354,7 @@ function PreviewPicture({ file }: PreviewFileProps) {
  * @param props The component's props.
  * @returns The player, or its placeholder once the file fails to load.
  */
-function PreviewSound({ file }: PreviewFileProps) {
+function PreviewSound({ file, save }: PreviewFileProps) {
   const [frame, near] = useNearView<HTMLDivElement>();
   const [failed, setFailed] = useState(false);
   if (failed) {
@@ -381,7 +366,7 @@ function PreviewSound({ file }: PreviewFileProps) {
         <Music className="size-4 flex-none text-lavender" aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate">{file.name}</span>
         {file.seconds === undefined ? null : <span className="mono text-xs text-faint">{clock(file.seconds)}</span>}
-        <SaveLink media={file} />
+        {save ? <SaveLink media={file} /> : null}
       </span>
       <audio
         src={near ? file.url : undefined}
@@ -403,29 +388,36 @@ function PreviewSound({ file }: PreviewFileProps) {
  * @param props The component's props.
  * @returns The player, or its placeholder once the file fails to load.
  */
-function PreviewVideo({ file }: PreviewFileProps) {
+function PreviewVideo({ file, save }: PreviewFileProps) {
   const [frame, near] = useNearView<HTMLDivElement>();
   const [failed, setFailed] = useState(false);
   if (failed) {
     return <Gone name={file.name} />;
   }
   return (
-    <div ref={frame} className="preview-frame relative" style={{ aspectRatio: aspect(file) }}>
-      <video
-        src={near ? videoAddress(file.url, file.thumb_url) : undefined}
-        poster={file.thumb_url}
-        controls
-        playsInline
-        preload="metadata"
-        aria-label={file.name}
-        className="size-full bg-black object-contain"
-        onError={() => {
-          setFailed(true);
-        }}
-      />
-      {file.seconds === undefined ? null : (
-        <span className="preview-badge top-1.5 right-1.5">{clock(file.seconds)}</span>
-      )}
+    <div className="min-w-0">
+      <div ref={frame} className="preview-frame relative" style={{ aspectRatio: aspect(file) }}>
+        <video
+          src={near ? videoAddress(file.url, file.thumb_url) : undefined}
+          poster={file.thumb_url}
+          controls
+          playsInline
+          preload="metadata"
+          aria-label={file.name}
+          className="size-full bg-black object-contain"
+          onError={() => {
+            setFailed(true);
+          }}
+        />
+        {file.seconds === undefined ? null : (
+          <span className="preview-badge top-1.5 right-1.5">{clock(file.seconds)}</span>
+        )}
+      </div>
+      {save ? (
+        <div className="mt-2 flex justify-end">
+          <SaveLink media={file} />
+        </div>
+      ) : null}
     </div>
   );
 }
