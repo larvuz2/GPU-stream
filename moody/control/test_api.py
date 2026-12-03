@@ -5828,6 +5828,29 @@ def test_a_start_in_the_browser_costs_the_person_nothing_so_it_is_not_asked_abou
 
 
 @looks
+def test_pictures_the_model_cannot_be_handed_are_put_in_words_and_the_turn_goes_on(studio, media, monkeypatch):
+    client, model = studio.client, studio.model
+    studio.fal.files = media
+    film = new_project(client)
+    one = len(base64.b64encode(picture_of(media[".png"], "image")))
+    monkeypatch.setattr("agent.RESULT_PICTURE_BYTES", one * 3 // 2)
+    many = use("generate_image", prompt="A lamp, three ways", count=3, look=True)
+    model.script(reply(many), reply(say("Seen.")))
+    message(client, film["id"], "A lamp")
+    made = handed(tool_results(model.requests[1])[many["id"]]["content"])
+    assert [kind for kind, _ in made] == ["text", "picture", "text", "text", "text", "text", "text"]
+    assert "look at fewer at once" in made[3][1] and made[3][1] == made[5][1], "each picture past the bound, in its place"
+
+    monkeypatch.setattr("agent.PICTURE_BYTES", one // 2)
+    large = use("generate_image", prompt="A lamp", look=True)
+    model.script(reply(large), reply(say("Seen.")))
+    message(client, film["id"], "Another")
+    alone = tool_results(model.requests[-1])[large["id"]]["content"]
+    assert isinstance(alone, str) and "was left out: a picture may be at most" in alone, "nothing but words is left"
+    assert "error" not in kinds(client, film["id"]) and kinds(client, film["id"]).count("turn_end") == 2
+
+
+@looks
 def test_looking_at_a_file_of_an_engine_in_the_browser_is_a_picture_the_turns_worker_makes(studio, media, monkeypatch):
     client, model = studio.client, studio.model
     film = new_project(client)

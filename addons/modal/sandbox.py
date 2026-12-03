@@ -504,6 +504,8 @@ def with_session(image: modal.Image, app: str) -> modal.Image:
         # The machine's own proxy, which every program's HTTPS goes through where Moody started the machine with its
         # relay: a connected service's requests go to the relay, every other host's are tunneled (relay/proxy.py)
         .add_local_file(HERE / "relay" / "proxy.py", "/usr/local/bin/selkies-modal-proxy", copy=True)
+        # A link a person pasted, a Drive share link among them, downloaded as the file it points at (download.py)
+        .add_local_file(HERE / "download.py", "/usr/local/bin/selkies-modal-download", copy=True)
         .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)
         .add_local_file(HERE / "project_index.py", "/usr/local/bin/selkies-modal-projects", copy=True)
         .add_local_file(HERE / "project_index.py", f"{SHARE}/project_index.py", copy=True)

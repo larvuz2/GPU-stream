@@ -129,7 +129,9 @@ with `pip` for anything else for the session's length (`addons/modal/README.md`,
   keeps it to one per project however many containers ask at once, in a pool
   of its own apart from `MOODY_CAPACITY` (`MOODY_WORKSPACE_CAPACITY`), with at
   most `MOODY_WORKSPACE_PER_ACCOUNT` open per account (`moody_request_session`,
-  migration `20261204100000_agent_workspace.sql`).
+  migration `20261204100000_agent_workspace.sql`). A link the person pastes,
+  a Google Drive share link among them, is downloaded there with
+  `selkies-modal-download` (`addons/modal/download.py`), which every engine has too.
 - **One tool drives every engine.** An app's command channel is the launcher
   function named after it, `<app id>_call(sandbox, method, params=None,
   timeout=60) -> dict` in `addons/modal/sandbox.py` (`filmcraft_call`,
@@ -602,7 +604,10 @@ every step re-reads the whole session; the next turn resumes from the summary.
   for files no engine holds: the turn's own worker makes the picture, with
   ffmpeg run as another user, with an empty environment and no network, so
   the program that parses a generated or uploaded file reaches no secret of
-  the deployment. Looking shows the person nothing.
+  the deployment. Looking shows the person nothing. A result's pictures are
+  held to what every platform a model is served from takes (5 MB each as
+  base64) and to 8 MB in all: one past that is replaced by a line saying how
+  large it was and why, and the turn goes on (`agent.within_reach`).
 - **Generation on fal, any model.** `generate_image`, `generate_video`, and
   `generate_audio` take a preset (`best`, `cheap`, and the like, each mapped
   to one endpoint) or any endpoint id of fal's catalog in `model`.

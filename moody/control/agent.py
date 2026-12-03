@@ -325,7 +325,7 @@ import browser
 import edits
 import genui
 import reading
-from looking import LOOK_BYTES, NoPicture, look_arguments, picture_of
+from looking import LOOK_BYTES, PICTURE_BYTES, RESULT_PICTURE_BYTES, NoPicture, look_arguments, picture_of
 from history import PROJECT_KEY, History, shaped
 from loop import PREFIX, Brief, Loop, Settings, TurnLoop, Workspace, sdk_loop
 from models import ANTHROPIC, CLAUDE_SDK, OPENROUTER, Model
@@ -2284,6 +2284,34 @@ class Result:
     ends_turn: bool = False
 
 
+def within_reach(content: str | list[dict[str, Any]]) -> str | list[dict[str, Any]]:
+    """A result's blocks with every picture the model could not be handed put in words instead.
+
+    The model is asked with the whole conversation, so one picture a platform
+    refuses (larger than `PICTURE_BYTES` as base64) would fail every request
+    of the session after it, and the pictures of one result together are held
+    to `RESULT_PICTURE_BYTES`, in the order the tool gave them, so a result is
+    never the request's bulk. A picture left out is a line in its place that
+    says how large it was and why, so the turn goes on and the model knows to
+    look at fewer or smaller pictures.
+    """
+    if isinstance(content, str):
+        return content
+    blocks, carried = [], 0
+    for block in content:
+        size = len(block["source"]["data"]) if block.get("type") == "image" else 0
+        if size > PICTURE_BYTES:
+            why = f"a picture may be at most {readable_size(PICTURE_BYTES)} to be shown to you"
+        elif carried + size > RESULT_PICTURE_BYTES:
+            why = f"the pictures of one result may come to {readable_size(RESULT_PICTURE_BYTES)} at most; look at fewer at once"
+        else:
+            carried += size
+            blocks.append(block)
+            continue
+        blocks.append({"type": "text", "text": f"[A picture of {readable_size(size * 3 // 4)} was left out: {why}.]"})
+    return blocks
+
+
 def on_machine(arguments: dict[str, Any]) -> bool:
     """Whether a call names an engine on a machine: not the agent's workspace, which no one sees, nor one in a browser tab."""
     engine_id = arguments.get("engine_id")
@@ -3011,7 +3039,8 @@ class Agent:
         on a machine engine takes counts toward the picture note
         (`Turn.unseen_work`), unless it showed the person a picture (a
         preview, `show_preview`, or media of its result), which starts the
-        count again.
+        count again. Its pictures are held to what the model can be handed
+        (`within_reach`), on both loops.
         """
         with turn.acting(agent_id):
             try:
@@ -3037,6 +3066,7 @@ class Agent:
                 # A tool that fails tells the model why, and the operator gets the traceback
                 traceback.print_exc()
                 result = Result(f"{type(error).__name__}: {error}", (str(error) or type(error).__name__)[:200], ok=False)
+            result.content = within_reach(result.content)
             ended = {"call_id": call_id, "ok": result.ok, "summary": result.summary}
             if result.media:
                 ended["media"] = result.media

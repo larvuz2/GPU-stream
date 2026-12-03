@@ -129,6 +129,20 @@ private voice was made from that line with `--upload voices=@line.wav` and a
 text (`state` `trained`, free), a line was spoken with it ($0.0008, 3.6 s),
 and the voice was deleted (`-p id=...`; asked again, Fish answers 404).
 
+## A pasted link on every machine
+
+Every session image has `selkies-modal-download URL [--to FOLDER]` (`download.py`),
+which downloads the file a link points at and prints a line of JSON for each
+file as it is kept (`path`, `bytes`, `type`), never replacing a file and
+skipping one already downloaded. A Google Drive link is read for the id it
+names, in each form a share of a file hands out (`/file/d/ID/view`,
+`open?id=ID`, `uc?id=ID`), and the file is asked of Drive's download address,
+through the confirmation Drive answers a large file with; a folder link
+downloads each file the folder lists and names the folders and Google
+documents in it. A file Drive does not hand over, and a link to a Google
+document, which has no file, are refused with a line saying so. `download.py`'s
+docblock has the details.
+
 ## Connected services from any program
 
 A machine the control plane starts with its relay has every program's HTTPS

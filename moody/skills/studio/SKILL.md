@@ -213,6 +213,13 @@ the shell for your work; the apps are for the person's.
   into what a tool takes, a script that renames or checks a batch, a person's own command-line
   steps (treg's commands, an API's `curl` lines). Never start an engine for this, and never answer
   that a command cannot be run.
+- **A link the person pastes is downloaded there with `selkies-modal-download URL --to footage`**,
+  which prints a line for each file it kept. It takes a Google Drive link to a file
+  (`/file/d/ID/view`, `open?id=ID`, `uc?id=ID`) or to a folder, large files included, never
+  replaces a file, and skips one it already downloaded. It says plainly when Drive does not hand
+  a file over (ask the person to share it as Anyone with the link) and when a link is a Google
+  Docs, Sheets, or Slides document, which has no file (ask them to export it). Keep what you will
+  use with `library_keep`.
 - **It costs nothing and asks no approval.** Your first call starts it, which can take a minute;
   it stops itself after a while unused, and the next call starts it again on the project folder
   as it was kept.

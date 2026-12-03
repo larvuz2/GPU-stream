@@ -27,7 +27,8 @@ agent counts on.
   else of the machine can be read.
 - A deploy that changes the prompt or a tool reaches the next turn of a
   session that began before it.
-- The pictures a tool hands over reach the model as pictures.
+- The pictures a tool hands over reach the model as pictures, a result of
+  several megabytes of them included, and the turn goes on.
 - A turn stops at its person's own limit of steps or of spending, and says
   which.
 - A project that was asked its kind begins its first turn knowing it.
@@ -713,6 +714,32 @@ def test_the_pictures_the_agent_asks_to_look_at_reach_the_model_as_pictures(
     assert [jpeg_size(base64.b64decode(source["data"])) for source in pictures] == [
         (1280, 720)
     ] * 2
+
+
+@looks
+def test_pictures_whose_result_is_larger_than_a_megabyte_reach_the_model_and_the_turn_goes_on(
+    studio, tmp_path
+):
+    client, model = studio.client, studio.model
+    # Noise is what JPEG compresses worst: each picture `look` makes of it is near a megabyte
+    noise = tmp_path / "noise.png"
+    subprocess.run(
+        [
+            "ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-f", "lavfi",
+            "-i", "color=gray:s=1920x1080,noise=all_strength=100:all_flags=u", "-frames:v", "1", str(noise),
+        ],
+        check=True,
+    )
+    studio.fal.files = {".png": noise.read_bytes()}
+    film = new_project(client)
+    call = use("generate_image", prompt="Static, three ways", count=3, look=True)
+    model.script(AGENT, reply(call), reply(say("Seen.")))
+    message(client, film["id"], "Static")
+    content = results(model.asked(AGENT)[1])[call["id"]]["content"]
+    pictures = [part for part in content if part["type"] == "image"]
+    assert len(pictures) == 3
+    assert sum(len(part["source"]["data"]) for part in pictures) > 1024 * 1024
+    assert "error" not in kinds(client, film["id"])
 
 
 def test_a_project_asked_its_kind_begins_its_first_turn_knowing_it(studio):
