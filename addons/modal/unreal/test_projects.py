@@ -279,21 +279,92 @@ def test_a_quick_ask_warms_ahead_only_where_the_full_description_is_not_stored(w
     assert lister.warmed == [workspace] and lister.calls == [], "warmed once, then served"
 
 
-def test_a_fetch_that_wrote_files_drops_the_projects_stored_description(
-    workspace: Path, lister: types.ModuleType, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("outcome", ["wrote files", "failed"])
+def test_after_a_fetch_the_project_is_described_anew_whatever_index_another_machine_puts_back(
+    workspace: Path, lister: types.ModuleType, monkeypatch: pytest.MonkeyPatch, outcome: str
 ) -> None:
     lister.projects(workspace)
-    assert stored_description(workspace) is not None
+    index = workspace / ".moody" / "projects.json"
+    before = index.read_text()
     game = workspace / "projects" / "Capyverse" / "Game"
-    fetched = types.SimpleNamespace(written=["Chars/Hero.uasset"], report=lambda: {"files_written": 1})
+
+    def fake_fetch(*arguments: object) -> types.SimpleNamespace:
+        if outcome == "failed":
+            raise RuntimeError("the branch could not be read")
+        return types.SimpleNamespace(written=["Chars/Hero.uasset"], report=lambda: {"files_written": 1})
+
     fetch = types.ModuleType("fetch")
-    fetch.FETCH_SECONDS, fetch.FetchError, fetch.fetch = 60.0, RuntimeError, lambda *arguments: fetched
+    fetch.FETCH_SECONDS, fetch.FetchError, fetch.fetch = 60.0, RuntimeError, fake_fetch
     monkeypatch.setitem(sys.modules, "fetch", fetch)
     monkeypatch.setenv("SELKIES_MODAL_WORKSPACE", str(workspace))
     unreal_tool = load("unreal_tool_in_process", SCRIPT.with_name("unreal_tool.py"))
     monkeypatch.setattr(unreal_tool, "tool", lambda name, **arguments: {"project_dir": str(game)} if name == "project_dir" else {})
-    unreal_tool.fetched("/Game/Chars/Hero", "art", False, False, None)
-    assert stored_description(workspace) is None
+    if outcome == "failed":
+        with pytest.raises(SystemExit):
+            unreal_tool.fetched("/Game/Chars/Hero", "art", False, False, None)
+    else:
+        unreal_tool.fetched("/Game/Chars/Hero", "art", False, False, None)
+    index.write_text(before)
     lister.calls.clear()
     lister.projects(workspace)
-    assert "git" in lister.calls, "the next ask describes the project anew"
+    assert "git" in lister.calls, "the description from before the fetch is not served"
+
+
+def test_a_submodule_checked_out_later_describes_the_project_anew(workspace: Path, lister: types.ModuleType) -> None:
+    repository = workspace / "projects" / "Capyverse"
+    upstream = workspace / ".upstream" / "Rig"
+    write(upstream / "Rig.uplugin", {"FileVersion": 3})
+    git(upstream, "init", "-q", "-b", "main")
+    git(upstream, "add", "-A")
+    git(upstream, "commit", "-q", "-m", "rig")
+    git(repository, "-c", "protocol.file.allow=always", "submodule", "add", "-q", str(upstream), "Game/Plugins/Rig")
+    git(repository, "commit", "-q", "-m", "rig")
+    git(repository, "submodule", "deinit", "-q", "-f", "Game/Plugins/Rig")
+    git(repository, "submodule", "init", "-q")
+    assert lister.projects(workspace)[0]["repository"]["submodules"] == [{"path": "Game/Plugins/Rig", "checked_out": False}]
+    git(repository, "-c", "protocol.file.allow=always", "submodule", "update", "-q")
+    project = lister.projects(workspace)[0]
+    assert project["repository"]["submodules"] == [{"path": "Game/Plugins/Rig", "checked_out": True}]
+    assert any(plugin["name"] == "Rig" for plugin in project["plugins"])
+
+
+@pytest.mark.parametrize("command", ["ls-files", "--show-cdup"])
+def test_a_description_git_did_not_answer_for_is_not_stored(
+    workspace: Path, lister: types.ModuleType, monkeypatch: pytest.MonkeyPatch, command: str
+) -> None:
+    answer = subprocess.run
+
+    def run(arguments: list[str], **options: object) -> subprocess.CompletedProcess:
+        if command == "ls-files" and command in arguments:
+            raise subprocess.TimeoutExpired(arguments, 120)
+        if command in arguments:
+            return subprocess.CompletedProcess(arguments, 128, b"", b"")
+        return answer(arguments, **options)
+
+    monkeypatch.setattr(subprocess, "run", run)
+    lister.projects(workspace)
+    assert stored_description(workspace) is None
+    monkeypatch.setattr(subprocess, "run", answer)
+    assert lister.projects(workspace)[0]["repository"]["lfs"]["files"] == 2
+
+
+@pytest.mark.parametrize(
+    "spoil",
+    [
+        lambda described: "x",
+        lambda described: {**described, "description": "x"},
+        lambda described: {**described, "description": {**described["description"], "path": "/etc/hostname"}},
+        lambda described: {**described, "description": {"path": described["description"]["path"]}},
+    ],
+)
+def test_what_the_index_stored_in_another_shape_or_for_another_path_is_not_served(workspace: Path, lister: types.ModuleType, spoil) -> None:
+    first = lister.projects(workspace)
+    index = workspace / ".moody" / "projects.json"
+    held = json.loads(index.read_text())
+    entry = next(entry for entry in held["projects"] if entry["app"] == "unreal")
+    entry["described"] = spoil(entry["described"])
+    index.write_text(json.dumps(held))
+    assert lister.projects(workspace, quick=True)[0]["path"] == first[0]["path"]
+    index.write_text(json.dumps(held))
+    lister.calls.clear()
+    assert lister.projects(workspace) == first and "git" in lister.calls

@@ -2121,6 +2121,14 @@ def readable_size(size: int) -> str:
     return f"{size / (1024 * MEGABYTE):.1f} GB"
 
 
+def readable_time(seconds: int) -> str:
+    """A time in seconds since 1970 as a person reads it, `2026-11-30 01:15 UTC`; `an unknown time` where no date holds it."""
+    try:
+        return f"{datetime.fromtimestamp(seconds, timezone.utc):%Y-%m-%d %H:%M} UTC"
+    except (OverflowError, OSError, ValueError):
+        return "an unknown time"
+
+
 def media_kind(name: str) -> str:
     """What a file is to a preview, by its name's ending: `image`, `audio`, or `video`, and `file` for anything else.
 
@@ -3020,7 +3028,7 @@ class Agent:
             )
             lines.extend(
                 f"- {entry['path'][len(folder):]} "
-                f"({datetime.fromtimestamp(entry['modified'], timezone.utc):%Y-%m-%d %H:%M} UTC, {readable_size(entry['size_bytes'])})"
+                f"({readable_time(entry['modified'])}, {readable_size(entry['size_bytes'])})"
                 for entry in files[: self.PROJECT_FILES_SHOWN]
             )
             if len(files) > self.PROJECT_FILES_SHOWN:

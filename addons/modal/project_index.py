@@ -46,7 +46,9 @@ exclusive `flock` on a lock file on the machine's own disk, beside the clone's
 for it: it tries it without blocking, and where it is held it answers without
 storing. Two machines of one person are not kept apart: each replaces the file
 whole with what its own walk found, and what one stored about a path the other
-drops costs only describing it once more.
+drops costs only describing it once more. So nothing that has to outlast such
+a replacement is an edit of the file: a tool that changes a project behind its
+describer's back leaves a note in a file of its own (`touch`).
 
 Installed twice from this one file: as the command, and in
 `/usr/local/share/selkies-modal` for the describers to import.
@@ -61,6 +63,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager, suppress
 from pathlib import Path
@@ -80,6 +83,8 @@ APPS = {suffix: app for app, suffixes in KINDS.items() for suffix in suffixes}
 SKIPPED = frozenset({"Intermediate", "Saved", "DerivedDataCache", "Binaries", "node_modules"})
 MAX_DEPTH = 8
 INDEX = Path(".moody") / "projects.json"
+# Beside the index: one file per project whose files a tool wrote outside what its describer watches (`touch`)
+TOUCHED = Path(".moody") / "touched"
 VERSION = 1
 # On the machine's own disk, where the clone's lock is too (unreal/clone.py)
 LOCKS = Path("/tmp/selkies-modal")
@@ -198,19 +203,35 @@ def locked(root: Path, wait: bool) -> Iterator[bool]:
             file.close()
 
 
-def forget(root: Path, folder: Path) -> None:
-    """Drop what the file under `root` stored about the projects in `folder`, whose files were written outside Git.
+def touch(root: Path, folder: Path) -> None:
+    """Note, under `root`, that the project in `folder` had files written by other than what its describer watches.
 
-    A describer's fingerprint sees only what Git and the project's descriptor
-    leave, so a tool that writes a project's files another way calls this,
-    and the next ask describes the project anew.
+    A describer's fingerprint sees only what it reads (Unreal's: Git's state
+    and the project's descriptor), so a tool that writes a project's files
+    another way calls this and the describer reads `touched` into its
+    fingerprint. The note is a file of the project's own beside the index,
+    not an edit of the index: another machine replacing the index whole with
+    what it read earlier cannot bring a description from before the note
+    back. Failing to write it is not an error; the description then stays as
+    of the project's last change its describer saw.
     """
-    with locked(root, wait=True):
-        stored = load(root)
-        for entry in stored.values():
-            if os.path.realpath(str(entry.get("folder"))) == os.path.realpath(folder):
-                entry.pop("described", None)
-        save(root, sorted(stored.values(), key=lambda entry: Path(entry["path"])))
+    with suppress(OSError):
+        note = touched_note(root, folder)
+        note.parent.mkdir(parents=True, exist_ok=True)
+        note.write_text(f"{time.time_ns()}\n")
+
+
+def touched(root: Path, folder: Path) -> int | None:
+    """When `touch` last noted the project in `folder`, as a modification time in nanoseconds; None where it never did."""
+    try:
+        return touched_note(root, folder).stat().st_mtime_ns
+    except OSError:
+        return None
+
+
+def touched_note(root: Path, folder: Path) -> Path:
+    """The file `touch` writes for the project in `folder`, named by the folder's real path."""
+    return root / TOUCHED / hashlib.sha256(os.fsencode(os.path.realpath(folder))).hexdigest()[:16]
 
 
 def main(arguments: list[str]) -> int:

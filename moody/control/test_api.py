@@ -4546,6 +4546,18 @@ def test_a_turn_starts_with_the_files_a_running_engine_opens_in_the_project_fold
     assert unreal_engine["id"] not in lines[heading]
 
 
+def test_a_project_file_with_a_time_no_date_holds_is_still_listed_and_the_turn_starts(studio):
+    client, model, launcher, store = studio.client, studio.model, studio.launcher, studio.store
+    film = new_project(client)
+    engine = start_engine(studio, film["id"], "blender")
+    folder = f"/home/ubuntu/workspace/projects/{film['id']}"
+    scene = project_file(f"{folder}/scene.blend", modified=300_000_000_000)
+    launcher.project_files[store.sessions[engine["id"]]["sandbox_id"]] = [scene]
+    model.script(reply(say("Hello.")))
+    message(client, film["id"], "Hi")
+    assert "- scene.blend (an unknown time, 3.0 MB)" in turn_state(model.requests[-1]).splitlines()
+
+
 def test_unreal_open_opens_the_editor_on_the_agents_branch_for_an_older_project_and_shows_it(studio, unreal_for_everyone):
     client, model, launcher = studio.client, studio.model, studio.launcher
     game, engine, sandbox = running_unreal(studio)

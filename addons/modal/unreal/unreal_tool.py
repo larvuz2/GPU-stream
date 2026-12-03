@@ -366,8 +366,9 @@ def fetched(asset: str, branch: str, overwrite: bool, look: bool, seconds: float
     """Fetch an asset of another branch with what it references (`fetch.py`), then have the editor take it in.
 
     The files are written from the LFS store without Git's index knowing, so
-    the project's stored description is dropped where any was written
-    (`project_index.forget`), and the next listing describes it anew.
+    the fetch is noted for the project (`project_index.touch`) where it wrote
+    any, or failed after it may have, and the next listing describes the
+    project anew.
 
     Raises:
         SystemExit: 1 where nothing could be fetched, with why.
@@ -375,14 +376,16 @@ def fetched(asset: str, branch: str, overwrite: bool, look: bool, seconds: float
     from fetch import FETCH_SECONDS, FetchError, fetch
 
     project_dir = Path(tool("project_dir")["project_dir"])
+    workspace = os.environ.get("SELKIES_MODAL_WORKSPACE")
     began = time.monotonic()
+    done = None
     try:
         done = fetch(project_dir, asset, branch, overwrite, look, FETCH_SECONDS if seconds is None else seconds)
     except FetchError as error:
         fail(1, str(error))
-    workspace = os.environ.get("SELKIES_MODAL_WORKSPACE")
-    if done.written and workspace:
-        project_index.forget(Path(workspace), project_dir)
+    finally:
+        if workspace and (done is None or done.written):
+            project_index.touch(Path(workspace), project_dir)
     report = done.report()
     folders = sorted({"/Game/" + str(Path(name).parent).strip(".").strip("/") for name in done.written})
     loaded = tool("take_in", folders=[folder.rstrip("/") for folder in folders], asset=asset)

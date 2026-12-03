@@ -966,9 +966,10 @@ wherever the developer cloned it, as JSON; from Python,
 
 It takes the `.uproject` files from the workspace's listing of project files
 (below), and stores each description in that listing's file under a
-fingerprint read without Git (the `.uproject`, its `Plugins` folder, and the
-repository's `HEAD`, `index`, and `config`), so a description is computed once
-per change rather than once per ask; `--quick` starts the full description in
+fingerprint read without Git (the `.uproject`, its `Plugins` folder, the
+repository's `HEAD`, `index`, and `config`, each submodule's index, and the
+last `selkies-modal-unreal-tool fetch`), so a description is computed once per
+change rather than once per ask; `--quick` starts the full description in
 the background where it is not stored yet, and so does the clone once it is
 done. `unreal/projects.py` documents every field and what the fingerprint does
 not see, and `pytest addons/modal/unreal` tests it.
