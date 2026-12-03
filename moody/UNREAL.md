@@ -211,7 +211,10 @@ against stand-ins for it.
   `unreal_projects(sandbox)` returns, describes every `.uproject` in the
   workspace: the engine it was saved with, its C++ modules, its enabled plugins
   and whether each has its source in `Plugins/`, whether its files are in Git
-  LFS and fetched, and its size. The Unreal view is port 8090, reached with
+  LFS and fetched, and its size. Each description is stored in the
+  workspace's `.moody/projects.json`, which `selkies-modal-projects` keeps for
+  every app's project files, under a fingerprint of the project and its
+  repository, so it is computed once per change. The Unreal view is port 8090, reached with
   `unreal_view_link(sandbox)`: a page saying Unreal is not open yet, served by
   an s6 service whose server the player is to replace.
   `selkies-modal-unreal-open` starts the editor off screen with editor

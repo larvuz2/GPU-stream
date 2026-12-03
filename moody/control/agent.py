@@ -2839,6 +2839,7 @@ class Agent:
                 "Open engines:",
                 *(engines or ["- (none)"]),
                 *self.unreal_state(turn, open_engines, history),
+                *self.project_files_state(turn, open_engines),
             ]
         )
 
@@ -2947,6 +2948,55 @@ class Agent:
                     "Before anything else, call unreal_projects and tell the person what you found in the ones not "
                     "reported yet (engine version, C++ or Blueprints, plugins, Git LFS), and offer to open it in Unreal."
                 )
+        return lines
+
+    # How many of an engine's project files a turn's start names
+    PROJECT_FILES_SHOWN = 20
+
+    def project_files_state(self, turn: Turn, engines: list[dict[str, Any]]) -> list[str]:
+        """What a turn's start says of the files each running engine of an app other than Unreal can open.
+
+        Each such machine lists its own app's project files in the workspace (`projects` in
+        `addons/modal/sandbox.py`, which asks no machine of an app that has none); those inside the
+        project's folder are named, newest first, at most `PROJECT_FILES_SHOWN`, as paths
+        `engine_files` takes, so the agent opens one without looking folder by folder. Nothing is
+        said where there are none or the machine could not be asked, which one started before the
+        listing cannot: that is no news to act on. Unreal's projects are `unreal_state`'s.
+        """
+        folder = project_folder(turn.project_id) + "/"
+        lines = []
+        for engine in engines:
+            if engine["app"] == "unreal" or engine["status"] != "running":
+                continue
+            try:
+                found = self.sessions.engine_project_files(turn.user, turn.project_id, engine["id"])
+            except Refused:
+                continue
+            files = sorted(
+                (
+                    entry
+                    for entry in found
+                    if isinstance(entry.get("path"), str)
+                    and entry["path"].startswith(folder)
+                    and isinstance(entry.get("modified"), int)
+                    and isinstance(entry.get("size_bytes"), int)
+                ),
+                key=lambda entry: entry["modified"],
+                reverse=True,
+            )
+            if not files:
+                continue
+            lines.append(
+                f"Files {self.app_name(engine['app'])} opens in engine {engine['id']}'s project folder, newest first "
+                "(paths as engine_files takes them):"
+            )
+            lines.extend(
+                f"- {entry['path'][len(folder):]} "
+                f"({datetime.fromtimestamp(entry['modified'], timezone.utc):%Y-%m-%d %H:%M} UTC, {readable_size(entry['size_bytes'])})"
+                for entry in files[: self.PROJECT_FILES_SHOWN]
+            )
+            if len(files) > self.PROJECT_FILES_SHOWN:
+                lines.append(f"- and {len(files) - self.PROJECT_FILES_SHOWN} more")
         return lines
 
     # What the loop asks of the agent (`turn.Host`)

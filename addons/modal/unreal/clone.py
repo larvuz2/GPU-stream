@@ -67,12 +67,17 @@ when the dialog is closed. While it runs, the clone counts as use of the session
 (`SELKIES_MODAL_ACTIVITY_FILE`), so the idle timeout does not cut a large one
 short.
 
+Once the clone is done, the full description of the workspace's Unreal
+projects starts in a session of its own (`describe_ahead`), so the person's next
+message finds it stored rather than waiting seconds for it (`projects.py`).
+
 The exit status is 0 when the clone is there (`done`), 1 when it is not
 (`failed`), and 2 when there is nothing to clone.
 """
 
 from __future__ import annotations
 
+import contextlib
 import fcntl
 import json
 import os
@@ -422,6 +427,18 @@ def keep_session_in_use() -> None:
     threading.Thread(target=touch, daemon=True).start()
 
 
+def describe_ahead() -> None:
+    """Start `selkies-modal-unreal-projects --warm` detached, its output discarded; a machine without it goes on."""
+    with contextlib.suppress(OSError):
+        subprocess.Popen(
+            ["selkies-modal-unreal-projects", "--warm"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+
+
 def status_file() -> Path:
     """The status file the image names."""
     name = os.environ.get("SELKIES_MODAL_UNREAL_CLONE_STATUS")
@@ -478,6 +495,7 @@ def main(arguments: list[str]) -> int:
             return 1
         else:
             status.set("done", detail)
+            describe_ahead()
             return 0
         finally:
             # The end of the progress dialog's bar, which closes it

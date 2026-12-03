@@ -2,9 +2,9 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Find the Unreal projects in the workspace and describe each, as JSON.
+"""Describe the Unreal projects in the workspace, as JSON.
 
-    selkies-modal-unreal-projects [--quick] [FOLDER]
+    selkies-modal-unreal-projects [--quick | --warm] [FOLDER]
 
 A developer clones their team's repository into the workspace with the GitHub
 client, wherever they choose, so the session finds the `.uproject` files
@@ -13,11 +13,10 @@ rather than being told where they are: Moody's agent reads this
 and what opening it will take. FOLDER is the workspace
 (`SELKIES_MODAL_WORKSPACE`) unless given.
 
-**Finding.** The folders are walked without following links, skipping hidden
-ones (`.git`, and the workspace's `.home` and `.blender`) and the ones Unreal
-and its tools regenerate (`Intermediate`, `Saved`, `DerivedDataCache`,
-`Binaries`, and `node_modules`), at most eight deep. A folder holding a
-`.uproject` is a project, and nothing under it is searched for another.
+**Finding.** The `.uproject` files are those the workspace's walk finds
+(`project_index.py`, `selkies-modal-projects`), which owns the rule: no links
+followed, hidden and regenerated folders skipped, and nothing searched under a
+folder that holds a `.uproject`.
 
 **Describing.** The output is a list, one object per project, sorted by path:
 
@@ -41,8 +40,8 @@ and its tools regenerate (`Intermediate`, `Saved`, `DerivedDataCache`,
   (`uses_lfs`, from the repository's attributes), how many (`files`), and how
   many hold their content rather than LFS's pointer (`fetched`, and
   `not_fetched`, which a clone without LFS, or with its download skipped, leaves).
-- `size_bytes` and `size`: the project's files, without the folders skipped
-  above, so the content actually checked out.
+- `size_bytes` and `size`: the project's files, without the folders the walk
+  skips, so the content actually checked out.
 
 **What it costs.** The workspace is a Modal Volume, which a new machine reads
 over the network: a file's metadata is cheap, but the first read of its
@@ -53,11 +52,51 @@ fetched each one, which held a project of a few thousand assets for minutes
 before its editor could start. `--quick` leaves out what needs a walk of every
 file, `size_bytes` and the repository's `lfs` (both null), for a caller that
 needs only what the descriptors say: opening a project, and the listing at
-the start of each of the agent's turns.
+the start of each of the agent's turns. Measured on a fresh machine with a
+repository of 12,000 LFS files: `--quick` took 5.2 s on the machine's first
+ask (Git reading the repository over the network) and 0.04 s after; the full
+description took 5.9 s on one machine's first ask and 12.3 s on another's, and
+3.5 to 4.3 s after, growing with the project.
+
+**Stored descriptions.** So a description is computed once per change rather
+than once per ask, each is stored in the workspace's index file as its entry's
+`described`, under a fingerprint read without running Git (`fingerprint`):
+the `.uproject`'s modification time and size, its `Plugins` folder's
+modification time, and, for a project in a repository whose `.git` folder is
+found walking up to FOLDER, that repository's `HEAD` text and the modification
+time and size of its `index` and `config`. The Volume keeps file times to the
+nanosecond across machines, so a fingerprint made on one machine matches on
+the next. A description is served while its fingerprint matches. For a project
+in a repository the full description is stored too: every Git operation,
+`git lfs pull` and `git lfs checkout` included, rewrites the index file, so the
+fingerprint sees it. Outside one nothing cheap says its files changed, so only
+the quick part is stored and the size is measured on every full ask. A project
+whose `.git` is a file (a worktree or a submodule) has no fingerprint and is
+described anew on every ask. A fingerprint is not stored while a file it reads
+changed in the last `FRESH_SECONDS`, since whole changes inside that window
+could leave the same stamp, as Git's own index has it. Measured on a fresh
+machine with that repository, its descriptions stored by the machine before:
+the first `--quick` took 0.5 s and the first full description 0.15 s.
+
+What the fingerprint does not see: a plugin's descriptor edited in place by
+hand, and files the editor saves without a Git operation, so a size and an
+LFS count are as of the project's last Git operation, or the last
+`selkies-modal-unreal-tool fetch`, which drops the project's stored description
+(`project_index.forget`).
+
+**Warming ahead.** A `--quick` ask that finds a project in a repository whose
+full description is not stored for its current fingerprint starts this command
+with `--warm` in a session of its own, its output discarded, and the clone
+(`clone.py`) does the same once it is done. `--warm` describes in full and
+stores, and exits at once where another lister holds the index's lock: the
+full lister holds it while it describes, and a full ask waits for it and reads
+the index again once it has it, so nothing is measured twice. `--quick` never
+waits: where the lock is held it answers without storing.
 
 A `.uproject` that is not readable JSON is still listed, with `error` saying
 why and its fields empty. Git is asked with `safe.directory` open, so the
-description reads the same whichever user runs it; nothing here writes.
+description reads the same whichever user runs it; nothing of a project is
+written.
 
 This is Python because the base image has it, and the descriptors are JSON.
 """
@@ -69,42 +108,22 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
-SKIPPED = frozenset({"Intermediate", "Saved", "DerivedDataCache", "Binaries", "node_modules"})
-MAX_DEPTH = 8
+sys.path[:0] = ["/usr/local/share/selkies-modal", str(Path(__file__).resolve().parent.parent)]
+
+import project_index  # noqa: E402
+from project_index import skipped  # noqa: E402
+
 LFS_POINTER = b"version https://git-lfs.github.com/spec/"
 # The largest a Git LFS pointer file is: its spec caps one at 1024 bytes, and a larger file holds content
 POINTER_MOST_BYTES = 1024
 VERSION = re.compile(r"\d+\.\d+(\.\d+)?")
-
-
-def skipped(name: str) -> bool:
-    """Whether a folder of that name is left out of every walk: hidden, or regenerated by Unreal."""
-    return name.startswith(".") or name in SKIPPED
-
-
-def find_projects(root: Path) -> list[Path]:
-    """Every `.uproject` under `root`, none searched for under a folder that already holds one."""
-    found: list[Path] = []
-    pending = [(root, 0)]
-    while pending:
-        folder, depth = pending.pop()
-        try:
-            entries = list(os.scandir(folder))
-        except OSError:
-            continue
-        projects = [Path(e.path) for e in entries if e.name.endswith(".uproject") and e.is_file(follow_symlinks=False)]
-        if projects:
-            found.extend(projects)
-            continue
-        if depth < MAX_DEPTH:
-            pending.extend(
-                (Path(e.path), depth + 1) for e in entries if e.is_dir(follow_symlinks=False) and not skipped(e.name)
-            )
-    return sorted(found)
+# How recent a change to a file the fingerprint reads keeps it from being stored
+FRESH_SECONDS = 2
 
 
 def read_json(path: Path) -> dict[str, Any]:
@@ -300,6 +319,12 @@ def size_text(size: int) -> str:
     return f"{value:.1f} TB"
 
 
+def size_of(folder: Path) -> dict[str, Any]:
+    """The `size_bytes` and `size` of a project's files, which walks every one of them."""
+    size = sum(entry.stat(follow_symlinks=False).st_size for entry in walk_files(folder))
+    return {"size_bytes": size, "size": size_text(size)}
+
+
 def describe(path: Path, quick: bool = False) -> dict[str, Any]:
     """Everything this reports about one `.uproject`; with `quick`, without its size and LFS state."""
     folder = path.parent
@@ -311,7 +336,6 @@ def describe(path: Path, quick: bool = False) -> dict[str, Any]:
         project["error"] = f"{path.name} is not readable as a project descriptor: {error}"
     association = descriptor.get("EngineAssociation")
     association = association if isinstance(association, str) else ""
-    size = None if quick else sum(entry.stat(follow_symlinks=False).st_size for entry in walk_files(folder))
     project.update(
         {
             "engine_association": association,
@@ -319,26 +343,140 @@ def describe(path: Path, quick: bool = False) -> dict[str, Any]:
             "modules": modules(descriptor),
             "plugins": enabled_plugins(descriptor, folder),
             "repository": repository(folder, quick),
-            "size_bytes": size,
-            "size": None if size is None else size_text(size),
+            **({"size_bytes": None, "size": None} if quick else size_of(folder)),
         }
     )
     return project
 
 
+def quick_of(project: dict[str, Any]) -> dict[str, Any]:
+    """A description as `--quick` prints it: its size and its repository's LFS state null."""
+    quick = {**project, "size_bytes": None, "size": None}
+    if quick["repository"] is not None:
+        quick["repository"] = {**quick["repository"], "lfs": None}
+    return quick
+
+
+def stamp(path: Path) -> list[int] | None:
+    """A file's modification time in nanoseconds and its size, or None where it is not there."""
+    try:
+        status = path.stat()
+    except OSError:
+        return None
+    return [status.st_mtime_ns, status.st_size]
+
+
+def fingerprint(path: Path, root: Path) -> dict[str, Any] | None:
+    """What changes when a project's description may have, read without Git; None where it cannot be told.
+
+    The module docblock's "Stored descriptions" says what it holds and what
+    it misses. The repository is the first `.git` folder walking up from the
+    project's folder to `root`; a `.git` file there (a worktree or a
+    submodule) leaves the project with no fingerprint.
+    """
+    repository = None
+    for folder in (path.parent, *path.parent.parents):
+        dot = folder / ".git"
+        if dot.is_dir():
+            try:
+                head = (dot / "HEAD").read_text(errors="replace")
+            except OSError:
+                return None
+            repository = {"head": head, "index": stamp(dot / "index"), "config": stamp(dot / "config")}
+            break
+        if dot.exists():
+            return None
+        if folder == root:
+            break
+    plugins = stamp(path.parent / "Plugins")
+    return {"uproject": stamp(path), "plugins": plugins and plugins[0], "git": repository}
+
+
+def settled(current: dict[str, Any]) -> bool:
+    """Whether every file a fingerprint reads last changed more than `FRESH_SECONDS` ago."""
+    git_stamps = [current["git"]["index"], current["git"]["config"]] if current["git"] else []
+    times = [current["plugins"], *(each[0] for each in (current["uproject"], *git_stamps) if each)]
+    return time.time_ns() - max((each for each in times if each is not None), default=0) > FRESH_SECONDS * 10**9
+
+
+def described(entry: dict[str, Any], root: Path, quick: bool) -> tuple[dict[str, Any], bool]:
+    """A project's description, served from the index entry where its fingerprint matches, and whether it is cold.
+
+    The entry's `described` becomes what is to be stored: the fingerprint,
+    the description (whole for a project in a repository, its quick part
+    otherwise), and whether it is whole (`full`). Cold means the project is
+    in a repository and its full description is not stored, which a `--quick`
+    ask warms ahead.
+    """
+    path = Path(entry["path"])
+    current = fingerprint(path, root)
+    stored = entry.get("described") or {}
+    if current is None or stored.get("fingerprint") != current:
+        stored = {}
+    in_git = current is not None and current["git"] is not None
+    project = stored.get("description")
+    if project is None or (in_git and not quick and not stored.get("full")):
+        project = describe(path, quick)
+        # A repository above FOLDER is one the fingerprint cannot see, so its LFS state is never stored
+        if current is not None and settled(current) and (in_git or project["repository"] is None):
+            full = in_git and not quick
+            entry["described"] = {"fingerprint": current, "full": full, "description": project if full else quick_of(project)}
+        else:
+            entry.pop("described", None)
+    elif not quick and not in_git:
+        project = {**project, **size_of(path.parent)}
+    cold = in_git and not entry.get("described", {}).get("full")
+    return (quick_of(project) if quick else project), cold
+
+
+def warm_ahead(root: Path) -> None:
+    """Start the full lister for `root` in a session of its own, its output discarded, to store the full descriptions."""
+    subprocess.Popen(
+        [sys.executable, str(Path(__file__).resolve()), "--warm", str(root)],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+
+
+def projects(root: Path, quick: bool = False, warm: bool = False) -> list[dict[str, Any]]:
+    """The description of every Unreal project under `root`, served from the index where it still holds.
+
+    A full ask waits for the index's lock and a `--quick` one never does;
+    `warm` tries it without waiting and does nothing where it is held.
+    """
+    cold = False
+    found = []
+    with project_index.locked(root, wait=not (quick or warm)) as held:
+        if warm and not held:
+            return []
+        entries = project_index.listing(root)
+        for entry in entries:
+            if entry["app"] == "unreal":
+                project, entry_cold = described(entry, root, quick)
+                found.append(project)
+                cold |= entry_cold
+        if held:
+            project_index.save(root, entries)
+    if quick and cold:
+        warm_ahead(root)
+    return found
+
+
 def main() -> int:
     """Print the description of every project under the folder given, or the workspace."""
     arguments = sys.argv[1:]
-    quick = "--quick" in arguments
-    arguments = [argument for argument in arguments if argument != "--quick"]
-    if len(arguments) > 1 or arguments[:1] in (["-h"], ["--help"]):
-        print("usage: selkies-modal-unreal-projects [--quick] [FOLDER]", file=sys.stderr)
+    quick, warm = "--quick" in arguments, "--warm" in arguments
+    arguments = [argument for argument in arguments if argument not in ("--quick", "--warm")]
+    if len(arguments) > 1 or arguments[:1] in (["-h"], ["--help"]) or (quick and warm):
+        print("usage: selkies-modal-unreal-projects [--quick | --warm] [FOLDER]", file=sys.stderr)
         return 2
     root = Path(arguments[0] if arguments else os.environ.get("SELKIES_MODAL_WORKSPACE") or Path.cwd())
     if not root.is_dir():
         print(f"selkies-modal-unreal-projects: {root} is not a folder", file=sys.stderr)
         return 2
-    json.dump([describe(path, quick) for path in find_projects(root)], sys.stdout, indent=2)
+    json.dump(projects(root, quick, warm), sys.stdout, indent=2)
     sys.stdout.write("\n")
     return 0
 

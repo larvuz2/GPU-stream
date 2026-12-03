@@ -676,6 +676,8 @@ class FakeLauncher:
         # The .uproject files each Sandbox's workspace holds, as the machine reports them
         self.uprojects: dict[str, list[dict[str, Any]]] = {}
         self.project_reads: list[str] = []
+        # Every app's project files each Sandbox's workspace holds; a Sandbox not named has no such listing
+        self.project_files: dict[str, list[dict[str, Any]]] = {}
         # Whether each listing asked only what the descriptors say (`quick`)
         self.quick_reads: list[bool] = []
         self.links: list[tuple[str, str]] = []
@@ -735,6 +737,11 @@ class FakeLauncher:
         self.project_reads.append(sandbox_id)
         self.quick_reads.append(quick)
         return copy.deepcopy(self.uprojects.get(sandbox_id, []))
+
+    def projects(self, sandbox_id: str, app: str) -> list[dict[str, Any]]:
+        if sandbox_id not in self.project_files:
+            raise RuntimeError("the session's project files could not be read: selkies-modal-projects: not found")
+        return [copy.deepcopy(entry) for entry in self.project_files[sandbox_id] if entry["app"] == app]
 
     def stop(self, sandbox_id: str) -> None:
         self.stopped.append(sandbox_id)
@@ -4498,6 +4505,45 @@ def test_the_agent_is_told_of_an_unreal_project_until_it_has_looked_at_it(studio
     state = turn_state(model.requests[-1])
     assert path in state and "not reported yet" not in state, "what the agent looked at is not raised again"
     assert launcher.project_reads == [sandbox] * 5, "once at each turn's start where Unreal runs, and once for the call"
+
+
+def project_file(path: str, app: str = "blender", modified: int = 1_796_000_000, size_bytes: int = 3_145_728) -> dict[str, Any]:
+    """A project file as the machine lists it (`addons/modal/project_index.py`)."""
+    name = PurePosixPath(path)
+    return {"app": app, "path": path, "name": name.stem, "folder": str(name.parent), "modified": modified, "size_bytes": size_bytes}
+
+
+def test_a_turn_starts_with_the_files_a_running_engine_opens_in_the_project_folder_newest_first(studio, unreal_for_everyone):
+    client, model, launcher, store = studio.client, studio.model, studio.launcher, studio.store
+    game, unreal_engine, unreal_sandbox = running_unreal(studio, sessions=2)
+    engine = start_engine(studio, game["id"], "blender")
+    sandbox = store.sessions[engine["id"]]["sandbox_id"]
+    model.script(reply(say("Hello.")))
+    message(client, game["id"], "Hi")
+    state = turn_state(model.requests[-1])
+    assert "Files Blender opens" not in state and "project files" not in state, "a machine without the listing says nothing"
+
+    folder = f"/home/ubuntu/workspace/projects/{game['id']}"
+    scenes = [project_file(f"{folder}/shots/s{n:02}.blend", modified=1_796_000_000 + 60 * n) for n in range(23)]
+    launcher.project_files[sandbox] = [
+        *scenes,
+        project_file(f"{folder}/comp/Main.nk", app="nuke"),
+        project_file("/home/ubuntu/workspace/projects/other/elsewhere.blend", modified=1_797_000_000),
+    ]
+    path = f"{folder}/ember-ridge/EmberRidge.uproject"
+    launcher.uprojects[unreal_sandbox] = [uproject(path)]
+    model.script(reply(say("Hello.")))
+    message(client, game["id"], "Hi again")
+    lines = turn_state(model.requests[-1]).splitlines()
+    heading = next(index for index, line in enumerate(lines) if line.startswith("Files Blender opens"))
+    assert engine["id"] in lines[heading] and "engine_files" in lines[heading]
+    listed = lines[heading + 1 : heading + 22]
+    assert listed[0] == "- shots/s22.blend (2026-11-30 01:15 UTC, 3.0 MB)", "newest first, relative to the project folder"
+    assert [line.split()[1] for line in listed[:20]] == [f"shots/s{n:02}.blend" for n in range(22, 2, -1)]
+    assert listed[20] == "- and 3 more"
+    assert not any("elsewhere" in line or "Main.nk" in line for line in lines), "another project's files and another app's are not said"
+    assert f"- {path} (EmberRidge), not reported yet" in lines, "Unreal's lines are as they were"
+    assert unreal_engine["id"] not in lines[heading]
 
 
 def test_unreal_open_opens_the_editor_on_the_agents_branch_for_an_older_project_and_shows_it(studio, unreal_for_everyone):

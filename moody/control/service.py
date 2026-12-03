@@ -799,6 +799,9 @@ class Launcher(Protocol):
     def unreal_projects(self, sandbox_id: str, quick: bool = False) -> list[dict[str, Any]]:
         """The `.uproject` files in an Unreal engine's workspace, as the machine reports them (`unreal.found_project`)."""
 
+    def projects(self, sandbox_id: str, app: str) -> list[dict[str, Any]]:
+        """An app's project files in an engine's workspace: `{app, path, name, folder, modified, size_bytes}` each."""
+
     def clone_status(self, sandbox_id: str) -> dict[str, Any] | None:
         """What the machine reports of the clone it made as it started: `{state, path, detail}`, or nothing."""
 
@@ -2021,6 +2024,19 @@ class Sessions:
         except (Exception, SystemExit) as error:
             raise Refused(502, f"The engine could not list its projects: {error}") from error
         return [unreal.found_project(raw, version) for raw in found if isinstance(raw, dict)]
+
+    def engine_project_files(self, user: User, project_id: str, session_id: str) -> list[dict[str, Any]]:
+        """The project files of a running engine's own app in its workspace, as its machine lists them (`projects`).
+
+        Raises:
+            Refused: as `running_engine` does, and 502 where the machine could not be read.
+        """
+        row = self.running_engine(user, project_id, session_id)
+        try:
+            found = self.launcher.projects(row["sandbox_id"], row["app"])
+        except (Exception, SystemExit) as error:
+            raise Refused(502, f"The engine could not list its project files: {error}") from error
+        return [entry for entry in found if isinstance(entry, dict)]
 
     # Engines in the person's browser: the page's side of what `browser.py` asks of it
 

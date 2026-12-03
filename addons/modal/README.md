@@ -950,9 +950,29 @@ wherever the developer cloned it, as JSON; from Python,
 
 (Abridged: the project enables thirteen plugins.)
 
-It skips hidden folders and the ones Unreal regenerates (`Intermediate`,
-`Saved`, `DerivedDataCache`, `Binaries`); `unreal/projects.py` documents every
-field, and `pytest addons/modal/unreal` tests it.
+It takes the `.uproject` files from the workspace's listing of project files
+(below), and stores each description in that listing's file under a
+fingerprint read without Git (the `.uproject`, its `Plugins` folder, and the
+repository's `HEAD`, `index`, and `config`), so a description is computed once
+per change rather than once per ask; `--quick` starts the full description in
+the background where it is not stored yet, and so does the clone once it is
+done. `unreal/projects.py` documents every field and what the fingerprint does
+not see, and `pytest addons/modal/unreal` tests it.
+
+### Every app's project files
+
+`selkies-modal-projects [--app APP] [FOLDER]`, on every session, lists the
+files each app opens (`.uproject`, `.blend`, `.nk`, `.fcproj`, `.pcraft`,
+`.psd`, `.psb`, `.scraft`, `.vectorcraft`, `.dxf`, `.dwg`) anywhere in the
+workspace, as JSON entries with `app`, `path`, `name`, `folder`, `modified`,
+and `size_bytes`; from Python, `projects(sandbox, app=None)`. One walk finds
+them, skipping hidden folders and the ones Unreal regenerates (`Intermediate`,
+`Saved`, `DerivedDataCache`, `Binaries`, `node_modules`) and never entering an
+Unreal project, and runs on every ask (0.15 s on a fresh machine for a
+workspace holding a 12,000-file repository and 6,000 loose files). The list is kept in the workspace at
+`.moody/projects.json`, rewritten only when it changed; the walk, not the file,
+decides which paths exist. [`project_index.py`](project_index.py) documents it,
+and `pytest addons/modal` tests it.
 
 ### The Unreal view
 

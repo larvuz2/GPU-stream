@@ -426,6 +426,9 @@ In short:
 - **Hand-offs are files** in the project folder, under `handoff/<from>-to-<to>/`. An engine sees
   the folder as it was when it started, so a file goes to an engine that is already running with
   `engine_send`, and `engine_files` confirms it on the engine that is about to open it.
+- **Finding a file to open.** The state names the files each running engine opens in the project
+  folder; `selkies-modal-projects`, run with `engine_exec`, lists every app's project files in the
+  workspace.
 - **Show your work** in small pictures as it goes, about one per stretch of work
   ([Keeping the person informed](#keeping-the-person-informed)).
 
