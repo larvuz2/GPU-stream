@@ -84,10 +84,12 @@ import sys
 import time
 from pathlib import Path
 
-sys.path[:0] = ["/usr/local/share/selkies-modal/unreal", str(Path(__file__).resolve().parent)]
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = ["/usr/local/share/selkies-modal/unreal", "/usr/local/share/selkies-modal", str(HERE), str(HERE.parent)]
 
 from editor import EditorError, answers, run  # noqa: E402
 from render import encode, fail, project_folder, render_sequence  # noqa: E402
+import project_index  # noqa: E402
 import readiness  # noqa: E402
 
 RESULT_PREFIX = "MOODY_TOOL "
@@ -363,17 +365,27 @@ def wait_for_marker(marker: Path, limit: float) -> dict:
 def fetched(asset: str, branch: str, overwrite: bool, look: bool, seconds: float | None) -> dict:
     """Fetch an asset of another branch with what it references (`fetch.py`), then have the editor take it in.
 
+    The files are written from the LFS store without Git's index knowing, so
+    the fetch is noted for the project (`project_index.touch`) where it wrote
+    any, or failed after it may have, and the next listing describes the
+    project anew.
+
     Raises:
         SystemExit: 1 where nothing could be fetched, with why.
     """
     from fetch import FETCH_SECONDS, FetchError, fetch
 
     project_dir = Path(tool("project_dir")["project_dir"])
+    workspace = os.environ.get("SELKIES_MODAL_WORKSPACE")
     began = time.monotonic()
+    done = None
     try:
         done = fetch(project_dir, asset, branch, overwrite, look, FETCH_SECONDS if seconds is None else seconds)
     except FetchError as error:
         fail(1, str(error))
+    finally:
+        if workspace and (done is None or done.written):
+            project_index.touch(Path(workspace), project_dir)
     report = done.report()
     folders = sorted({"/Game/" + str(Path(name).parent).strip(".").strip("/") for name in done.written})
     loaded = tool("take_in", folders=[folder.rstrip("/") for folder in folders], asset=asset)

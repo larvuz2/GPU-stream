@@ -64,7 +64,8 @@ Unreal Engine's parts (`unreal_image`, the Unreal view's link
 the clone a machine made, `clone_status`) are looked up on the launcher module
 when they are needed, so a launcher without them still starts every other app;
 so is a machine's idle clock (`session_clock`), which a page reads ahead of a
-stop without it counting as use of the session.
+stop without it counting as use of the session, and every app's project
+files a machine lists (`projects`).
 """
 
 from __future__ import annotations
@@ -281,6 +282,14 @@ class ModalLauncher:
         """
         listing = self.unreal_part("unreal_projects")
         return listing(self.sandbox(sandbox_id), quick=True) if quick else listing(self.sandbox(sandbox_id))
+
+    def projects(self, sandbox_id: str, app: str) -> list[dict[str, Any]]:
+        """An app's project files in the session's workspace (`projects`), none for an app that has no such files.
+
+        Raises:
+            RuntimeError: The machine could not list them, which one started before the listing cannot.
+        """
+        return self.launcher.projects(self.sandbox(sandbox_id), app)
 
     def clone_status(self, sandbox_id: str) -> dict[str, Any] | None:
         """What the session's machine reports of the clone it made as it started (`clone_status`), or nothing.

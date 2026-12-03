@@ -36,8 +36,14 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
-# The largest picture `look` hands the model, which ffmpeg makes far smaller than this
-LOOK_BYTES = 4 * 1024 * 1024
+# The largest picture, as base64, a result hands the model: the smallest limit among the platforms a model is served
+# from (5 MB on Amazon Bedrock; the Claude API takes 10 MB), where one picture over it fails the whole request
+PICTURE_BYTES = 5 * 1024 * 1024
+# The most base64 of pictures one tool's result carries: well inside the smallest request those platforms take (20 MB
+# on Bedrock), since a request carries the conversation's earlier results too
+RESULT_PICTURE_BYTES = 8 * 1024 * 1024
+# The largest picture `look` hands the model, the bytes whose base64 is `PICTURE_BYTES`; ffmpeg makes far smaller
+LOOK_BYTES = PICTURE_BYTES * 3 // 4
 # How long the worker's ffmpeg may take over one file
 LOOK_SECONDS = 60
 # The account the worker's ffmpeg runs as where the worker is root

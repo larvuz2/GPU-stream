@@ -325,7 +325,7 @@ import browser
 import edits
 import genui
 import reading
-from looking import LOOK_BYTES, NoPicture, look_arguments, picture_of
+from looking import LOOK_BYTES, PICTURE_BYTES, RESULT_PICTURE_BYTES, NoPicture, look_arguments, picture_of
 from history import PROJECT_KEY, History, shaped
 from loop import PREFIX, Brief, Loop, Settings, TurnLoop, Workspace, sdk_loop
 from models import ANTHROPIC, CLAUDE_SDK, OPENROUTER, Model
@@ -2121,6 +2121,14 @@ def readable_size(size: int) -> str:
     return f"{size / (1024 * MEGABYTE):.1f} GB"
 
 
+def readable_time(seconds: int) -> str:
+    """A time in seconds since 1970 as a person reads it, `2026-11-30 01:15 UTC`; `an unknown time` where no date holds it."""
+    try:
+        return f"{datetime.fromtimestamp(seconds, timezone.utc):%Y-%m-%d %H:%M} UTC"
+    except (OverflowError, OSError, ValueError):
+        return "an unknown time"
+
+
 def media_kind(name: str) -> str:
     """What a file is to a preview, by its name's ending: `image`, `audio`, or `video`, and `file` for anything else.
 
@@ -2282,6 +2290,34 @@ class Result:
     ok: bool = True
     media: list[dict[str, Any]] = field(default_factory=list)
     ends_turn: bool = False
+
+
+def within_reach(content: str | list[dict[str, Any]]) -> str | list[dict[str, Any]]:
+    """A result's blocks with every picture the model could not be handed put in words instead.
+
+    The model is asked with the whole conversation, so one picture a platform
+    refuses (larger than `PICTURE_BYTES` as base64) would fail every request
+    of the session after it, and the pictures of one result together are held
+    to `RESULT_PICTURE_BYTES`, in the order the tool gave them, so a result is
+    never the request's bulk. A picture left out is a line in its place that
+    says how large it was and why, so the turn goes on and the model knows to
+    look at fewer or smaller pictures.
+    """
+    if isinstance(content, str):
+        return content
+    blocks, carried = [], 0
+    for block in content:
+        size = len(block["source"]["data"]) if block.get("type") == "image" else 0
+        if size > PICTURE_BYTES:
+            why = f"a picture may be at most {readable_size(PICTURE_BYTES)} to be shown to you"
+        elif carried + size > RESULT_PICTURE_BYTES:
+            why = f"the pictures of one result may come to {readable_size(RESULT_PICTURE_BYTES)} at most; look at fewer at once"
+        else:
+            carried += size
+            blocks.append(block)
+            continue
+        blocks.append({"type": "text", "text": f"[A picture of {readable_size(size * 3 // 4)} was left out: {why}.]"})
+    return blocks
 
 
 def on_machine(arguments: dict[str, Any]) -> bool:
@@ -2839,6 +2875,7 @@ class Agent:
                 "Open engines:",
                 *(engines or ["- (none)"]),
                 *self.unreal_state(turn, open_engines, history),
+                *self.project_files_state(turn, open_engines),
             ]
         )
 
@@ -2949,6 +2986,55 @@ class Agent:
                 )
         return lines
 
+    # How many of an engine's project files a turn's start names
+    PROJECT_FILES_SHOWN = 20
+
+    def project_files_state(self, turn: Turn, engines: list[dict[str, Any]]) -> list[str]:
+        """What a turn's start says of the files each running engine of an app other than Unreal can open.
+
+        Each such machine lists its own app's project files in the workspace (`projects` in
+        `addons/modal/sandbox.py`, which asks no machine of an app that has none); those inside the
+        project's folder are named, newest first, at most `PROJECT_FILES_SHOWN`, as paths
+        `engine_files` takes, so the agent opens one without looking folder by folder. Nothing is
+        said where there are none or the machine could not be asked, which one started before the
+        listing cannot: that is no news to act on. Unreal's projects are `unreal_state`'s.
+        """
+        folder = project_folder(turn.project_id) + "/"
+        lines = []
+        for engine in engines:
+            if engine["app"] == "unreal" or engine["status"] != "running":
+                continue
+            try:
+                found = self.sessions.engine_project_files(turn.user, turn.project_id, engine["id"])
+            except Refused:
+                continue
+            files = sorted(
+                (
+                    entry
+                    for entry in found
+                    if isinstance(entry.get("path"), str)
+                    and entry["path"].startswith(folder)
+                    and isinstance(entry.get("modified"), int)
+                    and isinstance(entry.get("size_bytes"), int)
+                ),
+                key=lambda entry: entry["modified"],
+                reverse=True,
+            )
+            if not files:
+                continue
+            lines.append(
+                f"Files {self.app_name(engine['app'])} opens in engine {engine['id']}'s project folder, newest first "
+                "(paths as engine_files takes them):"
+            )
+            lines.extend(
+                f"- {entry['path'][len(folder):]} "
+                f"({readable_time(entry['modified'])}, {readable_size(entry['size_bytes'])})"
+                for entry in files[: self.PROJECT_FILES_SHOWN]
+            )
+            if len(files) > self.PROJECT_FILES_SHOWN:
+                lines.append(f"- and {len(files) - self.PROJECT_FILES_SHOWN} more")
+        return lines
+
     # What the loop asks of the agent (`turn.Host`)
 
     def run_tool(self, turn: Turn, name: str, arguments: dict[str, Any], call_id: str, agent_id: str | None) -> Result:
@@ -2961,7 +3047,8 @@ class Agent:
         on a machine engine takes counts toward the picture note
         (`Turn.unseen_work`), unless it showed the person a picture (a
         preview, `show_preview`, or media of its result), which starts the
-        count again.
+        count again. Its pictures are held to what the model can be handed
+        (`within_reach`), on both loops.
         """
         with turn.acting(agent_id):
             try:
@@ -2987,6 +3074,7 @@ class Agent:
                 # A tool that fails tells the model why, and the operator gets the traceback
                 traceback.print_exc()
                 result = Result(f"{type(error).__name__}: {error}", (str(error) or type(error).__name__)[:200], ok=False)
+            result.content = within_reach(result.content)
             ended = {"call_id": call_id, "ok": result.ok, "summary": result.summary}
             if result.media:
                 ended["media"] = result.media

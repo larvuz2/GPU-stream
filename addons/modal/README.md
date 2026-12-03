@@ -129,6 +129,20 @@ private voice was made from that line with `--upload voices=@line.wav` and a
 text (`state` `trained`, free), a line was spoken with it ($0.0008, 3.6 s),
 and the voice was deleted (`-p id=...`; asked again, Fish answers 404).
 
+## A pasted link on every machine
+
+Every session image has `selkies-modal-download URL [--to FOLDER]` (`download.py`),
+which downloads the file a link points at and prints a line of JSON for each
+file as it is kept (`path`, `bytes`, `type`), never replacing a file and
+skipping one already downloaded. A Google Drive link is read for the id it
+names, in each form a share of a file hands out (`/file/d/ID/view`,
+`open?id=ID`, `uc?id=ID`), and the file is asked of Drive's download address,
+through the confirmation Drive answers a large file with; a folder link
+downloads each file the folder lists and names the folders and Google
+documents in it. A file Drive does not hand over, and a link to a Google
+document, which has no file, are refused with a line saying so. `download.py`'s
+docblock has the details.
+
 ## Connected services from any program
 
 A machine the control plane starts with its relay has every program's HTTPS
@@ -950,9 +964,30 @@ wherever the developer cloned it, as JSON; from Python,
 
 (Abridged: the project enables thirteen plugins.)
 
-It skips hidden folders and the ones Unreal regenerates (`Intermediate`,
-`Saved`, `DerivedDataCache`, `Binaries`); `unreal/projects.py` documents every
-field, and `pytest addons/modal/unreal` tests it.
+It takes the `.uproject` files from the workspace's listing of project files
+(below), and stores each description in that listing's file under a
+fingerprint read without Git (the `.uproject`, its `Plugins` folder, the
+repository's `HEAD`, `index`, and `config`, each submodule's index, and the
+last `selkies-modal-unreal-tool fetch`), so a description is computed once per
+change rather than once per ask; `--quick` starts the full description in
+the background where it is not stored yet, and so does the clone once it is
+done. `unreal/projects.py` documents every field and what the fingerprint does
+not see, and `pytest addons/modal/unreal` tests it.
+
+### Every app's project files
+
+`selkies-modal-projects [--app APP] [FOLDER]`, on every session, lists the
+files each app opens (`.uproject`, `.blend`, `.nk`, `.fcproj`, `.pcraft`,
+`.psd`, `.psb`, `.scraft`, `.vectorcraft`, `.dxf`, `.dwg`) anywhere in the
+workspace, as JSON entries with `app`, `path`, `name`, `folder`, `modified`,
+and `size_bytes`; from Python, `projects(sandbox, app=None)`. One walk finds
+them, skipping hidden folders and the ones Unreal regenerates (`Intermediate`,
+`Saved`, `DerivedDataCache`, `Binaries`, `node_modules`) and never entering an
+Unreal project, and runs on every ask (0.15 s on a fresh machine for a
+workspace holding a 12,000-file repository and 6,000 loose files). The list is kept in the workspace at
+`.moody/projects.json`, rewritten only when it changed; the walk, not the file,
+decides which paths exist. [`project_index.py`](project_index.py) documents it,
+and `pytest addons/modal` tests it.
 
 ### The Unreal view
 

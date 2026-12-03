@@ -46,8 +46,9 @@ place it listens: Blender runs the Python it finds in a spool directory
 bound to the Sandbox's loopback, for the session's own token only
 (`filmcraft_call`), as SoundCraft does on its own, which takes no token
 (`soundcraft_call`). None is exposed beyond the Sandbox, so driving one takes
-the Modal credentials that started it, as a link does. An Unreal session
-describes the projects cloned into its workspace the same way
+the Modal credentials that started it, as a link does. Every session lists
+the project files of every app in its workspace the same way (`projects`), and
+an Unreal session describes the projects cloned into its workspace the same way
 (`unreal_projects`), and has a second page beside its desktop on a port of its
 own, the Unreal view (`unreal_view_link`). One started for a project linked to
 a GitHub repository, given it and a token for it in a Secret of the start's own
@@ -187,7 +188,8 @@ CLOCK_FILE = "/tmp/selkies-modal/clock"
 LIFETIME_GRACE_SECONDS = 600
 # The longest Modal lets a Sandbox live
 MODAL_LONGEST_SECONDS = 24 * 3600
-# How long describing a session's Unreal projects may take (`unreal_projects`); the quick listing takes seconds
+# How long listing a session's project files (`projects`) or describing its Unreal projects (`unreal_projects`) may
+# take; the quick listing takes seconds
 PROJECTS_SECONDS = 180
 BLENDER_SPOOL = "/tmp/selkies-modal/blender"
 SHARE = "/usr/local/share/selkies-modal"
@@ -479,10 +481,12 @@ def session_image(app: str = "blender") -> modal.Image:
 
 
 def with_session(image: modal.Image, app: str) -> modal.Image:
-    """`image` with what every session runs on: the studio's Python, its main process, its command runners, and its
-    environment.
+    """`image` with what every session runs on: the studio's Python, its main process, its command runners, the
+    listing of every app's project files, and its environment.
 
-    These are the last layers of every session image, so a change to them
+    The listing (`project_index.py`) is installed as the command
+    `selkies-modal-projects` and, from the same file, where a describer such
+    as Unreal's imports it. These are the last layers of every session image, so a change to them
     rebuilds only themselves, never the application under them. The studio's
     Python comes first among them, since it changes least.
     """
@@ -500,7 +504,11 @@ def with_session(image: modal.Image, app: str) -> modal.Image:
         # The machine's own proxy, which every program's HTTPS goes through where Moody started the machine with its
         # relay: a connected service's requests go to the relay, every other host's are tunneled (relay/proxy.py)
         .add_local_file(HERE / "relay" / "proxy.py", "/usr/local/bin/selkies-modal-proxy", copy=True)
+        # A link a person pasted, a Drive share link among them, downloaded as the file it points at (download.py)
+        .add_local_file(HERE / "download.py", "/usr/local/bin/selkies-modal-download", copy=True)
         .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)
+        .add_local_file(HERE / "project_index.py", "/usr/local/bin/selkies-modal-projects", copy=True)
+        .add_local_file(HERE / "project_index.py", f"{SHARE}/project_index.py", copy=True)
         .env({**SESSION_ENV, **APP_ENV[app]})
         .entrypoint([])
     )
@@ -793,7 +801,8 @@ def unreal_desktop(image: modal.Image) -> modal.Image:
       asking and without its welcome, and to ask to initialize Git LFS only
       where the clone does not have it already (`unreal/desktop-plus.py`).
     - **Finding the project.** `selkies-modal-unreal-projects` describes every
-      `.uproject` in the workspace (`unreal_projects`).
+      `.uproject` in the workspace (`unreal_projects`), from the descriptions
+      the workspace's index of projects stores while they still hold.
     - **The Unreal view.** A second page on its own port (`unreal_view_link`),
       which an s6 service serves: a page saying Unreal is not open yet, until
       an editor streams there (`unreal/view/view.sh`).
@@ -1341,6 +1350,32 @@ def soundcraft_call(sandbox: modal.Sandbox, method: str, params: dict[str, Any] 
     return result if isinstance(result, dict) else {"result": result}
 
 
+def projects(sandbox: modal.Sandbox, app: str | None = None) -> list[dict[str, Any]]:
+    """Every app's project files in a session's workspace, or `app`'s alone, as `selkies-modal-projects` lists them.
+
+    One entry per file, sorted by path: its `app` (the catalog's id), `path`,
+    `name`, `folder`, `modified` (whole seconds), and `size_bytes`
+    (`project_index.py` says which files are an app's). An app that has none
+    is answered here, without asking its machine. Asking counts as use of the
+    session and is bounded (`PROJECTS_SECONDS`).
+
+    Raises:
+        RuntimeError: The session has no such command (a machine from an image before it), it failed, or it did not
+            end within its bound, with what it said.
+    """
+    # Here rather than at the top: the machine's listing locks with fcntl, which a launcher on Windows has not
+    from project_index import KINDS
+
+    if app is not None and app not in KINDS:
+        return []
+    flags = ["--app", app] if app else []
+    process = sandbox.exec("/usr/local/bin/selkies-modal-run", "selkies-modal-projects", *flags, timeout=PROJECTS_SECONDS)
+    output = process.stdout.read()
+    if process.wait() != 0:
+        raise RuntimeError(f"the session's project files could not be read: {process.stderr.read().strip() or 'it did not finish in time'}")
+    return json.loads(output)
+
+
 def unreal_projects(sandbox: modal.Sandbox, quick: bool = False) -> list[dict[str, Any]]:
     """The Unreal projects in an Unreal session's workspace, as `selkies-modal-unreal-projects` describes them.
 
@@ -1351,9 +1386,12 @@ def unreal_projects(sandbox: modal.Sandbox, quick: bool = False) -> list[dict[st
     whether Git LFS is used and its files fetched, and its size
     (`unreal/projects.py` documents every field). `quick` leaves out the size
     and the LFS state, which walk every file of a project on the Volume, for a
-    caller that needs only what the descriptors say. Asking counts as use of
-    the session, as any command run in it does, and is bounded
-    (`PROJECTS_SECONDS`), so a slow Volume never holds the caller for good.
+    caller that needs only what the descriptors say. A description is stored
+    in the workspace's index of projects under a fingerprint of the project
+    and its repository, and served from there while that holds, so it is
+    computed once per change. Asking counts as use of the session, as any
+    command run in it does, and is bounded (`PROJECTS_SECONDS`), so a slow
+    Volume never holds the caller for good.
 
     Raises:
         RuntimeError: The session has no such command (another application's), it failed, or it did not end within

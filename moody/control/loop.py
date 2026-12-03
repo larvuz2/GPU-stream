@@ -62,6 +62,15 @@ What the loop is given:
   unless a deploy changed them, which is the one time the model's cache of
   them is not reused.
 
+What comes back is one line of JSON per message, and the SDK refuses a line
+longer than its buffer, ending the turn: a megabyte unless it is configured.
+A tool's result is one such line, its pictures inside it as base64, so a
+result with a few large pictures (frame sheets of a video, say) is longer
+than that default. The buffer is set to `MESSAGE_BYTES`, three times the
+pictures one result may carry (`looking.RESULT_PICTURE_BYTES`), which the
+agent holds every result to before the loop is given it
+(`agent.within_reach`).
+
 What comes back, in the order the child reports it (`TurnLoop.consume`): the
 answer as it is written, its raw stream and then each block whole, which
 `turn.Blocks` shows a block at a time; each tool call as it starts
@@ -154,6 +163,7 @@ from claude_agent_sdk import (
     create_sdk_mcp_server,
 )
 
+from looking import RESULT_PICTURE_BYTES
 from models import CLAUDE_SDK
 from turn import (
     BUILT_IN_NAMES,
@@ -194,6 +204,9 @@ TURN_VARIABLE = "MOODY_LOOP_TURN"
 # How long the program has to begin the turn it starts for a message it holds, before the person's turn ends without
 # it; it begins one at once, so this only keeps a program that never does from holding the turn
 FOLLOW_UP_SECONDS = 30.0
+# The longest line of the program's output the SDK reads (`ClaudeAgentOptions.max_buffer_size`), see the module's
+# docblock
+MESSAGE_BYTES = 3 * RESULT_PICTURE_BYTES
 
 
 @dataclass
@@ -502,6 +515,7 @@ class TurnLoop(BaseTurn):
             else {"type": "disabled"},
             max_turns=settings.turn_limit,
             max_budget_usd=settings.budget_usd,
+            max_buffer_size=MESSAGE_BYTES,
             include_partial_messages=True,
             forward_subagent_text=True,
             verbatim_prompts=True,
