@@ -11,8 +11,15 @@
  * column holds the Screen over the Environment, Plan, and Library panels. The sidebar and the
  * right column fold away, the right column is as wide as the person drags it, and focus mode puts
  * the screen above the conversation and folds the sidebar for as long as it lasts. These are the
- * viewer's own preferences and are remembered in this browser. Below 1024 pixels the regions
- * become tabs.
+ * viewer's own preferences and are remembered in this browser.
+ *
+ * Below 1024 pixels the conversation fills the window under the project's header, which gains an
+ * icon at each end: the left one slides the sidebar in as a drawer over a dim backdrop (a tap on
+ * the backdrop, Escape, or choosing a project closes it, and the page behind it is inert until
+ * then, so the focus stays in the drawer), and the right one switches between the
+ * conversation and the right column, the Screen over the panels. That switch is not the wide
+ * layout's preference to fold the column, which it leaves as it was. With no project open there is
+ * no header, so a bar of its own carries the sidebar's icon.
  *
  * The open project is named in the address (`?project=`), so a reload or a shared link opens it;
  * without one, or with one the account does not have, the most recently updated project opens.
@@ -28,7 +35,7 @@
  * @module
  */
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { FolderOpen, LayoutGrid, MessageSquare, MonitorPlay, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import type { ControlPlane, NewProject } from '../lib/api';
 import { asksKind, brand, catalog, shortcutDiscipline, type Shortcut } from '../lib/catalog';
 import { engineInAddress } from '../lib/engineHost';
@@ -45,7 +52,7 @@ import { Sidebar } from './Sidebar';
 import type { StreamStandIn } from './Stage';
 import { Uninvited } from './Uninvited';
 import { connected, useAccount, useAgentChoices, useEpic, useGitHub, useProjects } from './useAccount';
-import { Workspace, type MobileTab } from './Workspace';
+import { SidebarButton, Workspace } from './Workspace';
 
 /** The query parameter that names the open project. */
 const PROJECT_PARAMETER = 'project';
@@ -60,7 +67,7 @@ const PANE_DEFAULT = 416;
 /** How far one arrow key moves the column's edge. */
 const PANE_STEP = 24;
 
-/** The media query under which the regions become tabs. */
+/** The media query under which the sidebar is a drawer and the right column a view of its own. */
 const NARROW = '(max-width: 1023.98px)';
 
 /** Props of {@link Studio}. */
@@ -125,7 +132,10 @@ export function Studio({
   const [settings, setSettings] = useState<SettingsTarget | null>(targetInAddress);
   // A tab opened to run an app in the browser opens on that app, at the Screen's full size.
   const [focusWanted, setFocusWanted] = useState(() => engineInAddress() !== null);
-  const [tab, setTab] = useState<MobileTab>('chat');
+  // On a narrow screen: whether the right column is shown instead of the conversation, and whether
+  // the sidebar's drawer is open.
+  const [panelsShown, setPanelsShown] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [firstMessage, setFirstMessage] = useState<{ project: string; text: string } | null>(null);
   const [sideCollapsed, setSideCollapsed] = usePreference('side-collapsed', false, isBoolean);
   const [paneCollapsed, setPaneCollapsed] = usePreference('pane-collapsed', false, isBoolean);
@@ -140,6 +150,10 @@ export function Studio({
   }
   const selected = found ?? mostRecent ?? null;
   const focus = focusWanted && !narrow && selected !== null;
+  if (drawerOpen && !narrow) {
+    // The drawer is the narrow layout's: a window that narrows again opens on the conversation.
+    setDrawerOpen(false);
+  }
 
   useEffect(() => {
     const address = new URL(window.location.href);
@@ -154,11 +168,10 @@ export function Studio({
     (id: string): void => {
       setSelectedId(id);
       setFocusWanted(false);
-      if (narrow) {
-        setTab('chat');
-      }
+      setPanelsShown(false);
+      setDrawerOpen(false);
     },
-    [narrow],
+    [],
   );
 
   const create = useCallback(
@@ -222,11 +235,15 @@ export function Studio({
   }
 
   const clampedWidth = Math.min(PANE_MAX, Math.max(PANE_MIN, paneWidth));
+  const paneFolded = narrow ? !panelsShown : paneCollapsed;
+  const openDrawer = (): void => {
+    setDrawerOpen(true);
+  };
   return (
     <div
       className="studio"
       data-side={sideCollapsed || focus ? 'collapsed' : 'open'}
-      data-pane={paneCollapsed || selected === null ? 'collapsed' : 'open'}
+      data-pane={paneFolded || selected === null ? 'collapsed' : 'open'}
       data-focus={focus}
       style={{ '--pane-w': `${clampedWidth}px` }}
     >
@@ -252,60 +269,74 @@ export function Studio({
           setSettings({ tab });
         }}
         onSignOut={onSignOut}
-        mobileHidden={narrow && tab !== 'projects'}
+        drawer={
+          narrow
+            ? {
+                open: drawerOpen,
+                onClose: () => {
+                  setDrawerOpen(false);
+                },
+              }
+            : null
+        }
       />
 
-      {selected === null ? (
-        <EmptyCenter
-          status={projects.status}
-          error={projects.error}
-          connectedPlane={client !== null}
-          mobileHidden={narrow && tab !== 'chat'}
-          onNewProject={openNewProject}
-        />
-      ) : (
-        <Workspace
-          key={selected.id}
-          client={client}
-          project={selected}
-          account={account}
-          agent={agent.offer}
-          projects={projects}
-          github={github}
-          githubReturned={githubReturned}
-          epic={epic}
-          epicReturned={epicReturned}
-          focus={focus}
-          onFocus={setFocusWanted}
-          narrow={narrow}
-          tab={tab}
-          onTab={setTab}
-          paneCollapsed={paneCollapsed}
-          onPaneCollapsed={setPaneCollapsed}
-          firstMessage={firstMessage?.project === selected.id ? firstMessage.text : null}
-          onFirstMessageTaken={takeFirstMessage}
-          onAddCredits={() => {
-            setSettings({ tab: BILLING.id });
-          }}
-          onConnections={() => {
-            setSettings({ tab: CONNECTIONS.id });
-          }}
-          onLimits={
-            account.me?.limits === undefined
-              ? null
-              : (limit) => {
-                  setSettings({ tab: AGENT.id, limit });
-                }
-          }
-          standIn={standIn}
-        />
-      )}
+      <div className="contents" inert={narrow && drawerOpen}>
+        {selected === null ? (
+          <EmptyCenter
+            status={projects.status}
+            error={projects.error}
+            connectedPlane={client !== null}
+            onOpenSidebar={narrow ? openDrawer : null}
+            onNewProject={openNewProject}
+          />
+        ) : (
+          <Workspace
+            key={selected.id}
+            client={client}
+            project={selected}
+            account={account}
+            agent={agent.offer}
+            projects={projects}
+            github={github}
+            githubReturned={githubReturned}
+            epic={epic}
+            epicReturned={epicReturned}
+            focus={focus}
+            onFocus={setFocusWanted}
+            narrow={narrow}
+            onOpenSidebar={openDrawer}
+            paneCollapsed={paneFolded}
+            onPaneCollapsed={(collapsed) => {
+              if (narrow) {
+                setPanelsShown(!collapsed);
+              } else {
+                setPaneCollapsed(collapsed);
+              }
+            }}
+            firstMessage={firstMessage?.project === selected.id ? firstMessage.text : null}
+            onFirstMessageTaken={takeFirstMessage}
+            onAddCredits={() => {
+              setSettings({ tab: BILLING.id });
+            }}
+            onConnections={() => {
+              setSettings({ tab: CONNECTIONS.id });
+            }}
+            onLimits={
+              account.me?.limits === undefined
+                ? null
+                : (limit) => {
+                    setSettings({ tab: AGENT.id, limit });
+                  }
+            }
+            standIn={standIn}
+          />
+        )}
+      </div>
 
       {narrow || selected === null || paneCollapsed ? null : (
         <ResizeHandle width={clampedWidth} onWidth={setPaneWidth} />
       )}
-
-      {narrow ? <Tabs tab={tab} onTab={setTab} hasProject={selected !== null} /> : null}
 
       <NewProjectDialog
         open={creating}
@@ -347,8 +378,8 @@ interface EmptyCenterProps {
   error: unknown;
   /** Whether a control plane is connected. */
   connectedPlane: boolean;
-  /** Whether the region is hidden behind another tab on a narrow screen. */
-  mobileHidden: boolean;
+  /** Opens the sidebar's drawer, on a narrow screen; `null` on a wide one, where the sidebar is always there. */
+  onOpenSidebar: (() => void) | null;
   /** Opens the new-project dialog, at a discipline when one is given. */
   onNewProject: (preset?: ProjectDraft | null) => void;
 }
@@ -359,7 +390,7 @@ interface EmptyCenterProps {
  * @param props The component's props.
  * @returns The center.
  */
-function EmptyCenter({ status, error, connectedPlane, mobileHidden, onNewProject }: EmptyCenterProps) {
+function EmptyCenter({ status, error, connectedPlane, onOpenSidebar, onNewProject }: EmptyCenterProps) {
   let content;
   if (!connectedPlane) {
     content = (
@@ -426,7 +457,12 @@ function EmptyCenter({ status, error, connectedPlane, mobileHidden, onNewProject
     );
   }
   return (
-    <main className="studio-center thin-scroll overflow-y-auto" aria-label="Studio" data-mobile-hidden={mobileHidden}>
+    <main className="studio-center thin-scroll overflow-y-auto" aria-label="Studio">
+      {onOpenSidebar === null ? null : (
+        <div className="flex min-h-14 flex-none items-center px-4 py-2">
+          <SidebarButton onOpen={onOpenSidebar} />
+        </div>
+      )}
       <div className="m-auto w-full max-w-xl px-5 py-16">{content}</div>
     </main>
   );
@@ -530,52 +566,5 @@ function ResizeHandle({ width, onWidth }: ResizeHandleProps) {
       }}
       onKeyDown={onKeyDown}
     />
-  );
-}
-
-/** Props of {@link Tabs}. */
-interface TabsProps {
-  /** The tab shown. */
-  tab: MobileTab;
-  /** Shows a tab. */
-  onTab: (tab: MobileTab) => void;
-  /** Whether a project is open; without one only the projects and the start are offered. */
-  hasProject: boolean;
-}
-
-/** The tabs of a narrow screen, in order. */
-const TABS: readonly { id: MobileTab; label: string; icon: typeof FolderOpen; needsProject: boolean }[] = [
-  { id: 'projects', label: 'Projects', icon: FolderOpen, needsProject: false },
-  { id: 'chat', label: 'Chat', icon: MessageSquare, needsProject: false },
-  { id: 'screen', label: 'Screen', icon: MonitorPlay, needsProject: true },
-  { id: 'workspace', label: 'Panels', icon: LayoutGrid, needsProject: true },
-];
-
-/**
- * Renders the tab bar of a narrow screen.
- *
- * @param props The component's props.
- * @returns The tab bar.
- */
-function Tabs({ tab, onTab, hasProject }: TabsProps) {
-  return (
-    <nav className="studio-tabs" role="tablist" aria-label="Studio">
-      {TABS.map(({ id, label, icon: Icon, needsProject }) => (
-        <button
-          key={id}
-          type="button"
-          role="tab"
-          aria-selected={tab === id}
-          className="studio-tab disabled:opacity-40"
-          disabled={needsProject && !hasProject}
-          onClick={() => {
-            onTab(id);
-          }}
-        >
-          <Icon className="size-[1.15rem]" aria-hidden="true" />
-          {label}
-        </button>
-      ))}
-    </nav>
   );
 }

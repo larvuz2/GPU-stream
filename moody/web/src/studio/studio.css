@@ -14,8 +14,12 @@
  * The grid is what lets the stream move without reloading. The sidebar, the conversation, the
  * stage that holds the stream, and the panels beneath it are all children of one grid, and focus
  * mode only renames the areas: the stage moves from the top of the right column to the top of the
- * center one, and the same iframe element keeps its connection. On a narrow screen every region
- * takes the one cell and only the chosen tab's is shown; a hidden iframe stays loaded.
+ * center one, and the same iframe element keeps its connection.
+ *
+ * On a narrow screen the grid is one column. The conversation fills it under the project's
+ * header, or the header stays and the stage and the panels take the rest, as in the wide right
+ * column; the regions not shown are only `display: none`, so a hidden iframe stays loaded. The
+ * sidebar is a drawer over the grid, slid out of sight while closed.
  */
 
 @layer components {
@@ -115,11 +119,6 @@
     background: var(--color-ink-950);
   }
 
-  .studio-tabs {
-    grid-area: tabs;
-    display: none;
-  }
-
   /* The drag handle between the conversation and the right column. */
   .resize-handle {
     grid-area: 1 / 3 / 3 / 4;
@@ -159,47 +158,51 @@
   @media (max-width: 1023.98px) {
     .studio {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: minmax(0, 1fr) auto;
-      grid-template-areas:
-        'main'
-        'tabs';
+      grid-template-rows: minmax(0, 1fr);
+      grid-template-areas: 'center';
     }
 
-    .studio[data-focus='true'] {
-      grid-template-rows: minmax(0, 1fr) auto;
+    .studio[data-pane='open'] {
+      grid-template-rows: auto auto minmax(0, 1fr);
       grid-template-areas:
-        'main'
-        'tabs';
+        'center'
+        'stage'
+        'pane';
     }
 
-    .studio-side,
     .studio-center,
     .studio-stage,
     .studio-pane {
-      grid-area: main;
       border: 0;
     }
 
-    .studio[data-pane='collapsed'] .studio-stage,
-    .studio[data-pane='collapsed'] .studio-pane {
-      display: flex;
+    /* With the right column shown, the center is its header alone. */
+    .studio[data-pane='open'] .studio-center > :not(.studio-head) {
+      display: none;
     }
 
-    .studio[data-pane='collapsed'] .studio-pane {
-      display: block;
+    .studio-side {
+      position: fixed;
+      inset-block: 0;
+      left: 0;
+      z-index: 45;
+      width: min(20rem, 86vw);
+      border-right: 1px solid var(--studio-line);
+      transition:
+        transform 0.2s ease,
+        visibility 0s linear 0.2s;
+      transform: translateX(-100%);
+      visibility: hidden;
     }
 
-    .studio [data-mobile-hidden='true'] {
-      display: none !important;
+    .studio-side[data-drawer='open'] {
+      transition: transform 0.2s ease;
+      transform: none;
+      visibility: visible;
     }
 
-    .studio-tabs {
-      display: grid;
-      grid-auto-flow: column;
-      grid-auto-columns: 1fr;
-      padding-bottom: env(safe-area-inset-bottom);
-      border-top: 1px solid var(--studio-line);
-      background: var(--color-ink-950);
+    .studio-side:focus {
+      outline: none;
     }
 
     .resize-handle {
@@ -207,26 +210,26 @@
     }
   }
 
-  .studio-tab {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.2rem;
-    height: 3.5rem;
-    color: var(--color-faint);
-    font-size: 0.6875rem;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-    transition: color 0.15s ease;
+  /* The dim ground under the open drawer, a button that closes it on a tap. */
+  .studio-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 44;
+    width: 100%;
+    height: 100%;
+    background: rgb(0 0 0 / 0.55);
+    animation: fade-in 0.2s ease;
   }
 
-  .studio-tab[aria-selected='true'] {
-    color: var(--color-fg);
-  }
+  @media (prefers-reduced-motion: reduce) {
+    .studio-side,
+    .studio-side[data-drawer='open'] {
+      transition: none;
+    }
 
-  .studio-tab[aria-selected='true'] svg {
-    color: var(--color-fg);
+    .studio-scrim {
+      animation: none;
+    }
   }
 
   /* Thin scrollbars that stay out of the way of the panes they scroll. */
@@ -704,12 +707,10 @@
     border-top: 1px solid var(--studio-line);
   }
 
-  @media (min-width: 1024px) {
-    .studio:not([data-focus='true']) .studio-stage::after {
-      content: '';
-      margin-inline: 1rem;
-      border-top: 1px solid var(--studio-line);
-    }
+  .studio:not([data-focus='true']) .studio-stage::after {
+    content: '';
+    margin-inline: 1rem;
+    border-top: 1px solid var(--studio-line);
   }
 
   .panel-header {
@@ -1146,14 +1147,14 @@
     background: #000;
   }
 
-  .latest-frame:fullscreen > :is(video, img) {
+  .latest-frame:fullscreen > :is(img, .video-player) {
     width: 100vw;
     height: 100vh;
     aspect-ratio: auto;
     object-fit: contain;
   }
 
-  .latest-frame:fullscreen > :not(video, img, .latest-name) {
+  .latest-frame:fullscreen > :not(img, .video-player, .latest-name) {
     width: min(40rem, 90vw);
   }
 
@@ -1220,8 +1221,8 @@
   /*
    * The versions on the Screen: the player, the version's name, its tracks, and the way to the
    * other versions, in a column that scrolls where the stage is too short for all of it. In the
-   * right column it is no taller than most of the window, so the panels under it stay in reach;
-   * in focus mode and on a narrow screen it has the stage's whole height.
+   * right column it is no taller than most of the window, so the panels under it stay in reach,
+   * and on a narrow screen no taller than half of it; in focus mode it has the stage's whole height.
    */
   .versions-screen {
     display: flex;
@@ -1240,8 +1241,7 @@
 
   @media (max-width: 1023.98px) {
     .studio-stage .versions-screen {
-      flex: 1;
-      max-height: none;
+      max-height: 50dvh;
     }
   }
 
@@ -1604,11 +1604,15 @@
     min-height: 0;
   }
 
+  /*
+   * On a narrow screen the stream is no taller than two fifths of the window, so a phone held on
+   * its side keeps the panels under it in reach.
+   */
   @media (max-width: 1023.98px) {
     .studio-stage .stream-box {
-      flex: 1;
-      aspect-ratio: auto;
-      min-height: 14rem;
+      width: 100%;
+      max-width: calc(40dvh * 16 / 9);
+      margin-inline: auto;
     }
   }
 
@@ -2138,7 +2142,25 @@
   }
 
   button.preview-frame {
+    width: 100%;
     cursor: zoom-in;
+  }
+
+  /*
+   * On a phone a preview card's media spans the card from edge to edge, as wide as the media shown
+   * outside a card, while its text keeps the card's padding (`p-3`, which the margins undo).
+   * Pictures that share a row (`.preview-shared`) keep to their columns.
+   */
+  @media (max-width: 639.98px) {
+    .preview-card .preview-frame:not(.preview-shared *) {
+      margin-inline: -0.75rem;
+      border-inline: 0;
+      border-radius: 0;
+    }
+
+    .preview-card button.preview-frame:not(.preview-shared *) {
+      width: calc(100% + 1.5rem);
+    }
   }
 
   button.preview-frame:hover {

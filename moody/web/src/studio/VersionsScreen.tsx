@@ -23,10 +23,11 @@
  * shows the sound of the whole file, from the bars kept with the version. A version with no
  * edit recorded still plays; it has no tracks to draw, and says so.
  *
- * The file plays in the browser's own player, so its controls are the ones the person knows.
- * The page only follows that player's clock ({@link usePlayerClock}) to place the playhead, and
- * moves it when the ruler or a block is pressed. The playhead is moved by the stylesheet between
- * two readings of the clock, so no script runs per frame while a version plays.
+ * A video plays in the studio's own player (`VideoPlayer.tsx`), whose controls stay out of the
+ * picture while it plays, and a sound in the browser's own. The page only follows that player's
+ * clock ({@link usePlayerClock}) to place the playhead, and moves it when the ruler or a block is
+ * pressed. The playhead is moved by the stylesheet between two readings of the clock, so no script
+ * runs per frame while a version plays.
  *
  * Comparing puts an earlier or later version beside the one on screen. The second player has no
  * controls and no sound: at each reading of the first one's clock it is set to play, pause, and

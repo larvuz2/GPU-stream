@@ -1,0 +1,370 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/**
+ * The studio's one video player: quiet controls drawn over the picture in place of the browser's.
+ *
+ * The browser's own controls cover a third of a small video in the conversation, so the player
+ * draws its own and shows them only when they are wanted:
+ *
+ * - Before the first play there is the picture (its poster, or its first frame) and one play
+ *   button in its center; a press anywhere on the picture plays it.
+ * - While it plays there is only a small speaker in the bottom right corner that mutes and
+ *   unmutes it, drawn small with a larger hit area around it for a thumb.
+ * - A mouse moving over the picture brings up a slim bar along the bottom: play and pause, the
+ *   time played and the length, a scrubber, and full screen, with the speaker at its end. The
+ *   bar goes when the pointer leaves the video, or 2.5 seconds after it last moved, and stays
+ *   while the pointer is on the bar and while the scrubber is held. A click on the picture plays
+ *   or pauses.
+ * - A tap on a paused picture plays it and hides everything but the speaker; a tap on a playing
+ *   one shows the bar for 2.5 seconds without pausing, and the bar's own button pauses.
+ * - A key pressed in the player, or keyboard focus arriving in it (`:focus-visible`, so not the
+ *   focus a mouse click leaves on a button), brings the bar up for the same 2.5 seconds. Focus
+ *   alone does not hold it there: a video someone plays with the keyboard clears as any other.
+ * - Paused after it has played, the bar and the center play button both show, to scrub or resume.
+ *
+ * The center button stays in place while the video plays, unseen, as a pause button, so a
+ * keyboard that pressed it keeps its focus there, and sees it whenever the bar is up.
+ *
+ * What the controls show is read from the element's own events (`play`, `pause`, `timeupdate`,
+ * `volumechange`), so a caller that plays, pauses, or seeks the element itself, such as the
+ * Versions screen following its clock, is shown as it is, and a player given another file
+ * (`emptied`) starts over as one that has not played. A caller is handed the element through
+ * `onPlayer`. The 2.5 seconds are one timer re-armed by each move of the pointer (at most every
+ * quarter of a second, so a moving mouse does not render the player on every event).
+ *
+ * Full screen puts the player's own frame in full screen, so the same controls apply there; in a
+ * frame that is already there, such as the Latest panel's, the button leaves it instead. Where an
+ * element cannot go full screen (iPhone Safari) the video goes into the system's player instead
+ * (`webkitEnterFullscreen`, declared in `video-env.d.ts`), and where neither is offered there is
+ * no button. Nothing autoplays, a video starts with its sound on, and there is no loading
+ * animation while it buffers.
+ * @module
+ */
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { Maximize, Minimize, Pause, Play, Volume2, VolumeX } from 'lucide-react';
+import { clock } from '../lib/format';
+import { cx } from '../lib/cx';
+import './video-player.css';
+
+/** How long the bar stays up after the pointer last moved or the picture was tapped, in milliseconds. */
+const AWAKE_MS = 2500;
+
+/** How often a moving pointer re-arms the bar's timer at most, in milliseconds. */
+const REARM_MS = 250;
+
+/**
+ * Says whether an element is on the full screen: itself, or inside the element that is.
+ *
+ * @param element The element, or `null` before it is rendered.
+ * @returns Whether it is shown on the full screen.
+ */
+function isOnFullScreen(element: Element | null): boolean {
+  return document.fullscreenElement?.contains(element) === true;
+}
+
+/** Props of {@link VideoPlayer}. */
+interface VideoPlayerProps {
+  /** The file's address; none while the caller holds it back, such as until the video is near the viewport. */
+  src?: string;
+  /** The picture shown before it plays. */
+  poster?: string;
+  /** What the video is, for someone who cannot see it. */
+  label: string;
+  /** Classes for the frame, which sizes and places the player. */
+  className?: string;
+  /** Classes for the picture: its size within the frame and its fit. */
+  pictureClassName?: string;
+  /** Style for the picture, such as a look's filter. */
+  pictureStyle?: CSSProperties;
+  /** Whether it starts over when it ends. */
+  loop?: boolean;
+  /** Is handed the video element, and `null` when it goes, for a caller that follows its clock. */
+  onPlayer?: (player: HTMLVideoElement | null) => void;
+  /** Is told when the file fails to load. */
+  onError?: () => void;
+  /** Drawn over the picture until it first plays, such as a badge with its length. */
+  badge?: ReactNode;
+  /** Layers drawn over the picture at all times, under the controls, such as a look's grain. */
+  children?: ReactNode;
+}
+
+/**
+ * Renders a video with the player's quiet controls.
+ *
+ * @param props The component's props.
+ * @returns The player.
+ */
+export function VideoPlayer({
+  src,
+  poster,
+  label,
+  className,
+  pictureClassName,
+  pictureStyle,
+  loop = false,
+  onPlayer,
+  onError,
+  badge,
+  children,
+}: VideoPlayerProps) {
+  const frame = useRef<HTMLDivElement>(null);
+  const element = useRef<HTMLVideoElement | null>(null);
+  const pointer = useRef('mouse');
+  const [started, setStarted] = useState(false);
+  const [paused, setPaused] = useState(true);
+  const [muted, setMuted] = useState(false);
+  const [time, setTime] = useState(0);
+  const [length, setLength] = useState(0);
+  const [wokeAt, setWokeAt] = useState(0);
+  const [onBar, setOnBar] = useState(false);
+  const [scrubbing, setScrubbing] = useState(false);
+  const [full, setFull] = useState(false);
+
+  const attach = useCallback(
+    (video: HTMLVideoElement | null): void => {
+      element.current = video;
+      onPlayer?.(video);
+    },
+    [onPlayer],
+  );
+
+  useEffect(() => {
+    if (wokeAt === 0) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setWokeAt(0);
+    }, AWAKE_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [wokeAt]);
+
+  useEffect(() => {
+    const changed = (): void => {
+      setFull(isOnFullScreen(frame.current));
+    };
+    document.addEventListener('fullscreenchange', changed);
+    return () => {
+      document.removeEventListener('fullscreenchange', changed);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!scrubbing) {
+      return;
+    }
+    const released = (): void => {
+      setScrubbing(false);
+      if (pointer.current === 'touch') {
+        setWokeAt(performance.now());
+      }
+    };
+    window.addEventListener('pointerup', released);
+    window.addEventListener('pointercancel', released);
+    return () => {
+      window.removeEventListener('pointerup', released);
+      window.removeEventListener('pointercancel', released);
+    };
+  }, [scrubbing]);
+
+  /** Shows the bar and starts its timer over, re-arming it at most every {@link REARM_MS}. */
+  const wake = (): void => {
+    const now = performance.now();
+    if (now - wokeAt > REARM_MS) {
+      setWokeAt(now);
+    }
+  };
+
+  /** Plays the video; a touch that plays it hides the bar, so the picture is left clear. */
+  const play = (): void => {
+    const video = element.current;
+    if (video === null) {
+      return;
+    }
+    if (pointer.current === 'touch') {
+      setWokeAt(0);
+    }
+    video.play().catch(() => {
+      setPaused(video.paused);
+    });
+  };
+
+  const pause = (): void => {
+    element.current?.pause();
+  };
+
+  /** Answers a press on the picture: plays a paused video, and pauses a playing one under a mouse or shows the bar under a finger. */
+  const pressPicture = (): void => {
+    if (paused) {
+      play();
+    } else if (pointer.current === 'touch') {
+      setWokeAt(performance.now());
+    } else {
+      pause();
+    }
+  };
+
+  /** Puts the frame in full screen, or the video in the system's player where the frame cannot go; leaves full screen when it is there. */
+  const toggleFull = (): void => {
+    if (isOnFullScreen(frame.current)) {
+      void document.exitFullscreen();
+    } else if (document.fullscreenEnabled) {
+      void frame.current?.requestFullscreen();
+    } else {
+      element.current?.webkitEnterFullscreen?.();
+    }
+  };
+
+  const toggleMute = (): void => {
+    const video = element.current;
+    if (video !== null) {
+      video.muted = !video.muted;
+    }
+  };
+
+  const fullscreen = document.fullscreenEnabled || 'webkitEnterFullscreen' in HTMLVideoElement.prototype;
+  const barShown = started && (paused || wokeAt !== 0 || onBar || scrubbing);
+  const played = length > 0 ? Math.min(100, (time / length) * 100) : 0;
+
+  return (
+    <div
+      ref={frame}
+      className={cx('video-player', className)}
+      data-playing={!paused || undefined}
+      data-bar={barShown ? 'shown' : 'hidden'}
+      onPointerDownCapture={(event: PointerEvent) => {
+        pointer.current = event.pointerType;
+      }}
+      onPointerMove={(event: PointerEvent) => {
+        if (event.pointerType !== 'touch') {
+          wake();
+        }
+      }}
+      onPointerLeave={(event: PointerEvent) => {
+        if (event.pointerType !== 'touch') {
+          setWokeAt(0);
+          setOnBar(false);
+        }
+      }}
+      onKeyDown={wake}
+      onFocus={(event) => {
+        if (event.target.matches(':focus-visible')) {
+          wake();
+        }
+      }}
+    >
+      <video
+        ref={attach}
+        src={src}
+        poster={poster}
+        loop={loop}
+        playsInline
+        preload="metadata"
+        aria-label={label}
+        className={cx('video-player-picture', pictureClassName)}
+        style={pictureStyle}
+        onClick={pressPicture}
+        onPlay={() => {
+          setStarted(true);
+          setPaused(false);
+        }}
+        onPause={() => {
+          setPaused(true);
+        }}
+        onEnded={() => {
+          setPaused(true);
+        }}
+        onEmptied={() => {
+          setStarted(false);
+          setPaused(true);
+          setTime(0);
+          setLength(0);
+        }}
+        onVolumeChange={(event) => {
+          setMuted(event.currentTarget.muted);
+        }}
+        onTimeUpdate={(event) => {
+          setTime(event.currentTarget.currentTime);
+        }}
+        onDurationChange={(event) => {
+          const seconds = event.currentTarget.duration;
+          setLength(Number.isFinite(seconds) ? seconds : 0);
+        }}
+        onError={onError}
+      />
+      {children}
+      {started ? null : badge}
+      <button type="button" className="video-player-play" aria-label={paused ? 'Play' : 'Pause'} onClick={paused ? play : pause}>
+        {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+      </button>
+      {started ? (
+        <>
+          <div
+            className="video-player-bar"
+            onPointerEnter={(event: PointerEvent) => {
+              if (event.pointerType !== 'touch') {
+                setOnBar(true);
+              }
+            }}
+            onPointerLeave={(event: PointerEvent) => {
+              if (event.pointerType !== 'touch') {
+                setOnBar(false);
+              }
+            }}
+          >
+            <button
+              type="button"
+              className="video-player-button"
+              aria-label={paused ? 'Play' : 'Pause'}
+              onClick={paused ? play : pause}
+            >
+              {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+            </button>
+            <span className="video-player-time">
+              {clock(time * 1000)} / {clock(length * 1000)}
+            </span>
+            <input
+              type="range"
+              className="video-player-seek"
+              min={0}
+              max={length}
+              step="any"
+              value={Math.min(time, length)}
+              aria-label="Seek"
+              aria-valuetext={`${clock(time * 1000)} of ${clock(length * 1000)}`}
+              style={{ '--video-played': `${played}%` }}
+              onPointerDown={() => {
+                setScrubbing(true);
+              }}
+              onChange={(event) => {
+                const seconds = event.currentTarget.valueAsNumber;
+                if (element.current !== null && Number.isFinite(seconds)) {
+                  element.current.currentTime = seconds;
+                  setTime(seconds);
+                }
+              }}
+            />
+            {fullscreen ? (
+              <button
+                type="button"
+                className="video-player-button"
+                aria-label={full ? 'Exit full screen' : 'Full screen'}
+                onClick={toggleFull}
+              >
+                {full ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
+              </button>
+            ) : null}
+          </div>
+          <button type="button" className="video-player-speaker" aria-label={muted ? 'Unmute' : 'Mute'} onClick={toggleMute}>
+            {muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+          </button>
+        </>
+      ) : null}
+    </div>
+  );
+}

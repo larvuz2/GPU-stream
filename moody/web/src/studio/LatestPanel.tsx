@@ -16,8 +16,9 @@
  * opens a menu of them all, the newest first: the one chosen shows in the newest one's place
  * until the person chooses again or a newer version arrives.
  *
- * A video, a picture, or a sound plays in the browser's own player. A document the agent named a
- * version shows a preview in the player's place ({@link DocumentPreview}).
+ * A video plays in the studio's quiet player and a sound in the browser's own ({@link MediaView}).
+ * A document the agent named a version shows a preview in the player's place
+ * ({@link DocumentPreview}).
  *
  * Full screen is the browser's own, asked of the player's frame: a video, a picture, or a
  * document fills the screen, and a sound, which has nothing to fill it with, is shown under the
