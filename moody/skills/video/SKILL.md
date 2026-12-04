@@ -101,6 +101,9 @@ names (a long recording to mine for moments with HyperFrames, an animated explai
 footage in the Cut Room), tell the person so in a line, say that Settings, under Video editing,
 changes it, and do the job with the engine the state names.
 
+The takes of a film, an episode, a commercial, or a music video are no part of that choice:
+the `movie` skill has them cut in the Cut Room whichever engine the state names.
+
 ## Cost and time
 
 Nothing in an opening costs anything: cards, questions, and words are free. From there, a kind

@@ -70,7 +70,7 @@ material.
 ## The next turn
 
 Say in two lines what you take the video to be and how you will make it ("A three-minute recap
-of the launch night, cut from your footage to one track, on a timeline."), and ask whether that
+of the launch night, cut from your footage to one track."), and ask whether that
 is it: "Yes, like that", "Closer to something else", recommending the first. Then read the
 reference of the kind you borrowed from and go on from the step after its opening card: its
 order of what to learn, its pipeline, its decisions, and its costs are now this project's.
@@ -93,7 +93,8 @@ video cut from their own footage spends engine time only.
 - **Footage is cut, not read for meaning.** You see a recording as frames and a transcript.
   Finding the story in hours of footage is slow and costs engine time: ask the person which
   parts matter before you map everything.
-- **A photo is animated in one of two ways.** On a timeline it stays itself, and can only be
-  framed and moved across. As the reference of a generated shot it comes alive, and is redrawn:
+- **A photo is animated in one of two ways.** In the edit it stays itself: the Cut Room frames
+  it, and a move across it is made in FilmCraft. As the reference of a generated shot it comes
+  alive, and is redrawn:
   say which they are getting before a family photo is put through a model.
 - The limits of the kind it borrowed from.

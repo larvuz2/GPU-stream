@@ -1,6 +1,6 @@
 ---
 name: soundcraft
-description: Make music and sound with the person as artist and producer. Write, arrange, and produce a song, score a film cut in FilmCraft, edit and mix a podcast, or design sound effects, in SoundCraft (a digital audio workstation) through its command channel, from the first questions (genre, tempo, key, mood, references, length, deliverable) to mixed and measured masters and stems. Use for every Music project in Moody Studio, and whenever someone wants to write, arrange, record into, edit, mix, master, or export audio, or needs music or sound for a film.
+description: Make music and sound with the person as artist and producer. Write, arrange, and produce a song, score a film's cut, edit and mix a podcast, or design sound effects, in SoundCraft (a digital audio workstation) through its command channel, from the first questions (genre, tempo, key, mood, references, length, deliverable) to mixed and measured masters and stems. Use for every Music project in Moody Studio, and whenever someone wants to write, arrange, record into, edit, mix, master, or export audio, or needs music or sound for a film.
 disciplines: music, media
 ---
 
@@ -35,7 +35,7 @@ The detail lives in three references; read the one a stage needs before you star
 Answer what it can do from here, without starting an engine; the sections below hold the commands.
 
 - **Makes music and sound** with the person as artist and producer: writes, arranges, and produces songs, scores
-  a FilmCraft cut, edits and mixes podcasts, designs sound effects, takes in vocals and recordings, and delivers
+  a film's cut, edits and mixes podcasts, designs sound effects, takes in vocals and recordings, and delivers
   mixed and measured masters and stems.
 - **How:** its command channel; `session.inspect` reads the whole session in one call.
 - **Where and cost:** a machine on `cpu`, 1 credit a minute, whether or not anything plays.
@@ -266,19 +266,23 @@ What was checked with a SoundCraft and a FilmCraft engine on one project:
 - Don't run two engines when one will do: finish the bounce, stop SoundCraft (after
   `session.save`), then open the editor.
 
-**From a film (FilmCraft) to you.** You need the cut with its dialogue as one movie file
-(FilmCraft's `file.exportMedia`, H.264 or ProRes, in the project folder), its frame rate, and
-the times that matter (scene starts, hits) from the shot list or the edit. Start SoundCraft
-after the export is written, or `engine_send` the export to a SoundCraft that is already
-running. Import with `file.import_video`, match the frame rate, mark the hits. Details:
-mixing.md, "To picture".
+**From a film to you.** You need the cut with its dialogue as one movie file in the project
+folder (FilmCraft's `file.exportMedia`, H.264 or ProRes; from the Cut Room, the edit's render,
+`edits/<name>.mp4`), its frame rate, and the times that matter (scene starts, hits) from the
+shot list or the edit. Start SoundCraft after the export is written, or `engine_send` the
+export to a SoundCraft that is already running. Import with `file.import_video`, match the
+frame rate, mark the hits. Details: mixing.md, "To picture".
 
 **From you to the film.** Into `score/` (or `sfx/`): each cue's mix and stems as 48 kHz 24-bit
 WAV starting at a stated time, not normalized, and `score/cues.md` with one line per cue: file,
 start in the film (seconds and timecode), length, tempo, what it is. Save the same list with
 `github_save`. Then the film's engine (sent the `score/` folder with `engine_send` if it is
-running, or started after) imports and places them at those starts, and FilmCraft makes the
-final mix and the film's loudness.
+running, or started after) imports and places them at those starts. FilmCraft makes the
+final mix and the film's loudness. A Cut Room edit lays each cue as a sound at its start
+(`cutroom edit NAME sound FILE --as music --offset S`, the `cutroom` skill), and its render
+sets the loudness. The route between SoundCraft and the Cut Room has not been verified:
+confirm each file with `engine_files` before a step depends on it, and say so if one does not
+open.
 
 ## Show your work
 

@@ -7,7 +7,7 @@
 # Film & TV
 
 A story told in scenes: a short film, a pilot or an episode, a trailer, a proof of concept. It is
-generated shot by shot from a library of characters and places, and cut on a timeline. The
+generated shot by shot from a library of characters and places, and cut in the Cut Room. The
 production itself is the `movie` skill, unchanged; this file is how such a project opens and
 what you learn before that skill takes over.
 

@@ -73,12 +73,14 @@ export function canStart(app: CatalogApp): boolean {
 
 /**
  * The apps a person's settings set aside: of the engines a setting chooses between, every one but
- * the one that applies.
+ * the one that applies and the one its default stands for.
  *
- * Which of two engines does a job is chosen in Settings and nowhere else, so the form that starts
- * an engine by hand offers only the one that applies. That one is the app the person's value
- * stands for where it can be started, and the one the setting's default stands for otherwise,
- * which is the rule the control plane tells the agent by (`code_editor` in `agent.py`).
+ * An engine a setting switches to is offered by the form that starts an engine by hand once the
+ * person has switched to it, so Settings is where it is turned on. The one that applies is the app
+ * the person's value stands for where it can be started, and the one the setting's default stands
+ * for otherwise, which is the rule the control plane tells the agent by (`code_editor` in
+ * `agent.py`). The default's engine is offered whatever the value: it has work the setting does
+ * not choose, as the Cut Room cuts a film's shots whichever engine edits videos by code.
  *
  * @param values The person's settings, each with the value that applies, or `undefined` while
  *   the account is not read, which sets aside as the defaults do.
@@ -95,10 +97,10 @@ export function appsSetAside(values: Readonly<Record<string, boolean | string>> 
       return app !== undefined && canStart(app) ? app.id : undefined;
     };
     const value = values !== undefined && Object.hasOwn(values, setting.id) ? values[setting.id] : undefined;
-    const applies =
-      startable(settingApp(setting, value ?? setting.default)) ?? startable(settingApp(setting, setting.default));
+    const usual = startable(settingApp(setting, setting.default));
+    const applies = startable(settingApp(setting, value ?? setting.default)) ?? usual;
     for (const id of Object.values(setting.apps)) {
-      if (id !== applies) {
+      if (id !== applies && id !== usual) {
         aside.add(id);
       }
     }

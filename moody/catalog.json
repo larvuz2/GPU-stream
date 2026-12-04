@@ -667,7 +667,7 @@
       "name": "Cut Room",
       "version": "",
       "status": "available",
-      "tagline": "Social clips and explainers edited by code: moments found, captions and hooks burned in, voice and music laid, every cut a command your agent runs.",
+      "tagline": "Films, clips, and explainers edited by code: moments found, captions and hooks burned in, voice and music laid, every cut a command your agent runs.",
       "accent": "#f25c54",
       "disciplines": [
         "media",
@@ -1021,7 +1021,7 @@
       "id": "video_hyperframes",
       "tab": "Video editing",
       "label": "Use HyperFrames for videos edited by code",
-      "help": "The agent writes such a video as HTML and animation, and HyperFrames renders it. Off, it cuts in the Cut Room.",
+      "help": "The agent writes the video as HTML and animation for HyperFrames to render. Off, it cuts in the Cut Room. A film is cut there either way.",
       "kind": "toggle",
       "default": false,
       "apps": {

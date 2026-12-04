@@ -18,8 +18,8 @@
  *
  * With no engine the section is one row, "Add engine"; with engines, the same plus sits beside the
  * section's title. Either opens a menu of the apps the project can start, the discipline's first and
- * the rest behind "Other apps", less the engines the person's settings set aside (`appsSetAside`: of
- * two engines Settings chooses between, the one not chosen). Choosing an app starts it at once where
+ * the rest behind "Other apps", less the engines the person's settings set aside (`appsSetAside`: an
+ * engine a setting switches to, until the person switches to it). Choosing an app starts it at once where
  * it starts best: in this tab for an app with a build for the browser, which costs nothing, else on
  * the first open tier with a GPU. An app that runs on more than one kind of machine unfolds the
  * others under it, each a choice of its own, and a tier the control plane does not list as open is

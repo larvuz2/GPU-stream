@@ -211,8 +211,8 @@ run down the glass; a slow orbit left reveals the side. Soft overhead key, crisp
 outlining the bottle. Premium, clean, minimal. A soft low whoosh.
 ```
 
-Plan the label to be replaced: models redraw text unreliably. Lay the real label or the end card
-over the pack shot in the edit.
+Plan the label to be replaced: models redraw text unreliably. The real label is laid over the
+pack shot in FilmCraft, and the end card is a clip of its own in the edit.
 
 **Insert** (`["@locket"]`, 4 s): "Extreme close-up, overhead, macro. @locket, a small tarnished
 silver locket, lies open in a palm; inside, a faded photograph of a boy. Static. ..."

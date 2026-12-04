@@ -272,8 +272,12 @@ turning'`.
   ```
 
   `--end` is the edit's length. The copy has the spoken words burned in over the whole of it,
-  and is 1080 by 1920 at 30 frames a second whatever the edit's rate. A film that is not
-  vertical gets its captions in FilmCraft.
+  and is 1080 by 1920 at 30 frames a second whatever the edit's rate. `cut` listens for swears
+  in English unless `--lang` names the dialogue's language, mutes each, and leaves it out of the
+  captions: where the script has one on purpose, tell the person, and pass `--allow-profanity`
+  only on their word. After a note that changes the edit, render it and run both commands
+  again, so that the captions are the new cut's. A film that is not vertical gets its captions
+  in FilmCraft.
 - **One line of plain text a clip**, at the top, center, or bottom. A designed title is a picture
   (`generate_image`, or a card drawn elsewhere) added as a clip.
 - **Color is four settings a clip**: brightness, contrast, saturation, and warmth, each one

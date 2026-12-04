@@ -1,6 +1,6 @@
 ---
 name: movie
-description: Make a film, an episode, a vertical show, a commercial, or the pictures of a music video with the person as director, from the first idea to the cut. Read it when the video skill's reference for the project's kind sends you here, before your first reply in an Animation project, and whenever someone wants to write, design, generate, or test moving picture. It holds the opening questions (story, main characters, art style, then length, audience, and budget), the library of characters, environments, props, and logos generated through fal, the first animation tests, the shot list and the shots, which subagent takes which job, where the person decides, what each step costs, and the point at which the first engine is started: assembly, or sooner only when the person asks for one or brings footage. The edit is the cutroom skill: the takes are cut together in the Cut Room, shown as a glimpse, changed on the person's notes, and rendered in full on their yes. A grade, picture laid over picture, and a timeline to cut on by hand are the filmcraft skill.
+description: Make a film, an episode, a vertical show, a commercial, or the pictures of a music video with the person as director, from the first idea to the cut. Read it when the video skill's reference for the project's kind sends you here, before your first reply in an Animation project, and whenever someone wants to write, design, generate, or test moving picture. It holds the opening questions (story, main characters, art style, then length, audience, and budget), the library of characters, environments, props, and logos generated through fal, the first animation tests, the shot list and the shots, which subagent takes which job, where the person decides, what each step costs, and the point at which the first engine is started: assembly, or sooner only when the person asks for one or brings footage. The edit is the cutroom skill: the takes are cut together in the Cut Room, shown as a glimpse, changed on the person's notes, and rendered in full on their yes. A grade, picture laid over picture, a mix on tracks, and a timeline to cut on by hand are the filmcraft skill.
 disciplines: media, animation
 ---
 
@@ -369,20 +369,24 @@ Never call a picture good that you were not shown.
 
 - **To the edit.** The selected takes are library entries with `metadata.status: "selected"`.
   They are cut in the Cut Room, whichever engine the turn's state names for a video edited by
-  code: that setting is for Social Media and Education videos. The `cutroom` skill's editing
-  reference has the work. `engine_import` copies the takes in by their tags, `cutroom edit` adds
-  them in the shot list's order, each at its cut length with handles left and the shot's name as
-  its note, and music, a voice, effects, a line of text, and a first color correction are laid
-  there. Every cut is shown as a glimpse and rendered in full on the person's yes. Bring the
-  shot list's order, each shot's cut length, and the delivery format.
-- **To FilmCraft.** What the Cut Room's edit does not do is FilmCraft's: a grade or a look, one
-  shot matched to another, a picture laid over a picture (the real logo over a shot), sound that
-  leads or trails its own picture, a transition other than a dissolve or a fade, anything that
-  changes during a clip, a mix on tracks, captions on a film that is not vertical, a ProRes
-  master, and a timeline the person cuts on by hand. Say so as soon as the film calls for one
-  of them. The cut then goes on in FilmCraft through the Cut Room's own hand-off, or, where the
-  person wants the whole edit on a timeline, the `filmcraft` skill assembles the selected takes
-  itself.
+  code: that line is about the videos the `video` skill edits by code, never a film's takes.
+  The `cutroom` skill's editing reference has the work. `engine_import` copies the takes in by
+  their tags, `cutroom edit` adds them in the shot list's order, each at its cut length with
+  handles left and the shot's name as its note, and music, a voice, effects, a line of text,
+  and a first color correction are laid there. An edit takes its size from its first clip, and
+  takes can differ in resolution, so set the delivery size (`cutroom edit NAME size WxH`)
+  before the first glimpse. Every cut is shown as a glimpse and rendered in full on the
+  person's yes, as an H.264 MP4 at that size. Bring the shot list's order, each shot's cut
+  length, and the delivery size.
+- **To FilmCraft.** What the Cut Room's edit does not do is FilmCraft's, and it is of two
+  kinds. Work laid over the finished cut goes on from the Cut Room's render, through the Cut
+  Room's own hand-off: a picture over a picture (the real logo over a shot), captions on a film
+  that is not vertical, one look over the whole film. Work that needs the shots apart is
+  assembled in FilmCraft from the selected takes, by the `filmcraft` skill: one shot matched
+  to another or graded by itself, sound that leads or trails its own picture, a transition
+  other than a dissolve or a fade, anything that changes during a clip, a mix on tracks, a
+  ProRes master, and a timeline the person cuts on by hand. Say which the film calls for as
+  soon as you can see it, before an edit is built that would be built again.
 - **To sound and to a poster.** A score needs the cut, and a poster needs a frame of it, so both
   come after the first render in full: the cut is that render, one movie file in the project
   folder, and `cutroom edit NAME still N` writes a frame of clip N. Read the receiving engine's

@@ -706,14 +706,28 @@ def arguments() -> argparse.Namespace:
     return ap.parse_args()
 
 
+def span(
+    candidates: list[dict[str, Any]], pick: int, start: float | None, end: float | None
+) -> tuple[float, float]:
+    """Where the cut starts and ends in the source: the picked candidate's seconds, each replaced by one given.
+
+    Raises:
+        SystemExit: A second is left to a candidate the job does not have.
+    """
+    found = next((x for x in candidates if x["n"] == pick), {})
+    s0 = found.get("start") if start is None else start
+    e0 = found.get("end") if end is None else end
+    if s0 is None or e0 is None:
+        sys.exit(f"no candidate {pick} in this job: give --start and --end")
+    return s0, e0
+
+
 def main() -> None:
     """Cut the clip, check it for swears, and write its facts beside it."""
     a = arguments()
     job = Path(a.job)
     candidates = load_json(job / "candidates.json")
-    pick = next(x for x in candidates["candidates"] if x["n"] == a.pick)
-    s0 = a.start if a.start is not None else pick["start"]
-    e0 = a.end if a.end is not None else pick["end"]
+    s0, e0 = span(candidates["candidates"], a.pick, a.start, a.end)
     words = load_json(job / "transcript.json")
     if a.lines:
         words = lines_to_words(load_json(a.lines))

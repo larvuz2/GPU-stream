@@ -1,6 +1,6 @@
 ---
 name: filmcraft
-description: Cut, color, mix, title, caption, and export moving picture in FilmCraft, a non-linear editor driven through its command channel. Read it when a cut needs what a timeline does (a grade or a look, shots matched to each other, picture laid over picture, a mix on tracks, a ProRes master), when the person asks to edit by hand or to open the editor, and before any call to a FilmCraft engine. A film's takes are cut together in the Cut Room first (the movie and cutroom skills). It holds the edit's stages from assembly to delivery, the commands with their units and traps, how to show a cut or a grade in the conversation, what the engine costs, and its hand-offs to sound and stills. Writing, the library, tests, and generating shots are the movie skill and need no engine.
+description: Cut, color, mix, title, caption, and export moving picture in FilmCraft, a non-linear editor driven through its command channel. Read it when a cut needs what a timeline does (a grade or a look, shots matched to each other, picture laid over picture, a mix on tracks, a ProRes master), when the person asks to edit by hand or to open the editor, and before any call to a FilmCraft engine. A film's takes are cut together in the Cut Room (the movie and cutroom skills) unless the work needs its shots apart on a timeline. It holds the edit's stages from assembly to delivery, the commands with their units and traps, how to show a cut or a grade in the conversation, what the engine costs, and its hand-offs to sound and stills. Writing, the library, tests, and generating shots are the movie skill and need no engine.
 ---
 
 <!--
@@ -41,15 +41,17 @@ check that the work is here:
 
 - **Nothing to cut yet** (no selected takes, no footage): the work is still the `movie` skill's,
   and no engine is needed for it.
-- **Takes are selected and the person said to assemble:** that is the Cut Room's, unless they
-  asked for a timeline.
+- **Takes are selected and the person said to assemble:** that is the Cut Room's, unless the
+  film needs its shots apart on a timeline (the last case below) or the person asked for one.
 - **The person asked for the editor**, to look around or to cut by hand: start it and show it,
   and assemble the selected takes here when they want the whole edit on a timeline.
-- **A cut needs what the Cut Room's edit does not do:** a grade or a look, shots matched to
-  each other, a picture laid over a picture, sound that leads or trails its own picture, a
-  transition other than a dissolve or a fade, anything that changes during a clip, a mix on
-  tracks, captions on a film that is not vertical, or a ProRes master. Start here, from the
-  cut the Cut Room handed over ([Hand-offs](#hand-offs)) or from the selected takes.
+- **Work laid over a finished cut:** a picture over a picture, captions on a film that is not
+  vertical, one look over the whole film. Start here from the cut the Cut Room handed over
+  ([Hand-offs](#hand-offs)).
+- **Work that needs the shots apart:** one shot matched to another or graded by itself, sound
+  that leads or trails its own picture, a transition other than a dissolve or a fade, anything
+  that changes during a clip, a mix on tracks, or a ProRes master. Assemble the selected takes
+  here: the Cut Room's render is one picture and one sound, with nothing left to take apart.
 
 A poster or key art (PhotoCraft), a score or designed sound (SoundCraft), and 3D are other
 engines' work on the same project folder: see [Hand-offs](#hand-offs).
@@ -282,7 +284,8 @@ comes in through the library (another app's export kept with `library_keep`, the
   `engine_import(engine_id, tags)`. A cut made in the Cut Room arrives as one movie file in
   `handoff/cutroom-to-filmcraft/`; the `cutroom` skill says how it gets there. A score or
   designed sound made in SoundCraft arrives as files with a cue list; the `soundcraft` skill
-  says where it puts them and at which times they start. Confirm each file with `engine_files(engine_id, path)` before `file.import`.
+  says where it puts them and at which times they start. Confirm each file with
+  `engine_files(engine_id, path)` before `file.import`.
 - **Out, a frame for a poster.** `file.exportFrame` into `handoff/filmcraft-to-photocraft/`; the
   `photocraft` skill has the recipe from there.
 - **Out, the cut for a score.** `file.exportMedia` of the locked cut with its dialogue, as one

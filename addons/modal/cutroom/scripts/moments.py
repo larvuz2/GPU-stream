@@ -129,10 +129,20 @@ def fetch(source: str, folder: Path, max_minutes: int) -> tuple[Path, dict[str, 
     return video, info
 
 
+def kept(made: Path, source: Path) -> bool:
+    """Whether a file made from another can be used again: it is there and no older than its source.
+
+    A job's folder is named for its source's path, so footage rendered again
+    to the same path arrives at the folder of the render before it, and what
+    was heard there is no longer what the footage says.
+    """
+    return made.exists() and made.stat().st_mtime_ns >= source.stat().st_mtime_ns
+
+
 def audio_rms(video: Path, folder: Path) -> tuple[Path, np.ndarray]:
     """The footage's sound as a 16 kHz mono file, and its level in decibels for each whole second."""
     wav = folder / "audio.wav"
-    if not wav.exists():
+    if not kept(wav, video):
         cmd = [tool("ffmpeg"), "-y", "-v", "error", "-i", str(video)]
         run([*cmd, "-ac", "1", "-ar", "16000", str(wav)])
     with wave.open(str(wav)) as file:
@@ -144,13 +154,13 @@ def audio_rms(video: Path, folder: Path) -> tuple[Path, np.ndarray]:
 
 
 def transcribe(wav: Path, folder: Path) -> list[dict[str, Any]]:
-    """Every word of the footage with its start and end, kept in `transcript.json` so it is heard once.
+    """Every word of the footage with its start and end, kept in `transcript.json` so one sound file is heard once.
 
     The `small` model runs on a GPU where the machine has one and its
     libraries load, and on the CPU otherwise.
     """
     out = folder / "transcript.json"
-    if out.exists():
+    if kept(out, wav):
         return load_json(out)
     from faster_whisper import WhisperModel
 

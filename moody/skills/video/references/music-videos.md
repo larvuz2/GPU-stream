@@ -8,7 +8,7 @@
 
 Pictures cut to one track. The track comes first, because everything else is timed to it: the
 person brings it, or you make it with them. Then the pictures are designed and generated as the
-`movie` skill does, and cut to the track on a timeline.
+`movie` skill does, and cut to the track in the Cut Room.
 
 You do not hear. A sound reaches you as its facts and its waveform, never as music, so every
 choice between sounds is the person's, made on a card that plays them. Say so once, plainly, and

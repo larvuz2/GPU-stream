@@ -80,10 +80,11 @@ style), the library, prompting with references, animation tests, and the shots,
 all of it generated with no engine running. `moody/skills/cutroom` is the
 edit, by the Cut Room's commands, and the point at which the first engine
 starts; `moody/skills/filmcraft` is what a timeline adds to it, mapped to
-FilmCraft's commands. How a production runs across engines and subagents is a skill of its
-own, offered to every project (`moody/skills/studio`), as is how to answer with
-an interactive card (`moody/skills/cards`). `moody/skills/README.md` is the
-guide to writing another, and `moody/agents/README.md` to writing a subagent.
+FilmCraft's commands. How a production runs across engines and subagents is a
+skill of its own, offered to every project (`moody/skills/studio`), as is how
+to answer with an interactive card (`moody/skills/cards`).
+`moody/skills/README.md` is the guide to writing another, and
+`moody/agents/README.md` to writing a subagent.
 
 ## Engines
 
@@ -1173,7 +1174,9 @@ opens each kind with a card of its own.
   app the person's value stands for in the setting's `apps` where the catalog
   has it as one that can be started (`hyperframes`, switched on), the app the
   default stands for otherwise (`cutroom`), and no line where the catalog has
-  neither to start.
+  neither to start. A film's selected takes are cut in the Cut Room either way
+  (`moody/skills/movie`), so the page's Add engine menu offers the Cut Room
+  whatever the setting says, and HyperFrames once it is switched on.
 - **Versions of a video edited by code can be kept with v2.** Both engines a
   video is edited by code in carry v2, Agent Native's open-source version
   control for videos an agent makes (MIT), built from its source at a pinned
