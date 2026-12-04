@@ -154,7 +154,7 @@ interface SaveLinkProps {
  * Renders the faint icon that hands a file the conversation shows to the person to keep.
  *
  * It ends the row of a sound or a document, and sits under the corner of a picture or a video
- * rather than over it: a phone's own video controls fill the corners of the frame. Its margins are
+ * rather than over it: a video's corners hold its player's controls and badge. Its margins are
  * drawn in so that a row it ends keeps the height its text gives it, and it lies over the link
  * such a row stretches across itself.
  *

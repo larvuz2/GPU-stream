@@ -41,6 +41,7 @@ import { cx } from '../lib/cx';
 import type { Picture } from './calls';
 import { FileLink, SaveLink } from './FileLink';
 import { videoAddress } from './present';
+import { VideoPlayer } from './VideoPlayer';
 
 /** How far outside the view, in CSS pixels, a card's sound and video are given their address. */
 const NEAR_VIEW_MARGIN = '600px';
@@ -149,7 +150,7 @@ export function PreviewCard({ caption, files, compare, engine }: PreviewCardProp
       ) : (
         <div className="mt-2.5 grid grid-cols-1 gap-2">
           {pictures.length === 0 ? null : (
-            <div className={cx('grid gap-2', pictures.length > 1 ? 'grid-cols-2' : 'grid-cols-1')}>
+            <div className={cx('grid gap-2', pictures.length > 1 ? 'preview-shared grid-cols-2' : 'grid-cols-1')}>
               {pictures.map((file, index) => (
                 // A preview's files never reorder, and two of them may share an address.
                 <PreviewFile key={`${index}:${file.url}`} file={file} save />
@@ -304,7 +305,7 @@ function PreviewPicture({ file, save }: PreviewFileProps) {
     <div className="min-w-0">
       <button
         type="button"
-        className="preview-frame group relative block w-full"
+        className="preview-frame group relative block"
         style={{ aspectRatio: aspect(file) }}
         aria-label={`Open ${file.name} larger`}
         onClick={() => {
@@ -397,21 +398,19 @@ function PreviewVideo({ file, save }: PreviewFileProps) {
   return (
     <div className="min-w-0">
       <div ref={frame} className="preview-frame relative" style={{ aspectRatio: aspect(file) }}>
-        <video
+        <VideoPlayer
           src={near ? videoAddress(file.url, file.thumb_url) : undefined}
           poster={file.thumb_url}
-          controls
-          playsInline
-          preload="metadata"
-          aria-label={file.name}
-          className="size-full bg-black object-contain"
+          label={file.name}
+          className="size-full bg-black"
+          pictureClassName="w-full object-contain"
           onError={() => {
             setFailed(true);
           }}
+          badge={
+            file.seconds === undefined ? null : <span className="preview-badge top-1.5 right-1.5">{clock(file.seconds)}</span>
+          }
         />
-        {file.seconds === undefined ? null : (
-          <span className="preview-badge top-1.5 right-1.5">{clock(file.seconds)}</span>
-        )}
       </div>
       {save ? (
         <div className="mt-2 flex justify-end">

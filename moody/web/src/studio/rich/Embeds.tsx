@@ -9,7 +9,8 @@
  *
  * A paragraph that is nothing but pictures, or one link to a file, is an embed (`markdown.ts`).
  * Pictures sit in a row that wraps, each opening larger in a dialog; a video shows its first frame
- * and plays only when asked; sound gets the browser's own player; and anything else (a PDF, a
+ * and plays only when asked, in the studio's own player with its controls out of the picture
+ * (`VideoPlayer.tsx`); sound gets the browser's own player; and anything else (a PDF, a
  * spreadsheet, a deck) is a row naming the file that opens it in a new tab. Every address is the
  * agent's, so an element is only ever a picture, a player, or a link, which run nothing; a file
  * that does not load gives way to a quiet line naming it rather than a broken picture.
@@ -23,6 +24,7 @@ import { ExternalLink, FileText, ImageOff } from 'lucide-react';
 import { Dialog } from '../../components/Dialog';
 import type { Embed } from '../markdown';
 import { videoAddress } from '../present';
+import { VideoPlayer } from '../VideoPlayer';
 
 /** Props of {@link Embeds}. */
 interface EmbedsProps {
@@ -129,7 +131,7 @@ function OtherFile({ item }: FileProps) {
   switch (item.kind) {
     case 'video':
       return (
-        <video className="rich-video" src={videoAddress(item.url)} controls preload="metadata" playsInline aria-label={item.label} onError={fail} />
+        <VideoPlayer className="rich-video" pictureClassName="w-full object-contain" src={videoAddress(item.url)} label={item.label} onError={fail} />
       );
     case 'audio':
       return (

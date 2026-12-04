@@ -10,7 +10,9 @@
  * The look is CSS on the element: its filter functions, a color matrix where it scales or lifts
  * the channels (an inline SVG filter the element's `filter` names), and two layers over it for
  * grain and vignette. Nothing is drawn to a canvas, so a file from another origin shows as it
- * would in any `img`.
+ * would in any `img`. A video plays in the studio's player (`VideoPlayer.tsx`): the look is on its
+ * picture and the two layers inside its frame, under its controls, so they go to full screen with
+ * it and never shade the controls.
  *
  * Every address is a signed one that expires, and a card's file can be deleted from the library
  * after the card was shown, so a file that does not load gives way to {@link Missing}.
@@ -18,6 +20,7 @@
  */
 import { useId, useState, type ReactNode } from 'react';
 import { ImageOff } from 'lucide-react';
+import { VideoPlayer } from '../../VideoPlayer';
 import { hasMatrix, matrixOf, type Look } from '../adjust';
 import type { UiMedia } from '../tree';
 
@@ -77,6 +80,14 @@ export function Adjusted({ media, look, alt, loop = false, className, onSize }: 
   const fail = (): void => {
     setFailed(true);
   };
+  const layers = (
+    <>
+      {look.grain > 0 ? <span className="ui-grain" style={{ opacity: look.grain }} aria-hidden="true" /> : null}
+      {look.vignette > 0 ? (
+        <span className="ui-vignette" style={{ opacity: look.vignette }} aria-hidden="true" />
+      ) : null}
+    </>
+  );
   return (
     <span className="ui-adjusted">
       {matrix ? (
@@ -87,35 +98,34 @@ export function Adjusted({ media, look, alt, loop = false, className, onSize }: 
         </svg>
       ) : null}
       {media.kind === 'video' ? (
-        <video
+        <VideoPlayer
           src={media.url}
-          controls
-          playsInline
+          label={alt}
           loop={loop}
-          preload="metadata"
-          aria-label={alt}
-          className={className}
-          style={style}
+          className="h-full"
+          pictureClassName={className}
+          pictureStyle={style}
           onError={fail}
-        />
+        >
+          {layers}
+        </VideoPlayer>
       ) : (
-        <img
-          src={media.url}
-          alt={alt}
-          decoding="async"
-          draggable={false}
-          className={className}
-          style={style}
-          onError={fail}
-          onLoad={(event) => {
-            onSize?.(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight);
-          }}
-        />
+        <>
+          <img
+            src={media.url}
+            alt={alt}
+            decoding="async"
+            draggable={false}
+            className={className}
+            style={style}
+            onError={fail}
+            onLoad={(event) => {
+              onSize?.(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight);
+            }}
+          />
+          {layers}
+        </>
       )}
-      {look.grain > 0 ? <span className="ui-grain" style={{ opacity: look.grain }} aria-hidden="true" /> : null}
-      {look.vignette > 0 ? (
-        <span className="ui-vignette" style={{ opacity: look.vignette }} aria-hidden="true" />
-      ) : null}
     </span>
   );
 }

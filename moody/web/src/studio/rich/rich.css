@@ -446,8 +446,8 @@
     border-radius: 0.5rem;
   }
 
+  /* The frame of a video's player (`VideoPlayer.tsx`), which lays out the picture inside it. */
   .rich-video {
-    display: block;
     width: 100%;
     max-width: 40rem;
     border: 1px solid var(--color-line);

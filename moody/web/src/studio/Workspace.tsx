@@ -13,9 +13,15 @@
  * It renders three regions of the studio's grid (`studio.css`) and is keyed by the project, so
  * opening another project starts its data afresh. Each region knows how to lead to the others: a
  * tag in the agent's prose opens its asset in the library, a started engine goes on the screen,
- * and the screen's empty state leads to the Environment panel, unfolding the panel and, on a
- * narrow screen, switching to its tab. Every module of the right column folds, and so does each
- * section inside Environment; what is folded is remembered per project (`folds.ts`).
+ * and the screen's empty state leads to the Environment panel, unfolding the panel and showing
+ * the right column. Every module of the right column folds, and so does each section inside
+ * Environment; what is folded is remembered per project (`folds.ts`).
+ *
+ * On a narrow screen the right column is a view of its own, in the conversation's place under the
+ * header, and the header's two icons open the sidebar's drawer and switch between the two views.
+ * What the person asks to see (an engine, a picture, a panel) shows that view; what the agent puts
+ * on screen does not, and leaves them reading. Leading back to an entry of the conversation shows
+ * the conversation again. The view that is not shown stays mounted, so a stream stays loaded.
  *
  * What the screen shows, the engine and which of its pictures (an Unreal engine's Desktop or
  * Unreal), is chosen here, by whoever chose last: the person, with the screen's toggle, its keys,
@@ -34,7 +40,7 @@
  * @module
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type RefObject } from 'react';
-import { PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { PanelLeftOpen, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import {
   ALWAYS,
   BROWSER_TIER,
@@ -80,9 +86,6 @@ import { useBrowserEngines } from './useBrowserEngine';
 import { useAttachments } from './useAttachments';
 import { useProject } from './useProject';
 
-/** The tabs a narrow screen shows the studio's regions under. */
-export type MobileTab = 'projects' | 'chat' | 'screen' | 'workspace';
-
 /** A module of the right column, by the id it folds under. */
 type Module = 'screen' | 'working' | 'latest' | 'environment' | 'library';
 
@@ -118,15 +121,13 @@ interface WorkspaceProps {
   focus: boolean;
   /** Turns focus mode on or off. */
   onFocus: (focus: boolean) => void;
-  /** Whether the layout is a narrow screen's tabs. */
+  /** Whether the screen is narrow: the sidebar a drawer, and the right column a view in the conversation's place. */
   narrow: boolean;
-  /** The tab shown on a narrow screen. */
-  tab: MobileTab;
-  /** Shows a tab on a narrow screen. */
-  onTab: (tab: MobileTab) => void;
-  /** Whether the right column is folded away. */
+  /** Opens the sidebar's drawer on a narrow screen. */
+  onOpenSidebar: () => void;
+  /** Whether the right column is folded away, or, on a narrow screen, the conversation shown in its place. */
   paneCollapsed: boolean;
-  /** Folds or unfolds the right column. */
+  /** Folds or unfolds the right column, or, on a narrow screen, switches to the conversation or to it. */
   onPaneCollapsed: (collapsed: boolean) => void;
   /** The first message to send, for a project just created with one. */
   firstMessage: string | null;
@@ -149,7 +150,7 @@ interface WorkspaceProps {
  * @returns The center, the stage, and the right column, as children of the studio's grid.
  */
 export function Workspace(props: WorkspaceProps) {
-  const { client, project, account, projects, github, focus, onFocus, narrow, tab, onTab } = props;
+  const { client, project, account, projects, github, focus, onFocus, narrow } = props;
   // The app this tab was opened to run, from the tab that had it (the Screen's "open in a new tab").
   const [takenOver] = useState(engineInAddress);
   const locals = useBrowserEngines(project, client, takenOver);
@@ -221,7 +222,7 @@ export function Workspace(props: WorkspaceProps) {
   const [versionsOver, setVersionsOver] = useState<string | null>(null);
   const versionsShown = tracked && (screen === null || !isActive(screen) || versionsOver === screen.id);
   // Where the Screen plays the versions, the Latest module would play the same files under it.
-  const versionsOnScreen = versionsShown && (unfolded('screen') || focus || narrow);
+  const versionsOnScreen = versionsShown && (unfolded('screen') || focus);
   const screenEngineId = screen?.id ?? null;
   const shownPicture =
     [picked, agentShown].find((choice) => choice !== null && choice.engineId === screenEngineId)?.stream ?? null;
@@ -289,7 +290,7 @@ export function Workspace(props: WorkspaceProps) {
   }, [firstMessage, onFirstMessageTaken, send, blocked, data.eventsStatus, project.format]);
 
   /**
-   * Unfolds a panel and brings it into view, switching to its tab on a narrow screen.
+   * Unfolds a panel and brings it into view, showing the right column.
    *
    * @param name The panel.
    * @param ref Its element.
@@ -298,9 +299,6 @@ export function Workspace(props: WorkspaceProps) {
     folds.unfold(name);
     if (props.paneCollapsed) {
       props.onPaneCollapsed(false);
-    }
-    if (narrow) {
-      onTab('workspace');
     }
     window.requestAnimationFrame(() => {
       ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -327,7 +325,7 @@ export function Workspace(props: WorkspaceProps) {
   function showInConversation(entry: { itemKey: string; agentId?: string | null }): void {
     setLedTo({ key: entry.itemKey, agentId: entry.agentId ?? null, seq: (ledTo?.seq ?? 0) + 1 });
     if (narrow) {
-      onTab('chat');
+      props.onPaneCollapsed(true);
     }
   }
 
@@ -345,17 +343,14 @@ export function Workspace(props: WorkspaceProps) {
    * Puts an engine on screen.
    *
    * @param id The engine.
-   * @param switchTab Whether a narrow screen switches to the screen's tab: the person's own
-   *   request does, while the agent's leaves them reading the conversation.
+   * @param switchView Whether a narrow screen switches from the conversation to the Screen: the
+   *   person's own request does, while the agent's leaves them reading the conversation.
    */
-  function showEngine(id: string, switchTab = true): void {
+  function showEngine(id: string, switchView = true): void {
     pickEngine(id);
     folds.unfold('screen');
-    if (props.paneCollapsed && !focus) {
+    if (props.paneCollapsed && !focus && (switchView || !narrow)) {
       props.onPaneCollapsed(false);
-    }
-    if (narrow && switchTab) {
-      onTab('screen');
     }
   }
 
@@ -412,7 +407,6 @@ export function Workspace(props: WorkspaceProps) {
         <main
           className="studio-center"
           aria-label={project.name}
-          data-mobile-hidden={narrow && tab !== 'chat'}
           onDragEnter={(event) => {
             setDropping(takesFiles(event));
           }}
@@ -436,7 +430,10 @@ export function Workspace(props: WorkspaceProps) {
               <p>Drop to attach to your message</p>
             </div>
           ) : null}
-          <header className="flex min-h-14 items-center gap-3 border-b border-[var(--studio-line)] px-4 py-2 sm:px-5">
+          <header
+            className="studio-head flex min-h-14 flex-none items-center gap-3 border-b border-[var(--studio-line)] px-4 py-2 sm:px-5"
+          >
+            {narrow ? <SidebarButton onOpen={props.onOpenSidebar} /> : null}
             <span className="icon-tile size-8 rounded-lg">
               <DisciplineIcon id={project.discipline} className="size-6" />
             </span>
@@ -478,20 +475,18 @@ export function Workspace(props: WorkspaceProps) {
                 ) : null}
               </a>
             )}
-            {narrow ? null : (
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label={props.paneCollapsed ? 'Show the panels' : 'Hide the panels'}
-                title={props.paneCollapsed ? 'Show the panels' : 'Hide the panels'}
-                aria-pressed={!props.paneCollapsed}
-                onClick={() => {
-                  props.onPaneCollapsed(!props.paneCollapsed);
-                }}
-              >
-                {props.paneCollapsed ? <PanelRightOpen aria-hidden="true" /> : <PanelRightClose aria-hidden="true" />}
-              </button>
-            )}
+            <button
+              type="button"
+              className="icon-btn flex-none"
+              aria-label={props.paneCollapsed ? 'Show the panels' : 'Hide the panels'}
+              title={props.paneCollapsed ? 'Show the panels' : 'Hide the panels'}
+              aria-pressed={!props.paneCollapsed}
+              onClick={() => {
+                props.onPaneCollapsed(!props.paneCollapsed);
+              }}
+            >
+              {props.paneCollapsed ? <PanelRightOpen aria-hidden="true" /> : <PanelRightClose aria-hidden="true" />}
+            </button>
           </header>
           <Conversation
             project={project}
@@ -575,7 +570,6 @@ export function Workspace(props: WorkspaceProps) {
             reveal('environment', environmentRef);
           }}
           narrow={narrow}
-          mobileHidden={narrow && tab !== 'screen'}
           standIn={props.standIn}
           versions={tracked ? played : NO_VERSIONS}
           versionsShown={versionsShown}
@@ -585,11 +579,7 @@ export function Workspace(props: WorkspaceProps) {
           onShowVersion={showInConversation}
         />
 
-        <aside
-          className="studio-pane thin-scroll"
-          aria-label="Project panels"
-          data-mobile-hidden={narrow && tab !== 'workspace'}
-        >
+        <aside className="studio-pane thin-scroll" aria-label="Project panels">
           <div ref={environmentRef}>
             <Panel
               title="Environment"
@@ -706,6 +696,33 @@ export function Workspace(props: WorkspaceProps) {
         </aside>
       </FileLinks>
     </FoldsContext>
+  );
+}
+
+/** Props of {@link SidebarButton}. */
+interface SidebarButtonProps {
+  /** Opens the sidebar's drawer. */
+  onOpen: () => void;
+}
+
+/**
+ * Renders the icon at the top left of a narrow screen that opens the sidebar's drawer, in the
+ * project's header or, with no project open, in the bar that stands in for it.
+ *
+ * @param props The component's props.
+ * @returns The button.
+ */
+export function SidebarButton({ onOpen }: SidebarButtonProps) {
+  return (
+    <button
+      type="button"
+      className="icon-btn -ml-1.5 flex-none"
+      aria-label="Open the sidebar"
+      title="Open the sidebar"
+      onClick={onOpen}
+    >
+      <PanelLeftOpen aria-hidden="true" />
+    </button>
   );
 }
 

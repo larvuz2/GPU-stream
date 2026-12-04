@@ -1808,6 +1808,13 @@
     gap: 0.4rem;
   }
 
+  /* A video's player is as wide as its picture, as a picture is, and rounds its controls with it. */
+  .ui-upload-video {
+    width: fit-content;
+    max-width: 100%;
+    border-radius: 0.6rem;
+  }
+
   .ui-upload-picture {
     display: block;
     max-width: 100%;

@@ -29,11 +29,16 @@
  * place and is only hidden.
  *
  * Folded, the sidebar is a rail: unfolding, a new project, the search (which unfolds it), the
- * shortcuts as icons, and the account. On a narrow screen it is the Projects tab, where the
- * shortcuts sit in columns.
+ * shortcuts as icons, and the account.
+ *
+ * On a narrow screen it is a drawer, never folded, that slides in from the left over a dim backdrop.
+ * Opening it moves the focus into it; a tap on the backdrop or Escape closes it and hands the focus
+ * back to what had it. Escape is left to what inside the drawer answers it first: the search field,
+ * a project's rename, a menu, or a dialog. Closed, the drawer is out of sight and out of the tab
+ * order, and stays mounted.
  * @module
  */
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import {
   Coins,
   Ellipsis,
@@ -91,8 +96,16 @@ interface SidebarProps {
   onSettings: (tab?: string) => void;
   /** Signs the person out. */
   onSignOut: () => void;
-  /** Whether the region is hidden behind another tab on a narrow screen. */
-  mobileHidden: boolean;
+  /** On a narrow screen, the drawer the sidebar is shown in; `null` on a wide one. */
+  drawer: Drawer | null;
+}
+
+/** The drawer a narrow screen shows the sidebar in. */
+export interface Drawer {
+  /** Whether it is open. */
+  open: boolean;
+  /** Closes it. */
+  onClose: () => void;
 }
 
 /**
@@ -102,7 +115,7 @@ interface SidebarProps {
  * @returns The sidebar.
  */
 export function Sidebar(props: SidebarProps) {
-  const { projects, collapsed, onCollapse, onNewProject, onShortcut, mobileHidden, demo } = props;
+  const { projects, collapsed, onCollapse, onNewProject, onShortcut, drawer, demo } = props;
   const [query, setQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const [deleting, setDeleting] = useState<Project | null>(null);
@@ -171,7 +184,7 @@ export function Sidebar(props: SidebarProps) {
 
   if (collapsed) {
     return (
-      <nav className="studio-side items-center gap-2 py-3" aria-label="Projects" data-mobile-hidden={mobileHidden}>
+      <nav className="studio-side items-center gap-2 py-3" aria-label="Projects">
         <a href="/" aria-label={`${brand} home`} className="mb-1 grid size-9 place-items-center rounded-lg">
           <BrandMark className="w-7" />
         </a>
@@ -223,7 +236,7 @@ export function Sidebar(props: SidebarProps) {
   }
 
   return (
-    <nav className="studio-side" aria-label="Projects" data-mobile-hidden={mobileHidden}>
+    <InDrawer drawer={drawer}>
       <div className="flex items-center gap-2 px-4 pt-4 pb-3">
         <a
           href="/"
@@ -287,7 +300,7 @@ export function Sidebar(props: SidebarProps) {
         onDelete={projects.remove}
       />
       {comingDialog}
-    </nav>
+    </InDrawer>
   );
 }
 
@@ -385,8 +398,80 @@ function CreateList({ ready, compact, onChoose }: CreateListProps) {
   return (
     <section aria-label="Create">
       <h2 className="section-label section-head">Create</h2>
-      <ul className="grid grid-cols-2 gap-x-2 gap-y-0.5 sm:grid-cols-4 lg:grid-cols-1">{items}</ul>
+      <ul className="grid grid-cols-1 gap-y-0.5">{items}</ul>
     </section>
+  );
+}
+
+/** Props of {@link InDrawer}. */
+interface InDrawerProps {
+  /** The drawer, or `null` on a wide screen, where the sidebar is a column of the grid. */
+  drawer: Drawer | null;
+  /** The unfolded sidebar's content. */
+  children: ReactNode;
+}
+
+/**
+ * Renders the unfolded sidebar's element: a column of the studio's grid, or on a narrow screen a
+ * drawer over a backdrop.
+ *
+ * @param props The component's props.
+ * @returns The sidebar, and the backdrop while the drawer is open.
+ */
+function InDrawer({ drawer, children }: InDrawerProps) {
+  const nav = useRef<HTMLElement>(null);
+  const open = drawer?.open === true;
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const before = document.activeElement;
+    const element = nav.current;
+    element?.focus();
+    return () => {
+      // Only when the focus is still in the drawer, or was dropped with what had it: choosing a
+      // project moves it on itself.
+      const now = document.activeElement;
+      const dropped = now === null || now === document.body || element?.contains(now) === true;
+      if (dropped && before instanceof HTMLElement && before.isConnected) {
+        before.focus();
+      }
+    };
+  }, [open]);
+
+  /**
+   * Closes the drawer on Escape, unless something inside it answers the key first.
+   *
+   * @param event The key press.
+   */
+  function onKeyDown(event: KeyboardEvent<HTMLElement>): void {
+    if (
+      drawer === null ||
+      event.key !== 'Escape' ||
+      event.defaultPrevented ||
+      (event.target instanceof Element && event.target.closest('input, textarea, [role="menu"], dialog') !== null)
+    ) {
+      return;
+    }
+    drawer.onClose();
+  }
+
+  return (
+    <>
+      {drawer?.open === true ? <div className="studio-scrim" aria-hidden="true" onClick={drawer.onClose} /> : null}
+      <nav
+        ref={nav}
+        className="studio-side"
+        aria-label="Projects"
+        data-drawer={drawer === null ? undefined : open ? 'open' : 'closed'}
+        inert={drawer !== null && !open}
+        tabIndex={drawer === null ? undefined : -1}
+        onKeyDown={onKeyDown}
+      >
+        {children}
+      </nav>
+    </>
   );
 }
 

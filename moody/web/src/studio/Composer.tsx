@@ -5,7 +5,8 @@
  */
 
 /**
- * The composer at the foot of the conversation.
+ * The composer at the foot of the conversation. Nothing sits under it, even on a phone, so its
+ * bottom spacing is never less than the screen's safe area (`env(safe-area-inset-bottom)`).
  *
  * Enter sends and Shift+Enter starts a new line; Enter that confirms an input method's
  * composition (a word chosen in a Japanese or Chinese IME) does neither. The field grows with its
@@ -174,7 +175,7 @@ export function Composer({ value, onChange, running, blocked, agree, onSend, onS
 
   const refusal = turnRunningText(error);
   return (
-    <div className="mx-auto w-full max-w-[46rem] px-4 pb-4 sm:px-6">
+    <div className="mx-auto w-full max-w-[46rem] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6">
       {blocked === null ? null : (
         <div className="mb-2.5">
           <Notice tone="warn">{blocked}</Notice>

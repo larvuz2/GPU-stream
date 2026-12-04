@@ -1,0 +1,230 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/*
+ * The studio's video player (`VideoPlayer.tsx`), on the site's tokens (`styles.css`).
+ *
+ * The frame is a column the picture flexes in, so a frame the caller gives a size (a shape, a
+ * height, a maximum height) is filled by the picture, and a frame given only a width takes the
+ * picture's own height. The controls are small and translucent so they read on any picture
+ * without covering it: a play button in the center, a speaker in the bottom right corner with a
+ * larger hit area than it draws, and a 30 pixel bar along the bottom on a soft gradient. The
+ * bar is hidden by opacity alone, so a keyboard can still reach its controls, and focus inside
+ * the player brings it up; while it is hidden nothing in it takes the pointer.
+ *
+ * The rules are in the `components` layer, as the site's are, so a utility in the markup still
+ * overrides one; the layer order is stated here as well, since this sheet may load before the
+ * site's.
+ */
+
+@layer theme, base, components, utilities;
+
+@layer components {
+  .video-player {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .video-player-picture {
+    display: block;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-width: 100%;
+    cursor: pointer;
+  }
+
+  /* A caller's sizes stand for the page, not the screen: the picture fills the screen whatever they say. */
+  .video-player:fullscreen {
+    background: #000;
+  }
+
+  .video-player:fullscreen > .video-player-picture {
+    width: 100% !important;
+    height: 100% !important;
+    max-height: none !important;
+    object-fit: contain !important;
+  }
+
+  .video-player :focus-visible {
+    outline-offset: 1px;
+  }
+
+  .video-player-play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid rgb(255 255 255 / 0.16);
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.55);
+    color: var(--color-fg);
+    translate: -50% -50%;
+    transition: background-color 120ms ease;
+  }
+
+  .video-player[data-playing] .video-player-play:not(:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .video-player-play:hover {
+    background: rgb(0 0 0 / 0.72);
+  }
+
+  .video-player-play > svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-left: 0.12rem;
+    fill: currentColor;
+  }
+
+  .video-player-bar {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.15rem;
+    height: 1.875rem;
+    padding: 0 1.95rem 0 0.25rem;
+    color: var(--color-fg);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease;
+    isolation: isolate;
+  }
+
+  /* The gradient rises above the bar, so its top edge is never seen. */
+  .video-player-bar::before {
+    content: '';
+    position: absolute;
+    inset: -1.25rem 0 0;
+    z-index: -1;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.3) 55%, transparent);
+    pointer-events: none;
+  }
+
+  .video-player[data-bar='shown'] .video-player-bar,
+  .video-player[data-started]:has(:focus-visible) .video-player-bar {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .video-player-button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.625rem;
+    height: 1.625rem;
+    border-radius: 0.3rem;
+    color: var(--color-fg);
+  }
+
+  .video-player-button:hover {
+    background: rgb(255 255 255 / 0.12);
+  }
+
+  .video-player-button > svg {
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+
+  .video-player-time {
+    flex: none;
+    padding: 0 0.2rem;
+    color: var(--color-soft);
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .video-player-seek {
+    flex: 1 1 auto;
+    min-width: 1.5rem;
+    height: 1.25rem;
+    margin: 0 0.3rem;
+    background: transparent;
+    cursor: pointer;
+    appearance: none;
+  }
+
+  .video-player-seek::-webkit-slider-runnable-track {
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(
+      to right,
+      var(--color-fg) var(--video-played, 0%),
+      rgb(255 255 255 / 0.28) var(--video-played, 0%)
+    );
+  }
+
+  .video-player-seek::-moz-range-track {
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(
+      to right,
+      var(--color-fg) var(--video-played, 0%),
+      rgb(255 255 255 / 0.28) var(--video-played, 0%)
+    );
+  }
+
+  .video-player-seek::-webkit-slider-thumb {
+    width: 9px;
+    height: 9px;
+    margin-top: -3px;
+    border-radius: 50%;
+    background: var(--color-fg);
+    appearance: none;
+  }
+
+  .video-player-seek::-moz-range-thumb {
+    width: 9px;
+    height: 9px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-fg);
+  }
+
+  .video-player-speaker {
+    position: absolute;
+    right: 0.3rem;
+    bottom: 0.25rem;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 1.375rem;
+    height: 1.375rem;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.5);
+    color: var(--color-fg);
+  }
+
+  .video-player-speaker:hover {
+    background: rgb(0 0 0 / 0.72);
+  }
+
+  /* The hit area a thumb needs, larger than the circle drawn. */
+  .video-player-speaker::before {
+    content: '';
+    position: absolute;
+    inset: -0.6rem;
+  }
+
+  .video-player-speaker > svg {
+    width: 0.78rem;
+    height: 0.78rem;
+  }
+}

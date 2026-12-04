@@ -39,6 +39,7 @@ import { CATALOG } from '../catalog';
 import { useCard } from '../context';
 import { text } from '../tree';
 import { isUploadedFile } from '../values';
+import { VideoPlayer } from '../../VideoPlayer';
 import { useInput, type ViewProps } from '../view';
 import { Sound } from './Audio';
 
@@ -197,7 +198,7 @@ export function Upload({ node }: ViewProps) {
           ) : url !== null && value.kind === 'image' ? (
             <img src={url} alt={value.name} className="ui-upload-picture" />
           ) : url !== null && value.kind === 'video' ? (
-            <video src={url} controls preload="metadata" aria-label={value.name} className="ui-upload-picture" />
+            <VideoPlayer src={url} label={value.name} className="ui-upload-video" pictureClassName="ui-upload-picture" />
           ) : null}
           <p className="ui-upload-line">
             <FileIcon className="size-3.5 flex-none" aria-hidden="true" />

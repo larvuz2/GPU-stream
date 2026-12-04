@@ -40,7 +40,8 @@
  * engine, for that look only, never kept. On, it is unfolded unless the person folded it
  * (`folds.ts`), and putting an engine on screen unfolds it. Folded, the header is the title, the
  * arrow, and the mark; the engine's name and the controls show while it is unfolded. On a narrow
- * screen the Screen is a tab of its own, always open.
+ * screen it heads the right column's view the same way; with no focus mode there, the stream takes
+ * the person's input wherever it is shown.
  *
  * Where the project keeps the versions of a video with their edits, the Screen shows them while
  * no engine is on it (`VersionsScreen.tsx`): the newest version playing over its tracks, drawn by
@@ -124,10 +125,8 @@ interface StageProps {
   link: (id: string, stream?: string) => Promise<string>;
   /** Goes to the Environment panel, to start an engine. */
   onStartEngine: () => void;
-  /** Whether the layout is a narrow screen's tabs. */
+  /** Whether the screen is narrow, where there is no focus mode. */
   narrow: boolean;
-  /** Whether the region is hidden behind another tab on a narrow screen. */
-  mobileHidden: boolean;
   /** Drawn instead of the stream, where there is none to show. */
   standIn?: StreamStandIn;
   /** The versions of the piece that can take the screen, the newest first: none where no edit of one is known. */
@@ -177,7 +176,6 @@ export function Stage({
   link,
   onStartEngine,
   narrow,
-  mobileHidden,
   standIn,
   versions,
   versionsShown,
@@ -206,9 +204,9 @@ export function Stage({
   const local = engine === null ? null : (framed.find((one) => one.engine.id === engine.id) ?? null);
   const elsewhere = locals.filter((one) => one.snapshot.phase === 'elsewhere');
   const showable = engine !== null || versionsShown || framed.length > 0 || elsewhere.length > 0;
-  const unfolded = focus || narrow || (showable ? open : peek);
+  const unfolded = focus || (showable ? open : peek);
   // In the column, a folded Screen is its header alone: the title, the arrow, and whether it is on.
-  const headerOnly = !focus && !narrow && !unfolded;
+  const headerOnly = !focus && !unfolded;
   const state = focus ? null : showable ? (
     <Monitor className="size-3.5 flex-none text-led" aria-hidden="true" />
   ) : (
@@ -260,14 +258,14 @@ export function Stage({
   }
 
   return (
-    <section className="studio-stage" aria-label="Screen" data-mobile-hidden={mobileHidden}>
+    <section className="studio-stage" aria-label="Screen">
       <div className={cx('flex min-h-[2.75rem] items-center gap-2 py-1 pr-2', focus ? 'pl-4 sm:pl-6' : 'pl-4')}>
         <button
           type="button"
           className={cx('panel-toggle min-w-0', headerOnly ? 'flex-1' : 'flex-none')}
           aria-expanded={unfolded}
           aria-label={showable ? 'Screen, on' : 'Screen, off'}
-          disabled={focus || narrow}
+          disabled={focus}
           onClick={() => {
             if (showable) {
               onToggle();
@@ -277,7 +275,7 @@ export function Stage({
           }}
         >
           <span>Screen</span>
-          {focus || narrow ? null : (
+          {focus ? null : (
             <ChevronDown className={cx('panel-chevron', !unfolded && '-rotate-90')} aria-hidden="true" />
           )}
           {headerOnly ? <span className="ml-auto flex pr-1.5">{state}</span> : null}
