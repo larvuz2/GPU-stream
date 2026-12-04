@@ -1,9 +1,9 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""What the operator reads of Moody: who uses it, what the agent's turns did and cost, and which engines ran.
+"""What the operator reads of Moody, and the one thing they set: who uses it, what it cost, and what it charges.
 
-The admin routes (`GET /v1/admin/...`, `api.py`) answer the deployment's
+The admin routes (`/v1/admin/...`, `api.py`) answer the deployment's
 operator, not a user, and show other people's data, so three rules hold for
 every one of them:
 
@@ -21,11 +21,18 @@ every one of them:
   containers as its load needs, each with a count of its own, so the lockout
   slows guessing rather than capping it, and the password's length is what
   keeps it out of reach.
-- They only read, and answer only what the page shows: names, addresses,
-  counts, costs, and the opening words of a message. Nothing here selects a
-  secret, a key, a token, or a Sandbox id, so none can reach an answer; a
-  message is read whole and answered only by its opening words (`opening`).
-  Every answer is marked `Cache-Control: no-store` (`api.py`).
+- They answer only what the page shows: names, addresses, counts, costs,
+  prices, and the opening words of a message. Nothing here selects a secret,
+  a key, a token, or a Sandbox id, so none can reach an answer; a message is
+  read whole and answered only by its opening words (`opening`). Every answer
+  is marked `Cache-Control: no-store` (`api.py`). Every route reads but one,
+  which sets the margin of one item of the catalog's `margins`
+  (`PUT /v1/admin/pricing/{item}`, `Reports.set_margin`): the percent over
+  what a thing cost Moody that its charges add. It is bounded where it is
+  taken, an item the catalog names and a percent from 0 to 100 (which the
+  table's check holds again), so the password moves no balance and changes
+  no account, and the most a wrong margin does to a charge is make it free
+  or twice the cost, until the operator sets it back.
 
 Everything is computed here, in Python, over the service's store (`Store.every`,
 a page of the Data API at a time), from the tables and events the rest of the
@@ -47,18 +54,23 @@ the tokens, the model's cost, the seconds, the loop, and the model
 for its tool, its `tool_end` events how each ended, its `agent` events its
 subagents' cards, its `engine` events the engines it started or showed, and its
 `error` events why it stopped where that was not the agent finishing, with the
-person's `limit` it reached where that was why. What a generation cost is the
-estimate its `tool_end` summary ends with (`agent.Agent.generated`:
-"about $0.15", or "under $0.01", which counts as nothing), and what a treg call
-cost is treg's charge its summary ends with ("$0.003"), both read by
-`generation_cost` and added to the turn's generation spend. A turn belongs to the day it began, and one that began
-before the period is not counted in it.
+person's `limit` it reached where that was why. What a spending call cost
+Moody is its `tool_end`'s `cost_usd` (fal's estimate, treg's charge), added to
+the turn's generation spend; a `tool_end` written before it carried one says it
+at the end of its summary instead ("about $0.15", "$0.003", or "under $0.01",
+which counts as nothing), which `generation_cost` reads. A turn belongs to the
+day it began, and one that began before the period is not counted in it.
 
 An engine is a row of `sessions`, with the credits it was charged and the
 minutes it ran, or an app in the person's browser tab, which is no row: its
 page's `browser_state` events say when it was ready and when it closed or
-failed, and it costs no credits. Credits spent in a period are the ledger's
-`usage` rows of that period (`moody_charge_session`).
+failed, and it costs no credits. Credits spent on engines in a period are
+the ledger's `compute` rows of that period (`moody_charge_session`).
+
+What Moody charges is the pricing report (`Reports.pricing`): each margin
+item's percent, the operator's or the catalog's, beside what the ledger
+charged under it in the period, the price of each machine tier at the margin
+of `compute`, and the plans, their subscribers, and the credits granted.
 """
 
 from __future__ import annotations
@@ -75,6 +87,8 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from functools import cached_property
 from typing import Any, Callable
+
+import httpx
 
 from service import Catalog, Refused, Store, is_id
 from turn import STOPPED
@@ -101,7 +115,7 @@ GENERATORS = ("generate_image", "generate_video", "generate_audio", "fal_run")
 # The tools that spend: the generators, and a treg call or a call to a connected service, whose result reports what
 # the service charged where it says
 SPENDERS = (*GENERATORS, "treg_call", "connector_call")
-# The estimate a generation's summary ends with (`agent.Agent.generated`), or a treg call's charge
+# The estimate a generation's summary ended with before its `tool_end` carried `cost_usd`, or a treg call's charge
 GENERATION_COST = re.compile(r"(?<!under )\$(\d+(?:\.\d+)?)")
 # The connector of the tools that drive an engine without naming its app
 ENGINES = "engine"
@@ -141,6 +155,16 @@ CONNECTORS: dict[str, str] = {
 CONNECTOR_NAMES = {
     "fal": "fal", "github": "GitHub", "web": "The web", "treg": "treg", "connectors": "Connected services", ENGINES: "Engines",
 }
+# The statuses of a plan that has a subscriber: paid, on trial, or with a payment being retried
+SUBSCRIBED = ("active", "trialing", "past_due")
+# The reasons of the ledger that grant credits, which the pricing report adds up
+GRANTS = ("plan", "purchase", "signup")
+# The margin item a machine's minutes are charged under
+COMPUTE = "compute"
+# Postgres' code for a column a query names that the table does not have
+UNDEFINED_COLUMN = "42703"
+# The sessions one read of the Data API names by id
+IDS_PER_READ = 100
 # The tier of an engine that runs in the person's browser tab (`service.BROWSER_TIER`), and what its page says of it
 BROWSER = "browser"
 BROWSER_OPENED = "ready"
@@ -174,14 +198,21 @@ def minutes_between(start: datetime | None, end: datetime | None) -> float | Non
     return round(max((end - start).total_seconds(), 0) / 60, 1)
 
 
-def generation_cost(summary: str) -> float:
-    """What a spending call's `tool_end` summary says it cost, in dollars: fal's estimate or treg's charge, or nothing.
+def generation_cost(data: dict[str, Any]) -> float:
+    """What a spending call cost Moody, in dollars, by its `tool_end`: its `cost_usd`, or else what its summary says.
+
+    A call's `tool_end` says its cost as a number (`agent.Agent.run_tool`); one
+    written before it did ended its summary with fal's estimate or treg's
+    charge in dollars, which is read in its place.
 
     A generation under a cent says so rather than a number ("under $0.01"),
     and counts as nothing, as does a treg call under a tenth of a cent; one
     fal gave no price for says nothing of its cost.
     """
-    found = GENERATION_COST.search(summary)
+    cost = data.get("cost_usd")
+    if isinstance(cost, (int, float)) and not isinstance(cost, bool):
+        return float(cost)
+    found = GENERATION_COST.search(str(data.get("summary") or ""))
     return float(found.group(1)) if found else 0.0
 
 
@@ -303,7 +334,7 @@ class TurnFacts:
             tool = self.calls.get(str(data.get("call_id") or ""))
             if tool in SPENDERS and data.get("ok"):
                 self.generations += tool in GENERATORS
-                self.generation_usd += generation_cost(summary)
+                self.generation_usd += generation_cost(data)
         elif kind == "agent" and data.get("agent_id"):
             self.agents[str(data["agent_id"])] = {
                 "name": str(data.get("title") or data.get("name") or "Subagent"),
@@ -455,7 +486,7 @@ class Period:
                     "started_at": row.get("started_at"),
                     "ended_at": row.get("ended_at"),
                     "minutes": minutes_between(started, ended) or 0.0,
-                    "credits": int(row.get("credits_used") or 0),
+                    "credits": float(row.get("credits_used") or 0),
                     "end_reason": row.get("end_reason"),
                 }
             )
@@ -501,18 +532,22 @@ class Period:
         return runs
 
     @cached_property
-    def credits_spent(self) -> Counter[str]:
-        """The credits each user was charged for engines in the period, by user id."""
-        rows = self.store.every(
+    def ledger(self) -> list[dict[str, Any]]:
+        """The ledger's rows of the period, oldest first: whose, how many credits, why, at what cost, and of which session."""
+        return self.store.every(
             "credit_ledger",
-            reason="eq.usage",
             created_at=f"gte.{self.since.isoformat()}",
-            select="user_id,delta",
+            select="user_id,delta,reason,cost_usd,session_id",
             order="id.asc",
         )
-        spent: Counter[str] = Counter()
-        for row in rows:
-            spent[row["user_id"]] += -int(row["delta"])
+
+    @cached_property
+    def credits_spent(self) -> dict[str, float]:
+        """The credits each user was charged for engines in the period, by user id."""
+        spent: dict[str, float] = {}
+        for row in self.ledger:
+            if row["reason"] == COMPUTE:
+                spent[row["user_id"]] = round(spent.get(row["user_id"], 0.0) - float(row["delta"]), 3)
         return spent
 
     def person(self, user_id: str) -> dict[str, Any]:
@@ -565,7 +600,7 @@ class Period:
 
 
 class Reports:
-    """The four answers of the admin routes, each computed afresh from the store for a period."""
+    """The answers of the admin routes, each computed afresh from the store for a period, and their one write."""
 
     def __init__(self, store: Store, catalog: Catalog) -> None:
         self.store = store
@@ -671,7 +706,7 @@ class Reports:
             "engines": {
                 "sessions": len(engines),
                 "minutes": round(sum(run["minutes"] or 0 for run in engines), 1),
-                "credits": sum(period.credits_spent.values()),
+                "credits": round(sum(period.credits_spent.values()), 3),
                 "credit_usd": self.catalog.data["credit_usd"],
                 "by_app": ranked(Counter(run["app"] for run in engines), "app", "sessions"),
                 "by_tier": ranked(Counter(run["tier"] for run in engines), "tier", "sessions"),
@@ -698,7 +733,7 @@ class Reports:
                 **period.person(user_id),
                 "signed_up": profile["created_at"],
                 "last_active": None,
-                "credits": int(profile.get("credits") or 0),
+                "credits": float(profile.get("credits") or 0),
                 "invited": str(profile.get("email") or "").lower() in period.invited,
                 "projects": 0,
                 "turns": 0,
@@ -819,3 +854,128 @@ class Reports:
             for run in period.engines
         ]
         return {"days": period.days, "sessions": rows}
+
+    def margins(self) -> dict[str, float]:
+        """Every margin item's percent now: the operator's where the `margins` table has a row for it, else the catalog's."""
+        percents = {item: float(entry["percent"]) for item, entry in self.catalog.margins.items()}
+        for row in self.store.every("margins", select="item,percent", order="item.asc"):
+            if row["item"] in percents:
+                percents[row["item"]] = float(row["percent"])
+        return percents
+
+    def margin_item(self, item: str, percent: float) -> dict[str, Any]:
+        """A margin item as the pricing report names it: its id, name, what it covers, its percent, and its default."""
+        entry = self.catalog.margins[item]
+        return {"id": item, "name": entry["name"], "about": entry["about"], "percent": percent, "default": entry["percent"]}
+
+    def machine_rates(self, rows: list[dict[str, Any]]) -> dict[str, tuple[str, float]]:
+        """The tier and credits a minute of each session the ledger's rows name, by session id, read a hundred at a time."""
+        ids = sorted({row["session_id"] for row in rows if row.get("session_id")})
+        found: dict[str, tuple[str, float]] = {}
+        for start in range(0, len(ids), IDS_PER_READ):
+            chunk = ",".join(ids[start : start + IDS_PER_READ])
+            for session in self.store.every("sessions", id=f"in.({chunk})", select="id,tier,credits_per_minute", order="id.asc"):
+                found[session["id"]] = (session["tier"], float(session["credits_per_minute"]))
+        return found
+
+    def subscribers(self) -> Counter[str]:
+        """How many accounts hold each plan, counting a subscription that is paid, on trial, or retrying a payment.
+
+        The plan is a column of the profile that billing writes; on a database
+        whose migrations do not have it yet, nobody holds one.
+        """
+        try:
+            rows = self.store.every("profiles", plan_status=f"in.({','.join(SUBSCRIBED)})", select="plan", order="id.asc")
+        except httpx.HTTPStatusError as error:
+            if error.response.status_code == 400 and error.response.json().get("code") == UNDEFINED_COLUMN:
+                return Counter()
+            raise
+        return Counter(row["plan"] for row in rows if row.get("plan"))
+
+    def pricing(self, days: int = DEFAULT_PERIOD) -> dict[str, Any]:
+        """What Moody charges, and what that brought in over the period.
+
+        Each margin item: its percent and default, and the ledger's charges
+        under it in the period, with the credits they took, what those sell
+        for (`revenue_usd`, at `credit_usd`), and what the things charged for
+        cost Moody. A machine's minutes carry no cost of their own, so theirs
+        is the minutes the period charged (each row's credits over its
+        session's rate a minute) at the tier's `cost_usd_hour`. Each tier: what
+        it costs, and its price at the margin of `compute`, in credits and in
+        dollars an hour. Each plan with its subscribers, each credit pack, and
+        the credits the period granted by plan, purchase, and sign-up.
+        """
+        period = self.period(days)
+        percents = self.margins()
+        rows = period.ledger
+        rates = self.machine_rates([row for row in rows if row["reason"] == COMPUTE])
+        credit_usd = self.catalog.credit_usd
+        items = []
+        for item, percent in percents.items():
+            charged = [row for row in rows if row["reason"] == item]
+            credits = round(sum(-float(row["delta"]) for row in charged), 3)
+            if item == COMPUTE:
+                cost = 0.0
+                for row in charged:
+                    tier, rate = rates.get(row.get("session_id") or "", ("", 0.0))
+                    if rate > 0 and tier in self.catalog.tiers:
+                        cost += -float(row["delta"]) / rate * self.catalog.tiers[tier]["cost_usd_hour"] / 60
+            else:
+                cost = sum(float(row.get("cost_usd") or 0) for row in charged)
+            items.append(
+                {
+                    **self.margin_item(item, percent),
+                    "charges": len(charged),
+                    "cost_usd": money(cost),
+                    "credits": credits,
+                    "revenue_usd": money(credits * credit_usd),
+                }
+            )
+        tiers = []
+        for tier in self.catalog.data["tiers"]:
+            hour_credits = self.catalog.hour_credits(tier["id"], percents[COMPUTE])
+            tiers.append(
+                {
+                    "id": tier["id"],
+                    "name": tier["name"],
+                    "cost_usd_hour": tier["cost_usd_hour"],
+                    "hour_credits": hour_credits,
+                    "usd_hour": money(hour_credits * credit_usd),
+                }
+            )
+        held = self.subscribers()
+        granted = dict.fromkeys(GRANTS, 0.0)
+        for row in rows:
+            if row["reason"] in granted:
+                granted[row["reason"]] = round(granted[row["reason"]] + float(row["delta"]), 3)
+        return {
+            "days": period.days,
+            "credit_usd": credit_usd,
+            "items": items,
+            "tiers": tiers,
+            "plans": [
+                {"id": plan["id"], "name": plan["name"], "usd": plan["usd"], "credits": plan["credits"], "subscribers": held[plan["id"]]}
+                for plan in self.catalog.data.get("plans", [])
+            ],
+            "packs": [{"id": pack["id"], "usd": pack["usd"], "credits": pack["credits"]} for pack in self.catalog.data["credit_packs"]],
+            "granted": granted,
+        }
+
+    def set_margin(self, item: str, percent: float) -> dict[str, Any]:
+        """Set the percent a margin item is charged at, the operator's one write; the item as the pricing report names it.
+
+        It is bounded here, before anything is written: an item the catalog
+        names, and a percent from 0 to 100, kept to the hundredth the table
+        holds. Every container of the control plane charges at it within
+        `service.MARGIN_SECONDS`.
+
+        Raises:
+            Refused: 404 for an item the catalog does not have, 400 for a percent outside 0 to 100.
+        """
+        if item not in self.catalog.margins:
+            raise Refused(404, "No such item.")
+        if not 0 <= percent <= 100:
+            raise Refused(400, "A margin is a percent from 0 to 100.")
+        kept = round(percent, 2)
+        self.store.upsert("margins", {"item": item, "percent": kept, "updated_at": utc_now().isoformat()}, on_conflict="item")
+        return self.margin_item(item, kept)

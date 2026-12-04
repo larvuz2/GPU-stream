@@ -27,7 +27,7 @@ holds its worker for that long and no other.
 Everything the deployment is configured with is the environment of the Modal
 Secret `moody`, read once per container (`config`). The Supabase secret key,
 the Anthropic, OpenRouter, and fal keys, the GitHub App's and the Epic OAuth App's client
-secrets, the secret that seals GitHub's tokens, and the operator's admin password (`MOODY_ADMIN_PASSWORD`,
+secrets, the secret that seals GitHub's tokens and a person's own Anthropic key, and the operator's admin password (`MOODY_ADMIN_PASSWORD`,
 without which the admin routes are off, `admin.py`) live only there; Modal's own credentials are the function's identity,
 so this app starts Sandboxes without holding a Modal token.
 
@@ -62,6 +62,7 @@ REPO = HERE.parent.parent
 DEFINITIONS = ("skills", "agents")
 MODULES = (
     "service.py",
+    "billing.py",
     "api.py",
     "admin.py",
     "agent.py",

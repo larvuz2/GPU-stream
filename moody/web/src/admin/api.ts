@@ -7,14 +7,17 @@
 /**
  * The control plane's admin routes: their types, the guards that check their answers, and the client.
  *
- * The four routes (`GET /v1/admin/overview`, `users`, `turns`, and `sessions`, documented in
+ * The routes (`GET /v1/admin/overview`, `users`, `turns`, `sessions`, and `pricing`, documented in
  * `moody/control/admin.py` and the contract in `moody/STUDIO.md`) take no user's token but the
  * deployment's admin password, sent in a header of its own, `X-Moody-Admin`, and only to the
  * control plane's address ({@link createAdminClient}): never in an address, a cookie, or a log.
- * Each answers for a period of whole UTC days ({@link PERIODS}). A refusal leaves here as an
- * {@link AdminError} with its status: 401 for a missing or wrong password, 429 for a client locked
- * out after too many wrong ones, and 404 where the deployment set no password, which is how the
- * routes are switched off. A body is `unknown` until a guard has checked it.
+ * Each answers for a period of whole UTC days ({@link PERIODS}). The one route that changes
+ * anything is `PUT /v1/admin/pricing/{item}`, which sets one priced item's margin
+ * ({@link AdminClient.setMargin}). A refusal leaves here as an {@link AdminError} with its status:
+ * 401 for a missing or wrong password, 429 for a client locked out after too many wrong ones, and
+ * 404 where the deployment set no password, which is how the routes are switched off; a margin's
+ * own refusals (400 out of bounds, 404 for an item the control plane does not price) carry their
+ * own words. A body is `unknown` until a guard has checked it.
  *
  * {@link AdminClient} is what the page is written against; {@link createAdminClient} is its HTTP
  * implementation and the demo (`demo.ts`) its in-memory one.
@@ -266,6 +269,104 @@ export interface SessionRow {
   end_reason: string | null;
 }
 
+/** One priced item: its margin, the catalog's default, and what it was charged in the period. */
+export interface PricingItem {
+  /** The item's id, also the ledger reason of its charges: `agent`, `images`, `compute`, and so on. */
+  id: string;
+  /** What the page calls it. */
+  name: string;
+  /** One line on what it covers. */
+  about: string;
+  /** The margin charged on its cost from now on, in percent of the cost. */
+  percent: number;
+  /** The catalog's margin for it, which applies where the operator set none. */
+  default: number;
+  /** Its charges in the period: the ledger's rows of its reason. */
+  charges: number;
+  /** What those charges cost Moody, in US dollars. */
+  cost_usd: number;
+  /** The credits they took, positive and possibly fractional. */
+  credits: number;
+  /** Those credits in US dollars. */
+  revenue_usd: number;
+}
+
+/** One machine tier, priced at the live machines margin. */
+export interface PricingTier {
+  /** The tier's id. */
+  id: string;
+  /** What the page calls it. */
+  name: string;
+  /** What an hour of it costs Moody, in US dollars. */
+  cost_usd_hour: number;
+  /** What an hour of it is charged, in whole credits. */
+  hour_credits: number;
+  /** Those credits in US dollars. */
+  usd_hour: number;
+}
+
+/** One plan, and how many accounts are on it now. */
+export interface PricingPlan {
+  /** The plan's id. */
+  id: string;
+  /** What the page calls it. */
+  name: string;
+  /** Its price a month, in US dollars. */
+  usd: number;
+  /** The credits it grants a month. */
+  credits: number;
+  /** Accounts on it now. */
+  subscribers: number;
+}
+
+/** One top-up pack. */
+export interface PricingPack {
+  /** The pack's id. */
+  id: string;
+  /** Its price, in US dollars. */
+  usd: number;
+  /** The credits it grants. */
+  credits: number;
+}
+
+/** The credits granted in the period, by why they were granted. */
+export interface Granted {
+  /** By plans' paid invoices. */
+  plan: number;
+  /** By top-ups. */
+  purchase: number;
+  /** As starting credits. */
+  signup: number;
+}
+
+/** The pricing section's figures, for a period. */
+export interface Pricing {
+  /** The period, in days. */
+  days: number;
+  /** What one credit is worth, in US dollars. */
+  credit_usd: number;
+  /** The priced items, in the catalog's order. */
+  items: PricingItem[];
+  /** The machine tiers. */
+  tiers: PricingTier[];
+  /** The plans. */
+  plans: PricingPlan[];
+  /** The top-up packs. */
+  packs: PricingPack[];
+  /** The credits granted in the period. */
+  granted: Granted;
+}
+
+/** What a margin's change answers with: the item, its margin now, and its default. */
+export interface MarginSaved {
+  /** The item's id. */
+  id: string;
+  /** Its margin now, in percent. */
+  percent: number;
+  /** The catalog's margin for it. */
+  default: number;
+}
+
 /** What the page reads, whoever answers it: the control plane, or the demo. */
 export interface AdminClient {
   /**
@@ -292,6 +393,18 @@ export interface AdminClient {
    * @throws AdminError For a refusal or no answer.
    */
   sessions(days: Period): Promise<SessionRow[]>;
+  /**
+   * Reads the pricing section: each item's margin and what it was charged, the tiers, and the plans.
+   *
+   * @throws AdminError For a refusal or no answer.
+   */
+  pricing(days: Period): Promise<Pricing>;
+  /**
+   * Sets one priced item's margin, which applies to what is charged from then on: the admin's one write.
+   *
+   * @throws AdminError For a refusal or no answer, with the control plane's reason.
+   */
+  setMargin(item: string, percent: number): Promise<MarginSaved>;
 }
 
 /** A refused or failed admin request. */
@@ -462,15 +575,67 @@ const isSessionRow: Guard<SessionRow> = (value): value is SessionRow =>
   isNumber(value.credits) &&
   isNullableString(value.end_reason);
 
+/** Checks a value into a {@link PricingItem}. */
+const isPricingItem: Guard<PricingItem> = (value): value is PricingItem =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.name) &&
+  isString(value.about) &&
+  ['percent', 'default', 'charges', 'cost_usd', 'credits', 'revenue_usd'].every((name) => isNumber(value[name]));
+
+/** Checks a value into a {@link PricingTier}. */
+const isPricingTier: Guard<PricingTier> = (value): value is PricingTier =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.name) &&
+  isNumber(value.cost_usd_hour) &&
+  isNumber(value.hour_credits) &&
+  isNumber(value.usd_hour);
+
+/** Checks a value into a {@link PricingPlan}. */
+const isPricingPlan: Guard<PricingPlan> = (value): value is PricingPlan =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.name) &&
+  isNumber(value.usd) &&
+  isNumber(value.credits) &&
+  isNumber(value.subscribers);
+
+/** Checks a value into a {@link PricingPack}. */
+const isPricingPack: Guard<PricingPack> = (value): value is PricingPack =>
+  isRecord(value) && isString(value.id) && isNumber(value.usd) && isNumber(value.credits);
+
+/** Checks a value into a {@link Pricing}. */
+const isPricing: Guard<Pricing> = (value): value is Pricing =>
+  isRecord(value) &&
+  isNumber(value.days) &&
+  isNumber(value.credit_usd) &&
+  arrayOf(isPricingItem)(value.items) &&
+  arrayOf(isPricingTier)(value.tiers) &&
+  arrayOf(isPricingPlan)(value.plans) &&
+  arrayOf(isPricingPack)(value.packs) &&
+  isRecord(value.granted) &&
+  isNumber(value.granted.plan) &&
+  isNumber(value.granted.purchase) &&
+  isNumber(value.granted.signup);
+
+/** Checks a value into a {@link MarginSaved}. */
+const isMarginSaved: Guard<MarginSaved> = (value): value is MarginSaved =>
+  isRecord(value) && isString(value.id) && isNumber(value.percent) && isNumber(value.default);
+
 /**
  * Words a refusal for the operator: the control plane's own where it gave some, else what the
  * status means here.
  *
  * @param status The HTTP status.
  * @param payload The parsed body, if any.
+ * @param missing What a 404 means for this request, where it is not the routes being switched off.
  * @returns The message.
  */
-function refusal(status: number, payload: unknown): string {
+function refusal(status: number, payload: unknown, missing?: string): string {
+  if (status === 404 && missing !== undefined) {
+    return missing;
+  }
   if (status === 404) {
     return 'The admin pages are switched off on this control plane. Set MOODY_ADMIN_PASSWORD in its Modal Secret and redeploy it.';
   }
@@ -495,19 +660,34 @@ function refusal(status: number, payload: unknown): string {
  */
 export function createAdminClient(baseUrl: string, password: string): AdminClient {
   /**
-   * Reads one admin route and checks its answer.
+   * Asks one admin route and checks its answer.
    *
-   * @param route The route's last part.
+   * @param route The route's path after `/v1/admin/`.
    * @param params Its query.
    * @param guard The answer's shape.
+   * @param change For the one write, its JSON body and what a 404 means for it; a read has none.
+   * @param change.body The JSON body, sent with `PUT`.
+   * @param change.missing What a 404 means for it.
    * @returns The answer.
    * @throws AdminError For a refusal, no answer, or an answer of the wrong shape.
    */
-  async function read<T>(route: string, params: Record<string, string>, guard: Guard<T>): Promise<T> {
+  async function ask<T>(
+    route: string,
+    params: Record<string, string>,
+    guard: Guard<T>,
+    change?: { body: unknown; missing: string },
+  ): Promise<T> {
+    const query = new URLSearchParams(params).toString();
     let response: Response;
     try {
-      response = await fetch(`${baseUrl}/v1/admin/${route}?${new URLSearchParams(params).toString()}`, {
-        headers: { Accept: 'application/json', [PASSWORD_HEADER]: password },
+      response = await fetch(`${baseUrl}/v1/admin/${route}${query === '' ? '' : `?${query}`}`, {
+        method: change === undefined ? 'GET' : 'PUT',
+        headers: {
+          Accept: 'application/json',
+          [PASSWORD_HEADER]: password,
+          ...(change === undefined ? {} : { 'Content-Type': 'application/json' }),
+        },
+        body: change === undefined ? undefined : JSON.stringify(change.body),
         cache: 'no-store',
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
@@ -518,7 +698,7 @@ export function createAdminClient(baseUrl: string, password: string): AdminClien
     }
     const payload: unknown = await response.json().catch(() => null);
     if (!response.ok) {
-      throw new AdminError(response.status, refusal(response.status, payload));
+      throw new AdminError(response.status, refusal(response.status, payload, change?.missing));
     }
     if (!guard(payload)) {
       throw new AdminError(response.status, 'The control plane answered in a shape this page does not read.');
@@ -527,17 +707,17 @@ export function createAdminClient(baseUrl: string, password: string): AdminClien
   }
 
   return {
-    overview: (days) => read('overview', { days: String(days) }, isOverview),
+    overview: (days) => ask('overview', { days: String(days) }, isOverview),
     users: async (days) =>
       (
-        await read(
+        await ask(
           'users',
           { days: String(days) },
           (value: unknown): value is { users: UserRow[] } => isRecord(value) && arrayOf(isUserRow)(value.users),
         )
       ).users,
     turns: (days, user) =>
-      read(
+      ask(
         'turns',
         { days: String(days), limit: String(TURN_ROWS), ...(user === null ? {} : { user }) },
         (value: unknown): value is TurnsPage =>
@@ -545,12 +725,18 @@ export function createAdminClient(baseUrl: string, password: string): AdminClien
       ),
     sessions: async (days) =>
       (
-        await read(
+        await ask(
           'sessions',
           { days: String(days) },
           (value: unknown): value is { sessions: SessionRow[] } =>
             isRecord(value) && arrayOf(isSessionRow)(value.sessions),
         )
       ).sessions,
+    pricing: (days) => ask('pricing', { days: String(days) }, isPricing),
+    setMargin: (item, percent) =>
+      ask(`pricing/${encodeURIComponent(item)}`, {}, isMarginSaved, {
+        body: { percent },
+        missing: `The control plane has no priced item called “${item}”.`,
+      }),
   };
 }

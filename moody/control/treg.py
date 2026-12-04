@@ -372,12 +372,16 @@ class Treg:
         wait_seconds: float,
         uploads: list[Upload] | None = None,
         extra_headers: dict[str, str] | None = None,
+        answered: Callable[[Called], None] | None = None,
     ) -> Called:
         """Call a tool with the agent's input, and wait for it where it is a task, as the module docblock says.
 
         `uploads` make it a multipart call, the input's body fields its form
         parts; `extra_headers`, already held to what may go (`forwardable`),
-        ride with the call itself, not with a task's status asks.
+        ride with the call itself, not with a task's status asks. `answered`
+        is told of the call's answer the moment treg accepts it, before a
+        task is waited for: what it cost, or what treg reserved for a task,
+        is known from then on, whatever the wait comes to.
 
         Raises:
             TregRefused: treg or the provider refused the call, or a task failed; nothing was charged for a refusal.
@@ -408,6 +412,8 @@ class Treg:
         for name in extra_headers or {}:
             headers.pop(name, None)
         called = self.answered(response)
+        if answered is not None:
+            answered(called)
         descriptor = self.descriptor(response, endpoint)
         if descriptor is None or not isinstance(called.body, dict):
             return called

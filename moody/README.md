@@ -15,8 +15,11 @@ user works in, and this directory is everything around it.
 | [`skills/`](skills) | What the Studio's agent knows of a craft, one `SKILL.md` per skill | Carried into the control plane's image |
 | [`agents/`](agents) | The subagents the Studio's agent hands jobs to, one definition per file | Carried into the control plane's image |
 
-`catalog.json` is the one place to change a price, switch an app from `soon`
-to `available`, or rename the service (`brand`). It is also where a
+`catalog.json` is the one place to change what a machine costs Moody
+(`tiers`, `cost_usd_hour`) or the margin each kind of spending is charged at
+(`margins`), switch an app from `soon` to `available`, or rename the service
+(`brand`). A margin is the catalog's until the operator sets another on the
+admin page. It is also where a
 discipline's kinds are (`formats`, with the card that asks a new project's
 kind: `opening`, and each kind's line, icon, and first library sections under
 `kinds`), and where a setting of the app's Settings is added (`settings`).
@@ -41,7 +44,12 @@ kind: `opening`, and each kind's line, icon, and first library sections under
    frame would lose.
 5. Once a minute the control plane charges every running session, stops the
    ones whose user ran out of credits, and closes the row of every Sandbox that
-   ended itself: unused for ten minutes, stopped, or crashed.
+   ended itself: unused for ten minutes, stopped, or crashed. A machine's price
+   is a whole number of credits an hour, what it costs Moody plus the margin
+   of `compute`, and each minute is charged a sixtieth of it; credits are kept
+   to three decimals, so the charge is exact. The agent's turns on Moody's key
+   and its calls that spend (generation, treg, connectors, and a machine's
+   relayed calls) are charged as they end at the margin of their item.
 
 An agent does the same over MCP with an API key the user made in the
 studio (Connect Claude), and has two tools more: running Python in the session's Blender,
@@ -81,7 +89,9 @@ in the docblocks of [`control/agent.py`](control/agent.py),
    `EPIC_GITHUB_CLIENT_SECRET`.
 5. The deploy, whose address is both apps' callback (`<api>/v1/github/callback`,
    `<api>/v1/epic/callback`) and `MOODY_API_URL`.
-6. Netlify: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and
+6. Stripe, to take payments: `STRIPE_SECRET_KEY`, and a webhook endpoint at
+   `<api>/v1/billing/webhook` whose signing secret is `STRIPE_WEBHOOK_SECRET`.
+7. Netlify: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and
    `VITE_MOODY_API_URL`.
 
 The order matters only in that the site needs the control plane's address and
@@ -159,7 +169,7 @@ and set:
 | `MOODY_CAPACITY` | Sessions that may run at once across all users, `10` unless set; more are queued |
 | `MOODY_SITE_URL` | The site's address, which a finished payment returns to |
 | `MOODY_PIN_REGIONS` | `false` to let Modal place every session; unset, a session whose user picked a region is pinned to it, which Modal bills at a higher rate, and one left on automatic is not |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe's, to sell credit packs; point a Stripe webhook for `checkout.session.completed` at `<api>/v1/billing/webhook` |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe's secret key and the webhook endpoint's signing secret, to sell plans and top-ups (below); without both, every billing route answers 503 |
 | `ANTHROPIC_API_KEY` | The Anthropic API key the Studio's agent runs on; without it a message to the agent is refused with 503. Its default model, Claude Fable 5.2, needs the key's organization to keep 30-day data retention (not zero data retention) |
 | `MOODY_AGENT_MODEL` | The agent's model, `claude-fable-5-2` unless set; another must be one the Claude Agent SDK's program knows, since it prices a turn's budget from its own table |
 | `MOODY_AGENT_MODEL_BALANCED`, `MOODY_AGENT_MODEL_LIGHT` | The models a subagent runs on when its definition says `model: balanced` or `light`, `claude-sonnet-5-5` and `claude-haiku-5-5` unless set; `inherit` is the agent's own |
@@ -178,7 +188,7 @@ and set:
 | `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` | The client ID and a client secret of the GitHub App users connect their accounts through (below) |
 | `GITHUB_APP_SLUG` | That app's name in its address, `https://github.com/apps/<slug>`, where "Don't see your repository?" sends a user to install it |
 | `EPIC_GITHUB_CLIENT_ID`, `EPIC_GITHUB_CLIENT_SECRET` | The client ID and a client secret of the OAuth App that reads packages, through which a user's own copy of Unreal Engine is pulled (below) |
-| `MOODY_SECRET_KEY` | A long random string (`python -c 'import secrets; print(secrets.token_urlsafe(48))'`) that signs GitHub's `state` and encrypts the tokens GitHub grants. Changing it disconnects every GitHub and Epic connection, which their users connect again |
+| `MOODY_SECRET_KEY` | A long random string (`python -c 'import secrets; print(secrets.token_urlsafe(48))'`) that signs GitHub's `state` and encrypts the tokens GitHub grants and the Anthropic keys people bring (`STUDIO.md`). Changing it disconnects every GitHub and Epic connection, which their users connect again, and drops every person's own Anthropic key, whose turns run on Moody's key until they add it again. Without it, nobody can bring their own key |
 | `MOODY_INVITE_ONLY` | `true` to serve only the accounts the database's `invites` names (above); unset, anyone who signs in gets an account |
 | `MOODY_TEAM_EMAILS` | The accounts, by email and comma-separated, that may start apps of status `team` (Nuke) |
 | `MOODY_NUKE_SEATS` | Nuke sessions that may be open at once across all users, `2` unless set: the seats its license has |
@@ -328,6 +338,39 @@ worker makes with it the small pictures the agent looks at what it generated
 or at the library by (`control/looking.py`). A worker without ffmpeg still
 runs; a look then says no picture could be made.
 
+**Stripe.** Moody sells the catalog's monthly `plans` as subscriptions and its
+`credit_packs` as top-ups, which only an account with an active plan may buy.
+Nothing is set up in Stripe's dashboard but two things: the secret key, as
+`STRIPE_SECRET_KEY` in the Modal Secret `moody`, and a webhook endpoint. The
+control plane makes each plan's Product and Price and the customer portal's
+configuration through the API the first time it needs them, and finds them
+again after (`control/billing.py`). In Workbench, Webhooks, create an event
+destination for your account, with snapshot events (of any API version: only
+an event's type and its object's id are read), at `<api>/v1/billing/webhook`,
+sending these events:
+
+- `checkout.session.completed`
+- `checkout.session.async_payment_succeeded`
+- `invoice.paid`
+- `customer.subscription.created`
+- `customer.subscription.updated`
+- `customer.subscription.deleted`
+
+Its signing secret (`whsec_...`) is `STRIPE_WEBHOOK_SECRET` in the same
+Secret. An event only tells the control plane what to read: it retrieves the
+checkout, invoice, or subscription from Stripe in the one API version it pins
+(`2026-11-18.endive`) and settles it as the page's return from Stripe does
+(`POST /v1/billing/sync`), so a plan shows before its webhook arrives and an
+event delivered twice grants nothing twice. Credits follow the money an
+invoice collected: each paid invoice of a plan grants the plan's credits in the
+proportion of what it collected to the plan's monthly price, never more, so a
+renewal paid from a Stripe balance grants nothing. A switch up takes effect at
+once with its proration invoiced, and a switch down at the end of the period.
+A top-up grants its pack's credits once, when its payment succeeds (later, for
+a bank debit). A canceled plan ends the plan and keeps the credits. A refund or
+a dispute made in Stripe takes no credits back; adjust the account's balance
+yourself.
+
 **Netlify.** Connect the repository; `netlify.toml` holds the build. Set
 `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (the project's
 publishable key, `sb_publishable_...`; a legacy `anon` key works too),
@@ -403,7 +446,10 @@ cd moody/supabase && npm install && npm test
 applies the migrations to a Postgres that runs in the test's own process and
 calls every function: what is refused and by which name, how a minute is
 charged and that a balance never goes below zero, that a payment delivered
-twice is credited once, that a project runs one agent turn at a time and a dead
+twice is credited once, that a charge takes the exact fraction of a credit it
+names under its item, never below zero and once per reference, that a margin
+is a percent from 0 to 100, that a profile starts with no plan and no two share a
+Stripe customer, that a project runs one agent turn at a time and a dead
 turn does not hold it, that the agent's transcript keeps its order and a batch
 sent twice is kept once, that an approval is answered once, that an account's
 limits of a turn are unset until it sets them, and that the keys a browser
@@ -411,7 +457,8 @@ holds reach no row and no function.
 
 ## What is not here yet
 
-Payments are wired but have not been run against Stripe. Regions are a
+Plans and top-ups have run only against a scripted Stripe
+(`control/scripted_stripe.py`), not yet against Stripe itself. Regions are a
 broad choice (`us`, `eu`, `ap`) the user makes; nothing measures latency to
 pick one. The GPU tiers are switched off until the Modal account can start
 GPUs, and the session has not been run on one.
@@ -427,9 +474,11 @@ model's context window are unmeasured (`trial.py::real` is the first step).
 The transcript's store has run against the tests' database and the SDK's
 conformance suite, not against Supabase, and neither has the read of a library
 file the agent looks at (`Store.download`) or the write of an account's limits
-(`PATCH /v1/me`). The agent's model and generation are
-not billed in credits yet, and only an Unreal engine clones the project's
-repository as it starts. The MCP endpoint has no project tools.
+(`PATCH /v1/me`). The charges of the agent's turns and calls have
+run only against the tests' database, and only an Unreal engine clones the project's
+repository as it starts. The MCP endpoint has no project tools. A person's
+own Anthropic key has been checked and used only against stand-ins of
+Anthropic, never against its API.
 
 The GitHub App and the Epic connection have run only against stand-ins too.
 Whether the registry grants an OAuth App's token a pull of Epic's image is

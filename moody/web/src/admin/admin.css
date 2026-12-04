@@ -674,4 +674,229 @@
     color: var(--color-soft);
     font-variant-numeric: tabular-nums;
   }
+
+  /* A table's row of totals */
+  .admin-table tfoot td {
+    border-top: 1px solid var(--color-line-strong);
+    background: rgb(255 255 255 / 0.02);
+    font-weight: 600;
+    vertical-align: top;
+  }
+
+  .admin-table tfoot .admin-sub {
+    font-weight: 400;
+  }
+
+  /* Pricing: the margins across the card, then the machines, the plans, and the credits side by side */
+  .admin-pricing {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .admin-pricing-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .admin-pricing-title {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .admin-pricing-grid {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  @media (min-width: 1024px) {
+    .admin-pricing-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 0.7fr);
+    }
+  }
+
+  .admin-pricing-block {
+    min-width: 0;
+  }
+
+  .admin-pricing-pending {
+    color: var(--color-muted);
+    font-size: 0.875rem;
+  }
+
+  .admin-pricing-foot {
+    margin-top: 0.5rem;
+  }
+
+  .admin-pricing-credits {
+    max-width: none;
+    font-size: 0.8125rem;
+  }
+
+  .admin-pricing-credits li[data-total='true'] {
+    padding-top: 0.2rem;
+    border-top: 1px solid var(--color-line);
+    font-weight: 600;
+  }
+
+  .admin-pricing-credits li[data-total='true'] > span:last-child {
+    color: var(--color-fg);
+  }
+
+  .admin-item-cell {
+    min-width: 11rem;
+    max-width: 20rem;
+  }
+
+  /*
+   * On a phone the margins table is one card per item, so the margin and every figure stay in view
+   * rather than behind a sideways scroll: the name across the top, the field, then the figures two
+   * to a line, each with its column's label.
+   */
+  @media (max-width: 639px) {
+    .admin-pricing-margins thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .admin-pricing-margins tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 1rem;
+      row-gap: 0.4rem;
+      padding: 0.75rem;
+      border-bottom: 1px solid var(--color-line);
+    }
+
+    .admin-pricing-margins tbody tr:last-child {
+      border-bottom: 0;
+    }
+
+    .admin-pricing-margins tfoot tr {
+      border-top: 1px solid var(--color-line-strong);
+      background: rgb(255 255 255 / 0.02);
+    }
+
+    .admin-pricing-margins td,
+    .admin-pricing-margins tfoot td,
+    .admin-pricing-margins td:first-child {
+      display: flex;
+      min-width: 0;
+      max-width: none;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+
+    .admin-pricing-margins td.num::before {
+      content: attr(data-label);
+      color: var(--color-muted);
+      font-size: 0.75rem;
+      font-weight: 400;
+      white-space: nowrap;
+    }
+
+    .admin-pricing-margins td:is(.admin-item-cell, :nth-child(2)) {
+      grid-column: 1 / -1;
+    }
+
+    .admin-pricing-margins td:nth-child(2) {
+      margin-bottom: 0.25rem;
+    }
+
+    .admin-pricing-margins tfoot td:nth-child(2) {
+      display: none;
+    }
+
+    .admin-pricing-margins .admin-margin {
+      max-width: none;
+    }
+
+    .admin-pricing-margins tbody tr:hover td {
+      background: none;
+    }
+  }
+
+  /* A margin: a small field with its sign, and beneath it how its last save went and its default */
+  .admin-margin {
+    display: flex;
+    min-width: 8.5rem;
+    max-width: 15rem;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .admin-margin-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  /* Its text stays at 16px, which keeps a phone from zooming the page on focus. */
+  .admin-margin-input {
+    width: 4.25rem;
+    height: 2rem;
+    padding-inline: 0.55rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .admin-margin-input[aria-busy='true'] {
+    color: var(--color-muted);
+  }
+
+  .admin-margin-sign {
+    color: var(--color-muted);
+  }
+
+  .admin-margin-note {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    white-space: normal;
+  }
+
+  .admin-margin-note:empty {
+    display: none;
+  }
+
+  .admin-margin-saved {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--color-ok);
+  }
+
+  .admin-margin-refused {
+    color: var(--color-fg);
+  }
+
+  .admin-margin-default {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem;
+  }
+
+  .admin-margin-reset {
+    color: var(--color-soft);
+    text-decoration: underline;
+    text-decoration-color: rgb(255 255 255 / 0.3);
+    text-underline-offset: 3px;
+  }
+
+  .admin-margin-reset:hover {
+    color: var(--color-fg);
+    text-decoration-color: currentColor;
+  }
 }

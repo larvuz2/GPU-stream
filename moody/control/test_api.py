@@ -8,7 +8,8 @@ its Storage, with the least that keeps them true to the database's functions,
 whose own behavior is what the migrations' checks hold; `FakeLauncher` records
 what would have reached Modal, `FakeGitHub` what would have reached GitHub and its registry,
 `FakeFal` what would have reached fal (and `scripted_fal.py` fal's whole catalog, behind a real
-`Fal`), `Tab` what the studio's page does in a
+`Fal`), `ScriptedStripe` (`scripted_stripe.py`) Stripe's objects and pages, behind a real
+`billing.Stripe`, `Tab` what the studio's page does in a
 browser tab that hosts an engine, through the routes the page has, and
 `ScriptedLoop` (`scripted_loop.py`)
 stands in for the Claude Agent SDK and its child process, answering the agent
@@ -43,7 +44,9 @@ while the agent works and in the turn such a message starts, and read by
 `library_read` within its bounds, and that the agent finds any of fal's endpoints, reads its
 inputs, and runs it with references and `save_to` as a preset, or with `fal_run`, refused before
 anything is spent where fal does not run it or its schema refuses the input, and asked about with
-fal's price. Run with `pytest moody/control`.
+fal's price, and that a plan is bought, renewed, upgraded, and canceled through Stripe with its credits
+granted once per paid invoice however often Stripe reports it, a top-up only beside a plan, and a
+checkout settled only for its own account. Run with `pytest moody/control`.
 """
 
 from __future__ import annotations
@@ -53,8 +56,6 @@ import base64
 import copy
 from contextlib import nullcontext
 from dataclasses import replace
-import hashlib
-import hmac
 import io
 import itertools
 import json
@@ -106,7 +107,9 @@ from generation import (
     AUDIO_MODELS, IMAGE_MODELS, SPEECH_VOICES, VIDEO_MODELS, Fal, GenerationStopped, Price, audio_arguments, audio_units, image_arguments,
     video_kilotokens,
 )
+from scripted_api import ScriptedKeys
 from scripted_fal import EDIT, FILES, IMAGE_TO_3D, MUSIC, REALTIME, RETIRED, SUNBURST, TEXT_TO_3D, TEXT_TO_IMAGE, TRAINER, VIDEO, ScriptedFal
+from scripted_stripe import KEY as STRIPE_KEY, WEBHOOK_SECRET, ScriptedStripe
 from scripted_treg import CLONE, PICTURE, PROFILE, READER, SPEAK, SPEECH_BYTES, STATUS, VOICE, ScriptedTreg
 import treg as treg_module
 from treg import Treg
@@ -115,8 +118,9 @@ import genui
 from github_client import EPIC_FLOW, GitHub, GitHubError, Grant, read_state, seal, sign_state, unseal
 from launcher import ModalLauncher, origin
 from models import CLAUDE_SDK, LOOPS, MOODY, Models
-from service import MEDIA_LIMIT_BYTES, OPEN, Catalog, Clone, Config, OwnCopy, Refused, Sessions, Store, Taken, User, hash_key
+from service import MARGIN_SECONDS, MEDIA_LIMIT_BYTES, OPEN, OUT_OF_CREDITS_CALL, OWN_KEY, Catalog, Clone, Config, OwnCopy, Refused, Sessions, Store, Taken, User, hash_key, spending_item
 import admin
+import billing
 import browser
 import reading
 import unreal
@@ -193,7 +197,8 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "token_expires_at": None, "refresh_expires_at": None,
     },
     "epic_connections": {"scope": ""},
-    "credit_ledger": {"session_id": None, "reference": None},
+    "credit_ledger": {"session_id": None, "reference": None, "cost_usd": None, "project_id": None},
+    "margins": {},
 }
 
 
@@ -217,7 +222,7 @@ class FakeStore:
         self.keys: dict[str, dict[str, Any]] = {}
         # Who is invited, by address in lowercase, each with the credits its account starts on or None
         self.invites: dict[str, int | None] = {}
-        self.ledger: list[tuple[str, int, str | None]] = []
+        self.ledger: list[tuple[str, float, str | None]] = []
         # The connector relay's counts, by (account, connector) for today and (session, connector), and what accounts made
         self.connector_daily: dict[tuple[str, str], dict[str, int]] = {}
         self.connector_usage: dict[tuple[str, str], dict[str, int]] = {}
@@ -228,7 +233,7 @@ class FakeStore:
                 table: {}
                 for table in (
                     "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections",
-                    "credit_ledger",
+                    "credit_ledger", "margins",
                 )
             },
         }
@@ -259,11 +264,12 @@ class FakeStore:
         return self.profiles.setdefault(
             p_user,
             {"id": p_user, "email": p_email, "credits": p_signup_credits if granted is None else granted, "max_sessions": None,
-             "turn_budget_usd": None, "turn_limit": None, "name": "", "settings": {}},
+             "turn_budget_usd": None, "turn_limit": None, "name": "", "settings": {}, "plan": None, "plan_status": None,
+             "plan_renews_at": None, "plan_ends": False, "stripe_customer": None, "stripe_subscription": None},
         )
 
     def moody_request_session(
-        self, p_user: str, p_app: str, p_tier: str, p_region: str, p_credits_per_minute: int, p_capacity: int,
+        self, p_user: str, p_app: str, p_tier: str, p_region: str, p_credits_per_minute: float, p_capacity: int,
         p_project: str | None = None, p_app_seats: int | None = None, p_account_seats: int | None = None,
         p_id: str | None = None,
     ) -> dict[str, Any]:
@@ -272,7 +278,7 @@ class FakeStore:
             return self.requested(p_user, p_app, p_tier, p_region, p_credits_per_minute, p_capacity, p_project, p_app_seats, p_account_seats, p_id)
 
     def requested(
-        self, p_user: str, p_app: str, p_tier: str, p_region: str, p_credits_per_minute: int, p_capacity: int,
+        self, p_user: str, p_app: str, p_tier: str, p_region: str, p_credits_per_minute: float, p_capacity: int,
         p_project: str | None, p_app_seats: int | None, p_account_seats: int | None, p_id: str | None,
     ) -> dict[str, Any]:
         profile = self.profiles[p_user]
@@ -288,7 +294,7 @@ class FakeStore:
                 return dict(found[0])
         else:
             if profile["credits"] < max(p_credits_per_minute, 1):
-                raise Refused(402, "out of credits")
+                raise Refused(*Store.REFUSALS["insufficient_credits"])
             held = [s for s in self.sessions.values() if s["user_id"] == p_user and s["app"] != "workspace" and s["status"] in OPEN]
             if profile["credits"] < sum(s["credits_per_minute"] for s in held) + max(p_credits_per_minute, 1):
                 raise Refused(*Store.REFUSALS["credits_committed"])
@@ -368,8 +374,23 @@ class FakeStore:
             session.update(status="failed" if p_failed else "ended", end_reason=p_reason, ended_at="2026-11-21T00:10:00+00:00")
         return dict(session)
 
-    def moody_charge_session(self, p_session: str, p_final: bool) -> int:
+    def moody_charge_session(self, p_session: str, p_final: bool) -> float:
         return self.profiles[self.sessions[p_session]["user_id"]]["credits"]
+
+    def moody_charge(
+        self, p_user: str, p_credits: float, p_reason: str, p_cost_usd: float | None, p_project: str | None, p_reference: str | None
+    ) -> float:
+        profile = self.profiles[p_user]
+        ledger = self.tables["credit_ledger"].values()
+        if p_credits <= 0 or (p_reference is not None and any(row["reference"] == p_reference for row in ledger)):
+            return profile["credits"]
+        due = min(round(p_credits, 3), profile["credits"])
+        self.insert(
+            "credit_ledger",
+            {"user_id": p_user, "delta": -due, "reason": p_reason, "cost_usd": p_cost_usd, "project_id": p_project, "reference": p_reference},
+        )
+        profile["credits"] = round(profile["credits"] - due, 3)
+        return profile["credits"]
 
     def moody_claim_queued(self, p_capacity: int, p_workspace_capacity: int = 0) -> list[dict[str, Any]]:
         claimed = []
@@ -388,9 +409,11 @@ class FakeStore:
         key = self.keys.get(p_key_hash)
         return key["user_id"] if key and key["revoked_at"] is None else None
 
-    def moody_add_credits(self, p_user: str, p_delta: int, p_reason: str, p_reference: str | None) -> int:
-        if (p_user, p_delta, p_reference) not in self.ledger:
+    def moody_add_credits(self, p_user: str, p_delta: float, p_reason: str, p_reference: str | None) -> float:
+        # The ledger's reference is unique, so a payment reported twice is credited once
+        if p_reference is None or all(reference != p_reference for _, _, reference in self.ledger):
             self.ledger.append((p_user, p_delta, p_reference))
+            self.insert("credit_ledger", {"user_id": p_user, "delta": p_delta, "reason": p_reason, "reference": p_reference})
             self.profiles[p_user]["credits"] += p_delta
         return self.profiles[p_user]["credits"]
 
@@ -1340,7 +1363,8 @@ def test_health_is_open_and_says_what_is_configured(world):
     client = world[0]
     assert client.get("/v1/health").json() == {
         "ok": True, "agent": False, "github": False, "epic": False, "generation": False, "supabase": True,
-        "billing": False, "tiers": ["cpu", "t4"], "media_limit_bytes": MEDIA_LIMIT_BYTES, "outside_tools": False,
+        "billing": False, "tiers": ["cpu", "t4"], "rates": {"cpu": 49, "t4": 194}, "media_limit_bytes": MEDIA_LIMIT_BYTES,
+        "outside_tools": False,
     }
 
 
@@ -1384,7 +1408,7 @@ def test_a_first_visit_makes_a_profile_with_the_sign_up_credits(world):
         "max": {"turn_budget_usd": 100.0, "turn_limit": 1000},
     }
     assert me == {"id": ALICE.id, "email": ALICE.email, "name": "", "credits": CATALOG.signup_credits, "max_sessions": None, "limits": limits,
-                  "settings": {"video_hyperframes": False, "video_versions": False, **AGENT_DEFAULTS}}
+                  "settings": {"video_hyperframes": False, "video_versions": False, **AGENT_DEFAULTS}, "plan": None, "own_key": None}
 
 
 def test_a_deployment_open_by_invitation_serves_only_the_addresses_on_its_list(world, monkeypatch):
@@ -1571,7 +1595,7 @@ def test_the_loops_and_models_a_person_may_run_their_agent_on_are_listed_for_who
     )
     astra, early = offered["models"][len(claude)], offered["models"][len(claude) + 1]
     assert (astra["provider"], astra["loops"], astra["featured"], early["featured"]) == ("openrouter", [MOODY], True, False)
-    assert early["price"] == {"input": 1.0, "output": 4.0} and early["context"] == 200_000 and "images" in early["can"]
+    assert early["price"] == {"input": 1.2, "output": 4.8} and early["context"] == 200_000 and "images" in early["can"]
 
     sessions.config = replace(sessions.config, agent_loops=frozenset({CLAUDE_SDK}))
     offered = listed()
@@ -1662,23 +1686,27 @@ def test_what_a_turn_may_spend_and_how_many_steps_it_may_take_are_the_persons_ow
     assert mine()["own"] == {"turn_budget_usd": 0.5, "turn_limit": 1000}, "a refused change changes nothing"
     assert client.patch("/v1/me", json={"turn_limit": 5}).status_code == 401
 
-    # A turn runs on its person's limits, and on no more than the deployment's ceiling
+    # A turn runs on its person's limits, and on no more than the deployment's ceiling: what the turn may cost them, so
+    # its model may cost the limit over the agent's margin
     film = new_project(client)
+    store.profiles[ALICE.id]["credits"] = 100_000
     change(turn_budget_usd=40, turn_limit=350)
     model.script(reply(say("Hello.")), reply(say("Hello.")), reply(say("Hello.")))
     message(client, film["id"], "Hi")
-    assert (model.options[-1].max_budget_usd, model.options[-1].max_turns) == (40.0, 350)
+    assert (model.options[-1].max_budget_usd, model.options[-1].max_turns) == (pytest.approx(40 / 1.2), 350)
     with_config(studio, turn_budget_max_usd=20.0, turn_limit_max=100, turn_budget_usd=30.0, turn_limit=500)
     assert (mine()["turn_budget_usd"], mine()["turn_limit"], mine()["own"]) == (20.0, 100, {"turn_budget_usd": 40, "turn_limit": 350}), (
         "a setting made before the ceiling came down runs at the ceiling"
     )
     assert mine("bob-token")["default"] == {"turn_budget_usd": 20.0, "turn_limit": 100} and mine("bob-token")["turn_limit"] == 100
     message(client, film["id"], "Hi")
-    assert (model.options[-1].max_budget_usd, model.options[-1].max_turns) == (20.0, 100)
+    assert (model.options[-1].max_budget_usd, model.options[-1].max_turns) == (pytest.approx(20 / 1.2), 100)
     store.profiles[ALICE.id].update(turn_budget_usd=None, turn_limit=None)
     with_config(studio, turn_budget_max_usd=100.0, turn_limit_max=1000, turn_budget_usd=15.0, turn_limit=200)
     message(client, film["id"], "Hi")
-    assert (model.options[-1].max_budget_usd, model.options[-1].max_turns) == (15.0, 200), "an account that set none runs on the default"
+    assert (model.options[-1].max_budget_usd, model.options[-1].max_turns) == (pytest.approx(15 / 1.2), 200), (
+        "an account that set none runs on the default"
+    )
 
     # A turn that reaches one says which and how much, and that it is the person's to change
     wrong = lambda: [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "error"]
@@ -1729,12 +1757,12 @@ def test_what_is_not_on_offer_is_refused(world):
 
 
 def test_an_account_runs_machines_while_its_credits_cover_a_first_minute_of_every_one(world):
-    client, store = world[0], world[2]
+    client, sessions, store = world[0], world[1], world[2]
     body = {"app": "blender", "tier": "cpu"}
     first = client.post("/v1/sessions", headers=auth("alice-token"), json=body)
     second = client.post("/v1/sessions", headers=auth("alice-token"), json=body)
     assert (first.status_code, second.status_code) == (200, 200), "a second machine starts beside the first"
-    per_minute = CATALOG.tiers["cpu"]["credits_per_minute"]
+    per_minute = sessions.minute_credits("cpu")
     store.profiles[ALICE.id]["credits"] = 2 * per_minute
     short = client.post("/v1/sessions", headers=auth("alice-token"), json=body)
     assert short.status_code == 402 and "machines already open" in short.json()["detail"], short.text
@@ -1766,6 +1794,19 @@ def test_stopping_ends_the_sandbox_and_the_session(world):
     ended = client.get("/v1/sessions", headers=auth("alice-token")).json()["sessions"][0]
     assert ended["status"] == "ended" and ended["end_reason"] == "stopped"
     assert client.post(f"/v1/sessions/{session['id']}/link", headers=auth("alice-token")).status_code == 409
+
+
+def test_a_start_at_no_credits_is_refused_with_the_way_on_the_persons_plan_gives(world):
+    client, _, store, launcher = world
+    client.get("/v1/me", headers=auth("alice-token"))
+    store.profiles[ALICE.id]["credits"] = 0
+    start = lambda: client.post("/v1/sessions", headers=auth("alice-token"), json={"app": "blender", "tier": "cpu"})
+    refused = start()
+    assert refused.status_code == 402 and refused.json()["detail"] == "You are out of credits. Choose a plan to start a session."
+    store.profiles[ALICE.id].update(plan="plus", plan_status="active")
+    refused = start()
+    assert refused.status_code == 402 and refused.json()["detail"] == "You are out of credits. Top up to start a session."
+    assert not launcher.started
 
 
 def test_a_start_modal_refuses_fails_the_session_with_the_reason(world):
@@ -1896,6 +1937,21 @@ def test_a_session_out_of_credits_is_stopped(world):
     assert next(iter(store.sessions.values()))["end_reason"] == "out of credits"
 
 
+def test_a_charge_is_its_cost_plus_its_items_margin(world):
+    client, sessions, store, _ = world
+    film = new_project(client)
+    start = client.get("/v1/me", headers=auth("alice-token")).json()["credits"]
+    left = sessions.charge(ALICE.id, "agent", 0.0123, project_id=film["id"], reference="turn-1")
+    assert left == round(start - 1.476, 3), "a cent and a quarter of the model, plus the agent's 20%, is a fraction of a credit"
+    assert client.get("/v1/me", headers=auth("alice-token")).json()["credits"] == left, "and the account reads it to the fraction"
+    (row,) = store.tables["credit_ledger"].values()
+    assert (row["delta"], row["reason"], row["cost_usd"], row["project_id"]) == (-1.476, "agent", 0.0123, film["id"])
+    assert sessions.charge(ALICE.id, "images", 0.1) == round(left - 14, 3), "a picture is charged at the images' 40%"
+    assert sessions.charge(ALICE.id, "agent", 0.0123, reference="turn-1") == round(left - 14, 3), "a reference is charged once"
+    assert sessions.charge(ALICE.id, "videos", 0) is None and sessions.charge(ALICE.id, "videos", -1) is None
+    assert len(store.tables["credit_ledger"]) == 2, "and a cost that is not positive charges nothing"
+
+
 def test_an_api_key_is_shown_once_stored_hashed_and_dies_when_revoked(world):
     client, _, store, _ = world
     made = client.post("/v1/api-keys", headers=auth("alice-token"), json={"name": "laptop"}).json()
@@ -1910,29 +1966,394 @@ def test_an_api_key_is_shown_once_stored_hashed_and_dies_when_revoked(world):
     assert client.get("/v1/me", headers=auth(secret)).status_code == 401
 
 
-def test_checkout_is_refused_until_payments_are_configured(world):
+# Billing: plans and top-ups through Stripe, stood in for by `scripted_stripe.py` behind a real `billing.Stripe`
+
+
+@pytest.fixture
+def paying() -> SimpleNamespace:
+    """A deployment that takes payments, with Stripe scripted, and the app's address for what Checkout returns to."""
+    store, launcher, jobs, stripe = FakeStore(), FakeLauncher(), InlineJobs(), ScriptedStripe()
+    settings = config(stripe_key=STRIPE_KEY, stripe_webhook_secret=WEBHOOK_SECRET)
+    sessions = Sessions(settings, CATALOG, store, launcher, jobs, stripe=billing.Stripe(STRIPE_KEY, transport=stripe.transport))
+    jobs.sessions = sessions
+    with TestClient(create_app(sessions, settings, CATALOG)) as client:
+        yield SimpleNamespace(client=client, sessions=sessions, store=store, stripe=stripe)
+
+
+def deliver(paying: SimpleNamespace, kind: str, found: dict[str, Any], secret: str = WEBHOOK_SECRET, stamp: int | None = None) -> int:
+    """Stripe's webhook delivery of an event reporting an object, signed with a secret at a time; its status."""
+    payload = ScriptedStripe.event(kind, found)
+    headers = {"Stripe-Signature": ScriptedStripe.signature(payload, secret, stamp)}
+    return paying.client.post("/v1/billing/webhook", content=payload, headers=headers).status_code
+
+
+def subscribe(paying: SimpleNamespace, plan: str, token: str = "alice-token") -> dict[str, Any]:
+    """Check out a plan, pay it on Stripe's page, and come back to the app: what the account then is."""
+    assert paying.client.post("/v1/billing/checkout", headers=auth(token), json={"plan": plan}).status_code == 200
+    checkout = paying.stripe.pay(list(paying.stripe.checkouts)[-1])
+    synced = paying.client.post("/v1/billing/sync", headers=auth(token), json={"session_id": checkout["id"]})
+    assert synced.status_code == 200, synced.text
+    return synced.json()
+
+
+def credits(paying: SimpleNamespace, user: User = ALICE) -> float:
+    return paying.store.profiles[user.id]["credits"]
+
+
+def test_every_billing_route_answers_503_until_payments_are_configured(world):
     client = world[0]
-    assert client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"pack": "pack-10"}).status_code == 503
+    for path, body in (("checkout", {"plan": "plus"}), ("checkout", {"pack": "pack-10"}), ("change", {"plan": "ultra"}),
+                       ("portal", None), ("sync", {})):
+        assert client.post(f"/v1/billing/{path}", headers=auth("alice-token"), json=body).status_code == 503, path
+    payload = ScriptedStripe.event("invoice.paid", {"id": "in_1"})
+    assert client.post("/v1/billing/webhook", content=payload,
+                       headers={"Stripe-Signature": ScriptedStripe.signature(payload)}).status_code == 503
 
 
-def test_a_paid_checkout_is_credited_once_and_only_with_stripes_signature(world):
-    client, sessions, store, _ = world
-    object.__setattr__(sessions.config, "stripe_key", "sk_test")
-    object.__setattr__(sessions.config, "stripe_webhook_secret", "whsec_test")
-    client.get("/v1/me", headers=auth("alice-token"))
-    payload = json.dumps({"type": "checkout.session.completed", "data": {"object": {
-        "id": "cs_1", "payment_status": "paid", "metadata": {"user_id": ALICE.id, "credits": "1000"}}}}).encode()
+def test_a_plan_checkout_opens_stripe_in_subscription_mode_on_the_plans_price_and_returns_with_the_checkout(paying):
+    me = paying.client.get("/v1/me", headers=auth("alice-token")).json()
+    assert me["plan"] is None, "an account starts with no plan"
+    for body in ({}, {"plan": "plus", "pack": "pack-10"}, {"plan": "gold"}):
+        assert paying.client.post("/v1/billing/checkout", headers=auth("alice-token"), json=body).status_code == 400
+    opened = paying.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"plan": "plus"})
+    assert opened.status_code == 200, opened.text
+    (checkout,) = paying.stripe.checkouts.values()
+    assert opened.json()["url"] == checkout["url"]
+    sent, plan = checkout["sent"], CATALOG.plans["plus"]
+    price = paying.stripe.prices[sent["line_items[0][price]"]]
+    assert checkout["mode"] == "subscription" and sent["line_items[0][quantity]"] == "1"
+    assert price["metadata"]["plan"] == "plus" and price["unit_amount"] == plan["usd"] * 100 and price["recurring"]["interval"] == "month"
+    assert str(plan["usd"] * 100) in price["lookup_key"] and "plus" in price["lookup_key"]
+    assert checkout["success_url"] == f"{SITE}/app/?billing=plan&session_id={{CHECKOUT_SESSION_ID}}"
+    assert checkout["cancel_url"] == f"{SITE}/app/?settings=billing"
+    assert checkout["client_reference_id"] == ALICE.id and sent["subscription_data[metadata][user_id]"] == ALICE.id
+    customer = paying.stripe.customers[checkout["customer"]]
+    assert customer["email"] == ALICE.email and "customer_email" not in sent, "the customer is made before Checkout opens"
+    assert paying.store.profiles[ALICE.id]["stripe_customer"] == customer["id"]
+    assert {request.headers["stripe-version"] for request in paying.stripe.requests} == {billing.STRIPE_VERSION}
 
-    def deliver(secret: str, stamp: int) -> int:
-        signed = hmac.new(secret.encode(), f"{stamp}.".encode() + payload, hashlib.sha256).hexdigest()
-        return client.post("/v1/billing/webhook", content=payload, headers={"Stripe-Signature": f"t={stamp},v1={signed}"}).status_code
+    paying.client.post("/v1/billing/checkout", headers=auth("bob-token"), json={"plan": "plus"})
+    assert len(paying.stripe.products) == 1 and len(paying.stripe.prices) == 1, "the plan's Product and Price are found again"
 
-    now = int(time.time())
-    assert deliver("whsec_wrong", now) == 400
-    assert deliver("whsec_test", now - 3600) == 400, "a delivery replayed an hour later"
-    assert store.profiles[ALICE.id]["credits"] == CATALOG.signup_credits
-    assert deliver("whsec_test", now) == 200 and deliver("whsec_test", now) == 200
-    assert store.profiles[ALICE.id]["credits"] == CATALOG.signup_credits + 1000
+
+def test_a_paid_first_invoice_sets_the_plan_and_grants_its_credits_once_however_often_it_is_reported(paying):
+    paying.client.get("/v1/me", headers=auth("alice-token"))
+    start = credits(paying)
+    paying.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"plan": "plus"})
+    checkout = paying.stripe.pay(list(paying.stripe.checkouts)[-1])
+    subscription = paying.stripe.subscriptions[checkout["subscription"]]
+    invoice = paying.stripe.invoices[subscription["latest_invoice"]]
+    # As Stripe may: the invoice first, then the checkout twice, then the person's return
+    assert deliver(paying, "invoice.paid", invoice) == 200
+    assert deliver(paying, "checkout.session.completed", checkout) == 200
+    assert deliver(paying, "checkout.session.completed", checkout) == 200
+    assert deliver(paying, "customer.subscription.created", subscription) == 200
+    me = paying.client.post("/v1/billing/sync", headers=auth("alice-token"), json={"session_id": checkout["id"]}).json()
+    plus = CATALOG.plans["plus"]
+    assert me["credits"] == start + plus["credits"] == credits(paying)
+    assert me["plan"] == {"id": "plus", "status": "active", "renews_at": billing.stamp(subscription["items"]["data"][0]["current_period_end"]),
+                          "ends": False}
+    assert paying.client.get("/v1/me", headers=auth("alice-token")).json()["plan"] == me["plan"]
+    assert paying.store.profiles[ALICE.id]["stripe_customer"] == checkout["customer"]
+
+    refused = paying.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"plan": "lite"})
+    assert refused.status_code == 409 and refused.json()["detail"] == "You already have a plan. Change it from Billing."
+
+
+def test_a_return_from_checkout_settles_the_plan_without_a_webhook(paying):
+    me = subscribe(paying, "lite")
+    assert me["plan"]["id"] == "lite" and me["credits"] == CATALOG.signup_credits + CATALOG.plans["lite"]["credits"]
+
+
+def test_a_top_up_needs_an_active_plan_and_is_sold_on_the_accounts_customer(paying):
+    refused = paying.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"pack": "pack-25"})
+    assert refused.status_code == 409 and refused.json()["detail"] == "Choose a plan first. Top-ups come with a plan."
+    assert not paying.stripe.checkouts
+    subscribe(paying, "lite")
+    before = credits(paying)
+    opened = paying.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"pack": "pack-25"})
+    assert opened.status_code == 200, opened.text
+    checkout = list(paying.stripe.checkouts.values())[-1]
+    assert checkout["mode"] == "payment" and checkout["customer"] == paying.store.profiles[ALICE.id]["stripe_customer"]
+    assert checkout["success_url"] == f"{SITE}/app/?billing=topup&session_id={{CHECKOUT_SESSION_ID}}"
+    assert checkout["sent"]["line_items[0][price_data][unit_amount]"] == "2500"
+    paying.stripe.pay(checkout["id"])
+    assert deliver(paying, "checkout.session.completed", checkout) == 200
+    paying.client.post("/v1/billing/sync", headers=auth("alice-token"), json={"session_id": checkout["id"]})
+    assert credits(paying) == before + CATALOG.packs["pack-25"]["credits"]
+
+
+def test_a_renewal_grants_the_plans_credits_again(paying):
+    subscribe(paying, "plus")
+    before = credits(paying)
+    subscription_id = paying.store.profiles[ALICE.id]["stripe_subscription"]
+    invoice = paying.stripe.renew(subscription_id)
+    assert deliver(paying, "invoice.paid", invoice) == 200 and deliver(paying, "invoice.paid", invoice) == 200
+    assert deliver(paying, "customer.subscription.updated", paying.stripe.subscriptions[subscription_id]) == 200
+    assert credits(paying) == before + CATALOG.plans["plus"]["credits"]
+    renews = paying.client.get("/v1/me", headers=auth("alice-token")).json()["plan"]["renews_at"]
+    assert renews == billing.stamp(paying.stripe.subscriptions[subscription_id]["items"]["data"][0]["current_period_end"])
+
+
+def test_an_upgrade_is_confirmed_in_the_portal_and_its_proration_grants_its_share(paying):
+    refused = paying.client.post("/v1/billing/change", headers=auth("alice-token"), json={"plan": "ultra"})
+    assert refused.status_code == 409, "there is no plan to change yet"
+    subscribe(paying, "plus")
+    assert paying.client.post("/v1/billing/change", headers=auth("alice-token"), json={"plan": "plus"}).status_code == 400
+    opened = paying.client.post("/v1/billing/change", headers=auth("alice-token"), json={"plan": "ultra"})
+    assert opened.status_code == 200, opened.text
+    session = paying.stripe.portal_sessions[-1]
+    assert opened.json()["url"] == session["url"]
+    sent = session["sent"]
+    subscription_id = paying.store.profiles[ALICE.id]["stripe_subscription"]
+    ultra = next(price for price in paying.stripe.prices.values() if price["metadata"]["plan"] == "ultra")
+    assert sent["flow_data[type]"] == "subscription_update_confirm"
+    assert sent["flow_data[subscription_update_confirm][subscription]"] == subscription_id
+    assert sent["flow_data[subscription_update_confirm][items][0][price]"] == ultra["id"]
+    assert sent["flow_data[after_completion][redirect][return_url]"] == f"{SITE}/app/?billing=changed"
+    (configuration,) = paying.stripe.configurations.values()
+    features = configuration["features"]
+    assert session["configuration"] == configuration["id"]
+    assert features["subscription_update"]["proration_behavior"] == "always_invoice"
+    assert features["subscription_update"]["default_allowed_updates"] == ["price"]
+    assert len(features["subscription_update"]["products"]) == len(CATALOG.plans)
+    assert features["subscription_cancel"] == {"enabled": True, "mode": "at_period_end"}
+    assert features["payment_method_update"]["enabled"] and features["invoice_history"]["enabled"]
+
+    before = credits(paying)
+    paying.stripe.switch(subscription_id, ultra["id"], used=0.5)
+    for _ in range(2):
+        me = paying.client.post("/v1/billing/sync", headers=auth("alice-token"), json={}).json()
+    plan = CATALOG.plans["ultra"]
+    share = round(plan["credits"] * (plan["usd"] - CATALOG.plans["plus"]["usd"]) / 2 / plan["usd"])
+    assert me["plan"]["id"] == "ultra" and me["credits"] == before + share
+    assert 0 < share < plan["credits"]
+
+    paying.sessions.stripe = billing.Stripe(STRIPE_KEY, transport=paying.stripe.transport)
+    assert paying.client.post("/v1/billing/portal", headers=auth("alice-token")).status_code == 200
+    assert len(paying.stripe.configurations) == 1, "a new container finds the portal's configuration again"
+
+
+def test_a_canceled_subscription_clears_the_plan_and_keeps_the_credits(paying):
+    assert paying.client.post("/v1/billing/portal", headers=auth("alice-token")).status_code == 409
+    subscribe(paying, "plus")
+    opened = paying.client.post("/v1/billing/portal", headers=auth("alice-token"))
+    assert opened.status_code == 200 and paying.stripe.portal_sessions[-1]["return_url"] == f"{SITE}/app/?settings=billing"
+    held = credits(paying)
+    subscription_id = paying.store.profiles[ALICE.id]["stripe_subscription"]
+    paying.stripe.cancel_at_period_end(subscription_id)
+    assert deliver(paying, "customer.subscription.updated", paying.stripe.subscriptions[subscription_id]) == 200
+    assert paying.client.get("/v1/me", headers=auth("alice-token")).json()["plan"]["ends"] is True
+    paying.stripe.end(subscription_id)
+    assert deliver(paying, "customer.subscription.deleted", paying.stripe.subscriptions[subscription_id]) == 200
+    me = paying.client.get("/v1/me", headers=auth("alice-token")).json()
+    assert me["plan"] is None and me["credits"] == held
+    assert paying.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"pack": "pack-10"}).status_code == 409
+    again = paying.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"plan": "lite"})
+    assert again.status_code == 200 and list(paying.stripe.checkouts.values())[-1]["customer"] == paying.store.profiles[ALICE.id]["stripe_customer"]
+
+
+def test_sync_refuses_a_checkout_that_is_not_the_accounts_own(paying):
+    paying.client.get("/v1/me", headers=auth("bob-token"))
+    paying.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"plan": "plus"})
+    checkout = paying.stripe.pay(list(paying.stripe.checkouts)[-1])
+    for session_id in (checkout["id"], "cs_test_none", "../v1/prices"):
+        taken = paying.client.post("/v1/billing/sync", headers=auth("bob-token"), json={"session_id": session_id})
+        assert taken.status_code == 404, session_id
+    assert credits(paying, BOB) == CATALOG.signup_credits and paying.store.profiles[BOB.id]["plan"] is None
+    assert paying.store.profiles[BOB.id]["stripe_customer"] is None, "nothing of Alice's checkout was settled for Bob"
+
+
+def test_a_webhook_is_settled_only_with_stripes_signature(paying):
+    subscribe(paying, "lite")
+    paying.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"pack": "pack-10"})
+    checkout = paying.stripe.pay(list(paying.stripe.checkouts)[-1])
+    before, now = credits(paying), int(time.time())
+    assert deliver(paying, "checkout.session.completed", checkout, secret="whsec_wrong") == 400
+    assert deliver(paying, "checkout.session.completed", checkout, stamp=now - 3600) == 400, "a delivery replayed an hour later"
+    assert credits(paying) == before
+    payload = ScriptedStripe.event("checkout.session.completed", checkout)
+    rolled = f"{ScriptedStripe.signature(payload, 'whsec_old', now)},v1={ScriptedStripe.signature(payload, stamp=now).split('v1=')[1]}"
+    assert paying.client.post("/v1/billing/webhook", content=payload, headers={"Stripe-Signature": rolled}).status_code == 200
+    assert deliver(paying, "checkout.session.completed", checkout) == 200
+    assert credits(paying) == before + CATALOG.packs["pack-10"]["credits"]
+    forged = {**checkout, "id": "cs_test_forged", "metadata": {"credits": "999999"}}
+    assert deliver(paying, "checkout.session.completed", forged) == 200, "an event only names what Stripe is asked for"
+    assert credits(paying) == before + CATALOG.packs["pack-10"]["credits"]
+
+
+def plan_credits_per_cent() -> float:
+    """The most credits any plan of the catalog gives for a cent paid, which no plan's invoices may exceed."""
+    return max(plan["credits"] / billing.plan_cents(plan) for plan in CATALOG.plans.values())
+
+
+def collected(paying: SimpleNamespace, customer: str) -> int:
+    """What Stripe collected from a customer over all its invoices, in cents."""
+    return sum(invoice["amount_paid"] for invoice in paying.stripe.invoices.values() if invoice["customer"] == customer)
+
+
+def test_credits_follow_the_money_collected_so_a_switch_down_paid_from_the_balance_grants_nothing_more(paying):
+    subscribe(paying, "ultra")
+    profile = paying.store.profiles[ALICE.id]
+    subscription_id, customer = profile["stripe_subscription"], profile["stripe_customer"]
+    lite = paying.sessions.plan_prices()["lite"]
+    switched = paying.stripe.switch(subscription_id, lite["id"], used=0.1, at_once=True)
+    assert switched["amount_paid"] == 0 and paying.stripe.customers[customer]["balance"] < 0, "the unused Ultra is left as a balance"
+    assert deliver(paying, "invoice.paid", switched) == 200
+    renewals = [paying.stripe.renew(subscription_id) for _ in range(9)]
+    for invoice in renewals:
+        assert deliver(paying, "invoice.paid", invoice) == 200
+    assert paying.client.post("/v1/billing/sync", headers=auth("alice-token"), json={}).status_code == 200
+    assert [invoice["amount_paid"] for invoice in renewals[:8]] == [0] * 8, "the balance paid for eight renewals"
+    granted = credits(paying) - CATALOG.signup_credits
+    assert granted <= collected(paying, customer) * plan_credits_per_cent(), "no credits beyond what was paid for"
+    assert granted > CATALOG.plans["ultra"]["credits"], "the renewal the balance did not cover is paid, and grants"
+
+
+def test_a_switch_down_in_the_portal_waits_for_the_period_end_and_a_configuration_of_other_features_is_not_reused(paying):
+    subscribe(paying, "ultra")
+    prices = paying.sessions.plan_prices()
+    stale = {
+        "id": "bpc_stale", "object": "billing_portal.configuration", "active": True, "is_default": False,
+        "metadata": {billing.PORTAL_MARK: ",".join(sorted(price["id"] for price in prices.values()))},
+        "features": {"subscription_update": {"enabled": True, "proration_behavior": "always_invoice", "products": [],
+                                             "schedule_at_period_end": {"conditions": []}}},
+    }
+    paying.stripe.configurations[stale["id"]] = stale
+    assert paying.client.post("/v1/billing/change", headers=auth("alice-token"), json={"plan": "lite"}).status_code == 200
+    session = paying.stripe.portal_sessions[-1]
+    assert session["configuration"] != stale["id"], "a configuration made with other features is not Moody's"
+    update = paying.stripe.configurations[session["configuration"]]["features"]["subscription_update"]
+    assert update["schedule_at_period_end"]["conditions"] == [{"type": "decreasing_item_amount"}]
+
+    subscription_id = paying.store.profiles[ALICE.id]["stripe_subscription"]
+    before = credits(paying)
+    assert paying.stripe.switch(subscription_id, prices["lite"]["id"], used=0.1) is None, "nothing is invoiced before the period ends"
+    me = paying.client.post("/v1/billing/sync", headers=auth("alice-token"), json={}).json()
+    assert me["plan"]["id"] == "ultra" and me["credits"] == before
+    renewal = paying.stripe.renew(subscription_id)
+    assert renewal["amount_paid"] == prices["lite"]["unit_amount"]
+    me = paying.client.post("/v1/billing/sync", headers=auth("alice-token"), json={}).json()
+    assert me["plan"]["id"] == "lite" and me["credits"] == before + CATALOG.plans["lite"]["credits"]
+
+
+def test_two_plan_checkouts_for_one_account_end_on_one_customer(paying):
+    for plan in ("plus", "lite"):
+        assert paying.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"plan": plan}).status_code == 200
+    first, second = paying.stripe.checkouts.values()
+    customer = paying.store.profiles[ALICE.id]["stripe_customer"]
+    assert customer is not None and first["customer"] == second["customer"] == customer
+    assert "customer_email" not in first["sent"] and "customer_email" not in second["sent"]
+    assert paying.stripe.customers[customer]["metadata"] == {"user_id": ALICE.id}
+    for checkout in (first, second):
+        paying.stripe.pay(checkout["id"])
+    assert list(paying.stripe.customers) == [customer], "both subscriptions are on the account's one customer"
+
+    # Another container that read the profile before the customer was kept makes no second one, and keeps the first
+    unlinked = {**paying.store.profiles[ALICE.id], "stripe_customer": None}
+    assert paying.sessions.billing_customer(ALICE, unlinked) == customer and list(paying.stripe.customers) == [customer]
+    paying.store.profiles[ALICE.id]["stripe_customer"] = "cus_linked_meanwhile"
+    assert paying.sessions.billing_customer(ALICE, unlinked) == "cus_linked_meanwhile", "a customer the profile holds stays"
+
+
+def test_a_second_plan_checkout_is_refused_once_the_first_is_paid_even_when_the_profiles_copy_is_stale(paying):
+    assert paying.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"plan": "plus"}).status_code == 200
+    checkout = paying.stripe.pay(list(paying.stripe.checkouts)[-1])
+    assert paying.store.profiles[ALICE.id]["plan"] is None, "no webhook and no return reached the account"
+    refused = paying.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"plan": "lite"})
+    assert refused.status_code == 409 and refused.json()["detail"] == "You already have a plan. Change it from Billing."
+    assert len(paying.stripe.checkouts) == 1 and paying.store.profiles[ALICE.id]["plan"] == "plus"
+
+    subscription = paying.stripe.subscriptions[checkout["subscription"]]
+    for status in ("incomplete", "unpaid", "past_due", "trialing"):
+        subscription["status"] = status
+        held = paying.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"plan": "lite"})
+        assert held.status_code == 409, status
+    subscription["status"] = "active"
+    paying.stripe.end(subscription["id"])
+    topup = paying.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"pack": "pack-10"})
+    assert topup.status_code == 409, "a plan Stripe ended sells no top-up, whatever the profile last heard"
+    assert paying.store.profiles[ALICE.id]["plan"] is None and len(paying.stripe.checkouts) == 1
+
+
+def test_an_object_whose_customer_is_not_the_profiles_grants_nothing_and_is_logged(paying, caplog):
+    subscribe(paying, "plus")
+    before, held = credits(paying), paying.store.profiles[ALICE.id]["stripe_customer"]
+    stray = paying.sessions.stripe.post("/v1/customers", {"email": ALICE.email})["id"]
+    opened = paying.sessions.stripe.post("/v1/checkout/sessions", {
+        "mode": "subscription", "success_url": SITE, "customer": stray, "client_reference_id": ALICE.id,
+        "line_items[0][price]": paying.sessions.plan_prices()["lite"]["id"], "line_items[0][quantity]": "1",
+        "subscription_data[metadata][user_id]": ALICE.id,
+    })
+    checkout = paying.stripe.pay(opened["id"])
+    subscription = paying.stripe.subscriptions[checkout["subscription"]]
+    caplog.set_level("WARNING", logger="service")
+    for kind, found in (("invoice.paid", paying.stripe.invoices[subscription["latest_invoice"]]),
+                        ("checkout.session.completed", checkout), ("customer.subscription.created", subscription)):
+        assert deliver(paying, kind, found) == 200, kind
+    profile = paying.store.profiles[ALICE.id]
+    assert credits(paying) == before and profile["plan"] == "plus" and profile["stripe_customer"] == held
+    warned = [record.getMessage() for record in caplog.records if record.levelname == "WARNING" and record.name == "service"]
+    assert warned and all(stray in line and held in line and ALICE.id in line for line in warned)
+    assert all(STRIPE_KEY not in line and ALICE.email not in line for line in warned)
+
+
+def test_a_top_up_paid_by_a_delayed_method_is_credited_when_its_payment_clears(paying):
+    subscribe(paying, "lite")
+    before = credits(paying)
+    assert paying.client.post("/v1/billing/checkout", headers=auth("alice-token"), json={"pack": "pack-10"}).status_code == 200
+    checkout = paying.stripe.pay(list(paying.stripe.checkouts)[-1], delayed=True)
+    assert deliver(paying, "checkout.session.completed", checkout) == 200
+    paying.client.post("/v1/billing/sync", headers=auth("alice-token"), json={"session_id": checkout["id"]})
+    assert credits(paying) == before, "nothing is credited before the payment clears"
+    cleared = paying.stripe.payment_clears(checkout["id"])
+    for _ in range(2):
+        assert deliver(paying, "checkout.session.async_payment_succeeded", cleared) == 200
+    assert credits(paying) == before + CATALOG.packs["pack-10"]["credits"]
+
+
+def test_sync_settles_no_invoice_the_ledger_already_holds_and_reads_a_prices_plan_once(paying, monkeypatch):
+    subscribe(paying, "plus")
+    subscription_id = paying.store.profiles[ALICE.id]["stripe_subscription"]
+    for _ in range(3):
+        assert deliver(paying, "invoice.paid", paying.stripe.renew(subscription_id)) == 200
+    settled: list[str] = []
+    settle = paying.sessions.settle_invoice
+    monkeypatch.setattr(paying.sessions, "settle_invoice", lambda invoice: (settled.append(invoice["id"]), settle(invoice)))
+    asked = len(paying.stripe.requests)
+    held = credits(paying)
+    assert paying.client.post("/v1/billing/sync", headers=auth("alice-token"), json={}).status_code == 200
+    assert settled == [] and credits(paying) == held, "every paid invoice was already granted"
+    price_reads = [r for r in paying.stripe.requests[asked:] if r.url.path.startswith("/v1/prices/")]
+    assert price_reads == []
+    fresh = paying.stripe.renew(subscription_id)
+    assert paying.client.post("/v1/billing/sync", headers=auth("alice-token"), json={}).status_code == 200
+    assert settled == [fresh["id"]] and credits(paying) == held + CATALOG.plans["plus"]["credits"]
+    assert not [r for r in paying.stripe.requests[asked:] if r.url.path.startswith("/v1/prices/")], "the price's plan is known"
+
+
+def test_an_account_may_sync_ten_times_a_minute_and_is_told_to_wait_beyond(paying):
+    for _ in range(10):
+        assert paying.client.post("/v1/billing/sync", headers=auth("alice-token"), json={}).status_code == 200
+    over = paying.client.post("/v1/billing/sync", headers=auth("alice-token"), json={})
+    assert over.status_code == 429 and over.json()["detail"] == "Too many requests. Try again in a minute."
+    assert paying.client.post("/v1/billing/sync", headers=auth("bob-token"), json={}).status_code == 200, "each account counts its own"
+    later = time.monotonic() + 61
+    paying.sessions.syncs.clock = lambda: later
+    assert paying.client.post("/v1/billing/sync", headers=auth("alice-token"), json={}).status_code == 200
+
+
+def test_a_stripe_answer_that_is_not_json_is_a_stripe_error_with_its_status():
+    gateway = billing.Stripe(STRIPE_KEY, transport=httpx.MockTransport(lambda _: httpx.Response(502, text="<html>Bad gateway</html>")))
+    with pytest.raises(billing.StripeError) as raised:
+        gateway.get("/v1/prices")
+    assert raised.value.status == 502
+
+
+def test_a_webhook_body_over_a_megabyte_is_refused_before_its_signature_is_read(paying):
+    payload = b"{" + b" " * (1024 * 1024) + b"}"
+    answer = paying.client.post("/v1/billing/webhook", content=payload, headers={"Stripe-Signature": ScriptedStripe.signature(payload)})
+    assert answer.status_code == 413
 
 
 def mcp(client: TestClient, method: str, params: dict[str, Any], key: str | None) -> dict[str, Any]:
@@ -1994,7 +2415,7 @@ def test_an_agent_cannot_reach_another_users_session(world):
 def test_health_says_which_integrations_are_configured(studio, world):
     assert studio.client.get("/v1/health").json() == {
         "ok": True, "agent": True, "github": True, "epic": True, "generation": True, "supabase": True, "billing": False,
-        "tiers": ["cpu", "t4"], "media_limit_bytes": MEDIA_LIMIT_BYTES, "outside_tools": False,
+        "tiers": ["cpu", "t4"], "rates": {"cpu": 49, "t4": 194}, "media_limit_bytes": MEDIA_LIMIT_BYTES, "outside_tools": False,
     }
     bare = world[0].get("/v1/health").json()
     assert (bare["agent"], bare["github"], bare["epic"], bare["generation"]) == (False, False, False, False)
@@ -2563,9 +2984,9 @@ def test_the_agent_works_through_its_tools_and_its_conversation_is_one_session_i
     assert all(e["data"]["block"] and "partial" not in e["data"] for e in log["events"] if e["kind"] in ("text", "thinking"))
     ends = [e["data"] for e in log["events"] if e["kind"] == "tool_end"]
     assert all(end["ok"] for end in ends), ends
-    assert ends[2]["summary"] == "2 images saved to @mara, about $0.30" and len(ends[2]["media"]) == 2
-    assert ends[3]["summary"] == "1 image, about $0.15", "an image not saved anywhere"
-    assert ends[4]["summary"] == "1 video saved to @s01-sh01-t1, about $2.84"
+    assert ends[2]["summary"] == "2 images saved to @mara, about 42 credits" and len(ends[2]["media"]) == 2
+    assert ends[3]["summary"] == "1 image, about 21 credits", "an image not saved anywhere"
+    assert ends[4]["summary"] == "1 video saved to @s01-sh01-t1, about 326 credits"
 
     # Every file the conversation shows is kept by where it is and signed for each reading of the log
     signed = "https://storage.example.test/"
@@ -2592,7 +3013,9 @@ def test_the_agent_works_through_its_tools_and_its_conversation_is_one_session_i
     usage = next(e["data"] for e in log["events"] if e["kind"] == "usage")
     assert usage == {"input_tokens": 600, "uncached_tokens": 600, "cache_read_tokens": 0, "cache_write_tokens": 0,
                      "output_tokens": 120, "cost_usd": 0.006, "seconds": usage["seconds"], "agents": 0,
-                     "loop": "claude_sdk", "model": "claude-fable-5-2"}, "the cost line names the loop and the model that answered"
+                     "loop": "claude_sdk", "model": "claude-fable-5-2", "credits": 0.72}, (
+        "the cost line names the loop and the model that answered, and what the turn was charged"
+    )
 
     # fal was asked for the right models, the references as positional names and signed links
     (sheet_model, sheet), (still_model, still), (shot_model, shot) = fal.calls
@@ -5033,6 +5456,97 @@ def test_a_sealed_token_opens_only_under_its_secret():
     assert unseal(SECRET, sealed) == "gho_token" and unseal("another", sealed) is None
 
 
+# The person's own Anthropic key: made of what a key is made of, and found nowhere in what a test reads unless asked for
+OWN = "sk-ant-own-key-for-tests-wxyz"
+
+
+def bring_key(studio: SimpleNamespace, key: str = OWN, accepted: tuple[str, ...] = (OWN,)) -> tuple[Any, ScriptedKeys]:
+    """Send a key to `PUT /v1/me/anthropic-key` as Alice, with Anthropic's check scripted to accept `accepted`."""
+    keys = ScriptedKeys(*accepted)
+    studio.sessions.key_check = keys.check
+    return studio.client.put("/v1/me/anthropic-key", headers=auth("alice-token"), json={"key": key}), keys
+
+
+def test_a_key_anthropic_accepts_is_kept_sealed_and_me_shows_only_its_last_four(studio):
+    client, store = studio.client, studio.store
+    assert client.get("/v1/me", headers=auth("alice-token")).json()["own_key"] is None
+    response, keys = bring_key(studio, f"  {OWN}\n")
+    assert response.status_code == 200 and response.json() == {"own_key": {"hint": "wxyz"}}
+    checked, = keys.requests
+    assert (checked.method, checked.url.host, checked.url.path) == ("GET", "api.anthropic.com", "/v1/models")
+    assert ScriptedKeys.key_of(checked) == OWN and checked.headers["anthropic-version"], "the key itself is what was checked"
+
+    row = store.tables["profiles"][ALICE.id]
+    assert row["anthropic_key_hint"] == "wxyz" and OWN not in row["anthropic_key_encrypted"]
+    assert unseal(SECRET, row["anthropic_key_encrypted"], OWN_KEY) == OWN
+    assert unseal(SECRET, row["anthropic_key_encrypted"]) is None, "sealed for its own purpose, it opens as no GitHub token"
+    me = client.get("/v1/me", headers=auth("alice-token"))
+    assert me.json()["own_key"] == {"hint": "wxyz"} and OWN not in me.text and OWN not in response.text
+    assert studio.sessions.own_key(ALICE.id) == OWN and studio.sessions.own_key(BOB.id) is None
+
+
+def test_a_key_anthropic_refuses_is_not_kept_and_a_kept_one_stays_in_its_place(studio):
+    client, store = studio.client, studio.store
+    response, _ = bring_key(studio, "sk-ant-refused-key-abcd")
+    assert response.status_code == 400 and response.json()["detail"] == "Anthropic did not accept that key."
+    assert "sk-ant-refused-key-abcd" not in response.text and not store.tables["profiles"].get(ALICE.id, {}).get("anthropic_key_encrypted")
+
+    assert bring_key(studio)[0].status_code == 200
+    refused, _ = bring_key(studio, "sk-ant-refused-key-abcd")
+    assert refused.status_code == 400 and studio.sessions.own_key(ALICE.id) == OWN, "a refused key replaces nothing"
+
+    unreachable = ScriptedKeys(OWN)
+    unreachable.reachable = False
+    studio.sessions.key_check = unreachable.check
+    answer = client.put("/v1/me/anthropic-key", headers=auth("alice-token"), json={"key": "sk-ant-another-key-efgh"})
+    assert answer.status_code == 502 and "could not be reached" in answer.json()["detail"]
+    assert studio.sessions.own_key(ALICE.id) == OWN
+
+    for text in ("not a key at all", "", None, 42):
+        malformed, keys = bring_key(studio, text)
+        assert malformed.status_code == 400 and keys.requests == [], "what is no key is not sent to Anthropic"
+
+    with_config(studio, secret_key="")
+    assert bring_key(studio)[0].status_code == 503, "a key is kept only where it can be sealed"
+
+
+def test_a_key_without_anthropics_prefix_is_refused_before_anthropic_is_asked(studio):
+    for text in ("sk-proj-not-anthropics-key", "abcdefghijklmnop", "sk-ant-"):
+        refused, keys = bring_key(studio, text)
+        assert refused.status_code == 400 and keys.requests == [], text
+
+
+def test_an_account_may_try_ten_keys_an_hour_accepted_or_not(studio):
+    for attempt in range(10):
+        key = OWN if attempt % 2 else f"sk-ant-refused-key-{attempt:04d}"
+        assert bring_key(studio, key)[0].status_code in (200, 400)
+    over, keys = bring_key(studio)
+    assert over.status_code == 429 and over.json()["detail"] == "Too many tries. Try again in an hour."
+    assert keys.requests == [], "a try past the bound reaches no Anthropic"
+    answer = studio.client.put("/v1/me/anthropic-key", headers=auth("bob-token"), json={"key": OWN})
+    assert answer.status_code == 200, "each account counts its own"
+    later = time.monotonic() + 3601
+    studio.sessions.key_tries.clock = lambda: later
+    assert bring_key(studio)[0].status_code == 200
+
+
+def test_removing_the_key_returns_the_account_to_moodys_key(studio):
+    client = studio.client
+    bring_key(studio)
+    response = client.delete("/v1/me/anthropic-key", headers=auth("alice-token"))
+    assert response.status_code == 204 and response.content == b""
+    assert client.get("/v1/me", headers=auth("alice-token")).json()["own_key"] is None
+    assert studio.sessions.own_key(ALICE.id) is None and not studio.store.tables["profiles"][ALICE.id]["anthropic_key_hint"]
+    assert client.delete("/v1/me/anthropic-key", headers=auth("alice-token")).status_code == 204, "removing none is no error"
+
+
+def test_a_key_sealed_under_a_secret_the_deployment_no_longer_has_is_treated_as_none(studio):
+    bring_key(studio)
+    with_config(studio, secret_key="a-secret-rotated-since")
+    assert studio.client.get("/v1/me", headers=auth("alice-token")).json()["own_key"] is None
+    assert studio.sessions.own_key(ALICE.id) is None
+
+
 # The agent's parts
 
 
@@ -5083,7 +5597,7 @@ def test_the_loop_is_configured_by_the_deployment_and_keeps_none_of_its_own_file
     options = model.options[0]
     assert options.tools == ["Agent", "WebSearch", "WebFetch", "Skill", "Read"], "no shell, and no tool that writes a file"
     assert (options.model, options.effort, options.fallback_model, options.max_budget_usd, options.max_turns) == (
-        "claude-opus-5-5", "max", "claude-sonnet-5-5", 2.5, 40)
+        "claude-opus-5-5", "max", "claude-sonnet-5-5", pytest.approx(2.5 / 1.2), 40)
     assert options.thinking == {"type": "adaptive", "display": "summarized"}, "the model's reasoning comes back summarized, for the page"
     assert options.permission_mode == "default" and options.setting_sources == ["project"] and options.strict_mcp_config
     assert options.verbatim_prompts, "the person's words are never read as a command of the loop or a file to attach"
@@ -5380,15 +5894,15 @@ def test_sound_is_generated_by_kind_shown_with_a_player_and_kept_like_pictures(s
     assert [[item["kind"] for item in end["media"]] for end in ends] == [["audio"], ["audio"] * 3, ["audio"] * 2, ["audio"], ["audio"], ["audio"]]
     assert all(item["url"].startswith("https://storage.example.test/") for end in ends for item in end["media"])
     assert [end["summary"] for end in ends] == [
-        "1 song saved to @song, about $0.09", "3 instrumentals, about $0.26", "2 sounds, about $0.01", "1 sound", "1 spoken line, under $0.01",
-        "1 spoken line, under $0.01"], "a song is costed by the seconds fal says it made, a sound by those asked for, a line by its characters"
+        "1 song saved to @song, about 11 credits", "3 instrumentals, about 33 credits", "2 sounds, about 2 credits", "1 sound",
+        "1 spoken line, under 1 credit", "1 spoken line, under 1 credit"], "a song is costed by the seconds fal says it made, a sound by those asked for, a line by its characters"
     entry = next(e["data"]["asset"] for e in log if e["kind"] == "library")
     assert (entry["tag"], entry["section"], [item["kind"] for item in entry["media"]]) == ("@song", "Music", ["audio"])
     assert entry["media"][0]["name"].endswith(".wav") and sum("/generations/" in path for path in store.files) == 8
     told = [tool_results(model.requests[index])[call["id"]]["content"] for index, call in enumerate((song, bed, door, wave, line, plain), start=1)]
-    assert "Generated 1 song. Saved to @song (Music)" in told[0] and '"seed": 41' in told[0] and '"cost_usd": 0.085' in told[0]
+    assert "Generated 1 song. Saved to @song (Music)" in told[0] and '"seed": 41' in told[0] and '"credits": 11.05' in told[0]
     assert "Generated 3 instrumentals." in told[1] and '"model": "minimax/music-3"' in told[1]
-    assert '"cost_usd": null' in told[3], "a sound whose length the model chose has no estimate where fal gives none"
+    assert '"credits": null' in told[3], "a sound whose length the model chose has no estimate where fal gives none"
 
     # What a kind does not take is sent back before anything is paid for
     spent = len(fal.calls)
@@ -5428,7 +5942,7 @@ def test_sound_is_generated_by_kind_shown_with_a_player_and_kept_like_pictures(s
     message(client, film["id"], "Again")
     assert tool_results(model.requests[-1])[none["id"]]["is_error"] and "no credit" in tool_results(model.requests[-1])[none["id"]]["content"]
     last = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_end"]
-    assert (last[-1]["ok"], "media" in last[-1]) == (False, False) and last[-3]["summary"] == "2 sounds, under $0.01; 1 failed"
+    assert (last[-1]["ok"], "media" in last[-1]) == (False, False) and last[-3]["summary"] == "2 sounds, under 1 credit; 1 failed"
 
 
 def test_a_look_where_no_picture_can_be_made_says_why_and_the_generation_stands(studio, monkeypatch):
@@ -5876,7 +6390,7 @@ def test_a_start_in_the_browser_costs_the_person_nothing_so_it_is_not_asked_abou
     message(client, film["id"], "Open the editor here")
     waiter.join()
     asked = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "approval"]
-    assert [(one["tool"], one["detail"]) for one in asked] == [("engine_start", "Starter: 1 credit a minute until it is stopped.")], (
+    assert [(one["tool"], one["detail"]) for one in asked] == [("engine_start", "Starter: 49 credits an hour until it is stopped.")], (
         "only the start that spends credits is the person's to approve"
     )
     assert not tool_results(model.requests[1])[started["id"]].get("is_error") and [one["op"] for one in tab.requests] == ["open"]
@@ -6469,7 +6983,7 @@ def test_a_subagents_steps_show_in_the_conversation_and_its_card_follows_what_it
     assert kept == {"", f"subagents/agent-{first}", f"subagents/agent-{second}"}, "a subagent's transcript is kept beside the session's"
 
     # A tool kept to the agent itself is refused to a subagent, whatever its definition came to list
-    turn = SimpleNamespace(beat=lambda: True, acting=lambda agent_id: nullcontext(), event=lambda kind, data: None)
+    turn = SimpleNamespace(beat=lambda: True, acting=lambda agent_id: nullcontext(), event=lambda kind, data: None, actor=threading.local())
     refusal = studio.agent.run_tool(turn, "ask_user", {"question": "Which?", "options": ["A", "B"], "recommended": "A"}, "call_1", first)
     assert not refusal.ok and "Only the agent itself can use ask_user" in refusal.content
 
@@ -6517,7 +7031,7 @@ def test_a_step_the_person_approves_waits_for_their_answer_once_always_or_no(stu
                                          "tool_end", "text", "usage", "turn_end"]
     asked = next(e["data"] for e in log if e["kind"] == "approval")
     assert asked == {"approval_id": asked["approval_id"], "tool": "engine_start", "title": "Starting FilmCraft",
-                     "detail": "Starter: 1 credit a minute until it is stopped."}
+                     "detail": "Starter: 49 credits an hour until it is stopped."}
     assert next(e["data"] for e in log if e["kind"] == "approval_result") == {"approval_id": asked["approval_id"], "decision": "once"}
     assert not tool_results(model.requests[1])[first["id"]].get("is_error") and len(studio.launcher.started) == 1
     assert client.get(base, headers=auth("alice-token")).json()["project"]["permissions"] == {}
@@ -7419,14 +7933,14 @@ def test_fal_models_and_fal_model_read_fals_live_catalog_with_prices_and_the_too
 
     listed = json.loads(results[search["id"]]["content"])["models"]
     assert listed[0] == {"endpoint": TEXT_TO_IMAGE, "name": "GPT Image 2.5 Flare Text to Image", "category": "text-to-image",
-                         "description": "OpenAI's default image model.", "status": "active", "price": {"usd": 1.0, "per": "unit"},
-                         "tool": "generate_image"}
+                         "description": "OpenAI's default image model.", "status": "active", "price": {"credits": 140.0, "per": "unit"},
+                         "tool": "generate_image"}, "fal's price of a unit, in credits at the margin of images"
     assert [one["endpoint"] for one in listed[1:3]] == [EDIT, SUNBURST]
     assert [(one["endpoint"], one["tool"]) for one in json.loads(results[three_d["id"]]["content"])["models"]] == [(TEXT_TO_3D, "fal_run")]
 
     read = json.loads(results[edit["id"]]["content"])
-    assert (read["endpoint"], read["tool"], read["makes"], read["price"]) == (EDIT, "generate_image", ["image"], {"usd": 1.0, "per": "unit"})
-    assert read["call_estimate_usd"] == 0.1086, "fal's estimate of a call, where its price is in units no call counts"
+    assert (read["endpoint"], read["tool"], read["makes"], read["price"]) == (EDIT, "generate_image", ["image"], {"credits": 140.0, "per": "unit"})
+    assert read["call_estimate_credits"] == 15.204, "fal's estimate of a call, where its price is in units no call counts"
     assert read["generate_arguments"] == {"prompt": "prompt", "references": {"image": "image_urls"}, "count": "num_images",
                                           "aspect_ratio": "image_size"}
     inputs = {field["name"]: field for field in read["inputs"]}
@@ -7448,7 +7962,7 @@ def test_fal_models_and_fal_model_read_fals_live_catalog_with_prices_and_the_too
     message(client, film["id"], "Something new, then a lamp")
     down, lamp = ended(client, film["id"])[-2:]
     assert not down["ok"] and "fal's catalog could not be reached" in down["summary"] and "The presets still work" in down["summary"]
-    assert lamp["ok"] and lamp["summary"] == "1 image, about $0.15"
+    assert lamp["ok"] and lamp["summary"] == "1 image, about 21 credits"
 
 
 def test_generate_image_runs_a_named_fal_endpoint_with_its_references_on_the_edit_that_takes_them(studio, fal_catalog):
@@ -7473,12 +7987,12 @@ def test_generate_image_runs_a_named_fal_endpoint_with_its_references_on_the_edi
     results = tool_results(model.requests[1])
     told = results[call["id"]]["content"]
     facts = json.loads(told.splitlines()[1])
-    assert (facts["model"], facts["saved_to"], facts["cost_usd"]) == (EDIT, "@dusk", 0.1086)
+    assert (facts["model"], facts["saved_to"], facts["credits"]) == (EDIT, "@dusk", 15.204)
     assert told.splitlines()[2] == f"{TEXT_TO_IMAGE} takes no references, so {EDIT}, its sibling that does, ran with them."
     assert len(tool_results(model.requests[2])[direct["id"]]["content"].splitlines()) == 2, "an edit given references is no swap"
     swapped, kept = ended(client, film["id"])
-    assert (swapped["summary"], len(swapped["media"])) == ("2 images saved to @dusk, about $0.11", 2)
-    assert kept["summary"] == "1 image, about $0.11", "fal's estimate of a call, where its price is in units no call counts"
+    assert (swapped["summary"], len(swapped["media"])) == ("2 images saved to @dusk, about 15 credits", 2)
+    assert kept["summary"] == "1 image, about 15 credits", "fal's estimate of a call, where its price is in units no call counts"
     title = next(e["data"]["title"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start")
     assert title == f"Generating 2 images on {TEXT_TO_IMAGE}"
     dusk = next(a for a in client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"] if a["tag"] == "@dusk")
@@ -7532,7 +8046,7 @@ def test_fal_run_places_library_files_by_field_and_keeps_every_file_it_makes_and
     assert (first, made_from_words) == (TEXT_TO_3D, {"prompt": "a small wooden boat"})
     assert second == IMAGE_TO_3D and render["media"][0]["path"] in made_from_render["image_url"] and made_from_render["texture"] is True
     told = json.loads(tool_results(model.requests[1])[boat["id"]]["content"].splitlines()[1])
-    assert told == {"model": TEXT_TO_3D, "saved_to": "@boat", "kept": ["file", "image"], "not_kept": [], "cost_usd": 0.3,
+    assert told == {"model": TEXT_TO_3D, "saved_to": "@boat", "kept": ["file", "image"], "not_kept": [], "credits": 39.0,
                     "answer": {"model_mesh": "<file>", "rendered_image": "<file>", "model_urls": {"glb": "<file>"}, "task_id": "task-1"}}
     told = json.loads(tool_results(model.requests[2])[house["id"]]["content"].splitlines()[1])
     assert told["kept"] == ["file"] and told["not_kept"] == ["preview: at elsewhere.example, not fal's, so not fetched"]
@@ -7540,8 +8054,8 @@ def test_fal_run_places_library_files_by_field_and_keeps_every_file_it_makes_and
     assert all(request.url.host != "elsewhere.example" for request in fal_catalog.requests)
 
     ends = ended(client, film["id"])
-    assert ends[0]["summary"] == f"2 files from {TEXT_TO_3D} saved to @boat, about $0.30"
-    assert ends[1]["summary"] == f"1 file from {IMAGE_TO_3D}, about $0.40"
+    assert ends[0]["summary"] == f"2 files from {TEXT_TO_3D} saved to @boat, about 39 credits"
+    assert ends[1]["summary"] == f"1 file from {IMAGE_TO_3D}, about 52 credits", "a 3D model is charged as a connector's work"
     assert not ends[2]["ok"] and ends[2]["summary"] == "references.image_url takes one tag, and 2 were given."
     assert not ends[3]["ok"] and ends[3]["summary"].endswith("those that do: image_url (image URL).")
     library = client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"]
@@ -7562,8 +8076,8 @@ def test_generate_audio_and_generate_video_run_a_named_endpoint_with_each_argume
     assert fal_catalog.runs == [(MUSIC, {"prompt": "A slow piano theme", "music_length_ms": 30000, "force_instrumental": True})] * 2 + [
         (VIDEO, {"prompt": "A boat at dawn", "duration": 6, "aspect_ratio": "9:16"})]
     takes, shot = ended(client, film["id"])
-    assert (takes["summary"], len(takes["media"])) == ("2 instrumentals saved to @theme, about $0.80", 2)
-    assert shot["summary"] == "1 video, about $0.42", "fal's price a second times the length asked for"
+    assert (takes["summary"], len(takes["media"])) == ("2 instrumentals saved to @theme, about 104 credits", 2)
+    assert shot["summary"] == "1 video, about 48 credits", "fal's price a second times the length asked for"
     titles = [e["data"]["title"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start"]
     assert titles == [f"Generating 2 instrumentals on {MUSIC}", f"Generating a video on {VIDEO}"]
 
@@ -7577,7 +8091,7 @@ def test_video_and_fal_run_ask_the_person_with_the_endpoint_and_price_and_an_ima
     log = events(client, film["id"])["events"]
     assert not any(e["kind"] == "approval" for e in log), "an image runs at once, as before"
     assert len(fal_catalog.runs) == 1 and fal_catalog.runs[0][0] == EDIT, "on the edit endpoint, since it was given a reference"
-    assert "about $" in ended(client, film["id"])[-1]["summary"], "its cost is said in the result"
+    assert ended(client, film["id"])[-1]["summary"].endswith(" credits"), "its cost is said in the result, in credits"
 
     model.script(reply(use("fal_run", endpoint=TEXT_TO_3D, input={})), reply(say("Made.")))
     waiter = answering(studio, film["id"], "once")
@@ -7585,13 +8099,13 @@ def test_video_and_fal_run_ask_the_person_with_the_endpoint_and_price_and_an_ima
     waiter.join()
     asked = next(e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "approval")
     assert (asked["tool"], asked["detail"]) == (
-        "fal_run", f"{TEXT_TO_3D}: fal's price $0.01 per credit, about $0.30 for this call."), "the endpoint that will run, and its price"
+        "fal_run", f"{TEXT_TO_3D}: about 39 credits for this call."), "the endpoint that will run, and what it costs the person"
 
     details = {
-        ("fal_run", TEXT_TO_3D): f"{TEXT_TO_3D}: fal's price $0.01 per credit, about $0.30 for this call.",
-        ("generate_video", VIDEO): f"{VIDEO}, 6 seconds: fal's price $0.07 per second, about $0.42 for this call.",
-        ("generate_audio", MUSIC): f"2 takes on {MUSIC}: fal's price $0.8 per minute, about $0.80 for this call.",
-        ("generate_image", None): "1 image on the best model (fal-ai/nano-banana-pro): fal's price $0.15 per image, about $0.15 for this call.",
+        ("fal_run", TEXT_TO_3D): f"{TEXT_TO_3D}: about 39 credits for this call.",
+        ("generate_video", VIDEO): f"{VIDEO}, 6 seconds: about 48 credits for this call.",
+        ("generate_audio", MUSIC): f"2 takes on {MUSIC}: about 104 credits for this call.",
+        ("generate_image", None): "1 image on the best model (fal-ai/nano-banana-pro): about 21 credits for this call.",
     }
     arguments = {"fal_run": {"endpoint": TEXT_TO_3D, "input": {}}, "generate_video": {"prompt": "p", "model": VIDEO, "duration_seconds": 6},
                  "generate_audio": {"prompt": "p", "kind": "music", "model": MUSIC, "seconds": 30, "count": 2}, "generate_image": {"prompt": "p"}}
@@ -7621,7 +8135,7 @@ def test_the_presets_run_as_before_and_read_nothing_of_fals_catalog(studio, fal_
     assert (song, played) == audio_arguments("music", "A slow theme", None, None, None, None)
     asked = {request.url.path for request in fal_catalog.requests if request.url.host in ("api.fal.ai", "fal.ai")}
     assert asked == {"/v1/models/pricing"}, "a preset reads no catalog and no schema: only fal's price"
-    assert [end["summary"] for end in ended(client, film["id"])] == ["1 image, about $0.15", "1 instrumental, about $0.06"]
+    assert [end["summary"] for end in ended(client, film["id"])] == ["1 image, about 21 credits", "1 instrumental, about 8 credits"]
 
 
 # treg's outside tools, through the agent's tools
@@ -7658,8 +8172,9 @@ def test_treg_search_tool_and_call_reach_treg_through_the_control_plane_and_keep
 
     assert told(1, search)["tools"][0]["id"] == PROFILE
     assert told(2, read)["inputs"]["handle"]["required"] is True
+    assert told(2, read)["price"] == {"usd": 0.002, "type": "per_call", "unit": "call", "credits": 0.26}, "its price to the person"
     found = told(3, profile)
-    assert found["answer"]["stats"]["followerCount"] == 12400 and found["cost_usd"] == 0.002 and found["cost_is"] == "charged"
+    assert found["answer"]["stats"]["followerCount"] == 12400 and found["credits"] == 0.26 and found["cost_is"] == "charged"
     assert found["kept"] == [] and found["saved_to"] is None, "an answer of data keeps no file of the addresses it reports"
     made = told(4, picture)
     assert (made["kept"], made["saved_to"], made["answer"]) == (["image", "image"], "@lighthouse", treg_catalog.outputs)
@@ -7676,8 +8191,9 @@ def test_treg_search_tool_and_call_reach_treg_through_the_control_plane_and_keep
 
     ends = ended(client, film["id"])
     assert [end["summary"] for end in ends] == [
-        "1 treg tool for tiktok profile", f"{PROFILE} on treg", f"{PROFILE} on treg, $0.002",
-        f"{PICTURE} on treg, 2 files kept, $0.003", f"{VOICE} on treg, 1 file kept, $0.030", f"{READER} on treg, $0.001"]
+        "1 treg tool for tiktok profile", f"{PROFILE} on treg", f"{PROFILE} on treg, under 1 credit",
+        f"{PICTURE} on treg, 2 files kept, under 1 credit", f"{VOICE} on treg, 1 file kept, about 4 credits",
+        f"{READER} on treg, under 1 credit"]
     library = client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"]
     assert [m["kind"] for m in next(a for a in library if a["tag"] == "@lighthouse")["media"]] == ["image", "image"]
     titles = [e["data"]["title"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start"]
@@ -7694,7 +8210,7 @@ def test_a_treg_task_still_running_comes_back_pending_with_the_free_check_that_k
     pending = json.loads(tool_results(model.requests[1])[started["id"]]["content"])
     assert pending["pending"]["tool"] == STATUS and pending["pending"]["input"] == {"id": "prediction-1"}
     assert pending["cost_is"] == "reserved until the task settles" and pending["kept"] == []
-    assert ended(client, film["id"])[0]["summary"] == f"{PICTURE} on treg (still running), $0.003 reserved"
+    assert ended(client, film["id"])[0]["summary"] == f"{PICTURE} on treg (still running), under 1 credit reserved"
 
     treg_catalog.polls_before_done = 0
     checked = use("treg_call", tool=STATUS, input={"id": "prediction-1"}, save_to={"section": "References", "name": "Lighthouse"})
@@ -7702,6 +8218,97 @@ def test_a_treg_task_still_running_comes_back_pending_with_the_free_check_that_k
     message(client, film["id"], "Is it done?")
     done = json.loads(tool_results(model.requests[-1])[checked["id"]]["content"])
     assert done["kept"] == ["image", "image"], "the status answer's files are kept where save_to asks"
+
+
+def tool_charges(studio: SimpleNamespace) -> list[dict[str, Any]]:
+    """The ledger's rows of tool calls' charges, in order."""
+    return [row for row in studio.store.tables["credit_ledger"].values() if (row["reference"] or "").startswith("tool:")]
+
+
+def test_each_generation_is_charged_once_under_what_it_made_with_the_calls_own_reference_and_its_end_says_so(studio, fal_catalog):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    image, song = use("generate_image", prompt="A lamp"), use("generate_audio", prompt="A theme", kind="music", model=MUSIC)
+    clip = use("generate_video", prompt="A boat", model=VIDEO, duration_seconds=6)
+    boat = use("fal_run", endpoint=TEXT_TO_3D, input={"prompt": "a small wooden boat"})
+    model.script(reply(image), reply(song), reply(clip), reply(boat), reply(say("Done.")))
+    message(client, film["id"], "Make them")
+    (turn_id,) = {e["turn_id"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_end"}
+    charges = tool_charges(studio)
+    assert [(row["reason"], row["reference"], row["project_id"]) for row in charges] == [
+        (item, f"tool:{turn_id}:{call['id']}", film["id"])
+        for item, call in (("images", image), ("sound", song), ("videos", clip), ("connectors", boat))
+    ], "a model of 3D is no picture, sound, or video"
+    for end, row in zip(ended(client, film["id"]), charges):
+        assert end["ok"] and end["cost_usd"] == row["cost_usd"] and end["credits"] == -row["delta"] > 0
+        assert end["credits"] == studio.sessions.price(row["reason"], row["cost_usd"]), "credits, at the item's margin, from one helper"
+
+
+def test_what_a_spending_call_made_names_the_item_it_is_charged_under():
+    assert [agent_module.fal_item(category) for category in ("text-to-image", "image-to-video", "text-to-audio", "text-to-speech",
+                                                              "text-to-3d", "image-to-image")] == [
+        "images", "videos", "sound", "sound", "connectors", "images"]
+    assert spending_item("bytedance.seedance-2.5") == "videos" and spending_item("elevenlabs", "/v1/text-to-speech/x") == "sound"
+    assert spending_item("tiktok.profile", "Profile stats") == "connectors", "data is a connector's"
+
+
+def test_a_treg_call_is_charged_under_what_its_tool_makes(studio, treg_catalog):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    calls = [use("treg_call", tool=PICTURE, input={"input": {"prompt": "p"}}), use("treg_call", tool=VOICE, input={"voice_id": "v1", "text": "Hi"}),
+             use("treg_call", tool=PROFILE, input={"handle": "mara"})]
+    model.script(*(reply(call) for call in calls), reply(say("Done.")))
+    message(client, film["id"], "All three")
+    assert [row["reason"] for row in tool_charges(studio)] == ["images", "sound", "connectors"]
+    assert [end["credits"] for end in ended(client, film["id"])] == [-row["delta"] for row in tool_charges(studio)]
+
+
+def test_a_treg_task_that_fails_gives_back_what_its_reserve_was_charged(studio, treg_catalog):
+    client, model, store = studio.client, studio.model, studio.store
+    film = new_project(client)
+    before = store.profiles[ALICE.id]["credits"]
+    treg_catalog.task_state, treg_catalog.polls_before_done = "failed", 0
+    model.script(reply(use("treg_call", tool=PICTURE, input={"input": {"prompt": "p"}})), reply(say("It failed.")))
+    message(client, film["id"], "A lighthouse")
+    (end,) = ended(client, film["id"])
+    assert not end["ok"] and "refunded" in end["summary"] and "credits" not in end
+    (charge,) = tool_charges(studio)
+    refunds = [entry for entry in store.ledger if entry[2] == f"refund:{charge['reference']}"]
+    assert refunds == [(ALICE.id, -charge["delta"], f"refund:{charge['reference']}")], "what the charge took, given back once"
+    turn = sum(row["delta"] for row in store.tables["credit_ledger"].values() if row["reference"].startswith("turn:"))
+    assert store.profiles[ALICE.id]["credits"] == pytest.approx(before + turn), "the task costs nothing, its turn its model"
+
+
+def test_at_no_credits_a_spending_tool_reaches_no_provider_and_tells_the_model_why(studio, fal_catalog, treg_catalog):
+    client, model, store = studio.client, studio.model, studio.store
+    bring_key(studio)
+    store.profiles[ALICE.id]["credits"] = 0
+    film = new_project(client)
+    image, task = use("generate_image", prompt="A lamp"), use("treg_call", tool=PROFILE, input={"handle": "mara"})
+    model.script(reply(image, task), reply(say("Out of credits.")))
+    assert message(client, film["id"], "A lamp").status_code == 202, "the turn runs on the person's own key"
+    assert not fal_catalog.runs and not treg_catalog.calls
+    results = tool_results(model.requests[1])
+    assert all(results[call["id"]]["is_error"] and OUT_OF_CREDITS_CALL in results[call["id"]]["content"] for call in (image, task))
+    assert not store.tables["credit_ledger"]
+
+
+def test_the_models_on_offer_cost_the_agents_margin_on_top_unless_they_run_on_the_persons_own_key(studio):
+    client, sessions = studio.client, studio.sessions
+    listed = lambda: {model["id"]: model["price"] for model in client.get("/v1/agent/models", headers=auth("alice-token")).json()["models"]}
+    with_openrouter(sessions, "aa/early")
+    provider = {entry["id"]: entry["price"] for entry in CATALOG.data["agent"]["models"] if "price" in entry}
+    marked = lambda usd: round(usd * 1.2, 6)
+    claude = next(iter(provider))
+    offered = listed()
+    assert offered[claude] == {"input": marked(provider[claude]["input"]), "output": marked(provider[claude]["output"])}
+    assert offered["aa/early"] == {"input": 1.2, "output": 4.8}
+
+    bring_key(studio)
+    offered = listed()
+    assert offered[claude] == {"input": provider[claude]["input"], "output": provider[claude]["output"]}, "Anthropic's own price, on their key"
+    assert offered["aa/early"] == {"input": 1.2, "output": 4.8}, "a model Moody pays for keeps its margin"
+    assert client.get("/v1/agent/models", headers=auth("bob-token")).json()["models"][0]["price"]["input"] == marked(provider[claude]["input"])
 
 
 def test_treg_refusals_reach_the_model_as_failed_calls_and_a_deployment_without_treg_has_none(studio, treg_catalog):
@@ -7809,7 +8416,9 @@ def test_a_treg_call_allowed_over_a_quarter_asks_the_person_with_the_catalogs_pr
     message(client, film["id"], "A picture on FLUX")
     waiter.join()
     asked = next(e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "approval")
-    assert (asked["tool"], asked["detail"]) == ("treg_call", "treg, up to $1.00; the catalog's price is $0.003 per result.")
+    assert (asked["tool"], asked["detail"]) == ("treg_call", "treg, up to about 140 credits; its price is under 1 credit per result."), (
+        "what the call may cost the person, at the margin of the pictures it makes"
+    )
     assert agent.costs_nothing("treg_call", {"max_usd": 0.25}) and agent.costs_nothing("treg_call", {})
     assert not agent.costs_nothing("treg_call", {"max_usd": 0.26})
 
@@ -7837,7 +8446,7 @@ LONG_MESSAGE = (
     "Make a sixty second short of Mara at the lighthouse at dusk, with the lamp turning over the water, a slow push in "
     "on her face, and the storm arriving in the last shot. TAIL-OF-THE-MESSAGE"
 )
-ADMIN_ROUTES = ("overview", "users", "turns", "sessions")
+ADMIN_ROUTES = ("overview", "users", "turns", "sessions", "pricing")
 
 
 def admin_auth(password: str = ADMIN_PASSWORD) -> dict[str, str]:
@@ -7917,7 +8526,7 @@ def seed_use(store: FakeStore) -> dict[str, str]:
             "created_at": (ADMIN_NOW - made).isoformat(), "claimed_at": (ADMIN_NOW - made).isoformat(), "started_at": start.isoformat(),
             "charged_until": None, "ended_at": (start + timedelta(minutes=ran)).isoformat(), "end_reason": "idle",
         }
-        store.insert("credit_ledger", {"user_id": who.id, "delta": -credits, "reason": "usage", "session_id": sid,
+        store.insert("credit_ledger", {"user_id": who.id, "delta": -credits, "reason": "compute", "session_id": sid,
                                        "created_at": (start + timedelta(minutes=ran)).isoformat()})
 
     session(ALICE, films, "unreal", "t4", timedelta(days=15), 50, 100)
@@ -8135,6 +8744,75 @@ def test_no_admin_route_shows_a_secret_a_sandbox_or_a_whole_message(operated):
         assert not named, f"{route} answers {named}"
 
 
+def set_margin(client: TestClient, item: str, percent: Any, password: str = ADMIN_PASSWORD) -> httpx.Response:
+    return client.put(f"/v1/admin/pricing/{item}", headers=admin_auth(password), json={"percent": percent})
+
+
+def test_an_admins_margin_replaces_the_catalogs_default_for_the_next_charge(operated, monkeypatch):
+    client, sessions, store = operated.client, operated.sessions, operated.store
+    elsewhere = Sessions(sessions.config, CATALOG, store, FakeLauncher(), InlineJobs())
+    assert elsewhere.margin("images") == CATALOG.margins["images"]["percent"] == 40, "the catalog's default, read by another container"
+    changed = set_margin(client, "images", 25)
+    assert changed.status_code == 200 and changed.headers["cache-control"] == "no-store"
+    assert changed.json() == {"id": "images", "name": "Images", "about": CATALOG.margins["images"]["about"], "percent": 25, "default": 40}
+    assert sessions.charge(ALICE.id, "images", 0.1) == 120 - 12.5, "the container that took the change charges at it at once"
+    assert elsewhere.margin("images") == 40, "another goes on at what it read for a short while"
+    later = time.monotonic() + MARGIN_SECONDS + 1
+    monkeypatch.setattr("service.time", SimpleNamespace(monotonic=lambda: later))
+    assert elsewhere.margin("images") == 25, "and charges at the admin's margin once that has passed"
+    assert admin_get(client, "pricing")["items"][1]["percent"] == 25
+
+
+def test_a_machines_hourly_price_follows_the_compute_margin(operated):
+    client, store = operated.client, operated.store
+    assert client.get("/v1/health").json()["rates"] == {"cpu": 49, "t4": 194}, "Modal's price plus 30%, in whole credits an hour"
+    assert set_margin(client, "compute", 0).status_code == 200
+    assert client.get("/v1/health").json()["rates"] == {"cpu": 38, "t4": 149}, "at no margin, what the machine costs Moody"
+    started = client.post("/v1/sessions", headers=auth("alice-token"), json={"app": "blender", "tier": "cpu"})
+    assert started.status_code == 200, started.text
+    assert store.sessions[started.json()["session"]["id"]]["credits_per_minute"] == round(38 / 60, 4), "charged a minute at a sixtieth"
+
+
+def test_the_admin_pricing_report_adds_up_by_item(operated):
+    client, store = operated.client, operated.store
+    rows = (
+        (ALICE, -14, "images", 0.1, ago(hours=1)), (BOB, -1.476, "agent", 0.0123, ago(hours=2)), (BOB, -6, "agent", 0.05, ago(days=2)),
+        (BOB, -12, "agent", 0.1, ago(days=9)), (ALICE, 2000, "plan", None, ago(days=1)), (BOB, 1000, "purchase", None, ago(days=3)),
+        (BOB, 1000, "purchase", None, ago(days=8)),
+    )
+    for who, delta, reason, cost, when in rows:
+        store.insert("credit_ledger", {"user_id": who.id, "delta": delta, "reason": reason, "cost_usd": cost, "created_at": when})
+    for who, plan, status in ((ALICE, "plus", "active"), (BOB, "lite", "past_due"), (CAROL, "ultra", "canceled")):
+        store.profiles[who.id].update(plan=plan, plan_status=status)
+    report = admin_get(client, "pricing", days=7)
+    items = {item["id"]: item for item in report["items"]}
+    assert list(items) == [item["id"] for item in CATALOG.data["margins"]]
+    assert (items["images"]["charges"], items["images"]["credits"], items["images"]["cost_usd"], items["images"]["revenue_usd"]) == (1, 14, 0.1, 0.14)
+    assert (items["agent"]["charges"], items["agent"]["credits"], items["agent"]["cost_usd"]) == (2, 7.476, 0.0623), "the period's rows alone"
+    assert (items["compute"]["charges"], items["compute"]["credits"]) == (1, 20), "the Blender engine of two hours ago"
+    assert items["compute"]["cost_usd"] == round(10 * 0.38 / 60, 4), "its ten minutes at what a Starter machine costs an hour"
+    assert items["videos"]["charges"] == 0 and items["videos"]["percent"] == items["videos"]["default"] == 15
+    assert round(sum(item["revenue_usd"] for item in report["items"]), 4) == round(sum(item["credits"] for item in report["items"]) * 0.01, 4)
+    assert report["tiers"][0] == {"id": "cpu", "name": "Starter", "cost_usd_hour": 0.38, "hour_credits": 49, "usd_hour": 0.49}
+    assert {plan["id"]: plan["subscribers"] for plan in report["plans"]} == {"lite": 1, "plus": 1, "ultra": 0}
+    assert [pack["id"] for pack in report["packs"]] == [pack["id"] for pack in CATALOG.data["credit_packs"]]
+    assert report["granted"] == {"plan": 2000, "purchase": 1000, "signup": 0} and report["credit_usd"] == 0.01
+
+
+def test_the_admin_margin_write_refuses_an_unknown_item_and_a_percent_out_of_range_and_needs_the_password(operated):
+    client, store = operated.client, operated.store
+    unknown = set_margin(client, "lunch", 10)
+    assert unknown.status_code == 404 and unknown.headers["cache-control"] == "no-store"
+    for percent in (100.5, 101, -1):
+        assert set_margin(client, "images", percent).status_code == 400, f"{percent} is no margin"
+    assert set_margin(client, "images", "much").status_code == 422
+    assert set_margin(client, "images", 10, password="wrong").status_code == 401
+    assert client.put("/v1/admin/pricing/images", json={"percent": 10}).status_code == 401
+    assert client.put("/v1/admin/pricing/images", headers={"Authorization": f"Bearer {ADMIN_PASSWORD}"}, json={"percent": 10}).status_code == 401
+    assert store.tables["margins"] == {}, "nothing was written"
+    assert set_margin(client, "images", 100).status_code == 200 and set_margin(client, "agent", 0).status_code == 200, "both ends are margins"
+
+
 def test_the_reports_read_a_turn_as_the_agent_writes_it(studio, monkeypatch):
     client, model = studio.client, studio.model
     film = new_project(client)
@@ -8150,10 +8828,11 @@ def test_the_reports_read_a_turn_as_the_agent_writes_it(studio, monkeypatch):
     assert row["tools"] == [{"tool": "generate_image", "calls": 1}] and row["generations"] == 1
     assert row["generation_usd"] == 0.15 and row["connectors"] == [{"id": "fal", "name": "fal", "calls": 1}]
 
-    pictured = Agent.generated("image", "fal-ai/a-model", [{"kind": "image", "path": "p.png"}], None, 1, 0.1534, None)
-    assert admin.generation_cost(pictured.summary) == 0.15, "the estimate a generation's summary ends with"
-    assert admin.generation_cost(Agent.generated("image", "m", [], None, 1, 0.004, None).summary) == 0.0
-    assert admin.generation_cost(Agent.generated("image", "m", [], None, 1, None, None).summary) == 0.0
+    ended = next(e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_end" and e["data"].get("cost_usd"))
+    assert admin.generation_cost(ended) == 0.15 and "$" not in ended["summary"], "the cost a call's end carries, never in its words"
+    assert admin.generation_cost({"summary": "1 image, about $0.15"}) == 0.15, "and an end stored before it carried one, by its words"
+    assert admin.generation_cost({"summary": "1 image, under $0.01"}) == 0.0
+    assert admin.generation_cost({"summary": "1 image"}) == 0.0
 # Attachments and reading files
 
 reads_pdfs = pytest.mark.skipif(
@@ -8568,11 +9247,12 @@ def test_the_workspace_is_never_listed_or_shown(studio):
 def test_the_workspace_costs_no_credits(studio):
     client, model, launcher, store, sessions = studio.client, studio.model, studio.launcher, studio.store, studio.sessions
     film = new_project(client)
-    store.profiles[ALICE.id]["credits"] = 0
+    store.profiles[ALICE.id]["credits"] = 0.001
     model.script(reply(use("workspace", command="ls", description="Listing the files")), reply(say("Listed.")))
     message(client, film["id"], "List them")
     (machine,) = workspace_rows(store)
     assert machine["status"] == "running" and machine["credits_per_minute"] == 0, "it starts on an account with no credits"
+    assert store.profiles[ALICE.id]["credits"] == 0, "the turn's model took the last of them"
 
     did = sessions.reconcile()
     assert did["out_of_credits"] == 0 and launcher.stopped == [], "and is not stopped when the credits are gone"

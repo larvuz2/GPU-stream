@@ -25,6 +25,11 @@ the API uses for it, and can be slowed (`Reply.delay`, between the pieces of
 its text), which is how a test sees an answer while it is being written, and
 can say how much its request read (`Reply.usage`), which is how a test makes
 a conversation as long as the program measures it.
+
+The check of a key a person brings is scripted apart (`ScriptedKeys`): it
+lists models at Anthropic's own address, never at this server, so it is
+answered in process, behind the real check (`provider_anthropic.key_accepted`),
+by whether the key is one the test said Anthropic accepts.
 """
 
 from __future__ import annotations
@@ -36,6 +41,10 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
+import anthropic
+import httpx2
+
+from provider_anthropic import key_accepted
 from scripted_loop import Reply, Step
 
 # The status and the error type the API answers each kind of failure with
@@ -54,6 +63,63 @@ USAGE = {
     "cache_creation_input_tokens": 0,
     "cache_read_input_tokens": 0,
 }
+
+
+class ScriptedKeys:
+    """Anthropic's models listing as the check of a person's own key meets it: a key it was told of is accepted.
+
+    Any other key is refused as the API refuses one (`401`,
+    `authentication_error`); with `reachable` false, no request gets
+    through at all. Every request is recorded as it was sent.
+    """
+
+    def __init__(self, *accepted: str) -> None:
+        self.accepted = set(accepted)
+        self.reachable = True
+        self.requests: list[httpx2.Request] = []
+
+    def __call__(self, sent: httpx2.Request) -> httpx2.Response:
+        self.requests.append(sent)
+        if not self.reachable:
+            raise httpx2.ConnectError("Anthropic is out of reach", request=sent)
+        if (
+            sent.method == "GET"
+            and sent.url.path == "/v1/models"
+            and self.key_of(sent) in self.accepted
+        ):
+            listed = {
+                "type": "model",
+                "id": "model-1",
+                "display_name": "Model",
+                "created_at": "2026-01-01T00:00:00Z",
+            }
+            return httpx2.Response(
+                200,
+                json={
+                    "data": [listed],
+                    "has_more": False,
+                    "first_id": "model-1",
+                    "last_id": "model-1",
+                },
+            )
+        refusal = {
+            "type": "error",
+            "error": {"type": "authentication_error", "message": "invalid x-api-key"},
+        }
+        return httpx2.Response(401, json=refusal)
+
+    @staticmethod
+    def key_of(sent: httpx2.Request) -> str:
+        """The key a request carries, in either header the API takes one in: `x-api-key`, or a bearer `authorization`."""
+        return sent.headers.get("x-api-key") or sent.headers.get(
+            "authorization", ""
+        ).removeprefix("Bearer ")
+
+    def check(self, key: str) -> bool:
+        """The real check of a key (`key_accepted`), answered here."""
+        return key_accepted(
+            key, anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(self))
+        )
 
 
 def system_text(body: dict[str, Any]) -> str:

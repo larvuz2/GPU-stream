@@ -64,8 +64,8 @@ interface FieldSpec {
 const FIELDS: readonly FieldSpec[] = [
   {
     limit: 'budget',
-    label: 'Model spend per turn',
-    help: 'What the agent’s model may cost in one turn, in US dollars.',
+    label: 'Spend per turn',
+    help: 'The most the agent’s work may cost in one turn. $1 is 100 credits.',
     whole: false,
     refusal: (max) => `Enter an amount above $0, up to ${usd(max)}.`,
   },

@@ -24,7 +24,7 @@
  * the first open tier with a GPU. An app that runs on more than one kind of machine unfolds the
  * others under it, each a choice of its own, and a tier the control plane does not list as open is
  * not offered. Where starting on a machine needs something first, the app's row says so and leads
- * there: "Add credits" opens Billing, and "At your limit" says the account runs all the machines it
+ * there: the way on when credits run out ("Choose a plan" or "Top up", `billing/credits.ts`), and "At your limit" says the account runs all the machines it
  * may. Unreal Engine, whose editor runs on the person's Epic account, starts at once whatever that
  * account, as its desktop; where the editor does not come with it yet, the menu offers "Connect
  * Epic" under it, whose title holds the catalog's steps that link a GitHub account to Epic.
@@ -101,11 +101,12 @@ import {
   gpuLabel,
   tierFits,
   isOwnLicense,
-  minutesFor,
+  minutesOn,
   type CatalogApp,
 } from '../lib/catalog';
 import { cx } from '../lib/cx';
-import { clock, minutesText, sizeText, timestamp } from '../lib/format';
+import { clock, creditCount, minutesText, sizeText, timestamp } from '../lib/format';
+import { useCreditsWay } from './billing/credits';
 import { FoldSection } from './FoldSection';
 import { useNow } from './hooks';
 import type { LocalEngine } from './useBrowserEngine';
@@ -142,8 +143,6 @@ interface EngineSectionProps {
   onShow: (id: string) => void;
   /** Puts one picture of an engine on screen, such as an Unreal engine's Desktop. */
   onShowPicture: (id: string, stream: string) => void;
-  /** Opens Settings on Billing, where credits are bought. */
-  onAddCredits: () => void;
   /** Lists the Unreal projects in a running Unreal engine's workspace. */
   unrealProjects: (engineId: string) => Promise<UnrealProject[]>;
   /** Whether the agent is working on a turn, when nothing more can be asked of it. */
@@ -177,7 +176,6 @@ export function EngineSection({
   onStop,
   onShow,
   onShowPicture,
-  onAddCredits,
   unrealProjects,
   agentRunning,
   canAsk,
@@ -272,7 +270,6 @@ export function EngineSection({
           onPick={(app, where) => {
             void start(app, where);
           }}
-          onAddCredits={onAddCredits}
           onEpic={withEpic}
         />
       }
@@ -358,7 +355,7 @@ export function EngineSection({
       ) : null}
       {error === null ? null : (
         <div className="mt-2">
-          <ErrorNotice error={error} onAddCredits={onAddCredits} />
+          <ErrorNotice error={error} />
         </div>
       )}
     </FoldSection>
@@ -391,8 +388,6 @@ interface AddEngineItemsProps {
   machines: number;
   /** Starts an app on a place. */
   onPick: (app: CatalogApp, where: string) => void;
-  /** Opens Settings on Billing, where credits are bought. */
-  onAddCredits: () => void;
   /** Runs an action of the Epic connection. */
   onEpic: (action: () => Promise<void> | void) => void;
 }
@@ -407,7 +402,8 @@ interface AddEngineItemsProps {
  * @param props The component's props.
  * @returns The items.
  */
-function AddEngineItems({ project, health, me, epic, machines, onPick, onAddCredits, onEpic }: AddEngineItemsProps) {
+function AddEngineItems({ project, health, me, epic, machines, onPick, onEpic }: AddEngineItemsProps) {
+  const creditsWay = useCreditsWay();
   const discipline = findDiscipline(project.discipline);
   const settings = me?.settings;
   const [first, rest] = useMemo(() => {
@@ -419,7 +415,7 @@ function AddEngineItems({ project, health, me, epic, machines, onPick, onAddCred
   const [unfolded, setUnfolded] = useState<string | null>(null);
   const [others, setOthers] = useState(first.length === 0);
   const openTiers = health?.tiers ?? null;
-  const broke = me !== null && me.credits <= 0;
+  const broke = me !== null && me.credits <= 0 && creditsWay !== null;
   const capped = me !== null && me.max_sessions !== null && machines >= me.max_sessions;
 
   /**
@@ -433,12 +429,13 @@ function AddEngineItems({ project, health, me, epic, machines, onPick, onAddCred
       (tier) => (openTiers === null || openTiers.includes(tier.id)) && tierFits(tier, app),
     );
     const machinesOf = tiers.map((tier): Place => {
-      const minutes = me === null ? null : minutesFor(me.credits, tier);
+      const rate = health?.rates?.[tier.id];
+      const minutes = me === null || rate === undefined ? null : minutesOn(me.credits, rate);
       return {
         id: tier.id,
         name: tier.name,
         short: tier.gpu ?? 'No GPU',
-        note: `${gpuLabel(tier)} · ${tier.credits_per_minute} credits a minute${minutes === null ? '' : ` · about ${minutesText(minutes)} on your credits`}`,
+        note: `${gpuLabel(tier)} · ${rate === undefined ? '—' : creditCount(rate)} credits an hour${minutes === null ? '' : ` · about ${minutesText(minutes)} on your credits`}`,
       };
     });
     const browser: Place[] =
@@ -459,7 +456,7 @@ function AddEngineItems({ project, health, me, epic, machines, onPick, onAddCred
    */
   function placeItem(app: CatalogApp, place: Place, main: boolean): ReactNode {
     const machine = place.id !== BROWSER_TIER;
-    const need = !machine ? null : capped ? 'At your limit' : broke ? 'Add credits' : null;
+    const need = !machine ? null : capped ? 'At your limit' : broke ? creditsWay.label : null;
     return (
       <button
         key={place.id}
@@ -470,13 +467,13 @@ function AddEngineItems({ project, health, me, epic, machines, onPick, onAddCred
         title={
           need === 'At your limit'
             ? `Your account runs as many machines as it may (${String(me?.max_sessions)}). Stop one to start another.`
-            : need === 'Add credits'
+            : need !== null
               ? 'A machine runs on credits, and there are none left.'
               : `${app.name} on ${place.name}: ${place.note}`
         }
         onClick={() => {
-          if (need === 'Add credits') {
-            onAddCredits();
+          if (need !== null && need !== 'At your limit') {
+            creditsWay?.open();
           } else {
             onPick(app, place.id);
           }

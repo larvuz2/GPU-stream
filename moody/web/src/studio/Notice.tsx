@@ -11,12 +11,15 @@
  * Every tone is the same quiet card, a hairline on the raised ground, told apart by its icon and
  * its words: an error takes no red border or ground, since a message the person has to read is
  * not made easier to read by alarm. Only a caution's dashed edge differs, as it asks for a choice.
+ * A request refused for want of credits offers the studio's way on beside its words ("Choose a
+ * plan" or "Top up", `billing/credits.ts`), wherever it was made.
  * @module
  */
 import type { ReactNode } from 'react';
 import { CircleAlert, Info, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { ApiError } from '../lib/api';
 import { cx } from '../lib/cx';
+import { useCreditsWay } from './billing/credits';
 import { describeError, OUT_OF_CREDITS } from './messages';
 
 /** How serious a message is, which picks its icon and edge. */
@@ -67,17 +70,16 @@ export function Notice({ tone, title, children, action, announce = false }: Noti
 interface ErrorNoticeProps {
   /** What a request rejected with, or `null` when nothing failed. */
   error: unknown;
-  /** Opens Settings on Billing, offered when the failure is a lack of credits. */
-  onAddCredits?: () => void;
 }
 
 /**
- * Renders what a failed request came to, with a way to add credits when that is the cure.
+ * Renders what a failed request came to, with the way to more credits when that is the cure.
  *
  * @param props The component's props.
  * @returns The notice, or nothing while there is no error.
  */
-export function ErrorNotice({ error, onAddCredits }: ErrorNoticeProps) {
+export function ErrorNotice({ error }: ErrorNoticeProps) {
+  const way = useCreditsWay();
   if (error === null) {
     return null;
   }
@@ -87,9 +89,9 @@ export function ErrorNotice({ error, onAddCredits }: ErrorNoticeProps) {
       tone={outOfCredits ? 'warn' : 'bad'}
       announce
       action={
-        outOfCredits && onAddCredits !== undefined ? (
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onAddCredits}>
-            Add credits
+        outOfCredits && way !== null ? (
+          <button type="button" className="btn btn-ghost btn-sm -my-1 flex-none" onClick={way.open}>
+            {way.label}
           </button>
         ) : undefined
       }

@@ -26,7 +26,7 @@ import type {
   StudioEvent,
   TurnId,
 } from '../lib/api';
-import { catalog } from '../lib/catalog';
+import { demoRate } from './demoBilling';
 
 export const SECOND = 1000;
 export const MINUTE = 60 * SECOND;
@@ -90,7 +90,7 @@ export function snapshot(simulation: Simulation, now: number): Session {
   const current = reached.at(-1) ?? first;
   const started = reached.find((phase) => phase.status === 'running');
   const ended = reached.find((phase) => phase.status === 'ended' || phase.status === 'failed');
-  const rate = catalog.tiers.find((tier) => tier.id === simulation.tier)?.credits_per_minute ?? 0;
+  const rate = demoRate(simulation.tier) / 60;
   return {
     id: simulation.id,
     project_id: simulation.project,

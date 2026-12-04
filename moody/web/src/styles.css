@@ -1480,6 +1480,21 @@
   }
 }
 
+/*
+ * Pixel confetti (`components/PixelConfetti.tsx`): its canvas covers the window above everything
+ * but a dialog, takes no pointer, and is gone once the burst ends.
+ */
+@layer components {
+  .pixel-confetti {
+    position: fixed;
+    inset: 0;
+    z-index: 61;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+  }
+}
+
 /* Motion is decoration here: with it turned down, everything rests in its final state. */
 @media (prefers-reduced-motion: reduce) {
   html {

@@ -18,8 +18,8 @@
  */
 import { useCallback, useState } from 'react';
 import { MoodyMotion } from '../components/Moody';
-import { brand, catalog, cheapestTier, minutesFor } from '../lib/catalog';
-import { creditCount, minutesText } from '../lib/format';
+import { brand, catalog } from '../lib/catalog';
+import { creditCount } from '../lib/format';
 import { ANIMATION, GRID_COLS, GRID_ROWS, morphShapeAt, type MorphShape, type View } from '../lib/moody';
 import { PromptBox } from './PromptBox';
 
@@ -69,10 +69,7 @@ export function Hero() {
         <div className="animate-rise [animation-delay:220ms] lg:col-start-1 lg:row-start-2">
           <PromptBox />
           <p className="mt-3 text-sm text-faint">
-            No card needed. {creditCount(catalog.signup_credits)} free credits to start
-            {cheapestTier === undefined
-              ? '.'
-              : `, ${minutesText(minutesFor(catalog.signup_credits, cheapestTier))} of engine time on ${cheapestTier.name}.`}
+            Start free with {creditCount(catalog.signup_credits)} credits. No card needed.
           </p>
         </div>
       </div>

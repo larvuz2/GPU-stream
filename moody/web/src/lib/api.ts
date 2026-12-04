@@ -33,6 +33,15 @@
  * the model that answered. An event of a subagent names it (`agent_id`), on the event or in its
  * data; both are read into {@link EventEnvelope.agent_id}.
  *
+ * Money is credits. A balance is kept to a thousandth of a credit (`Me.credits` may read `499.731`),
+ * which pages show whole and rounded down. An account has at most one monthly plan (`Me.plan`), and
+ * paying for one, a change of plan, or a top-up happens on pages hosted elsewhere: a billing call
+ * returns that page's address, the browser goes there, and it comes back to the studio with
+ * `?billing=` in the address, where {@link ControlPlane.syncBilling} settles what was paid without
+ * waiting for the payment provider to call back. A person may bring their own Anthropic key
+ * (`Me.own_key`, of which only the last four characters ever come back); a turn that ran on it says
+ * so in its `usage` and costs no credits.
+ *
  * {@link ControlPlane} is the interface the studio is written against; {@link createControlPlane}
  * is its HTTP implementation and the studio's demo (`studio/demo.ts`) its in-memory one.
  * @module
@@ -177,14 +186,42 @@ export interface ApiKey {
   last_used_at: string | null;
 }
 
+/** The states a plan is reported in: paid up, on trial, or with its last payment refused. */
+const PLAN_STATUSES_OF_ACCOUNT = ['active', 'trialing', 'past_due'] as const;
+
+/** Where an account's plan stands. */
+type AccountPlanStatus = (typeof PLAN_STATUSES_OF_ACCOUNT)[number];
+
+/** The monthly plan an account is on. */
+export interface AccountPlan {
+  /** The plan, by the catalog's identifier. */
+  id: string;
+  /** Paid up (`active`), on trial (`trialing`), or with its last payment refused (`past_due`). */
+  status: AccountPlanStatus;
+  /** When it renews, or ends where {@link AccountPlan.ends} says it will, as an ISO 8601 timestamp; `null` where unknown. */
+  renews_at: string | null;
+  /** Whether it ends at `renews_at` instead of renewing. */
+  ends: boolean;
+}
+
+/** The person's own Anthropic key, as the control plane admits to it: only its ending. */
+export interface OwnKey {
+  /** The key's last four characters. */
+  hint: string;
+}
+
 /** The signed-in account. */
 export interface Me {
   /** The account's identifier. */
   id: string;
   /** The account's email address. */
   email: string;
-  /** The credit balance. */
+  /** The credit balance, to a thousandth of a credit; shown whole, rounded down. */
   credits: number;
+  /** The monthly plan, or `null` without one; absent from a control plane without plans. */
+  plan?: AccountPlan | null;
+  /** The person's own Anthropic key, or `null` without one; absent from a control plane that takes none. */
+  own_key?: OwnKey | null;
   /** How many machines an operator capped the account at; `null` for none, where its credits alone bound them. */
   max_sessions: number | null;
   /** What a turn of the account's may spend and take; absent from a control plane without such limits. */
@@ -263,6 +300,11 @@ export interface Health {
   /** Whether it can sell credits. */
   billing: boolean | null;
   /**
+   * What each machine costs an hour, in whole credits by tier identifier, at the margin that
+   * applies now; `null` from a control plane that does not report it.
+   */
+  rates: Record<string, number> | null;
+  /**
    * The identifiers of the tiers that can be started right now, or `null` from a control plane
    * that does not report them, which means every tier can.
    */
@@ -270,6 +312,9 @@ export interface Health {
   /** The largest file the library takes, in bytes, or `null` from a control plane that does not say. */
   media_limit_bytes: number | null;
 }
+
+/** What a checkout sells: a plan, or a top-up for an account that has one. */
+export type CheckoutOrder = { plan: string } | { pack: string };
 
 /** What a session is launched with: identifiers from the catalog. */
 export interface LaunchRequest {
@@ -820,12 +865,18 @@ export interface PreviewData {
   step?: boolean;
 }
 
+/** What a turn can stop at: one of the person's limits, or a balance that ran out. */
+const STOP_LIMITS = [...TURN_LIMITS, 'credits'] as const;
+
+/** What a turn stopped at. */
+export type StopLimit = (typeof STOP_LIMITS)[number];
+
 /** Something went wrong in the turn. */
 export interface ErrorData {
   /** What went wrong, for the person. */
   message: string;
-  /** The limit of the person's the turn stopped at, for a turn that stopped at one. */
-  limit?: TurnLimit;
+  /** What the turn stopped at: a limit of the person's, or the account's credits running out. */
+  limit?: StopLimit;
 }
 
 /** Where a subagent stands; `completed`, `failed`, and `stopped` are final. */
@@ -957,6 +1008,13 @@ export interface UsageData {
   loop?: string | null;
   /** The model that answered, by its identifier; absent where `loop` is. */
   model?: string | null;
+  /** Whether it ran on the person's own Anthropic key, which bills them directly and costs no credits. */
+  own_key?: boolean;
+  /**
+   * The credits the model's work was charged; absent from a turn on the person's own key, and from
+   * a log written before turns were charged in credits.
+   */
+  credits?: number;
 }
 
 /** An event of a project's log, one of the kinds `moody/STUDIO.md` names. */
@@ -1185,8 +1243,28 @@ export interface ControlPlane {
   createApiKey(name: string): Promise<CreatedKey>;
   /** Revokes an API key. */
   revokeApiKey(id: string): Promise<void>;
-  /** Starts a checkout for a credit pack and returns the page to send the browser to. */
-  checkout(pack: string): Promise<string>;
+  /**
+   * Starts a checkout for a plan or a top-up and returns the page to send the browser to; rejects
+   * with 409 for a plan on an account that has one, or a top-up on one that has none, and 503
+   * where payments are not switched on.
+   */
+  checkout(order: CheckoutOrder): Promise<string>;
+  /** Returns the page that confirms a change to another plan; rejects with 409 without a plan. */
+  changePlan(plan: string): Promise<string>;
+  /** Returns the page where the person manages their plan: payment method, invoices, canceling. */
+  billingPortal(): Promise<string>;
+  /**
+   * Settles what was just paid, the checkout `sessionId` names where it is given, and returns the
+   * account as it stands after; safe to call again.
+   */
+  syncBilling(sessionId?: string): Promise<Me>;
+  /**
+   * Checks the person's Anthropic key and keeps it sealed; rejects with 400 where Anthropic
+   * refuses it. The key is never returned, only its ending.
+   */
+  setAnthropicKey(key: string): Promise<OwnKey>;
+  /** Forgets the person's Anthropic key. */
+  removeAnthropicKey(): Promise<void>;
   /** Lists the account's projects, most recently updated first. */
   listProjects(): Promise<Project[]>;
   /** Creates a project. */
@@ -1323,6 +1401,9 @@ export const NETWORK_ERROR = 0;
 
 /** The status of a route the control plane does not serve, or of a record it does not have. */
 export const NOT_FOUND = 404;
+
+/** The status of a request the account lacks the credits for. */
+export const PAYMENT_REQUIRED = 402;
 
 /** The status of a card locked in while a turn is still running. */
 export const TURN_RUNNING = 409;
@@ -1476,6 +1557,10 @@ const isApiKey: Guard<ApiKey> = (value): value is ApiKey =>
   isString(value.created_at) &&
   isNullableString(value.last_used_at);
 
+/** Checks a value into the credits an hour of each tier. */
+const isRates: Guard<Record<string, number>> = (value): value is Record<string, number> =>
+  isRecord(value) && Object.values(value).every(isNumber);
+
 /** The health report as it is sent: only `ok` is certain, the rest depend on the control plane's age. */
 interface HealthReport {
   /** Whether the control plane is up. */
@@ -1494,6 +1579,8 @@ interface HealthReport {
   media_limit_bytes?: number;
   /** The identifiers of the tiers that can be started right now. */
   tiers?: string[];
+  /** Credits an hour by tier. */
+  rates?: Record<string, number>;
 }
 
 /** Checks a value into a {@link HealthReport}. */
@@ -1506,6 +1593,7 @@ const isHealthReport: Guard<HealthReport> = (value): value is HealthReport =>
   optional(isNullableBoolean)(value.generation) &&
   optional(isNullableBoolean)(value.billing) &&
   optional(isStrings)(value.tiers) &&
+  optional(isRates)(value.rates) &&
   optional(isNumber)(value.media_limit_bytes);
 
 /** Checks a value into a {@link TurnLimits}. */
@@ -1527,12 +1615,25 @@ const isLimits: Guard<Limits> = (value): value is Limits =>
 const isSettingValues: Guard<Record<string, SettingValue>> = (value): value is Record<string, SettingValue> =>
   isRecord(value) && Object.values(value).every((held) => isBoolean(held) || isString(held));
 
+/** Checks a value into an {@link AccountPlan}. */
+const isAccountPlan: Guard<AccountPlan> = (value): value is AccountPlan =>
+  isRecord(value) &&
+  isString(value.id) &&
+  oneOf(PLAN_STATUSES_OF_ACCOUNT)(value.status) &&
+  isNullableString(value.renews_at) &&
+  isBoolean(value.ends);
+
+/** Checks a value into an {@link OwnKey}. */
+const isOwnKey: Guard<OwnKey> = (value): value is OwnKey => isRecord(value) && isString(value.hint);
+
 /** Checks a value into a {@link Me}. */
 const isMe: Guard<Me> = (value): value is Me =>
   isRecord(value) &&
   isString(value.id) &&
   isString(value.email) &&
   isNumber(value.credits) &&
+  optional(nullable(isAccountPlan))(value.plan) &&
+  optional(nullable(isOwnKey))(value.own_key) &&
   isNullableNumber(value.max_sessions) &&
   optional(isLimits)(value.limits) &&
   optional(isNullableString)(value.name) &&
@@ -1769,7 +1870,9 @@ const isUsage: Guard<UsageData> = (value): value is UsageData =>
   isNumber(value.seconds) &&
   isNumber(value.agents) &&
   optional(isNullableString)(value.loop) &&
-  optional(isNullableString)(value.model);
+  optional(isNullableString)(value.model) &&
+  optional(isBoolean)(value.own_key) &&
+  optional(isNumber)(value.credits);
 
 /** Checks a value into a {@link ToolEndData}. */
 const isToolEnd: Guard<ToolEndData> = (value): value is ToolEndData =>
@@ -1853,7 +1956,7 @@ function parseEvent(value: unknown): StudioEvent | null {
       return {
         ...envelope,
         kind: 'error',
-        data: { message: data.message, ...(oneOf(TURN_LIMITS)(data.limit) ? { limit: data.limit } : {}) },
+        data: { message: data.message, ...(oneOf(STOP_LIMITS)(data.limit) ? { limit: data.limit } : {}) },
       };
     default:
       return null;
@@ -2137,7 +2240,10 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     if (!response.ok) {
       throw new ApiError(
         response.status,
-        refusalText(payload) ?? `The request failed with status ${response.status}.`,
+        refusalText(payload) ??
+          (response.status === PAYMENT_REQUIRED
+            ? 'You are out of credits.'
+            : `The request failed with status ${response.status}.`),
       );
     }
     return payload;
@@ -2266,6 +2372,7 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
         generation: report.generation ?? null,
         billing: report.billing ?? null,
         tiers: report.tiers ?? null,
+        rates: report.rates ?? null,
         media_limit_bytes: report.media_limit_bytes ?? null,
       };
     },
@@ -2292,7 +2399,19 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     revokeApiKey: async (id) => {
       await request('DELETE', `/v1/api-keys/${encodeURIComponent(id)}`);
     },
-    checkout: async (pack) => field(await request('POST', '/v1/billing/checkout', { pack }), 'url', isWebUrl),
+    checkout: async (order) => field(await request('POST', '/v1/billing/checkout', order), 'url', isWebUrl),
+    changePlan: async (plan) => field(await request('POST', '/v1/billing/change', { plan }), 'url', isWebUrl),
+    billingPortal: async () => field(await request('POST', '/v1/billing/portal'), 'url', isWebUrl),
+    syncBilling: async (sessionId) =>
+      expect(
+        await request('POST', '/v1/billing/sync', sessionId === undefined ? {} : { session_id: sessionId }),
+        isMe,
+      ),
+    setAnthropicKey: async (key) =>
+      field(await request('PUT', '/v1/me/anthropic-key', { key }), 'own_key', isOwnKey),
+    removeAnthropicKey: async () => {
+      await request('DELETE', '/v1/me/anthropic-key');
+    },
     listProjects: async () =>
       field(await request('GET', '/v1/projects'), 'projects', arrayOf(isProjectReport)).map(toProject),
     createProject: async (project) =>

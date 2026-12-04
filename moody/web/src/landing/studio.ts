@@ -39,6 +39,9 @@ export const CREATE_HASH = '#create';
 /** Joins names into prose: "FilmCraft and Blender", "A, B, and C". */
 export const listFormat = new Intl.ListFormat('en-US', { type: 'conjunction' });
 
+/** Joins choices into prose: "A or B", "A, B, or C". */
+export const choiceFormat = new Intl.ListFormat('en-US', { type: 'disjunction' });
+
 /** What a badge calls each engine status. */
 const STATUS_LABELS: Readonly<Record<string, string>> = {
   available: 'Live',

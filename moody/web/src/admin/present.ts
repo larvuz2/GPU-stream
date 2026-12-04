@@ -7,7 +7,7 @@
 /**
  * How the admin page names what the control plane answers by id: apps, disciplines, tiers, loops,
  * and models by the catalog's names, a turn's outcome and an engine's status by a word and a dot,
- * and a period by what it covers.
+ * and a period by what it covers; and how it writes and reads margins and fractional credits.
  *
  * The control plane's answers carry ids, never names, so a name the catalog changes reads the new
  * way here without a deploy of the control plane; an id the catalog does not list is shown as it is.
@@ -138,4 +138,47 @@ export const PERIOD_NAMES: Record<Period, { short: string; phrase: string }> = {
  */
 export function personName({ name, email }: { name: string; email: string }): string {
   return name === '' ? email || 'Unknown' : name;
+}
+
+/** Writes a margin as it is set: whole, or to one decimal where it has one. */
+const marginFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1, useGrouping: false });
+
+/**
+ * Writes a margin as the operator types it, without its sign.
+ *
+ * @param percent The margin, in percent.
+ * @returns Text such as `20` or `12.5`.
+ */
+export function marginNumber(percent: number): string {
+  return marginFormat.format(percent);
+}
+
+/** Writes a margin that was earned, always to one decimal so a column of them lines up. */
+const earnedFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/**
+ * Writes what was earned as a percent of what it cost.
+ *
+ * @param earned What was earned, in US dollars.
+ * @param cost What it cost, in US dollars.
+ * @returns Text such as `19.8%`, or a dash where nothing was spent.
+ */
+export function earnedPercent(earned: number, cost: number): string {
+  return cost > 0 ? `${earnedFormat.format((earned / cost) * 100)}%` : '—';
+}
+
+/**
+ * Reads a margin the operator typed: a number from 0 to 100, whole or to one decimal, with or
+ * without its `%`.
+ *
+ * @param text What was typed.
+ * @returns The margin, or `null` where it is not one.
+ */
+export function parseMargin(text: string): number | null {
+  const match = /^(\d{1,3}(?:[.,]\d)?)\s*%?$/.exec(text.trim());
+  if (match?.[1] === undefined) {
+    return null;
+  }
+  const percent = Number(match[1].replace(',', '.'));
+  return percent <= 100 ? percent : null;
 }

@@ -163,6 +163,25 @@ def test_a_machines_treg_call_reaches_treg_with_moodys_token_capped_with_files_a
     assert relayed.store.connector_daily[(relayed.alice.session["user_id"], "treg")] == used, "the account's day counts it too"
 
 
+def test_a_machines_spending_call_is_charged_its_cost_under_what_it_made_and_at_no_credits_reaches_no_service(relayed):
+    headers = {"X-Treg-Token": relayed.alice.env["TREG_TOKEN"]}
+    profile = relayed.store.profiles[relayed.alice.session["user_id"]]
+    before = profile["credits"]
+    spoke = relayed.client.post("/v1/relay/treg/call/fishaudio.tts.s2-1-pro", headers=headers, json={"text": "hi"})
+    assert spoke.status_code == 200
+    (row,) = [row for row in relayed.store.tables["credit_ledger"].values() if row["reference"] == "relay:treg:call_1"]
+    assert (row["reason"], row["cost_usd"], row["delta"]) == ("sound", 0.018, -2.34), "treg's cost of speech, at the margin of sound"
+    assert profile["credits"] == pytest.approx(before - 2.34)
+
+    profile["credits"] = 0
+    reached = len(relayed.reached)
+    refused = relayed.client.post("/v1/relay/treg/call/fishaudio.tts.s2-1-pro", headers=headers, json={"text": "hi"})
+    assert refused.status_code == 402 and "out of credits" in refused.json()["detail"]
+    assert through_proxy(relayed, "alice", "POST", "queue.fal.run", "fal-ai/flux/dev", json={}).status_code == 402
+    assert len(relayed.reached) == reached, "nothing reached a service"
+    assert relayed.client.get("/v1/relay/treg/catalog/search?q=voice", headers=headers).status_code == 200, "reading the catalog is free"
+
+
 def test_a_program_reaches_each_connected_host_with_that_services_own_credential_and_no_other(relayed):
     ran = through_proxy(relayed, "alice", "POST", "queue.fal.run", "fal-ai/flux/dev",
                         json={"prompt": "a capybara"}, headers={"Authorization": "Key moody:fal", "X-Moody-Debug": "1"})

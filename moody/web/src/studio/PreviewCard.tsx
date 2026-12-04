@@ -13,7 +13,9 @@
  * and length: a picture that opens larger, sound and video that play in place, a before and
  * after pair, and any other file as a row that opens it. Every file of a card can be kept while it
  * shows: a faint icon ({@link SaveLink}) ends a row, and sits under the corner of a picture or a
- * video.
+ * video. A frame is as tall as a preview may be at most, so a vertical video is narrower than the
+ * card: on a phone, where a card's media spans the card, it stands in the card's middle
+ * ({@link framed}).
  *
  * A long turn can show many previews, and each address is a signed one fetched on demand, so the
  * card stays light. A picture loads lazily. Sound and video are given their address only once
@@ -33,7 +35,7 @@
  * why it carries no icon to keep it by.
  * @module
  */
-import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { FileText, ImageOff, Maximize2, Music } from 'lucide-react';
 import { Dialog } from '../components/Dialog';
 import type { PreviewItem } from '../lib/api';
@@ -102,6 +104,19 @@ function aspect(file: PreviewItem): string {
   return file.width !== undefined && file.height !== undefined && file.width > 0 && file.height > 0
     ? `${file.width} / ${file.height}`
     : DEFAULT_ASPECT;
+}
+
+/**
+ * A frame's shape as its style: the `aspect-ratio`, and the same ratio as `--preview-aspect`, from
+ * which a phone's layout works out how wide a frame of the tallest height is and places it
+ * (`studio.css`).
+ *
+ * @param file The file the frame shows.
+ * @returns The frame's style.
+ */
+function framed(file: PreviewItem): CSSProperties {
+  const ratio = aspect(file);
+  return { aspectRatio: ratio, '--preview-aspect': ratio };
 }
 
 /** Props of {@link PreviewCard}. */
@@ -306,7 +321,7 @@ function PreviewPicture({ file, save }: PreviewFileProps) {
       <button
         type="button"
         className="preview-frame group relative block"
-        style={{ aspectRatio: aspect(file) }}
+        style={framed(file)}
         aria-label={`Open ${file.name} larger`}
         onClick={() => {
           setOpen(true);
@@ -397,7 +412,7 @@ function PreviewVideo({ file, save }: PreviewFileProps) {
   }
   return (
     <div className="min-w-0">
-      <div ref={frame} className="preview-frame relative" style={{ aspectRatio: aspect(file) }}>
+      <div ref={frame} className="preview-frame relative" style={framed(file)}>
         <VideoPlayer
           src={near ? videoAddress(file.url, file.thumb_url) : undefined}
           poster={file.thumb_url}
@@ -446,7 +461,7 @@ function ComparePictures({ before, after }: ComparePicturesProps) {
   };
   return (
     <>
-      <div className="preview-frame relative mt-2.5 select-none" style={{ aspectRatio: aspect(after) }}>
+      <div className="preview-frame relative mt-2.5 select-none" style={framed(after)}>
         <img src={after.url} alt={`After: ${after.name}`} loading="lazy" decoding="async" className="size-full object-contain" onError={fail} />
         <img
           src={before.url}

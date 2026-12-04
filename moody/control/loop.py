@@ -128,7 +128,7 @@ import tempfile
 import uuid
 import warnings
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, AsyncIterator, Callable, Protocol
 
@@ -221,9 +221,16 @@ class Brief(Job):
 
 @dataclass(frozen=True)
 class Settings:
-    """What the deployment configures of the loop (`service.Config`, by the same names)."""
+    """What the deployment configures of the loop (`service.Config`, by the same names).
 
-    key: str
+    `key` is Moody's Anthropic key, or the person's own where they brought
+    one (`own_key`), and is left out of `repr` so no log shows it.
+    `budget_usd` is what the turn's model may cost (`turn.BaseTurn`), which
+    is `limit_usd`, the person's own limit, or what their credits pay for
+    where `by_credits` says that is the lesser.
+    """
+
+    key: str = field(repr=False)
     model: str
     effort: str
     thinking: bool
@@ -236,6 +243,10 @@ class Settings:
     # Variables of the worker's own environment the child also gets, such as a proxy's address
     passed: frozenset[str]
     cli: str
+    # Whether `key` is the person's own, which goes to Anthropic's own address alone (`child_environment`)
+    own_key: bool = False
+    limit_usd: float | None = None
+    by_credits: bool = False
 
 
 class LoopClient(Protocol):
@@ -296,6 +307,11 @@ def child_environment(settings: Settings, workspace: Workspace) -> dict[str, str
     ones defined, and every tool's definition given to the model up front.
     The auto-compact window bounds what a request reads (the module's
     docblock); the program takes no window under 100,000 tokens.
+
+    A turn on the person's own key reaches Anthropic's own address: neither
+    the deployment's proxy (`Settings.base_url`), which holds Moody's key,
+    nor any `ANTHROPIC_` variable of the worker's own environment is given,
+    so the person's key goes nowhere else.
     """
     variables = {
         "ANTHROPIC_API_KEY": settings.key,
@@ -312,9 +328,11 @@ def child_environment(settings: Settings, workspace: Workspace) -> dict[str, str
         "CLAUDE_CODE_AUTO_COMPACT_WINDOW": str(settings.context_tokens),
         TURN_VARIABLE: workspace.token,
     }
-    if settings.base_url:
+    if settings.base_url and not settings.own_key:
         variables["ANTHROPIC_BASE_URL"] = settings.base_url
     for name in sorted(settings.passed):
+        if settings.own_key and name.startswith("ANTHROPIC_"):
+            continue
         if name in os.environ:
             variables[name] = os.environ[name]
     return variables
@@ -432,6 +450,9 @@ class TurnLoop(BaseTurn):
             activities,
             settings.turn_limit,
             settings.budget_usd,
+            settings.own_key,
+            settings.limit_usd,
+            settings.by_credits,
         )
         self.brief = brief
         self.settings = settings

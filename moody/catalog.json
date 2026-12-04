@@ -1,7 +1,7 @@
 {
   "brand": "Moody",
   "credit_usd": 0.01,
-  "signup_credits": 60,
+  "signup_credits": 500,
   "activities": [
     {
       "id": "thinking",
@@ -975,7 +975,7 @@
       "vram_gb": 0,
       "cpu": 2,
       "memory_gb": 4,
-      "credits_per_minute": 1,
+      "cost_usd_hour": 0.38,
       "blurb": "Software rendering. Good for modeling, layout, and learning."
     },
     {
@@ -985,7 +985,7 @@
       "vram_gb": 16,
       "cpu": 4,
       "memory_gb": 16,
-      "credits_per_minute": 3,
+      "cost_usd_hour": 1.49,
       "blurb": "NVIDIA T4. Viewport work and everyday GPU renders."
     },
     {
@@ -995,7 +995,7 @@
       "vram_gb": 24,
       "cpu": 4,
       "memory_gb": 16,
-      "credits_per_minute": 4,
+      "cost_usd_hour": 1.69,
       "blurb": "NVIDIA L4. Heavier scenes and faster renders."
     },
     {
@@ -1005,7 +1005,7 @@
       "vram_gb": 24,
       "cpu": 8,
       "memory_gb": 32,
-      "credits_per_minute": 5,
+      "cost_usd_hour": 2.89,
       "blurb": "NVIDIA A10G. Production scenes and long renders."
     }
   ],
@@ -1290,13 +1290,75 @@
     },
     {
       "id": "pack-25",
-      "credits": 2750,
+      "credits": 2500,
       "usd": 25
     },
     {
-      "id": "pack-60",
-      "credits": 7200,
-      "usd": 60
+      "id": "pack-100",
+      "credits": 10000,
+      "usd": 100
+    }
+  ],
+  "plans": [
+    {
+      "id": "lite",
+      "name": "Lite",
+      "usd": 20,
+      "credits": 2000,
+      "blurb": "A real project or two each month."
+    },
+    {
+      "id": "plus",
+      "name": "Plus",
+      "usd": 100,
+      "credits": 10500,
+      "blurb": "Steady work across your projects.",
+      "featured": true
+    },
+    {
+      "id": "ultra",
+      "name": "Ultra",
+      "usd": 200,
+      "credits": 22000,
+      "blurb": "Daily production, for a studio."
+    }
+  ],
+  "margins": [
+    {
+      "id": "agent",
+      "name": "Agent",
+      "about": "Claude's work on a turn, and any other model's.",
+      "percent": 20
+    },
+    {
+      "id": "images",
+      "name": "Images",
+      "about": "Every picture a model generates.",
+      "percent": 40
+    },
+    {
+      "id": "videos",
+      "name": "Videos",
+      "about": "Every video a model generates.",
+      "percent": 15
+    },
+    {
+      "id": "sound",
+      "name": "Sound",
+      "about": "Voices, music, and sound effects.",
+      "percent": 30
+    },
+    {
+      "id": "connectors",
+      "name": "Connectors",
+      "about": "Data, 3D models, and every other outside tool.",
+      "percent": 30
+    },
+    {
+      "id": "compute",
+      "name": "Machines",
+      "about": "The cloud machines engines run on, by the minute.",
+      "percent": 30
     }
   ],
   "icons": {

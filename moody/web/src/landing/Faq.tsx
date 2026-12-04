@@ -14,9 +14,9 @@
  */
 import { ChevronDown } from 'lucide-react';
 import { brand, catalog, IDLE_SHUTDOWN_MINUTES, liveApps, ownLicenseLabel } from '../lib/catalog';
-import { usd } from '../lib/format';
+import { creditCount, usd } from '../lib/format';
 import { SectionHeading } from './SectionHeading';
-import { appsWithStatus, listFormat, liveDisciplines } from './studio';
+import { appsWithStatus, choiceFormat, listFormat, liveDisciplines } from './studio';
 
 /** A question and its answer. */
 interface Question {
@@ -71,7 +71,7 @@ function questions(): Question[] {
     },
     {
       question: 'How is it billed?',
-      answer: `With credits, and no subscription. One credit is ${usd(catalog.credit_usd)}, each engine spends a set number of credits per minute on the tier it runs on, and a new account starts with ${catalog.signup_credits} free credits. Pricing for the agent's own model and for generation will be listed here before either is billed.`,
+      answer: `With credits. A new account starts with ${creditCount(catalog.signup_credits)} free credits and no card. When they run out, choose a monthly plan of ${choiceFormat.format(catalog.plans.map((plan) => `${creditCount(plan.credits)} credits for ${usd(plan.usd)}`))}, and top up on it any time without changing the fee. Unused credits carry over. One balance pays for the agent, what it generates, and the machines engines run on by the hour; with your own Claude key in Settings, Anthropic bills you for Claude instead.`,
     },
   ];
   for (const app of appsWithStatus('byol')) {

@@ -13,7 +13,11 @@
  * (the `auth.users` table, the three roles a project has, and Storage's bucket
  * table) and calls every function: what a new profile gets, what is refused and
  * by which name, how a minute is charged and that a balance never goes below
- * zero, that a payment delivered twice is credited once, that an engine starts
+ * zero, that a payment delivered twice is credited once, that a charge takes
+ * the exact fraction of a credit it names and records it under its item with
+ * its cost and project, never below zero and once per reference, that a
+ * machine's minutes at a rate of a fraction of a credit are charged exactly,
+ * that an item's margin is a percent between 0 and 100, that an engine starts
  * only in its user's project and a seat-capped app stops at its seats, that a
  * project's agent has one workspace however often it asks, counted in a pool of
  * its own and charged nothing, that a
@@ -30,6 +34,10 @@
  * once per project, that an
  * account's limits of a turn are unset until it sets them and are never zero,
  * that an account has no name and has changed no setting until it does,
+ * that a profile starts with no plan and no Stripe customer, two profiles
+ * never share one, and a plan's credits are a reason the ledger takes,
+ * that it has brought no Anthropic key of its own, and that the sealed key it
+ * brings is out of the reach of a browser's keys, whose profile it is or not,
  * that an address is invited only by a row of the list, however it is
  * capitalized, and its account starts on the credits that row names,
  * that a call to a connected service is counted against its machine and its
@@ -45,7 +53,7 @@
  * `npm test` runs it; it exits non-zero on a failure.
  * @module
  */
-import { PGlite } from '@electric-sql/pglite';
+import { PGlite, types } from '@electric-sql/pglite';
 import fs from 'node:fs';
 
 const MIGRATIONS = new URL('./migrations/', import.meta.url);
@@ -75,7 +83,12 @@ const SUPABASE = `
   create table auth.users (id uuid primary key, email text);
   create role anon; create role authenticated; create role service_role;
 `;
-const db = new PGlite();
+/**
+ * A database in this process that reads a `numeric` as a number, as the Data API's JSON does.
+ * @returns The empty database.
+ */
+const database = (): PGlite => new PGlite({ parsers: { [types.NUMERIC]: Number } });
+const db = database();
 await db.exec(SUPABASE);
 await db.exec("create schema storage; create table storage.buckets (id text primary key, name text not null, public boolean default false)");
 for (const sql of migrations) await db.exec(sql);
@@ -137,7 +150,17 @@ await db.exec(`update profiles set name = 'Mara', settings = '{"video_hyperframe
 p = await one("select * from moody_ensure_profile($1,$2,$3)", [A, "a@x.test", 60]);
 check("what it changed comes back with it", p.name === "Mara" && JSON.stringify(p.settings) === '{"video_hyperframes":true}', p);
 check("settings are an object", /check/.test(await refused(`update profiles set settings = '[]' where id='${A}'`) ?? ""));
+check("a profile starts without its own Anthropic key", p.anthropic_key_encrypted === null && p.anthropic_key_hint === null, p);
 await db.exec(`update profiles set name = '', settings = '{}' where id='${A}'`);
+check("a profile starts with no plan and no Stripe customer",
+  p.plan === null && p.plan_status === null && p.plan_renews_at === null && p.plan_ends === false
+    && p.stripe_customer === null && p.stripe_subscription === null, p);
+await db.exec(`update profiles set stripe_customer = 'cus_1', plan = 'plus', plan_status = 'active' where id='${A}'`);
+p = await one("select * from moody_ensure_profile($1,$2,$3)", [A, "a@x.test", 60]);
+check("its plan comes back with it", p.plan === "plus" && p.plan_status === "active" && p.stripe_customer === "cus_1", p);
+check("a plan's credits go in the ledger as a plan's",
+  (await refused("select moody_add_credits($1,0,'plan','in_check')", [A])) === null);
+await db.exec(`update profiles set stripe_customer = null, plan = null, plan_status = null where id='${A}'; delete from credit_ledger where reference = 'in_check'`);
 
 const D = "00000000-0000-0000-0000-00000000000d";
 await db.exec(`insert into auth.users values ('${D}','Dee@X.test'); insert into invites (email, credits) values ('dee@x.test', 300), ('b@x.test', null)`);
@@ -156,6 +179,10 @@ check("an API key names no address, so its account is invited by its profile's",
 p = await one("select * from moody_ensure_profile($1,$2,$3)", [B, "b@x.test", 60]);
 check("an invite that names no credits starts its account on the sign-up credits", p.credits === 60, p);
 await one("select * from moody_ensure_profile($1,$2,$3)", [C, "c@x.test", 0]);
+await db.exec(`update profiles set stripe_customer = 'cus_b' where id='${B}'`);
+check("two profiles cannot share a Stripe customer",
+  /duplicate key|unique/.test(await refused(`update profiles set stripe_customer = 'cus_b' where id='${C}'`) ?? ""));
+await db.exec(`update profiles set stripe_customer = null where id='${B}'`);
 
 check("no credits, no session", (await refused("select * from moody_request_session($1,'blender','cpu','auto',1,2)", [C])) === "insufficient_credits");
 check("no profile, no session", (await refused("select * from moody_request_session($1,'blender','cpu','auto',1,2)", ["00000000-0000-0000-0000-0000000000ff"])) === "no_profile");
@@ -191,7 +218,7 @@ const ended = await one("select * from moody_end_session($1,'idle',false)", [s1.
 check("ending charges the minute in progress", ended.status === "ended" && ended.credits_used === 4 && ended.end_reason === "idle", ended);
 check("the user has 56 left", (await one("select credits from profiles where id=$1", [A])).credits === 56);
 check("ending twice changes nothing", (await one("select * from moody_end_session($1,'again',false)", [s1.id])).end_reason === "idle");
-check("usage is in the ledger", (await one("select sum(delta)::int n from credit_ledger where user_id=$1 and reason='usage'", [A])).n === -4);
+check("a machine's minutes are in the ledger as compute", (await one("select sum(delta)::int n from credit_ledger where user_id=$1 and reason='compute'", [A])).n === -4);
 
 const claimed = (await db.query<Row>("select * from moody_claim_queued(1)")).rows;
 const first = claimed[0] ?? {};
@@ -226,6 +253,34 @@ check("an engine in another user's project is refused", (await refused("select *
 const e1 = await one("select * from moody_request_session($1,'filmcraft','cpu','auto',1,5,$2)", [A, pa.id]);
 check("an engine in the user's own project records it", e1.project_id === pa.id && e1.status === "starting", e1);
 await one("select * from moody_end_session($1,'stopped',false)", [e1.id]);
+
+// What a thing cost plus its margin, charged in fractions of a credit; rolled back, so B keeps its balance.
+await db.exec("begin");
+const charge = "select moody_charge($1,$2,$3,$4,$5,$6) n";
+check("a charge takes the exact fraction of a credit it names", (await one(charge, [B, 12.3456, "images", 0.088183, pb.id, null])).n === 987.654);
+const charged = await one("select delta, reason, cost_usd, project_id from credit_ledger where user_id=$1 and reason='images'", [B]);
+check("and writes its debit with its item, its cost, and its project",
+  charged.delta === -12.346 && charged.cost_usd === 0.088183 && charged.project_id === pb.id, charged);
+check("a charge whose reference is new is taken", (await one(charge, [B, 2.5, "agent", 0.02, pb.id, "turn-1"])).n === 985.154);
+check("and one whose reference is in the ledger takes nothing", (await one(charge, [B, 2.5, "agent", 0.02, pb.id, "turn-1"])).n === 985.154
+  && (await one("select count(*)::int n from credit_ledger where reference='turn-1'")).n === 1);
+check("a charge of nothing takes nothing and writes nothing", (await one(charge, [B, 0, "agent", 0, null, null])).n === 985.154
+  && (await one("select count(*)::int n from credit_ledger where user_id=$1 and reason='agent'", [B])).n === 1);
+const fractional = await one("select * from moody_request_session($1,'blender','cpu','auto',0.8167,5)", [B]);
+await one("select * from moody_session_started($1,'sb-f')", [fractional.id]);
+await db.exec(`update sessions set charged_until = now() - interval '3 minutes 10 seconds' where id='${fractional.id}'`);
+check("a machine's minutes at a fractional rate are charged exactly", (await one("select moody_charge_session($1,false) n", [fractional.id])).n === 982.704
+  && (await one("select credits_used from sessions where id=$1", [fractional.id])).credits_used === 2.45);
+await one("select * from moody_end_session($1,'stopped',true)", [fractional.id]);
+check("a charge past the balance takes the balance and no more", (await one(charge, [B, 5000, "videos", 40, null, null])).n === 0
+  && (await one("select delta from credit_ledger where user_id=$1 and reason='videos'", [B])).delta === -982.704);
+check("and with nothing left, a charge takes nothing", (await one(charge, [B, 1, "sound", 0.0077, null, null])).n === 0);
+await db.exec("rollback");
+check("an item's margin is a percent between 0 and 100",
+  /check/.test(await refused("insert into margins (item, percent) values ('images', 100.5)") ?? "")
+  && /check/.test(await refused("insert into margins (item, percent) values ('images', -1)") ?? "")
+  && (await refused("insert into margins (item, percent) values ('images', 0), ('videos', 100)")) === null);
+await db.exec("delete from margins");
 
 // An app licensed per seat: no more open at once than its seats, across users.
 const n1 = await one("select * from moody_request_session($1,'nuke','cpu','auto',1,5,null,1)", [A]);
@@ -587,7 +642,7 @@ await one("select * from moody_end_session($1,'stopped',false)", [ec.id]);
 
 const bucket = await one("select * from storage.buckets where id='library'");
 check("the library bucket exists and is private", bucket.public === false, bucket);
-const upgraded = new PGlite();
+const upgraded = database();
 await upgraded.exec(SUPABASE);
 for (const sql of migrations.slice(0, migration("github_app"))) await upgraded.exec(sql);
 await upgraded.exec(`insert into auth.users values ('${A}','a@x.test'); select moody_ensure_profile('${A}','a@x.test',60)`);
@@ -619,7 +674,7 @@ for (const sql of migrations.slice(migration("invites") + 1)) await upgraded.exe
 const listedNow = (await upgraded.query<Row>("select github_repos, github_repo, github_branch from projects where id=$1", [linkedBefore.id])).rows[0] ?? {};
 check("moving to several repositories makes a project's one repository its list, with its branch",
   JSON.stringify(listedNow.github_repos) === '["studio/game"]' && listedNow.github_repo === "studio/game" && listedNow.github_branch === "release", listedNow);
-const bare = new PGlite();
+const bare = database();
 await bare.exec(SUPABASE);
 check("the migrations apply where there is no Storage", await (async () => {
   try {
@@ -630,14 +685,21 @@ check("the migrations apply where there is no Storage", await (async () => {
   }
 })());
 
-// What a browser's keys can reach: nothing.
+// What a browser's keys can reach: nothing, and the sealed Anthropic key least of all.
+await db.exec(`update profiles set anthropic_key_encrypted = 'gAAAA-own', anthropic_key_hint = 'wxyz' where id='${A}'`);
+check("no policy opens a profile to anyone, so its owner's browser does not read the sealed key either",
+  (await one("select count(*)::int n from pg_policies where schemaname = 'public' and tablename = 'profiles'")).n === 0);
 for (const role of ["anon", "authenticated"]) {
   await db.exec(`grant usage on schema public to ${role}; grant select, insert, update, delete on all tables in schema public to ${role}; set role ${role}`);
   check(`${role} sees no profile rows`, (await one("select count(*)::int n from profiles")).n === 0);
+  check(`${role} cannot read a sealed Anthropic key, even with the table granted`,
+    (await one("select count(*)::int n from profiles where anthropic_key_encrypted is not null")).n === 0
+    && (await one("select count(anthropic_key_hint)::int n from profiles")).n === 0);
+  check(`${role} cannot write an Anthropic key`, (await db.query(`update profiles set anthropic_key_encrypted = 'x' where id='${A}' returning id`)).rows.length === 0);
   check(`${role} sees no session rows`, (await one("select count(*)::int n from sessions")).n === 0);
   check(`${role} sees no api key rows`, (await one("select count(*)::int n from api_keys")).n === 0);
   for (const table of ["projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "invites",
-    "connector_usage", "connector_daily", "connector_resources"]) {
+    "connector_usage", "connector_daily", "connector_resources", "margins", "credit_ledger"]) {
     check(`${role} sees no ${table} rows`, (await one(`select count(*)::int n from ${table}`)).n === 0);
   }
   check(`${role} cannot start a turn`, /permission denied/.test(await refused("select moody_begin_turn($1,$2,'x',120)", [pa.id, A]) ?? "")
@@ -659,6 +721,9 @@ for (const role of ["anon", "authenticated"]) {
   check(`${role} cannot call the functions that keep a project's repositories`,
     (await one("select has_function_privilege(current_user, 'public.moody_keep_main_repo()', 'execute') ok")).ok === false
     && (await one("select has_function_privilege(current_user, 'public.moody_repos_valid(text[])', 'execute') ok")).ok === false);
+  check(`${role} cannot charge an account or set a margin`,
+    /permission denied/.test(await refused("select moody_charge($1,1,'agent',0.01,null,null)", [A]) ?? "")
+    && /row-level security/.test(await refused("insert into margins (item, percent) values ('agent', 0)") ?? ""));
   check(`${role} cannot grant itself credits`, /permission denied/.test(await refused("select moody_add_credits($1,999,'grant',null)", [A]) ?? ""));
   check(`${role} cannot insert a profile`, /row-level security/.test(await refused(`insert into profiles (id) values ('${C}')`) ?? "") || /duplicate/.test(await refused(`insert into profiles (id) values ('${C}')`) ?? "x") === false);
   await db.exec("reset role");

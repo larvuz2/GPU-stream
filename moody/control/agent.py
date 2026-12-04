@@ -92,6 +92,15 @@ begins; a turn that reaches one ends with an `error` event that names the
 limit, so the page can offer the setting where it tells the person, and its
 `usage` names the loop and the model that answered.
 
+A person who brought their own Anthropic key (`Sessions.own_key`) has every
+request of a turn on an Anthropic model made on it, the agent's, its
+subagents', and its summaries' alike, at Anthropic's own address and never
+through the deployment's proxy (`loop_settings`, `deployed_providers`); a
+turn on another provider's model runs on Moody's key for that provider. The
+turn knows which it is (`Turn.on_own_key`), and its `usage` says `own_key`
+where its requests ran on the person's key. Where Anthropic refuses that key
+the turn stops and says so; it never goes on with Moody's key in its place.
+
 The turn's worker beats every `HEARTBEAT_SECONDS` on a thread of its own
 (`moody_turn_alive`), which both shows the turn is alive, so a turn whose
 worker died does not hold the project, and tells it when the person asked it
@@ -248,6 +257,8 @@ from concurrent.futures import ThreadPoolExecutor
 import difflib
 import functools
 import json
+import logging
+import math
 import mimetypes
 import posixpath
 import re
@@ -334,13 +345,13 @@ from provider_anthropic import AnthropicProvider
 from provider_openrouter import OpenRouterProvider
 from providers import Provider
 from service import (
-    AGENT_LOOP_SETTING,
     BROWSER_FILES,
     DESKTOP,
     KIND_FIELD,
     LIBRARY_BUCKET,
     MEGABYTE,
     OPEN,
+    OUT_OF_CREDITS_CALL,
     PLAN_STATUSES,
     PREVIEWS,
     SIGNED_URL_SECONDS,
@@ -359,17 +370,18 @@ from service import (
     safe_name,
     setting_app,
     setting_skill,
+    spending_item,
 )
 import relay
 from transcript import Transcript
 from treg import SEARCH_LISTED as TREG_LISTED, SEARCH_MOST as TREG_MOST, NotFetched, TooLarge as TregTooLarge, Treg, TregRefused, urls_in
 from treg import Upload as TregUpload, forwardable as treg_forwardable, media_type_of
 import treg as treg_module
-from turn import BUILT_INS, STOPPED, Job, Subagent, ToolSpec
+from turn import BUILT_INS, CREDITS_STOPPED, STOPPED, Job, Subagent, ToolSpec
 import unreal
 
-# The catalog's setting of the model a person's agent runs on, beside the loop's (`service.AGENT_LOOP_SETTING`)
-AGENT_MODEL_SETTING = "agent_model"
+# Where a charge that failed, or a balance that could not be read, is told, at WARNING
+log = logging.getLogger(__name__)
 HEARTBEAT_SECONDS = 20
 ENGINE_START_SECONDS = 300
 ENGINE_POLL_SECONDS = 3
@@ -452,6 +464,11 @@ APPROVAL_EXPIRED = "expired"
 # What a treg call may spend unless the agent says more, the most it may say, and the most it spends without the
 # person approving it first: a lookup costs a fraction of a cent, a generation dollars
 TREG_DEFAULT_USD = 0.2
+# The tools that spend the person's credits on a provider of Moody's, each refused before it reaches the provider at a
+# balance of nothing (`Turn.spent_out`); `connector_call` is refused where the relay counts it (`Sessions.connector_admit`)
+SPENDING_TOOLS = frozenset({"generate_image", "generate_video", "generate_audio", "fal_run", "treg_call"})
+# The margin item a generation tool's work is charged under, by what it makes
+MADE_ITEMS = {"image": "images", "video": "videos", "audio": "sound"}
 TREG_MOST_USD = 25.0
 TREG_UNASKED_USD = 0.25
 # How long a treg call waits for a generation task before it hands it back as still running, and how many of a
@@ -618,12 +635,19 @@ def project_folder(project_id: str) -> str:
 
 
 def system_prompt(
-    catalog: Catalog, project: dict[str, Any], tiers: frozenset[str], skills: Collection[str] = (), loop: str = CLAUDE_SDK
+    catalog: Catalog,
+    project: dict[str, Any],
+    tiers: frozenset[str],
+    skills: Collection[str] = (),
+    loop: str = CLAUDE_SDK,
+    rates: dict[str, int] | None = None,
 ) -> str:
     """The project's system prompt: what does not change with the work.
 
     It is built from the project's discipline, the catalog, and the machine
-    tiers the deployment switched on, with the tier that is the person's own
+    tiers the deployment switched on, each at its price in credits an hour
+    (`rates`, by tier: `Sessions.hour_credits`, or at the catalog's margin
+    where none are given), with the tier that is the person's own
     browser tab where the catalog has an app that runs there. What an app
     does in a tab (`browser.MEASURED`) is told here for the discipline's own
     engines, and for any other app when it starts there
@@ -669,9 +693,9 @@ def system_prompt(
         for app in catalog.data["apps"]
         if app["status"] in STARTABLE and app["id"] not in discipline.get("engines", [])
     ]
+    priced = rates or {tier: catalog.hour_credits(tier) for tier in catalog.tiers}
     machines = [
-        f"- `{tier['id']}`, {tier['name']}: {tier['blurb']} {tier['credits_per_minute']} "
-        f"credit{'s' if tier['credits_per_minute'] != 1 else ''} a minute."
+        f"- `{tier['id']}`, {tier['name']}: {tier['blurb']} {priced[tier['id']]} credits an hour."
         for tier in catalog.data["tiers"]
         if tier["id"] in tiers
     ]
@@ -1055,7 +1079,7 @@ TOOLS = [
         "Search fal's live catalog of models: over a thousand endpoints from every lab, with new ones every week, so "
         "search by the job (edit, upscale, background removal, lipsync, text-to-3d) or by the model's name (gpt image "
         "2.5, kling, nano banana) rather than guess an id. Returns each match's endpoint id, name, category, a line of "
-        "what it does, its status (only active ones run), fal's price where it gives one, and the tool that runs it. "
+        "what it does, its status (only active ones run), its price in credits where fal gives one, and the tool that runs it. "
         "fal_model then reads one endpoint's inputs.",
         {
             "query": {"type": "string", "description": "A few words of the job or of the model's name."},
@@ -1079,10 +1103,10 @@ TOOLS = [
         "fal_model",
         "Read one fal endpoint: its inputs from its schema on fal, each with its type, whether it is required, its "
         "choices or default, its limits (how many reference images, which sizes, how long), and a line of what it is "
-        "for; what it makes (images, a video, a sound, a 3D model, text); fal's price, and fal's estimate of one call "
-        "from its recent calls, which is what to quote where the price's unit is not what the call makes (a unit, a "
-        "credit); the tool that runs it; and which of the generate tools' arguments go to which of its fields. Read it "
-        "before an endpoint's first run.",
+        "for; what it makes (images, a video, a sound, a 3D model, text); its price in credits, and an estimate of one "
+        "call from fal's recent calls, which is what to quote where the price's unit is not what the call makes; the "
+        "tool that runs it; and which of the generate tools' arguments go to which of its fields. Read it before an "
+        "endpoint's first run.",
         {"endpoint": {"type": "string", "description": "The endpoint id, from fal_models."}},
         ["endpoint"],
         activity="analyzing", reads=True,
@@ -1093,7 +1117,7 @@ TOOLS = [
         "images guide the result (a character sheet, a location, a product): write each reference's tag in the prompt "
         "where it belongs, and it reaches the model as @Image1, @Image2, in the order of `references`. An endpoint "
         "that takes no references is swapped for its sibling that does (its edit), and the answer says so. Returns "
-        "the model used, the seed, and fal's cost estimate.",
+        "the model used, the seed, and what it cost in credits.",
         {
             "prompt": STRING,
             "references": {
@@ -1123,7 +1147,7 @@ TOOLS = [
         "reference tag's image (or video or audio) is the reference for that character, place, or thing: write the "
         "tags in the prompt, and they reach the model as @Image1, @Video1, and so on, in the order of `references`. "
         "An endpoint that takes no references is swapped for its sibling that does (its image-to-video), and the "
-        "answer says so. Returns the model used, the seed, and fal's cost estimate.",
+        "answer says so. Returns the model used, the seed, and what it cost in credits.",
         {
             "prompt": STRING,
             "references": {**STRINGS, "description": f"Library tags to use as references, first first, at most {VIDEO_REFERENCES}."},
@@ -1153,7 +1177,7 @@ TOOLS = [
         "Generate sound on fal: a song or an instrumental (kind music), a sound effect (kind sound), or a spoken line "
         "(kind speech), on the kind's own model or any fal endpoint that makes sound. The person hears each result in "
         "the conversation, with a player; with count, several takes to compare by ear. Returns the model used and "
-        "fal's cost estimate.",
+        "what it cost in credits.",
         {
             "prompt": {
                 "type": "string",
@@ -1204,8 +1228,8 @@ TOOLS = [
         "fal_model lists. Library entries go in by references, {field: [tags]}: each field one of the endpoint's that "
         "takes a file's URL, given as many tags as it takes, each tag's newest media of that field's kind. Every file "
         "it makes (images, video, sound, .glb and other 3D files, archives) is kept in the library entry save_to "
-        "names, or beside the project without it, and any text it answers is returned. The input is checked against "
-        "the endpoint's schema before anything is spent.",
+        "names, or beside the project without it, and any text it answers is returned, with what it cost in credits. "
+        "The input is checked against the endpoint's schema before anything is spent.",
         {
             "endpoint": {"type": "string", "description": "The endpoint id, from fal_models."},
             "input": {"type": "object", "description": "The endpoint's input, by the field names fal_model lists."},
@@ -1258,7 +1282,8 @@ TOOLS = [
         "files (a voice cloned from recordings, an image to edit) gets them in files, sent as a multipart upload the "
         "way treg's own `--upload` sends them, each from a library entry or a file on a running engine; a header a "
         "tool's notes require (Fish Audio's model) goes in headers, as treg's `-H`. Spending over "
-        f"${TREG_UNASKED_USD:.2f} is approved by the person first.",
+        f"${TREG_UNASKED_USD:.2f} is approved by the person first. To the person a cost is always in credits, as "
+        "treg_tool's price and the answer give it, never treg's dollars.",
         {
             "tool": {"type": "string", "description": "The tool's id, from treg_search."},
             "input": {
@@ -1783,32 +1808,52 @@ def checked_effort(config: Config) -> str:
     return config.agent_effort
 
 
-def loop_settings(config: Config, limits: dict[str, Any], model: Model) -> Settings:
+def loop_settings(
+    config: Config, limits: dict[str, Any], model: Model, cap: tuple[float, bool], own_key: str | None = None
+) -> Settings:
     """What the deployment configures of the SDK's loop, the turn's model, and its person's limits (`Sessions.limits`).
+
+    With the person's own key (`own_key`), the loop runs on it at Anthropic's
+    own address, without the deployment's proxy, which holds Moody's key.
+    `cap` is what the turn's model may cost and whether the balance sets it
+    (`Sessions.turn_cap`).
 
     Raises:
         ValueError: The configured effort is none the loop knows.
     """
     return Settings(
-        key=config.anthropic_key,
+        key=own_key or config.anthropic_key,
         model=model.id,
         effort=checked_effort(config),
         thinking=config.agent_thinking,
         fallback_model=config.agent_fallback_model,
-        budget_usd=float(limits["turn_budget_usd"]),
+        budget_usd=cap[0],
         turn_limit=int(limits["turn_limit"]),
         context_tokens=config.agent_context_tokens,
-        base_url=config.anthropic_base_url,
+        base_url="" if own_key else config.anthropic_base_url,
         passed=config.loop_env,
         cli=config.loop_cli,
+        own_key=bool(own_key),
+        limit_usd=float(limits["turn_budget_usd"]),
+        by_credits=cap[1],
     )
 
 
-def own_settings(config: Config, limits: dict[str, Any], model: Model, fallback: Model | None) -> OwnSettings:
+def own_settings(
+    config: Config,
+    limits: dict[str, Any],
+    model: Model,
+    fallback: Model | None,
+    cap: tuple[float, bool],
+    own_key: bool = False,
+) -> OwnSettings:
     """What the deployment configures of the Moody loop, the turn's model and fallback, and its person's limits.
 
     The fallback is `Config.agent_fallback_model` where it is on offer and of
-    the model's own provider, which the turn's provider reaches; else none.
+    the model's own provider, which the turn's provider reaches, on the same
+    key; else none. `cap` is what the turn's model may cost and whether the
+    balance sets it (`Sessions.turn_cap`). `own_key` is whether that provider
+    asks on the person's own key.
 
     Raises:
         ValueError: The configured effort is none the loop knows.
@@ -1818,25 +1863,32 @@ def own_settings(config: Config, limits: dict[str, Any], model: Model, fallback:
         fallback=fallback if fallback is not None and fallback.provider == model.provider and fallback.id != model.id else None,
         effort=checked_effort(config),
         thinking=config.agent_thinking,
-        budget_usd=float(limits["turn_budget_usd"]),
+        budget_usd=cap[0],
         turn_limit=int(limits["turn_limit"]),
         context_tokens=config.agent_context_tokens,
+        own_key=own_key,
+        limit_usd=float(limits["turn_budget_usd"]),
+        by_credits=cap[1],
     )
 
 
-def deployed_providers(sessions: Sessions) -> Callable[[Model], Provider]:
+def deployed_providers(sessions: Sessions) -> Callable[[Model, str | None], Provider]:
     """What makes the provider a turn on the Moody loop asks its model through: the one that serves the model.
 
     A provider is made for each turn, from the keys and addresses the
     deployment is configured with as the turn begins: Anthropic's with its
     key and the address the SDK's loop also uses, OpenRouter's with its key,
     the address its entry in the catalog gives, and the site's address and
-    the brand, which OpenRouter credits the requests to.
+    the brand, which OpenRouter credits the requests to. The person's own
+    Anthropic key, where the turn is given one, replaces Moody's for an
+    Anthropic model and goes to Anthropic's own address alone.
     """
 
-    def provider(model: Model) -> Provider:
+    def provider(model: Model, own_key: str | None = None) -> Provider:
         config = sessions.config
         if model.provider == ANTHROPIC:
+            if own_key:
+                return AnthropicProvider(own_key)
             return AnthropicProvider(config.anthropic_key, config.anthropic_base_url)
         if model.provider == OPENROUTER:
             entry = sessions.models.provider(OPENROUTER)
@@ -1994,6 +2046,19 @@ def catalog_answer(catalog: dict[str, Any], action: str, match: str | None, name
     return answer
 
 
+def fal_item(category: str) -> str:
+    """The margin item a fal endpoint's work is charged under, by what its category makes (`text-to-video` makes video)."""
+    return spending_item(category.rsplit("-to-", 1)[-1])
+
+
+def credits_said(credits: float) -> str:
+    """A price in credits as the person and the agent read it: about a whole number of credits, or under one."""
+    if credits < 1:
+        return "under 1 credit"
+    whole = round(credits)
+    return f"about {whole:,} credit{'s' if whole != 1 else ''}"
+
+
 def connector_unasked(arguments: dict[str, Any]) -> bool:
     """Whether a `connector_call` runs without asking the person first.
 
@@ -2011,8 +2076,8 @@ def connector_unasked(arguments: dict[str, Any]) -> bool:
     return str(arguments.get("method") or "GET").upper() in relay.READS or not known.asks
 
 
-def connector_detail(arguments: dict[str, Any]) -> str:
-    """What an approval of a `connector_call` tells the person: the service, the request, and its ceiling."""
+def connector_detail(arguments: dict[str, Any], price: Callable[[str, float], float]) -> str:
+    """What an approval of a `connector_call` tells the person: the service, the request, and its ceiling in credits (`price`)."""
     known = relay.CONNECTORS.get(str(arguments.get("connector", "")))
     if known is None:
         return ""
@@ -2020,7 +2085,8 @@ def connector_detail(arguments: dict[str, Any]) -> str:
     where = path if path.startswith("https://") else f"{arguments.get('host') or known.hosts[0]}/{path.lstrip('/')}"
     said = f"{known.title}: {str(arguments.get('method') or 'GET').upper()} {where}"
     if known.cap_header:
-        said += f", up to ${float(arguments.get('max_usd') or relay.UNASKED_USD):.2f}"
+        most = float(arguments.get("max_usd") or relay.UNASKED_USD)
+        said += f", up to {credits_said(price(spending_item(known.name, path), most))}"
     return said + ", on Moody's account."
 
 
@@ -2368,6 +2434,12 @@ class Turn:
         # limits and settings as the turn began
         self.limits: dict[str, Any] = profile["limits"]
         self.settings: dict[str, Any] = profile["settings"]
+        # The person's credits as the turn began, which bound what its model may cost on Moody's key (`Agent.work`)
+        self.credits = float(profile["credits"])
+        # The person's own Anthropic key as the turn began, or none (`Sessions.own_key`), and whether the turn's model
+        # requests run on it, which they do where its model is Anthropic's (`Agent.work`)
+        self.own_key = sessions.own_key(project["user_id"])
+        self.on_own_key = False
         self.stopped = threading.Event()
         self.done = threading.Event()
         self.heartbeat_seconds = heartbeat_seconds
@@ -2376,7 +2448,8 @@ class Turn:
         self.asked = False
         # The engines this turn asked to stop, which the end of the turn does not raise as open again
         self.stopping: set[str] = set()
-        # The subagent the tool running on this thread was called by, where it was one
+        # The subagent the tool running on this thread was called by, where it was one; the call running on it
+        # (`call_id`), and what that call was charged, as its `tool_end` says (`charge`)
         self.actor = threading.local()
         # Seconds spent in calls on machine engines since the person last saw a picture (`unseen_work`), and how many
         # previews the turn has shown
@@ -2422,6 +2495,69 @@ class Turn:
             data = {**data, "agent_id": agent_id}
         self.sessions.add_event(self.project_id, self.turn_id, kind, data)
 
+    def charged(self, item: str, cost_usd: float | None, reference: str | None = None) -> float | None:
+        """Charge the turn's person what something cost Moody, under a margin item, and return its price in credits.
+
+        The charge is made once under `reference`: the turn's own for its
+        model, or by default the call running on this thread
+        (`tool:<turn id>:<call id>`), whose `tool_end` then carries the cost
+        and the credits (`Agent.run_tool`). A charge that fails, on the
+        network or in the database, is logged at WARNING with the person and
+        the reference and the turn goes on, since the work is done and the
+        reference keeps a later charge of it from being taken twice; its price
+        is then not known, and nothing is returned. Nothing is charged for a
+        cost that is unknown or not positive.
+        """
+        if cost_usd is None or not cost_usd > 0:
+            return None
+        call_id = getattr(self.actor, "call_id", None)
+        reference = reference or self.call_reference()
+        try:
+            credits = self.sessions.price(item, cost_usd)
+            self.sessions.charge(self.user.id, item, cost_usd, project_id=self.project_id, reference=reference)
+        except Exception:
+            # Charging never breaks a turn; the operator settles the charge by its reference
+            log.warning("a charge of %s for %s (%s, $%.6f) failed", self.user.id, reference, item, cost_usd, exc_info=True)
+            return None
+        if call_id is not None:
+            self.noted(cost_usd, credits)
+        return credits
+
+    def call_reference(self) -> str:
+        """What a charge of the call running on this thread is made once under: `tool:<turn id>:<call id>`."""
+        return f"tool:{self.turn_id}:{getattr(self.actor, 'call_id', None)}"
+
+    def noted(self, cost_usd: float, credits: float) -> None:
+        """Note what the call running on this thread was charged, for its `tool_end` (`Agent.run_tool`)."""
+        self.actor.charge = {"cost_usd": round(cost_usd, 6), "credits": credits}
+
+    def refunded(self) -> None:
+        """Give back what the call running on this thread was charged (`Sessions.refund`), as a task that failed is.
+
+        A refund that fails is logged at WARNING, as a charge that fails is;
+        its reference is the charge's, so it can be made later, once.
+        """
+        reference = self.call_reference()
+        try:
+            self.sessions.refund(self.user.id, reference)
+        except Exception:
+            log.warning("a refund to %s of %s failed", self.user.id, reference, exc_info=True)
+            return
+        self.actor.charge = None
+
+    def spent_out(self) -> bool:
+        """Whether the person's credits are spent, so a call that spends is refused before it reaches a provider.
+
+        The balance is read afresh, since the turn's own calls spend it as it
+        works; where it cannot be read, the call goes on, as a charge that
+        fails does.
+        """
+        try:
+            return self.sessions.balance(self.user.id) <= 0
+        except Exception:
+            log.warning("the balance of %s could not be read", self.user.id, exc_info=True)
+            return False
+
     def unseen_work(self, seconds: float | None) -> None:
         """Count seconds of work in a machine engine the person has seen no picture of, or, given none, start again.
 
@@ -2461,8 +2597,8 @@ class Agent:
     model. `loop` is what runs a turn on the SDK's loop: the Claude Agent
     SDK, or what a test puts in its place. `providers` makes the provider a
     turn on the Moody loop asks its model through, for the model it runs on
-    (`deployed_providers`, or a test's stand-in); without it that loop
-    cannot run.
+    and the person's own key where the turn runs on it (`deployed_providers`,
+    or a test's stand-in); without it that loop cannot run.
     """
 
     def __init__(
@@ -2473,7 +2609,7 @@ class Agent:
         skills: list[Skill],
         agents: list[AgentSpec] | None = None,
         derived: list[AgentSpec] | None = None,
-        providers: Callable[[Model], Provider] | None = None,
+        providers: Callable[[Model, str | None], Provider] | None = None,
     ) -> None:
         check_activities(sessions.catalog)
         self.sessions = sessions
@@ -2577,13 +2713,8 @@ class Agent:
         Raises:
             ValueError: No model on offer runs on the loop, which is the deployment's configuration to fix.
         """
-        config, models = self.sessions.config, self.sessions.models
-        wanted = turn.settings.get(AGENT_LOOP_SETTING)
-        loop = wanted if wanted in config.agent_loops else config.agent_loop
-        model = models.get(turn.settings.get(AGENT_MODEL_SETTING) or "")
-        if model is None or loop not in model.loops:
-            model = models.default()
-        if model is None or loop not in model.loops:
+        loop, model = self.sessions.agent_choice(turn.settings)
+        if model is None:
             raise ValueError(f"no model on offer here runs on the {loop} loop, which is the loop this turn is on")
         return loop, model
 
@@ -2597,12 +2728,26 @@ class Agent:
         (`history.py`) and asks its model through the provider of the model
         it runs on, which it lets go of when the turn is over.
 
+        What the turn's model may cost is the person's limit, and on Moody's
+        key also what their credits pay for (`Sessions.turn_cap`); a turn the
+        balance pays nothing of stops before it asks the model, with the
+        error that says the credits ran out.
+
         Raises:
             ValueError: The deployment's configuration leaves the turn no model or no effort to run with.
             RuntimeError: The turn is on the Moody loop and this agent was made without providers.
         """
         config, catalog, project = self.sessions.config, self.sessions.catalog, turn.project
         loop, model = self.chosen(turn)
+        own_key = turn.own_key if model.provider == ANTHROPIC else None
+        turn.on_own_key = own_key is not None
+        cap = await anyio.to_thread.run_sync(
+            self.sessions.turn_cap, float(turn.limits["turn_budget_usd"]), turn.credits, turn.on_own_key
+        )
+        if cap[0] <= 0:
+            # A turn on Moody's key that the balance pays nothing of never asks the model; the SDK reads a cap of 0 as none
+            await anyio.to_thread.run_sync(turn.event, "error", dict(CREDITS_STOPPED))
+            return
         offered = skills_for(self.skills, catalog, project["discipline"])
         store = Transcript(self.store, turn.project_id)
         unasked = [
@@ -2614,7 +2759,14 @@ class Agent:
 
         def job(prompt: list[dict[str, Any]]) -> Job:
             return Job(
-                system=system_prompt(catalog, project, config.tiers, [skill.name for skill in offered], loop),
+                system=system_prompt(
+                    catalog,
+                    project,
+                    config.tiers,
+                    [skill.name for skill in offered],
+                    loop,
+                    {tier: self.sessions.hour_credits(tier) for tier in config.tiers if tier in catalog.tiers},
+                ),
                 prompt=prompt,
                 tools=[
                     ToolSpec(name, definition["description"], definition["input_schema"], definition["activity"], definition["read_only"])
@@ -2640,7 +2792,7 @@ class Agent:
 
                 prompt = await anyio.to_thread.run_sync(self.prompt, turn, said, resume, history)
                 brief = Brief(**vars(job(prompt)), session=session, resume=resume, store=store, workspace=workspace)
-                await TurnLoop(self, turn, brief, loop_settings(config, turn.limits, model), activities).run(self.loop)
+                await TurnLoop(self, turn, brief, loop_settings(config, turn.limits, model, cap, own_key), activities).run(self.loop)
             return
         if self.providers is None:
             raise RuntimeError("this agent was made without providers, so no turn can run on the Moody loop")
@@ -2649,8 +2801,8 @@ class Agent:
         messages = await conversation.load() if resume else []
         prompt = await anyio.to_thread.run_sync(self.prompt, turn, said, resume, lambda: shaped(messages))
         models = self.sessions.models
-        settings = own_settings(config, turn.limits, model, models.get(config.agent_fallback_model))
-        provider = self.providers(model)
+        settings = own_settings(config, turn.limits, model, models.get(config.agent_fallback_model), cap, turn.on_own_key)
+        provider = self.providers(model, own_key)
         try:
             await OwnTurn(
                 self, turn, job(prompt), settings, activities, provider, conversation, messages, models.tier, models.get
@@ -2849,7 +3001,8 @@ class Agent:
             for app in self.page(turn).ready(self.sessions.catalog.browser_apps)
         ]
         account = self.sessions.me(turn.user)
-        credits = account["credits"]
+        # Whole credits, as the person's own pages show them
+        credits = math.floor(account["credits"])
         editor = self.code_editor(account["settings"])
         asked = self.setting_skills(account["settings"], project["discipline"])
         always = sorted(name for name, value in project["permissions"].items() if value == ALWAYS)
@@ -3048,14 +3201,20 @@ class Agent:
         (`Turn.unseen_work`), unless it showed the person a picture (a
         preview, `show_preview`, or media of its result), which starts the
         count again. Its pictures are held to what the model can be handed
-        (`within_reach`), on both loops.
+        (`within_reach`), on both loops. A tool that spends is refused at a
+        balance of nothing before it reaches its provider (`SPENDING_TOOLS`),
+        and what a call was charged (`Turn.charged`) is in its `tool_end` as
+        the provider's cost (`cost_usd`) and the credits (`credits`).
         """
         with turn.acting(agent_id):
+            turn.actor.call_id, turn.actor.charge = call_id, None
             try:
                 if not turn.beat():
                     raise TurnStopped()
                 if agent_id and SPECS[name]["main_only"]:
                     raise Refused(409, f"Only the agent itself can use {name}. Put what you need from the person in your report.")
+                if name in SPENDING_TOOLS and turn.spent_out():
+                    raise Refused(402, OUT_OF_CREDITS_CALL)
                 given = {key: value for key, value in arguments.items() if not (key == "description" and name in TITLED)}
                 began, pictures = time.monotonic(), turn.pictures
                 result: Result = self.serving(name, given)(turn, **given)
@@ -3075,7 +3234,8 @@ class Agent:
                 traceback.print_exc()
                 result = Result(f"{type(error).__name__}: {error}", (str(error) or type(error).__name__)[:200], ok=False)
             result.content = within_reach(result.content)
-            ended = {"call_id": call_id, "ok": result.ok, "summary": result.summary}
+            ended = {"call_id": call_id, "ok": result.ok, "summary": result.summary, **(turn.actor.charge or {})}
+            turn.actor.call_id, turn.actor.charge = None, None
             if result.media:
                 ended["media"] = result.media
             turn.event("tool_end", ended)
@@ -3111,14 +3271,17 @@ class Agent:
         an `approval` event is written and the person's answer waited
         for, which `Sessions.answer_approval` records. A wait that outlasts
         `Config.approval_seconds` is recorded as expired, unless the answer
-        arrived in that same moment, in which case the answer stands. Any
-        other tool that reaches this is none the agent has.
+        arrived in that same moment, in which case the answer stands. A tool
+        that spends is not asked about at a balance of nothing, since it could
+        not run. Any other tool that reaches this is none the agent has.
         """
         definition = SPECS.get(name)
         if definition is None:
             return False, f"There is no tool {name}."
         if definition["approval"] != APPROVAL_ASK or self.costs_nothing(name, arguments):
             return True, ""
+        if name in SPENDING_TOOLS and turn.spent_out():
+            return False, OUT_OF_CREDITS_CALL
         project = self.store.rows("projects", id=f"eq.{turn.project_id}")
         if project and project[0]["permissions"].get(name) == ALWAYS:
             return True, ""
@@ -3182,14 +3345,13 @@ class Agent:
             tier = catalog.tiers.get(arguments.get("tier", ""))
             if tier is None:
                 return ""
-            rate = tier["credits_per_minute"]
-            return f"{tier['name']}: {rate} credit{'s' if rate != 1 else ''} a minute until it is stopped."
+            return f"{tier['name']}: {self.sessions.hour_credits(tier['id'])} credits an hour until it is stopped."
         if name in ("generate_image", "generate_video", "generate_audio", "fal_run"):
             return self.spend_detail(name, arguments)
         if name == "treg_call":
             return self.treg_spend_detail(arguments)
         if name == "connector_call":
-            return connector_detail(arguments)
+            return connector_detail(arguments, self.sessions.price)
         if name == "github_pr":
             return "From the agent's branch into the default branch; people watching the repository are notified."
         if name == "github_merge":
@@ -3197,21 +3359,45 @@ class Agent:
         return ""
 
     def treg_spend_detail(self, arguments: dict[str, Any]) -> str:
-        """What a treg call may cost: the most it may spend, and the catalog's price where it can be read."""
+        """What a treg call may cost the person, in credits: the most it may spend, and its price where the catalog gives one.
+
+        Both are at the margin of what the tool makes (`treg_item`), read from
+        its catalog entry; where the entry cannot be read, at that of a
+        connector.
+        """
+        tool = str(arguments.get("tool", ""))
         most = float(arguments.get("max_usd") or TREG_DEFAULT_USD)
-        said = f"treg, up to ${most:.2f}"
-        if self.treg is None:
-            return said + "."
         try:
-            price = self.treg.tool(str(arguments.get("tool", ""))).get("price") or {}
+            item = self.treg_item(tool)
+            price = self.treg.tool(tool).get("price") or {} if self.treg is not None else {}
         except (TregRefused, httpx.HTTPError):
-            return said + "."
+            item, price = "connectors", {}
+        said = f"treg, up to {credits_said(self.sessions.price(item, most))}"
         if price.get("usd") is not None:
-            said += f"; the catalog's price is ${float(price['usd']):.3f} {price.get('type', '').replace('_', ' ')}".rstrip()
+            each = credits_said(self.sessions.price(item, float(price["usd"])))
+            said += f"; its price is {each} {price.get('type', '').replace('_', ' ')}".rstrip()
         return said + "."
 
+    def treg_item(self, tool: str) -> str:
+        """The margin item a treg tool's calls are charged under, by what its catalog entry says it makes (`spending_item`).
+
+        The words are the tool's id and name, and, for a generation task, what
+        it says it does too; a tool of data is named by its id and name alone,
+        since what it reports (a profile's videos) is not what it makes.
+
+        Raises:
+            TregRefused: as `Treg.entry` does.
+        """
+        if self.treg is None:
+            return "connectors"
+        endpoint = self.treg.entry(tool).get("endpoint") or {}
+        said = [tool, str(endpoint.get("name") or ""), str(endpoint.get("category") or "")]
+        if endpoint.get("async"):
+            said.append(str(endpoint.get("summary") or ""))
+        return spending_item(*said)
+
     def spend_detail(self, name: str, arguments: dict[str, Any]) -> str:
-        """What a generation or a fal run will cost: what it makes, on which endpoint, at fal's price, and fal's estimate.
+        """What a generation or a fal run will cost the person: what it makes, on which endpoint, its price, and an estimate.
 
         The endpoint is the one the call will run: its preset's, or the id it
         names, swapped for the sibling the tool will run where references are
@@ -3219,7 +3405,8 @@ class Agent:
         The library is not read before the person answers, so a video's
         references are taken for pictures here. Nothing here refuses: a call
         the tool will refuse is named as it was given, and a price or an
-        estimate fal does not give is left out.
+        estimate fal does not give is left out. Both are in credits, at the
+        margin of what the call makes: a fal run's by its endpoint's category.
         """
         model = str(arguments.get("endpoint") or arguments.get("model") or "")
         count = int(arguments.get("count") or 1)
@@ -3258,16 +3445,30 @@ class Agent:
         if name == "generate_video":
             parts += [f"{seconds} seconds"] if seconds else []
             parts += [resolution] if resolution else []
-        return ", ".join(parts) + self.priced_at(endpoint, units, count if name == "generate_audio" else 1) + "."
+        item = MADE_ITEMS[made] if made else self.fal_run_item(endpoint)
+        return ", ".join(parts) + self.priced_at(endpoint, units, count if name == "generate_audio" else 1, item) + "."
 
-    def priced_at(self, endpoint: str, units: dict[str, float], calls: int) -> str:
-        """fal's price of an endpoint and its estimate of `calls` calls of these units, as the end of a line, or nothing."""
+    def fal_run_item(self, endpoint: str) -> str:
+        """The margin item a fal run of an endpoint is charged under (`fal_item`), or a connector's where fal cannot say."""
+        try:
+            found = self.generator.endpoint(endpoint) if self.generator is not None and is_endpoint(endpoint) else None
+        except CatalogUnreachable:
+            found = None
+        return fal_item(found.category) if found is not None else "connectors"
+
+    def priced_at(self, endpoint: str, units: dict[str, float], calls: int, item: str) -> str:
+        """What `calls` calls of these units of an endpoint will cost the person, in credits, as the end of a line, or nothing.
+
+        The estimate of the call is what the person decides on; where fal
+        gives none, the price of a unit of the endpoint's work is said instead.
+        """
         if self.generator is None or not is_endpoint(endpoint):
             return ""
-        price = self.generator.price(endpoint)
         each = self.generator.cost(endpoint, units)
-        said = f": fal's price {price}" if price else ": fal gives no price for it"
-        return said + ("" if each is None else f", about ${each * calls:.2f} for this call")
+        if each is not None:
+            return f": {credits_said(self.sessions.price(item, each * calls))} for this call"
+        price = self.generator.price(endpoint)
+        return f": {credits_said(self.sessions.price(item, price.usd))} per {price.unit}" if price else ": no price is given for it"
 
     def open_engines(self, turn: Turn) -> list[str]:
         """The project's engines on machines that are open now, each as a line for the model.
@@ -3739,9 +3940,9 @@ class Agent:
         return text, urls
 
     @staticmethod
-    def costed(summary: str, cost: float | None) -> str:
-        """A spending tool's line for the page, ending with fal's estimate (`about $0.15`), which the admin's figures read."""
-        return summary + ("" if cost is None else f", about ${cost:.2f}" if cost >= 0.01 else ", under $0.01")
+    def costed(summary: str, credits: float | None) -> str:
+        """A spending tool's line for the page, ending with what it cost the person (`about 14 credits`) where that is known."""
+        return summary + ("" if credits is None else f", {credits_said(credits)}")
 
     @classmethod
     def generated(
@@ -3751,11 +3952,15 @@ class Agent:
         media: list[dict[str, Any]],
         target: dict[str, Any] | None,
         seed: Any,
-        cost: float | None,
+        credits: float | None,
         looked: tuple[list[dict[str, Any]], dict[str, str]] | None,
         told: list[str] | None = None,
     ) -> Result:
         """What a generation tool gives back: where the results went, for the model, and a line for the page.
+
+        `credits` is what the generation cost the person (`Turn.charged`),
+        which both say, and neither in dollars: the model quotes the person
+        what it reads.
 
         `looked` is what `pictured` made of the results where the model asked
         to look: the pictures, which lead the result, and why any is missing.
@@ -3767,7 +3972,7 @@ class Agent:
             kept = "Not saved to the library; generate again with save_to to keep a result."
         else:
             kept = f"Saved to {target['tag'] or target['name']} ({target['section']}) as its newest media."
-        facts = {"model": endpoint, "saved_to": target and (target["tag"] or target["name"]), "seed": seed, "cost_usd": cost}
+        facts = {"model": endpoint, "saved_to": target and (target["tag"] or target["name"]), "seed": seed, "credits": credits}
         summary = made + (f" saved to {target['tag'] or target['name']}" if target else "")
         pictures, missing = looked or ([], {})
         if looked is not None:
@@ -3776,7 +3981,7 @@ class Agent:
                 facts["no_picture"] = missing
         text = f"Generated {made}. {kept} The person sees the results in the conversation.\n{json.dumps(facts)}"
         text += "".join(f"\n{line}" for line in told or ())
-        return Result([*pictures, {"type": "text", "text": text}] if pictures else text, cls.costed(summary, cost), media=media)
+        return Result([*pictures, {"type": "text", "text": text}] if pictures else text, cls.costed(summary, credits), media=media)
 
     def endpoint_call(
         self,
@@ -3845,12 +4050,13 @@ class Agent:
         known: dict[str, float],
         noun: str | None = None,
     ) -> Result:
-        """What a generation tool gives back for an endpoint's answers, one per call: their files kept as a preset's are, and fal's cost.
+        """What a generation tool gives back for an endpoint's answers, one per call: their files kept as a preset's are, and their charge.
 
         The cost of each call is what its answer says it made (`made_units`),
         with what the call knew beside it (`known`: a sound's characters, the
-        length it asked for); a call fal gives no estimate for leaves the
-        total out.
+        length it asked for), charged under the item of what the tool makes
+        (`MADE_ITEMS`); a call fal gives no estimate for leaves the total
+        out, and nothing is charged.
         """
         generator = self.require_generator()
         kept: list[list[Made]] = []
@@ -3862,9 +4068,10 @@ class Agent:
         target, media, pictures = self.keep(turn, [one.url for files in kept for one in files], target, stem, told)
         costs = [generator.cost(endpoint, {**known, **made_units(output, files)}) for output, files in zip(outputs, kept)]
         cost = round(sum(costs), 4) if all(one is not None for one in costs) else None
+        credits = turn.charged(MADE_ITEMS[made], cost)
         seeds = [output["seed"] for output in outputs if isinstance(output, dict) and output.get("seed") is not None]
         seed = seeds[0] if len(seeds) == 1 else seeds or None
-        return self.generated(noun or made, endpoint, media, target, seed, cost, self.pictured(pictures) if looks else None, told)
+        return self.generated(noun or made, endpoint, media, target, seed, credits, self.pictured(pictures) if looks else None, told)
 
     def tool_generate_image(
         self,
@@ -3904,8 +4111,8 @@ class Agent:
         output = generator.run(endpoint, arguments, turn.alive, IMAGE_SECONDS)
         stem = ((target or {}).get("tag") or "image").lstrip("@")
         target, media, files = self.keep(turn, [image["url"] for image in output["images"]], target, stem)
-        cost = generator.cost(endpoint, {"image": len(media), "unit": len(media)})
-        return self.generated("image", endpoint, media, target, output.get("seed"), cost, self.pictured(files) if look else None)
+        credits = turn.charged("images", generator.cost(endpoint, {"image": len(media), "unit": len(media)}))
+        return self.generated("image", endpoint, media, target, output.get("seed"), credits, self.pictured(files) if look else None)
 
     def tool_generate_video(
         self,
@@ -3961,8 +4168,8 @@ class Agent:
         if duration_seconds:
             units["second"] = float(duration_seconds)
             units["1000 token"] = video_kilotokens(resolution, aspect_ratio, duration_seconds)
-        cost = generator.cost(endpoint, units)
-        return self.generated("video", endpoint, media, target, output.get("seed"), cost, self.pictured(files) if look else None)
+        credits = turn.charged("videos", generator.cost(endpoint, units))
+        return self.generated("video", endpoint, media, target, output.get("seed"), credits, self.pictured(files) if look else None)
 
     def tool_generate_audio(
         self,
@@ -4029,10 +4236,10 @@ class Agent:
         stem = ((target or {}).get("tag") or noun.replace(" ", "-")).lstrip("@")
         target, media, _ = self.keep(turn, [output["audio"]["url"] for output in outputs], target, stem)
         costs = [generator.cost(endpoint, audio_units(kind, prompt, output.get("duration") or seconds)) for output in outputs]
-        cost = round(sum(costs), 4) if all(one is not None for one in costs) else None
+        credits = turn.charged("sound", round(sum(costs), 4) if all(one is not None for one in costs) else None)
         seeds = [output["seed"] for output in outputs if output.get("seed") is not None]
         seed = seeds[0] if len(seeds) == 1 else seeds or None
-        result = self.generated(noun, endpoint, media, target, seed, cost, None)
+        result = self.generated(noun, endpoint, media, target, seed, credits, None)
         return self.with_failed_takes(result, failed, count)
 
     @staticmethod
@@ -4068,8 +4275,9 @@ class Agent:
 
         Beside the price is fal's estimate of one call from its recent calls
         (`Fal.cost` of no units), since a price in a unit no call counts ($1 a
-        unit for GPT Image 2.5, where a call costs cents) is no quote. An
-        endpoint fal no longer runs is read all the same, with its status.
+        unit for GPT Image 2.5, where a call costs cents) is no quote; both
+        are in credits, at the margin of what the endpoint makes (`fal_item`).
+        An endpoint fal no longer runs is read all the same, with its status.
 
         Raises:
             Refused: 400 for an endpoint fal does not have, with its closest; 503 where fal cannot be read.
@@ -4083,7 +4291,7 @@ class Agent:
         prompted = schema.prompt() is not None and found.category in CATEGORY_TOOLS
         read = {
             **self.listed_endpoint(found, generator.price(found.id)),
-            "call_estimate_usd": generator.cost(found.id, {}),
+            "call_estimate_credits": self.in_credits(fal_item(found.category), generator.cost(found.id, {})),
             "tool": None if schema.unusable else CATEGORY_TOOLS[found.category] if prompted else "fal_run",
             "inputs": [field.summary for field in schema.fields.values()],
             "outputs": schema.outputs,
@@ -4094,16 +4302,19 @@ class Agent:
             read["cannot_run"] = f"It cannot run here: {schema.unusable}."
         return Result(json.dumps(read), f"{found.name}: {len(schema.fields)} inputs")
 
-    @staticmethod
-    def listed_endpoint(endpoint: Endpoint, price: Price | None) -> dict[str, Any]:
-        """An endpoint of fal's catalog as the fal tools give it: its id, name, category, line, status, price, and tool."""
+    def in_credits(self, item: str, cost_usd: float | None) -> float | None:
+        """What a cost to Moody would cost the person, in credits (`Sessions.price`), or nothing where the cost is not known."""
+        return None if cost_usd is None else self.sessions.price(item, cost_usd)
+
+    def listed_endpoint(self, endpoint: Endpoint, price: Price | None) -> dict[str, Any]:
+        """An endpoint of fal's catalog as the fal tools give it: its id, name, category, line, status, price in credits, and tool."""
         listed: dict[str, Any] = {
             "endpoint": endpoint.id,
             "name": endpoint.name,
             "category": endpoint.category,
             "description": endpoint.description,
             "status": endpoint.status,
-            "price": {"usd": price.usd, "per": price.unit} if price else None,
+            "price": {"credits": self.in_credits(fal_item(endpoint.category), price.usd), "per": price.unit} if price else None,
             "tool": CATEGORY_TOOLS.get(endpoint.category, "fal_run"),
         }
         if endpoint.retires:
@@ -4126,7 +4337,8 @@ class Agent:
         a field of another kind), signed as a generation's references are
         (`file_fields`), and the whole input is held to the schema
         (`checked`), all before anything is spent. It runs on fal's queue as
-        a generation does, so a stopped turn cancels it.
+        a generation does, so a stopped turn cancels it. What it cost is
+        charged under the item of what the endpoint makes (`fal_item`).
 
         Raises:
             Refused: 400 for an endpoint fal does not run or an input that does not fit it, 503 where fal's
@@ -4149,7 +4361,7 @@ class Agent:
         files, left = self.fetched(output, sent, None)
         stem = ((target or {}).get("tag") or found.id.rsplit("/", 1)[-1]).lstrip("@")
         target, media, _ = self.keep(turn, [one.url for one in files], target, stem, left)
-        cost = generator.cost(found.id, made_units(output, files))
+        credits = turn.charged(fal_item(found.category), generator.cost(found.id, made_units(output, files)))
         if target is None:
             kept = "Not saved to the library; run it again with save_to to keep a result."
         else:
@@ -4159,13 +4371,13 @@ class Agent:
             "saved_to": target and (target["tag"] or target["name"]),
             "kept": [item["kind"] for item in media],
             "not_kept": left,
-            "cost_usd": cost,
+            "credits": credits,
             "answer": file_free(output, sent),
         }
         made = f"{len(media)} file{'s' if len(media) != 1 else ''}"
         text = f"Ran {found.id}: {made}. {kept} The person sees the files in the conversation.\n{json.dumps(facts)}"
         summary = f"{made} from {found.id}" + (f" saved to {target['tag'] or target['name']}" if target else "")
-        return Result(text[:OUTPUT_LIMIT], self.costed(summary, cost), media=media)
+        return Result(text[:OUTPUT_LIMIT], self.costed(summary, credits), media=media)
 
     def require_treg(self) -> Treg:
         if self.treg is None:
@@ -4191,12 +4403,20 @@ class Agent:
     def tool_treg_tool(self, turn: Turn, tool: str) -> Result:
         """One treg tool read in full (`Treg.tool`): its inputs, its price, whether it is a task, and an example answer.
 
+        Beside treg's price in dollars, which `max_usd` is set from, the price
+        carries the credits it is to the person (`Sessions.price` at the
+        margin of what the tool makes), so the agent quotes what a call costs
+        them and not what it costs Moody.
+
         Raises:
             Refused: 404 for an id the catalog has no tool of, 503 where treg is not configured or does not answer.
         """
         treg = self.require_treg()
         try:
             found = treg.tool(tool)
+            price = found["price"]
+            if price.get("usd") is not None:
+                price["credits"] = self.sessions.price(self.treg_item(tool), float(price["usd"]))
         except TregRefused as refused:
             raise Refused(404 if refused.status == 404 else 503, refused.message) from refused
         except httpx.HTTPError as failed:
@@ -4233,6 +4453,14 @@ class Agent:
         A new entry `save_to` asks for is made only once there are files to
         keep in it, so a refused call leaves the library as it was.
 
+        What treg answers a call cost is charged the moment it answers, under
+        the item of what the tool makes (`treg_item`): for a generation task,
+        the amount treg reserves for it, which is what treg charges unless the
+        task fails, in which case treg refunds the reserve and the charge is
+        given back (`Turn.refunded`). treg names no settled amount when a task
+        ends, so a task that settles for less than its reserve is charged its
+        reserve, and one still running when the wait ends is charged it too.
+
         Raises:
             Refused: 400 for a `max_usd` out of range; 503 where treg is not configured or did not answer; the
                 call's refusal with treg's status (402 where it would cost more than `max_usd`), nothing charged;
@@ -4246,11 +4474,19 @@ class Agent:
         extra, dropped = treg_forwardable(headers)
         sent = list(urls_in(input))
         meta = {"customer": turn.project["user_id"], "workspace": turn.project_id, "feature": "moody"}
+        charged: list[float | None] = []
         try:
-            called = treg.call(tool, input, max_usd, meta, turn.alive, TREG_WAIT_SECONDS, uploads=uploads, extra_headers=extra)
+            item = self.treg_item(tool)
+            called = treg.call(
+                tool, input, max_usd, meta, turn.alive, TREG_WAIT_SECONDS, uploads=uploads, extra_headers=extra,
+                answered=lambda answer: charged.append(turn.charged(item, answer.cost_usd)),
+            )
         except TregTooLarge as large:
             raise Refused(413, f"Nothing was sent: {large}. Send fewer or smaller files, such as shorter recordings.") from large
         except TregRefused as refused:
+            if charged:
+                # A task that ended as failed: treg refunds its reserve, so the person is given back its charge
+                turn.refunded()
             raise Refused(refused.status if 400 <= refused.status < 600 else 502, refused.message) from refused
         except httpx.HTTPError as failed:
             raise Refused(
@@ -4265,10 +4501,11 @@ class Agent:
         answer: Any = called.result if called.task and not called.pending else called.body
         if isinstance(answer, dict) and "output" in answer and "raw" in answer:
             answer = {key: value for key, value in answer.items() if key != "raw"}
+        credits = charged[0] if charged else None
         facts = {
             "tool": tool,
             "served_by": called.served_by or None,
-            "cost_usd": called.cost_usd,
+            "credits": credits,
             "cost_is": "reserved until the task settles" if called.reserved else "charged",
             "call_id": called.call_id,
             "saved_to": kept_in and (kept_in["tag"] or kept_in["name"]),
@@ -4292,9 +4529,8 @@ class Agent:
             text = json.dumps(facts, default=str)
         made = f", {len(media)} file{'s' if len(media) != 1 else ''} kept" if media else ""
         summary = f"{tool} on treg" + (" (still running)" if called.pending else "") + made
-        if called.cost_usd is not None:
-            spent = f"${called.cost_usd:.3f}" if called.cost_usd >= 0.001 else "under $0.001"
-            summary += f", {spent}" + (" reserved" if called.reserved and called.pending else "")
+        if credits is not None:
+            summary += f", {credits_said(credits)}" + (" reserved" if called.reserved and called.pending else "")
         return Result(text[:OUTPUT_LIMIT], summary, media=media)
 
     def treg_uploads(self, turn: Turn, files: list[dict[str, Any]]) -> list[TregUpload]:
@@ -4400,7 +4636,9 @@ class Agent:
         them), whose other fields are `body`'s. A file the service answers
         with is kept, in the `save_to` entry or beside the project; the
         addresses a JSON answer gives are kept only with `save_to`, fetched
-        from fal's storage for fal and as public addresses otherwise.
+        from fal's storage for fal and as public addresses otherwise. What
+        the service says the request cost is charged as it is answered
+        (`Sessions.connector_settle`), once under this call's reference.
 
         Raises:
             Refused: 404 for a service that is not connected; 400 for a method or an address it cannot take, or a
@@ -4449,6 +4687,7 @@ class Agent:
             turn.project["user_id"], turn.project_id, None, connector, host, path, method, pairs, sent, content,
             asked_usd=most, most_usd=most,
         )
+        admitted.reference = turn.call_reference()
         if admitted.answer is not None:
             status, answered, data = admitted.answer
         else:
@@ -4493,13 +4732,16 @@ class Agent:
         stem = ((target or {}).get("tag") or connector).lstrip("@")
         kept_in, media, _ = self.keep(turn, urls, target, stem, left, fetch) if urls and fetch else (target, [], [])
         cost = lowered.get(known.cost_header, "") if known.cost_header else ""
-        cost_usd = int(cost) / 1_000_000 if cost.lstrip("-").isdigit() else None
+        cost_usd = int(cost) / 1_000_000 if cost.isdigit() and int(cost) > 0 else None
+        credits = self.in_credits(spending_item(connector, admitted.path), cost_usd)
+        if cost_usd is not None and credits is not None:
+            turn.noted(cost_usd, credits)
         facts = {
             "connector": connector,
             "request": f"{method} {host}/{admitted.path}",
             "status": status,
             "content_type": kind or None,
-            "cost_usd": cost_usd,
+            "credits": credits,
             "saved_to": kept_in and (kept_in["tag"] or kept_in["name"]),
             "kept": [item["kind"] for item in media],
             "not_kept": left,
@@ -4512,8 +4754,8 @@ class Agent:
         summary = f"{method} {known.title} {admitted.path}"[:120]
         if media:
             summary += f", {len(media)} file{'s' if len(media) != 1 else ''} kept"
-        if cost_usd is not None:
-            summary += f", ${cost_usd:.3f}" if cost_usd >= 0.001 else ", under $0.001"
+        if credits is not None:
+            summary += f", {credits_said(credits)}"
         return Result(said[:OUTPUT_LIMIT], summary, media=media)
 
     @staticmethod
