@@ -35,14 +35,22 @@ relay is that proxy, on the control plane:
 - **The limits.** Every call is counted before it is sent, against the
   machine's limits and the account's daily ones, by one database function that
   holds both rows, so calls at once cannot all pass the last place. A service
-  that reports what a call cost (treg) is counted in dollars too, and one that
-  takes a ceiling is sent it (`Connector.cap_header`), so a call never spends
-  more than `UNASKED_USD` from a machine.
+  that reports what a call cost is counted in dollars too and charged for it:
+  treg in millionths of a dollar (`Connector.cost_header`), fal in the units
+  it billed, at its price of the endpoint run (`Connector.units_header`): the
+  endpoint a queued request was submitted to, where its submit was recorded,
+  else the one the path names. One that takes a ceiling is sent it
+  (`Connector.cap_header`), so a call never spends more than `UNASKED_USD`
+  from a machine.
 - **What people make stays theirs** (`Owned`). Durable things made in the
   shared account (a cloned voice) are recorded under the account that made
   them as their answers come back; a request naming one another account made
   is refused as if it did not exist, only its maker may change or delete one,
-  and a list of them leaves out other accounts'.
+  and a list of them leaves out other accounts'. The same records hold a
+  request submitted to a service's queue (`Connector.submitted_endpoint`),
+  under the account that submitted it with the endpoint it runs, since the
+  answer that bills it comes later at an address that may not name that
+  endpoint (fal's result address drops an endpoint's subpath).
 - **Streaming.** An answer is passed on as it arrives (`Relay.open`), so a long
   download or a streamed voice line holds no worker thread and no memory; the
   relay reads whole only an answer it must settle (the id of a thing made, a
@@ -64,6 +72,8 @@ from urllib.parse import parse_qsl, quote, urlsplit
 
 import httpx
 
+from generation import BILLED_HEADER, REQUEST_HEADER, is_endpoint
+
 TOKEN_PREFIX = "mrl_"
 # What one call from a machine may spend, which is also what the agent spends without asking the person
 UNASKED_USD = 0.25
@@ -78,7 +88,7 @@ PROXY = "http://127.0.0.1:3129"
 CA_FOLDER = "/tmp/selkies-modal/ca"
 # A catalog tool's id: dotted words, such as fishaudio.voices.create
 CATALOG_ID = re.compile(r"^[a-z0-9][a-z0-9_-]*(?:\.[a-z0-9][a-z0-9_-]*)+$")
-# A stored call's id, as treg gives them
+# A stored call's id, as treg gives them, and a request's id as a service names it in an answer (fal's are UUIDs)
 CALL_ID = re.compile(r"^[A-Za-z0-9_-]{6,80}$")
 # Headers a request never passes on: hop-by-hop ones, and any that could carry or choose a credential
 DROPPED_REQUEST = frozenset({
@@ -150,8 +160,14 @@ class Connector:
 
     The limits are what one machine may make and spend while it runs, and one
     account in a day (UTC), its machines and its agent together; a spend
-    limit applies only to a service that reports each call's cost in
-    `cost_header`, in millionths of a dollar.
+    limit applies only to a service that reports each call's cost: in
+    `cost_header`, in millionths of a dollar, or in `units_header`, in units
+    of its price of the endpoint the request ran (`Sessions.relayed_cost`).
+    That endpoint is the one `priced_endpoint` reads from the request's path,
+    unless the request is one queued earlier: the answer to its submit names
+    it (`call_header`) and bills nothing, so the submit is recorded under the
+    account with the endpoint `submitted_endpoint` reads from its path, and
+    the answer that bills it, naming the same request, is priced at that one.
     """
 
     name: str
@@ -174,6 +190,18 @@ class Connector:
     spend_most_usd: float | None = None
     day_spend_most_usd: float | None = None
     cost_header: str = ""
+    # The header an answer names the units the service billed for its request in, and the endpoint, from the request's
+    # host and path segments, whose price one unit costs, or `None` for a request that runs none
+    units_header: str = ""
+    priced_endpoint: Callable[[str, list[str]], str | None] | None = None
+    # The endpoint a request submits to the service's queue, from its method, host, and path segments, or `None` for
+    # one that submits none
+    submitted_endpoint: Callable[[str, str, list[str]], str | None] | None = None
+    # The header an answer names the service's own id of the call in, which a charge of it is made once under
+    call_header: str = ""
+    # Query parameters a request may not carry: ones that have the service deliver a result where the relay does not
+    # see it, so what it billed could not be charged
+    refused_query: tuple[str, ...] = ()
     # The header a call's most spend goes in, where the service takes one, and the one a call's ledger tag goes in
     cap_header: str = ""
     meta_header: str = ""
@@ -213,6 +241,39 @@ def fal_route(method: str, host: str, parts: list[str]) -> Route | None:
     if host == "api.fal.ai" and method in READS and parts[:2] == ["v1", "models"]:
         return Route("models")
     return None
+
+
+def fal_endpoint(host: str, parts: list[str]) -> str | None:
+    """The endpoint a fal request ran, whose price its billed units are charged at, or `None` for one that runs none.
+
+    A synchronous run's path on `fal.run` is the endpoint's id, with `stream`
+    after it where its answer is streamed; a queued
+    request's result is at `<endpoint>/requests/<id>` on `queue.fal.run`,
+    where fal's own result address names the endpoint's owner and app without
+    its subpath (`generation`), so such a result is the app's, unless its
+    submit was recorded (`fal_submitted`, `Sessions.relayed_cost`). A status,
+    a cancel, and an upload run none.
+    """
+    if host not in ("fal.run", "queue.fal.run"):
+        return None
+    if "requests" in parts:
+        at = parts.index("requests")
+        parts = parts[:at] if at + 2 == len(parts) else []
+    elif host == "fal.run" and parts[-1:] == ["stream"]:
+        parts = parts[:-1]
+    endpoint = "/".join(parts)
+    return endpoint if is_endpoint(endpoint) else None
+
+
+def fal_submitted(method: str, host: str, parts: list[str]) -> str | None:
+    """The endpoint a request submits to fal's queue (`POST queue.fal.run/<endpoint>`), or `None` for any other.
+
+    A status, a result, and a cancel are under `requests/<id>`, and run
+    nothing new.
+    """
+    if method != "POST" or host != "queue.fal.run" or "requests" in parts:
+        return None
+    return fal_endpoint(host, parts)
 
 
 # ElevenLabs' APIs a caller may use; the account, its workspace, usage, history, and keys stay Moody's
@@ -282,6 +343,7 @@ CONNECTORS: dict[str, Connector] = {
             spend_most_usd=5.0,
             day_spend_most_usd=20.0,
             cost_header="x-treg-cost-micro",
+            call_header="x-treg-call-id",
             cap_header="X-Treg-Route-Max-Cost",
             meta_header="X-Treg-Meta",
             own_headers=("x-treg-meta", "x-treg-org", "x-treg-route-max-cost"),
@@ -302,6 +364,11 @@ CONNECTORS: dict[str, Connector] = {
             "are Moody's",
             calls_most=60,
             day_calls_most=300,
+            units_header=BILLED_HEADER,
+            priced_endpoint=fal_endpoint,
+            submitted_endpoint=fal_submitted,
+            call_header=REQUEST_HEADER,
+            refused_query=("fal_webhook",),
             client_env=("FAL_KEY",),
         ),
         Connector(

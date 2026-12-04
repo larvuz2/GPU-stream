@@ -1,7 +1,9 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""What the operator reads of Moody, and the one thing they set: who uses it, what it cost, and what it charges.
+"""What the operator reads of Moody, and the two things they set: a margin of what it charges, and an account's credits.
+
+What they read is who uses Moody, what it cost, and what it charges.
 
 The admin routes (`/v1/admin/...`, `api.py`) answer the deployment's
 operator, not a user, and show other people's data, so three rules hold for
@@ -25,14 +27,18 @@ every one of them:
   prices, and the opening words of a message. Nothing here selects a secret,
   a key, a token, or a Sandbox id, so none can reach an answer; a message is
   read whole and answered only by its opening words (`opening`). Every answer
-  is marked `Cache-Control: no-store` (`api.py`). Every route reads but one,
-  which sets the margin of one item of the catalog's `margins`
+  is marked `Cache-Control: no-store` (`api.py`). Every route reads but two.
+  One sets the margin of one item of the catalog's `margins`
   (`PUT /v1/admin/pricing/{item}`, `Reports.set_margin`): the percent over
   what a thing cost Moody that its charges add. It is bounded where it is
   taken, an item the catalog names and a percent from 0 to 100 (which the
-  table's check holds again), so the password moves no balance and changes
-  no account, and the most a wrong margin does to a charge is make it free
-  or twice the cost, until the operator sets it back.
+  table's check holds again), so the most a wrong margin does to a charge is
+  make it free or twice the cost, until the operator sets it back. The other
+  adds credits to one account by hand (`POST /v1/admin/users/{id}/credits`,
+  `Reports.grant_credits`): a whole number from 1 to `GRANT_MOST`, written to
+  the ledger with the reason `grant`, whose rows are the record of every such
+  grant (`Reports.grants`). So the password can raise a balance, by at most
+  that much a request, and can lower none or change anything else of an account.
 
 Everything is computed here, in Python, over the service's store (`Store.every`,
 a page of the Data API at a time), from the tables and events the rest of the
@@ -159,6 +165,11 @@ CONNECTOR_NAMES = {
 SUBSCRIBED = ("active", "trialing", "past_due")
 # The reasons of the ledger that grant credits, which the pricing report adds up
 GRANTS = ("plan", "purchase", "signup")
+# The ledger's reason for credits the operator adds by hand, and the most one grant adds
+GRANT = "grant"
+GRANT_MOST = 100_000
+# A grant's reference as the page makes one per attempt (a UUID), which the ledger keeps under `grant:` and the account
+GRANT_REFERENCE = re.compile(r"[A-Za-z0-9-]{8,64}")
 # The margin item a machine's minutes are charged under
 COMPUTE = "compute"
 # Postgres' code for a column a query names that the table does not have
@@ -189,6 +200,11 @@ def stamp(value: datetime | None) -> str | None:
 def money(amount: float) -> float:
     """Dollars as an answer carries them: to a hundredth of a cent, so sums of them still add up to the cent."""
     return round(amount, 4)
+
+
+def grant_row(row: dict[str, Any]) -> dict[str, Any]:
+    """A ledger row of a grant as the answers write it: its credits and when it was recorded."""
+    return {"credits": float(row["delta"]), "at": row["created_at"]}
 
 
 def minutes_between(start: datetime | None, end: datetime | None) -> float | None:
@@ -600,7 +616,7 @@ class Period:
 
 
 class Reports:
-    """The answers of the admin routes, each computed afresh from the store for a period, and their one write."""
+    """The answers of the admin routes, each computed afresh from the store for a period, and their two writes."""
 
     def __init__(self, store: Store, catalog: Catalog) -> None:
         self.store = store
@@ -962,7 +978,7 @@ class Reports:
         }
 
     def set_margin(self, item: str, percent: float) -> dict[str, Any]:
-        """Set the percent a margin item is charged at, the operator's one write; the item as the pricing report names it.
+        """Set the percent a margin item is charged at; the item as the pricing report names it.
 
         It is bounded here, before anything is written: an item the catalog
         names, and a percent from 0 to 100, kept to the hundredth the table
@@ -979,3 +995,48 @@ class Reports:
         kept = round(percent, 2)
         self.store.upsert("margins", {"item": item, "percent": kept, "updated_at": utc_now().isoformat()}, on_conflict="item")
         return self.margin_item(item, kept)
+
+    def grant_credits(self, user_id: str, credits: float, reference: str) -> dict[str, Any]:
+        """Add credits to an account by hand, once per reference: its balance after, the grant as recorded, and its grants.
+
+        The credits go through `moody_add_credits` with the reason `grant` and
+        the reference `grant:<account>:<reference>`, which the ledger holds
+        once, so the same request sent again (a second click, a retry) adds
+        nothing and answers the grant as it was first recorded. The page makes
+        the reference once per attempt. Everything is checked before anything
+        is written.
+
+        Raises:
+            Refused: 400 for credits that are not a whole number from 1 to `GRANT_MOST` or a reference that
+                is not `GRANT_REFERENCE`, 404 for an id that is no account's.
+        """
+        if not (credits.is_integer() and 1 <= credits <= GRANT_MOST):
+            raise Refused(400, f"Credits are a whole number from 1 to {GRANT_MOST:,}.")
+        if not GRANT_REFERENCE.fullmatch(reference):
+            raise Refused(400, "A reference is 8 to 64 letters, digits, and hyphens.")
+        self.account(user_id)
+        key = f"{GRANT}:{user_id}:{reference}"
+        balance = self.store.rpc("moody_add_credits", p_user=user_id, p_delta=int(credits), p_reason=GRANT, p_reference=key)
+        recorded = self.store.rows("credit_ledger", reference=f"eq.{key}", select="delta,created_at")
+        return {"balance": float(balance), "grant": grant_row(recorded[0]), **self.grants(user_id)}
+
+    def grants(self, user_id: str) -> dict[str, Any]:
+        """The credits added to an account by hand, newest first, each with how many and when: the ledger's `grant` rows.
+
+        Raises:
+            Refused: 404 for an id that is no account's.
+        """
+        self.account(user_id)
+        rows = self.store.every(
+            "credit_ledger", user_id=f"eq.{user_id}", reason=f"eq.{GRANT}", select="delta,created_at", order="created_at.desc"
+        )
+        return {"grants": [grant_row(row) for row in rows]}
+
+    def account(self, user_id: str) -> None:
+        """Check that an id is an account's, a profile's, before it is put in a filter or written for.
+
+        Raises:
+            Refused: 404 for an id that is not shaped like one or that no profile has.
+        """
+        if not is_id(user_id) or not self.store.rows("profiles", id=f"eq.{user_id}", select="id"):
+            raise Refused(404, "No such account.")

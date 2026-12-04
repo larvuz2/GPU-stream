@@ -22,7 +22,9 @@
  * ({@link MARGIN_ITEMS}), so the pricing
  * section's cost, credits, and earnings are counted from the same turns and engines. A margin the
  * page sets is kept for the visit (`margins`) and prices the machines from then on, while
- * what was already charged stays as it was, which is what a change does live.
+ * what was already charged stays as it was, which is what a change does live. Credits granted by
+ * hand are kept for the visit too: they add to the person's balance and are listed with the
+ * moment they were granted.
  *
  * The password is {@link DEMO_PASSWORD}. Any other is refused as the control plane refuses one,
  * and the fifth wrong one in a row locks the demo out for a minute, so the page's refusals can be
@@ -32,9 +34,12 @@
 import { catalog } from '../lib/catalog';
 import {
   AdminError,
+  NO_ACCOUNT,
   type AdminClient,
   type ConnectorUse,
+  type CreditGrant,
   type DailyFigures,
+  type GrantMade,
   type MarginSaved,
   type Outcome,
   type Overview,
@@ -734,6 +739,48 @@ function setMarginOf(id: string, percent: number): MarginSaved {
   return { id, percent: marginOf(id), default: item.default };
 }
 
+/** The credits granted by hand this visit, by the reference of the attempt, and whose they are. */
+const granted = new Map<string, { user: string; grant: CreditGrant }>();
+
+/**
+ * Lists a person's grants of the visit, newest first.
+ *
+ * @param user The person's id.
+ * @returns The grants.
+ */
+function grantsOf(user: string): CreditGrant[] {
+  return [...granted.values()]
+    .filter((entry) => entry.user === user)
+    .map((entry) => entry.grant)
+    .reverse();
+}
+
+/**
+ * Grants a person credits for the visit, once per reference, refusing as the control plane refuses.
+ *
+ * @param user The person's id.
+ * @param credits The credits.
+ * @param reference The attempt's reference.
+ * @returns Their balance after it, the grant as first recorded, and their grants.
+ * @throws AdminError 400 for credits that are not a whole number from 1 to 100,000, 404 for no such person.
+ */
+function grantOf(user: string, credits: number, reference: string): GrantMade {
+  if (!Number.isInteger(credits) || credits < 1 || credits > 100_000) {
+    throw new AdminError(400, 'Credits are a whole number from 1 to 100,000.');
+  }
+  const person = PEOPLE.find((candidate) => candidate.id === user);
+  if (person === undefined) {
+    throw new AdminError(404, NO_ACCOUNT);
+  }
+  let entry = granted.get(reference);
+  if (entry === undefined) {
+    entry = { user, grant: { credits, at: new Date().toISOString() } };
+    granted.set(reference, entry);
+    person.credits += credits;
+  }
+  return { balance: person.credits, grant: entry.grant, grants: grantsOf(user) };
+}
+
 /** The demo's count of wrong passwords in a row, and until when it is locked out. */
 const guesses = { wrong: 0, lockedUntil: 0 };
 
@@ -818,6 +865,16 @@ export function createDemoClient(password: string): AdminClient {
       later(() => {
         check();
         return setMarginOf(item, percent);
+      }),
+    grantCredits: (user, credits, reference) =>
+      later(() => {
+        check();
+        return grantOf(user, credits, reference);
+      }),
+    grants: (user) =>
+      later(() => {
+        check();
+        return grantsOf(user);
       }),
   };
 }

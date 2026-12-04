@@ -1010,11 +1010,10 @@
     }
   ],
   "workspace": {
-    "about": "The agent's own computer for a project, where it runs its commands. Never listed or shown to people, and never one of the apps.",
+    "about": "The agent's own computer for a project, where it runs its commands, charged by the minute at its tier's price as every machine is. Never listed or shown to people, and never one of the apps.",
     "image": "cutroom",
     "tier": "cpu",
-    "region": "auto",
-    "credits_per_minute": 0
+    "region": "auto"
   },
   "settings": [
     {

@@ -724,6 +724,17 @@ def test_a_turn_on_moodys_key_is_charged_once_at_the_agents_margin_and_its_usage
     assert store.profiles[ALICE.id]["credits"] == pytest.approx(100 - 2 * 0.24)
 
 
+def test_a_turn_on_moodys_key_is_charged_the_web_searches_its_requests_ran_beside_their_tokens(moody):
+    client, provider = moody.client, moody.provider
+    moody.store.profiles[ALICE.id]["credits"] = 100
+    film = new_project(client)
+    provider.script(scripted(say("Found it."), usage=Usage(input_tokens=1000, output_tokens=500, fees_usd=0.02)))
+    message(client, film["id"], "Look it up")
+    price = CATALOG.data["agent"]["models"][0]["price"]
+    (charge,) = turn_charges(moody)
+    assert charge["cost_usd"] == pytest.approx((1000 * price["input"] + 500 * price["output"]) / 1_000_000 + 0.02, abs=1e-6)
+
+
 def test_a_turn_on_the_persons_own_key_runs_at_no_credits_and_is_never_charged(moody):
     client, model, provider, store = moody.client, moody.model, moody.provider, moody.store
     bring_key(moody)

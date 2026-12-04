@@ -16,9 +16,10 @@
  * what is typed, on the page. A refusal of the password after it opened the page (it was changed
  * in the Secret, or the client was locked out) closes the page and says why on the password screen.
  *
- * Everything is read-only but a margin in the pricing section: a saved margin is taken into the
- * figures at once, and the pricing is then read again quietly, without dimming the page, since the
- * machines' prices follow the machines margin and only the control plane works them out.
+ * Everything is read-only but a margin in the pricing section and credits granted from the users
+ * table. A saved margin is taken into the figures at once, and the pricing is then read again
+ * quietly, without dimming the page, since the machines' prices follow the machines margin and only
+ * the control plane works them out. A grant's balance is taken into its user's row at once.
  * @module
  */
 import { Lock, RefreshCw, Search, X } from 'lucide-react';
@@ -31,6 +32,8 @@ import {
   AdminError,
   PERIODS,
   type AdminClient,
+  type CreditGrant,
+  type GrantMade,
   type Overview,
   type Period,
   type Person,
@@ -40,6 +43,7 @@ import {
   type UserRow,
 } from './api';
 import { DailyCharts } from './DailyChart';
+import { GrantDialog } from './GrantDialog';
 import { OverviewBreakdowns, OverviewTiles } from './OverviewTiles';
 import { dayText, PERIOD_NAMES, personName } from './present';
 import { PricingSection } from './PricingSection';
@@ -101,6 +105,7 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
   const [query, setQuery] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [refreshed, setRefreshed] = useState(0);
+  const [granting, setGranting] = useState<string | null>(null);
   // Which reads were last answered, by what they asked; a read is under way while its answer is older
   const [answered, setAnswered] = useState({ main: '', turns: '', pricing: '' });
   // The overview the password check read is the first period's, so the first read leaves it out
@@ -219,6 +224,52 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
       );
     },
     [client, period, failed],
+  );
+
+  /**
+   * Passes on a refusal of the dialog's request, closing the page first where it was the password's.
+   *
+   * @param error What the request rejected with.
+   * @throws The same error, for the dialog to say.
+   */
+  const refusedGrant = useCallback(
+    (error: unknown): never => {
+      if (error instanceof AdminError && (error.status === 401 || error.status === 429)) {
+        failed(error);
+      }
+      throw error;
+    },
+    [failed],
+  );
+
+  /**
+   * Grants an account credits by hand and takes its balance after it into the users table.
+   *
+   * @param user The account's id.
+   * @param credits The credits.
+   * @param reference The attempt's reference.
+   * @returns The grant, as the control plane recorded it.
+   * @throws AdminError Where the control plane refused it or did not answer.
+   */
+  const grantCredits = useCallback(
+    async (user: string, credits: number, reference: string): Promise<GrantMade> => {
+      const made = await client.grantCredits(user, credits, reference).catch(refusedGrant);
+      setUsers((was) => was?.map((row) => (row.id === user ? { ...row, credits: made.balance } : row)) ?? was);
+      return made;
+    },
+    [client, refusedGrant],
+  );
+
+  /**
+   * Reads an account's grants for the dialog.
+   *
+   * @param user The account's id.
+   * @returns Its grants, newest first.
+   * @throws AdminError Where the control plane refused it or did not answer.
+   */
+  const readGrants = useCallback(
+    (user: string): Promise<CreditGrant[]> => client.grants(user).catch(refusedGrant),
+    [client, refusedGrant],
   );
 
   useEffect(() => {
@@ -435,7 +486,14 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
               (users === null ? (
                 <p className="admin-empty">Reading the users…</p>
               ) : (
-                <UsersTable rows={shownUsers} onShowTurns={showTurns} empty={emptyFor('users', 'No users yet.')} />
+                <UsersTable
+                  rows={shownUsers}
+                  onShowTurns={showTurns}
+                  onGrant={(row) => {
+                    setGranting(row.id);
+                  }}
+                  empty={emptyFor('users', 'No users yet.')}
+                />
               ))}
             {tab === 'turns' &&
               (turns === null ? (
@@ -466,6 +524,14 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
           </div>
         </section>
       </main>
+      <GrantDialog
+        account={users?.find((row) => row.id === granting) ?? null}
+        onClose={() => {
+          setGranting(null);
+        }}
+        onGrant={grantCredits}
+        onReadGrants={readGrants}
+      />
     </div>
   );
 }

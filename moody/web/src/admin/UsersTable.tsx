@@ -8,7 +8,8 @@
  * The users table (`GET /v1/admin/users`): one row per account, with its use of the period.
  *
  * A user's name is a button that shows that user's turns, which is how the operator goes from who
- * to what they did; beneath it are their address and whether the invite list names them. A cell
+ * to what they did; beneath it are their address and whether the invite list names them. Beneath
+ * a user's credits is the action that grants them more by hand (`GrantDialog.tsx`). A cell
  * that stacks two figures sorts by the first: spend by the model's and generations' together,
  * engines by their number.
  * @module
@@ -27,6 +28,8 @@ interface UsersTableProps {
   rows: UserRow[];
   /** Shows a user's turns. */
   onShowTurns: (person: Person) => void;
+  /** Opens the dialog that grants a user credits by hand. */
+  onGrant: (row: UserRow) => void;
   /** What the table says with no rows. */
   empty: string;
 }
@@ -37,7 +40,7 @@ interface UsersTableProps {
  * @param props The component's props.
  * @returns The table.
  */
-export function UsersTable({ rows, onShowTurns, empty }: UsersTableProps) {
+export function UsersTable({ rows, onShowTurns, onGrant, empty }: UsersTableProps) {
   const columns: Column<UserRow>[] = [
     {
       id: 'user',
@@ -73,7 +76,27 @@ export function UsersTable({ rows, onShowTurns, empty }: UsersTableProps) {
       numeric: true,
       render: (row) => shortDateTime(row.last_active),
     },
-    { id: 'credits', label: 'Credits', sort: (row) => row.credits, numeric: true, render: (row) => creditCount(row.credits) },
+    {
+      id: 'credits',
+      label: 'Credits',
+      sort: (row) => row.credits,
+      numeric: true,
+      render: (row) => (
+        <span className="admin-stack">
+          <span>{creditCount(row.credits)}</span>
+          <button
+            type="button"
+            className="admin-grant-open"
+            aria-label={`Grant credits to ${row.email}`}
+            onClick={() => {
+              onGrant(row);
+            }}
+          >
+            Grant credits
+          </button>
+        </span>
+      ),
+    },
     { id: 'projects', label: 'Projects', sort: (row) => row.projects, numeric: true, render: (row) => whole.format(row.projects) },
     { id: 'turns', label: 'Turns', sort: (row) => row.turns, numeric: true, render: (row) => whole.format(row.turns) },
     {

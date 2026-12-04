@@ -127,9 +127,13 @@ with `pip` for anything else for the session's length (`addons/modal/README.md`,
   project's own, never an app started for them: the `workspace` tool, and the
   engine id `"workspace"` every tool that takes an engine accepts. It is a
   session of the internal app `workspace` (the catalog's `workspace` entry: the
-  Cut Room's image, the cpu tier, 0 credits), opened in the project's folder,
-  started on the first call that needs it and stopped when unused like any
-  machine. No person sees it: it is in no app list, engine listing, session
+  Cut Room's image and the cpu tier), opened in the project's folder, started
+  on the first call that needs it and stopped when unused like any machine. Its
+  minutes are charged at its tier's price with the margin of `compute`, as
+  every machine's are, and it is stopped when the account's credits run out; an
+  account whose credits do not pay a minute of it is refused a new one, which
+  the agent is told as any spend refused for credits (migration
+  `20261208100000_charged_workspace.sql`). No person sees it: it is in no app list, engine listing, session
   route, event, or Screen, and the end of a turn does not raise it. The database
   keeps it to one per project however many containers ask at once, in a pool
   of its own apart from `MOODY_CAPACITY` (`MOODY_WORKSPACE_CAPACITY`), with at
@@ -518,8 +522,8 @@ a passing reason is tried again by a later job.
 ### The operator's admin routes
 
 The site's admin page (`moody/web/admin/`, served at `/admin/` and linked from
-nowhere) reads five routes that answer the deployment's operator, not a user,
-and writes through one. `moody/control/admin.py` computes them, from the tables and
+nowhere) reads six routes that answer the deployment's operator, not a user,
+and writes through two. `moody/control/admin.py` computes them, from the tables and
 events above, over a period of `days` whole UTC days, today's included: 1, 7
 (the default), 30, or 90; any other is a 400.
 
@@ -554,6 +558,14 @@ GET /v1/admin/pricing?days=    {days, credit_usd, items: [{id, name, about, perc
                                 granted: {plan, purchase, signup}}
 PUT /v1/admin/pricing/{item}   {percent} -> {id, name, about, percent, default}: 404 for an item the catalog
                                 does not have, 400 for a percent outside 0 to 100
+POST /v1/admin/users/{id}/credits
+                               {credits, reference} -> {balance, grant: {credits, at}, grants: [{credits, at}]}:
+                                404 for an id that is no account's, 400 for credits that are not a whole
+                                number from 1 to 100,000 or a reference that is not 8 to 64 letters,
+                                digits, and hyphens
+GET /v1/admin/users/{id}/grants
+                               {grants: [{credits, at}]}: the credits granted to the account by hand,
+                                newest first
 ```
 
 Every charge is what a thing cost Moody plus the margin of its item
@@ -564,9 +576,14 @@ number of credits an hour, its `cost_usd_hour` plus the margin of `compute`,
 charged by the minute at a sixtieth of that. The pricing report's `items` are
 the ledger's rows of the period by item (a machine's cost is the minutes
 charged at its tier's `cost_usd_hour`), and its `granted` the credits the
-period granted. Its one write sets an item's margin, which every container of
-the control plane charges at within 30 seconds; it is bounded to a known item
-and a percent from 0 to 100, so it moves no balance and changes no account.
+period granted by plans, purchases, and sign-ups. Its write sets an item's
+margin, which every container of the control plane charges at within 30
+seconds; it is bounded to a known item and a percent from 0 to 100, so it
+moves no balance and changes no account. The other write grants credits to
+one account by hand, from the accounts table: a whole number from 1 to
+100,000, added once per reference the page makes for the attempt, and
+recorded as a ledger row with the reason `grant`, which is what the account's
+list of grants reads.
 
 A turn is what the operator calls a session of the agent: its `message` is
 the first words, about 140 characters, of the `user_message` that began it;
@@ -662,7 +679,14 @@ every step re-reads the whole session; the next turn resumes from the summary.
   `{field: [tags]}`, every file it makes kept in the library. Only fal's own
   hosts are reached and the key leaves no answer. Video and `fal_run` ask the
   person first, naming the endpoint and fal's estimate; an image or a sound
-  runs at once, its cost in its result. `studio/references/generation.md`
+  runs at once, its cost in its result. That cost is fal's price of the
+  endpoint times the units fal says it billed the call (`generation.call_cost`),
+  so a call is not run until fal has given its price. Prices are kept in the
+  database (`fal_prices`, migration `20261208000000_fal_prices.sql`): one fal
+  gave within the hour is used by every turn and machine without asking fal
+  again, whose pricing API refuses a key a few requests in quick succession,
+  and one however old stands where its pricing API does not answer.
+  `studio/references/generation.md`
   says how the agent chooses, the person's named model first, and how a
   picture made from a render keeps the design.
 - **Outside tools on treg.** Where the deployment's secret has `TREG_TOKEN`,
@@ -701,8 +725,12 @@ every step re-reads the whole session; the next turn resumes from the summary.
   (`connector_usage`, `connector_daily`), and a thing an account made in the
   shared account (an ElevenLabs or Fish Audio voice) recorded as its own
   (`connector_resources`), so another account's requests never reach it and
-  lists leave it out. A request that is not a read asks the person first,
-  except to treg, which asks over $0.25. A new service is an entry in
+  lists leave it out. What a call cost is charged as it is answered: treg's
+  as treg states it, fal's at its price of the endpoint times the units fal
+  says it billed, once per fal request. A queued fal request is priced at the
+  endpoint it was submitted to, recorded under the account as the submit is
+  answered, since fal's result address leaves the endpoint's subpath out. A request that is not a read asks the
+  person first, except to treg, which asks over $0.25. A new service is an entry in
   `relay.CONNECTORS` and a key.
 - **Attachments and reading.** A person attaches any file to a message: the
   page keeps each as a library entry of its own under Attachments

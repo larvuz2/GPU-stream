@@ -38,11 +38,21 @@ Every image and video model names its references in the prompt by position,
 `@Image1`, `@Image2`, `@Video1`, in the order their URLs are given
 (`video_arguments`, `image_arguments`).
 
-What a generation cost is fal's to say: its pricing API gives each model's
-price per unit (`Fal.cost`), which times the units a call made (images,
-seconds of video or of sound, thousands of characters spoken) is the estimate
-shown; where the unit is not one a call counts, fal's own per-call estimate
-stands in.
+What a generation cost is fal's to say. Its pricing API gives each model's
+price per unit (`Fal.prices`), and the answer to a request's result names the
+units fal billed for it (`x-fal-billable-units`, `Fal.run`), so a finished
+call cost the one times the other, whatever the unit (`call_cost`). The
+price is asked for before a call is submitted, and a call fal gives no price
+for is not run, so nothing is spent that cannot be charged. Prices are kept
+in a price book (`PriceBook`; the service's is its database), so a price fal
+gave within `CATALOG_SECONDS` is not asked for again by any client reading the
+same book, and one however old stands when fal's pricing API does not answer;
+fal's pricing API refuses a key a few requests in quick succession, so asking
+it once per client would stall calls made at once. What a person is told
+before a call is an estimate (`Fal.cost`): the price times the units a call
+will make (images, seconds of video or of sound, thousands of characters
+spoken), or fal's own per-call estimate where the unit is not one a call
+counts.
 
 Polling asks the caller whether to go on (`alive`), so a turn that is stopped
 cancels what it queued rather than paying for it to finish.
@@ -80,6 +90,7 @@ file larger than the caller keeps is not fetched whole (`Fal.download`).
 
 from __future__ import annotations
 
+import math
 import mimetypes
 import re
 import threading
@@ -220,6 +231,13 @@ SPEECH_VOICES = (
 # The voice a line is spoken in where none is chosen, which is the model's own default
 SPEECH_VOICE = "Kore"
 POLL_SECONDS = 3.0
+# The header of a result's answer naming the units fal billed for the request, and the one naming the request
+BILLED_HEADER = "x-fal-billable-units"
+REQUEST_HEADER = "x-fal-request-id"
+# The longest fal's pricing API is waited on in all where it asks to be asked again later (429), and the wait where it names
+# none, or one of nothing
+PRICE_WAIT_SECONDS = 30.0
+PRICE_RETRY_SECONDS = 5.0
 
 
 class GenerationStopped(Exception):
@@ -390,14 +408,16 @@ class Made:
 class Generator(Protocol):
     """What the agent's generation tools need of fal, which a test stands in for."""
 
-    def run(self, model: str, arguments: dict[str, Any], alive: Callable[[], bool], limit_seconds: float) -> dict[str, Any]:
-        """Run one generation to its end and return fal's result for it."""
+    def run(
+        self, model: str, arguments: dict[str, Any], alive: Callable[[], bool], limit_seconds: float
+    ) -> tuple[dict[str, Any], float | None]:
+        """Run one generation to its end: fal's result for it, and the units fal billed for it, or nothing where it did not say."""
 
     def download(self, url: str, limit_bytes: int) -> tuple[bytes, str]:
         """A result's bytes and their content type, refused over `limit_bytes` (`TooLarge`)."""
 
     def cost(self, model: str, units: dict[str, float]) -> float | None:
-        """What fal says a call made of these units costs, in dollars, or nothing where it does not say."""
+        """fal's estimate of what a call made of these units costs, in dollars, or nothing where it gives none."""
 
     def models(self, query: str | None, category: str | None, limit: int) -> list[Endpoint]:
         """fal's catalog searched for words and a category, in fal's order."""
@@ -488,6 +508,35 @@ def audio_units(kind: str, prompt: str, seconds: float | None) -> dict[str, floa
     if kind == "speech":
         return {"1000 character": len(prompt) / 1000}
     return {"second": float(seconds)} if seconds else {}
+
+
+def billed_units(said: str | None) -> float | None:
+    """The units an answer's `x-fal-billable-units` says fal billed, or nothing where it is absent or no number of units."""
+    try:
+        units = float(said) if said else None
+    except ValueError:
+        return None
+    return units if units is not None and math.isfinite(units) and units >= 0 else None
+
+
+def call_cost(fal: Generator, endpoint: str, billed: float | None, units: dict[str, float]) -> float | None:
+    """What a finished call of an endpoint cost Moody, in dollars: the one place a fal call's cost is settled.
+
+    In this order: the endpoint's price times the units fal billed for the
+    call (`billed`, from its result's answer), whatever the price's unit;
+    where fal did not say them, the estimate from the units the call made as
+    counted here (`units`), else fal's own estimate of a call (`Fal.cost`);
+    and where neither gives a cost, one unit of the price, so a priced call
+    is never charged nothing. Nothing only where fal gives no price at all,
+    which a call is refused for before it runs.
+    """
+    price = fal.price(endpoint)
+    if price is None:
+        return None
+    if billed is not None:
+        return round(price.usd * billed, 6)
+    estimated = fal.cost(endpoint, units)
+    return estimated if estimated is not None and estimated > 0 else price.usd
 
 
 def video_kilotokens(resolution: str, aspect_ratio: str, seconds: float) -> float:
@@ -1061,8 +1110,9 @@ def made_units(result: Any, files: list[Made]) -> dict[str, float]:
 
     Its pictures and videos are counted, and the pictures' megapixels added
     up where the result gives each one's size; a length is the result's
-    `duration` in seconds, and in minutes. A call priced in another unit is
-    left to fal's estimate of a call (`Fal.cost`).
+    `duration` in seconds, and in minutes. They estimate a call only where
+    fal did not say what it billed (`call_cost`); a call priced in another
+    unit is left to fal's estimate of a call (`Fal.cost`).
     """
     units: dict[str, float] = {}
     for kind in ("image", "video"):
@@ -1079,27 +1129,67 @@ def made_units(result: Any, files: list[Made]) -> dict[str, float]:
     return units
 
 
+class PriceBook(Protocol):
+    """Where the prices fal gave are kept, beyond one client, for `Fal.prices`."""
+
+    def kept(self, endpoints: Collection[str]) -> dict[str, tuple[Price, float]]:
+        """The kept price of each of these endpoints that has one, with its age in seconds."""
+
+    def keep(self, prices: dict[str, Price]) -> None:
+        """Keep these prices as fal gave them now, each replacing what was kept of its endpoint."""
+
+
+class MemoryPrices:
+    """A price book held by one client, for as long as it runs: `Fal`'s where it is handed none."""
+
+    def __init__(self) -> None:
+        self.prices: dict[str, tuple[Price, float]] = {}
+        self.lock = threading.Lock()
+
+    def kept(self, endpoints: Collection[str]) -> dict[str, tuple[Price, float]]:
+        """The kept price of each of these endpoints that has one, with its age in seconds."""
+        now = time.monotonic()
+        with self.lock:
+            return {endpoint: (self.prices[endpoint][0], now - self.prices[endpoint][1]) for endpoint in endpoints if endpoint in self.prices}
+
+    def keep(self, prices: dict[str, Price]) -> None:
+        """Keep these prices as fal gave them now."""
+        now = time.monotonic()
+        with self.lock:
+            self.prices.update({endpoint: (price, now) for endpoint, price in prices.items()})
+
+
 class Fal:
     """fal's queue API, pricing API, and catalog, with a key (`FAL_KEY`).
 
     Both clients hold every request they make, redirects included, to fal's
     own hosts (`held_to_fal`). `transport` stands in for the network in a
     test. What fal says of its catalog is kept for `CATALOG_SECONDS`
-    (`remembered`); two calls that ask at once may both ask fal, and neither
-    waits on the other.
+    (`remembered`), and a price it gave in `book` for longer (`prices`),
+    in this client's memory where it is handed no book; two calls that ask at
+    once may both ask fal, and neither waits on the other.
     """
 
-    def __init__(self, key: str, transport: httpx.BaseTransport | None = None) -> None:
+    def __init__(self, key: str, transport: httpx.BaseTransport | None = None, book: PriceBook | None = None) -> None:
         hooks = {"request": [held_to_fal]}
         self.key = key
         self.http = httpx.Client(timeout=60, headers={"Authorization": f"Key {key}"}, transport=transport, event_hooks=hooks)
         # Results and schemas are public on fal's hosts: fetched without the key, which goes only to fal's APIs
         self.files = httpx.Client(timeout=300, follow_redirects=True, transport=transport, event_hooks=hooks)
         self.answers: dict[tuple[str, ...], tuple[float, Any]] = {}
+        self.book: PriceBook = book or MemoryPrices()
+        # How a wait fal's pricing API asks for is waited, which a test replaces
+        self.sleep: Callable[[float], None] = time.sleep
         self.lock = threading.Lock()
 
-    def run(self, model: str, arguments: dict[str, Any], alive: Callable[[], bool], limit_seconds: float) -> dict[str, Any]:
-        """Submit a generation and poll it until it ends.
+    def run(
+        self, model: str, arguments: dict[str, Any], alive: Callable[[], bool], limit_seconds: float
+    ) -> tuple[dict[str, Any], float | None]:
+        """Submit a generation and poll it until it ends: fal's result, and the units fal billed for it.
+
+        The units are what the answer to the result's request says
+        (`BILLED_HEADER`, `billed_units`), which fal's other answers do not
+        carry; nothing where it does not say them.
 
         Raises:
             GenerationStopped: `alive` said to stop; the request was canceled.
@@ -1130,7 +1220,7 @@ class Fal:
         result = self.http.get(queued["response_url"])
         if result.status_code >= 400:
             raise RuntimeError(f"fal could not generate it: {self._reason(result)}")
-        return result.json()
+        return result.json(), billed_units(result.headers.get(BILLED_HEADER))
 
     def download(self, url: str, limit_bytes: int) -> tuple[bytes, str]:
         """A result's bytes and their content type, from fal's storage, read no further than `limit_bytes`.
@@ -1157,12 +1247,13 @@ class Fal:
     def cost(self, model: str, units: dict[str, float]) -> float | None:
         """fal's estimate of a call's cost: its price per unit times the call's units of that kind.
 
-        `units` counts what the call made by unit name, in the singular fal's
-        price names (`image`, `unit` for a model priced per output, `1000
-        token` for a video priced in tokens); a model priced in another unit is
-        estimated by fal from past calls. The
-        estimate is something to show, never something a generation waits
-        on, so a pricing API that does not answer leaves it out.
+        `units` counts what the call made, or will make, by unit name, in the
+        singular fal's price names (`image`, `unit` for a model priced per
+        output, `1000 token` for a video priced in tokens); a model priced in
+        another unit is estimated by fal from past calls. It is what a person
+        is told before a call, and what a finished call is charged only where
+        fal did not say what it billed (`call_cost`); an estimate fal does not
+        give is left out.
         """
         price = self.price(model)
         if price is None:
@@ -1233,43 +1324,81 @@ class Fal:
     def prices(self, endpoints: Collection[str]) -> dict[str, Price]:
         """fal's price of each of these endpoints that has one, those not known within the hour asked for at once.
 
-        A price is something to show, never something a call waits on, so a
-        pricing API that does not answer leaves them out. fal refuses a
-        request for several where it prices one of them not at all, so such
-        an answer is kept for none of them.
+        A call is never run without a price (`call_cost`), so what fal gave is
+        kept in the price book (`book`). An endpoint not answered in this
+        client's memory within `CATALOG_SECONDS` is read from the book, and a
+        price kept there within the hour is taken as fal's answer, with no
+        request to fal; the rest are asked of fal, and what it prices is kept.
+        Where fal's pricing API does not answer, a kept price stands however
+        old. An endpoint fal answers with no price for is not priced, whatever
+        the book holds, which is read again only when fal gives no answer. fal
+        refuses a request for several where it prices one of them not at all,
+        so such an answer is kept for none of them, and each stands on its
+        kept price.
         """
         known: dict[str, Price] = {}
-        wanted = []
+        unknown = []
         for endpoint in dict.fromkeys(endpoints):
-            kept = self.recalled(("price", endpoint))
-            if kept is not None:
-                if kept[0] is not None:
-                    known[endpoint] = kept[0]
+            recalled = self.recalled(("price", endpoint))
+            if recalled is not None:
+                if recalled[0] is not None:
+                    known[endpoint] = recalled[0]
             elif is_endpoint(endpoint):
+                unknown.append(endpoint)
+        kept = self.book.kept(unknown) if unknown else {}
+        wanted = []
+        for endpoint in unknown:
+            price, age = kept.get(endpoint, (None, CATALOG_SECONDS))
+            if price is not None and age < CATALOG_SECONDS:
+                self.remember(("price", endpoint), price, age)
+                known[endpoint] = price
+            else:
                 wanted.append(endpoint)
         if not wanted:
             return known
-        try:
-            response = self.http.get(f"{PLATFORM_URL}/models/pricing", params=[("endpoint_id", endpoint) for endpoint in wanted])
-            if response.status_code == 404 and len(wanted) > 1:
-                return known
-            listed = {}
-            if response.status_code != 404:
-                response.raise_for_status()
-                listed = {
-                    str(price["endpoint_id"]): Price(float(price["unit_price"]), str(price["unit"]).lower().rstrip("s"))
-                    for price in response.json()["prices"]
-                }
-        except (httpx.HTTPError, RuntimeError, KeyError, TypeError, ValueError):
-            return known
+        listed = self.asked_prices(wanted)
+        if listed is None:
+            return {**known, **{endpoint: kept[endpoint][0] for endpoint in wanted if endpoint in kept}}
+        priced = {endpoint: listed[endpoint] for endpoint in wanted if endpoint in listed}
+        if priced:
+            self.book.keep(priced)
         for endpoint in wanted:
             self.remember(("price", endpoint), listed.get(endpoint))
             if endpoint in listed:
                 known[endpoint] = listed[endpoint]
         return known
 
+    def asked_prices(self, wanted: list[str]) -> dict[str, Price] | None:
+        """fal's pricing API's answer for these endpoints, those it does not price left out, or nothing where it gave none.
+
+        Where it asks to be asked again later (429), it is, after the wait
+        its `retry-after` names, until the waits would pass
+        `PRICE_WAIT_SECONDS` in all: it refuses a key a few requests in
+        quick succession, and a call waits on its price.
+        """
+        waited = 0.0
+        while True:
+            try:
+                response = self.http.get(f"{PLATFORM_URL}/models/pricing", params=[("endpoint_id", endpoint) for endpoint in wanted])
+                if response.status_code == 404:
+                    return None if len(wanted) > 1 else {}
+                if response.status_code != 429:
+                    response.raise_for_status()
+                    return {
+                        str(price["endpoint_id"]): Price(float(price["unit_price"]), str(price["unit"]).lower().rstrip("s"))
+                        for price in response.json()["prices"]
+                    }
+            except (httpx.HTTPError, RuntimeError, KeyError, TypeError, ValueError):
+                return None
+            said = response.headers.get("retry-after", "")
+            wait = (float(said) if said.replace(".", "", 1).isdigit() else 0.0) or PRICE_RETRY_SECONDS
+            if waited + wait > PRICE_WAIT_SECONDS:
+                return None
+            self.sleep(wait)
+            waited += wait
+
     def price(self, endpoint: str) -> Price | None:
-        """fal's price of one endpoint, or nothing where it gives none or does not answer (`prices`)."""
+        """fal's price of one endpoint, or nothing where it gives none, or does not answer and never did (`prices`)."""
         return self.prices([endpoint]).get(endpoint)
 
     def read(self, client: httpx.Client, url: str, params: dict[str, Any]) -> Any:
@@ -1302,10 +1431,10 @@ class Fal:
             kept = self.answers.get(question)
         return (kept[1],) if kept is not None and time.monotonic() - kept[0] < CATALOG_SECONDS else None
 
-    def remember(self, question: tuple[str, ...], answer: Any) -> None:
-        """Keep fal's answer to a question, the oldest answers going once there are `CATALOG_ANSWERS`."""
+    def remember(self, question: tuple[str, ...], answer: Any, age: float = 0.0) -> None:
+        """Keep fal's answer to a question, given `age` seconds ago, the oldest answers going once there are `CATALOG_ANSWERS`."""
         with self.lock:
-            self.answers[question] = (time.monotonic(), answer)
+            self.answers[question] = (time.monotonic() - age, answer)
             if len(self.answers) > CATALOG_ANSWERS:
                 for stale in sorted(self.answers, key=lambda one: self.answers[one][0])[: len(self.answers) - CATALOG_ANSWERS]:
                     del self.answers[stale]

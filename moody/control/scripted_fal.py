@@ -8,7 +8,9 @@ so what is tested is the client's own reading of fal's answers, through the
 requests it makes of fal. The catalog (`ENDPOINTS`) holds GPT Image 2.5's
 Flare text-to-image and edit, its Sunburst edit, Tripo's text-to-3D and
 image-to-3D, a video and a music model, one fal retired, one that runs only in
-real time, and one that wants a path on a machine; each with an OpenAPI
+real time, one that wants a path on a machine, a 3D model priced by the
+generation and a picture model by the megapixel, neither with an estimate of
+a call from fal; each with an OpenAPI
 document shaped as fal serves them (`openapi`), a price, fal's estimate of a
 call, and what a run of it answers. Any other endpoint the queue is sent (a
 preset's) answers with images where it was asked for a number of them, and
@@ -19,9 +21,14 @@ words are in its id, name, and description, and lists retired entries as
 fal's does. Every request that arrives is kept (`requests`), and what each run
 was sent (`runs`); a request to a host that is not fal's never arrives, since
 the client refuses it first. `down` makes the catalog and the schemas fail as
-an unreachable fal would, `answers` replaces what a run of an endpoint
-answers, and `refusing` makes the queue refuse one, echoing the request's key
-as a careless server might.
+an unreachable fal would, and `prices_down` the pricing API; `throttled` are
+the waits the pricing API asks for, one 429 each, before it answers again.
+`answers` replaces what a run of an endpoint answers, `billing` the units
+fal says it billed a run of one in the result's answer (said of none
+otherwise), and `refusing` makes the queue refuse one, echoing the request's
+key as a careless server might. As on fal, the answer to a submit names its
+request (`x-fal-request-id`) and bills nothing, and the request's addresses
+name the endpoint's owner and app without its subpath.
 """
 
 from __future__ import annotations
@@ -29,6 +36,7 @@ from __future__ import annotations
 import itertools
 import json
 import re
+import uuid
 from typing import Any
 
 import httpx
@@ -47,6 +55,8 @@ MUSIC = "elevenlabs/music/v2.5"
 RETIRED = "fal-ai/old-image"
 REALTIME = "decart/live/realtime"
 TRAINER = "someone/trainer"
+MESH = "someone/mesh-maker"
+QUICK = "someone/quick-picture"
 SIZE_CLASSES = ["square_hd", "square", "portrait_4_3", "portrait_16_9", "landscape_4_3", "landscape_16_9"]
 FILE = {
     "type": "object",
@@ -179,6 +189,17 @@ ENDPOINTS: dict[str, dict[str, Any]] = {
         "schema": ({"prompt": PROMPT}, ["prompt"], {"images": IMAGES}),
     },
     REALTIME: {"entry": ("Live Restyle", "video-to-video", "Restyles a stream in real time over WebRTC.", "active"), "price": (0.02, "seconds")},
+    MESH: {
+        "entry": ("Mesh Maker", "image-to-3d", "A 3D mesh from one photo.", "active"),
+        "price": (0.25, "generations"),
+        "schema": ({"image_url": {"type": "string", "description": "The photo to make a mesh of."}}, ["image_url"],
+                   {"model_mesh": {"$ref": "#/components/schemas/File"}}),
+    },
+    QUICK: {
+        "entry": ("Quick Picture", "text-to-image", "Pictures in a blink.", "active"),
+        "price": (0.003, "megapixels"),
+        "schema": ({"prompt": PROMPT, "num_images": GPT_INPUTS["num_images"]}, ["prompt"], {"images": IMAGES}),
+    },
     TRAINER: {
         "entry": ("A Trainer", "training", "Trains a style.", "active"),
         "price": (2.0, "units"),
@@ -198,7 +219,10 @@ class ScriptedFal:
         self.answers: dict[str, dict[str, Any]] = {}
         self.refusing: set[str] = set()
         self.down = False
-        self.results: dict[str, dict[str, Any]] = {}
+        self.prices_down = False
+        self.throttled: list[str] = []
+        self.billing: dict[str, str] = {}
+        self.results: dict[str, tuple[dict[str, Any], dict[str, str]]] = {}
         self.ids = itertools.count(1)
         self.transport = httpx.MockTransport(self.handle)
 
@@ -211,6 +235,11 @@ class ScriptedFal:
         if url.host == "api.fal.ai" and url.path == "/v1/models":
             return self.catalog(request)
         if url.host == "api.fal.ai" and url.path == "/v1/models/pricing":
+            if self.prices_down:
+                raise httpx.ConnectError("fal's pricing is out of reach", request=request)
+            if self.throttled:
+                return httpx.Response(429, json={"error": "Too Many Requests", "message": "Rate limit exceeded"},
+                                      headers={"retry-after": self.throttled.pop(0)})
             return self.pricing(request)
         if url.host == "api.fal.ai" and url.path == "/v1/models/pricing/estimate":
             wanted = json.loads(request.content)["endpoints"]
@@ -284,21 +313,25 @@ class ScriptedFal:
             body = json.loads(request.content)
             self.runs.append((path, body))
             ran = next(self.ids)
+            request_id = str(uuid.UUID(int=ran))
             owner, app = path.split("/")[:2]
-            base = f"{QUEUE}/{owner}/{app}/requests/r{ran}"
-            self.results[base] = self.answers.get(path) or self.answer(path, body, ran)
-            return httpx.Response(200, json={"request_id": f"r{ran}", "status_url": f"{base}/status", "response_url": base, "cancel_url": f"{base}/cancel"})
+            base = f"{QUEUE}/{owner}/{app}/requests/{request_id}"
+            said = {"x-fal-request-id": request_id, **({"x-fal-billable-units": self.billing[path]} if path in self.billing else {})}
+            self.results[base] = (self.answers.get(path) or self.answer(path, body, ran), said)
+            queued = {"request_id": request_id, "status_url": f"{base}/status", "response_url": base, "cancel_url": f"{base}/cancel"}
+            return httpx.Response(200, json=queued, headers={"x-fal-request-id": request_id})
         base = f"{QUEUE}/{path}"
         if base.endswith("/status"):
             return httpx.Response(200, json={"status": "COMPLETED"})
         if base.endswith("/cancel"):
             return httpx.Response(200, json={"success": True})
-        return httpx.Response(200, json=self.results[base])
+        result, said = self.results[base]
+        return httpx.Response(200, json=result, headers=said)
 
     @staticmethod
     def answer(endpoint: str, body: dict[str, Any], ran: int) -> dict[str, Any]:
         """What a run of an endpoint answers: the files it makes, on fal's storage, and what else it says."""
-        if endpoint in (TEXT_TO_3D, IMAGE_TO_3D):
+        if endpoint in (TEXT_TO_3D, IMAGE_TO_3D, MESH):
             mesh = {"url": f"{FILES}/boat-{ran}.glb", "content_type": "model/gltf-binary", "file_name": "boat.glb"}
             return {"model_mesh": mesh, "rendered_image": {"url": f"{FILES}/boat-{ran}.png", "content_type": "image/png"},
                     "model_urls": {"glb": dict(mesh)}, "task_id": f"task-{ran}"}

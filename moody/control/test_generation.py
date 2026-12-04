@@ -10,7 +10,9 @@ is read into its fields, their limits, and what the endpoint makes; that a
 generation tool's arguments land in the fields that take them and an input
 the schema refuses is refused; that references find an endpoint's sibling
 that takes them; that a result's files are found wherever it puts them; and
-that a download is bounded and fal's key never comes back in a message. The
+that a price is waited for as fal asks, kept for when fal does not answer,
+and what a finished call is charged; that a download is bounded and fal's key
+never comes back in a message. The
 tools that use this are tested through the agent in `test_api.py`.
 """
 
@@ -24,6 +26,7 @@ from generation import (
     Fal,
     TooLarge,
     Unfit,
+    call_cost,
     endpoint_input,
     fal_url,
     fitted,
@@ -31,7 +34,9 @@ from generation import (
     output_files,
     runnable,
 )
-from scripted_fal import EDIT, FILES, IMAGE_TO_3D, MUSIC, REALTIME, RETIRED, SUNBURST, TEXT_TO_3D, TEXT_TO_IMAGE, TRAINER, VIDEO, ScriptedFal
+from scripted_fal import (
+    EDIT, FILES, IMAGE_TO_3D, MESH, MUSIC, REALTIME, RETIRED, SUNBURST, TEXT_TO_3D, TEXT_TO_IMAGE, TRAINER, VIDEO, ScriptedFal,
+)
 
 KEY = "fal-key-that-never-shows"
 
@@ -121,6 +126,49 @@ def test_the_catalog_a_schema_and_a_price_are_each_asked_once_an_hour(fal, monke
     with pytest.raises(CatalogUnreachable):
         client.models("something new", None, 10)
     assert client.models("gpt image 2.5", None, 10) == client.models("gpt image 2.5", None, 10), "what was read stays read"
+
+
+def test_a_price_fal_asks_to_be_asked_again_for_is_waited_for_as_its_retry_after_says_within_a_bound(fal):
+    client, scripted = fal
+    waits: list[float] = []
+    client.sleep = waits.append
+    scripted.throttled = ["24"]
+    assert str(client.price(EDIT)) == "$1 per unit" and waits == [24.0]
+    scripted.throttled = ["20", "20"]
+    assert client.price(VIDEO) is None and waits == [24.0, 20.0], "a second wait would pass the bound, so fal is not asked a third time"
+    assert asked(scripted, "api.fal.ai", "/v1/models/pricing") == 4
+    scripted.throttled = ["0"] * 50
+    assert client.price(VIDEO) is None and sum(waits[2:]) <= generation.PRICE_WAIT_SECONDS, "a wait of nothing is no leave to ask without end"
+    assert all(wait > 0 for wait in waits)
+
+
+def test_a_price_fal_gave_stands_however_old_when_its_pricing_api_does_not_answer(fal, monkeypatch):
+    client, scripted = fal
+    now = [1000.0]
+    monkeypatch.setattr(generation.time, "monotonic", lambda: now[0])
+    given = client.price(EDIT)
+    now[0] += 10 * generation.CATALOG_SECONDS
+    scripted.prices_down = True
+    assert client.price(EDIT) == given and client.prices([EDIT, VIDEO]) == {EDIT: given}, "a price never given stays unknown"
+    scripted.prices_down = False
+    assert str(client.price(VIDEO)) == "$0.07 per second", "fal answering again is asked again"
+
+
+def test_a_finished_call_costs_what_fal_billed_else_what_it_counts_else_one_unit_of_its_price(fal):
+    client, scripted = fal
+    assert call_cost(client, VIDEO, 2, {"second": 6}) == 0.14, "fal's billed units, not the seconds counted"
+    assert asked(scripted, "api.fal.ai", "/v1/models/pricing/estimate") == 0
+    assert call_cost(client, VIDEO, None, {"second": 6}) == 0.42, "the seconds counted, where fal did not say"
+    assert call_cost(client, EDIT, None, {}) == 0.1086, "fal's estimate, where nothing counts its unit"
+    assert call_cost(client, MESH, None, {}) == 0.25, "one unit of the price, where fal estimates nothing either"
+    scripted.prices_down = True
+    assert call_cost(client, "nobody/nothing", 3, {}) is None, "nothing at all where fal never gave a price"
+    _, billed = client.run(TEXT_TO_IMAGE, {"prompt": "a lamp", "num_images": 1}, lambda: True, 60)
+    assert billed is None, "a result's answer that names no units says none"
+    scripted.billing[TEXT_TO_IMAGE] = "3"
+    assert client.run(TEXT_TO_IMAGE, {"prompt": "a lamp", "num_images": 1}, lambda: True, 60)[1] == 3.0
+    scripted.billing[TEXT_TO_IMAGE] = "several"
+    assert client.run(TEXT_TO_IMAGE, {"prompt": "a lamp", "num_images": 1}, lambda: True, 60)[1] is None
 
 
 def test_a_schema_says_each_input_its_limits_what_the_endpoint_makes_and_which_argument_goes_where(fal):

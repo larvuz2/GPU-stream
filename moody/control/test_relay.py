@@ -13,9 +13,11 @@ machine got back.
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 import pytest
@@ -25,6 +27,8 @@ import relay
 from agent import Agent
 from api import create_app
 from definitions import operators, read_agents, read_skills
+from generation import Fal
+from scripted_fal import IMAGE_TO_3D, TEXT_TO_3D, ScriptedFal
 from service import Sessions
 from test_api import (
     ALICE,
@@ -76,6 +80,14 @@ def service(request: httpx.Request) -> httpx.Response:
             return httpx.Response(403, json={"detail": "User is locked. Reason: Exhausted balance."})
         if path.startswith("/fal-ai/big"):
             return httpx.Response(200, content=bytes(range(256)) * 4096, headers={"content-type": "image/png"})
+        if path.endswith("/stream"):
+            said = {"content-type": "text/event-stream", "x-fal-request-id": "streamed-1", "x-fal-billable-units": "3"}
+            return httpx.Response(200, content=b"data: {}\n\n", headers=said)
+        if "/requests/" in path:
+            # A queued request's result, which a request named `billed-...` says fal billed two units for
+            request_id = path.rsplit("/", 1)[-1]
+            said = {"x-fal-request-id": request_id, **({"x-fal-billable-units": "2"} if request_id.startswith("billed") else {})}
+            return httpx.Response(200, json={"model_mesh": {"url": "https://v3.fal.media/files/house.glb"}}, headers=said)
         return httpx.Response(200, json={"request_id": "r1", "host": host, "path": path})
     if host == "api.elevenlabs.io":
         if path == "/v1/voices/add":
@@ -103,6 +115,8 @@ def relayed() -> SimpleNamespace:
 
     sessions.relayer = relay.Relay({"treg": KEYS["treg_token"], "fal": KEYS["fal_key"], "elevenlabs": KEYS["elevenlabs_key"]},
                                    transport=httpx.MockTransport(recorded))
+    # fal's prices and catalog, which a relayed fal answer is charged by
+    sessions.fal_client = Fal(KEYS["fal_key"], transport=ScriptedFal().transport)
     with TestClient(create_app(sessions, sessions.config, CATALOG)) as client:
         machines = {}
         for who in ("alice", "bob"):
@@ -111,7 +125,7 @@ def relayed() -> SimpleNamespace:
             session = store.sessions[started.json()["session"]["id"]]
             assert session["status"] == "running", "the start ran inline"
             machines[who] = SimpleNamespace(session=session, env=launcher.envs[-1])
-        yield SimpleNamespace(client=client, store=store, reached=reached, alice=machines["alice"], bob=machines["bob"])
+        yield SimpleNamespace(client=client, sessions=sessions, store=store, reached=reached, alice=machines["alice"], bob=machines["bob"])
 
 
 def through_proxy(relayed: SimpleNamespace, who: str, method: str, host: str, path: str, **sent: Any) -> httpx.Response:
@@ -180,6 +194,50 @@ def test_a_machines_spending_call_is_charged_its_cost_under_what_it_made_and_at_
     assert through_proxy(relayed, "alice", "POST", "queue.fal.run", "fal-ai/flux/dev", json={}).status_code == 402
     assert len(relayed.reached) == reached, "nothing reached a service"
     assert relayed.client.get("/v1/relay/treg/catalog/search?q=voice", headers=headers).status_code == 200, "reading the catalog is free"
+
+
+def test_a_relayed_fal_result_is_charged_once_its_price_times_the_units_fal_billed_and_one_billing_none_is_not(relayed, caplog):
+    ledger = relayed.store.tables["credit_ledger"]
+    fetch = lambda path: through_proxy(relayed, "alice", "GET", "queue.fal.run", path)
+    assert fetch(f"{IMAGE_TO_3D}/requests/billed-7").status_code == 200
+    (row,) = [row for row in ledger.values() if (row["reference"] or "").startswith("relay:fal:")]
+    assert (row["reference"], row["reason"], row["cost_usd"]) == ("relay:fal:billed-7", "connectors", 0.02), (
+        "two units at fal's $0.01 a credit, at the margin of a 3D model")
+    assert relayed.store.connector_usage[(relayed.alice.session["id"], "fal")]["spend_micro"] == 20_000, "counted as spend, as treg's cost is"
+    assert fetch(f"{IMAGE_TO_3D}/requests/billed-7").status_code == 200
+    assert len(ledger) == 1, "the same result fetched again is the same request, charged once"
+    assert relayed.store.connector_usage[(relayed.alice.session["id"], "fal")]["spend_micro"] == 20_000, "and counted as spend once"
+    assert fetch(f"{IMAGE_TO_3D}/requests/r-9").status_code == 200 and len(ledger) == 1, "an answer that names no units charges nothing"
+    with caplog.at_level(logging.WARNING, logger="service"):
+        unpriced = fetch("tripo3d/h3.1/requests/billed-8")
+    assert unpriced.status_code == 200 and len(ledger) == 1, "billed units with no price to be had pass on uncharged"
+    (warned,) = [record.getMessage() for record in caplog.records if "billed-8" in record.getMessage()]
+    assert relayed.alice.session["user_id"] in warned and "tripo3d/h3.1" in warned and "2 units" in warned
+
+
+def test_a_fal_result_sent_elsewhere_is_refused_and_a_streamed_run_is_charged_at_its_endpoint(relayed):
+    before = len(relayed.reached)
+    hooked = through_proxy(relayed, "alice", "POST", "queue.fal.run", IMAGE_TO_3D, params={"fal_webhook": "https://hooks.example.com/done"}, json={})
+    assert hooked.status_code == 403 and len(relayed.reached) == before, "a result the relay would not see is not asked for"
+    assert through_proxy(relayed, "alice", "POST", "fal.run", f"{IMAGE_TO_3D}/stream", json={}).status_code == 200
+    (row,) = [row for row in relayed.store.tables["credit_ledger"].values() if (row["reference"] or "").startswith("relay:fal:")]
+    assert (row["reference"], row["cost_usd"]) == ("relay:fal:streamed-1", 0.03), "three units at the price of the endpoint streamed"
+
+
+def test_a_queued_fal_request_is_charged_once_at_the_endpoint_submitted_though_its_result_address_drops_the_subpath(relayed):
+    scripted = ScriptedFal()
+    relayed.sessions.relayer = relay.Relay({"fal": KEYS["fal_key"]}, transport=scripted.transport)
+    relayed.sessions.fal_client = Fal(KEYS["fal_key"], transport=scripted.transport)
+    scripted.billing[TEXT_TO_3D] = "30"
+    submitted = through_proxy(relayed, "alice", "POST", "queue.fal.run", TEXT_TO_3D, json={"prompt": "a small wooden boat"})
+    assert submitted.status_code == 200
+    request_id, result = submitted.json()["request_id"], urlsplit(submitted.json()["response_url"]).path.lstrip("/")
+    assert result == f"tripo3d/h3.1/requests/{request_id}", "fal's result address names the app, not the endpoint"
+    for _ in range(2):
+        assert through_proxy(relayed, "alice", "GET", "queue.fal.run", result).status_code == 200
+    (row,) = [row for row in relayed.store.tables["credit_ledger"].values() if (row["reference"] or "").startswith("relay:fal:")]
+    assert (row["reference"], row["reason"], row["cost_usd"]) == (f"relay:fal:{request_id}", "connectors", 0.3), (
+        "thirty units at the submitted endpoint's $0.01 a credit, charged once however often the result is fetched")
 
 
 def test_a_program_reaches_each_connected_host_with_that_services_own_credential_and_no_other(relayed):

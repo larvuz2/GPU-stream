@@ -59,6 +59,7 @@ from dataclasses import replace
 import io
 import itertools
 import json
+import logging
 import os
 import re
 import shlex
@@ -103,12 +104,15 @@ from loop import PREFIX, SDK_VARIABLES, Settings, Workspace, child_environment, 
 from scripted_loop import Reply, ScriptedLoop
 from transcript import Transcript
 from turn import BUILT_INS, Blocks, fetchable, inside
+import generation
 from generation import (
     AUDIO_MODELS, IMAGE_MODELS, SPEECH_VOICES, VIDEO_MODELS, Fal, GenerationStopped, Price, audio_arguments, audio_units, image_arguments,
     video_kilotokens,
 )
 from scripted_api import ScriptedKeys
-from scripted_fal import EDIT, FILES, IMAGE_TO_3D, MUSIC, REALTIME, RETIRED, SUNBURST, TEXT_TO_3D, TEXT_TO_IMAGE, TRAINER, VIDEO, ScriptedFal
+from scripted_fal import (
+    EDIT, FILES, IMAGE_TO_3D, MESH, MUSIC, QUICK, REALTIME, RETIRED, SUNBURST, TEXT_TO_3D, TEXT_TO_IMAGE, TRAINER, VIDEO, ScriptedFal,
+)
 from scripted_stripe import KEY as STRIPE_KEY, WEBHOOK_SECRET, ScriptedStripe
 from scripted_treg import CLONE, PICTURE, PROFILE, READER, SPEAK, SPEECH_BYTES, STATUS, VOICE, ScriptedTreg
 import treg as treg_module
@@ -123,6 +127,7 @@ import admin
 import billing
 import browser
 import reading
+import service as service_module
 import unreal
 
 CATALOG = Catalog(Path(__file__).resolve().parent.parent / "catalog.json")
@@ -199,6 +204,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "epic_connections": {"scope": ""},
     "credit_ledger": {"session_id": None, "reference": None, "cost_usd": None, "project_id": None},
     "margins": {},
+    "fal_prices": {},
 }
 
 
@@ -228,12 +234,12 @@ class FakeStore:
         self.connector_usage: dict[tuple[str, str], dict[str, int]] = {}
         self.connector_resources: dict[tuple[str, str], dict[str, Any]] = {}
         self.tables: dict[str, dict[Any, dict[str, Any]]] = {
-            "sessions": self.sessions, "api_keys": self.keys, "profiles": self.profiles,
+            "sessions": self.sessions, "api_keys": self.keys, "profiles": self.profiles, "connector_resources": self.connector_resources,
             **{
                 table: {}
                 for table in (
                     "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections",
-                    "credit_ledger", "margins",
+                    "credit_ledger", "margins", "fal_prices",
                 )
             },
         }
@@ -292,6 +298,8 @@ class FakeStore:
             found = [s for s in self.sessions.values() if s["project_id"] == p_project and s["app"] == "workspace" and s["status"] in OPEN]
             if found:
                 return dict(found[0])
+            if p_credits_per_minute > 0 and profile["credits"] < p_credits_per_minute:
+                raise Refused(*Store.REFUSALS["insufficient_credits"])
         else:
             if profile["credits"] < max(p_credits_per_minute, 1):
                 raise Refused(*Store.REFUSALS["insufficient_credits"])
@@ -360,7 +368,8 @@ class FakeStore:
         return self.connector_totals(self.connector_daily.get((p_user, p_connector), empty), self.connector_usage.get((p_session, p_connector)))
 
     def moody_connector_own(self, p_connector: str, p_resource: str, p_user: str, p_project: str | None, p_kind: str) -> str:
-        return self.connector_resources.setdefault((p_connector, p_resource), {"user_id": p_user, "project_id": p_project, "kind": p_kind})["user_id"]
+        made = {"connector": p_connector, "resource_id": p_resource, "user_id": p_user, "project_id": p_project, "kind": p_kind}
+        return self.connector_resources.setdefault((p_connector, p_resource), made)["user_id"]
 
     def moody_connector_owners(self, p_connector: str, p_resources: list[str]) -> list[dict[str, str]]:
         return [
@@ -575,7 +584,9 @@ class FakeStore:
             elif operator == "neq":
                 rows = [r for r in rows if text(r.get(column)) != value]
             elif operator == "in":
-                rows = [r for r in rows if text(r.get(column)) in value.strip("()").split(",")]
+                # A value in double quotes is one the Data API would read a reserved character of (a dot, a comma)
+                listed = [one.strip('"') for one in value.strip("()").split(",")]
+                rows = [r for r in rows if text(r.get(column)) in listed]
             elif operator == "is":
                 rows = [r for r in rows if r.get(column) is None]
             elif operator == "gt":
@@ -1158,7 +1169,13 @@ class FakeFal:
         # What the next runs raise, one each, before any run answers again
         self.failures: list[Exception] = []
 
-    def run(self, model: str, arguments: dict[str, Any], alive: Callable[[], bool], limit_seconds: float) -> dict[str, Any]:
+    def run(
+        self, model: str, arguments: dict[str, Any], alive: Callable[[], bool], limit_seconds: float
+    ) -> tuple[dict[str, Any], float | None]:
+        """fal's result of a run, and no word of the units it billed, so the call is charged as its result counts."""
+        return self.result(model, arguments), None
+
+    def result(self, model: str, arguments: dict[str, Any]) -> dict[str, Any]:
         self.calls.append((model, arguments))
         if self.failures:
             raise self.failures.pop(0)
@@ -1185,7 +1202,13 @@ class FakeFal:
         return round(0.15 * units["image"], 4)
 
     def price(self, model: str) -> Price | None:
-        """The presets' prices as fal's pricing API gives them, for what an approval says."""
+        """The presets' prices as fal's pricing API gives them, which a call is held to and an approval says."""
+        if model in VIDEO_MODELS.values():
+            return Price(0.473, "second")
+        if model == AUDIO_MODELS["speech"]:
+            return Price(0.045, "1000 character")
+        if model in AUDIO_MODELS.values():
+            return Price(0.002, "second")
         return Price(0.15, "image") if model in [one for pair in IMAGE_MODELS.values() for one in pair] else None
 
 
@@ -5894,15 +5917,16 @@ def test_sound_is_generated_by_kind_shown_with_a_player_and_kept_like_pictures(s
     assert [[item["kind"] for item in end["media"]] for end in ends] == [["audio"], ["audio"] * 3, ["audio"] * 2, ["audio"], ["audio"], ["audio"]]
     assert all(item["url"].startswith("https://storage.example.test/") for end in ends for item in end["media"])
     assert [end["summary"] for end in ends] == [
-        "1 song saved to @song, about 11 credits", "3 instrumentals, about 33 credits", "2 sounds, about 2 credits", "1 sound",
-        "1 spoken line, under 1 credit", "1 spoken line, under 1 credit"], "a song is costed by the seconds fal says it made, a sound by those asked for, a line by its characters"
+        "1 song saved to @song, about 11 credits", "3 instrumentals, about 33 credits", "2 sounds, about 2 credits", "1 sound, under 1 credit",
+        "1 spoken line, under 1 credit", "1 spoken line, under 1 credit"], (
+        "a song is costed by the seconds fal says it made, a sound by those asked for, a line by its characters")
     entry = next(e["data"]["asset"] for e in log if e["kind"] == "library")
     assert (entry["tag"], entry["section"], [item["kind"] for item in entry["media"]]) == ("@song", "Music", ["audio"])
     assert entry["media"][0]["name"].endswith(".wav") and sum("/generations/" in path for path in store.files) == 8
     told = [tool_results(model.requests[index])[call["id"]]["content"] for index, call in enumerate((song, bed, door, wave, line, plain), start=1)]
     assert "Generated 1 song. Saved to @song (Music)" in told[0] and '"seed": 41' in told[0] and '"credits": 11.05' in told[0]
     assert "Generated 3 instrumentals." in told[1] and '"model": "minimax/music-3"' in told[1]
-    assert '"credits": null' in told[3], "a sound whose length the model chose has no estimate where fal gives none"
+    assert '"credits": 0.26' in told[3], "a sound whose length the model chose, which nothing counts, is charged one unit of its price"
 
     # What a kind does not take is sent back before anything is paid for
     spent = len(fal.calls)
@@ -7876,7 +7900,8 @@ def test_fal_runs_a_generation_through_its_queue_and_prices_it():
 
     fal = Fal("fal-key")
     fal.http = httpx.Client(headers=fal.http.headers, transport=httpx.MockTransport(answer))
-    assert fal.run("fal-ai/nano-banana-pro", {"prompt": "a lighthouse"}, lambda: True, 60) == {"images": [{"url": "https://v3.fal.media/files/out.png"}]}
+    assert fal.run("fal-ai/nano-banana-pro", {"prompt": "a lighthouse"}, lambda: True, 60) == (
+        {"images": [{"url": "https://v3.fal.media/files/out.png"}]}, None), "an answer that names no billed units says none"
     submit, status, result = seen
     assert str(submit.url) == "https://queue.fal.run/fal-ai/nano-banana-pro" and json.loads(submit.content) == {"prompt": "a lighthouse"}
     assert submit.headers["authorization"] == "Key fal-key" and str(status.url) == f"{queue}/status" and str(result.url) == queue
@@ -8242,6 +8267,189 @@ def test_each_generation_is_charged_once_under_what_it_made_with_the_calls_own_r
     for end, row in zip(ended(client, film["id"]), charges):
         assert end["ok"] and end["cost_usd"] == row["cost_usd"] and end["credits"] == -row["delta"] > 0
         assert end["credits"] == studio.sessions.price(row["reason"], row["cost_usd"]), "credits, at the item's margin, from one helper"
+
+
+def fal_asked(scripted: ScriptedFal, path: str) -> int:
+    """How many requests reached fal's API at one path."""
+    return sum(1 for request in scripted.requests if request.url.host == "api.fal.ai" and request.url.path == path)
+
+
+def test_a_fal_run_is_charged_its_price_times_the_units_fal_billed_whatever_the_unit(studio, fal_catalog):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    picture_entry(studio, film["id"], "@render", "Courtyard render")
+    fal_catalog.billing[MESH] = "2"
+    mesh = use("fal_run", endpoint=MESH, input={}, references={"image_url": ["@render"]})
+    model.script(reply(mesh), reply(say("Done.")))
+    message(client, film["id"], "A mesh of the render")
+    (charge,) = tool_charges(studio)
+    assert (charge["reason"], charge["cost_usd"]) == ("connectors", 0.5), "two generations at $0.25, where nothing counts a generation"
+    assert ended(client, film["id"])[-1]["credits"] == studio.sessions.price("connectors", 0.5)
+    assert fal_asked(fal_catalog, "/v1/models/pricing") == 1, "the price asked before the run is the one charged at"
+    assert fal_asked(fal_catalog, "/v1/models/pricing/estimate") == 0, "no estimate is asked of a call fal said it billed"
+
+
+def test_a_picture_fal_billed_one_megapixel_unit_is_charged_for_one_not_for_the_megapixels_counted(studio, fal_catalog):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    fal_catalog.answers[QUICK] = {"images": [{"url": f"{FILES}/small.png", "content_type": "image/png", "width": 512, "height": 512}]}
+    fal_catalog.billing[QUICK] = "1"
+    model.script(reply(use("generate_image", prompt="A lamp", model=QUICK)), reply(say("Done.")))
+    message(client, film["id"], "A small lamp")
+    (charge,) = tool_charges(studio)
+    assert (charge["reason"], charge["cost_usd"]) == ("images", 0.003), "fal billed one unit, where 512x512 counts 0.26 megapixels"
+
+
+def test_a_call_fal_billed_is_charged_though_its_file_is_too_large_to_keep(studio, fal_catalog):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    with_config(studio, library_file_limit_bytes=1)
+    model.script(reply(use("generate_image", prompt="A lamp")), reply(say("Done.")))
+    message(client, film["id"], "A small lamp")
+    refused = ended(client, film["id"])[-1]
+    assert not refused["ok"] and "not kept" in refused["summary"]
+    (charge,) = tool_charges(studio)
+    assert charge["reason"] == "images" and charge["cost_usd"] > 0, "fal billed the call whether or not its picture was kept"
+
+
+def test_a_result_fal_said_no_units_of_is_charged_as_counted_and_a_priced_call_nothing_counts_one_unit(studio, fal_catalog):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    picture_entry(studio, film["id"], "@render", "Courtyard render")
+    fal_catalog.answers[QUICK] = {"images": [{"url": f"{FILES}/small.png", "content_type": "image/png", "width": 1000, "height": 500}]}
+    picture = use("generate_image", prompt="A lamp", model=QUICK)
+    mesh = use("fal_run", endpoint=MESH, input={}, references={"image_url": ["@render"]})
+    model.script(reply(picture), reply(mesh), reply(say("Done.")))
+    message(client, film["id"], "A lamp and a mesh")
+    counted, unit = tool_charges(studio)
+    assert (counted["reason"], counted["cost_usd"]) == ("images", 0.0015), "half a megapixel, as the result counts it"
+    assert (unit["reason"], unit["cost_usd"]) == ("connectors", 0.25), "one generation, where nothing counts and fal estimates none"
+
+
+def test_a_call_whose_price_fal_asks_to_be_asked_again_for_waits_as_asked_and_is_charged(studio, fal_catalog):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    waits: list[float] = []
+    studio.agent.generator.sleep = waits.append
+    fal_catalog.throttled = ["24"]
+    fal_catalog.billing[TEXT_TO_3D] = "30"
+    model.script(reply(use("fal_run", endpoint=TEXT_TO_3D, input={"prompt": "a boat"})), reply(say("Done.")))
+    message(client, film["id"], "A boat")
+    assert waits == [24.0], "the wait fal's retry-after named"
+    assert [run for run, _ in fal_catalog.runs] == [TEXT_TO_3D]
+    (charge,) = tool_charges(studio)
+    assert (charge["reason"], charge["cost_usd"]) == ("connectors", 0.3)
+
+
+def test_a_call_fal_gives_no_price_for_is_refused_before_anything_is_submitted(studio, fal_catalog):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    fal_catalog.prices_down = True
+    calls = [use("fal_run", endpoint=TEXT_TO_3D, input={"prompt": "a boat"}, save_to={"section": "Props", "name": "Boat", "tag": "@boat"}),
+             use("generate_image", prompt="A lamp", model=QUICK), use("generate_image", prompt="A lamp")]
+    model.script(*(reply(call) for call in calls), reply(say("Nothing ran.")))
+    message(client, film["id"], "A boat and two lamps")
+    for end, endpoint in zip(ended(client, film["id"]), (TEXT_TO_3D, QUICK, "fal-ai/nano-banana-pro")):
+        assert not end["ok"] and end["summary"] == (
+            f"fal gave no price for {endpoint} just now, so it was not run and nothing was spent. "
+            "Try again in a minute, or use another endpoint."), end["summary"]
+    assert fal_catalog.runs == [] and not any(request.url.host == "queue.fal.run" for request in fal_catalog.requests), "nothing reached the queue"
+    assert not tool_charges(studio)
+    assert "@boat" not in [a["tag"] for a in client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"]]
+
+
+@pytest.fixture
+def kept_prices(studio: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> ScriptedFal:
+    """fal stood in for behind the deployment's own client (`Sessions.fal`), its prices kept in the database."""
+    scripted = ScriptedFal()
+    monkeypatch.setattr(service_module, "Fal", lambda key, book=None: Fal(key, transport=scripted.transport, book=book))
+    return scripted
+
+
+def next_turns_fal(studio: SimpleNamespace) -> Fal:
+    """The fal client a turn's own `Sessions` makes, as each turn of the deployment makes one afresh, handed to the agent."""
+    studio.sessions.fal_client = None
+    studio.agent.generator = studio.sessions.fal()
+    return studio.agent.generator
+
+
+def a_boat(studio: SimpleNamespace, project_id: str, said: str) -> None:
+    """One turn of a project that runs fal's 3D model of a boat."""
+    studio.model.script(reply(use("fal_run", endpoint=TEXT_TO_3D, input={"prompt": "a boat"})), reply(say("Done.")))
+    message(studio.client, project_id, said)
+
+
+def kept_price(store: FakeStore, endpoint: str, usd: float, unit: str, age_seconds: float) -> None:
+    """A price of an endpoint the database kept `age_seconds` ago."""
+    store.insert("fal_prices", {"endpoint": endpoint, "usd": usd, "unit": unit,
+                                "updated_at": (moment() - timedelta(seconds=age_seconds)).isoformat()})
+
+
+def test_a_price_fal_gave_within_the_hour_is_used_by_the_next_turn_with_no_request_to_its_pricing_api(studio, kept_prices):
+    film = new_project(studio.client)
+    kept_prices.billing[TEXT_TO_3D] = "30"
+    for said in ("A boat", "Another boat"):
+        next_turns_fal(studio)
+        a_boat(studio, film["id"], said)
+    assert fal_asked(kept_prices, "/v1/models/pricing") == 1, "the second turn's client read the price the first kept"
+    assert [run for run, _ in kept_prices.runs] == [TEXT_TO_3D] * 2
+    assert [row["cost_usd"] for row in tool_charges(studio)] == [0.3, 0.3]
+
+
+def test_a_kept_price_older_than_the_hour_is_asked_of_fal_again_and_replaced(studio, kept_prices):
+    film = new_project(studio.client)
+    kept_prices.billing[TEXT_TO_3D] = "30"
+    kept_price(studio.store, TEXT_TO_3D, 0.5, "credit", generation.CATALOG_SECONDS + 60)
+    next_turns_fal(studio)
+    a_boat(studio, film["id"], "A boat")
+    assert fal_asked(kept_prices, "/v1/models/pricing") == 1
+    (charge,) = tool_charges(studio)
+    assert charge["cost_usd"] == 0.3, "at fal's price now, not the one kept"
+    (row,) = studio.store.rows("fal_prices", endpoint=f"eq.{TEXT_TO_3D}")
+    assert row["usd"] == 0.01 and moment() - datetime.fromisoformat(row["updated_at"]) < timedelta(minutes=1)
+
+
+def test_a_kept_price_however_old_stands_when_fals_pricing_api_is_down_or_throttled_past_its_bound(studio, kept_prices):
+    film = new_project(studio.client)
+    kept_prices.billing[TEXT_TO_3D] = "30"
+    kept_price(studio.store, TEXT_TO_3D, 0.02, "credit", 10 * generation.CATALOG_SECONDS)
+    kept_prices.prices_down = True
+    next_turns_fal(studio)
+    a_boat(studio, film["id"], "A boat")
+    kept_prices.prices_down = False
+    kept_prices.throttled = ["24"] * 20
+    waits: list[float] = []
+    next_turns_fal(studio).sleep = waits.append
+    a_boat(studio, film["id"], "Another boat")
+    assert waits and set(waits) == {24.0} and len(kept_prices.throttled) > 0, "each ask stops at the bound, fal still throttling"
+    assert [run for run, _ in kept_prices.runs] == [TEXT_TO_3D] * 2, "each call runs on the kept price"
+    assert [row["cost_usd"] for row in tool_charges(studio)] == [0.6, 0.6]
+
+
+def test_a_price_book_that_fails_leaves_the_call_to_fals_answer_and_does_not_fail_it(studio, kept_prices, monkeypatch, caplog):
+    film = new_project(studio.client)
+    kept_prices.billing[TEXT_TO_3D] = "30"
+    store = studio.store
+    rows, upsert = store.rows, store.upsert
+
+    def unread(table: str, **query: str) -> list[dict[str, Any]]:
+        if table == "fal_prices":
+            raise httpx.ConnectError("the database is out of reach")
+        return rows(table, **query)
+
+    def unwritten(table: str, row: dict[str, Any], on_conflict: str) -> dict[str, Any]:
+        if table == "fal_prices":
+            raise httpx.ConnectError("the database is out of reach")
+        return upsert(table, row, on_conflict)
+
+    monkeypatch.setattr(store, "rows", unread)
+    monkeypatch.setattr(store, "upsert", unwritten)
+    next_turns_fal(studio)
+    with caplog.at_level(logging.WARNING, logger="service"):
+        a_boat(studio, film["id"], "A boat")
+    (end,) = ended(studio.client, film["id"])
+    assert end["ok"] and [row["cost_usd"] for row in tool_charges(studio)] == [0.3]
+    assert sum("fal's" in record.getMessage() and "prices" in record.getMessage() for record in caplog.records) == 2, "a read and a write"
 
 
 def test_what_a_spending_call_made_names_the_item_it_is_charged_under():
@@ -8813,6 +9021,72 @@ def test_the_admin_margin_write_refuses_an_unknown_item_and_a_percent_out_of_ran
     assert set_margin(client, "images", 100).status_code == 200 and set_margin(client, "agent", 0).status_code == 200, "both ends are margins"
 
 
+def grant_credits(client: TestClient, user_id: str, credits: Any, reference: str = "0b6c1f2e-5a1d-4c7e-9f3a-2d8e6b4a1c00",
+                  password: str = ADMIN_PASSWORD) -> httpx.Response:
+    return client.post(f"/v1/admin/users/{user_id}/credits", headers=admin_auth(password), json={"credits": credits, "reference": reference})
+
+
+def grant_rows(store: FakeStore) -> list[dict[str, Any]]:
+    return [row for row in store.tables["credit_ledger"].values() if row["reason"] == "grant"]
+
+
+def test_an_admin_grant_adds_the_credits_to_the_account_and_records_a_ledger_row_with_reason_grant(operated):
+    client, store = operated.client, operated.store
+    granted = grant_credits(client, BOB.id, 1000)
+    assert granted.status_code == 200, granted.text
+    assert granted.headers["cache-control"] == "no-store"
+    assert store.profiles[BOB.id]["credits"] == 1040 and granted.json()["balance"] == 1040
+    [row] = grant_rows(store)
+    assert (row["user_id"], row["delta"], row["reference"]) == (BOB.id, 1000, f"grant:{BOB.id}:0b6c1f2e-5a1d-4c7e-9f3a-2d8e6b4a1c00")
+    assert granted.json()["grant"] == {"credits": 1000, "at": row["created_at"]}
+    assert granted.json()["grants"] == [granted.json()["grant"]]
+    assert {user["id"]: user["credits"] for user in admin_get(client, "users")["users"]}[BOB.id] == 1040
+
+
+def test_the_same_admin_grant_sent_twice_grants_once(operated):
+    client, store = operated.client, operated.store
+    first, again = grant_credits(client, BOB.id, 500), grant_credits(client, BOB.id, 500)
+    assert first.status_code == again.status_code == 200
+    assert store.profiles[BOB.id]["credits"] == 540 and again.json()["balance"] == 540
+    assert again.json()["grant"] == first.json()["grant"], "the retry answers the grant as first recorded"
+    assert len(grant_rows(store)) == 1
+    assert grant_credits(client, BOB.id, 500, reference="another-attempt").json()["balance"] == 1040, "a new attempt grants again"
+
+
+def test_an_admin_grant_refuses_credits_out_of_range_an_unknown_account_and_no_password_and_writes_nothing(operated):
+    client, store = operated.client, operated.store
+    for credits in (0, -5, 2.5, 100_001):
+        refused = grant_credits(client, BOB.id, credits)
+        assert refused.status_code == 400, f"{credits} is no grant"
+        assert refused.json()["error"] == "Credits are a whole number from 1 to 100,000."
+    assert grant_credits(client, BOB.id, 10, reference="no").status_code == 400
+    assert grant_credits(client, BOB.id, 10, reference="not/a/reference").status_code == 400
+    for user_id in (str(uuid.uuid4()), "bob"):
+        unknown = grant_credits(client, user_id, 10)
+        assert unknown.status_code == 404 and unknown.json()["error"] == "No such account."
+    assert grant_credits(client, BOB.id, 10, password="wrong").status_code == 401
+    assert client.post(f"/v1/admin/users/{BOB.id}/credits", json={"credits": 10, "reference": "an-attempt"}).status_code == 401
+    assert client.get(f"/v1/admin/users/{BOB.id}/grants").status_code == 401
+    assert grant_rows(store) == [] and store.profiles[BOB.id]["credits"] == 40, "nothing was written"
+    assert grant_credits(client, BOB.id, 100_000).status_code == 200 and grant_credits(client, CAROL.id, 1, "one-more-try").status_code == 200, (
+        "both ends are grants"
+    )
+
+
+def test_an_accounts_grants_are_listed_newest_first_with_when_each_was_recorded(operated):
+    client, store = operated.client, operated.store
+    grant_credits(client, ALICE.id, 100, reference="first-attempt")
+    grant_credits(client, ALICE.id, 250, reference="second-attempt")
+    grant_credits(client, BOB.id, 7, reference="bobs-attempt")
+    store.insert("credit_ledger", {"user_id": ALICE.id, "delta": 2000, "reason": "plan", "created_at": ago(hours=1)})
+    recorded = {row["reference"]: row["created_at"] for row in grant_rows(store)}
+    assert admin_get(client, f"users/{ALICE.id}/grants") == {"grants": [
+        {"credits": 250, "at": recorded[f"grant:{ALICE.id}:second-attempt"]}, {"credits": 100, "at": recorded[f"grant:{ALICE.id}:first-attempt"]},
+    ]}, "the account's own grants alone, not its plan's credits"
+    assert admin_get(client, f"users/{CAROL.id}/grants") == {"grants": []}
+    assert client.get(f"/v1/admin/users/{uuid.uuid4()}/grants", headers=admin_auth()).status_code == 404
+
+
 def test_the_reports_read_a_turn_as_the_agent_writes_it(studio, monkeypatch):
     client, model = studio.client, studio.model
     film = new_project(client)
@@ -9154,7 +9428,7 @@ def test_the_workspace_starts_once_per_project_and_is_reused(studio):
 
     (machine,) = workspace_rows(store)
     assert [session["app"] for session, _, _ in launcher.started] == ["workspace"], "one machine for every command of the project"
-    assert (machine["project_id"], machine["tier"], machine["credits_per_minute"]) == (film["id"], "cpu", 0)
+    assert (machine["project_id"], machine["tier"]) == (film["id"], "cpu")
     folder = project_folder(film["id"])
     ran = [command for sandbox, command in launcher.commands if sandbox == "sb-1"]
     assert [command.split("\n", 1)[1] for command in ran] == ["ffmpeg -version", "python3 -c 'print(2)'", "ls"]
@@ -9244,21 +9518,54 @@ def test_the_workspace_is_never_listed_or_shown(studio):
     assert machine["sandbox_id"] in launcher.stopped, "deleting the project stops its workspace with its engines"
 
 
-def test_the_workspace_costs_no_credits(studio):
-    client, model, launcher, store, sessions = studio.client, studio.model, studio.launcher, studio.store, studio.sessions
-    film = new_project(client)
-    store.profiles[ALICE.id]["credits"] = 0.001
+def test_a_workspace_is_asked_for_at_its_tiers_minute_price_at_the_margin_of_machines(studio):
+    client, model, store, sessions = studio.client, studio.model, studio.store, studio.sessions
+    film, other = new_project(client), new_project(client, name="Other")
     model.script(reply(use("workspace", command="ls", description="Listing the files")), reply(say("Listed.")))
     message(client, film["id"], "List them")
     (machine,) = workspace_rows(store)
-    assert machine["status"] == "running" and machine["credits_per_minute"] == 0, "it starts on an account with no credits"
-    assert store.profiles[ALICE.id]["credits"] == 0, "the turn's model took the last of them"
+    assert machine["credits_per_minute"] == sessions.minute_credits(CATALOG.workspace["tier"]) > 0, "a minute of the cpu tier"
 
-    did = sessions.reconcile()
-    assert did["out_of_credits"] == 0 and launcher.stopped == [], "and is not stopped when the credits are gone"
-    assert store.profiles[ALICE.id]["credits"] == 0
-    refused = client.post(f"/v1/projects/{film['id']}/engines", headers=auth("alice-token"), json={"app": "filmcraft", "tier": "cpu"})
-    assert refused.status_code == 402, "an engine still needs credits"
+    store.tables["margins"]["compute"] = {"item": "compute", "percent": sessions.margin("compute") + 30}
+    sessions.forget_margins()
+    model.script(reply(use("workspace", command="ls", description="Listing the files")), reply(say("Listed.")))
+    message(client, other["id"], "List them here")
+    later = next(row for row in workspace_rows(store) if row["project_id"] == other["id"])
+    assert later["credits_per_minute"] > machine["credits_per_minute"], "its minutes are priced at the margin of compute"
+
+
+def test_a_workspace_is_stopped_when_the_credits_run_out_and_the_next_command_is_told_so_plainly(studio):
+    client, model, launcher, store, sessions = studio.client, studio.model, studio.launcher, studio.store, studio.sessions
+    film = new_project(client)
+    first = use("workspace", command="ls", description="Listing the files")
+    later = use("workspace", command="ls", description="Listing the files again")
+    done: list[dict[str, int]] = []
+
+    def spent_out(request: dict[str, Any]) -> dict[str, Any]:
+        store.profiles[ALICE.id]["credits"] = 0
+        done.append(sessions.reconcile())
+        return reply(later)
+
+    model.script(reply(first), spent_out, reply(say("Out of credits.")))
+    message(client, film["id"], "List them twice")
+    (machine,) = workspace_rows(store)
+    assert done[0]["out_of_credits"] == 1 and machine["sandbox_id"] in launcher.stopped, "stopped as every machine is"
+    assert (machine["status"], machine["end_reason"]) == ("ended", "out of credits")
+    told = tool_results(model.requests[2])[later["id"]]
+    assert told["is_error"] and told["content"] == OUT_OF_CREDITS_CALL, "no other workspace starts, and the model is told plainly"
+    assert len(launcher.started) == 1
+
+
+def test_an_account_whose_credits_do_not_pay_a_minute_is_refused_a_workspace_with_the_out_of_credits_message(studio):
+    client, model, launcher, store = studio.client, studio.model, studio.launcher, studio.store
+    film = new_project(client)
+    store.profiles[ALICE.id]["credits"] = 0.001
+    work = use("workspace", command="ls", description="Listing the files")
+    model.script(reply(work), reply(say("Out of credits.")))
+    message(client, film["id"], "List them")
+    (end,) = ended(client, film["id"])
+    assert not end["ok"] and end["summary"] == OUT_OF_CREDITS_CALL, "told as every spend refused at a balance of nothing"
+    assert workspace_rows(store) == [] and launcher.started == [], "nothing was started"
 
 
 def test_the_workspaces_pool_takes_no_app_capacity_and_apps_take_none_of_its(studio):
@@ -9339,4 +9646,4 @@ def test_the_launcher_runs_the_workspace_on_the_machine_it_names():
     ((_, settings),) = module.started
     assert module.images == ["cutroom"] and settings["image"] == "image:cutroom" and settings["application"] == "cutroom"
     assert settings["env"]["SELKIES_MODAL_PROJECT"] == f"projects/{project}", "it opens in the project's folder as an engine does"
-    assert CATALOG.workspace["image"] == "cutroom" and CATALOG.workspace["credits_per_minute"] == 0
+    assert CATALOG.workspace["image"] == "cutroom"

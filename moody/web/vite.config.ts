@@ -94,7 +94,7 @@ export default defineConfig({
         studio: path.resolve(root, 'app/index.html'),
         // The development gallery of the agent's interactive cards, which nothing links to.
         cards: path.resolve(root, 'app/cards/index.html'),
-        // The operator's read-only admin page, which nothing links to either (`src/admin/main.tsx`).
+        // The operator's admin page, which nothing links to either (`src/admin/main.tsx`).
         admin: path.resolve(root, 'admin/index.html'),
         // The pages the apps run in when they run in the browser, which the studio frames. Each
         // program is fetched beside its page into public/engines (scripts/engines.ts).

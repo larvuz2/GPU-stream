@@ -42,8 +42,8 @@ A project's agent also has a machine of its own, its workspace
 (`Sessions.workspace`): a session of the internal app `WORKSPACE`, which no
 person starts, lists, or sees, on which the agent runs its own commands. It
 is one per project, settled by the database however many containers ask at
-once, runs in a pool of its own (`Config.workspace_capacity`), and costs no
-credits.
+once, runs in a pool of its own (`Config.workspace_capacity`), and is
+charged by the minute at its tier's price, as every machine is.
 
 Moody Studio adds projects around that. A project is a row its user owns, and
 every route that names one finds it through the user first (`owned_project`),
@@ -175,7 +175,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
-from typing import Any, Callable, Iterator, Protocol
+from typing import Any, Callable, Collection, Iterator, Protocol
 from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit, urlunsplit
 
 import httpx
@@ -185,6 +185,7 @@ import genui
 import reading
 import relay
 import thumbs
+from generation import CatalogUnreachable, Fal, Generator, Price, billed_units, is_endpoint
 from github_client import EPIC_FLOW, EPIC_SCOPE, GitHub, GitHubError, Grant, agent_branch, read_state, seal, sign_state, unseal
 from models import ANTHROPIC, CAN, CLAUDE_SDK, LOOPS, MOODY, Model, Models
 from provider_anthropic import KeyUnchecked, key_accepted
@@ -419,9 +420,9 @@ class Admitted:
     It carries what goes out, or the answer the relay gives itself (`answer`,
     treg's `home`), and what settling its answer has to do: record the thing
     it makes (`makes`), or leave other accounts' things out of the list it
-    asks for (`lists`). `reference` is what a charge of its cost is made once
-    under: the agent's call that sent it, where the agent did, else the
-    service's own id of the call (`connector_settle`).
+    asks for (`lists`). `reference` is the agent's call that sent it, where
+    the agent did, which a charge of its cost is made once under unless the
+    service bills by the request and names it (`relayed_cost`).
     """
 
     connector: relay.Connector
@@ -1002,6 +1003,72 @@ def spending_item(*names: str) -> str:
     return next((item for item, said in SPENDING_WORDS if words & said), "connectors")
 
 
+def fal_item(category: str) -> str:
+    """The margin item a fal endpoint's work is charged under, by what its category makes (`text-to-video` makes video)."""
+    return spending_item(category.rsplit("-to-", 1)[-1])
+
+
+def fal_endpoint_item(fal: Generator | None, endpoint: str) -> str:
+    """The margin item a fal endpoint's work is charged under, by its category in fal's catalog (`fal_item`).
+
+    Where fal's catalog cannot say (it has no such endpoint, or does not
+    answer), it is a connector's.
+    """
+    try:
+        found = fal.endpoint(endpoint) if fal is not None and is_endpoint(endpoint) else None
+    except CatalogUnreachable:
+        found = None
+    return fal_item(found.category) if found is not None else "connectors"
+
+
+class StorePrices:
+    """The prices fal gave, kept in the database's `fal_prices` for every turn and machine (`generation.PriceBook`).
+
+    Each agent turn runs on a `Sessions` of its own, and so a `Fal` of its
+    own, so a price kept in one client's memory would be asked of fal again by
+    the next, and fal's pricing API refuses a key a few requests in quick
+    succession. Only ids `is_endpoint` accepts reach a filter, each in double
+    quotes, since PostgREST reserves the dot in an `in.()` list. A price's
+    age is from its row's `updated_at`, which each write sets, since an
+    upsert that merges keeps the stored columns it is not sent. The book
+    never fails a call: a read or write that raises is logged at WARNING and
+    is nothing kept, so fal is asked as if the book were empty.
+    """
+
+    def __init__(self, store: Any) -> None:
+        self.store = store
+
+    def kept(self, endpoints: Collection[str]) -> dict[str, tuple[Price, float]]:
+        """The kept price of each of these endpoints that has one, with its age in seconds."""
+        named = sorted({endpoint for endpoint in endpoints if is_endpoint(endpoint)})
+        if not named:
+            return {}
+        moment = datetime.now(timezone.utc)
+        try:
+            quoted = ",".join(f'"{one}"' for one in named)
+            rows = self.store.rows("fal_prices", endpoint=f"in.({quoted})")
+            return {
+                str(row["endpoint"]): (
+                    Price(float(row["usd"]), str(row["unit"])),
+                    (moment - datetime.fromisoformat(row["updated_at"])).total_seconds(),
+                )
+                for row in rows
+            }
+        except Exception:
+            log.warning("fal's kept prices could not be read; fal is asked for them", exc_info=True)
+            return {}
+
+    def keep(self, prices: dict[str, Price]) -> None:
+        """Keep these prices as fal gave them now, each replacing its endpoint's row."""
+        try:
+            for endpoint, price in prices.items():
+                self.store.upsert(
+                    "fal_prices", {"endpoint": endpoint, "usd": price.usd, "unit": price.unit, "updated_at": now()}, on_conflict="endpoint"
+                )
+        except Exception:
+            log.warning("fal's prices could not be kept; the next turn asks fal for them again", exc_info=True)
+
+
 def ended_reason(status: int) -> tuple[str, bool]:
     """Why a machine's process ended, by its exit status, and whether that was a crash (`Sessions.reconcile`)."""
     reason = {ENDED_UNUSED: "idle", ENDED_STOPPED: "stopped", **dict.fromkeys(ENDED_AT_LIMIT, TIME_LIMIT)}.get(
@@ -1176,6 +1243,8 @@ class Sessions:
         self.stripe = stripe or billing.Stripe(config.stripe_key)
         # The connector relay's way out, made at its first use (`relay`)
         self.relayer: relay.Relay | None = None
+        # fal's client, made at its first use (`fal`)
+        self.fal_client: Fal | None = None
         # The models the deployment's keys reach, which a person's `agent_model` is one of and a turn runs on
         self.models = models or Models(catalog.data, config)
         # Whether Anthropic accepts a key a person brings (`provider_anthropic.key_accepted`, or a test's stand-in)
@@ -1779,7 +1848,7 @@ class Sessions:
         These are what a start's first minute of credits covers with the new machine
         (`moody_request_session`), and what a cap an operator put on the account counts, across every
         project of the account; `outside` leaves out one project's, for a listing beside them. The agent's
-        workspace is none of them: it costs nothing and the cap does not count it (`workspace`).
+        workspace is none of them: neither a start's first minute nor the cap counts it (`workspace`).
         """
         rows = self.store.rows(
             "sessions", user_id=f"eq.{user.id}", app=f"neq.{WORKSPACE}", status=f"in.({','.join(OPEN)})", order="created_at.asc"
@@ -2666,7 +2735,9 @@ class Sessions:
         on (ffmpeg, Python, `treg`, the connected services through the relay),
         so that nothing it does for itself starts one of the apps: a session of
         the app `WORKSPACE`, on the image, tier, and region the catalog's
-        `workspace` entry names, at the credits it names, which are none. It
+        `workspace` entry names, charged by the minute at its tier's price as
+        every machine is (`minute_credits`, the margin of `compute`), and
+        stopped as one is when the account's credits run out (`reconcile`). It
         opens in the project's folder as an engine does. No person starts,
         lists, or sees it: the apps the API starts are the catalog's apps, no
         route that names a session finds it (`owned`), no listing shows it
@@ -2691,9 +2762,14 @@ class Sessions:
         reconciler closes one (`ended_reason`), and another is asked for, so a
         command never goes to a machine that is gone.
 
+        An account whose credits do not pay a minute of it is refused a new
+        one by the database (`insufficient_credits`), which the agent is told
+        as it is told every spend refused at a balance of nothing
+        (`OUT_OF_CREDITS_CALL`); one already open is handed back as it stands.
+
         Raises:
             Refused: 404 for a project that is not the user's, 409 where the account has open all the
-                workspaces it may.
+                workspaces it may, 402 (`OUT_OF_CREDITS_CALL`) where its credits do not pay a minute of a new one.
         """
         project = self.owned_project(user, project_id)
         rows = self.store.rows(
@@ -2709,18 +2785,23 @@ class Sessions:
             return rows[0]
         entry = self.catalog.workspace
         asked = str(uuid.uuid4())
-        row = self.store.rpc(
-            "moody_request_session",
-            p_user=user.id,
-            p_app=WORKSPACE,
-            p_tier=entry["tier"],
-            p_region=entry["region"],
-            p_credits_per_minute=entry["credits_per_minute"],
-            p_capacity=self.config.workspace_capacity,
-            p_project=project["id"],
-            p_account_seats=self.config.workspace_per_account,
-            p_id=asked,
-        )
+        try:
+            row = self.store.rpc(
+                "moody_request_session",
+                p_user=user.id,
+                p_app=WORKSPACE,
+                p_tier=entry["tier"],
+                p_region=entry["region"],
+                p_credits_per_minute=self.minute_credits(entry["tier"]),
+                p_capacity=self.config.workspace_capacity,
+                p_project=project["id"],
+                p_account_seats=self.config.workspace_per_account,
+                p_id=asked,
+            )
+        except Refused as refused:
+            if refused.message == Store.REFUSALS["insufficient_credits"][1]:
+                raise Refused(402, OUT_OF_CREDITS_CALL) from None
+            raise
         if row["id"] == asked and row["status"] == "starting":
             self.jobs.start(row["id"])
         return row
@@ -4423,6 +4504,12 @@ class Sessions:
             })
         return self.relayer
 
+    def fal(self) -> Fal | None:
+        """fal's client, made at its first use where the deployment has fal's key, its prices kept in the database (`StorePrices`)."""
+        if self.fal_client is None and self.config.fal_key:
+            self.fal_client = Fal(self.config.fal_key, book=StorePrices(self.store))
+        return self.fal_client
+
     def relay_environment(self, session: dict[str, Any]) -> dict[str, str]:
         """What a machine is started with so its programs reach the connected services through the relay."""
         return relay.environment(self.config.api_url, self.config.secret_key, session["id"], self.relay_connectors())
@@ -4486,7 +4573,8 @@ class Sessions:
 
         Raises:
             Refused: 404 for a connector this deployment does not have, or a made thing another account owns; 403 for
-                a host or a path it does not pass, or a change to a made thing this account did not make; 400 for a
+                a host, a path, or a query parameter (`Connector.refused_query`) it does not pass, or a change to a
+                made thing this account did not make; 400 for a
                 body the relay must read and cannot; 413 for a body over its limit; 402 once the limits are reached, and
                 for a call on Moody's credential at a balance of nothing (`OUT_OF_CREDITS_CALL`).
         """
@@ -4501,6 +4589,9 @@ class Sessions:
         which = target.route(method, host, parts)
         if which is None:
             raise Refused(403, f"Moody passes {target.title}'s {target.passes}; not {method} {host}/{'/'.join(parts)}.")
+        unpassed = sorted({name.lower() for name, _ in query} & set(target.refused_query))
+        if unpassed:
+            raise Refused(403, f"Moody does not pass {target.title}'s {', '.join(unpassed)}: fetch the result through Moody instead.")
         joined = "/".join(parts)
         admitted = Admitted(target, host, joined, method, which, user_id, project_id, session_id)
         if which.kind == "home":
@@ -4597,28 +4688,27 @@ class Sessions:
         a read answer has its made things recorded, its list filtered, or a
         refusal about Moody's own account told in other words.
 
-        A call the service says cost something is counted against the relay's
-        limits and charged to the account, under the item of what it makes
-        (`spending_item`, by the connector and the path: a treg tool's id
-        names its model) and once per `Admitted.reference`, else per the
-        service's id of the call. A charge that fails is logged and the answer
-        goes back all the same: the call is made, and its reference keeps a
-        later charge of it from being taken twice.
+        A request submitted to a service's queue is recorded with the
+        endpoint it runs (`relayed_submit`), and a call the service says cost
+        something (`relayed_cost`) is counted against the relay's limits and
+        charged to the account, unless the ledger already holds its
+        reference: a result fetched again names the same call, which is
+        counted and charged once. A charge that fails is logged and the
+        answer goes back all the same: the call is made, and its reference
+        keeps a later charge of it from being taken twice.
         """
         target = admitted.connector
         lowered = {name.lower(): value for name, value in headers.items()}
-        cost = lowered.get(target.cost_header, "") if target.cost_header else ""
-        if cost.lstrip("-").isdigit() and int(cost) > 0:
+        self.relayed_submit(admitted, status, lowered)
+        cost = self.relayed_cost(admitted, lowered)
+        if cost is not None and not self.store.rows("credit_ledger", reference=f"eq.{cost[2]}", select="reference"):
+            cost_usd, item, reference = cost
             self.store.rpc(
                 "moody_connector_spent", p_user=admitted.user_id, p_connector=target.name, p_session=admitted.session_id,
-                p_micro=int(cost),
+                p_micro=round(cost_usd * 1_000_000),
             )
-            reference = admitted.reference or f"relay:{target.name}:{lowered.get('x-treg-call-id') or uuid.uuid4().hex}"
             try:
-                self.charge(
-                    admitted.user_id, spending_item(target.name, admitted.path), int(cost) / 1_000_000,
-                    project_id=admitted.project_id, reference=reference,
-                )
+                self.charge(admitted.user_id, item, cost_usd, project_id=admitted.project_id, reference=reference)
             except Exception:
                 # The call is made and answered; the operator settles the charge by its reference
                 log.warning("a charge of %s for %s failed (%s)", admitted.user_id, reference, target.name, exc_info=True)
@@ -4649,6 +4739,96 @@ class Sessions:
             if others:
                 content = json.dumps(relay.without(answer, where, owned.id_field, others)).encode()
         return status, kept, content
+
+    def relayed_cost(self, admitted: Admitted, lowered: dict[str, str]) -> tuple[float, str, str] | None:
+        """What a relayed answer says its call cost Moody, in dollars, with the item and the reference it is charged under.
+
+        A service says it in one of two ways, which its connector names. In
+        millionths of a dollar (`Connector.cost_header`, treg), charged under
+        what the connector and the path name (`spending_item`: a treg tool's
+        id names its model), once per `Admitted.reference`, else per the
+        service's id of the call (`Connector.call_header`). Or in the units it
+        billed (`Connector.units_header`, fal), each at fal's price of the
+        endpoint the request ran (`Fal.prices`), charged under what the
+        endpoint makes (`fal_endpoint_item`), once per the service's id of the
+        request, which a result fetched again names again. That endpoint is
+        the one the request was submitted to where its submit was recorded
+        (`relayed_submit`), else the one its path names
+        (`Connector.priced_endpoint`): fal's result address leaves out an
+        endpoint's subpath. Billed units with no price to be had are logged at
+        WARNING, with the account, the endpoint, the request, and the units,
+        for the operator to settle, and the answer goes back uncharged: it is
+        spent either way. Nothing for an answer that says no cost. A service's
+        id of a call is used only where it has the shape `relay.CALL_ID`
+        holds it to, since it comes from an answer's header.
+        """
+        target = admitted.connector
+        said = lowered.get(target.call_header, "") if target.call_header else ""
+        called = said if relay.CALL_ID.match(said) else ""
+        micro = lowered.get(target.cost_header, "") if target.cost_header else ""
+        if micro.lstrip("-").isdigit() and int(micro) > 0:
+            reference = admitted.reference or f"relay:{target.name}:{called or uuid.uuid4().hex}"
+            return int(micro) / 1_000_000, spending_item(target.name, admitted.path), reference
+        units = billed_units(lowered.get(target.units_header)) if target.units_header else None
+        if not units:
+            return None
+        endpoint = self.submitted_to(target, called) if called else None
+        if endpoint is None and target.priced_endpoint is not None:
+            endpoint = target.priced_endpoint(admitted.host, admitted.path.split("/"))
+        fal = self.fal()
+        price = fal.price(endpoint) if fal is not None and endpoint is not None else None
+        if price is None:
+            log.warning(
+                "a relayed %s call of %s ran %s (request %s, %g units billed) with no price to charge it at",
+                target.name, admitted.user_id, endpoint or admitted.path, called or "unnamed", units,
+            )
+            return None
+        reference = f"relay:{target.name}:{called}" if called else admitted.reference or f"relay:{target.name}:{uuid.uuid4().hex}"
+        return round(price.usd * units, 6), fal_endpoint_item(fal, endpoint), reference
+
+    def relayed_submit(self, admitted: Admitted, status: int, lowered: dict[str, str]) -> None:
+        """Record a request submitted to a service's queue under its account, with the endpoint it runs.
+
+        An answer to a submit (`Connector.submitted_endpoint`) that names its
+        request (`Connector.call_header`, in the shape `relay.CALL_ID` holds
+        it to) and bills nothing is kept in the relay's records of what
+        accounts made (`moody_connector_own`), the request's id as the
+        resource and the endpoint as its kind, so the answer that later bills
+        it is priced at that endpoint (`submitted_to`). A record that cannot
+        be written is logged at WARNING and the answer goes back all the same:
+        the result is then priced by its path.
+        """
+        target = admitted.connector
+        if status >= 300 or target.submitted_endpoint is None or not target.call_header:
+            return
+        if target.units_header and billed_units(lowered.get(target.units_header)):
+            return
+        called = lowered.get(target.call_header, "")
+        endpoint = target.submitted_endpoint(admitted.method, admitted.host, admitted.path.split("/"))
+        if endpoint is None or not relay.CALL_ID.match(called):
+            return
+        try:
+            self.store.rpc(
+                "moody_connector_own", p_connector=target.name, p_resource=called, p_user=admitted.user_id,
+                p_project=admitted.project_id, p_kind=endpoint,
+            )
+        except Exception:
+            log.warning("the %s request %s of %s to %s could not be recorded", target.name, called, admitted.user_id, endpoint, exc_info=True)
+
+    def submitted_to(self, target: relay.Connector, called: str) -> str | None:
+        """The endpoint a request was submitted to, where its submit was recorded (`relayed_submit`), else nothing.
+
+        `called` is a request's id in the shape `relay.CALL_ID` holds it to.
+        A read that fails is logged at WARNING and is no record.
+        """
+        if target.submitted_endpoint is None:
+            return None
+        try:
+            rows = self.store.rows("connector_resources", connector=f"eq.{target.name}", resource_id=f"eq.{called}", select="kind")
+        except Exception:
+            log.warning("the %s request %s could not be looked up", target.name, called, exc_info=True)
+            return None
+        return next((str(row["kind"]) for row in rows if row.get("kind")), None)
 
     def connector_call(self, admitted: Admitted, most_bytes: int) -> tuple[int, dict[str, str], bytes]:
         """Send an admitted call of the agent's own and settle its answer, read whole up to `most_bytes`.
@@ -4692,9 +4872,10 @@ class Sessions:
         that, and a machine of the same app, tier, and region starts in the
         same project in its place, which reopens that work (`successor`).
         Anything else is a crash, which is not charged for its last minute.
-        A machine that costs nothing a minute (the agent's workspace) is not
-        stopped when its account's credits run out, and each pool's queue
-        fills its own free places (`moody_claim_queued`).
+        A machine that costs nothing a minute is not stopped when its
+        account's credits run out; every other is, the agent's workspace
+        among them. Each pool's queue fills its own free places
+        (`moody_claim_queued`).
         """
         did = {"ended": 0, "out_of_credits": 0, "failed": 0, "started": 0, "restarted": 0}
         for session in self.store.rows("sessions", status="eq.running"):

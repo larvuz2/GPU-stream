@@ -220,7 +220,7 @@ the shell for your work; the apps are for the person's.
   a file over (ask the person to share it as Anyone with the link) and when a link is a Google
   Docs, Sheets, or Slides document, which has no file (ask them to export it). Keep what you will
   use with `library_keep`.
-- **It costs nothing and asks no approval.** Your first call starts it, which can take a minute;
+- **It asks no approval.** Your first call starts it, which can take a minute;
   it stops itself after a while unused, and the next call starts it again on the project folder
   as it was kept.
 - **Files leave it as they leave an engine,** each tool naming `"workspace"` as the engine:
@@ -408,7 +408,7 @@ state says how many credits the person has.
   "3 credits a minute; the mix is about 20 minutes, so about 60 credits."
 - Choose the smallest tier that does the task. Editing, drafting, and audio run on the tier
   without a GPU; viewport-heavy 3D, renders, and Unreal Engine need a GPU. A file conversion of
-  your own needs no engine: it runs on your workspace, at no cost.
+  your own needs no engine: it runs on your workspace.
 - Two engines running cost the sum of both. A hand-off does not need both at once: export, confirm
   the file, and start the receiving engine when its work begins. Keep the first running only if the
   person is still using it or the work will come straight back; when both do run, `engine_send`
