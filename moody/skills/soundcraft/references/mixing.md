@@ -213,7 +213,8 @@ one per audio and instrument track, each through its sends and returns, named `<
 
 ## To picture
 
-Scoring or sound for a film cut in FilmCraft, in the same project folder.
+Scoring or sound for a film, in the same project folder. A cut made in the Cut Room is its
+edit's render; the `soundcraft` skill's "Working with the other engines" has that route.
 
 1. **Get the picture.** The film's export (H.264 MP4 or ProRes MOV; FilmCraft's `file.exportMedia`
    writes it into the project folder) with its dialogue. `engine_files` to find it, then
@@ -226,7 +227,7 @@ Scoring or sound for a film cut in FilmCraft, in the same project folder.
    release, pace, place), and the hit points (a cut, a look, an impact). Mark each:
    `markers.add {name: "1M1 in", at: {seconds: 12.5}}`. The film's own timings come from its
    shot list, from FilmCraft's `sequence.inspect` (clip starts in seconds) if the edit is open,
-   or from the movie itself.
+   from `cutroom edit NAME show` for an edit in the Cut Room, or from the movie itself.
 4. **Tempo from the hits.** A tempo puts a beat every `60 / bpm` seconds. To land a downbeat on
    two hits `d` seconds apart, choose a bar count `n` and a meter of `b` beats: `bpm = 60 x n x
    b / d`. Example: hits at 12.5 s and 28.5 s, 16 s apart; 8 bars of 4/4 gives 120 BPM, 6 bars

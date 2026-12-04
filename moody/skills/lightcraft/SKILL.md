@@ -41,8 +41,9 @@ The project's discipline is Photography, or the person brings photographs, raw f
 select, develop, grade, convert to black and white, or deliver.
 
 Not here: retouching skin beyond a few spots, cut-outs, composites, type, and layouts are
-PhotoCraft's work; a still that goes into a film is cut in FilmCraft. Develop here first, then
-hand off (see [Hand-offs](#hand-offs)). Generating a picture that was never photographed is not
+PhotoCraft's work; a still that goes into a film is a clip of the film's edit, and that edit's
+skill (`cutroom`, or `filmcraft`) says how a file comes in. Develop here first, then hand off
+(see [Hand-offs](#hand-offs)). Generating a picture that was never photographed is not
 development: say so, and offer it as its own step.
 
 ## The loop: measure, propose, decide, execute, show

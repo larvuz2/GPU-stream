@@ -17,6 +17,7 @@ tests, saying which is missing. Run with `pytest addons/modal/cutroom`.
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 
 import check
@@ -453,6 +454,34 @@ def test_moments_are_the_best_stretches_snapped_to_words_and_never_overlapping()
         "a kernel longer than the signal keeps its length"
     )
     assert not moments.z(np.ones(5)).any()
+
+
+def test_what_was_heard_is_used_again_until_the_footage_is_newer(tmp_path):
+    pytest.importorskip("numpy", reason="moments.py scores with NumPy")
+    import moments
+
+    footage, heard = tmp_path / "ep01.mp4", tmp_path / "transcript.json"
+    footage.write_bytes(b"")
+    assert not moments.kept(heard, footage), "nothing was heard yet"
+    heard.write_text("[]", encoding="utf-8")
+    os.utime(footage, ns=(1, 1))
+    os.utime(heard, ns=(2, 2))
+    assert moments.kept(heard, footage)
+    os.utime(footage, ns=(3, 3))
+    assert not moments.kept(heard, footage), (
+        "footage rendered again to the same path is heard again"
+    )
+
+
+def test_a_cut_takes_its_seconds_from_its_candidate_unless_they_are_given():
+    found = [{"n": 1, "start": 4.0, "end": 19.0}]
+    assert cut.span(found, 1, None, None) == (4.0, 19.0)
+    assert cut.span(found, 1, 0.0, None) == (0.0, 19.0)
+    assert cut.span([], 1, 0.0, 62.5) == (0.0, 62.5), (
+        "a cut given both seconds needs no candidate"
+    )
+    with pytest.raises(SystemExit, match="no candidate 2"):
+        cut.span(found, 2, None, 30.0)
 
 
 def test_a_sign_is_cut_out_of_green_or_magenta_with_a_soft_edge_and_no_fringe():

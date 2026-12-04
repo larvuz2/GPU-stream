@@ -84,7 +84,7 @@ It answers `{"subject": "product"}`, `"brand"`, or `"event"`.
 | Length | About right | Exact. The script is written against a clock (second by second: picture, sound, words on screen), and the shot list's cut lengths add up to the length |
 | The first seconds | A scene can build | The hook is in the first 3 seconds and opens a question; the product is never the hook and has appeared, as the turn, by the halfway point ([first-seconds.md](first-seconds.md)) |
 | Words on screen | Titles in the edit | Every claim, price, and date is the person's, typed by them and read back letter by letter before the final export. Say only what the brand can stand behind |
-| Labels and logos | Generated as concepts | Never generated into a shot: the real label and the real logo are laid over in the edit, so plan pack shots with room for them |
+| Labels and logos | Generated as concepts | Never generated into a shot. The real logo's own file is the end card, a clip of the cut; a real label or logo over a shot is laid in FilmCraft, so plan pack shots with room for them |
 | Voice and music | Whatever the shots carry | A voice-over and a music bed made with `generate_audio`, or supplied; the `sound` subagent makes versions to compare |
 | Versions | One | One per placement and per length: generate the hero shots in each aspect ratio, and reframe the rest in the edit |
 
@@ -97,7 +97,8 @@ It answers `{"subject": "product"}`, `"brand"`, or `"event"`.
 | Voice-over and music, as versions to compare | `sound` | None |
 | Tests: the product in motion, in the light of the ad | `animation` | None |
 | Shot list, then shots | You, `review` before the lock, then `animation` | None |
-| The edit: the cut at exact length, the real label and logo, the end card, voice and music, each cutdown | You with the `filmcraft` skill, or the FilmCraft agent | FilmCraft, when the takes are selected |
+| The edit: the cut at exact length, the end card, voice and music, each cutdown | You with the `cutroom` skill, or the Cut Room agent | The Cut Room, when the takes are selected |
+| The real label or logo over a shot, where the ad has one | You with the `filmcraft` skill, or the FilmCraft agent | FilmCraft, on the approved cut |
 
 ## The person's decisions
 
@@ -116,11 +117,13 @@ skill's "Cost and time" has the prices).
 ## What is not possible yet
 
 - **A label, a logo, or a price is not generated correctly.** Image and video models draw
-  letters unreliably. The real ones go over the picture in the edit.
+  letters unreliably. The real logo goes in as its own file, on the end card; over a shot, the
+  real ones are laid in FilmCraft.
 - **A take is whole seconds, four at least.** The exact length is made in the edit, not by the
   generation.
-- **Broadcast delivery has not been verified** beyond the presets the `filmcraft` skill lists:
-  for television or cinema, ask for the station's or the distributor's specification and check
-  the export against it with the person.
+- **Broadcast delivery has not been verified.** The Cut Room renders an H.264 MP4 at -14 LUFS,
+  a level for the web. A master for television or cinema is FilmCraft's export, verified no
+  further than the presets the `filmcraft` skill lists: ask for the station's or the
+  distributor's specification and check the export against it with the person.
 - **A real person's likeness or voice, and another brand's marks, need permission.** Ask whose
   they are and whether the person may use them before you generate with them.

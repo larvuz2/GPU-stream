@@ -54,11 +54,11 @@ enough to start.
 
 | It should | Made from footage or photos they have | Made from generated pictures |
 |---|---|---|
-| Tell a story (a documentary, a portrait of a person or a place) | Film & TV's story work, the logline and the beats, found in the footage instead of written before it; then the edit on FilmCraft's timeline. No library, no shots | Film & TV, whole |
+| Tell a story (a documentary, a portrait of a person or a place) | Film & TV's story work, the logline and the beats, found in the footage instead of written before it; then the edit in the Cut Room. No library, no shots | Film & TV, whole |
 | Explain or document (a video essay, a case study, a talk) | Education, whole | Education's rule for the script (one idea, say only what is shown), with the pictures generated as the `movie` skill does |
 | Sell or pitch (a pitch video, a showreel, a campaign film) | Commercials' brief (the one thing to say, the length to the second, the real logo), then the edit of their footage | Commercials, whole |
 | Set a mood (a loop, a visualizer, a title sequence, an art piece) | Music Videos, when there is a track: their pictures cut to it | Music Videos with a track; without one, Film & TV's look and shots, with no script |
-| Mark an occasion (a wedding, a birthday, a year in review) | Music Videos' order of work: the track first, then their footage and photos cut to it on FilmCraft's timeline | The same, with generated pictures only where they ask for them |
+| Mark an occasion (a wedding, a birthday, a year in review) | Music Videos' order of work: the track first, then their footage and photos cut to it in the Cut Room | The same, with generated pictures only where they ask for them |
 
 Words and numbers (a talk, a deck, a set of figures) become a video composed of type, diagrams,
 and motion. That is edited by code, in the engine the turn's state names for it: the `video`
@@ -70,7 +70,7 @@ material.
 ## The next turn
 
 Say in two lines what you take the video to be and how you will make it ("A three-minute recap
-of the launch night, cut from your footage to one track, on a timeline."), and ask whether that
+of the launch night, cut from your footage to one track."), and ask whether that
 is it: "Yes, like that", "Closer to something else", recommending the first. Then read the
 reference of the kind you borrowed from and go on from the step after its opening card: its
 order of what to learn, its pipeline, its decisions, and its costs are now this project's.
@@ -93,7 +93,8 @@ video cut from their own footage spends engine time only.
 - **Footage is cut, not read for meaning.** You see a recording as frames and a transcript.
   Finding the story in hours of footage is slow and costs engine time: ask the person which
   parts matter before you map everything.
-- **A photo is animated in one of two ways.** On a timeline it stays itself, and can only be
-  framed and moved across. As the reference of a generated shot it comes alive, and is redrawn:
+- **A photo is animated in one of two ways.** In the edit it stays itself: the Cut Room frames
+  it, and a move across it is made in FilmCraft. As the reference of a generated shot it comes
+  alive, and is redrawn:
   say which they are getting before a family photo is put through a model.
 - The limits of the kind it borrowed from.

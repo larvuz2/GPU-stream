@@ -8,7 +8,7 @@
 
 Pictures cut to one track. The track comes first, because everything else is timed to it: the
 person brings it, or you make it with them. Then the pictures are designed and generated as the
-`movie` skill does, and cut to the track on a timeline.
+`movie` skill does, and cut to the track in the Cut Room.
 
 You do not hear. A sound reaches you as its facts and its waveform, never as music, so every
 choice between sounds is the person's, made on a card that plays them. Say so once, plainly, and
@@ -151,7 +151,7 @@ three voices.
 | The look | `art-direction` | None |
 | The performer, the characters, the places | `character-design` and `production-design`, at the same time | None |
 | Tests and shots | `animation`, a part of the song each | None |
-| The cut to the track | You with the `filmcraft` skill, or the FilmCraft agent: the track on the timeline, the shots' own sound muted, cuts on the music | FilmCraft, when the first part's takes are selected |
+| The cut to the track | You with the `cutroom` skill, or the Cut Room agent: the track laid as the edit's music, the shots' own sound muted, cuts on the music | The Cut Room, when the first part's takes are selected |
 
 ## The person's decisions
 
@@ -173,7 +173,7 @@ first part's cut, the budget for the rest, and the final cut.
 
 - **You cannot hear**, and no tool tells you a song's tempo, its beats, or where its chorus
   starts. The waveform shows loud and quiet; the person tells you the rest, and exact timing is
-  set on the timeline in the edit.
+  set in the edit, a cut or the track moved at a time.
 - **A brought track's length is not known to you** until an engine opens it. Ask, or plan by its
   parts and take the length from the first preview in the edit.
 - **Singing in time with the track has not been tested.** `generate_video` takes a sound as a

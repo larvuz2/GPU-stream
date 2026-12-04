@@ -40,7 +40,8 @@ The turn's state names HyperFrames (`hyperframes`) as where a video edited by co
 That is the person's setting (Settings, Video editing), off unless they turned it on, so do
 not ask them to choose between this engine and the Cut Room. Which kind of video, its hook,
 its script, and the words of the post are the `video` skill's; this skill is how the video is
-built once those are decided.
+built once those are decided. The selected takes of a film (the `movie` skill's edit) are not
+this engine's whatever the state names: they are cut in the Cut Room, by the `cutroom` skill.
 
 HyperFrames composes: type, captions, charts, diagrams, and motion, with footage as one of its
 layers. Finding the moments in a long recording is not what it does; where that is the job,

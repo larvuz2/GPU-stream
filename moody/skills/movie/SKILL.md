@@ -1,6 +1,6 @@
 ---
 name: movie
-description: Make a film, an episode, a vertical show, a commercial, or the pictures of a music video with the person as director, from the first idea to the cut. Read it when the video skill's reference for the project's kind sends you here, before your first reply in an Animation project, and whenever someone wants to write, design, generate, or test moving picture. It holds the opening questions (story, main characters, art style, then length, audience, and budget), the library of characters, environments, props, and logos generated through fal, the first animation tests, the shot list and the shots, which subagent takes which job, where the person decides, what each step costs, and the point at which the first engine is started: assembly, or sooner only when the person asks for one or brings footage. Cutting, sound, color, titles, and export are the filmcraft skill.
+description: Make a film, an episode, a vertical show, a commercial, or the pictures of a music video with the person as director, from the first idea to the cut. Read it when the video skill's reference for the project's kind sends you here, before your first reply in an Animation project, and whenever someone wants to write, design, generate, or test moving picture. It holds the opening questions (story, main characters, art style, then length, audience, and budget), the library of characters, environments, props, and logos generated through fal, the first animation tests, the shot list and the shots, which subagent takes which job, where the person decides, what each step costs, and the point at which the first engine is started: assembly, or sooner only when the person asks for one or brings footage. The edit is the cutroom skill: the takes are cut together in the Cut Room, shown as a glimpse, changed on the person's notes, and rendered in full on their yes. A grade, picture laid over picture, a mix on tracks, and a timeline to cut on by hand are the filmcraft skill.
 disciplines: media, animation
 ---
 
@@ -19,7 +19,8 @@ taste is an offer, never a substitute for theirs.
 A film is made in two halves. The first is preparation: the story, the look, the library of
 everything the film shows, tests of it in motion, and the shots. All of it is conversation and
 generation, and none of it needs an engine. The second is the edit, which opens the first engine.
-This skill is the first half and the map of the whole. The edit is the `filmcraft` skill. How
+This skill is the first half and the map of the whole. The edit is the `cutroom` skill, in the
+Cut Room, and what only a timeline does is the `filmcraft` skill ([Hand-offs](#hand-offs)). How
 engines and subagents are run on any project is the `studio` skill.
 
 The detail a stage needs is in a reference. Read it before you start that stage:
@@ -42,9 +43,9 @@ kind's card, and its reference says where this skill takes over and where the ki
 a film: a vertical show's episodes, a commercial's product and exact length, a music video's
 track. Start from what the person answered there, and do not ask it again.
 
-Not here: the edit with its sound, color, titles, and export (the `filmcraft` skill); music, a
-poster, exact vector artwork, and 3D, which are other engines' work. Your instructions list the
-engines and their skills; offer one when the film calls for it.
+Not here: the edit's commands (the `cutroom` skill, and the `filmcraft` skill for what the Cut
+Room does not do); music, a poster, exact vector artwork, and 3D, which are other engines' work.
+Your instructions list the engines and their skills; offer one when the film calls for it.
 
 ## The production
 
@@ -57,7 +58,7 @@ engines and their skills; offer one when the film calls for it.
 | 5. Animation tests | A few seconds of each main character and key place in motion, at the lowest resolution | `animation` | Whether the look holds in motion |
 | 6. Shot list | Every shot with its references, length, resolution, and cost | You; `review` before the lock | The lock and its budget |
 | 7. Shots | Takes | `animation`, one per scene | Which takes |
-| 8. Edit | Assembly, cut, sound, color, titles, delivery | You with the `filmcraft` skill, or the editor's operator | Each edit stage |
+| 8. Edit | Assembly, cut, sound, color, titles, delivery | You with the `cutroom` skill, or the Cut Room agent | Each glimpse, and the render in full |
 
 The look is settled inside the brief, by its third question. Once the brief is settled, stages 2
 and 4 run together: the main characters are designed from the story's idea and the style line, so
@@ -81,8 +82,9 @@ an engine to plan, to write, to generate, to look at a result, or to be ready.
 Start one when one of these is true:
 
 1. **Assembly starts.** At least one scene has selected takes, the person has said to cut them
-   together, and your next call is a FilmCraft command. Read the `filmcraft` skill then.
-2. **The person asks for one**, to look around or to edit by hand.
+   together, and your next call is a Cut Room command. Read the `cutroom` skill then.
+2. **The person asks for one**, to look around or to edit by hand. FilmCraft is the editor with
+   a timeline they can work on; the Cut Room has no window.
 3. **The person brings footage or a project file** that has to be opened, trimmed, or converted.
 
 The third can be true in the first minute, and then the engine starts in the first minute: the
@@ -240,7 +242,7 @@ one named here is not listed, do that job yourself the same way.
 | Approved entries are to be tested in motion, or a scene's shots are to be generated | `animation`, one per test set or per scene | The reference tags, the shot rows or the test's purpose, the style line, the aspect ratio, the model and resolution, the takes allowed | Other scenes |
 | The film needs a song, a voice-over, or a sound effect, as versions to choose between | `sound` | What the sound is for, the brief word for word, approved lyrics or lines, how many versions and the one way they differ, the tags | Design and shots |
 | Before the shot list is locked, or a batch of shots is paid for | `review` | The work, the brief it answers, and the standard (shots.md, "Before the lock") | Nothing: wait for its report |
-| Assembly, once an editor engine runs and the takes are selected | The editor's operator (its title is the engine's name and "agent") | The engine's id, the tags of the selected takes in order, the sequence size, what to preview | Generating the scenes still missing |
+| Assembly, once the Cut Room runs and the takes are selected | The Cut Room agent | The engine's id, the edit's name, the tags of the selected takes in order, each shot's cut length, the frame size, and that it stops at the glimpse | Generating the scenes still missing |
 
 Two subagents never write the same entry. Give each the tags it owns, and make the entries'
 names and descriptions yours to set before you hand them out.
@@ -366,10 +368,29 @@ Never call a picture good that you were not shown.
 ## Hand-offs
 
 - **To the edit.** The selected takes are library entries with `metadata.status: "selected"`.
-  The `filmcraft` skill copies them into the engine by their tags and cuts them. Give it the
-  shot list's order, each shot's cut length, and the delivery format.
+  They are cut in the Cut Room, whichever engine the turn's state names for a video edited by
+  code: that line is about the videos the `video` skill edits by code, never a film's takes.
+  The `cutroom` skill's editing reference has the work. `engine_import` copies the takes in by
+  their tags, `cutroom edit` adds them in the shot list's order, each at its cut length with
+  handles left and the shot's name as its note, and music, a voice, effects, a line of text,
+  and a first color correction are laid there. An edit takes its size from its first clip, and
+  takes can differ in resolution, so set the delivery size (`cutroom edit NAME size WxH`)
+  before the first glimpse. Every cut is shown as a glimpse and rendered in full on the
+  person's yes, as an H.264 MP4 at that size. Bring the shot list's order, each shot's cut
+  length, and the delivery size.
+- **To FilmCraft.** What the Cut Room's edit does not do is FilmCraft's, and it is of two
+  kinds. Work laid over the finished cut goes on from the Cut Room's render, through the Cut
+  Room's own hand-off: a picture over a picture (the real logo over a shot), captions on a film
+  that is not vertical, one look over the whole film. Work that needs the shots apart is
+  assembled in FilmCraft from the selected takes, by the `filmcraft` skill: one shot matched
+  to another or graded by itself, sound that leads or trails its own picture, a transition
+  other than a dissolve or a fade, anything that changes during a clip, a mix on tracks, a
+  ProRes master, and a timeline the person cuts on by hand. Say which the film calls for as
+  soon as you can see it, before an edit is built that would be built again.
 - **To sound and to a poster.** A score needs the cut, and a poster needs a frame of it, so both
-  come after the edit has started, through the edit's own hand-offs.
+  come after the first render in full: the cut is that render, one movie file in the project
+  folder, and `cutroom edit NAME still N` writes a frame of clip N. Read the receiving engine's
+  skill for how it takes each in before you promise the route.
 - **From the person.** A script arrives as text in the conversation, or as a file attached to a
   message, which `library_read` reads. Pictures, footage, music, and logo files arrive through a
   card with an upload, attached to a message, or as files they add in the Library panel.

@@ -43,10 +43,10 @@ ad or a social post, a product shot cleaned up, a portrait retouched, a subject 
 combined into one. It also applies when another engine's work needs a still: a film's poster
 from a frame of the cut, a texture or a backdrop for a 3D scene.
 
-Not here: cutting moving picture (FilmCraft), drawing a logo as vectors or setting a multi-page
-book (PhotoCraft can place a logo and set a page, but has no vector export and no pages), and
-making the picture itself from nothing, which is `generate_image`: PhotoCraft is where a generated
-picture becomes a finished one.
+Not here: cutting moving picture (the Cut Room or FilmCraft), drawing a logo as vectors or setting
+a multi-page book (PhotoCraft can place a logo and set a page, but has no vector export and no
+pages), and making the picture itself from nothing, which is `generate_image`: PhotoCraft is where
+a generated picture becomes a finished one.
 
 ## The loop: propose, decide, execute
 

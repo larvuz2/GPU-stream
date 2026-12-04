@@ -266,7 +266,7 @@ false}`.
 **Product** (commercials): `{"brand": "...", "variant": "...", "must_keep": ["label text", "logo
 placement", "cap color"], "hero_angle": "three-quarter front", "claims": ["only what the brand
 can substantiate"], "approved": false}`. Text on a label is drawn by the model and may come out
-wrong: plan pack shots so the real label can be laid over in the edit.
+wrong: plan pack shots so the real label can be laid over in FilmCraft.
 
 **Brand** (commercials): logo files, colors as hex, type families, the end-card layout.
 

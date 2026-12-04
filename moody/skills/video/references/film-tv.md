@@ -7,7 +7,7 @@
 # Film & TV
 
 A story told in scenes: a short film, a pilot or an episode, a trailer, a proof of concept. It is
-generated shot by shot from a library of characters and places, and cut on a timeline. The
+generated shot by shot from a library of characters and places, and cut in the Cut Room. The
 production itself is the `movie` skill, unchanged; this file is how such a project opens and
 what you learn before that skill takes over.
 
@@ -88,7 +88,7 @@ The `movie` skill's, stage by stage, with its table of who does what:
 | Animation tests | `animation` | None |
 | Shot list | You; `review` before the lock | None |
 | Shots | `animation`, one per scene | None |
-| Edit | You with the `filmcraft` skill, or the FilmCraft agent | FilmCraft, when the first scene's takes are selected and the person says to assemble |
+| Edit | You with the `cutroom` skill, or the Cut Room agent | The Cut Room, when the first scene's takes are selected and the person says to assemble |
 
 The story and the library run together from the moment the brief is settled, so the person sees
 their characters while the script is still being written.
