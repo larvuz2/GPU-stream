@@ -2134,8 +2134,9 @@
   }
 
   .preview-frame {
+    --preview-tall: 22rem;
     overflow: hidden;
-    max-height: 22rem;
+    max-height: var(--preview-tall);
     border: 1px solid var(--color-line);
     border-radius: 0.6rem;
     background: var(--color-ink-950);
@@ -2150,6 +2151,13 @@
    * On a phone a preview card's media spans the card from edge to edge, as wide as the media shown
    * outside a card, while its text keeps the card's padding (`p-3`, which the margins undo).
    * Pictures that share a row (`.preview-shared`) keep to their columns.
+   *
+   * A picture's frame is that wide whatever its shape, and the picture stands in its middle. A
+   * video's frame, and a compared pair's, is the shape of what it shows, so one too tall for the
+   * card's width is narrower than the card: its width is written out, the card's or the one its
+   * shape gives the tallest frame (`--preview-aspect`, which the frame's style carries), and its
+   * margins put it in the card's middle, where a width left to the height's limit stands at the
+   * card's edge.
    */
   @media (max-width: 639.98px) {
     .preview-card .preview-frame:not(.preview-shared *) {
@@ -2160,6 +2168,12 @@
 
     .preview-card button.preview-frame:not(.preview-shared *) {
       width: calc(100% + 1.5rem);
+    }
+
+    .preview-card div.preview-frame:not(.preview-shared *) {
+      --preview-wide: min(100% + 1.5rem, var(--preview-tall) * (var(--preview-aspect)));
+      width: var(--preview-wide);
+      margin-inline: calc((100% - var(--preview-wide)) / 2);
     }
   }
 

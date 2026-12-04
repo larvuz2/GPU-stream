@@ -16,5 +16,7 @@ declare module 'react' {
     '--pane-w'?: string;
     /** The shape of the frame the versions on the Screen play in, as width over height (`studio.css`). */
     '--versions-shape'?: number;
+    /** The shape of a preview's frame as `aspect-ratio` takes it, such as `1080 / 1920` (`studio.css`). */
+    '--preview-aspect'?: string;
   }
 }
