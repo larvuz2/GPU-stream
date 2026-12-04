@@ -16,20 +16,34 @@
  * generations together, and the overview and the users table are counted from those turns and
  * engines as the control plane counts them, so the tiles, the charts, and the tables agree.
  *
+ * Pricing is the catalog's, as the control plane's is: the priced items and their default margins,
+ * the machines' costs, the plans, the top-ups, and the credits a new account starts with are read
+ * from `catalog.json`. Each charge of the ninety days was made at the default margins
+ * ({@link MARGIN_ITEMS}), so the pricing
+ * section's cost, credits, and earnings are counted from the same turns and engines. A margin the
+ * page sets is kept for the visit (`margins`) and prices the machines from then on, while
+ * what was already charged stays as it was, which is what a change does live.
+ *
  * The password is {@link DEMO_PASSWORD}. Any other is refused as the control plane refuses one,
  * and the fifth wrong one in a row locks the demo out for a minute, so the page's refusals can be
  * seen too.
  * @module
  */
-import { catalog, findTier } from '../lib/catalog';
+import { catalog } from '../lib/catalog';
 import {
   AdminError,
   type AdminClient,
   type ConnectorUse,
   type DailyFigures,
+  type MarginSaved,
   type Outcome,
   type Overview,
   type Period,
+  type Pricing,
+  type PricingItem,
+  type PricingPack,
+  type PricingPlan,
+  type PricingTier,
   type SessionRow,
   type ToolCount,
   type TurnRow,
@@ -298,6 +312,64 @@ const PROJECTS = PEOPLE.flatMap((person, index) =>
   }),
 );
 
+/** The priced items, in the catalog's order, with their default margins. */
+const MARGIN_ITEMS: readonly Pick<PricingItem, 'id' | 'name' | 'about' | 'default'>[] = catalog.margins.map(
+  ({ id, name, about, percent }) => ({ id, name, about, default: percent }),
+);
+
+/** The margins the page set in this visit, by item; an item missing here is at its default. */
+const margins = new Map<string, number>();
+
+/**
+ * An item's margin now: the one the page set, else its default.
+ *
+ * @param id The item's id.
+ * @returns The margin, in percent.
+ */
+function marginOf(id: string): number {
+  return margins.get(id) ?? MARGIN_ITEMS.find((item) => item.id === id)?.default ?? 0;
+}
+
+/** The machine tiers and what an hour of each costs Moody. */
+const TIERS: readonly Pick<PricingTier, 'id' | 'name' | 'cost_usd_hour'>[] = catalog.tiers.map(
+  ({ id, name, cost_usd_hour }) => ({ id, name, cost_usd_hour }),
+);
+
+/**
+ * What an hour of a tier costs Moody.
+ *
+ * @param id The tier's id, or `browser`.
+ * @returns The cost in US dollars, nothing for the browser.
+ */
+function hourCostOf(id: string): number {
+  return TIERS.find((tier) => tier.id === id)?.cost_usd_hour ?? 0;
+}
+
+/**
+ * What a tier's hour is charged at a machines margin: its cost plus the margin, in whole credits.
+ *
+ * @param cost The tier's cost an hour, in US dollars.
+ * @param percent The machines margin.
+ * @returns Credits an hour.
+ */
+function hourCredits(cost: number, percent: number): number {
+  return Math.round((cost * (1 + percent / 100)) / catalog.credit_usd);
+}
+
+/**
+ * The credits a charge takes: its cost plus a margin, to a thousandth of a credit.
+ *
+ * @param cost What it cost Moody, in US dollars.
+ * @param percent The margin.
+ * @returns The credits.
+ */
+function creditsFor(cost: number, percent: number): number {
+  return Math.round(((cost * (1 + percent / 100)) / catalog.credit_usd) * 1000) / 1000;
+}
+
+/** What a web search or fetch costs Moody, the connectors' only paid calls in the demo. */
+const WEB_CALL_USD = 0.005;
+
 /** Every turn of the demo's ninety days, newest first, with its own user's id. */
 const TURNS: TurnRow[] = [];
 /** Every engine of the demo's ninety days, newest first. */
@@ -354,7 +426,7 @@ for (let day = 89; day >= 0; day -= 1) {
       });
       if (recipe.engine !== undefined) {
         const minutes = Math.round(between(4, 70) * 10) / 10;
-        const perMinute = findTier(recipe.engine.tier)?.credits_per_minute ?? 0;
+        const hourCost = hourCostOf(recipe.engine.tier);
         const browser = recipe.engine.tier === 'browser';
         const open = day === 0 && started > NOW - 3_600_000;
         ENGINES.push({
@@ -368,7 +440,7 @@ for (let day = 89; day >= 0; day -= 1) {
           started_at: new Date(started + 45_000).toISOString(),
           ended_at: open ? null : new Date(started + 45_000 + minutes * 60_000).toISOString(),
           minutes: open && browser ? null : minutes,
-          credits: browser ? 0 : Math.ceil(minutes) * perMinute,
+          credits: browser ? 0 : creditsFor((minutes * hourCost) / 60, marginOf('compute')),
           end_reason: open || browser ? null : pick(['idle', 'stopped', 'idle', 'out of credits']),
         });
       }
@@ -532,6 +604,136 @@ function usersOf(days: Period): UserRow[] {
   });
 }
 
+/** The plans, as the control plane lists them. */
+const PLANS: readonly Omit<PricingPlan, 'subscribers'>[] = catalog.plans.map(({ id, name, usd, credits }) => ({
+  id,
+  name,
+  usd,
+  credits,
+}));
+
+/** The top-up packs. */
+const PACKS: readonly PricingPack[] = catalog.credit_packs.map(({ id, usd, credits }) => ({ id, usd, credits }));
+
+/** The plan each demo person is on, by their place in {@link PEOPLE}, or `null` for none. */
+const PLAN_OF: readonly (string | null)[] = ['plus', 'lite', 'ultra', 'lite', 'plus', null, 'lite', null, null, null, 'lite', null, 'plus', null];
+
+/** The top-ups bought, each how many days ago and its pack. */
+const TOP_UPS: readonly { ago: number; pack: string }[] = [
+  { ago: 1, pack: 'pack-25' },
+  { ago: 4, pack: 'pack-10' },
+  { ago: 12, pack: 'pack-100' },
+  { ago: 26, pack: 'pack-25' },
+  { ago: 47, pack: 'pack-10' },
+  { ago: 71, pack: 'pack-25' },
+];
+
+/**
+ * Whether something that happened some days ago falls in a period.
+ *
+ * @param ago How many days ago it happened.
+ * @param days The period.
+ * @returns `true` where it is in the period.
+ */
+function inPeriod(ago: number, days: Period): boolean {
+  return NOW - ago * DAY_MS >= periodStart(days);
+}
+
+/**
+ * Counts the pricing section of a period from the demo's turns, engines, plans, and top-ups.
+ *
+ * What each item was charged is counted at its default margin, the one in force when the demo's
+ * charges were made; the margin shown is the one in force now.
+ *
+ * @param days The period.
+ * @returns The pricing figures.
+ */
+function pricingOf(days: Period): Pricing {
+  const since = periodStart(days);
+  const turns = TURNS.filter((turn) => turn.outcome !== 'running' && Date.parse(turn.started_at) >= since);
+  const engines = ENGINES.filter((run) => run.tier !== 'browser' && Date.parse(run.created_at) >= since);
+  const generated = (tool: string): { charges: number; cost: number[] } => {
+    const made = turns.filter((turn) => turn.generation_usd > 0 && turn.tools.some((used) => used.tool === tool));
+    return { charges: made.reduce((sum, turn) => sum + turn.generations, 0), cost: made.map((turn) => turn.generation_usd) };
+  };
+  const webCalls = turns.map((turn) => turn.connectors.find((used) => used.id === 'web')?.calls ?? 0).filter((calls) => calls > 0);
+  const charged: Record<string, { charges: number; cost: number[] }> = {
+    agent: { charges: turns.length, cost: turns.map((turn) => turn.model_usd) },
+    images: generated('generate_image'),
+    videos: generated('generate_video'),
+    sound: generated('generate_audio'),
+    connectors: { charges: webCalls.reduce((sum, calls) => sum + calls, 0), cost: webCalls.map((calls) => calls * WEB_CALL_USD) },
+  };
+  const items = MARGIN_ITEMS.map((item): PricingItem => {
+    const compute = item.id === 'compute';
+    const costs = compute
+      ? engines.map((run) => ((run.minutes ?? 0) * hourCostOf(run.tier)) / 60)
+      : (charged[item.id]?.cost ?? []);
+    const credits = compute
+      ? engines.reduce((sum, run) => sum + run.credits, 0)
+      : costs.reduce((sum, cost) => sum + creditsFor(cost, item.default), 0);
+    return {
+      ...item,
+      percent: marginOf(item.id),
+      charges: compute ? engines.reduce((sum, run) => sum + Math.ceil(run.minutes ?? 0), 0) : (charged[item.id]?.charges ?? 0),
+      cost_usd: costs.reduce((sum, cost) => sum + cost, 0),
+      credits,
+      revenue_usd: credits * catalog.credit_usd,
+    };
+  });
+  const computeMargin = marginOf('compute');
+  return {
+    days,
+    credit_usd: catalog.credit_usd,
+    items,
+    tiers: TIERS.map((tier) => {
+      const credits = hourCredits(tier.cost_usd_hour, computeMargin);
+      return { ...tier, hour_credits: credits, usd_hour: credits * catalog.credit_usd };
+    }),
+    plans: PLANS.map((plan) => ({ ...plan, subscribers: PLAN_OF.filter((id) => id === plan.id).length })),
+    packs: [...PACKS],
+    granted: {
+      // A plan grants its credits on the day it renews, every 30 days from a day of its own
+      plan: PEOPLE.reduce((sum, person, index) => {
+        const plan = PLANS.find((candidate) => candidate.id === PLAN_OF[index]);
+        if (plan === undefined) {
+          return sum;
+        }
+        let renewals = 0;
+        for (let ago = (index * 11) % 30; ago <= person.joined; ago += 30) {
+          renewals += inPeriod(ago, days) ? 1 : 0;
+        }
+        return sum + renewals * plan.credits;
+      }, 0),
+      purchase: TOP_UPS.filter((top) => inPeriod(top.ago, days)).reduce(
+        (sum, top) => sum + (PACKS.find((pack) => pack.id === top.pack)?.credits ?? 0),
+        0,
+      ),
+      signup: PEOPLE.filter((person) => inPeriod(person.joined, days)).length * catalog.signup_credits,
+    },
+  };
+}
+
+/**
+ * Sets an item's margin for the visit, refusing as the control plane refuses.
+ *
+ * @param id The item's id.
+ * @param percent The margin.
+ * @returns The item's id, its margin now, and its default.
+ * @throws AdminError 404 for an item the demo does not price, 400 for a margin outside 0 to 100.
+ */
+function setMarginOf(id: string, percent: number): MarginSaved {
+  const item = MARGIN_ITEMS.find((candidate) => candidate.id === id);
+  if (item === undefined) {
+    throw new AdminError(404, `The control plane has no priced item called “${id}”.`);
+  }
+  if (!Number.isFinite(percent) || percent < 0 || percent > 100) {
+    throw new AdminError(400, 'A margin is from 0 to 100 percent.');
+  }
+  margins.set(id, Math.round(percent * 100) / 100);
+  return { id, percent: marginOf(id), default: item.default };
+}
+
 /** The demo's count of wrong passwords in a row, and until when it is locked out. */
 const guesses = { wrong: 0, lockedUntil: 0 };
 
@@ -606,6 +808,16 @@ export function createDemoClient(password: string): AdminClient {
       later(() => {
         check();
         return ENGINES.filter((run) => Date.parse(run.created_at) >= periodStart(days));
+      }),
+    pricing: (days) =>
+      later(() => {
+        check();
+        return pricingOf(days);
+      }),
+    setMargin: (item, percent) =>
+      later(() => {
+        check();
+        return setMarginOf(item, percent);
       }),
   };
 }

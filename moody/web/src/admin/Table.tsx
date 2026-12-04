@@ -13,7 +13,9 @@
  * header carries `aria-sort`, so the order is announced as well as drawn. Numbers are right
  * aligned in tabular figures, so a column of them lines up. A table wider than the screen scrolls
  * inside its own frame, never the page. A row that opens (`detail`) has a button in its first
- * cell, and its detail is a full-width row beneath it.
+ * cell, and its detail is a full-width row beneath it. A table of figures may end on a row of
+ * totals (`footer`), which stays last whatever the order. Each cell carries its column's label
+ * (`data-label`), so a table that a phone cannot fit may be laid out as one card per row instead.
  * @module
  */
 import { ChevronDown, ChevronRight, ChevronUp } from 'lucide-react';
@@ -114,6 +116,8 @@ interface TableProps<Row> {
   empty: ReactNode;
   /** What a row shows when opened, for a table whose rows open. */
   detail?: (row: Row) => ReactNode;
+  /** A last row that sums the rows, by what each column shows in it, for a table that has one. */
+  footer?: (column: Column<Row>) => ReactNode;
 }
 
 /**
@@ -138,7 +142,7 @@ function compare(a: number | string | null, b: number | string | null, direction
  * @param props The component's props.
  * @returns The table.
  */
-export function Table<Row>({ label, columns, rows, rowKey, initialSort, empty, detail }: TableProps<Row>) {
+export function Table<Row>({ label, columns, rows, rowKey, initialSort, empty, detail, footer }: TableProps<Row>) {
   const [order, setOrder] = useState<SortOrder>(initialSort);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const sorting = columns.find((column) => column.id === order.column)?.sort;
@@ -243,7 +247,11 @@ export function Table<Row>({ label, columns, rows, rowKey, initialSort, empty, d
                     </td>
                   )}
                   {columns.map((column) => (
-                    <td key={column.id} className={cx(column.numeric === true && 'num', column.className)}>
+                    <td
+                      key={column.id}
+                      className={cx(column.numeric === true && 'num', column.className)}
+                      data-label={column.label}
+                    >
                       {column.render(row)}
                     </td>
                   ))}
@@ -257,6 +265,22 @@ export function Table<Row>({ label, columns, rows, rowKey, initialSort, empty, d
             );
           })}
         </tbody>
+        {footer !== undefined && (
+          <tfoot>
+            <tr>
+              {detail !== undefined && <td className="admin-toggle-cell" />}
+              {columns.map((column) => (
+                <td
+                  key={column.id}
+                  className={cx(column.numeric === true && 'num', column.className)}
+                  data-label={column.label}
+                >
+                  {footer(column)}
+                </td>
+              ))}
+            </tr>
+          </tfoot>
+        )}
       </table>
     </div>
   );

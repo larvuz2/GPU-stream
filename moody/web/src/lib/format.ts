@@ -24,6 +24,7 @@ const windowSize = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 0 });
 const dateTime = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+const monthDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
 
 /**
  * Writes an amount of US dollars, without cents when there are none.
@@ -72,13 +73,33 @@ export function price(amount: number): string {
 }
 
 /**
- * Writes a number of credits with thousands separators.
+ * Writes a number of credits as a whole number with thousands separators.
  *
- * @param credits The number of credits.
- * @returns Text such as `2,750`.
+ * A balance is kept to a thousandth of a credit so small charges are exact, but a page only ever
+ * shows whole credits, and rounds down: a balance never reads as more than can be spent.
+ *
+ * @param credits The number of credits, which may be fractional.
+ * @returns Text such as `2,750` (for `2750.9` too).
  */
 export function creditCount(credits: number): string {
-  return count.format(credits);
+  return count.format(Math.floor(credits));
+}
+
+/**
+ * Writes what something was charged, in whole credits.
+ *
+ * A charge is exact to a thousandth of a credit. Small print rounds it to the nearest credit, and
+ * says a charge under one credit is that rather than nothing.
+ *
+ * @param credits The credits charged, which may be fractional.
+ * @returns Text such as `52 credits`, `1 credit`, or `under 1 credit`.
+ */
+export function chargeText(credits: number): string {
+  if (credits > 0 && credits < 1) {
+    return 'under 1 credit';
+  }
+  const whole = Math.round(credits);
+  return `${count.format(whole)} ${whole === 1 ? 'credit' : 'credits'}`;
 }
 
 /**
@@ -229,4 +250,15 @@ export function shortDate(iso: string | null): string {
 export function spanText(milliseconds: number): string {
   const seconds = Math.max(0, Math.round(milliseconds / 1000));
   return seconds < 60 ? `${seconds} sec` : minutesText(Math.round(seconds / 60));
+}
+
+/**
+ * Writes a day as a short month and its date, the way a renewal is announced.
+ *
+ * @param iso The time, as an ISO 8601 timestamp.
+ * @returns Text such as `Jan 4`, or a dash for a time that does not parse.
+ */
+export function dayText(iso: string): string {
+  const at = Date.parse(iso);
+  return Number.isNaN(at) ? '—' : monthDay.format(at);
 }

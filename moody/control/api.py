@@ -18,20 +18,26 @@ through the attachments route; the answer to an approval the agent waits on;
 and what the project's agent can use: its connectors, subagents, and skills), the
 page's side of an engine that runs in the person's browser (what it is, the
 requests of the agent it claims and answers, and its files), the
-GitHub connection, the Epic connection, and the loops and models a person may
-run their agent on. Two routes take no credential: GitHub's callbacks, one for
-the GitHub App and one for the Epic OAuth App, which a browser reaches by
+GitHub connection, the Epic connection, the person's own Anthropic key, and the
+loops and models a person may run their agent on. Billing is a plan's checkout
+or a top-up's, a plan's change and the customer portal (both pages of Stripe's
+portal), and the sync the page calls on its way back from Stripe
+(`Sessions.checkout`, `change_plan`, `portal`, `sync`). Three routes take no
+credential: GitHub's callbacks, one for the GitHub App and one for the Epic
+OAuth App, which a browser reaches by
 redirect and whose signed `state` names the user instead
-(`Sessions.github_callback`, `Sessions.epic_callback`).
+(`Sessions.github_callback`, `Sessions.epic_callback`), and Stripe's webhook,
+which Stripe's signature admits instead (`Sessions.stripe_event`).
 
 The API is open to any origin. It answers only to a bearer credential, which a
 browser never attaches by itself, so another site's page gains nothing by
 calling it, and the site's own origin need not be known in advance.
 
-The operator's admin page reads four routes of its own, `GET /v1/admin/overview`,
-`users`, `turns`, and `sessions`, which take no user's credential but the
-deployment's admin password, in a header of their own (`X-Moody-Admin`), and
-change nothing. They are declared only where the deployment sets that
+The operator's admin page reads five routes of its own, `GET /v1/admin/overview`,
+`users`, `turns`, `sessions`, and `pricing`, and writes one, `PUT
+/v1/admin/pricing/{item}`, an item's margin; they take no user's credential
+but the deployment's admin password, in a header of their own
+(`X-Moody-Admin`). They are declared only where the deployment sets that
 password, and answer 404 as any unknown path does otherwise; whatever they
 answer, a refusal included, is marked never to be stored (`uncached`).
 `admin.py` holds their rules and computes what they answer. They are declared
@@ -61,6 +67,7 @@ from pydantic import BaseModel
 from starlette.background import BackgroundTask
 
 from admin import DEFAULT_PERIOD, TURN_ROWS, Gate, Reports
+import billing
 import genui
 import relay
 from definitions import AgentSpec, Skill, agents_directory, agents_for, operators, read_agents, read_skills, skills_directory, skills_for
@@ -94,9 +101,28 @@ class NewKey(BaseModel):
 
 
 class Checkout(BaseModel):
-    """What `POST /v1/billing/checkout` takes."""
+    """What `POST /v1/billing/checkout` takes: a plan to subscribe to, or a top-up's pack, and never both."""
 
-    pack: str
+    plan: str | None = None
+    pack: str | None = None
+
+
+class PlanChange(BaseModel):
+    """What `POST /v1/billing/change` takes: the plan to switch to."""
+
+    plan: str
+
+
+class BillingSync(BaseModel):
+    """What `POST /v1/billing/sync` takes: the checkout the page came back from, where it came back from one."""
+
+    session_id: str | None = None
+
+
+class Margin(BaseModel):
+    """What `PUT /v1/admin/pricing/{item}` takes: the item's percent, from 0 to 100."""
+
+    percent: float
 
 
 class NewProject(BaseModel):
@@ -140,6 +166,12 @@ class Account(BaseModel):
     turn_limit: Any = None
     name: Any = None
     settings: Any = None
+
+
+class OwnKey(BaseModel):
+    """What `PUT /v1/me/anthropic-key` takes: the person's own Anthropic API key, which no answer ever repeats."""
+
+    key: Any = None
 
 
 class Message(BaseModel):
@@ -279,6 +311,13 @@ async def read_most(answer: httpx.Response, limit: int) -> bytes | None:
     return bytes(data)
 
 
+def hour_rates(sessions: Sessions | None, catalog: Catalog, tiers: list[str]) -> dict[str, int]:
+    """Each tier's price in credits an hour, by id: at the margin of `compute` now, or the catalog's without a service."""
+    if sessions is None:
+        return {tier: catalog.hour_credits(tier) for tier in tiers}
+    return {tier: sessions.hour_credits(tier) for tier in tiers}
+
+
 def mcp_server(sessions: Sessions | None, catalog: Catalog) -> MCPServer:
     """The MCP server: one tool per thing an agent can do for the user its key names.
 
@@ -320,14 +359,15 @@ def mcp_server(sessions: Sessions | None, catalog: Catalog) -> MCPServer:
 
     @server.tool()
     async def list_apps() -> dict[str, Any]:
-        """List the apps that can be started and the machine tiers they run on, with prices in credits per minute."""
+        """List the apps that can be started and the machine tiers they run on, with prices in credits an hour."""
+        prices = await anyio.to_thread.run_sync(hour_rates, sessions, catalog, list(catalog.tiers))
         return {
             "apps": [
                 {"id": app["id"], "name": app["name"], "version": app["version"], "status": app["status"]}
                 for app in catalog.data["apps"]
             ],
             "tiers": [
-                {key: tier[key] for key in ("id", "name", "gpu", "vram_gb", "cpu", "memory_gb", "credits_per_minute")}
+                {key: tier[key] for key in ("id", "name", "gpu", "vram_gb", "cpu", "memory_gb")} | {"hour_credits": prices[tier["id"]]}
                 for tier in catalog.data["tiers"]
             ],
             "regions": sorted(catalog.regions),
@@ -468,6 +508,8 @@ def create_app(
             "supabase": config.supabase,
             "billing": config.billing,
             "tiers": tiers,
+            # Each tier's price in credits an hour, at the margin of `compute` now
+            "rates": hour_rates(sessions, catalog, tiers),
             # The largest file the library takes, which a page checks before it uploads one
             "media_limit_bytes": MEDIA_LIMIT_BYTES,
         }
@@ -497,15 +539,29 @@ def create_app(
     def change_me(body: Account, who: Who) -> dict[str, Any]:
         return service().change_me(who, {name: getattr(body, name) for name in body.model_fields_set})
 
+    @app.put("/v1/me/anthropic-key")
+    def set_own_key(body: OwnKey, who: Who) -> dict[str, Any]:
+        """Keep the person's own Anthropic key once Anthropic accepts it (`Sessions.set_own_key`).
+
+        The check waits on Anthropic, so like every route that blocks it is a
+        plain function, which the server runs on a thread.
+        """
+        return service().set_own_key(who, body.key)
+
+    @app.delete("/v1/me/anthropic-key", status_code=204)
+    def remove_own_key(who: Who) -> Response:
+        service().remove_own_key(who)
+        return Response(status_code=204)
+
     @app.get("/v1/agent/models")
     def agent_models(who: Who) -> dict[str, Any]:
-        """The loops and models a person may run their agent on (`Sessions.agent_models`), the same for every account.
+        """The loops and models a person may run their agent on, at what each costs them (`Sessions.agent_models`).
 
         It reads OpenRouter's list the first time in an hour that one of its
         models is needed, which waits on the network, so like every route that
         blocks it is a plain function, which the server runs on a thread.
         """
-        return service().agent_models()
+        return service().agent_models(who)
 
     @app.get("/v1/sessions")
     def list_sessions(who: Who) -> dict[str, Any]:
@@ -539,7 +595,24 @@ def create_app(
 
     @app.post("/v1/billing/checkout")
     def checkout(body: Checkout, who: Who) -> dict[str, str]:
-        return {"url": service().checkout(who, body.pack)}
+        return {"url": service().checkout(who, body.plan, body.pack)}
+
+    @app.post("/v1/billing/change")
+    def change_plan(body: PlanChange, who: Who) -> dict[str, str]:
+        return {"url": service().change_plan(who, body.plan)}
+
+    @app.post("/v1/billing/portal")
+    def billing_portal(who: Who) -> dict[str, str]:
+        return {"url": service().portal(who)}
+
+    @app.post("/v1/billing/sync")
+    def billing_sync(who: Who, body: BillingSync | None = None) -> dict[str, Any]:
+        """The account as `GET /v1/me` answers, once what Stripe holds for it now is settled (`Sessions.sync`).
+
+        It waits on Stripe, so like every route that blocks it is a plain
+        function, which the server runs on a thread.
+        """
+        return service().sync(who, body.session_id if body else None)
 
     @app.api_route("/v1/relay/{connector}/{path:path}", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"])
     async def relayed(connector: str, path: str, request: Request) -> Response:
@@ -579,7 +652,12 @@ def create_app(
 
     @app.post("/v1/billing/webhook")
     async def stripe_webhook(request: Request) -> dict[str, bool]:
-        payload = await request.body()
+        """Settle what Stripe's webhook reports (`Sessions.stripe_event`).
+
+        The route takes no credential, so its body is read no further than
+        just past `billing.WEBHOOK_LIMIT_BYTES`, which the service refuses.
+        """
+        payload = await body_up_to(request, billing.WEBHOOK_LIMIT_BYTES)
         signature = request.headers.get("stripe-signature", "")
         await anyio.to_thread.run_sync(service().stripe_event, payload, signature)
         return {"received": True}
@@ -804,7 +882,7 @@ def create_app(
     def epic_disconnect(who: Who) -> dict[str, Any]:
         return service().epic_disconnect(who)
 
-    # The operator's admin page, read-only, and only where the deployment sets its password (`admin.py`)
+    # The operator's admin page, only where the deployment sets its password (`admin.py`)
 
     if config.admin_password:
         gate = Gate(config.admin_password)
@@ -840,6 +918,16 @@ def create_app(
         @app.get("/v1/admin/sessions")
         def admin_sessions(admin: Operator, days: int = DEFAULT_PERIOD) -> dict[str, Any]:
             return admin.sessions(days)
+
+        @app.get("/v1/admin/pricing")
+        def admin_pricing(admin: Operator, days: int = DEFAULT_PERIOD) -> dict[str, Any]:
+            return admin.pricing(days)
+
+        @app.put("/v1/admin/pricing/{item}")
+        def admin_set_margin(admin: Operator, item: str, body: Margin) -> dict[str, Any]:
+            changed = admin.set_margin(item, body.percent)
+            service().forget_margins()
+            return changed
 
     app.mount("/", agent_app)
     return app

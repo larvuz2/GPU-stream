@@ -34,7 +34,7 @@ export interface SettingsTab {
 
 /** Who the person is: their name, their email, signing out. */
 export const PROFILE: SettingsTab = { id: 'profile', name: 'Profile' };
-/** The credit balance, what a credit is worth, and buying more. */
+/** The plan, the credit balance, top-ups, and what credits pay for. */
 export const BILLING: SettingsTab = { id: 'billing', name: 'Billing' };
 /** What the agent runs on, and what one turn of it may spend and take. */
 export const AGENT: SettingsTab = { id: 'agent', name: 'Agent' };

@@ -346,8 +346,9 @@ with a signed `state` instead, and answers JSON. Refusals are
 the status that says why.
 
 ```text
-GET    /v1/health                          {ok, agent, github, epic, generation, media_limit_bytes}: which
-                                           integrations are configured, and the largest file the library takes
+GET    /v1/health                          {ok, agent, github, epic, generation, media_limit_bytes, rates}: which
+                                           integrations are configured, the largest file the library takes,
+                                           and each machine tier's price in credits an hour, by tier
 GET    /v1/card-frame                      the document an `html` card's frame is opened on, with the policy that
                                            confines the card; no credential, the same for everyone
 GET    /v1/projects                        {projects: [Project]}, most recently updated first
@@ -369,7 +370,12 @@ ANY    /v1/relay/{connector}/{path}        a machine's request to a connected se
                                            paths each connector passes; counted against the machine's and the
                                            account's daily limits; a thing an account made (a voice) is its own
                                            (relay.py). 404 for no such connector, 401 for no running machine's
-                                           token, 403 for another host or path, 402 at a limit
+                                           token, 403 for another host or path, 402 at a limit or at no
+                                           credits. A call treg names a cost for is charged it under what it
+                                           made, as the agent's calls are
+POST   /v1/sessions                        a start at no credits is refused 402, "You are out of credits.
+                                           Choose a plan to start a session.", or "Top up to start a
+                                           session." with a plan
 POST   /v1/sessions/{sid}/link             {stream?} -> {url}: a fresh link to the desktop, or to the stream named
 DELETE /v1/sessions/{sid}                  stops an engine (existing)
 GET    /v1/projects/{pid}/events?after=N   {events: [Event], running}: up to 500 events after N, as a page polls
@@ -461,8 +467,11 @@ Event    {id, turn_id, kind, data, created_at}, kind one of
                                               agent's own `description` of it on the tools
                                               whose input says little (a shell command, an app's
                                               command, an Unreal Editor tool), else derived
-           tool_end      {call_id, ok, summary, media?: [{kind, url, thumb_url?}]}  `media` are the
-                                              files a call made; one whose file is gone is left out
+           tool_end      {call_id, ok, summary, media?: [{kind, url, thumb_url?}], cost_usd?, credits?}
+                                              `media` are the files a call made; one whose file is
+                                              gone is left out. `cost_usd` and `credits` are on a
+                                              call that spent: what it cost Moody, and what it was
+                                              charged the person
            ask           {question, options: [string]}
            plan          {items}
            library       {asset}, or {sections} when the agent set the sections; the asset
@@ -509,8 +518,8 @@ a passing reason is tried again by a later job.
 ### The operator's admin routes
 
 The site's admin page (`moody/web/admin/`, served at `/admin/` and linked from
-nowhere) reads four routes that answer the deployment's operator, not a user.
-They only read. `moody/control/admin.py` computes them, from the tables and
+nowhere) reads five routes that answer the deployment's operator, not a user,
+and writes through one. `moody/control/admin.py` computes them, from the tables and
 events above, over a period of `days` whole UTC days, today's included: 1, 7
 (the default), 30, or 90; any other is a 400.
 
@@ -539,12 +548,31 @@ GET /v1/admin/turns?days=&user=&limit=
 GET /v1/admin/sessions?days=   {days, sessions: [{id, user, project, app, tier, status, created_at, started_at,
                                 ended_at, minutes, credits, end_reason}]}: engines on machines, and apps in a
                                 person's browser tab (tier `browser`, from the page's `browser_state` events)
+GET /v1/admin/pricing?days=    {days, credit_usd, items: [{id, name, about, percent, default, charges, cost_usd,
+                                credits, revenue_usd}], tiers: [{id, name, cost_usd_hour, hour_credits, usd_hour}],
+                                plans: [{id, name, usd, credits, subscribers}], packs: [{id, usd, credits}],
+                                granted: {plan, purchase, signup}}
+PUT /v1/admin/pricing/{item}   {percent} -> {id, name, about, percent, default}: 404 for an item the catalog
+                                does not have, 400 for a percent outside 0 to 100
 ```
+
+Every charge is what a thing cost Moody plus the margin of its item
+(`catalog.json`, `margins`: the agent, images, videos, sound, connectors, and
+compute, the machines), in credits to three decimals, and the ledger keeps
+each under its item with its cost and project. A machine's price is a whole
+number of credits an hour, its `cost_usd_hour` plus the margin of `compute`,
+charged by the minute at a sixtieth of that. The pricing report's `items` are
+the ledger's rows of the period by item (a machine's cost is the minutes
+charged at its tier's `cost_usd_hour`), and its `granted` the credits the
+period granted. Its one write sets an item's margin, which every container of
+the control plane charges at within 30 seconds; it is bounded to a known item
+and a percent from 0 to 100, so it moves no balance and changes no account.
 
 A turn is what the operator calls a session of the agent: its `message` is
 the first words, about 140 characters, of the `user_message` that began it;
 its tokens, cost, seconds, loop, and model are its `usage`; its generation
-spend is the estimate its generations' `tool_end` summaries end with; its
+spend is its generations' `tool_end` `cost_usd`, or, for an event that has
+none, the estimate its summary ends with; its
 `connectors` are the outside services its tools reached (`admin.CONNECTORS`:
 fal for generation, GitHub, the web, and each engine by its app); and its
 `outcome` is `answered`, `error`, `limit` (an `error` that names one),
@@ -819,8 +847,26 @@ every step re-reads the whole session; the next turn resumes from the summary.
   reaches one ends with an `error` event that names it (`limit`), and the
   calls of the answer that reached the budget still run. Every turn ends with
   a `usage` event. `cost_usd` is the loop's own pricing of the turn's model
-  calls, subagents' included, and is what the budget is counted in;
-  generation and engines are not in it.
+  calls, subagents' included; generation and engines are not in it. The
+  budget is what the turn may cost the person: on Moody's key the model may
+  cost the budget over the margin of `agent`, and no more than the person's
+  credits pay for at that margin, and a turn the credits stop ends with
+  `{"message": "You ran out of credits, so this turn stopped.", "limit":
+  "credits"}`. On the person's own key the budget is the model's cost and the
+  credits play no part.
+- **Charging.** A turn on Moody's key is charged its model's cost under
+  `agent` when it ends, once, under the reference `turn:<turn id>` with its
+  project, and its `usage` carries the `credits` charged. Each call that
+  spends (`generate_image`, `generate_video`, `generate_audio`, `fal_run`,
+  `treg_call`, `connector_call`) is charged as it answers, under what it made
+  (images, videos, or sound, else connectors) and the reference
+  `tool:<turn id>:<call id>`, and its `tool_end` carries its `cost_usd` and
+  `credits`; a treg task that fails is given back what it was charged. At no
+  credits a message on Moody's key is refused (402, "You are out of credits.
+  Choose a plan to keep going.", or "Top up to keep going." with a plan), and
+  a call that spends reaches no provider and tells the model why. A charge
+  that fails is logged and the turn goes on. The agent and the person see
+  credits; what Moody paid is the admin's alone.
 - **Stopping.** `POST /v1/projects/{pid}/stop` interrupts the loop: a call
   still running ends with a `tool_end` that is not ok, a subagent's card ends
   `stopped`, and what was written of the answer stays as its last snapshot.
@@ -945,10 +991,11 @@ ui               {ui_id, title, kind: "components" | "html", spec?, html?, heigh
                                             back. `media` are the files the card shows, signed for
                                             each reading of the log
 usage            {input_tokens, uncached_tokens, cache_read_tokens, cache_write_tokens, output_tokens,
-                 cost_usd, seconds, agents}   once per turn, before turn_end. `input_tokens` is the
-                                            sum of the three kinds of input (read from the cache,
-                                            written to it, and neither), which are priced far apart;
-                                            `agents` the subagents the turn started
+                 cost_usd, seconds, agents, credits?}   once per turn, before turn_end. `input_tokens`
+                                            is the sum of the three kinds of input (read from the
+                                            cache, written to it, and neither), which are priced far
+                                            apart; `agents` the subagents the turn started; `credits`
+                                            what the turn was charged, absent on the person's own key
 ```
 
 ## Contract: the agent on Moody's own loop
@@ -1023,7 +1070,8 @@ GET    /v1/agent/models                    -> {loops: [{value, label, help}], de
                                            models: [{id, provider, label, context, price: {input, output},
                                            can: [string], loops: [string], featured}]}: the engines the
                                            deployment allows and the models on offer, prices in dollars
-                                           per million tokens
+                                           per million tokens as the person pays them: the provider's
+                                           plus the margin of `agent`, or Anthropic's own on their key
 PATCH  /v1/me                              settings.agent_loop: "claude_sdk" | "moody"; settings.agent_model:
                                            "" for the default or an id the route above lists; 400 otherwise
 usage            also {loop: "claude_sdk" | "moody", model}: the loop the turn ran on and the model that
@@ -1137,7 +1185,7 @@ opens each kind with a card of its own.
   around it. An invite may name the credits its account starts with.
 
 - **Settings are the person's, and one place holds them.** The account menu
-  opens Settings: Profile (name, email), Billing (credits, buying more),
+  opens Settings: Profile (name, email), Billing (credits, the plan, top-ups),
   Agent (what a turn may spend and how many steps it may take), Video editing,
   Connections (GitHub, Epic, Claude), and API keys. A setting that is a plain
   switch or choice is data: `catalog.json`'s `settings` gives each its id, the
@@ -1158,6 +1206,61 @@ opens each kind with a card of its own.
   stopped offering it does not apply, and the default does. The name
   (`profiles.name`) is at most eighty characters, and `null` clears it. A
   change that is refused in any part changes nothing.
+- **Plans and top-ups are paid through Stripe.** An account starts on the
+  catalog's sign-up credits; after that it takes one of the catalog's monthly
+  `plans`, each with its credits a month, and an account with an active plan
+  may buy `credit_packs` as top-ups, which leave the monthly price as it is.
+  Credits are one balance whatever granted them, and stay when a plan ends.
+  The control plane makes each plan's Product and monthly Price in Stripe the
+  first time it needs them and finds them again by a lookup key that names the
+  plan and its amount, so a price the catalog changes is a new Price and a
+  subscriber on the old one keeps it; the customer portal runs on a
+  configuration the control plane makes the same way (`billing.py`). Credits
+  follow the money an invoice collected: each paid invoice of a plan, once,
+  grants the plan's credits in the proportion of what it collected to the
+  plan's monthly price, never more than the plan's, so a first invoice or a
+  renewal paid in full grants them all, an upgrade's proration its share, and
+  an invoice paid from a Stripe balance or by a full discount nothing. A
+  switch up takes effect at once with its proration invoiced; a switch down
+  takes effect at the end of the period. A refund or a dispute made in Stripe
+  takes no credits back; the operator adjusts the balance. The control plane
+  makes the account's one Stripe customer before its first checkout, and every
+  checkout is on it; before a checkout opens, the customer's subscriptions are
+  read from Stripe, so a second plan or a top-up is decided on what Stripe
+  holds. Stripe's webhook and the page's return both settle through the same
+  code, which reads every object from Stripe's API rather than from the event,
+  so neither waits on the other and an event reported twice grants nothing
+  twice. The profile keeps the plan as the subscription stands
+  (`profiles.plan`, `plan_status`, `plan_renews_at`, `plan_ends`) and the
+  account's Stripe customer.
+
+```text
+GET    /v1/me                              also {plan: {id, status, renews_at, ends} | null}: null without a
+                                           subscription that is active, trialing, or past due
+POST   /v1/billing/checkout                {plan} or {pack}, one of them -> {url}: Stripe Checkout, a
+                                           subscription for a plan, a payment on the account's customer for
+                                           a pack; it returns to /app/?billing=plan|topup&session_id=...
+                                           400 for neither, both, or one not on offer; 409 for a second plan
+                                           (a subscription active, trialing, past due, incomplete, or unpaid),
+                                           or a pack without an active or trialing plan
+POST   /v1/billing/change                  {plan} -> {url}: Stripe's portal, on confirming the switch (up at
+                                           once with the proration invoiced, down at the period's end), which
+                                           returns to /app/?billing=changed; 409 without a plan, 400 for the
+                                           plan the account has
+POST   /v1/billing/portal                  -> {url}: Stripe's portal (payment method, invoices, canceling at
+                                           the period's end), returning to /app/?settings=billing; 409 without
+                                           a Stripe customer
+POST   /v1/billing/sync                    {session_id?} -> as GET /v1/me, once the named checkout (this
+                                           account's own, else 404), the subscription, and the paid invoices
+                                           are settled from Stripe; 429 past 10 a minute for one account
+POST   /v1/billing/webhook                 Stripe's signature, no credential, a body of at most 1 MB (else
+                                           413); the endpoint sends checkout.session.completed,
+                                           checkout.session.async_payment_succeeded, invoice.paid,
+                                           customer.subscription.created, .updated, and .deleted
+```
+
+  Every billing route answers 503 where the deployment has no Stripe keys,
+  and 502 with a plain sentence where Stripe fails.
 - **HyperFrames is the other way to edit by code.** The `hyperframes` engine
   runs HeyGen's open-source HyperFrames (Apache 2.0): a video written as HTML,
   CSS, and seekable animation, rendered by a headless browser and FFmpeg, with
@@ -1380,6 +1483,42 @@ app's /files/ table>, asset: <the library entry's id>}]}`. It is what
 `engine_send` reads to carry the project to a machine, and it is read as a
 stranger's file: a name that is not a plain file name is dropped, and an
 entry whose `asset` the library no longer has is reported as not brought.
+
+## A person's own Anthropic key
+
+A developer may bring their own Anthropic API key in Settings. Every request
+to a Claude model made for them then runs on their key, and Anthropic bills it
+to them: the agent's turns on either loop, its subagents, and the summaries of
+a long conversation. A turn on a model of another provider (OpenRouter) still
+runs on Moody's key for that provider. The key pays for Claude alone: machines,
+generation, and connectors still spend the person's credits. A turn on the
+key is never charged credits and runs at a balance of none.
+
+The control plane checks the key with Anthropic before it keeps it (one
+listing of a single model, which costs nothing), at most ten times an hour for
+one account, then keeps it sealed in the
+person's profile: encrypted with Fernet under a key derived from
+`MOODY_SECRET_KEY` for this purpose alone, so a deployment without that secret
+keeps no key. A page sees only its last four characters. The key is in no
+answer, event, or log line, and a request on it goes to Anthropic's own
+address, never through the deployment's proxy (`ANTHROPIC_BASE_URL`), which
+holds Moody's key. A key the deployment can no longer open (its secret
+changed) counts as none, and the person's turns run on Moody's key until they
+add it again. Where Anthropic refuses the key during a turn (wrong, revoked,
+out of credit), the turn stops and says it is their key Anthropic refused and
+that Settings is where to change or remove it; it never goes on with Moody's
+key. A turn whose model requests ran on the person's key says so in its
+`usage`.
+
+```text
+GET    /v1/me                              also {own_key: {hint} | null}: the key's last four characters
+PUT    /v1/me/anthropic-key                {key} -> {own_key: {hint}}; 400 for text that is no key (one
+                                           starts with sk-ant-) or a key Anthropic does not accept, 429 past
+                                           10 tries an hour, accepted or not, 502 where Anthropic cannot be
+                                           reached, 503 where MOODY_SECRET_KEY is not set
+DELETE /v1/me/anthropic-key                -> 204; the person's Claude requests run on Moody's key again
+usage            also {own_key?: true}: the turn's model requests ran on the person's own key
+```
 
 ## What is done when
 

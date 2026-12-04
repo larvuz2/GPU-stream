@@ -8,8 +8,11 @@
  * The product catalog, the one source of every app, tier, region, price, and the brand name.
  *
  * `catalog.json` sits beside this package and the control plane reads the same file, so nothing
- * here or in a component repeats a value from it: a price shown is computed from the tier's
- * credits and the credit's worth, and the brand is `catalog.brand`. The compiler checks the file
+ * here or in a component repeats a value from it: a plan's or a pack's price is the catalog's, and
+ * the brand is `catalog.brand`. A machine's price in credits is not in the file: it is the tier's
+ * cost under the margin the control plane applies now, which its health reports as credits an hour
+ * by tier (`Health.rates`), so every page that names it reads it from there and shows a dash until
+ * it has. The compiler checks the file
  * against {@link Catalog} at the import, so a change of its shape fails the build instead of
  * rendering a hole.
  * @module
@@ -206,8 +209,11 @@ export interface Tier {
   cpu: number;
   /** System memory, in gigabytes. */
   memory_gb: number;
-  /** What a running session costs each minute. */
-  credits_per_minute: number;
+  /**
+   * What the machine costs Moody an hour, in US dollars. A person is never shown it: their price
+   * is the control plane's live rate ({@link minutesOn}).
+   */
+  cost_usd_hour: number;
   /** One line on what the tier suits. */
   blurb: string;
 }
@@ -228,6 +234,38 @@ export interface CreditPack {
   credits: number;
   /** The pack's price, in US dollars. */
   usd: number;
+}
+
+/** A monthly plan: its price, and the credits it adds to the balance each month. */
+export interface Plan {
+  /** The identifier the checkout takes, and the account's `plan.id`. */
+  id: string;
+  /** The plan's display name. */
+  name: string;
+  /** Its price a month, in US dollars. */
+  usd: number;
+  /** Credits it adds each month. */
+  credits: number;
+  /** Who it suits, in a line. */
+  blurb: string;
+  /** Whether it is the one offered first, quietly marked. */
+  featured?: boolean;
+}
+
+/**
+ * Something Moody charges for at its cost plus a margin: the agent's work, generated media, outside
+ * tools, or machines. The control plane applies the margin that applies now, which an operator may
+ * have changed; the catalog holds the default.
+ */
+export interface MarginItem {
+  /** The identifier a charge names its item by. */
+  id: string;
+  /** What it is called. */
+  name: string;
+  /** What it covers, in a line. */
+  about: string;
+  /** The default margin, in percent of the cost. */
+  percent: number;
 }
 
 /** One of the values a setting of kind `choice` offers. */
@@ -382,8 +420,12 @@ export interface Catalog {
   agent: AgentCatalog;
   /** Every region, the automatic choice among them. */
   regions: Region[];
-  /** Every credit pack, smallest first. */
+  /** Every top-up, smallest first; sold only to an account with a plan. */
   credit_packs: CreditPack[];
+  /** The monthly plans, smallest first. */
+  plans: Plan[];
+  /** What is charged at cost plus a margin, with each default margin. */
+  margins: MarginItem[];
   /**
    * Pixel icons by name, each twelve rows of twelve cells written as `0` and `1`. A discipline's
    * kinds name theirs here, and the control plane puts the rows on the card that asks the kind.
@@ -495,42 +537,25 @@ export const upcomingApps: CatalogApp[] = catalog.apps.filter((app) => !isAvaila
 /** The regions a user can name, without the automatic choice. */
 export const namedRegions: Region[] = catalog.regions.filter((region) => region.id !== AUTO_REGION);
 
-/** The tier a new account's credits last longest on. */
-export const cheapestTier: Tier | undefined = catalog.tiers.reduce<Tier | undefined>(
-  (cheapest, tier) => (cheapest === undefined || tier.credits_per_minute < cheapest.credits_per_minute ? tier : cheapest),
-  undefined,
-);
-
 /**
- * What an hour on a tier costs.
+ * Looks a plan up by the identifier an account carries.
  *
- * @param tier The tier.
- * @returns The price in US dollars.
+ * @param id The plan's identifier.
+ * @returns The plan, or `undefined` for one the catalog no longer lists.
  */
-export function hourlyUsd(tier: Tier): number {
-  return tier.credits_per_minute * 60 * catalog.credit_usd;
+export function findPlan(id: string): Plan | undefined {
+  return catalog.plans.find((plan) => plan.id === id);
 }
 
 /**
- * How long a balance lasts on a tier.
+ * How long a balance lasts on a machine at its live rate.
  *
- * @param credits The balance.
- * @param tier The tier.
- * @returns Whole minutes of session time.
+ * @param credits The balance, which may be fractional.
+ * @param hourCredits What the machine costs an hour, in credits, as the control plane's health reports it.
+ * @returns Whole minutes of machine time; none for a balance at or below zero or a rate that is not positive.
  */
-export function minutesFor(credits: number, tier: Tier): number {
-  return tier.credits_per_minute > 0 ? Math.floor(credits / tier.credits_per_minute) : 0;
-}
-
-/**
- * The share of a pack's credits that come on top of what its price buys at the plain rate.
- *
- * @param pack The credit pack.
- * @returns The bonus as a fraction (`0.1` for ten percent), zero for a pack with none.
- */
-export function packBonus(pack: CreditPack): number {
-  const plain = pack.usd / catalog.credit_usd;
-  return plain > 0 ? Math.max(0, pack.credits / plain - 1) : 0;
+export function minutesOn(credits: number, hourCredits: number): number {
+  return credits > 0 && hourCredits > 0 ? Math.floor((credits * 60) / hourCredits) : 0;
 }
 
 /**

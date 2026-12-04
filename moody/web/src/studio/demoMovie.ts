@@ -54,6 +54,7 @@ import type {
 } from '../lib/api';
 import { catalog, findApp, findTier, IDLE_SHUTDOWN_MINUTES } from '../lib/catalog';
 import { usd } from '../lib/format';
+import { demoRate } from './demoBilling';
 import { describeAnswer, inputsOf, startState } from './ui/answer';
 import { EXAMPLES } from './ui/gallery/examples';
 import { readTree } from './ui/tree';
@@ -709,7 +710,7 @@ function delegating(turn: TurnId, start: number): Script {
         approval_id: `${turn}-approval`,
         tool: ENGINE_TOOL,
         title: `Start ${app}`,
-        detail: `A ${tier?.name ?? ENGINE_TIER} machine${tier === undefined || tier.gpu === null ? '' : ` with an NVIDIA ${tier.gpu}`}, ${tier?.credits_per_minute ?? 0} credits a minute while it runs. It stops by itself after ${IDLE_SHUTDOWN_MINUTES} minutes without activity.`,
+        detail: `A ${tier?.name ?? ENGINE_TIER} machine${tier === undefined || tier.gpu === null ? '' : ` with an NVIDIA ${tier.gpu}`}, ${String(demoRate(tier?.id ?? ENGINE_TIER))} credits an hour while it runs. It stops by itself after ${IDLE_SHUTDOWN_MINUTES} minutes without activity.`,
       },
       resume: (decision, answered) => {
         const rest = timeline(turn, answered);
@@ -761,7 +762,7 @@ function delegating(turn: TurnId, start: number): Script {
           'text',
           `${turn}-a3`,
           report(
-            `**${app}** is running on a ${tier?.name ?? ENGINE_TIER} machine, open on the project’s folder, and your screen shows it. It costs ${tier?.credits_per_minute ?? 0} credits a minute and stops by itself after ${IDLE_SHUTDOWN_MINUTES} idle minutes.`,
+            `**${app}** is running on a ${tier?.name ?? ENGINE_TIER} machine, open on the project’s folder, and your screen shows it. It costs ${String(demoRate(tier?.id ?? ENGINE_TIER))} credits an hour and stops by itself after ${IDLE_SHUTDOWN_MINUTES} idle minutes.`,
             'A word to go on. I will generate the first animation tests and bring them into the timeline.',
           ),
         );

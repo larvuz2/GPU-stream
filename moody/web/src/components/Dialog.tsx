@@ -9,7 +9,9 @@
  *
  * `showModal()` gives what a hand-built modal has to imitate: the rest of the page is inert, so
  * focus stays inside; Escape closes it; and focus returns to what opened it. This component only
- * ties that to an `open` prop and adds closing on a click outside. That click has to begin outside
+ * ties that to an `open` prop and adds closing on a click outside. The dialog opens with focus on
+ * its first control, or, for one whose first control does something that should not happen on a
+ * stray Enter (`focusTitle`), on its title, which then takes `tabIndex={-1}`. That click has to begin outside
  * as well: a drag that selects the text of a field and is released past the dialog's edge is a
  * click on the backdrop to the browser, and must not throw the form away.
  *
@@ -34,6 +36,8 @@ interface DialogProps {
   wide?: boolean;
   /** Whether the dialog is a page of its own, whose content pads and scrolls itself. */
   page?: boolean;
+  /** Whether the dialog opens with focus on its title (`labelledBy`) rather than its first control. */
+  focusTitle?: boolean;
   /** The dialog's content, mounted only while it is open so its state starts fresh each time. */
   children: ReactNode;
 }
@@ -44,7 +48,7 @@ interface DialogProps {
  * @param props The component's props.
  * @returns The dialog element, which the browser shows in its top layer while open.
  */
-export function Dialog({ open, onClose, labelledBy, wide = false, page = false, children }: DialogProps) {
+export function Dialog({ open, onClose, labelledBy, wide = false, page = false, focusTitle = false, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const pressedOutside = useRef(false);
 
@@ -55,10 +59,13 @@ export function Dialog({ open, onClose, labelledBy, wide = false, page = false, 
     }
     if (open && !dialog.open) {
       dialog.showModal();
+      if (focusTitle) {
+        document.getElementById(labelledBy)?.focus();
+      }
     } else if (!open && dialog.open) {
       dialog.close();
     }
-  }, [open]);
+  }, [open, focusTitle, labelledBy]);
 
   return (
     <dialog

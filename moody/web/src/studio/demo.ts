@@ -75,6 +75,8 @@
  * the film weeks of earlier turns, thousands of events, so it opens at its end and fills in behind
  * (each page before the end answers slowly, and every third poll fails as a dropped request does),
  * beside a game whose agent waits on the person and a score with a finished turn they have not seen.
+ * `slow` is the film on an account whose payments take a few seconds to reach it after a checkout
+ * (`demoBilling.ts`).
  *
  * A running engine's clock is the control plane's: it stops {@link MACHINE_IDLE} after its last
  * use, which `keepEngine` makes now, and restarts at {@link MACHINE_LIMIT}. Reading the clock is
@@ -168,6 +170,7 @@ import {
   type Script,
   type Simulation,
 } from './demoKit';
+import { demoBilling, demoRate, demoRates, demoTurnCredits } from './demoBilling';
 import { chosenKind, kindCard, openingTurn } from './demoOpenings';
 import {
   FILM_DISCIPLINES,
@@ -961,6 +964,33 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
 }
 
 /**
+ * The film's last turn in the `broke` scene: the person asked for more, and the agent stopped
+ * partway because the account's credits ran out, which its line says with the way on.
+ *
+ * @param at When the turn started.
+ * @returns The events, with their times.
+ */
+function creditsRanOut(at: number): Scheduled[] {
+  const turn = 'turn-broke';
+  return [
+    { at, event: { turn_id: turn, kind: 'user_message', data: { text: 'Can you grade the cold open to match the dusk boards?' } } },
+    {
+      at: at + 4 * SECOND,
+      event: { turn_id: turn, kind: 'text', data: { text: 'Matching the grade to the dusk boards, starting with the window shot.' } },
+    },
+    {
+      at: at + 9 * SECOND,
+      event: {
+        turn_id: turn,
+        kind: 'error',
+        data: { message: 'Your credits ran out, so I stopped here.', limit: 'credits' },
+      },
+    },
+    { at: at + 9 * SECOND, event: { turn_id: turn, kind: 'turn_end', data: {} } },
+  ];
+}
+
+/**
  * The film's third turn, under way as the page opens, for the `working` scene: the person chose
  * the cold open, and the agent has cut part of it in FilmCraft, looked at the timeline, had one
  * command refused, and thinks and renders while the page watches, so the conversation shows its
@@ -1105,7 +1135,7 @@ function gameEvents(start: number, cloned: number, engine: Session): Scheduled[]
       turn_id: first,
       kind: 'text',
       data: {
-        text: 'I’ll start Unreal Engine on a Pro machine, 4 credits a minute. It comes up as a desktop with the GitHub client, Git LFS, Firefox, and Blender, so the game comes in first.',
+        text: `I’ll start Unreal Engine on a Pro machine, ${String(demoRate('l4'))} credits an hour. It comes up as a desktop with the GitHub client, Git LFS, Firefox, and Blender, so the game comes in first.`,
       },
     }),
     step(4, {
@@ -1821,6 +1851,9 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
   if (scene === 'working') {
     logs.get('demo-film')?.push(...filmWorking(opened, snapshot(filmSimulation, opened - 11 * MINUTE)));
   }
+  if (scene === 'broke') {
+    logs.get('demo-film')?.push(...creditsRanOut(opened - 3 * MINUTE));
+  }
   if (scene === 'sessions') {
     logs.set('demo-film', [...earlierTurns(opened - 3 * DAY), ...log('demo-film')]);
     projects = projects.map((project) =>
@@ -1875,14 +1908,17 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
    *
    * @returns The account.
    */
+  const money = demoBilling(scene);
   const me = (): Me => ({
     id: 'demo-user',
     email: DEMO_EMAIL,
-    credits: 412,
+    credits: money.credits(),
     max_sessions: null,
     ...(legacy
       ? {}
       : {
+          plan: money.plan(),
+          own_key: money.ownKey(),
           name,
           limits: limits(),
           settings: Object.fromEntries(
@@ -1911,16 +1947,42 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
     return { loop, model: model?.id ?? agentOffer.default_model };
   }
 
+  /**
+   * What a turn's cost line says it was charged: credits, or nothing on the person's own key.
+   *
+   * @param costUsd What the model's work cost, in US dollars.
+   * @returns The fields a `usage` event carries for it.
+   */
+  function charged(costUsd: number): { credits: number } | { own_key: true } {
+    return money.ownKey() === null ? { credits: demoTurnCredits(costUsd) } : { own_key: true };
+  }
+
   const health: Health = {
     ok: true,
     agent: !offline,
     github: !offline,
     epic: !offline,
     generation: !offline,
-    billing: false,
+    billing: !offline,
+    rates: demoRates(),
     tiers: catalog.tiers.slice(0, Math.max(1, catalog.tiers.length - 1)).map((tier) => tier.id),
     media_limit_bytes: DEMO_MEDIA_LIMIT_BYTES,
   };
+
+  /**
+   * Refuses what spends credits once there are none, in the control plane's words, which name the
+   * way on for the account.
+   *
+   * @throws ApiError With status 402 at a balance of nothing.
+   */
+  function refuseWhenSpent(): void {
+    if (money.credits() <= 0) {
+      throw new ApiError(
+        402,
+        `You are out of credits. ${money.plan() === null ? 'Choose a plan' : 'Top up'} to keep going.`,
+      );
+    }
+  }
 
   /** Refuses a studio route the way a control plane from before the studio does. */
   const missing = (): Promise<never> => Promise.reject(new ApiError(404, 'Not Found'));
@@ -2115,7 +2177,15 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
         event: {
           turn_id: turn,
           kind: 'usage',
-          data: { input_tokens: 2810, output_tokens: 38, cost_usd: 0.02, seconds: 1.4, agents: 0, ...runsOn() },
+          data: {
+            input_tokens: 2810,
+            output_tokens: 38,
+            cost_usd: 0.02,
+            seconds: 1.4,
+            agents: 0,
+            ...runsOn(),
+            ...charged(0.02),
+          },
         },
       });
       insert(projectId, { at: readAt + 1000, event: { turn_id: turn, kind: 'turn_end', data: {} } });
@@ -2147,12 +2217,18 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
       pauses.set(projectId, pause);
     }
     simulations = [...simulations, ...engines];
-    // A turn's cost line names what it ran on, as the control plane's does.
+    // A turn's cost line names what it ran on and what it was charged, as the control plane's does.
     const engine = runsOn();
     const written = events.map(
       (entry): Scheduled =>
         entry.event.kind === 'usage'
-          ? { ...entry, event: { ...entry.event, data: { ...entry.event.data, ...engine } } }
+          ? {
+              ...entry,
+              event: {
+                ...entry.event,
+                data: { ...entry.event.data, ...engine, ...charged(entry.event.data.cost_usd) },
+              },
+            }
           : entry,
     );
     // The log numbers its events in the order they are written, so a turn goes in by time.
@@ -2426,7 +2502,25 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
       soon(() => {
         keys = keys.filter((key) => key.id !== id);
       }),
-    checkout: () => Promise.reject(new ApiError(NOT_CONFIGURED, 'The demo has no checkout.')),
+    checkout: (order) => (offline ? Promise.reject(new ApiError(NOT_CONFIGURED, 'Payments are not switched on.')) : soon(() => money.checkout(order), 500)),
+    changePlan: (plan) => soon(() => money.change(plan), 500),
+    billingPortal: () =>
+      soon(() => {
+        if (money.plan() === null) {
+          throw new ApiError(409, 'There is no plan to manage yet.');
+        }
+        return money.portal();
+      }, 500),
+    syncBilling: () =>
+      soon(() => {
+        money.sync();
+        return me();
+      }, 600),
+    setAnthropicKey: (key) => soon(() => money.setKey(key), 700),
+    removeAnthropicKey: () =>
+      soon(() => {
+        money.removeKey();
+      }),
 
     listProjects: () => (legacy ? missing() : soon(() => projects, 350)),
     createProject: (fields) =>
@@ -2480,6 +2574,7 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
     startEngine: (projectId, request) =>
       soon(() => {
         find(projectId);
+        refuseWhenSpent();
         const now = Date.now();
         counter += 1;
         const simulation: Simulation = {
@@ -2562,6 +2657,9 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
             throw new ApiError(409, 'The agent is still working on this project. Wait for it, or stop it.');
           }
           return queue(projectId, text, priority ?? 'next', now, attached);
+        }
+        if (money.ownKey() === null) {
+          refuseWhenSpent();
         }
         counter += 1;
         const turn = `turn-${counter}`;

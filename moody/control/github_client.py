@@ -49,7 +49,9 @@ to GitHub and its registry, as the user's own registry credential for pulling
 their copy of an app (`launcher.py`), and as the credential an engine clones
 the project's repository with when it starts. Each key derived from the secret
 is for one purpose, so a signed state can never be read as a sealed token or
-the reverse.
+the reverse; `seal` takes the purpose, so any other credential the control
+plane keeps (a person's own Anthropic key, `service.OWN_KEY`) is sealed under
+a key of its own that opens no GitHub token.
 
 The agent's branch in a project's repository is named the way a coding
 agent's session branch is (`agent_branch`): `moody/`, an adjective and a name
@@ -104,6 +106,8 @@ EPIC_PULL = "repository:epicgames/unreal-engine:pull"
 # The two flows a signed state can belong to
 GITHUB_FLOW = "github"
 EPIC_FLOW = "epic"
+# The purpose GitHub's and Epic's tokens are sealed under (`seal`); another credential is sealed under one of its own
+GITHUB_TOKEN = "github token"
 STATE_SECONDS = 600
 # Calls one listing of a repository's files may make, at most: a walk of a vast tree stops there
 TREE_CALLS = 200
@@ -202,15 +206,15 @@ def read_state(secret: str, state: str, now: float | None = None, flow: str = GI
     return payload
 
 
-def seal(secret: str, token: str) -> str:
-    """A token encrypted for storage."""
-    return Fernet(base64.urlsafe_b64encode(_key(secret, "github token"))).encrypt(token.encode()).decode()
+def seal(secret: str, token: str, purpose: str = GITHUB_TOKEN) -> str:
+    """A credential encrypted for storage, under the key of its purpose (`GITHUB_TOKEN` unless another is named)."""
+    return Fernet(base64.urlsafe_b64encode(_key(secret, purpose))).encrypt(token.encode()).decode()
 
 
-def unseal(secret: str, sealed: str) -> str | None:
-    """A stored token decrypted, or nothing where the secret it was sealed under has changed."""
+def unseal(secret: str, sealed: str, purpose: str = GITHUB_TOKEN) -> str | None:
+    """A stored credential decrypted, or nothing where it was sealed under another secret or for another purpose."""
     try:
-        return Fernet(base64.urlsafe_b64encode(_key(secret, "github token"))).decrypt(sealed.encode()).decode()
+        return Fernet(base64.urlsafe_b64encode(_key(secret, purpose))).decrypt(sealed.encode()).decode()
     except InvalidToken:
         return None
 

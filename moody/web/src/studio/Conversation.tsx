@@ -83,9 +83,10 @@ import { MoodyEyes } from '../components/MoodyEyes';
 import type { AgentModels, ApprovalDecision, Asset, Project, Session, TurnLimit, UiData } from '../lib/api';
 import { findApp, findTier, startersFor } from '../lib/catalog';
 import { cx } from '../lib/cx';
-import { midSentence, price, shortDateTime, tagText, tokenCount } from '../lib/format';
+import { chargeText, midSentence, price, shortDateTime, tagText, tokenCount } from '../lib/format';
 import { showActivity } from './activity';
 import { AgentsBlock } from './AgentsBlock';
+import { useCreditsWay } from './billing/credits';
 import { ApprovalCard } from './ApprovalCard';
 import { AssetThumb } from './AssetThumb';
 import { MessageAttachments } from './Attachments';
@@ -638,7 +639,9 @@ interface TurnFooterProps {
  * an earlier one while the answer or the footer is hovered or holds focus: a button that copies
  * the turn's answer as Markdown, how long ago the turn ended (kept current, the exact time as its
  * title), and how long it worked, whose title holds what it took (its tokens, cost, loop, model,
- * and subagents) for whoever wants them.
+ * and subagents) for whoever wants them. The cost is the credits the turn was charged; a turn that
+ * ran on the person's own Claude key names that instead, since Anthropic bills it to them and it
+ * costs no credits here, and a turn of a log that records no credits shows its cost in dollars.
  *
  * @param props The component's props.
  * @returns The list item.
@@ -652,7 +655,11 @@ function TurnFooter({ end, agent }: TurnFooterProps) {
       ? []
       : [
           `${tokenCount(usage.input_tokens)} tokens read, ${tokenCount(usage.output_tokens)} written`,
-          price(usage.cost_usd),
+          usage.own_key === true
+            ? 'Ran on your Claude key'
+            : usage.credits === undefined
+              ? price(usage.cost_usd)
+              : chargeText(usage.credits),
           usage.loop === undefined || usage.loop === null ? null : loopName(usage.loop, agent),
           usage.model === undefined || usage.model === null ? null : modelName(usage.model, agent),
           usage.agents === 0 ? null : `${usage.agents} ${usage.agents === 1 ? 'subagent' : 'subagents'}`,
@@ -884,6 +891,9 @@ function Entry({
       return <LinkedLine repo={item.repo} />;
     case 'error': {
       const { limit } = item;
+      if (limit === 'credits') {
+        return <CreditsStop message={item.message} />;
+      }
       return limit === null ? (
         <li className="pl-10">
           <Notice tone="bad">{item.message}</Notice>
@@ -910,6 +920,32 @@ function Entry({
       );
     }
   }
+}
+
+/**
+ * Renders the line of a turn that stopped because the account's credits ran out, with the way to
+ * more of them ("Choose a plan" or "Top up").
+ *
+ * @param props The component's props.
+ * @param props.message What the control plane said.
+ * @returns The list item.
+ */
+function CreditsStop({ message }: { message: string }) {
+  const way = useCreditsWay();
+  return (
+    <li className="pl-10" data-limit="credits">
+      <Notice tone="warn">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <span className="min-w-56 flex-1">{message}</span>
+          {way === null ? null : (
+            <button type="button" className="btn btn-ghost btn-sm -my-1 flex-none" onClick={way.open}>
+              {way.label}
+            </button>
+          )}
+        </div>
+      </Notice>
+    </li>
+  );
 }
 
 /** Props of {@link AgentRow}. */

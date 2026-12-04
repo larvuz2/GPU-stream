@@ -25,16 +25,23 @@
  * without one, or with one the account does not have, the most recently updated project opens.
  *
  * What is the person's to set is in Settings (`settings/SettingsDialog.tsx`), opened from the
- * account menu and by what leads to one of its tabs: a turn that stopped at a limit to Agent, a
- * request refused for lack of credits to Billing. Its open tab is in the address too
- * (`?settings=`).
+ * account menu and by what leads to one of its tabs: a turn that stopped at a limit to Agent. Its
+ * open tab is in the address too (`?settings=`).
+ *
+ * Running out of credits leads to one small dialog instead (`billing/CreditsDialog.tsx`): the plans
+ * for an account without one, the top-ups for one with a plan. The studio gives the action that
+ * opens it to every part that may need it through a context (`billing/credits.ts`), so a refused
+ * request, a turn that stopped for want of credits, and a low balance in the sidebar all offer the
+ * same way on, and where the control plane sells no credits (its health says billing is off) none
+ * of them offers anything. A return from a payment page (`?billing=`) is settled as the studio opens and
+ * celebrated once (`billing/useCheckoutReturn.ts`, `billing/Celebration.tsx`).
  *
  * It is written against the {@link ControlPlane} interface and renders the same whatever answers
  * it: the HTTP client, the demo's fixtures, or none at all (no API address in the build), which it
  * says in one notice and requests nothing.
  * @module
  */
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Plus } from 'lucide-react';
 import type { ControlPlane, NewProject } from '../lib/api';
 import { asksKind, brand, catalog, shortcutDiscipline, type Shortcut } from '../lib/catalog';
@@ -42,6 +49,10 @@ import { engineInAddress } from '../lib/engineHost';
 import { midSentence } from '../lib/format';
 import { isBoolean, isNumber } from '../lib/narrow';
 import type { EpicReturn, GitHubReturn } from './EnvironmentPanel';
+import { Celebration } from './billing/Celebration';
+import { CreditsDialog } from './billing/CreditsDialog';
+import { CreditsWayContext, wayFor, type CreditsOffer, type CreditsWay } from './billing/credits';
+import { useCheckoutReturn } from './billing/useCheckoutReturn';
 import { useMediaQuery, usePreference } from './hooks';
 import { NewProjectDialog, type ProjectDraft } from './NewProjectDialog';
 import { ErrorNotice, Notice } from './Notice';
@@ -140,6 +151,28 @@ export function Studio({
   const [sideCollapsed, setSideCollapsed] = usePreference('side-collapsed', false, isBoolean);
   const [paneCollapsed, setPaneCollapsed] = usePreference('pane-collapsed', false, isBoolean);
   const [paneWidth, setPaneWidth] = usePreference('pane-width', PANE_DEFAULT, isNumber);
+  const returned = useCheckoutReturn(client, account.accept);
+  // What the dialog for more credits offers while it is open.
+  const [creditsOffer, setCreditsOffer] = useState<CreditsOffer | null>(null);
+  const { offer, label } = wayFor(account.me);
+  const paymentsOff = account.health?.billing === false;
+  const creditsWay = useMemo(
+    (): CreditsWay | null =>
+      client === null || paymentsOff
+        ? null
+        : {
+            offer,
+            label,
+            open: () => {
+              if (offer === 'billing') {
+                setSettings({ tab: BILLING.id });
+              } else {
+                setCreditsOffer(offer);
+              }
+            },
+          },
+    [client, paymentsOff, offer, label],
+  );
 
   const found = projects.list.find((project) => project.id === selectedId);
   const mostRecent = projects.list[0];
@@ -240,133 +273,144 @@ export function Studio({
     setDrawerOpen(true);
   };
   return (
-    <div
-      className="studio"
-      data-side={sideCollapsed || focus ? 'collapsed' : 'open'}
-      data-pane={paneFolded || selected === null ? 'collapsed' : 'open'}
-      data-focus={focus}
-      style={{ '--pane-w': `${clampedWidth}px` }}
-    >
-      <Sidebar
-        projects={projects}
-        selectedId={selected?.id ?? null}
-        onSelect={select}
-        onNewProject={() => {
-          openNewProject();
-        }}
-        onShortcut={startShortcut}
-        collapsed={(sideCollapsed || focus) && !narrow}
-        onCollapse={(collapsed) => {
-          setSideCollapsed(collapsed);
-          if (!collapsed) {
-            setFocusWanted(false);
-          }
-        }}
-        me={account.me}
-        email={email}
-        demo={demo}
-        onSettings={(tab = PROFILE.id) => {
-          setSettings({ tab });
-        }}
-        onSignOut={onSignOut}
-        drawer={
-          narrow
-            ? {
-                open: drawerOpen,
-                onClose: () => {
-                  setDrawerOpen(false);
-                },
-              }
-            : null
-        }
-      />
-
-      <div className="contents" inert={narrow && drawerOpen}>
-        {selected === null ? (
-          <EmptyCenter
-            status={projects.status}
-            error={projects.error}
-            connectedPlane={client !== null}
-            onOpenSidebar={narrow ? openDrawer : null}
-            onNewProject={openNewProject}
-          />
-        ) : (
-          <Workspace
-            key={selected.id}
-            client={client}
-            project={selected}
-            account={account}
-            agent={agent.offer}
-            projects={projects}
-            github={github}
-            githubReturned={githubReturned}
-            epic={epic}
-            epicReturned={epicReturned}
-            focus={focus}
-            onFocus={setFocusWanted}
-            narrow={narrow}
-            onOpenSidebar={openDrawer}
-            paneCollapsed={paneFolded}
-            onPaneCollapsed={(collapsed) => {
-              if (narrow) {
-                setPanelsShown(!collapsed);
-              } else {
-                setPaneCollapsed(collapsed);
-              }
-            }}
-            firstMessage={firstMessage?.project === selected.id ? firstMessage.text : null}
-            onFirstMessageTaken={takeFirstMessage}
-            onAddCredits={() => {
-              setSettings({ tab: BILLING.id });
-            }}
-            onConnections={() => {
-              setSettings({ tab: CONNECTIONS.id });
-            }}
-            onLimits={
-              account.me?.limits === undefined
-                ? null
-                : (limit) => {
-                    setSettings({ tab: AGENT.id, limit });
-                  }
+    <CreditsWayContext value={creditsWay}>
+      <div
+        className="studio"
+        data-side={sideCollapsed || focus ? 'collapsed' : 'open'}
+        data-pane={paneFolded || selected === null ? 'collapsed' : 'open'}
+        data-focus={focus}
+        style={{ '--pane-w': `${clampedWidth}px` }}
+      >
+        <Sidebar
+          projects={projects}
+          selectedId={selected?.id ?? null}
+          onSelect={select}
+          onNewProject={() => {
+            openNewProject();
+          }}
+          onShortcut={startShortcut}
+          collapsed={(sideCollapsed || focus) && !narrow}
+          onCollapse={(collapsed) => {
+            setSideCollapsed(collapsed);
+            if (!collapsed) {
+              setFocusWanted(false);
             }
-            standIn={standIn}
-          />
+          }}
+          me={account.me}
+          health={account.health}
+          email={email}
+          demo={demo}
+          onSettings={(tab = PROFILE.id) => {
+            setSettings({ tab });
+          }}
+          onSignOut={onSignOut}
+          drawer={
+            narrow
+              ? {
+                  open: drawerOpen,
+                  onClose: () => {
+                    setDrawerOpen(false);
+                  },
+                }
+              : null
+          }
+        />
+
+        <div className="contents" inert={narrow && drawerOpen}>
+          {selected === null ? (
+            <EmptyCenter
+              status={projects.status}
+              error={projects.error}
+              connectedPlane={client !== null}
+              onOpenSidebar={narrow ? openDrawer : null}
+              onNewProject={openNewProject}
+            />
+          ) : (
+            <Workspace
+              key={selected.id}
+              client={client}
+              project={selected}
+              account={account}
+              agent={agent.offer}
+              projects={projects}
+              github={github}
+              githubReturned={githubReturned}
+              epic={epic}
+              epicReturned={epicReturned}
+              focus={focus}
+              onFocus={setFocusWanted}
+              narrow={narrow}
+              onOpenSidebar={openDrawer}
+              paneCollapsed={paneFolded}
+              onPaneCollapsed={(collapsed) => {
+                if (narrow) {
+                  setPanelsShown(!collapsed);
+                } else {
+                  setPaneCollapsed(collapsed);
+                }
+              }}
+              firstMessage={firstMessage?.project === selected.id ? firstMessage.text : null}
+              onFirstMessageTaken={takeFirstMessage}
+              onConnections={() => {
+                setSettings({ tab: CONNECTIONS.id });
+              }}
+              onLimits={
+                account.me?.limits === undefined
+                  ? null
+                  : (limit) => {
+                      setSettings({ tab: AGENT.id, limit });
+                    }
+              }
+              standIn={standIn}
+            />
+          )}
+        </div>
+
+        {narrow || selected === null || paneCollapsed ? null : (
+          <ResizeHandle width={clampedWidth} onWidth={setPaneWidth} />
         )}
+
+        <NewProjectDialog
+          open={creating}
+          draft={newProject}
+          github={github}
+          onClose={() => {
+            setCreating(false);
+            setNewProject(null);
+            onDraftDone();
+          }}
+          onCreate={create}
+        />
+        <SettingsDialog
+          target={settings}
+          onTarget={setSettings}
+          onClose={() => {
+            setSettings(null);
+            writeTabToAddress(null);
+          }}
+          client={client}
+          account={account}
+          agent={agent}
+          email={email}
+          github={github}
+          epic={epic}
+          githubReturned={githubReturned}
+          epicReturned={epicReturned}
+          onSignOut={onSignOut}
+        />
+        <CreditsDialog
+          offer={creditsOffer}
+          onClose={() => {
+            setCreditsOffer(null);
+          }}
+          client={client}
+          me={account.me}
+          health={account.health}
+          onStale={account.refreshMe}
+        />
+        {returned.outcome === null ? null : <Celebration outcome={returned.outcome} onDone={returned.dismiss} />}
       </div>
-
-      {narrow || selected === null || paneCollapsed ? null : (
-        <ResizeHandle width={clampedWidth} onWidth={setPaneWidth} />
-      )}
-
-      <NewProjectDialog
-        open={creating}
-        draft={newProject}
-        github={github}
-        onClose={() => {
-          setCreating(false);
-          setNewProject(null);
-          onDraftDone();
-        }}
-        onCreate={create}
-      />
-      <SettingsDialog
-        target={settings}
-        onTarget={setSettings}
-        onClose={() => {
-          setSettings(null);
-          writeTabToAddress(null);
-        }}
-        client={client}
-        account={account}
-        agent={agent}
-        email={email}
-        github={github}
-        epic={epic}
-        githubReturned={githubReturned}
-        epicReturned={epicReturned}
-        onSignOut={onSignOut}
-      />
-    </div>
+    </CreditsWayContext>
   );
 }
 

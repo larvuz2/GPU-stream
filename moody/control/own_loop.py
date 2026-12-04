@@ -211,6 +211,13 @@ class OwnSettings:
     turn_limit: int
     # The most input tokens one request may read before the conversation is summarized (`Config.agent_context_tokens`)
     context_tokens: int
+    # Whether the provider asks the model on the person's own Anthropic key, for the agent, its subagents, and its
+    # summaries alike, since they are all asked through the one provider
+    own_key: bool = False
+    # The person's own spending limit, which `budget_usd` is where their credits do not pay for less, and whether they do
+    # (`turn.BaseTurn`)
+    limit_usd: float | None = None
+    by_credits: bool = False
 
 
 @dataclass
@@ -431,7 +438,8 @@ class OwnTurn(BaseTurn):
         known: Callable[[str], Model | None],
     ) -> None:
         super().__init__(
-            host, turn, job.subagents, activities, settings.turn_limit, settings.budget_usd
+            host, turn, job.subagents, activities, settings.turn_limit, settings.budget_usd, settings.own_key,
+            settings.limit_usd, settings.by_credits,
         )
         self.job = job
         self.settings = settings

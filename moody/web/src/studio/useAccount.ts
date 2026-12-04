@@ -68,6 +68,13 @@ export interface Account {
   health: Health | null;
   /** Re-reads the account, quietly. */
   refreshMe: () => void;
+  /** Takes the account as another call returned it, such as the settling of a payment. */
+  accept: (me: Me) => void;
+  /**
+   * Changes fields of the account as it is when the change lands, for a call that answers with
+   * only what it changed, so a balance read while the call was under way stays as read.
+   */
+  amend: (changes: Partial<Me>) => void;
   /**
    * Changes the person's name, the limits of their turns, or their settings. Rejects with an
    * `ApiError`, 400 for a value the control plane refuses, in which case nothing changed.
@@ -143,7 +150,11 @@ export function useAccount(client: ControlPlane | null): Account {
     [client],
   );
 
-  return { me, refused, health, refreshMe, change };
+  const amend = useCallback((changes: Partial<Me>): void => {
+    setMe((current) => (current === null ? null : { ...current, ...changes }));
+  }, []);
+
+  return { me, refused, health, refreshMe, accept: setMe, amend, change };
 }
 
 /**

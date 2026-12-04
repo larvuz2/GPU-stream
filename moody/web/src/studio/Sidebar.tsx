@@ -52,16 +52,19 @@ import {
   Plus,
   Search,
   Settings,
+  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
 import { BrandMark } from '../components/Brand';
 import { MoodyLogo } from '../components/Moody';
 import { Dialog } from '../components/Dialog';
-import type { Me, Project } from '../lib/api';
+import type { Health, Me, Project } from '../lib/api';
 import { brand, catalog, shortcutDiscipline, type Shortcut } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { creditCount } from '../lib/format';
+import { isLow, useCreditsWay } from './billing/credits';
+import { useCountedCredits } from './billing/countUp';
 import { useNow } from './hooks';
 import { Menu } from './Menu';
 import { ErrorNotice } from './Notice';
@@ -89,6 +92,8 @@ interface SidebarProps {
   onCollapse: (collapsed: boolean) => void;
   /** The signed-in account, or `null` while it is not known. */
   me: Me | null;
+  /** What the control plane can do, whose machine rates say when a balance is low; `null` until it answers. */
+  health: Health | null;
   /** The account's email address. */
   email: string;
   /** Whether the studio is showing the demo's sample data, which the header says. */
@@ -290,6 +295,7 @@ export function Sidebar(props: SidebarProps) {
       </div>
 
       <div className="border-t border-line p-2">
+        <LowBalance me={props.me} health={props.health} />
         <AccountMenu {...props} compact={false} />
       </div>
 
@@ -923,6 +929,40 @@ function DeleteDialog({ project, onClose, onDelete }: DeleteDialogProps) {
   );
 }
 
+/** Props of {@link LowBalance}. */
+interface LowBalanceProps {
+  /** The signed-in account, or `null` while it is not known. */
+  me: Me | null;
+  /** What the control plane can do, whose rates say when a balance is low. */
+  health: Health | null;
+}
+
+/**
+ * Renders a quiet line over the account while its balance is low: that it is, and the way to more
+ * credits. Nothing is drawn otherwise, and nothing about it is red: a low balance is news, not a
+ * fault.
+ *
+ * @param props The component's props.
+ * @returns The line, or nothing.
+ */
+function LowBalance({ me, health }: LowBalanceProps) {
+  const way = useCreditsWay();
+  if (way === null || me === null || !isLow(me, health)) {
+    return null;
+  }
+  return (
+    <div className="mb-1 flex items-center justify-between gap-2 px-2 py-1 text-xs text-muted">
+      <span className="flex items-center gap-1.5">
+        <span className="size-1.5 flex-none bg-muted" aria-hidden="true" />
+        {me.credits < 1 ? 'Out of credits' : 'Low on credits'}
+      </span>
+      <button type="button" className="low-balance-action" onClick={way.open}>
+        {way.label}
+      </button>
+    </div>
+  );
+}
+
 /** Props of {@link AccountMenu}. */
 interface AccountMenuProps extends SidebarProps {
   /** Whether the sidebar is a rail, where the account shows only its initial. */
@@ -931,8 +971,9 @@ interface AccountMenuProps extends SidebarProps {
 
 /**
  * Renders the account button at the sidebar's foot and the short menu it opens: Settings, the
- * credit balance (which opens Settings on Billing), and signing out. Everything else that is the
- * person's to set is in Settings.
+ * credit balance (which opens Settings on Billing), the way to more credits while the balance is
+ * low, and signing out. Everything else that is the person's to set is in Settings. The balance
+ * counts up with the celebration after a payment (`billing/countUp.ts`).
  *
  * The button names the person by the name they gave themselves, or by their email address where
  * they gave none.
@@ -940,11 +981,14 @@ interface AccountMenuProps extends SidebarProps {
  * @param props The component's props.
  * @returns The account button and its menu.
  */
-function AccountMenu({ me, email, compact, onSettings, onSignOut }: AccountMenuProps) {
+function AccountMenu({ me, health, email, compact, onSettings, onSignOut }: AccountMenuProps) {
   const name = me?.name ?? '';
   const shown = name === '' ? email : name;
   const initial = shown.charAt(0) || '?';
-  const balance = me === null ? '—' : creditCount(me.credits);
+  const counted = useCountedCredits();
+  const way = useCreditsWay();
+  const low = isLow(me, health) && way !== null;
+  const balance = counted !== null ? creditCount(counted) : me === null ? '—' : creditCount(me.credits);
   const avatar = (
     <span className="grid size-8 flex-none place-items-center rounded-md border border-line-strong bg-ink-700 text-[0.8125rem] font-semibold uppercase">
       {initial}
@@ -1004,6 +1048,12 @@ function AccountMenu({ me, email, compact, onSettings, onSignOut }: AccountMenuP
               <span className="font-semibold tabular-nums">{balance}</span> credits
             </span>
           </button>
+          {low ? (
+            <button type="button" role="menuitem" className="menu-item" onClick={way.open}>
+              <Sparkles aria-hidden="true" />
+              {way.label}
+            </button>
+          ) : null}
           <button type="button" role="menuitem" className="menu-item" onClick={onSignOut}>
             <LogOut aria-hidden="true" />
             Sign out

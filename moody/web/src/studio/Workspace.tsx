@@ -133,8 +133,6 @@ interface WorkspaceProps {
   firstMessage: string | null;
   /** Called once the first message has been handed to the composer's send. */
   onFirstMessageTaken: () => void;
-  /** Opens Settings on Billing, where credits are bought. */
-  onAddCredits: () => void;
   /** Opens Settings on Connections, where the accounts the agent's connectors stand on are managed. */
   onConnections: () => void;
   /** Opens Settings on the Agent tab, at the limit a turn reached, or `null` where there are none to set. */
@@ -614,7 +612,6 @@ export function Workspace(props: WorkspaceProps) {
                   }}
                   onShow={showEngine}
                   onShowPicture={showPicture}
-                  onAddCredits={props.onAddCredits}
                   unrealProjects={data.unrealProjects}
                   agentRunning={data.running}
                   canAsk={blocked === null}

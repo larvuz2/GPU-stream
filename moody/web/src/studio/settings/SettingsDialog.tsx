@@ -30,6 +30,7 @@ import type { EpicReturn, GitHubReturn } from '../EnvironmentPanel';
 import { useMediaQuery } from '../hooks';
 import { connected, type Account, type AgentChoices, type Epic, type GitHub } from '../useAccount';
 import { LimitsForm } from './Agent';
+import { OwnKeyBlock } from './OwnKey';
 import { ApiKeysTab } from './ApiKeys';
 import { BillingTab } from './Billing';
 import { CatalogSettings } from './CatalogSettings';
@@ -260,11 +261,22 @@ function TabContent({
   epicReturned,
   onSignOut,
 }: TabContentProps): ReactNode {
-  const { me, health, change } = account;
+  const { me, health, change, amend, refreshMe } = account;
+  const saveKey = useCallback(
+    async (key: string) => {
+      const own = await connected(client).setAnthropicKey(key);
+      amend({ own_key: own });
+      return own;
+    },
+    [client, amend],
+  );
+  const removeKey = useCallback(async () => {
+    await connected(client).removeAnthropicKey();
+    amend({ own_key: null });
+  }, [client, amend]);
   const listKeys = useCallback(() => connected(client).listApiKeys(), [client]);
   const createKey = useCallback((name: string) => connected(client).createApiKey(name), [client]);
   const revokeKey = useCallback((id: string) => connected(client).revokeApiKey(id), [client]);
-  const checkout = useCallback((pack: string) => connected(client).checkout(pack), [client]);
   const settings = settingsOn(tab);
   const catalogSettings =
     settings.length === 0 ? null : (
@@ -280,7 +292,7 @@ function TabContent({
     case PROFILE.id:
       return <ProfileTab me={me} email={email} connected={client !== null} onSave={change} onSignOut={onSignOut} />;
     case BILLING.id:
-      return <BillingTab me={me} health={health} onCheckout={checkout} />;
+      return <BillingTab me={me} health={health} client={client} onStale={refreshMe} />;
     case AGENT.id:
       return (
         <>
@@ -296,6 +308,11 @@ function TabContent({
               <LimitsForm limits={me.limits} reached={target.limit ?? null} onSave={change} />
             )}
           </Block>
+          {me !== null && me.own_key === undefined ? null : (
+            <Block label="Your own Claude key · optional">
+              <OwnKeyBlock me={me} onSave={saveKey} onRemove={removeKey} />
+            </Block>
+          )}
         </>
       );
     case CONNECTIONS.id:

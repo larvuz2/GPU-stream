@@ -70,6 +70,12 @@ and a call from a reply that ends in a refusal is not to run, so it is not
 kept either. The SDK's typed errors become a `ProviderError` of the kind the
 loop decides by (`failure`), including an error the API sends in the middle
 of the stream.
+
+A person may bring their own key, which is checked here before it is kept
+(`key_accepted`): one listing of a single model at Anthropic's own address,
+the cheapest request that needs a key Anthropic takes, and never at the
+deployment's proxy (`Config.anthropic_base_url`), which holds Moody's key and
+has no business seeing a person's.
 """
 
 from __future__ import annotations
@@ -109,6 +115,9 @@ from providers import (
 NAME = "anthropic"
 # The host of Anthropic's own API, where the features only it is documented to take are asked for
 FIRST_PARTY_HOST = "api.anthropic.com"
+FIRST_PARTY_URL = f"https://{FIRST_PARTY_HOST}"
+# How long the check of a person's own key waits for Anthropic's answer
+KEY_CHECK_SECONDS = 20.0
 # The most a reply writes where the request names no limit and the model allows more
 DEFAULT_MAX_TOKENS = 64000
 CACHE_MARK = {"type": "ephemeral"}
@@ -225,6 +234,35 @@ def failure(error: anthropic.APIError) -> ProviderError:
     if kind in ("api_error", "timeout_error") or status in (408, 409) or status >= 500:
         return ProviderError("server", message, wait)
     return ProviderError("invalid", message)
+
+
+class KeyUnchecked(Exception):
+    """Anthropic could not say whether a key is good: it was not reached, or failed to answer on its side."""
+
+
+def key_accepted(key: str, http_client: httpx2.Client | None = None) -> bool:
+    """Whether Anthropic accepts a key, by listing one model with it at Anthropic's own address.
+
+    The models listing (`GET /v1/models?limit=1`) is authenticated like a
+    model's request but costs nothing, so a key it accepts runs Claude, and
+    one it answers with `401` or `403` does not (unknown, revoked, or kept
+    from the API). `http_client` is where a test stands in for the API.
+
+    Raises:
+        KeyUnchecked: Anthropic was not reached, or answered with a failure that says nothing of the key.
+    """
+    client = anthropic.Anthropic(
+        api_key=key, base_url=FIRST_PARTY_URL, max_retries=0, timeout=KEY_CHECK_SECONDS, http_client=http_client
+    )
+    try:
+        client.models.list(limit=1)
+    except (anthropic.AuthenticationError, anthropic.PermissionDeniedError):
+        return False
+    except anthropic.APIError as error:
+        raise KeyUnchecked(type(error).__name__) from error
+    finally:
+        client.close()
+    return True
 
 
 def content_of(parts: list[Part], model_id: str) -> list[dict[str, Any]]:
@@ -519,7 +557,7 @@ class AnthropicProvider:
         self.owned = client is None
         self.client = client or anthropic.AsyncAnthropic(
             api_key=key,
-            base_url=base_url or f"https://{FIRST_PARTY_HOST}",
+            base_url=base_url or FIRST_PARTY_URL,
             max_retries=0,
         )
         self.first_party = self.client.base_url.host == FIRST_PARTY_HOST

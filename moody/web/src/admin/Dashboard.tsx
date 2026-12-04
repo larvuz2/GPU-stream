@@ -6,14 +6,19 @@
 
 /**
  * The admin page once the password opened it: the period picker, the overview's tiles, the series
- * by day, how the period divides, and the users, turns, and engine sessions tables as tabs.
+ * by day, how the period divides, the pricing, and the users, turns, and engine sessions tables as
+ * tabs.
  *
- * The period scopes everything below it, so changing it reads all four routes again; showing one
+ * The period scopes everything below it, so changing it reads all five routes again; showing one
  * user's turns reads the turns again for that user alone (`?user=`), which is what clicking a user
  * in the users table does. While a read is under way the page keeps what it showed, dimmed, rather
  * than blanking it. The search box narrows the open table to the users whose address or name holds
  * what is typed, on the page. A refusal of the password after it opened the page (it was changed
  * in the Secret, or the client was locked out) closes the page and says why on the password screen.
+ *
+ * Everything is read-only but a margin in the pricing section: a saved margin is taken into the
+ * figures at once, and the pricing is then read again quietly, without dimming the page, since the
+ * machines' prices follow the machines margin and only the control plane works them out.
  * @module
  */
 import { Lock, RefreshCw, Search, X } from 'lucide-react';
@@ -29,6 +34,7 @@ import {
   type Overview,
   type Period,
   type Person,
+  type Pricing,
   type SessionRow,
   type TurnsPage,
   type UserRow,
@@ -36,6 +42,7 @@ import {
 import { DailyCharts } from './DailyChart';
 import { OverviewBreakdowns, OverviewTiles } from './OverviewTiles';
 import { dayText, PERIOD_NAMES, personName } from './present';
+import { PricingSection } from './PricingSection';
 import { SessionsTable } from './SessionsTable';
 import { TurnsTable } from './TurnsTable';
 import { UsersTable } from './UsersTable';
@@ -88,19 +95,22 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
   const [users, setUsers] = useState<UserRow[] | null>(null);
   const [turns, setTurns] = useState<TurnsPage | null>(null);
   const [sessions, setSessions] = useState<SessionRow[] | null>(null);
+  const [pricing, setPricing] = useState<Pricing | null>(null);
   const [filter, setFilter] = useState<Person | null>(null);
   const [tab, setTab] = useState<Tab>('users');
   const [query, setQuery] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [refreshed, setRefreshed] = useState(0);
   // Which reads were last answered, by what they asked; a read is under way while its answer is older
-  const [answered, setAnswered] = useState({ main: '', turns: '' });
+  const [answered, setAnswered] = useState({ main: '', turns: '', pricing: '' });
   // The overview the password check read is the first period's, so the first read leaves it out
   const checked = useRef<Period | null>(opened.period);
   const tabs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
   const mainRead = `${String(period)}:${String(refreshed)}`;
   const turnsRead = `${mainRead}:${filter?.id ?? ''}`;
-  const loading = answered.main !== mainRead || answered.turns !== turnsRead;
+  const loading = answered.main !== mainRead || answered.turns !== turnsRead || answered.pricing !== mainRead;
+  // The read the page is on, so a quiet read of the pricing after a save lands only if it still is
+  const latestRead = useRef(mainRead);
 
   /**
    * Takes a read that failed: a refused password closes the page, anything else is said above it.
@@ -147,6 +157,69 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
       current = false;
     };
   }, [client, period, mainRead, failed]);
+
+  useEffect(() => {
+    let current = true;
+    latestRead.current = mainRead;
+    client
+      .pricing(period)
+      .then((read) => {
+        if (current) {
+          setPricing(read);
+        }
+      })
+      .catch((error: unknown) => {
+        if (current) {
+          failed(error);
+        }
+      })
+      .finally(() => {
+        if (current) {
+          setAnswered((was) => ({ ...was, pricing: mainRead }));
+        }
+      });
+    return () => {
+      current = false;
+    };
+  }, [client, period, mainRead, failed]);
+
+  /**
+   * Saves an item's margin, takes it into the figures, and reads the pricing again quietly.
+   *
+   * A refused password closes the page as any read's does; any other refusal is the field's to
+   * say, so it is passed on.
+   *
+   * @param id The item's id.
+   * @param percent The margin.
+   * @throws AdminError Where the control plane refused it or did not answer.
+   */
+  const saveMargin = useCallback(
+    async (id: string, percent: number): Promise<void> => {
+      const saved = await client.setMargin(id, percent).catch((error: unknown) => {
+        if (error instanceof AdminError && (error.status === 401 || error.status === 429)) {
+          failed(error);
+        }
+        throw error;
+      });
+      setPricing((was) =>
+        was === null
+          ? was
+          : { ...was, items: was.items.map((item) => (item.id === saved.id ? { ...item, percent: saved.percent } : item)) },
+      );
+      const readFor = latestRead.current;
+      client.pricing(period).then(
+        (read) => {
+          if (latestRead.current === readFor) {
+            setPricing(read);
+          }
+        },
+        () => {
+          // The saved margin is already shown; the next read of the period brings the rest
+        },
+      );
+    },
+    [client, period, failed],
+  );
 
   useEffect(() => {
     let current = true;
@@ -297,6 +370,7 @@ export function Dashboard({ client, opened, demo, onLock, onRefused }: Dashboard
           spend={overview.spend.model_usd + overview.spend.generation_usd}
         />
         <OverviewBreakdowns overview={overview} phrase={phrase} />
+        <PricingSection pricing={pricing} phrase={phrase} onSaveMargin={saveMargin} />
 
         <section className="admin-card admin-tables" aria-label="Tables">
           <div className="admin-toolbar">

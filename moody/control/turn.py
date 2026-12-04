@@ -26,7 +26,13 @@ back into calls of this module.
   closes (`BaseTurn.close`, `BaseTurn.report`): the calls and cards it left
   open ended, why it stopped where that is not the answer itself, in the same
   words on either loop, and what it cost, with the loop and the model that
-  answered.
+  answered. A turn whose model requests ran on the person's own Anthropic key
+  (`BaseTurn.own_key`) says so in its `usage` (`own_key`), and where Anthropic
+  refused that key, its error says the key is theirs and where to change it.
+  Any other turn is charged what its model cost plus the margin of `agent`
+  as it closes, however it closes, and its `usage` says the credits
+  (`credits`); one stopped by the balance rather than by the person's limit
+  says so (`CREDITS_STOPPED`).
 
 The person may write while a turn works. Such a message is queued under the
 turn in the log (`service.Sessions.send_message`), with how soon they want it
@@ -102,6 +108,13 @@ API_FAILURES = {
     "context in your settings, or start a new project.",
 }
 API_FAILURE = "The model could not be reached. Try again."
+# The failures that say Anthropic refused the key a request was sent with, by either loop's name for them, and what the
+# person is told of them where that key is their own: theirs to fix, and never answered with Moody's key in its place
+KEY_REFUSED = frozenset({"authentication_failed", "auth", "billing_error", "billing"})
+OWN_KEY_REFUSED = (
+    "Anthropic refused your own API key, so this turn stopped. It may be wrong, revoked, or out of credit. "
+    "You can change or remove it in Settings."
+)
 # What the person is told of a turn that ended some other way than the agent finishing
 DECLINED = "The model declined to go on with this. Try asking another way."
 BROKE = "Something went wrong on our side, and this turn stopped."
@@ -119,6 +132,9 @@ PICTURE_NOTE = (
     "The person has seen no picture of the work in a while. If there is something to see, show it now, framed on what "
     "changed; if not, say in one line what is taking the time and about how long."
 )
+# What a turn on Moody's key is told when the balance, not the person's own limit, is what stopped it, named in `limit`
+# so the page offers the way to more credits
+CREDITS_STOPPED = {"message": "You ran out of credits, so this turn stopped.", "limit": "credits"}
 # The summary of a call the person's stop ended, whoever ends it: the only trace a stop leaves in the log, which the
 # admin reports read (`admin.TurnFacts.outcome`)
 STOPPED = "Stopped"
@@ -562,10 +578,14 @@ class BaseTurn:
 
     `loop` names the loop (`models.LOOPS`), which the turn's `usage` says.
     `turn` is the agent's turn (`agent.Turn`): it writes the events
-    (`event`), says whether the person stopped it (`stopped`), and reads the
-    messages they queued under it (`queued`). `turn_limit` and `budget_usd`
-    are the person's limits of the turn, which a turn that reaches one names
-    when it stops.
+    (`event`), says whether the person stopped it (`stopped`), reads the
+    messages they queued under it (`queued`), and charges for its model
+    (`charged`). `turn_limit` is the person's limit of steps. `budget_usd` is
+    what the turn's model may cost before it stops (`service.Sessions.turn_cap`):
+    `limit_usd`, the person's own spending limit, which a turn that reaches it
+    names, or what the balance pays for where `by_credits` says the balance is
+    the lesser. `own_key` is whether the turn's model requests run on the
+    person's own Anthropic key rather than Moody's.
     """
 
     loop = ""
@@ -578,6 +598,9 @@ class BaseTurn:
         activities: dict[str, str],
         turn_limit: int,
         budget_usd: float,
+        own_key: bool = False,
+        limit_usd: float | None = None,
+        by_credits: bool = False,
     ) -> None:
         self.host = host
         self.turn = turn
@@ -585,6 +608,9 @@ class BaseTurn:
         self.activities = activities
         self.turn_limit = turn_limit
         self.budget_usd = budget_usd
+        self.limit_usd = budget_usd if limit_usd is None else limit_usd
+        self.by_credits = by_credits
+        self.own_key = own_key
         self.blocks = Blocks(self.emit)
         self.cards = Cards(
             self.emit, {subagent.name: subagent.title for subagent in subagents}
@@ -756,9 +782,11 @@ class BaseTurn:
         }
 
     def budget_reached(self) -> dict[str, Any]:
-        """A turn that spent as much as its person allows, named in `limit` so the page offers the setting."""
+        """A turn that spent as much as its person allows, or as their credits pay for, named in `limit` so the page offers the way on."""
+        if self.by_credits:
+            return dict(CREDITS_STOPPED)
         return {
-            "message": f"This turn reached your spending limit of ${self.budget_usd:g} and stopped. You can "
+            "message": f"This turn reached your spending limit of ${self.limit_usd:g} and stopped. You can "
             "change the limit in your settings. Send a message to go on.",
             "limit": "budget",
         }
@@ -768,9 +796,15 @@ class BaseTurn:
         """A turn whose model refused to go on."""
         return {"message": DECLINED}
 
-    @staticmethod
-    def failed(kind: str) -> dict[str, Any]:
-        """A turn whose model could not be asked, by the kind of failure (`API_FAILURES`)."""
+    def failed(self, kind: str) -> dict[str, Any]:
+        """A turn whose model could not be asked, by the kind of failure (`API_FAILURES`).
+
+        A key refused on a turn that runs on the person's own key is theirs
+        to fix (`OWN_KEY_REFUSED`), so it is said so in place of the
+        deployment's word that the model is not available.
+        """
+        if self.own_key and kind in KEY_REFUSED:
+            return {"message": OWN_KEY_REFUSED}
         return {"message": API_FAILURES.get(kind, API_FAILURE)}
 
     @staticmethod
@@ -795,9 +829,17 @@ class BaseTurn:
         (a token read from the cache costs a fraction of one written to it),
         and as their sum, `input_tokens`, which the admin page and the page's
         footer read. `model` is the id of the model that answered the agent.
+        `own_key` is there, and true, only where the turn's model requests ran
+        on the person's own Anthropic key, which Anthropic bills to them. Any
+        other turn is charged its cost here, once under the turn's id
+        (`agent.Turn.charged`), and `credits` says what it was charged; a
+        turn that cost nothing has none.
         """
         if problem:
             await self.emit("error", problem)
+        credits = None
+        if not self.own_key:
+            credits = await anyio.to_thread.run_sync(self.turn.charged, "agent", cost_usd, f"turn:{self.turn.turn_id}")
         await self.emit(
             "usage",
             {
@@ -811,5 +853,7 @@ class BaseTurn:
                 "agents": len(self.cards.by_agent),
                 "loop": self.loop,
                 "model": model,
+                **({"own_key": True} if self.own_key else {}),
+                **({"credits": credits} if credits is not None else {}),
             },
         )

@@ -20,6 +20,14 @@ closes the row of every Sandbox that ended itself (idle, stopped, at its time
 limit, or crashed), starts again in its place a machine that reached its time
 limit, fails what never started, and starts what was queued.
 
+Everything a person spends is credits, which the database keeps to three
+decimals. What Moody pays for on their behalf is charged at its cost plus the
+margin of its item (`charge`), and a machine at its tier's price in whole
+credits an hour (`hour_credits`), its cost plus the margin of `compute`,
+charged by the minute at a sixtieth of that. An item's margin is the
+catalog's default unless the operator set another in the admin page, which
+reaches every container within `MARGIN_SECONDS` (`margin`).
+
 A machine keeps its work wherever it ends but a crash: each app saves into the
 project folder as the machine stops, and the next machine of that app in the
 project reopens it. What a page shows before an end is the engine's clock
@@ -74,7 +82,11 @@ choice, or a model with a default, the profile keeps what the person changed,
 and `settings` answers every one with the value that applies. Two choose what
 the agent runs on: its loop, among those the deployment allows, and its model,
 among those the deployment's keys reach (`models.Models`), which the page
-lists with what each costs and can do (`agent_models`). What a project's
+lists with what each costs and can do (`agent_models`). A person may also
+bring their own Anthropic key (`set_own_key`), which Anthropic checks before
+it is kept, sealed, and named by its last four characters alone; every
+request to an Anthropic model made for them then runs on it, at Anthropic's
+own address (`own_key`). What a project's
 agent can use beyond its tools is listed for the page (`connectors`). The
 user's GitHub account is connected through a GitHub App whose
 user token, and the refresh token that renews it, are kept sealed
@@ -130,33 +142,52 @@ asked to read, the project file the page saves, the manifest of what it
 holds) is kept in the library bucket under the project's `browser/<app>/`
 folder (`put_browser_file`, `browser_file_link`), which goes when the project
 does.
+
+Payments are Stripe's, reached through `billing.py`. An account takes a
+monthly plan through Stripe Checkout (`checkout`), switches it and manages its
+payment method and invoices in Stripe's customer portal (`change_plan`,
+`portal`), and buys top-ups only beside a plan. What Stripe holds is settled
+into the account by one path (`settle_checkout`, `settle_subscription`,
+`settle_invoice`), which both Stripe's webhook (`stripe_event`) and the page's
+return from Stripe (`sync`) take: an event is a hint that names an object,
+which is read from Stripe again, and a plan's credits are granted once per
+paid invoice, in the proportion of what it collected to the plan's price
+(`billing.invoice_credits`), and a top-up's once per checkout once it is paid,
+by the ledger's unique reference, however often either is reported. Every
+checkout is on the account's one Stripe customer, made before its first
+(`billing_customer`), and is allowed or refused on the subscriptions Stripe
+holds for it then. A refund or a dispute made in Stripe takes no credits back.
 """
 
 from __future__ import annotations
 
 import hashlib
-import hmac
 import json
+import logging
 import math
 import re
 import secrets
+import threading
 import time
 import unicodedata
 import uuid
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
-from typing import Any, Callable, Protocol
+from typing import Any, Callable, Iterator, Protocol
 from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit, urlunsplit
 
 import httpx
 
+import billing
 import genui
 import reading
 import relay
 import thumbs
 from github_client import EPIC_FLOW, EPIC_SCOPE, GitHub, GitHubError, Grant, agent_branch, read_state, seal, sign_state, unseal
-from models import CAN, CLAUDE_SDK, LOOPS, MOODY, Model, Models
+from models import ANTHROPIC, CAN, CLAUDE_SDK, LOOPS, MOODY, Model, Models
+from provider_anthropic import KeyUnchecked, key_accepted
 from turn import PRIORITIES
 import unreal
 
@@ -173,7 +204,20 @@ KEEP_SECONDS = 30
 READY_SECONDS = 120
 # A session still `starting` after this long has lost its job
 START_LIMIT_SECONDS = 300
+# How long a container goes on charging at the margins it last read before it reads them again (`Sessions.margin`)
+MARGIN_SECONDS = 30
+# The margin item a call to an outside service is charged under, by the words that name what it makes, the first that
+# matches winning (`spending_item`); a call that makes none of these is a connector's
+SPENDING_WORDS = (
+    ("videos", frozenset({"video", "videos", "seedance", "veo", "kling"})),
+    ("images", frozenset({"image", "images", "picture", "photo", "img"})),
+    ("sound", frozenset({"audio", "sound", "speech", "tts", "voice", "music", "song", "elevenlabs", "sfx"})),
+)
+# What a spending call made at a balance of nothing is answered with: the model is to tell the person and stop spending
+OUT_OF_CREDITS_CALL = "The person is out of credits, so this did not run. Tell them so, and make no more calls that spend."
 OPEN = ("queued", "starting", "running")
+# Where a charge that could not be made is told, at WARNING, for the operator to settle by its reference
+log = logging.getLogger(__name__)
 # What an account outside the invite list is told, by the address it signed in with
 NOT_INVITED = "{who} is not invited yet. Sign in with the address your invitation went to, or ask for one."
 # The catalog statuses an app can be started under: anyone's, the team's, or with a part on the user's own license
@@ -273,6 +317,8 @@ NAME_LIMIT = 80
 LIMITS = ("turn_budget_usd", "turn_limit")
 # The catalog's setting of the loop an agent's turns run on, whose default is the deployment's (`Sessions.settings`)
 AGENT_LOOP_SETTING = "agent_loop"
+# The catalog's setting of the model a person's agent runs on, beside the loop's
+AGENT_MODEL_SETTING = "agent_model"
 ASSET_FIELDS = ("id", "section", "name", "tag", "description", "metadata", "created_at", "updated_at")
 EVENT_FIELDS = ("id", "turn_id", "kind", "data", "created_at")
 # The most events one reading of a project's log returns, and how many of the newest its end starts from
@@ -298,6 +344,18 @@ INSTALL_ACTIONS = ("install", "update", "request")
 CLONE_STATES = ("cloning", "done", "failed")
 # Postgres' code for a row a unique index refused, as the Data API passes it on
 UNIQUE_VIOLATION = "23505"
+# What a Stripe object's id looks like, which is what makes one safe in a request's path, and a Checkout's in particular
+STRIPE_ID = re.compile(r"[A-Za-z0-9_]{1,255}")
+CHECKOUT_ID = re.compile(r"cs_[A-Za-z0-9_]{1,250}")
+# The purpose a person's own Anthropic key is sealed under (`github_client.seal`), apart from every other credential
+OWN_KEY = "anthropic key"
+# What an Anthropic API key is made of (`sk-ant-` and URL-safe base64), which is also what is safe to send in a header
+OWN_KEY_FORM = re.compile(r"sk-ant-[A-Za-z0-9_-]{1,249}")
+# How often one account may settle its billing from Stripe (`Sessions.sync`), and try a key of its own on Anthropic
+SYNCS_PER_MINUTE = 10
+KEY_TRIES_PER_HOUR = 10
+# The most accounts a `Tally` remembers; past it, the counts whose window has passed are forgotten, then all of them
+ACCOUNTS_REMEMBERED = 10_000
 
 
 class Refused(Exception):
@@ -313,6 +371,47 @@ class Taken(Exception):
     """A row the database did not take, because another already holds its place under a unique index."""
 
 
+class Tally:
+    """How often each account did one thing in its current window, with a use past `most` refused.
+
+    A window opens at an account's first use and lasts `seconds`; the count
+    starts over with the next use after it. The counts are this container's
+    alone, in memory, as the admin password's are (`admin.Gate`): Modal runs
+    the API in as many containers as its load needs, so the bound slows an
+    account to a multiple of `most` rather than capping it, which is enough
+    to keep one account from driving Stripe or Anthropic at volume. A lock
+    keeps the threads that answer requests from losing a count.
+    """
+
+    def __init__(self, most: int, seconds: float, refusal: str, clock: Callable[[], float] = time.monotonic) -> None:
+        self.most = most
+        self.seconds = seconds
+        self.refusal = refusal
+        self.clock = clock
+        # Per account: the uses in its window, and when the window ends
+        self.counts: dict[str, tuple[int, float]] = {}
+        self.lock = threading.Lock()
+
+    def take(self, account: str) -> None:
+        """Count one use by an account.
+
+        Raises:
+            Refused: 429 for a use past `most` in the account's window, which is not counted.
+        """
+        with self.lock:
+            now = self.clock()
+            used, until = self.counts.get(account, (0, 0.0))
+            if until <= now:
+                used, until = 0, now + self.seconds
+            if used >= self.most:
+                raise Refused(429, self.refusal)
+            if account not in self.counts and len(self.counts) >= ACCOUNTS_REMEMBERED:
+                self.counts = {name: count for name, count in self.counts.items() if count[1] > now}
+                if len(self.counts) >= ACCOUNTS_REMEMBERED:
+                    self.counts.clear()
+            self.counts[account] = (used + 1, until)
+
+
 @dataclass
 class Admitted:
     """A request to a connected service the relay has checked and counted (`Sessions.connector_admit`).
@@ -320,7 +419,9 @@ class Admitted:
     It carries what goes out, or the answer the relay gives itself (`answer`,
     treg's `home`), and what settling its answer has to do: record the thing
     it makes (`makes`), or leave other accounts' things out of the list it
-    asks for (`lists`).
+    asks for (`lists`). `reference` is what a charge of its cost is made once
+    under: the agent's call that sent it, where the agent did, else the
+    service's own id of the call (`connector_settle`).
     """
 
     connector: relay.Connector
@@ -335,6 +436,7 @@ class Admitted:
     answer: tuple[int, dict[str, str], bytes] | None = None
     makes: relay.Owned | None = None
     lists: tuple[relay.Owned, str] | None = None
+    reference: str | None = None
 
     @property
     def reads_answer(self) -> bool:
@@ -427,7 +529,7 @@ class Config:
     # The OAuth App that reads packages, through which a user's Epic link pulls their copy of Unreal Engine
     epic_client_id: str = ""
     epic_client_secret: str = ""
-    # Signs GitHub's `state` and seals the tokens it grants; any long random string
+    # Signs GitHub's `state` and seals the tokens it grants and a person's own Anthropic key; any long random string
     secret_key: str = ""
     # The accounts, by email in lowercase, that may start apps of status `team`
     team_emails: frozenset[str] = field(default_factory=frozenset)
@@ -475,7 +577,8 @@ class Config:
     turn_limit_max: int = 1000
     # How long a step waits for the person's approval before the agent is told to end its turn and ask
     approval_seconds: float = 600
-    # Where the loop reaches the Messages API where not Anthropic's own address: a proxy that holds the key
+    # Where the loop reaches the Messages API where not Anthropic's own address: a proxy that holds the key. A turn
+    # on a person's own key never goes there (`Sessions.own_key`)
     anthropic_base_url: str = ""
     # Under which a turn's working directory is made, `<root>/<project id>`. The loop keys a session's transcript
     # by that path, so it is the same on every machine and changing it starts every project's session anew
@@ -552,10 +655,13 @@ class Config:
 
 
 class Catalog:
-    """The disciplines, apps, tiers, regions, and credit packs on offer, read from `moody/catalog.json`.
+    """The disciplines, apps, tiers, regions, plans, credit packs, and margins on offer, read from `moody/catalog.json`.
 
     The site reads the same file, so what a page shows and what the service
-    accepts and charges are one definition.
+    accepts and charges are one definition. A tier says what its machine costs
+    Moody an hour (`cost_usd_hour`), and its price is that plus the margin of
+    `compute` (`hour_credits`); a margin item says the percent it is charged
+    at unless the operator set another (`Sessions.margin`).
     """
 
     def __init__(self, path: Path) -> None:
@@ -567,11 +673,26 @@ class Catalog:
         self.tiers = {tier["id"]: tier for tier in self.data["tiers"]}
         self.regions = {region["id"] for region in self.data["regions"]}
         self.packs = {pack["id"]: pack for pack in self.data["credit_packs"]}
+        # The monthly plans, in the catalog's order, which top-ups need one of
+        self.plans = {plan["id"]: plan for plan in self.data.get("plans", [])}
         # What a person may set for themselves beyond the limits of a turn, by id (`Sessions.settings`)
         self.settings = {setting["id"]: setting for setting in self.data.get("settings", [])}
         self.signup_credits: int = self.data["signup_credits"]
+        # What one credit is worth, in US dollars
+        self.credit_usd: float = self.data["credit_usd"]
+        # The margin items, by id, each with its name, what it covers, and its default percent
+        self.margins = {item["id"]: item for item in self.data["margins"]}
         # The agent's workspace, which is none of the apps: the image it runs, its tier and region, and what it costs
         self.workspace: dict[str, Any] = self.data["workspace"]
+
+    def hour_credits(self, tier_id: str, percent: float | None = None) -> int:
+        """A tier's price in whole credits an hour: what its machine costs Moody an hour, plus `percent`.
+
+        Without a percent it is the catalog's default margin of `compute`, the
+        price where no service reads the operator's (`Sessions.hour_credits`).
+        """
+        margin = self.margins["compute"]["percent"] if percent is None else percent
+        return round(self.tiers[tier_id]["cost_usd_hour"] * (1 + margin / 100) / self.credit_usd)
 
 
 class Store:
@@ -867,6 +988,20 @@ class Jobs(Protocol):
         """Have `Sessions.make_thumbnails` run for this project."""
 
 
+def spending_item(*names: str) -> str:
+    """The margin item a call to an outside service is charged under, by the words that name what it makes.
+
+    The words are a model's or a tool's own (an id, a name, what fal calls its
+    category's output, the connector's name), so a video model is `videos`, a
+    picture model `images`, and speech, music, and sound effects `sound`
+    (`SPENDING_WORDS`); anything else, from a page read to a 3D model, is
+    `connectors`. Video is looked for first, since a picture-to-video model
+    names both.
+    """
+    words = set(re.findall(r"[a-z0-9]+", " ".join(names).lower()))
+    return next((item for item, said in SPENDING_WORDS if words & said), "connectors")
+
+
 def ended_reason(status: int) -> tuple[str, bool]:
     """Why a machine's process ended, by its exit status, and whether that was a crash (`Sessions.reconcile`)."""
     reason = {ENDED_UNUSED: "idle", ENDED_STOPPED: "stopped", **dict.fromkeys(ENDED_AT_LIMIT, TIME_LIMIT)}.get(
@@ -1028,6 +1163,8 @@ class Sessions:
         jobs: Jobs,
         github: GitHub | None = None,
         models: Models | None = None,
+        stripe: billing.Stripe | None = None,
+        key_check: Callable[[str], bool] = key_accepted,
     ) -> None:
         self.config = config
         self.catalog = catalog
@@ -1035,12 +1172,21 @@ class Sessions:
         self.launcher = launcher
         self.jobs = jobs
         self.github = github or GitHub()
+        # Stripe, reached only once `Config.billing` says both of its keys are set
+        self.stripe = stripe or billing.Stripe(config.stripe_key)
         # The connector relay's way out, made at its first use (`relay`)
         self.relayer: relay.Relay | None = None
         # The models the deployment's keys reach, which a person's `agent_model` is one of and a turn runs on
         self.models = models or Models(catalog.data, config)
+        # Whether Anthropic accepts a key a person brings (`provider_anthropic.key_accepted`, or a test's stand-in)
+        self.key_check = key_check
         # Access tokens seen in the last minute, so a polling page costs the auth server one call a minute
         self._seen: dict[str, tuple[float, User]] = {}
+        # Until when the margins last read hold, and each item's percent (`margins`)
+        self._margins: tuple[float, dict[str, float]] = (0.0, {})
+        # Each account's settles from Stripe in the last minute (`sync`), and keys tried in the last hour (`set_own_key`)
+        self.syncs = Tally(SYNCS_PER_MINUTE, 60, "Too many requests. Try again in a minute.")
+        self.key_tries = Tally(KEY_TRIES_PER_HOUR, 3600, "Too many tries. Try again in an hour.")
 
     # Who is asking
 
@@ -1091,19 +1237,103 @@ class Sessions:
         return user
 
     def me(self, user: User) -> dict[str, Any]:
-        """The user's profile, made the first time it is asked for with its invite's credits, or the sign-up credits."""
-        profile = self.store.rpc(
-            "moody_ensure_profile", p_user=user.id, p_email=user.email, p_signup_credits=self.catalog.signup_credits
-        )
+        """The user's profile, made the first time it is asked for with its invite's credits, or the sign-up credits.
+
+        `own_key` names the person's own Anthropic key by its last four
+        characters where one is kept that this deployment can open
+        (`opened_key`), and is `None` otherwise; the key itself is never in it.
+        """
+        profile = self.profile(user)
+        key = self.opened_key(profile)
         return {
             "id": profile["id"],
             "email": profile["email"],
             "name": profile.get("name") or "",
-            "credits": profile["credits"],
+            "credits": float(profile["credits"]),
             "max_sessions": profile["max_sessions"],
             "limits": self.limits(profile),
             "settings": self.settings(profile),
+            "plan": self.public_plan(profile),
+            "own_key": {"hint": profile.get("anthropic_key_hint") or key[-4:]} if key else None,
         }
+
+    @staticmethod
+    def public_plan(profile: dict[str, Any]) -> dict[str, Any] | None:
+        """The account's plan as the API shows it, or `None` where its subscription gives it none."""
+        if not profile.get("plan") or profile.get("plan_status") not in billing.PLAN_STATUSES:
+            return None
+        return {
+            "id": profile["plan"],
+            "status": profile["plan_status"],
+            "renews_at": profile.get("plan_renews_at"),
+            "ends": bool(profile.get("plan_ends")),
+        }
+
+    # The person's own Anthropic key
+
+    def opened_key(self, profile: dict[str, Any]) -> str | None:
+        """The Anthropic key a profile's row keeps, unsealed, or nothing where it keeps none or this deployment cannot open it.
+
+        A key sealed under a secret the deployment no longer has opens to
+        nothing, so the account is treated as having none: its turns run on
+        Moody's key and its page offers to add one, rather than failing on a
+        key nobody can read.
+        """
+        sealed = profile.get("anthropic_key_encrypted")
+        if not sealed or not self.config.secret_key:
+            return None
+        return unseal(self.config.secret_key, sealed, OWN_KEY)
+
+    def own_key(self, user_id: str) -> str | None:
+        """The Anthropic key an account brought, unsealed, or nothing: what its Claude requests run on in place of Moody's.
+
+        Every request to an Anthropic model made for the account runs on this
+        key, and is billed to it by Anthropic, at Anthropic's own address
+        (`agent.loop_settings`, `agent.deployed_providers`); a model of
+        another provider still runs on Moody's key for that provider. A turn
+        knows whether its requests ran on it (`agent.Turn.on_own_key`), which
+        its `usage` event says as `own_key`.
+        """
+        rows = self.store.rows("profiles", id=f"eq.{user_id}", select="anthropic_key_encrypted")
+        return self.opened_key(rows[0]) if rows else None
+
+    def set_own_key(self, user: User, key: Any) -> dict[str, Any]:
+        """Keep the person's own Anthropic key, once Anthropic accepts it, sealed; and name it by its last four characters.
+
+        The key is checked before anything is written (`key_check`), so a key
+        Anthropic refuses never replaces a good one. Each check is a request to
+        Anthropic, so an account may try `KEY_TRIES_PER_HOUR` keys an hour,
+        accepted or not (`key_tries`), and only text shaped as an Anthropic key
+        (`OWN_KEY_FORM`) is sent. It is kept only sealed, under a key of its own
+        purpose (`OWN_KEY`), and is in no answer, event, or log line.
+
+        Raises:
+            Refused: 503 where the deployment has no secret to seal it with, 429 past the account's tries this hour,
+                400 for text that is no key or a key Anthropic refuses, and 502 where Anthropic cannot be asked.
+        """
+        secret = self.config.secret_key
+        if not secret:
+            raise Refused(503, "Your own Anthropic key cannot be kept here yet.")
+        self.key_tries.take(user.id)
+        key = key.strip() if isinstance(key, str) else ""
+        if not OWN_KEY_FORM.fullmatch(key):
+            raise Refused(400, "That is not an Anthropic API key. It starts with sk-ant-.")
+        try:
+            accepted = self.key_check(key)
+        except KeyUnchecked as error:
+            raise Refused(502, "Anthropic could not be reached to check that key. Try again in a minute.") from error
+        if not accepted:
+            raise Refused(400, "Anthropic did not accept that key.")
+        self.me(user)
+        hint = key[-4:]
+        self.store.update(
+            "profiles", {"anthropic_key_encrypted": seal(secret, key, OWN_KEY), "anthropic_key_hint": hint}, id=f"eq.{user.id}"
+        )
+        return {"own_key": {"hint": hint}}
+
+    def remove_own_key(self, user: User) -> None:
+        """Forget the person's own Anthropic key, so their Claude requests run on Moody's key again."""
+        self.store.update("profiles", {"anthropic_key_encrypted": None, "anthropic_key_hint": None}, id=f"eq.{user.id}")
 
     def offered(self, setting: dict[str, Any], value: Any) -> bool:
         """Whether a value is one a setting of the catalog may have here.
@@ -1167,19 +1397,30 @@ class Sessions:
             return "the id of a model GET /v1/agent/models lists"
         return ", ".join(str(option["value"]) for option in setting["options"] if self.offered(setting, option["value"]))
 
-    def agent_models(self) -> dict[str, Any]:
+    def agent_models(self, user: User) -> dict[str, Any]:
         """What a person may run their agent on here: the loops the deployment allows, its defaults, and the models on offer.
 
         The loops are the catalog's (`agent.loops`), each with its help, that
         `Config.agent_loops` allows. The models are the registry's in the order
-        the page shows them (`Models.available`), each with what it costs per
-        million tokens of input and output, what it can do (`CAN`), and the
-        allowed loops that run it; a model no allowed loop runs is left out, as
-        `offered_model` refuses it. `default_model` is the model of a person
-        whose `agent_model` is `""`, or `""` where no provider has a key.
+        the page shows them (`Models.available`), each with what it costs the
+        person per million tokens of input and output, in US dollars, what it
+        can do (`CAN`), and the allowed loops that run it; a model no allowed
+        loop runs is left out, as `offered_model` refuses it. What it costs the
+        person is the provider's price plus the margin of `agent` (`price`), as
+        their turns are charged, except an Anthropic model for a person who
+        keeps their own key, which runs on it at Anthropic's own price.
+        `default_model` is the model of a person whose `agent_model` is `""`,
+        or `""` where no provider has a key.
         """
         allowed = self.config.agent_loops
         default = self.models.default()
+        own = self.own_key(user.id) is not None
+        credit_usd = self.catalog.credit_usd
+
+        def paid(model: Model, usd: float) -> float:
+            if own and model.provider == ANTHROPIC:
+                return usd
+            return round(self.price("agent", usd) * credit_usd, 6)
 
         def described(model: Model) -> dict[str, Any]:
             return {
@@ -1187,7 +1428,7 @@ class Sessions:
                 "provider": model.provider,
                 "label": model.label,
                 "context": model.context,
-                "price": {"input": model.price.input, "output": model.price.output},
+                "price": {"input": paid(model, model.price.input), "output": paid(model, model.price.output)},
                 "can": [name for name in CAN if name in model.can],
                 "loops": [loop for loop in LOOPS if loop in model.loops and loop in allowed],
                 "featured": model.featured,
@@ -1340,7 +1581,7 @@ class Sessions:
             Refused: 400 for an app, tier, or region that is not on offer, the tier that runs in the
                 browser, or a tier without the GPU the app needs (`requires_gpu`: Unreal's editor renders
                 only on one), 402 without the credits for a first minute of every open machine with this
-                one, 403 for a team app outside the team, 409 at a cap an operator put on the account, with
+                one (at a balance below a minute of it, with the way on `out_of_credits` names), 403 for a team app outside the team, 409 at a cap an operator put on the account, with
                 every seat of the app taken, or for a tier that is switched off.
         """
         if tier == BROWSER_TIER:
@@ -1368,7 +1609,7 @@ class Sessions:
                 p_app=app,
                 p_tier=tier,
                 p_region=region,
-                p_credits_per_minute=self.catalog.tiers[tier]["credits_per_minute"],
+                p_credits_per_minute=self.minute_credits(tier),
                 p_capacity=self.config.capacity,
                 p_project=project_id,
                 p_app_seats=self.config.nuke_seats if app == "nuke" else None,
@@ -1376,10 +1617,161 @@ class Sessions:
         except Refused as refused:
             if refused.message == Store.REFUSALS["session_limit"][1]:
                 raise self.session_limit(user) from None
+            if refused.message == Store.REFUSALS["insufficient_credits"][1]:
+                raise self.out_of_credits(self.profile(user), "start a session") from None
             raise
         if row["status"] == "starting":
             self.jobs.start(row["id"])
         return self.public(row)
+
+    # What things cost
+
+    def margins(self) -> dict[str, float]:
+        """Every margin item's percent: the operator's, where the `margins` table has a row for it, else the catalog's.
+
+        What is read is kept for `MARGIN_SECONDS`, so a charge costs no read of
+        the database, and an operator's change reaches every container of the
+        control plane within that time.
+        """
+        until, known = self._margins
+        if until > time.monotonic():
+            return known
+        percents = {item: float(entry["percent"]) for item, entry in self.catalog.margins.items()}
+        for row in self.store.rows("margins", select="item,percent"):
+            if row["item"] in percents:
+                percents[row["item"]] = float(row["percent"])
+        self._margins = (time.monotonic() + MARGIN_SECONDS, percents)
+        return percents
+
+    def margin(self, item: str) -> float:
+        """The percent a margin item is charged at now (`margins`).
+
+        Raises:
+            KeyError: For an item the catalog does not have.
+        """
+        return self.margins()[item]
+
+    def forget_margins(self) -> None:
+        """Read the margins afresh at their next use: this container's operator just changed one."""
+        self._margins = (0.0, {})
+
+    def hour_credits(self, tier_id: str) -> int:
+        """A tier's price in whole credits an hour, at the margin of `compute` now."""
+        return self.catalog.hour_credits(tier_id, self.margin("compute"))
+
+    def minute_credits(self, tier_id: str) -> float:
+        """What a minute of a tier's machine is charged: a sixtieth of its hourly price, to the database's four decimals."""
+        return round(self.hour_credits(tier_id) / 60, 4)
+
+    def charge(
+        self, user_id: str, item: str, cost_usd: float, *, project_id: str | None = None, reference: str | None = None
+    ) -> float | None:
+        """Charge an account what something cost Moody plus its item's margin; the credits left.
+
+        The credits are `cost_usd * (1 + percent / 100) / credit_usd`, to three
+        decimals, at the item's margin now (`margin`). The database takes them
+        (`moody_charge`) in one transaction with the ledger's row, which keeps
+        the item as its reason, the cost, and the project where one is named:
+        never more than the balance holds, since what could not be paid is not
+        owed and the next spend is refused instead, and nothing where
+        `reference` is already in the ledger, so a charge retried after a lost
+        answer is taken once.
+
+        Returns:
+            The credits the account has left, or nothing where the cost is not positive and so nothing was
+            charged or read.
+
+        Raises:
+            KeyError: For an item the catalog does not have.
+        """
+        if not cost_usd > 0:
+            return None
+        credits = self.price(item, cost_usd)
+        left = self.store.rpc(
+            "moody_charge",
+            p_user=user_id,
+            p_credits=credits,
+            p_reason=item,
+            p_cost_usd=cost_usd,
+            p_project=project_id,
+            p_reference=reference,
+        )
+        return float(left)
+
+    def price(self, item: str, cost_usd: float) -> float:
+        """What something that cost Moody `cost_usd` costs the person, in credits to three decimals: the cost plus its item's margin.
+
+        This is the one conversion from Moody's cost to the person's price:
+        every charge (`charge`) and every price a person or the agent is told
+        in credits is made by it.
+
+        Raises:
+            KeyError: For an item the catalog does not have.
+        """
+        return round(cost_usd * (1 + self.margin(item) / 100) / self.catalog.credit_usd, 3)
+
+    def balance(self, user_id: str) -> float:
+        """The credits an account has now, read afresh, as a spend about to be made is checked against them."""
+        rows = self.store.rows("profiles", id=f"eq.{user_id}", select="credits")
+        return float(rows[0]["credits"]) if rows else 0.0
+
+    def refund(self, user_id: str, reference: str) -> float:
+        """Give back what the charge of a reference took, once, with the reason `refund`; the credits given back.
+
+        What is given back is what the ledger's row of that charge says was
+        taken, which is less than its price where the balance could not pay
+        all of it, so a refund never grants what was not paid. The refund's own
+        reference is the charge's under `refund:`, so a refund made again
+        gives nothing twice.
+        """
+        rows = self.store.rows("credit_ledger", reference=f"eq.{reference}", select="delta")
+        taken = -sum(float(row["delta"]) for row in rows)
+        if taken > 0:
+            self.store.rpc("moody_add_credits", p_user=user_id, p_delta=taken, p_reason="refund", p_reference=f"refund:{reference}")
+        return max(taken, 0.0)
+
+    def out_of_credits(self, profile: dict[str, Any], then: str) -> Refused:
+        """The refusal of an account at a balance of nothing, with its way on: a plan where it has none, else a top-up.
+
+        Whether it has a plan is `public_plan`'s word, as the billing routes
+        read it, so the way named is the one the page then offers. `then` is
+        what the credits were for, the end of the sentence.
+        """
+        way = "Top up" if self.public_plan(profile) is not None else "Choose a plan"
+        return Refused(402, f"You are out of credits. {way} to {then}.")
+
+    def agent_choice(self, settings: dict[str, Any]) -> tuple[str, Model | None]:
+        """The loop and the model a person's turn runs on: their choice where the deployment allows it, else its default.
+
+        The loop is the person's where `Config.agent_loops` holds it, else
+        `Config.agent_loop`. The model is the person's where it is on offer and
+        that loop runs it, else the deployment's default model; `None` where
+        no model on offer runs on the loop.
+        """
+        wanted = settings.get(AGENT_LOOP_SETTING)
+        loop = wanted if wanted in self.config.agent_loops else self.config.agent_loop
+        model = self.models.get(settings.get(AGENT_MODEL_SETTING) or "")
+        if model is None or loop not in model.loops:
+            model = self.models.default()
+        return loop, model if model is not None and loop in model.loops else None
+
+    def turn_cap(self, limit_usd: float, credits: float, own_key: bool) -> tuple[float, bool]:
+        """What a turn's model may cost before the turn stops, in dollars of that cost, and whether the balance sets it.
+
+        The person's limit (`turn_budget_usd`) is what the turn may cost them.
+        On Moody's key a turn costs them its model's cost plus the margin of
+        `agent`, so the model may cost the limit over that margin, and no more
+        than the balance pays for at the same margin: the lesser of the two is
+        the cap, and the balance sets it where it is the lesser. On the
+        person's own key the model costs them Anthropic's price and no
+        credits, so the cap is their limit as it is and the balance plays no
+        part.
+        """
+        if own_key:
+            return limit_usd, False
+        markup = 1 + self.margin("agent") / 100
+        mine, paid = limit_usd / markup, max(credits, 0.0) * self.catalog.credit_usd / markup
+        return min(mine, paid), paid < mine
 
     def open_machines(self, user: User, outside: str | None = None) -> list[dict[str, Any]]:
         """The user's open machines, oldest first, each with its app, tier, state, since when, and project's name.
@@ -1524,66 +1916,420 @@ class Sessions:
 
     # Payments
 
-    def checkout(self, user: User, pack_id: str) -> str:
-        """The address of a Stripe Checkout page that sells the user one credit pack.
+    def billing_on(self) -> None:
+        """Refuse a payment route on a deployment that takes no payments.
 
         Raises:
-            Refused: 503 while no Stripe keys are configured, 400 for a pack that is not on offer.
+            Refused: 503 while either Stripe key is unset.
         """
         if not self.config.billing:
             raise Refused(503, "Payments are not switched on yet.")
-        pack = self.catalog.packs.get(pack_id)
-        if pack is None:
-            raise Refused(400, "Unknown credit pack.")
-        self.me(user)
-        response = httpx.post(
-            "https://api.stripe.com/v1/checkout/sessions",
-            auth=(self.config.stripe_key, ""),
-            timeout=20,
-            data={
-                "mode": "payment",
-                "success_url": f"{self.config.site_url}/app/?purchase=success",
-                "cancel_url": f"{self.config.site_url}/app/",
-                "client_reference_id": user.id,
-                "line_items[0][quantity]": "1",
-                "line_items[0][price_data][currency]": "usd",
-                "line_items[0][price_data][unit_amount]": str(pack["usd"] * 100),
-                "line_items[0][price_data][product_data][name]": f"{pack['credits']} {self.catalog.data['brand']} credits",
-                "metadata[user_id]": user.id,
-                "metadata[credits]": str(pack["credits"]),
-            },
+
+    @contextmanager
+    def stripe_refusal(self) -> Iterator[None]:
+        """Turn a Stripe call that fails into a refusal a person can read, which never repeats Stripe's own words.
+
+        A webhook refused this way is delivered again by Stripe later, which is
+        what settles it once Stripe answers.
+        """
+        try:
+            yield
+        except billing.StripeError as failed:
+            raise Refused(502, "Stripe did not answer as expected. Try again in a moment.") from failed
+
+    def profile(self, user: User) -> dict[str, Any]:
+        """The user's profile row, made first where it is not there yet, with its invite's or the sign-up credits."""
+        return self.store.rpc(
+            "moody_ensure_profile", p_user=user.id, p_email=user.email, p_signup_credits=self.catalog.signup_credits
         )
-        response.raise_for_status()
-        return response.json()["url"]
 
-    def stripe_event(self, payload: bytes, signature: str) -> None:
-        """Credit a paid checkout that Stripe reports, once however often it reports it.
+    def plan_prices(self) -> dict[str, dict[str, Any]]:
+        """Every plan's current Stripe Price, by plan id, each made on its first use (`billing.Stripe.plan_price`)."""
+        brand = self.catalog.data.get("brand", "Moody")
+        return {plan_id: self.stripe.plan_price(plan, brand) for plan_id, plan in self.catalog.plans.items()}
 
-        The event is taken only with Stripe's signature over the exact bytes
-        received and a timestamp from the last five minutes, which is what
-        keeps anyone else from granting credits through this route.
+    def checkout(self, user: User, plan_id: str | None = None, pack_id: str | None = None) -> str:
+        """The address of a Stripe Checkout page that subscribes the user to a plan, or sells them a top-up.
+
+        Every checkout is on the account's one Stripe customer, which a plan's
+        first checkout makes (`billing_customer`), so two checkouts opened at
+        once, in two tabs or for two plans, are both the one customer's and
+        both show in its portal. Before either kind opens, the customer's
+        subscriptions are read from Stripe and the current one is settled into
+        the profile (`current_subscriptions`), so what is allowed follows
+        Stripe's state rather than a copy a missed webhook left stale: a plan
+        is refused while any subscription is in `billing.HELD_STATUSES`, and a
+        top-up, a one-time payment, is sold only to an account whose plan is
+        active or trialing. The user's id rides as the checkout's
+        `client_reference_id` and in the subscription's metadata, so whatever
+        Stripe reports first finds the account. Both come back to the app with
+        the checkout's id, which the page hands to `sync`.
 
         Raises:
-            Refused: 400 for a signature that does not verify.
+            Refused: 503 without Stripe keys; 400 for neither or both of a plan and a pack, or one not on offer;
+                409 for a second plan, or a top-up without an active plan; 502 where Stripe fails.
         """
-        fields = dict(part.split("=", 1) for part in signature.split(",") if "=" in part)
-        stamp = fields.get("t", "")
-        expected = hmac.new(
-            self.config.stripe_webhook_secret.encode(), stamp.encode() + b"." + payload, hashlib.sha256
-        ).hexdigest()
-        fresh = stamp.isdigit() and abs(time.time() - int(stamp)) < 300
-        if not self.config.billing or not fresh or not hmac.compare_digest(expected, fields.get("v1", "")):
+        self.billing_on()
+        if (plan_id is None) == (pack_id is None):
+            raise Refused(400, "Choose a plan or a top-up.")
+        profile = self.profile(user)
+        site = self.config.site_url
+        data: dict[str, Any] = {
+            "cancel_url": f"{site}/app/?settings=billing",
+            "client_reference_id": user.id,
+            "line_items[0][quantity]": "1",
+            "metadata[user_id]": user.id,
+        }
+        if plan_id is not None:
+            plan = self.catalog.plans.get(plan_id)
+            if plan is None:
+                raise Refused(400, "Unknown plan.")
+            with self.stripe_refusal():
+                customer = self.billing_customer(user, profile)
+                if any(one.get("status") in billing.HELD_STATUSES for one in self.current_subscriptions(user.id, customer)):
+                    raise Refused(409, "You already have a plan. Change it from Billing.")
+                price = self.stripe.plan_price(plan, self.catalog.data.get("brand", "Moody"))
+                data |= {
+                    "mode": "subscription",
+                    "customer": customer,
+                    "success_url": f"{site}/app/?billing=plan&session_id={{CHECKOUT_SESSION_ID}}",
+                    "line_items[0][price]": price["id"],
+                    "metadata[plan]": plan_id,
+                    "subscription_data[metadata][user_id]": user.id,
+                    "subscription_data[metadata][plan]": plan_id,
+                }
+                return self.stripe.post("/v1/checkout/sessions", data)["url"]
+        pack = self.catalog.packs.get(pack_id or "")
+        if pack is None:
+            raise Refused(400, "Unknown credit pack.")
+        customer = profile.get("stripe_customer")
+        if not customer:
+            raise Refused(409, "Choose a plan first. Top-ups come with a plan.")
+        with self.stripe_refusal():
+            self.current_subscriptions(user.id, customer)
+            profile = self.profile(user)
+            if profile.get("plan_status") not in billing.TOP_UP_STATUSES or self.public_plan(profile) is None:
+                raise Refused(409, "Choose a plan first. Top-ups come with a plan.")
+            data |= {
+                "mode": "payment",
+                "customer": customer,
+                "success_url": f"{site}/app/?billing=topup&session_id={{CHECKOUT_SESSION_ID}}",
+                "line_items[0][price_data][currency]": "usd",
+                "line_items[0][price_data][unit_amount]": str(round(pack["usd"] * 100)),
+                "line_items[0][price_data][product_data][name]": f"{pack['credits']:,} {self.catalog.data['brand']} credits",
+                "metadata[pack]": pack["id"],
+                "metadata[credits]": str(pack["credits"]),
+            }
+            return self.stripe.post("/v1/checkout/sessions", data)["url"]
+
+    def billing_customer(self, user: User, profile: dict[str, Any]) -> str:
+        """The account's Stripe customer: the one its profile holds, else one made now and kept where none is yet.
+
+        The customer is made with an `Idempotency-Key` named for the account,
+        so two first checkouts at once, in two containers, are answered with
+        the same customer for as long as Stripe keeps the key (a day). It is
+        kept only on a profile that holds none (`stripe_customer=is.null`), and
+        the profile is read again, so whichever customer the profile then
+        holds is the one every checkout uses.
+
+        Raises:
+            billing.StripeError: Stripe did not make the customer.
+        """
+        if profile.get("stripe_customer"):
+            return profile["stripe_customer"]
+        data = {"metadata[user_id]": user.id}
+        email = profile.get("email") or user.email
+        if email:
+            data["email"] = email
+        made = self.stripe.post("/v1/customers", data, idempotency_key=f"moody-customer-{user.id}")["id"]
+        self.store.update("profiles", {"stripe_customer": made}, id=f"eq.{user.id}", stripe_customer="is.null")
+        rows = self.store.rows("profiles", id=f"eq.{user.id}", select="stripe_customer")
+        return (rows[0].get("stripe_customer") if rows else None) or made
+
+    def change_plan(self, user: User, plan_id: str) -> str:
+        """The address of Stripe's customer portal, opened on confirming the switch of the user's plan to another.
+
+        The switch is the portal's own (`subscription_update_confirm`), on
+        Moody's portal configuration (`billing.Stripe.portal_configuration`):
+        a switch up is made at once with its proration invoiced, whose paid
+        invoice grants the new plan's share (`settle_invoice`), and a switch
+        down waits for the end of the period, whose renewal is then the new
+        plan's. The portal sends the person back to the app once they confirm.
+
+        Raises:
+            Refused: 503 without Stripe keys; 400 for a plan not on offer or the one the account has;
+                409 without a plan; 502 where Stripe fails.
+        """
+        self.billing_on()
+        plan = self.catalog.plans.get(plan_id)
+        if plan is None:
+            raise Refused(400, "Unknown plan.")
+        profile = self.profile(user)
+        current = self.public_plan(profile)
+        if current is None or not profile.get("stripe_subscription") or not profile.get("stripe_customer"):
+            raise Refused(409, "You have no plan to change yet. Choose one first.")
+        if current["id"] == plan_id:
+            raise Refused(400, "You already have this plan.")
+        site = self.config.site_url
+        with self.stripe_refusal():
+            subscription = self.stripe.get(f"/v1/subscriptions/{profile['stripe_subscription']}")
+            prices = self.plan_prices()
+            configuration = self.stripe.portal_configuration(list(prices.values()), f"{site}/app/?settings=billing")
+            return self.stripe.post("/v1/billing_portal/sessions", {
+                "customer": profile["stripe_customer"],
+                "configuration": configuration,
+                "return_url": f"{site}/app/?settings=billing",
+                "flow_data[type]": "subscription_update_confirm",
+                "flow_data[subscription_update_confirm][subscription]": subscription["id"],
+                "flow_data[subscription_update_confirm][items][0][id]": subscription["items"]["data"][0]["id"],
+                "flow_data[subscription_update_confirm][items][0][price]": prices[plan_id]["id"],
+                "flow_data[after_completion][type]": "redirect",
+                "flow_data[after_completion][redirect][return_url]": f"{site}/app/?billing=changed",
+            })["url"]
+
+    def portal(self, user: User) -> str:
+        """The address of Stripe's customer portal for the user: the payment method, invoices, and canceling.
+
+        Raises:
+            Refused: 503 without Stripe keys; 409 for an account with no Stripe customer; 502 where Stripe fails.
+        """
+        self.billing_on()
+        profile = self.profile(user)
+        if not profile.get("stripe_customer"):
+            raise Refused(409, "There is no billing to show yet. Choose a plan first.")
+        site = self.config.site_url
+        with self.stripe_refusal():
+            configuration = self.stripe.portal_configuration(list(self.plan_prices().values()), f"{site}/app/?settings=billing")
+            return self.stripe.post("/v1/billing_portal/sessions", {
+                "customer": profile["stripe_customer"],
+                "configuration": configuration,
+                "return_url": f"{site}/app/?settings=billing",
+            })["url"]
+
+    def sync(self, user: User, session_id: str | None = None) -> dict[str, Any]:
+        """Settle the user's billing from Stripe as it stands now, and answer as `me` does.
+
+        This is the page's way back from Stripe, so it does not wait on a
+        webhook: a checkout it names is settled where it is this user's own,
+        and then the account's subscription and its paid invoices are, which is
+        how a plan changed in the portal shows without one. Everything it
+        settles is settled the way a webhook settles it, once however often.
+        Each call asks Stripe for a list or two, so an account may call it
+        `SYNCS_PER_MINUTE` times a minute (`syncs`), well above the few retries
+        the page makes after a payment.
+
+        Raises:
+            Refused: 503 without Stripe keys; 429 past the account's calls this minute; 404 for a checkout that is
+                not this user's; 502 where Stripe fails.
+        """
+        self.billing_on()
+        self.syncs.take(user.id)
+        self.profile(user)
+        with self.stripe_refusal():
+            if session_id is not None:
+                if not CHECKOUT_ID.fullmatch(session_id):
+                    raise Refused(404, "No such checkout.")
+                try:
+                    checkout = self.stripe.get(f"/v1/checkout/sessions/{session_id}")
+                except billing.StripeError as missing:
+                    if missing.status == 404:
+                        raise Refused(404, "No such checkout.") from missing
+                    raise
+                if checkout.get("client_reference_id") != user.id:
+                    raise Refused(404, "No such checkout.")
+                self.settle_checkout(checkout)
+            self.settle_account(user.id)
+        return self.me(user)
+
+    def stripe_event(self, payload: bytes, signature: str) -> None:
+        """Settle what a Stripe webhook reports, once however often it reports it.
+
+        The event is taken only with Stripe's signature over the exact bytes
+        received, made in the last five minutes (`billing.signed`), which is
+        what keeps anyone else from reaching this. Even then it is only a hint:
+        what it names is retrieved from Stripe and settled as it stands there,
+        through what `sync` uses, by the kind of object it is; a checkout
+        paid by a delayed method is settled again when its payment succeeds.
+        An event not among `billing.EVENT_OBJECTS`, or one naming an object
+        Stripe does not find for this key, is taken and left.
+
+        Raises:
+            Refused: 503 without Stripe keys; 413 for a body over `billing.WEBHOOK_LIMIT_BYTES`; 400 for a signature
+                that does not verify; 502 where Stripe fails, which Stripe answers by delivering the event again.
+        """
+        self.billing_on()
+        if len(payload) > billing.WEBHOOK_LIMIT_BYTES:
+            raise Refused(413, "A Stripe event can be up to 1 MB.")
+        if not billing.signed(payload, signature, self.config.stripe_webhook_secret):
             raise Refused(400, "Bad signature.")
-        event = json.loads(payload)
-        checkout = event["data"]["object"]
-        if event["type"] == "checkout.session.completed" and checkout.get("payment_status") == "paid":
-            self.store.rpc(
-                "moody_add_credits",
-                p_user=checkout["metadata"]["user_id"],
-                p_delta=int(checkout["metadata"]["credits"]),
-                p_reason="purchase",
-                p_reference=checkout["id"],
+        try:
+            event = json.loads(payload)
+            kind, object_id = event["type"], event["data"]["object"]["id"]
+        except (ValueError, KeyError, TypeError):
+            raise Refused(400, "This is not a Stripe event.") from None
+        if kind not in billing.EVENT_OBJECTS or not isinstance(object_id, str) or not STRIPE_ID.fullmatch(object_id):
+            return
+        with self.stripe_refusal():
+            try:
+                found = self.stripe.get(f"{billing.EVENT_OBJECTS[kind]}/{object_id}")
+            except billing.StripeError as missing:
+                # An object this account's key cannot find (another mode's, or none) is nothing to settle
+                if missing.status == 404:
+                    return
+                raise
+            settle = {
+                "checkout.session": self.settle_checkout,
+                "invoice": self.settle_invoice,
+                "subscription": self.settle_subscription,
+            }.get(found.get("object", ""))
+            if settle is not None:
+                settle(found)
+
+    def billing_profile(self, found: dict[str, Any], customer: str | None, user_id: str | None) -> dict[str, Any] | None:
+        """The profile a Stripe object belongs to: the one that holds its customer, else the one its metadata names.
+
+        A profile found by the metadata takes the customer only where it holds
+        none (`stripe_customer=is.null`), so of two settles at once the first
+        links it and the other reads that link. A profile that already holds
+        another customer is not the object's: it settles nothing, and a
+        WARNING names the object, its customer, the account, and the
+        customer the account holds, for the operator to settle in Stripe.
+        """
+        if customer:
+            rows = self.store.rows("profiles", stripe_customer=f"eq.{customer}")
+            if rows:
+                return rows[0]
+        if not user_id or not is_id(user_id):
+            return None
+        rows = self.store.rows("profiles", id=f"eq.{user_id}")
+        if not rows:
+            return None
+        if customer and rows[0].get("stripe_customer") is None:
+            linked = self.store.update("profiles", {"stripe_customer": customer}, id=f"eq.{user_id}", stripe_customer="is.null")
+            rows = linked or self.store.rows("profiles", id=f"eq.{user_id}")
+        held = rows[0].get("stripe_customer") if rows else None
+        if held not in (None, customer):
+            log.warning(
+                "Stripe %s %s is on customer %s, but account %s holds customer %s; nothing of it is settled",
+                found.get("object"), found.get("id"), customer, user_id, held,
             )
+            return None
+        return rows[0] if rows else None
+
+    def current_subscriptions(self, user_id: str, customer: str) -> list[dict[str, Any]]:
+        """A customer's subscriptions as Stripe holds them now, newest first, with the account's current one settled.
+
+        The current one is the newest under which the account has a plan,
+        else the one its profile names, else there is none to settle. One list
+        call answers both this and what the caller decides from it.
+        """
+        subscriptions = self.stripe.get("/v1/subscriptions", customer=customer, status="all", limit=10)["data"]
+        followed = self.store.rows("profiles", id=f"eq.{user_id}", select="stripe_subscription")
+        current = next((one for one in subscriptions if one.get("status") in billing.PLAN_STATUSES), None) or next(
+            (one for one in subscriptions if followed and one["id"] == followed[0].get("stripe_subscription")), None
+        )
+        if current is not None:
+            self.settle_subscription(current)
+        return subscriptions
+
+    def settle_account(self, user_id: str) -> None:
+        """Settle an account's subscription and its paid invoices from Stripe, where it has a Stripe customer.
+
+        The subscription is settled by `current_subscriptions`. The invoices
+        are the customer's newest paid ones, each granted once; one the ledger
+        already holds as a reference was granted and is skipped, read in one
+        call for all of them, so a sync of an account whose invoices are all
+        granted asks Stripe for nothing more than the two lists.
+        """
+        rows = self.store.rows("profiles", id=f"eq.{user_id}", select="stripe_customer")
+        customer = rows[0].get("stripe_customer") if rows else None
+        if not customer:
+            return
+        self.current_subscriptions(user_id, customer)
+        invoices = [
+            invoice
+            for invoice in self.stripe.get("/v1/invoices", customer=customer, status="paid", limit=10)["data"]
+            if STRIPE_ID.fullmatch(invoice.get("id") or "")
+        ]
+        if not invoices:
+            return
+        granted = {
+            row["reference"]
+            for row in self.store.rows(
+                "credit_ledger", reference=f"in.({','.join(invoice['id'] for invoice in invoices)})", select="reference"
+            )
+        }
+        for invoice in invoices:
+            if invoice["id"] not in granted:
+                self.settle_invoice(invoice)
+
+    def settle_checkout(self, checkout: dict[str, Any]) -> None:
+        """Settle a completed Checkout: a plan's subscription and its first invoice, or a top-up's credits.
+
+        A top-up grants its pack's credits once per checkout, by the checkout's
+        id, once it is paid: a delayed method (a bank debit) completes the
+        checkout unpaid, and it is settled again when Stripe reports the
+        payment succeeded. A checkout that is not complete, or names no
+        account, settles nothing.
+        """
+        if checkout.get("status") != "complete":
+            return
+        profile = self.billing_profile(checkout, checkout.get("customer"), checkout.get("client_reference_id"))
+        if profile is None:
+            return
+        if checkout.get("mode") == "subscription" and checkout.get("subscription"):
+            subscription = self.stripe.get(f"/v1/subscriptions/{checkout['subscription']}")
+            self.settle_subscription(subscription)
+            if subscription.get("latest_invoice"):
+                self.settle_invoice(self.stripe.get(f"/v1/invoices/{subscription['latest_invoice']}"))
+        elif checkout.get("mode") == "payment" and checkout.get("payment_status") == "paid":
+            credits = (checkout.get("metadata") or {}).get("credits", "")
+            if credits.isdigit():
+                self.store.rpc(
+                    "moody_add_credits", p_user=profile["id"], p_delta=int(credits), p_reason="purchase", p_reference=checkout["id"]
+                )
+
+    def settle_subscription(self, subscription: dict[str, Any]) -> None:
+        """Bring an account's plan in line with its subscription (`billing.plan_state`).
+
+        A subscription that ends clears the plan only where it is the one the
+        profile follows, so an old subscription's last event does not clear a
+        newer one's plan. A price that names a plan the catalog no longer has
+        gives no plan. The credits already granted stay.
+        """
+        profile = self.billing_profile(
+            subscription, subscription.get("customer"), (subscription.get("metadata") or {}).get("user_id")
+        )
+        if profile is None:
+            return
+        state = billing.plan_state(subscription)
+        if state["plan"] is None and profile.get("stripe_subscription") not in (None, subscription["id"]):
+            return
+        if state["plan"] is not None and state["plan"] not in self.catalog.plans:
+            state = billing.plan_state({})
+        self.store.update("profiles", {**state, "stripe_subscription": subscription["id"]}, id=f"eq.{profile['id']}")
+
+    def settle_invoice(self, invoice: dict[str, Any]) -> None:
+        """Grant a plan's paid invoice its credits, once per invoice (`billing.invoice_credits`).
+
+        The plan is the one the invoice's price names in its metadata, read
+        from Stripe once per process (`billing.Stripe.price_plan`); an invoice
+        that is not paid, that no subscription made, or whose price names no
+        plan of the catalog grants nothing.
+        """
+        if invoice.get("status") != "paid" or billing.invoice_subscription(invoice) is None:
+            return
+        price_id = billing.invoice_price(invoice)
+        if price_id is None or not STRIPE_ID.fullmatch(price_id):
+            return
+        plan = self.catalog.plans.get(self.stripe.price_plan(price_id) or "")
+        details = (invoice.get("parent") or {}).get("subscription_details") or {}
+        profile = self.billing_profile(invoice, invoice.get("customer"), (details.get("metadata") or {}).get("user_id"))
+        if plan is None or profile is None:
+            return
+        credits = billing.invoice_credits(plan, invoice)
+        if credits > 0:
+            self.store.rpc("moody_add_credits", p_user=profile["id"], p_delta=credits, p_reason="plan", p_reference=invoice["id"])
 
     # Projects
 
@@ -2848,7 +3594,9 @@ class Sessions:
                 `turn.PRIORITIES`, 404 for a card the project never showed or an attachment that is
                 no entry of the project's library, 413 for a message over `MESSAGE_LIMIT`, a state over
                 `UI_VALUE_LIMIT_BYTES`, or more attachments than `ATTACHMENTS_PER_MESSAGE`, 409 for a
-                card locked in while another turn runs.
+                card locked in while another turn runs, and 402 at a balance of nothing for a turn that would run
+                on Moody's key (`out_of_credits`); a turn on the person's own key (`runs_on_own_key`) runs at any
+                balance, since its model costs them no credits.
         """
         if not self.config.agent:
             raise Refused(503, "The agent is not switched on yet.")
@@ -2860,6 +3608,9 @@ class Sessions:
         if priority not in PRIORITIES:
             raise Refused(400, f"A message is read {' or '.join(PRIORITIES)}.")
         project = self.owned_project(user, project_id)
+        profile = self.profile(user)
+        if float(profile["credits"]) <= 0 and not self.runs_on_own_key(profile):
+            raise self.out_of_credits(profile, "keep going")
         attached = self.attached(project, attachments or [])
         locked, card = self.locked_card(project, ui) if ui is not None else (None, {})
         kind = self.chosen_kind(project, card, locked["value"]) if locked else None
@@ -2881,6 +3632,11 @@ class Sessions:
             self.set_kind(project, kind)
         self.run_turn(project["id"], turn_id)
         return {"turn_id": turn_id, "queued": False}
+
+    def runs_on_own_key(self, profile: dict[str, Any]) -> bool:
+        """Whether a person's turns run their model on their own Anthropic key: they keep one, and their model is Anthropic's."""
+        _, model = self.agent_choice(self.settings(profile))
+        return model is not None and model.provider == ANTHROPIC and self.opened_key(profile) is not None
 
     def run_turn(self, project_id: str, turn_id: str) -> None:
         """Hand a turn the project holds to a job; one that cannot be started ends, with an error the person reads.
@@ -3731,7 +4487,8 @@ class Sessions:
         Raises:
             Refused: 404 for a connector this deployment does not have, or a made thing another account owns; 403 for
                 a host or a path it does not pass, or a change to a made thing this account did not make; 400 for a
-                body the relay must read and cannot; 413 for a body over its limit; 402 once the limits are reached.
+                body the relay must read and cannot; 413 for a body over its limit; 402 once the limits are reached, and
+                for a call on Moody's credential at a balance of nothing (`OUT_OF_CREDITS_CALL`).
         """
         target = self.relay_connectors().get(connector)
         if target is None:
@@ -3773,6 +4530,8 @@ class Sessions:
                 method, relay.target(host, parts), list(query), relay.outgoing_headers(headers, target, "", None, ""), body,
             )
             return admitted
+        if self.balance(user_id) <= 0:
+            raise Refused(402, OUT_OF_CREDITS_CALL)
         micro = 1_000_000
         totals = self.store.rpc(
             "moody_connector_reserve",
@@ -3837,6 +4596,14 @@ class Sessions:
         `content` is the answer read whole, or None for one streamed on; only
         a read answer has its made things recorded, its list filtered, or a
         refusal about Moody's own account told in other words.
+
+        A call the service says cost something is counted against the relay's
+        limits and charged to the account, under the item of what it makes
+        (`spending_item`, by the connector and the path: a treg tool's id
+        names its model) and once per `Admitted.reference`, else per the
+        service's id of the call. A charge that fails is logged and the answer
+        goes back all the same: the call is made, and its reference keeps a
+        later charge of it from being taken twice.
         """
         target = admitted.connector
         lowered = {name.lower(): value for name, value in headers.items()}
@@ -3846,6 +4613,15 @@ class Sessions:
                 "moody_connector_spent", p_user=admitted.user_id, p_connector=target.name, p_session=admitted.session_id,
                 p_micro=int(cost),
             )
+            reference = admitted.reference or f"relay:{target.name}:{lowered.get('x-treg-call-id') or uuid.uuid4().hex}"
+            try:
+                self.charge(
+                    admitted.user_id, spending_item(target.name, admitted.path), int(cost) / 1_000_000,
+                    project_id=admitted.project_id, reference=reference,
+                )
+            except Exception:
+                # The call is made and answered; the operator settles the charge by its reference
+                log.warning("a charge of %s for %s failed (%s)", admitted.user_id, reference, target.name, exc_info=True)
         kept = relay.answered_headers(headers)
         if content is None:
             return status, kept, None
@@ -3925,7 +4701,7 @@ class Sessions:
             status = self.launcher.state(session["sandbox_id"])
             if status is None:
                 left = self.store.rpc("moody_charge_session", p_session=session["id"], p_final=False)
-                if left == 0 and session["credits_per_minute"] > 0:
+                if left is not None and left <= 0 and session["credits_per_minute"] > 0:
                     self.jobs.stop(session["id"], "out of credits")
                     did["out_of_credits"] += 1
                 continue

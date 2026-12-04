@@ -1,0 +1,140 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/**
+ * The dialog that opens when credits run out, or are about to: the plans for an account without
+ * one, the top-ups for an account with one.
+ *
+ * It holds only the choice, the same cards as Billing (`PlanCards.tsx`), under a heading and a
+ * line on what the choice does, so the way on is one tap from wherever the person was. It opens
+ * with focus on its title, so a stray Enter starts no checkout. A top-up refused because the
+ * account has no plan (409) turns the dialog to the plans, and any 409 reads the account again,
+ * so every way on the page follows the plan the account really has. Where payments are not
+ * switched on, it says so in the notice Billing uses and offers nothing to press.
+ * @module
+ */
+import { useState } from 'react';
+import { ApiError, type ControlPlane, type Health, type Me } from '../../lib/api';
+import { Dialog } from '../../components/Dialog';
+import { creditCount } from '../../lib/format';
+import { NOT_CONFIGURED } from '../messages';
+import { ErrorNotice, Notice } from '../Notice';
+import type { CreditsOffer } from './credits';
+import { PackCards, PlanCards } from './PlanCards';
+import { needsPlan, useCheckout } from './useCheckout';
+
+/** Props of {@link CreditsDialog}. */
+interface CreditsDialogProps {
+  /** What the dialog offers, or `null` while it is closed. */
+  offer: CreditsOffer | null;
+  /** Closes it. */
+  onClose: () => void;
+  /** The control plane, or `null`. */
+  client: ControlPlane | null;
+  /** The account, or `null` while it loads. */
+  me: Me | null;
+  /** What the control plane can do, or `null` until it answers. */
+  health: Health | null;
+  /** Reads the account again, after a refusal shows it is out of date. */
+  onStale: () => void;
+}
+
+/**
+ * Renders the dialog.
+ *
+ * @param props The component's props.
+ * @returns The dialog.
+ */
+export function CreditsDialog({ offer, onClose, client, me, health, onStale }: CreditsDialogProps) {
+  return (
+    <Dialog open={offer !== null} onClose={onClose} labelledBy="credits-dialog-title" wide focusTitle>
+      {offer === null ? null : <CreditsChoice offer={offer} client={client} me={me} health={health} onStale={onStale} />}
+    </Dialog>
+  );
+}
+
+/** Props of {@link CreditsChoice}. */
+interface CreditsChoiceProps {
+  /** What the dialog opened on. */
+  offer: CreditsOffer;
+  /** The control plane, or `null`. */
+  client: ControlPlane | null;
+  /** The account, or `null` while it loads. */
+  me: Me | null;
+  /** What the control plane can do, or `null` until it answers. */
+  health: Health | null;
+  /** Reads the account again, after a refusal shows it is out of date. */
+  onStale: () => void;
+}
+
+/**
+ * Renders the dialog's content, which starts afresh each time it opens.
+ *
+ * @param props The component's props.
+ * @returns The heading, the line under it, and the cards.
+ */
+function CreditsChoice({ offer, client, me, health, onStale }: CreditsChoiceProps) {
+  const [shown, setShown] = useState<CreditsOffer>(offer);
+  const pay = useCheckout(client, me, onStale);
+  const refused = pay.error instanceof ApiError && pay.error.status === NOT_CONFIGURED;
+  const paymentsOff = health?.billing === false || refused;
+  const spent = me !== null && me.credits < 1;
+  const balance = me === null ? '—' : creditCount(me.credits);
+  const plans = shown === 'plans';
+  return (
+    <>
+      <p className="eyebrow">{spent ? 'Out of credits' : `${balance} credits left`}</p>
+      <h2 id="credits-dialog-title" tabIndex={-1} className="display mt-2 pr-8 text-3xl outline-none">
+        {plans ? 'Choose a plan' : 'Top up'}
+      </h2>
+      <p className="lede mt-2 max-w-lg text-sm">
+        {plans
+          ? 'A plan adds credits every month. Credits you don’t use stay with you.'
+          : 'Add credits to your balance. Your plan stays as it is.'}
+      </p>
+      {paymentsOff ? (
+        <div className="mt-5">
+          <Notice tone="info" title="Payments are not switched on here yet." announce={refused}>
+            Your balance is unchanged.
+          </Notice>
+        </div>
+      ) : null}
+      <div className="mt-6">
+        {plans ? (
+          <PlanCards
+            heading="h3"
+            busy={pay.busy}
+            disabled={pay.busy !== null || paymentsOff}
+            onChoose={(plan) => {
+              void pay.checkout({ plan: plan.id });
+            }}
+          />
+        ) : (
+          <PackCards
+            busy={pay.busy}
+            disabled={pay.busy !== null || paymentsOff}
+            onBuy={(pack) => {
+              void pay.checkout({ pack: pack.id }).then((failure) => {
+                if (needsPlan(failure)) {
+                  pay.clear();
+                  setShown('plans');
+                }
+              });
+            }}
+          />
+        )}
+      </div>
+      {refused || pay.error === null ? null : (
+        <div className="mt-4">
+          <ErrorNotice error={pay.error} />
+        </div>
+      )}
+      <p className="mt-5 text-xs text-faint">
+        {plans ? 'Billed monthly. Cancel anytime in Billing.' : 'A single payment. Credits don’t expire.'}
+      </p>
+    </>
+  );
+}

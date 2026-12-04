@@ -5,50 +5,84 @@
  */
 
 /**
- * The landing page's pricing: what a project spends credits on, every tier an engine runs on with
- * its hourly price, and the credit packs.
+ * The landing page's pricing: three monthly plans side by side, three facts under them (the free
+ * start, top-ups on a plan, and an own Claude key), and what credits pay for.
  *
- * No figure is written here. A tier's price per hour is its credits per minute times sixty times
- * what a credit is worth; a pack's bonus is what its credits exceed its price by at that worth.
- * What the page says is billed is what the catalog prices today, the engines' time; it promises no
- * price for the agent's own model or for generation, which the catalog does not list yet.
+ * Every figure comes from the catalog: each plan's price and monthly credits, the starting credits,
+ * and the top-up packs. The cards share one list of what a plan includes, so they differ only in
+ * price and credits and read side by side at a glance; the featured plan is told apart by a
+ * brighter border, a small label, and the page's one lit button. No machine or model is priced
+ * here: those prices are live on the server and this page has none, so the section says what
+ * credits pay for and never how long they last. Every plan's button ("Get started", named for its
+ * plan) leads to the prompt box that starts a project, since everyone starts free, as the heading
+ * and the facts say, and chooses a plan once the starting credits run out.
  * @module
  */
-import { ArrowRight, Bot, Check, Coins, Gift, MonitorPlay } from 'lucide-react';
-import {
-  brand,
-  catalog,
-  IDLE_SHUTDOWN_MINUTES,
-  cheapestTier,
-  gpuLabel,
-  hourlyUsd,
-  minutesFor,
-  packBonus,
-  type CreditPack,
-  type Tier,
-} from '../lib/catalog';
-import { creditCount, minutesText, percentage, price, usd } from '../lib/format';
+import { ArrowRight, Bot, Check, Gift, KeyRound, MonitorPlay, Plus, Sparkles, type LucideIcon } from 'lucide-react';
+import { catalog, IDLE_SHUTDOWN_MINUTES, type Plan } from '../lib/catalog';
+import { cx } from '../lib/cx';
+import { creditCount, usd } from '../lib/format';
 import { SectionHeading } from './SectionHeading';
-import { CREATE_HASH } from './studio';
+import { choiceFormat, CREATE_HASH } from './studio';
 
-/** What a project spends, in three parts. */
-const PARTS = [
+/** What every plan includes, the same on each card. */
+const INCLUDED = [
+  'One balance for everything',
+  'Unused credits carry over',
+  'Top up any time',
+  'Change or cancel any time',
+] as const;
+
+/** The top-ups, written as one phrase such as "1,000 for $10, 2,500 for $25, or 10,000 for $100". */
+const TOP_UPS = choiceFormat.format(catalog.credit_packs.map((pack) => `${creditCount(pack.credits)} for ${usd(pack.usd)}`));
+
+/** One short fact or one thing credits pay for: an icon, a title, and a sentence. */
+interface Note {
+  /** The icon beside it. */
+  icon: LucideIcon;
+  /** Its title. */
+  title: string;
+  /** The sentence under the title. */
+  body: string;
+}
+
+/** The three facts under the plans. */
+const FACTS: readonly Note[] = [
+  {
+    icon: Gift,
+    title: 'Start free',
+    body: `${creditCount(catalog.signup_credits)} credits when you sign up. No card needed.`,
+  },
+  {
+    icon: Plus,
+    title: 'Top up any time',
+    body: `On a plan, add credits whenever you like: ${TOP_UPS}. Your monthly fee stays the same.`,
+  },
+  {
+    icon: KeyRound,
+    title: 'Bring your own Claude key',
+    body: 'Add your Anthropic key in Settings and Anthropic bills you for Claude. Credits pay for the rest.',
+  },
+];
+
+/** What a balance of credits pays for. */
+const SPENDS: readonly Note[] = [
   {
     icon: Bot,
     title: 'The agent',
-    body: 'One per project. It plans with you, builds the library, and opens the engines the work needs, asking before each decision that is yours.',
+    body: 'Its planning, writing, and every step it takes on your project.',
+  },
+  {
+    icon: Sparkles,
+    title: 'What it generates',
+    body: 'Images, video, and sound.',
   },
   {
     icon: MonitorPlay,
-    title: 'The engines',
-    body: `Each runs on the tier you choose and spends credits by the minute while it runs. After ${IDLE_SHUTDOWN_MINUTES} idle minutes it shuts itself off.`,
+    title: 'Machines, by the hour',
+    body: `The cloud machines engines run on, only while they run. After ${IDLE_SHUTDOWN_MINUTES} idle minutes they stop.`,
   },
-  {
-    icon: Coins,
-    title: 'Credits',
-    body: `One balance for all of it, with no subscription. One credit is ${usd(catalog.credit_usd)}, and packs carry a bonus.`,
-  },
-] as const;
+];
 
 /**
  * Renders the pricing section.
@@ -62,104 +96,88 @@ export function Pricing() {
         <SectionHeading
           id="pricing-title"
           eyebrow="Pricing"
-          title="Pay for the engine time you use"
-          lede="An agent, the engines it opens, and one balance of credits. No subscription, and engines stop themselves when you step away."
+          title="Start free. Choose a plan when you need more."
+          lede={`Every account starts with ${creditCount(catalog.signup_credits)} credits. After that, a monthly plan adds credits each month, and one balance pays for everything.`}
         />
 
-        <ul className="mt-12 grid gap-4 md:grid-cols-3">
-          {PARTS.map(({ icon: Icon, title, body }) => (
-            <li key={title} className="glass flex gap-4 p-5">
-              <span className="icon-tile">
-                <Icon className="size-5" aria-hidden="true" />
-              </span>
-              <span>
-                <span className="block font-semibold tracking-tight">{title}</span>
-                <span className="lede mt-1 block text-sm">{body}</span>
-              </span>
+        <ul className="mt-12 grid gap-5 md:grid-cols-3">
+          {catalog.plans.map((plan) => (
+            <li key={plan.id} className="flex">
+              <PlanCard plan={plan} />
             </li>
           ))}
         </ul>
 
-        <h3 className="eyebrow mt-14">Engine tiers</h3>
-        <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {catalog.tiers.map((tier) => (
-            <li key={tier.id} className="flex">
-              <TierCard tier={tier} />
+        <ul className="glass mt-5 grid divide-line max-md:divide-y md:grid-cols-3 md:divide-x">
+          {FACTS.map((fact) => (
+            <li key={fact.title} className="p-6">
+              <NoteBody note={fact} />
             </li>
           ))}
         </ul>
 
-        <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,2fr)]">
-          <div className="glass relative overflow-hidden border-line-strong p-7">
-            <div className="relative">
-              <span className="icon-tile">
-                <Gift className="size-5" aria-hidden="true" />
-              </span>
-              <h3 className="display mt-5 text-3xl">
-                {creditCount(catalog.signup_credits)} credits, free
-              </h3>
-              <p className="lede mt-3 text-[0.9375rem]">
-                Every new {brand} account starts with them
-                {cheapestTier === undefined
-                  ? '.'
-                  : `: ${minutesText(minutesFor(catalog.signup_credits, cheapestTier))} of engine time on ${cheapestTier.name} to try a real project before you spend anything.`}
-              </p>
-              <a href={CREATE_HASH} className="btn btn-primary mt-6">
-                Start creating
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </a>
-            </div>
-          </div>
-
-          <div className="glass p-7">
-            <h3 className="text-lg font-semibold tracking-tight">Credit packs</h3>
-            <p className="mt-1 text-sm text-muted">
-              Top up when you need more. Bigger packs carry a bonus, and each shows the engine time it buys.
-            </p>
-            <ul className="mt-5 grid gap-3 sm:grid-cols-3">
-              {catalog.credit_packs.map((pack) => (
-                <li key={pack.id}>
-                  <PackCard pack={pack} />
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        <h3 className="eyebrow mt-14">What credits pay for</h3>
+        <ul className="mt-6 grid gap-x-8 gap-y-6 md:grid-cols-3">
+          {SPENDS.map((spend) => (
+            <li key={spend.title}>
+              <NoteBody note={spend} />
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
 }
 
-/** Props of {@link TierCard}. */
-interface TierCardProps {
-  /** The tier the card prices. */
-  tier: Tier;
+/** Props of {@link PlanCard}. */
+interface PlanCardProps {
+  /** The plan the card shows. */
+  plan: Plan;
 }
 
 /**
- * Renders one tier: its price per hour, its rate in credits, and its hardware.
+ * Renders one plan: its name, price a month, credits a month, blurb, what every plan includes, and
+ * its button.
+ *
+ * The featured plan carries a small label, a brighter border, and the lit button; the others a
+ * quiet one, so the row has one primary action.
  *
  * @param props The component's props.
  * @returns The card.
  */
-function TierCard({ tier }: TierCardProps) {
-  const specs = [gpuLabel(tier), `${tier.cpu} vCPU`, `${tier.memory_gb} GB memory`];
+function PlanCard({ plan }: PlanCardProps) {
+  const featured = plan.featured === true;
+  const titleId = `plan-${plan.id}`;
   return (
-    <article className="glass glass-hover flex w-full flex-col p-6">
-      <h3 className="eyebrow text-fg">{tier.name}</h3>
-      <p className="mt-4 flex items-baseline gap-1.5">
-        <span className="display text-[2.6rem]">{price(hourlyUsd(tier))}</span>
-        <span className="text-sm text-muted">/ hour</span>
+    <article
+      aria-labelledby={titleId}
+      className={cx('glass glass-hover flex w-full flex-col p-7', featured && 'border-line-strong bg-ink-800')}
+    >
+      <div className="flex min-h-7 items-center justify-between gap-3">
+        <h3 id={titleId} className="text-lg font-semibold tracking-tight">
+          {plan.name}
+        </h3>
+        {featured ? <span className="pill text-muted">Recommended</span> : null}
+      </div>
+      <p className="mt-6 flex items-baseline gap-1.5">
+        <span className="display text-[2.75rem]">{usd(plan.usd)}</span>
+        <span className="text-sm text-muted">a month</span>
       </p>
-      <p className="mt-1 text-sm text-faint">
-        {creditCount(tier.credits_per_minute)} {tier.credits_per_minute === 1 ? 'credit' : 'credits'} per minute
-      </p>
-      <p className="lede mt-4 flex-1 text-sm">{tier.blurb}</p>
-      <ul className="mt-5 grid gap-2.5 border-t border-line pt-5 text-sm">
-        {specs.map((spec) => (
-          <li key={spec} className="flex items-center gap-2.5">
-            <Check className="size-4 flex-none text-fg" aria-hidden="true" />
-            {spec}
+      <p className="mt-1.5 text-sm font-medium">{creditCount(plan.credits)} credits a month</p>
+      <p className="lede mt-4 text-sm">{plan.blurb}</p>
+      <a
+        href={CREATE_HASH}
+        className={cx('btn mt-6 w-full', featured ? 'btn-primary' : 'btn-ghost')}
+        aria-label={`Get started with ${plan.name}`}
+      >
+        Get started
+        <ArrowRight className="size-4" aria-hidden="true" />
+      </a>
+      <ul className="mt-6 grid flex-1 content-start gap-2.5 border-t border-line pt-6 text-sm text-soft">
+        {INCLUDED.map((line) => (
+          <li key={line} className="flex gap-2.5">
+            <Check className="mt-0.5 size-4 flex-none text-fg" aria-hidden="true" />
+            {line}
           </li>
         ))}
       </ul>
@@ -167,42 +185,28 @@ function TierCard({ tier }: TierCardProps) {
   );
 }
 
-/** How many tiers, cheapest first, a pack spells its session time out for. */
-const PACK_EXAMPLE_TIERS = 2;
-
-/** Props of {@link PackCard}. */
-interface PackCardProps {
-  /** The credit pack the card shows. */
-  pack: CreditPack;
+/** Props of {@link NoteBody}. */
+interface NoteBodyProps {
+  /** The fact or spend it shows. */
+  note: Note;
 }
 
 /**
- * Renders one credit pack: its credits, its price, its bonus when it has one, and the session time
- * it buys on the first tiers.
+ * Renders a short note: its icon, its title, and its sentence.
  *
  * @param props The component's props.
- * @returns The card.
+ * @returns The note's content.
  */
-function PackCard({ pack }: PackCardProps) {
-  const bonus = packBonus(pack);
+function NoteBody({ note: { icon: Icon, title, body } }: NoteBodyProps) {
   return (
-    <div className="relative flex h-full flex-col rounded-lg border border-line bg-ink-950 p-5">
-      {bonus > 0 ? (
-        <span className="pill mono absolute top-3.5 right-3.5 h-6 border-fg bg-fg text-[0.6875rem] text-ink-950">
-          +{percentage(bonus)}
-        </span>
-      ) : null}
-      <p className="display text-3xl">{usd(pack.usd)}</p>
-      <p className="mt-2 text-sm font-medium">{creditCount(pack.credits)} credits</p>
-      <p className="mt-0.5 text-xs text-faint">{bonus > 0 ? 'Bonus credits included' : 'The plain rate'}</p>
-      <ul className="mt-4 grid gap-1.5 border-t border-line pt-4 text-xs text-muted">
-        {catalog.tiers.slice(0, PACK_EXAMPLE_TIERS).map((tier) => (
-          <li key={tier.id} className="flex items-baseline justify-between gap-2">
-            <span>{tier.name}</span>
-            <span className="font-medium text-fg tabular-nums">{minutesText(minutesFor(pack.credits, tier))}</span>
-          </li>
-        ))}
-      </ul>
+    <div className="flex gap-4">
+      <span className="icon-tile size-10">
+        <Icon className="size-[1.125rem]" aria-hidden="true" />
+      </span>
+      <span>
+        <span className="block font-semibold tracking-tight">{title}</span>
+        <span className="lede mt-1 block text-sm">{body}</span>
+      </span>
     </div>
   );
 }

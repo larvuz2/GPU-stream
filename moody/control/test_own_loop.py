@@ -34,20 +34,22 @@ import pytest
 from fastapi.testclient import TestClient
 
 import own_loop
-from agent import TOOL_NAMES, Agent, Result, reported_unreal
+from agent import TOOL_NAMES, Agent, Result, deployed_providers, reported_unreal
 from api import create_app
 from definitions import operators, read_agents, read_skills
 from history import COMPACTION, PROJECT_KEY, SUMMARIZED, UNFINISHED, shaped
-from models import CLAUDE_SDK, MOODY, Models
+from models import CLAUDE_SDK, MOODY, Model, Models
 from own_loop import CUT_OFF, NO_PICTURES, READ_REFUSED, SUMMARY_SYSTEM, located
 from providers import Ended, Request, ToolResultPart, Usage
-from scripted_loop import REQUEST_COST, ScriptedLoop
+from provider_anthropic import FIRST_PARTY_HOST
+from scripted_loop import REQUEST_COST, Reply, ScriptedLoop
 from scripted_provider import ScriptedProvider, failing
 from scripted_provider import reply as scripted
 from service import Sessions
 from test_api import (
     ALICE,
     CATALOG,
+    OWN,
     SECRET,
     FakeFal,
     FakeGitHub,
@@ -58,6 +60,7 @@ from test_api import (
     answering,
     attached,
     auth,
+    bring_key,
     config,
     events,
     given_to,
@@ -79,7 +82,7 @@ from test_api import (
 )
 from transcript import Transcript
 import turn as turn_module
-from turn import API_FAILURES, PICTURE_NOTE, PICTURE_REMINDERS, QUIET_NOTE, QUIET_REMINDERS, QUIET_STEPS, engines_note
+from turn import API_FAILURES, CREDITS_STOPPED, OWN_KEY_REFUSED, PICTURE_NOTE, PICTURE_REMINDERS, QUIET_NOTE, QUIET_REMINDERS, QUIET_STEPS, engines_note
 
 # Pieces of the system prompts a request is known by: the agent's, a subagent's, and a summary's
 AGENT_PROMPT, RESEARCH, SUMMARY = "You are the Moody agent", "RESEARCH-PROMPT", SUMMARY_SYSTEM[:40]
@@ -103,7 +106,17 @@ Loop = ScriptedLoop | ScriptedProvider
 
 
 def made_agent(studio: SimpleNamespace) -> Agent:
-    """An agent over the studio's service whose turns reach the SDK's stand-in or the scripted provider."""
+    """An agent over the studio's service whose turns reach the SDK's stand-in or the scripted provider.
+
+    The key each turn's provider is made with, the person's own or none for
+    the deployment's, is kept in order as `studio.provider_keys`.
+    """
+    studio.provider_keys = []
+
+    def provider(chosen: Model, own_key: str | None) -> ScriptedProvider:
+        studio.provider_keys.append(own_key)
+        return studio.provider
+
     agent = Agent(
         studio.sessions,
         studio.model,
@@ -111,7 +124,7 @@ def made_agent(studio: SimpleNamespace) -> Agent:
         studio.skills,
         studio.agents,
         studio.derived,
-        providers=lambda chosen: studio.provider,
+        providers=provider,
     )
     # The heartbeat's thread stays quiet: the beats a turn makes at its start and before each tool are what a test drives
     agent.heartbeat_seconds = 3600
@@ -685,6 +698,92 @@ def usage_of(studio: SimpleNamespace, project_id: str) -> dict[str, Any]:
     return [e["data"] for e in events(studio.client, project_id)["events"] if e["kind"] == "usage"][-1]
 
 
+def turn_charges(studio: SimpleNamespace) -> list[dict[str, Any]]:
+    """The ledger's rows of turns' model costs, in order."""
+    return [row for row in studio.store.tables["credit_ledger"].values() if (row["reference"] or "").startswith("turn:")]
+
+
+def test_a_turn_on_moodys_key_is_charged_once_at_the_agents_margin_and_its_usage_says_in_credits_on_both_loops(moody):
+    client, store = moody.client, moody.store
+    store.profiles[ALICE.id]["credits"] = 100
+
+    def scenario(loop: str, model: Loop, film: dict[str, Any]) -> None:
+        model.script(reply(use("library_list")), reply(say("Done.")))
+        message(client, film["id"], "List it")
+
+    played(moody, scenario)
+    charges = turn_charges(moody)
+    assert len(charges) == 2, "one charge a turn"
+    for loop, row in zip((CLAUDE_SDK, MOODY), charges):
+        film = moody.films[loop]
+        line = usage_of(moody, film["id"])
+        (turn_id,) = {e["turn_id"] for e in events(client, film["id"])["events"] if e["kind"] == "usage"}
+        assert (row["reason"], row["project_id"], row["reference"]) == ("agent", film["id"], f"turn:{turn_id}")
+        assert row["cost_usd"] == pytest.approx(2 * REQUEST_COST) and line["credits"] == pytest.approx(2 * REQUEST_COST * 1.2 / 0.01)
+        assert -row["delta"] == pytest.approx(line["credits"]), "the price shown is what was taken"
+    assert store.profiles[ALICE.id]["credits"] == pytest.approx(100 - 2 * 0.24)
+
+
+def test_a_turn_on_the_persons_own_key_runs_at_no_credits_and_is_never_charged(moody):
+    client, model, provider, store = moody.client, moody.model, moody.provider, moody.store
+    bring_key(moody)
+    store.profiles[ALICE.id]["credits"] = 0
+    film = new_project(client)
+    for loop, stand in ((CLAUDE_SDK, model), (MOODY, provider)):
+        on(moody, loop)
+        stand.script(reply(say("On your key.")))
+        assert message(client, film["id"], "Hello").status_code == 202
+        line = usage_of(moody, film["id"])
+        assert line["own_key"] is True and "credits" not in line
+    assert not turn_charges(moody) and store.profiles[ALICE.id]["credits"] == 0
+
+
+def test_a_message_at_no_credits_is_refused_with_the_way_on_unless_it_runs_on_the_persons_own_key(moody):
+    client, provider, store = moody.client, moody.provider, moody.store
+    film = new_project(client)
+    store.profiles[ALICE.id]["credits"] = 0
+    refused = message(client, film["id"], "Hello")
+    assert refused.status_code == 402 and refused.json()["detail"] == "You are out of credits. Choose a plan to keep going."
+    store.profiles[ALICE.id].update(plan="plus", plan_status="active")
+    refused = message(client, film["id"], "Hello")
+    assert refused.status_code == 402 and refused.json()["detail"] == "You are out of credits. Top up to keep going."
+    assert not provider.requests, "no turn began"
+
+    bring_key(moody)
+    provider.script(reply(say("On your key.")))
+    assert message(client, film["id"], "Hello").status_code == 202 and usage_of(moody, film["id"])["own_key"] is True
+    openrouter(moody)
+    assert message(client, film["id"], "Hello").status_code == 402, "a model Moody pays for is refused whatever key is kept"
+
+
+def test_a_turn_stops_where_the_balance_runs_out_and_says_so_on_both_loops_while_the_persons_limit_still_names_itself(moody):
+    client, store = moody.client, moody.store
+
+    def scenario(loop: str, model: Loop, film: dict[str, Any]) -> None:
+        store.profiles[ALICE.id]["credits"] = 0.15
+        model.script(reply(use("library_list")), reply(use("library_list")), reply(say("never")))
+        message(client, film["id"], "Spend")
+        model.steps.clear()
+
+    logs = played(moody, scenario)
+    assert kinds_of(logs[MOODY]) == kinds_of(logs[CLAUDE_SDK])
+    for log in logs.values():
+        assert [e["data"] for e in log if e["kind"] == "error"] == [CREDITS_STOPPED]
+    assert len(moody.provider.requests) == 2, "0.15 credits pay for a little over one request at the agent's margin"
+    assert store.profiles[ALICE.id]["credits"] == 0, "the turn's charge takes what is left and no more"
+
+    store.profiles[ALICE.id]["credits"] = 100
+    assert client.patch("/v1/me", headers=auth("alice-token"), json={"turn_budget_usd": 0.0015}).status_code == 200
+    film = new_project(client)
+    moody.provider.script(reply(use("library_list")), reply(use("library_list")), reply(say("never")))
+    message(client, film["id"], "Spend")
+    moody.provider.steps.clear()
+    assert errors_of(moody, film["id"]) == [
+        {"message": "This turn reached your spending limit of $0.0015 and stopped. You can change the limit in your settings. Send a "
+                    "message to go on.", "limit": "budget"}
+    ]
+
+
 def test_a_model_that_does_not_answer_is_tried_again_then_its_fallback_once_then_the_person_is_told(moody):
     client, provider = moody.client, moody.provider
     film = new_project(client)
@@ -780,6 +879,97 @@ def test_a_conversation_that_fills_most_of_a_models_context_is_summarized_where_
     assert summary.system == SUMMARY_SYSTEM and summary.model.id == "acme/tiny"
     assert [kept["role"] for kept in after.messages] == ["user"] and after.messages[0]["parts"][0]["text"].startswith(SUMMARIZED)
     assert (usage_of(moody, film["id"])["loop"], usage_of(moody, film["id"])["model"]) == ("moody", "acme/tiny")
+
+
+# The deployment's proxy, which holds Moody's key and must never see a person's
+PROXY = "https://anthropic-proxy.example.test"
+
+
+def proxied(studio: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Put the deployment behind its proxy, both as its configuration and as a variable it passes to the loop's process."""
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", PROXY)
+    with_config(studio, anthropic_base_url=PROXY, loop_env=frozenset({"ANTHROPIC_BASE_URL"}))
+
+
+def test_a_turn_on_either_loop_sends_the_persons_own_key_to_anthropics_own_address_and_marks_its_usage(moody, monkeypatch, capfd):
+    client, model, provider = moody.client, moody.model, moody.provider
+    proxied(moody, monkeypatch)
+    assert bring_key(moody)[0].status_code == 200
+    film = new_project(client)
+
+    on(moody, CLAUDE_SDK)
+    model.script(reply(say("On your key.")))
+    message(client, film["id"], "Hello")
+    sent = model.options[-1].env
+    assert sent["ANTHROPIC_API_KEY"] == OWN and "ANTHROPIC_BASE_URL" not in sent, "the proxy holds Moody's key, not theirs"
+    assert usage_of(moody, film["id"])["own_key"] is True
+
+    on(moody, MOODY)
+    provider.script(reply(say("On your key.")))
+    message(client, film["id"], "Hello again")
+    assert moody.provider_keys == [OWN] and usage_of(moody, film["id"])["own_key"] is True
+    claude = moody.sessions.models.default()
+    own, deployments = deployed_providers(moody.sessions)(claude, OWN), deployed_providers(moody.sessions)(claude, None)
+    assert (own.client.api_key, own.client.base_url.host) == (OWN, FIRST_PARTY_HOST)
+    assert (deployments.client.api_key, str(deployments.client.base_url).rstrip("/")) == ("sk-ant-test", PROXY)
+    for made in (own, deployments):
+        anyio.run(made.aclose)
+
+    log = json.dumps(events(client, film["id"]))
+    printed = capfd.readouterr()
+    assert OWN not in log and OWN not in printed.out and OWN not in printed.err, "the key is in no event and no log line"
+
+
+def test_a_turn_on_another_providers_model_runs_on_moodys_key_for_it_while_the_person_keeps_their_own(moody):
+    client, provider = moody.client, moody.provider
+    bring_key(moody)
+    openrouter(moody)
+    film = new_project(client)
+    provider.script(reply(say("On OpenRouter.")))
+    message(client, film["id"], "Hello")
+    assert moody.provider_keys == [None] and "own_key" not in usage_of(moody, film["id"])
+
+
+def test_a_turn_whose_own_key_anthropic_refuses_says_so_and_never_goes_on_with_moodys_key(moody):
+    client, model, provider = moody.client, moody.model, moody.provider
+    bring_key(moody)
+    film = new_project(client)
+
+    on(moody, CLAUDE_SDK)
+    model.script(Reply(content=[], error="authentication_failed"))
+    message(client, film["id"], "Hello")
+    assert errors_of(moody, film["id"])[-1] == {"message": OWN_KEY_REFUSED} and len(model.options) == 1
+
+    on(moody, MOODY)
+    provider.script(failing("billing"))
+    message(client, film["id"], "Hello again")
+    assert errors_of(moody, film["id"])[-1] == {"message": OWN_KEY_REFUSED}
+    assert moody.provider_keys == [OWN] and len(provider.requests) == 1, "one request, on their key, and no other"
+    assert usage_of(moody, film["id"])["own_key"] is True
+
+
+def test_a_turn_of_a_person_whose_key_cannot_be_unsealed_runs_on_moodys_key_as_if_none_were_kept(moody, monkeypatch):
+    client, model, provider = moody.client, moody.model, moody.provider
+    proxied(moody, monkeypatch)
+    bring_key(moody)
+    with_config(moody, secret_key="a-secret-rotated-since")
+    film = new_project(client)
+
+    on(moody, CLAUDE_SDK)
+    model.script(reply(say("On Moody's key.")))
+    message(client, film["id"], "Hello")
+    sent = model.options[-1].env
+    assert (sent["ANTHROPIC_API_KEY"], sent["ANTHROPIC_BASE_URL"]) == ("sk-ant-test", PROXY)
+    assert "own_key" not in usage_of(moody, film["id"])
+
+    on(moody, MOODY)
+    provider.script(reply(say("On Moody's key.")))
+    message(client, film["id"], "Hello again")
+    assert moody.provider_keys == [None] and "own_key" not in usage_of(moody, film["id"])
+    model.script(Reply(content=[], error="authentication_failed"))
+    on(moody, CLAUDE_SDK)
+    message(client, film["id"], "And again")
+    assert errors_of(moody, film["id"])[-1] == {"message": API_FAILURES["authentication_failed"]}, "Moody's key is Moody's to fix"
 
 
 def test_a_long_conversation_is_summarized_once_a_request_reads_the_deployments_bound_and_the_next_carries_the_thread(moody):
@@ -885,7 +1075,7 @@ def test_a_turns_cost_line_names_the_loop_and_the_model_and_prices_every_kind_of
     expected = (1000 * price["input"] + 500 * price["output"] + 2000 * price["cache_read"] + 100 * price["cache_write"]) / 1_000_000
     assert line == {"input_tokens": 3100, "uncached_tokens": 1000, "cache_read_tokens": 2000, "cache_write_tokens": 100,
                     "output_tokens": 500, "cost_usd": round(expected, 4), "seconds": line["seconds"], "agents": 0,
-                    "loop": "moody", "model": "claude-fable-5-2"}
+                    "loop": "moody", "model": "claude-fable-5-2", "credits": round(expected * 1.2 / 0.01, 3)}
 
     # The provider's own figure is the cost where it gives one, and a reply its provider's fallback wrote is that model's
     def answered_by_another(request: Request) -> Any:
