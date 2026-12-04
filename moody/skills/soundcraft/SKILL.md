@@ -44,8 +44,9 @@ Answer what it can do from here, without starting an engine; the sections below 
 
 The project's discipline is Music (format Song, Album, Score, or Podcast), or the person asks
 for music, a score, a podcast edit, a voice-over mix, or sound effects in any project. In a
-Media project the film is FilmCraft's (its skill covers the edit and its own sound stage); come
-here when the film needs music or designed sound made, then hand the files back.
+Media project the film's cut and the sound laid on it are its edit's (the `cutroom` skill, or
+`filmcraft` for a mix on tracks); come here when the film needs music or designed sound made,
+then hand the files back.
 
 ## The loop: propose, decide, execute
 

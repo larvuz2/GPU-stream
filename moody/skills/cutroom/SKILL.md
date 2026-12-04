@@ -1,6 +1,6 @@
 ---
 name: cutroom
-description: Edit video by code in the Cut Room, an engine with no application to click. Map footage (a frame for every second, scene cuts, a transcript with word times), find the moments in it, cut vertical clips with captions and a hook, cut horizontal explainers under a narration with subtitles, a headline, and music, keep an edit of several clips and take a director's notes on it (handles, a second more, a flip, a swap, a shot replaced or made again), lay and master voices, mute swearing, check the result, and fit it to a size, all with commands, each cut shown as a small quick glimpse before it is made in full. Use it whenever a turn's state says a video edited by code is made in the Cut Room, which is the default for Social Media and Education videos, and whenever footage or generated shots have to be cut, assembled, changed on the person's notes, captioned, voiced, or measured without a timeline.
+description: Edit video by code in the Cut Room, an engine with no application to click. Map footage (a frame for every second, scene cuts, a transcript with word times), find the moments in it, cut vertical clips with captions and a hook, cut horizontal explainers under a narration with subtitles, a headline, and music, keep an edit of several clips and take a director's notes on it (handles, a second more, a flip, a swap, a shot replaced or made again), lay and master voices, mute swearing, check the result, and fit it to a size, all with commands, each cut shown as a small quick glimpse before it is made in full. Use it whenever a turn's state says a video edited by code is made in the Cut Room, which is the default for Social Media and Education videos, for the edit of a film, an episode, a commercial, or a music video made with the movie skill, and whenever footage or generated shots have to be cut, assembled, changed on the person's notes, captioned, voiced, or measured without a timeline.
 ---
 
 <!--
@@ -86,11 +86,15 @@ Answer what it can do from here, without starting an engine; the sections below 
 The turn's state names the Cut Room (`cutroom`) as where a video edited by code is made, or the
 person has footage to cut, caption, voice, translate, or measure, or clips to assemble and give
 notes on (generated shots, takes, pictures), and no need of a timeline. It is the default way a
-Social Media or an Education video is made.
+Social Media or an Education video is made, and where the selected takes of a film, an episode,
+a commercial, or a music video are cut together (the `movie` skill's edit, which starts at
+[recipe 7](#7-an-edit-of-several-clips-taken-note-by-note)).
 
 Not here: which kind of video to make, the hook's wording, the script, and the words of the
-post are the `video` skill's. A film cut shot by shot with color and a mix is FilmCraft's
-(`filmcraft`). Music and sound made from nothing are `generate_audio`'s or SoundCraft's. A
+post are the `video` skill's. A film's story, look, library, and shots are the `movie` skill's.
+A grade, picture laid over picture, a mix on tracks, and a timeline the person cuts on by hand
+are FilmCraft's (`filmcraft`). Music and sound made from nothing are `generate_audio`'s or
+SoundCraft's. A
 video composed from type and animation with no footage is HyperFrames' (`hyperframes`), where
 the person has switched it on.
 

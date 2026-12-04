@@ -191,7 +191,8 @@
         "blender",
         "anicraft",
         "effectcraft",
-        "filmcraft"
+        "filmcraft",
+        "cutroom"
       ]
     },
     {
@@ -669,7 +670,8 @@
       "tagline": "Social clips and explainers edited by code: moments found, captions and hooks burned in, voice and music laid, every cut a command your agent runs.",
       "accent": "#f25c54",
       "disciplines": [
-        "media"
+        "media",
+        "animation"
       ],
       "source": "https://github.com/larvuz2/GPU-stream/tree/main/addons/modal/cutroom"
     },

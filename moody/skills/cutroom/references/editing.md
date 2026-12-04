@@ -262,7 +262,18 @@ turning'`.
 ## What it does not do
 
 - **No captions from speech, no hook, no swear check.** Those are `cut`'s and `explainer`'s. An
-  edit that needs them is rendered and then goes on as footage (`cutroom moments edits/<name>.mp4`).
+  edit that needs them is rendered and then goes on as footage. For a vertical edit, such as an
+  episode of a vertical show, that is two commands, the second with `--glimpse` first and in
+  full as a job:
+
+  ```text
+  engine_exec(engine_id, "cutroom moments edits/ep01.mp4")                    -> job: jobs/ep01-<hash>
+  engine_exec(engine_id, "cutroom cut jobs/ep01-<hash> --pick 1 --start 0 --end 62.5 --layout fill --name ep01-captioned")
+  ```
+
+  `--end` is the edit's length. The copy has the spoken words burned in over the whole of it,
+  and is 1080 by 1920 at 30 frames a second whatever the edit's rate. A film that is not
+  vertical gets its captions in FilmCraft.
 - **One line of plain text a clip**, at the top, center, or bottom. A designed title is a picture
   (`generate_image`, or a card drawn elsewhere) added as a clip.
 - **Color is four settings a clip**: brightness, contrast, saturation, and warmth, each one

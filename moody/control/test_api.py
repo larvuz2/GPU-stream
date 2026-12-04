@@ -6750,8 +6750,9 @@ def test_the_real_definitions_offer_a_film_its_skills_its_subagents_and_an_agent
         assert all(section in guide.body for section in first["sections"]), f"{kind} starts with a section the skill files nothing under"
     called = set(re.findall(r"`((?:engine|library|generate|github|set|update|show|ask)_[a-z_]+|preview)`", guide.body))
     assert {"show_ui", "generate_image", "library_upsert", "engine_start", "preview"} <= called and called <= set(TOOL_NAMES), called - set(TOOL_NAMES)
-    for engine, title in (("cutroom", "Cut Room agent"), ("hyperframes", "HyperFrames agent")):
-        assert [discipline for discipline, chosen in names.items() if engine in chosen] == ["media"], f"{engine} is a skill of video alone"
+    assert all("cutroom" in chosen for chosen in names.values() if "movie" in chosen), "a film's edit is the Cut Room's, wherever a film is made"
+    for engine, title, read_by in (("cutroom", "Cut Room agent", ["media", "animation"]), ("hyperframes", "HyperFrames agent", ["media"])):
+        assert [discipline for discipline, chosen in names.items() if engine in chosen] == read_by, f"{engine} is read where its work is"
         assert (film[engine].title, film[engine].skills) == (title, (engine,)), "and its operator reads it"
     assert all(name in TOOL_NAMES or name.endswith("*") or name in ("web_search", "web_fetch")
                for agent in film.values() for name in agent.tools), "a definition names only tools the agent has"

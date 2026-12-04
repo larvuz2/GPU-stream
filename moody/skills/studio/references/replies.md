@@ -50,7 +50,7 @@ flowchart LR
   brief[Brief] --> look{Look approved?}
   look -- yes --> shots[Generate shots]
   look -- no --> brief
-  shots --> cut[Cut in FilmCraft]
+  shots --> cut[Cut in the Cut Room]
 ```
 
 ## Data and charts

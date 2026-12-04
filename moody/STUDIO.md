@@ -50,8 +50,11 @@ to write together ("Contract: starting a project by its kind").
 3. **Shots.** A shot list; each shot's video is generated from the library's
    reference images with a reference-to-video model (Seedance on fal), the tags
    naming which reference is which in the prompt.
-4. **Edit.** The agent opens FilmCraft, imports the shots, and cuts, colors,
-   mixes, titles, and exports with the person, through FilmCraft's command
+4. **Edit.** The agent opens the Cut Room, imports the selected shots, and
+   cuts them together by commands: a glimpse of every cut, the person's notes a
+   command each, sound laid, and the render in full on their yes. What a
+   timeline alone does (a grade, picture over picture, a mix on tracks, a
+   ProRes master, cutting by hand) goes on in FilmCraft, through its command
    channel (650+ engine commands, the same the UI runs).
 5. **Spin-offs.** A poster opens a PhotoCraft engine on the same project files;
    blocking a scene opens Blender. Engines of one project share its folder.
@@ -74,9 +77,10 @@ scores; a story the person brings stays theirs.
 `moody/skills/movie` is the production
 before the edit: the opening questions (the story, the main characters, the art
 style), the library, prompting with references, animation tests, and the shots,
-all of it generated with no engine running. `moody/skills/filmcraft` is the
-edit, mapped to FilmCraft's commands, and the point at which the first engine
-starts. How a production runs across engines and subagents is a skill of its
+all of it generated with no engine running. `moody/skills/cutroom` is the
+edit, by the Cut Room's commands, and the point at which the first engine
+starts; `moody/skills/filmcraft` is what a timeline adds to it, mapped to
+FilmCraft's commands. How a production runs across engines and subagents is a skill of its
 own, offered to every project (`moody/skills/studio`), as is how to answer with
 an interactive card (`moody/skills/cards`). `moody/skills/README.md` is the
 guide to writing another, and `moody/agents/README.md` to writing a subagent.
@@ -1108,7 +1112,7 @@ opens each kind with a card of its own.
   music, and titles, and check the result. The agent drives it with
   `engine_exec`, by the recipes of its skill, and shows each cut with
   `preview`. It is the default way a Social Media or an Education video is
-  made, as FilmCraft's timeline is for Film & TV; a default, which the agent
+  made, and where a film's shots are cut together; a default, which the agent
   leaves when the work or the person calls for something else.
 - **The latest version is always at hand.** `preview` takes an optional
   `version`, a short label ("Rough cut", "v3") that marks what it shows as a

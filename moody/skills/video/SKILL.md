@@ -1,6 +1,6 @@
 ---
 name: video
-description: Start and steer a video project by its kind. Open it before your first reply in a Media project. The project's format is its kind (Film & TV, Social Media, Vertical Shows, Commercials, Music Videos, Education, or Other), and each kind opens with one card of its own and follows its own default workflow. It holds what each kind means, the rule for the first turn (that kind's opening card, never a list of questions), and which reference and which workflow each kind starts from: a story generated shot by shot and cut on a timeline, a music video built on its track, or footage edited by code for social and educational video.
+description: Start and steer a video project by its kind. Open it before your first reply in a Media project. The project's format is its kind (Film & TV, Social Media, Vertical Shows, Commercials, Music Videos, Education, or Other), and each kind opens with one card of its own and follows its own default workflow. It holds what each kind means, the rule for the first turn (that kind's opening card, never a list of questions), and which reference and which workflow each kind starts from: a story generated shot by shot and cut together in the Cut Room, a music video built on its track, or footage edited by code for social and educational video.
 disciplines: media
 ---
 
@@ -31,7 +31,7 @@ in one sentence what kind of video it is and point to the card.
 
 | Kind | What it is | Starts from | Reference |
 |---|---|---|---|
-| Film & TV | A story told in scenes: a short film, a pilot, an episode, a trailer | The `movie` skill: story, look, library, tests, and shots, all generated; then the edit on FilmCraft's timeline | [references/film-tv.md](references/film-tv.md) |
+| Film & TV | A story told in scenes: a short film, a pilot, an episode, a trailer | The `movie` skill: story, look, library, tests, and shots, all generated; then the edit in the Cut Room | [references/film-tv.md](references/film-tv.md) |
 | Social Media | Short clips made to stop a scroll: highlights, reactions, posts for a page | Footage edited by code: moments, hooks, voice, captions, the cut, the check, and what each post teaches | [references/social-media.md](references/social-media.md) |
 | Vertical Shows | A serial drama in vertical episodes of a minute or two, each ending on a cliffhanger | The `movie` skill, framed 9:16 and built an episode at a time | [references/vertical-shows.md](references/vertical-shows.md) |
 | Commercials | An ad for a product, a brand, or an event, at a length fixed to the second | The `movie` skill, with the product and the brand first | [references/commercials.md](references/commercials.md) |

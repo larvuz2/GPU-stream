@@ -73,7 +73,7 @@ One line ("A show it is. Where does it come from?"), then:
 | Written as | One script | A season outline (one line an episode: hook, turn, cliffhanger), then a script of one to two pages for each episode |
 | Library | Everything the script names | Few places, and the leads' sheets and face entries first: close shots carry the show, so faces have to hold |
 | Order of work | The whole film, stage by stage | Episode one end to end before any other: script, shots, and cut. What it teaches (the look in motion, the pace, the cost) sets the rest |
-| Captions | Optional | Burned in, in the edit |
+| Captions | Optional | Burned in from what is spoken, once the episode's cut is approved |
 
 The beat table and the script form are in the `movie` skill's story.md ("Vertical show"); the
 evidence for the first seconds is in [first-seconds.md](first-seconds.md).
@@ -86,8 +86,12 @@ evidence for the first seconds is in [first-seconds.md](first-seconds.md).
 | The leads and the places | `character-design` and `production-design`, at the same time | None |
 | Tests: each lead in a close shot, speaking one line | `animation` | None |
 | Episode one: shot list, shots | You, then `animation` | None |
-| Episode one: the cut, with captions | You with the `filmcraft` skill, or the FilmCraft agent | FilmCraft, when episode one's takes are selected |
-| The other episodes | `story` and `animation`, an episode each, several at once | The editor again, a batch at a time |
+| Episode one: the cut, then its captions | You with the `cutroom` skill, or the Cut Room agent | The Cut Room, when episode one's takes are selected |
+| The other episodes | `story` and `animation`, an episode each, several at once | The Cut Room again, a batch at a time |
+
+The captions come after the cut. An edit carries none, so the approved episode's render is
+captioned as a copy of it, glimpse first: the `cutroom` skill's editing reference has the two
+commands, under "What it does not do". The copy plays at 30 frames a second.
 
 ## The person's decisions
 
