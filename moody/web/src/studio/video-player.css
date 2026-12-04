@@ -12,8 +12,8 @@
  * picture's own height. The controls are small and translucent so they read on any picture
  * without covering it: a play button in the center, a speaker in the bottom right corner with a
  * larger hit area than it draws, and a 30 pixel bar along the bottom on a soft gradient. The
- * bar is hidden by opacity alone, so a keyboard can still reach its controls, and focus inside
- * the player brings it up; while it is hidden nothing in it takes the pointer.
+ * bar is hidden by opacity alone, so a keyboard can still reach its controls, and the player
+ * brings it up when one does; while it is hidden nothing in it takes the pointer.
  *
  * The rules are in the `components` layer, as the site's are, so a utility in the markup still
  * overrides one; the layer order is stated here as well, since this sheet may load before the
@@ -73,9 +73,15 @@
     transition: background-color 120ms ease;
   }
 
-  .video-player[data-playing] .video-player-play:not(:focus-visible) {
+  /* Unseen while it plays, but for a keyboard that has it while the bar is up. */
+  .video-player[data-playing] .video-player-play {
     opacity: 0;
     pointer-events: none;
+  }
+
+  .video-player[data-playing][data-bar='shown'] .video-player-play:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
   }
 
   .video-player-play:hover {
@@ -116,8 +122,7 @@
     pointer-events: none;
   }
 
-  .video-player[data-bar='shown'] .video-player-bar,
-  .video-player[data-started]:has(:focus-visible) .video-player-bar {
+  .video-player[data-bar='shown'] .video-player-bar {
     opacity: 1;
     pointer-events: auto;
   }
@@ -221,6 +226,11 @@
     content: '';
     position: absolute;
     inset: -0.6rem;
+  }
+
+  /* Beside the bar's full screen button, the hit area stops short of it. */
+  .video-player[data-bar='shown'] .video-player-speaker::before {
+    left: -0.25rem;
   }
 
   .video-player-speaker > svg {

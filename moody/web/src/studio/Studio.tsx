@@ -15,7 +15,8 @@
  *
  * Below 1024 pixels the conversation fills the window under the project's header, which gains an
  * icon at each end: the left one slides the sidebar in as a drawer over a dim backdrop (a tap on
- * the backdrop, Escape, or choosing a project closes it), and the right one switches between the
+ * the backdrop, Escape, or choosing a project closes it, and the page behind it is inert until
+ * then, so the focus stays in the drawer), and the right one switches between the
  * conversation and the right column, the Screen over the panels. That switch is not the wide
  * layout's preference to fold the column, which it leaves as it was. With no project open there is
  * no header, so a bar of its own carries the sidebar's icon.
@@ -149,6 +150,10 @@ export function Studio({
   }
   const selected = found ?? mostRecent ?? null;
   const focus = focusWanted && !narrow && selected !== null;
+  if (drawerOpen && !narrow) {
+    // The drawer is the narrow layout's: a window that narrows again opens on the conversation.
+    setDrawerOpen(false);
+  }
 
   useEffect(() => {
     const address = new URL(window.location.href);
@@ -276,56 +281,58 @@ export function Studio({
         }
       />
 
-      {selected === null ? (
-        <EmptyCenter
-          status={projects.status}
-          error={projects.error}
-          connectedPlane={client !== null}
-          onOpenSidebar={narrow ? openDrawer : null}
-          onNewProject={openNewProject}
-        />
-      ) : (
-        <Workspace
-          key={selected.id}
-          client={client}
-          project={selected}
-          account={account}
-          agent={agent.offer}
-          projects={projects}
-          github={github}
-          githubReturned={githubReturned}
-          epic={epic}
-          epicReturned={epicReturned}
-          focus={focus}
-          onFocus={setFocusWanted}
-          narrow={narrow}
-          onOpenSidebar={openDrawer}
-          paneCollapsed={paneFolded}
-          onPaneCollapsed={(collapsed) => {
-            if (narrow) {
-              setPanelsShown(!collapsed);
-            } else {
-              setPaneCollapsed(collapsed);
+      <div className="contents" inert={narrow && drawerOpen}>
+        {selected === null ? (
+          <EmptyCenter
+            status={projects.status}
+            error={projects.error}
+            connectedPlane={client !== null}
+            onOpenSidebar={narrow ? openDrawer : null}
+            onNewProject={openNewProject}
+          />
+        ) : (
+          <Workspace
+            key={selected.id}
+            client={client}
+            project={selected}
+            account={account}
+            agent={agent.offer}
+            projects={projects}
+            github={github}
+            githubReturned={githubReturned}
+            epic={epic}
+            epicReturned={epicReturned}
+            focus={focus}
+            onFocus={setFocusWanted}
+            narrow={narrow}
+            onOpenSidebar={openDrawer}
+            paneCollapsed={paneFolded}
+            onPaneCollapsed={(collapsed) => {
+              if (narrow) {
+                setPanelsShown(!collapsed);
+              } else {
+                setPaneCollapsed(collapsed);
+              }
+            }}
+            firstMessage={firstMessage?.project === selected.id ? firstMessage.text : null}
+            onFirstMessageTaken={takeFirstMessage}
+            onAddCredits={() => {
+              setSettings({ tab: BILLING.id });
+            }}
+            onConnections={() => {
+              setSettings({ tab: CONNECTIONS.id });
+            }}
+            onLimits={
+              account.me?.limits === undefined
+                ? null
+                : (limit) => {
+                    setSettings({ tab: AGENT.id, limit });
+                  }
             }
-          }}
-          firstMessage={firstMessage?.project === selected.id ? firstMessage.text : null}
-          onFirstMessageTaken={takeFirstMessage}
-          onAddCredits={() => {
-            setSettings({ tab: BILLING.id });
-          }}
-          onConnections={() => {
-            setSettings({ tab: CONNECTIONS.id });
-          }}
-          onLimits={
-            account.me?.limits === undefined
-              ? null
-              : (limit) => {
-                  setSettings({ tab: AGENT.id, limit });
-                }
-          }
-          standIn={standIn}
-        />
-      )}
+            standIn={standIn}
+          />
+        )}
+      </div>
 
       {narrow || selected === null || paneCollapsed ? null : (
         <ResizeHandle width={clampedWidth} onWidth={setPaneWidth} />

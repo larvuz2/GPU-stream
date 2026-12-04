@@ -156,8 +156,7 @@
   }
 
   @media (max-width: 1023.98px) {
-    .studio,
-    .studio[data-focus='true'] {
+    .studio {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: minmax(0, 1fr);
       grid-template-areas: 'center';
@@ -211,11 +210,13 @@
     }
   }
 
-  /* The dim ground under the open drawer, which closes it on a tap. */
+  /* The dim ground under the open drawer, a button that closes it on a tap. */
   .studio-scrim {
     position: fixed;
     inset: 0;
     z-index: 44;
+    width: 100%;
+    height: 100%;
     background: rgb(0 0 0 / 0.55);
     animation: fade-in 0.2s ease;
   }

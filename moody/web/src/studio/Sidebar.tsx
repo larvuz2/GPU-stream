@@ -32,8 +32,9 @@
  * shortcuts as icons, and the account.
  *
  * On a narrow screen it is a drawer, never folded, that slides in from the left over a dim backdrop.
- * Opening it moves the focus into it; a tap on the backdrop or Escape closes it and hands the focus
- * back to what had it. Escape is left to what inside the drawer answers it first: the search field,
+ * Opening it moves the focus into it; a tap on the backdrop, which is a button named for that, or
+ * Escape closes it and hands the focus back to what had it. The studio keeps the page behind it
+ * inert meanwhile. Escape is left to what inside the drawer answers it first: the search field,
  * a project's rename, a menu, or a dialog. Closed, the drawer is out of sight and out of the tab
  * order, and stays mounted.
  * @module
@@ -440,26 +441,30 @@ function InDrawer({ drawer, children }: InDrawerProps) {
     };
   }, [open]);
 
-  /**
-   * Closes the drawer on Escape, unless something inside it answers the key first.
-   *
-   * @param event The key press.
-   */
-  function onKeyDown(event: KeyboardEvent<HTMLElement>): void {
-    if (
-      drawer === null ||
-      event.key !== 'Escape' ||
-      event.defaultPrevented ||
-      (event.target instanceof Element && event.target.closest('input, textarea, [role="menu"], dialog') !== null)
-    ) {
+  // Escape closes the open drawer wherever the focus is (it is dropped on the page when what had
+  // it goes, such as a project that was deleted), unless something answers the key first.
+  const onClose = drawer?.onClose;
+  useEffect(() => {
+    if (!open || onClose === undefined) {
       return;
     }
-    drawer.onClose();
-  }
+    const onKeyDown = (event: globalThis.KeyboardEvent): void => {
+      const answered = event.target instanceof Element && event.target.closest('input, textarea, [role="menu"], dialog') !== null;
+      if (event.key === 'Escape' && !event.defaultPrevented && !answered) {
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, onClose]);
 
   return (
     <>
-      {drawer?.open === true ? <div className="studio-scrim" aria-hidden="true" onClick={drawer.onClose} /> : null}
+      {drawer?.open === true ? (
+        <button type="button" className="studio-scrim" aria-label="Close the sidebar" tabIndex={-1} onClick={drawer.onClose} />
+      ) : null}
       <nav
         ref={nav}
         className="studio-side"
@@ -467,7 +472,6 @@ function InDrawer({ drawer, children }: InDrawerProps) {
         data-drawer={drawer === null ? undefined : open ? 'open' : 'closed'}
         inert={drawer !== null && !open}
         tabIndex={drawer === null ? undefined : -1}
-        onKeyDown={onKeyDown}
       >
         {children}
       </nav>

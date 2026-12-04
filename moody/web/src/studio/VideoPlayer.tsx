@@ -17,27 +17,31 @@
  * - A mouse moving over the picture brings up a slim bar along the bottom: play and pause, the
  *   time played and the length, a scrubber, and full screen, with the speaker at its end. The
  *   bar goes when the pointer leaves the video, or 2.5 seconds after it last moved, and stays
- *   while the pointer is on the bar, while the scrubber is held, and while a control in the
- *   player has keyboard focus (`:focus-visible`, so a mouse click that focuses a button does not
- *   pin the bar). A click on the picture plays or pauses.
+ *   while the pointer is on the bar and while the scrubber is held. A click on the picture plays
+ *   or pauses.
  * - A tap on a paused picture plays it and hides everything but the speaker; a tap on a playing
  *   one shows the bar for 2.5 seconds without pausing, and the bar's own button pauses.
+ * - A key pressed in the player, or keyboard focus arriving in it (`:focus-visible`, so not the
+ *   focus a mouse click leaves on a button), brings the bar up for the same 2.5 seconds. Focus
+ *   alone does not hold it there: a video someone plays with the keyboard clears as any other.
  * - Paused after it has played, the bar and the center play button both show, to scrub or resume.
  *
  * The center button stays in place while the video plays, unseen, as a pause button, so a
- * keyboard that pressed it keeps its focus there and sees it (with the bar) while it has focus.
+ * keyboard that pressed it keeps its focus there, and sees it whenever the bar is up.
  *
  * What the controls show is read from the element's own events (`play`, `pause`, `timeupdate`,
  * `volumechange`), so a caller that plays, pauses, or seeks the element itself, such as the
- * Versions screen following its clock, is shown as it is. A caller is handed the element through
+ * Versions screen following its clock, is shown as it is, and a player given another file
+ * (`emptied`) starts over as one that has not played. A caller is handed the element through
  * `onPlayer`. The 2.5 seconds are one timer re-armed by each move of the pointer (at most every
  * quarter of a second, so a moving mouse does not render the player on every event).
  *
- * Full screen puts the player's own frame in full screen, so the same controls apply there; where
- * an element cannot go full screen (iPhone Safari) the video goes into the system's player
- * instead (`webkitEnterFullscreen`, declared in `video-env.d.ts`), and where neither is offered
- * there is no button. Nothing autoplays, a video starts with its sound on, and there is no
- * loading animation while it buffers.
+ * Full screen puts the player's own frame in full screen, so the same controls apply there; in a
+ * frame that is already there, such as the Latest panel's, the button leaves it instead. Where an
+ * element cannot go full screen (iPhone Safari) the video goes into the system's player instead
+ * (`webkitEnterFullscreen`, declared in `video-env.d.ts`), and where neither is offered there is
+ * no button. Nothing autoplays, a video starts with its sound on, and there is no loading
+ * animation while it buffers.
  * @module
  */
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
@@ -51,6 +55,16 @@ const AWAKE_MS = 2500;
 
 /** How often a moving pointer re-arms the bar's timer at most, in milliseconds. */
 const REARM_MS = 250;
+
+/**
+ * Says whether an element is on the full screen: itself, or inside the element that is.
+ *
+ * @param element The element, or `null` before it is rendered.
+ * @returns Whether it is shown on the full screen.
+ */
+function isOnFullScreen(element: Element | null): boolean {
+  return document.fullscreenElement?.contains(element) === true;
+}
 
 /** Props of {@link VideoPlayer}. */
 interface VideoPlayerProps {
@@ -132,7 +146,7 @@ export function VideoPlayer({
 
   useEffect(() => {
     const changed = (): void => {
-      setFull(document.fullscreenElement !== null && document.fullscreenElement === frame.current);
+      setFull(isOnFullScreen(frame.current));
     };
     document.addEventListener('fullscreenchange', changed);
     return () => {
@@ -195,9 +209,9 @@ export function VideoPlayer({
     }
   };
 
-  /** Puts the frame in full screen, or the video in the system's player where the frame cannot go; takes it out again when it is. */
+  /** Puts the frame in full screen, or the video in the system's player where the frame cannot go; leaves full screen when it is there. */
   const toggleFull = (): void => {
-    if (document.fullscreenElement !== null && document.fullscreenElement === frame.current) {
+    if (isOnFullScreen(frame.current)) {
       void document.exitFullscreen();
     } else if (document.fullscreenEnabled) {
       void frame.current?.requestFullscreen();
@@ -221,7 +235,6 @@ export function VideoPlayer({
     <div
       ref={frame}
       className={cx('video-player', className)}
-      data-started={started || undefined}
       data-playing={!paused || undefined}
       data-bar={barShown ? 'shown' : 'hidden'}
       onPointerDownCapture={(event: PointerEvent) => {
@@ -236,6 +249,12 @@ export function VideoPlayer({
         if (event.pointerType !== 'touch') {
           setWokeAt(0);
           setOnBar(false);
+        }
+      }}
+      onKeyDown={wake}
+      onFocus={(event) => {
+        if (event.target.matches(':focus-visible')) {
+          wake();
         }
       }}
     >
@@ -259,6 +278,12 @@ export function VideoPlayer({
         }}
         onEnded={() => {
           setPaused(true);
+        }}
+        onEmptied={() => {
+          setStarted(false);
+          setPaused(true);
+          setTime(0);
+          setLength(0);
         }}
         onVolumeChange={(event) => {
           setMuted(event.currentTarget.muted);
