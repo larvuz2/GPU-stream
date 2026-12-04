@@ -188,6 +188,8 @@ ANY_MODEL = frozenset({"fallback", "compaction", "server_tool_use"})
 TOO_LONG = ("prompt is too long", "context window", "context length", "too many tokens")
 # What a tool call's id may hold at Anthropic, which a call another provider named can break
 ID_CHARACTERS = re.compile(r"[^a-zA-Z0-9_-]")
+# What Anthropic bills each web search a request runs, beside its tokens: $10 per 1,000
+WEB_SEARCH_USD = 0.01
 
 
 def wire_id(identifier: str) -> str:
@@ -422,7 +424,13 @@ class Reply:
         return steps
 
     def counted(self) -> Usage:
-        """What the request used: the answer's tokens, and those of a compaction it ran, which the totals leave out."""
+        """What the request used: the answer's tokens, those of a compaction it ran, which the totals leave out, and its searches.
+
+        Anthropic bills each web search a request ran beside its tokens
+        (`WEB_SEARCH_USD`), counted in the usage the last `message_delta`
+        carries (`server_tool_use.web_search_requests`), which is the
+        request's whole count; a web fetch costs its tokens alone.
+        """
         usage = self.usage
         compactions = [
             entry for entry in usage.get("iterations") or [] if isinstance(entry, dict) and entry.get("type") == "compaction"
@@ -431,11 +439,14 @@ class Reply:
         def total(key: str) -> int:
             return int(usage.get(key) or 0) + sum(int(entry.get(key) or 0) for entry in compactions)
 
+        server = usage.get("server_tool_use")
+        searches = int((server or {}).get("web_search_requests") or 0) if isinstance(server, dict) else 0
         return Usage(
             input_tokens=total("input_tokens"),
             output_tokens=total("output_tokens"),
             cache_read_tokens=total("cache_read_input_tokens"),
             cache_write_tokens=total("cache_creation_input_tokens"),
+            fees_usd=searches * WEB_SEARCH_USD,
         )
 
     def parts(self, stop: StopReason) -> list[Part]:

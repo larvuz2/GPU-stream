@@ -131,8 +131,11 @@ where it is, and `engine_send` carries it between machines.
 
 The agent's own commands run on its workspace (`workspace`, and the engine id
 `"workspace"` that every tool taking an engine accepts): a machine of the
-project's own, opened in the same folder, that no person sees, starts, or pays
-for, and which none of the apps is started for. A tool that names it waits
+project's own, opened in the same folder, that no person sees or starts, and
+which none of the apps is started for. Its minutes are charged to the account
+at its tier's price, as every machine's are, so an account out of credits is
+refused a new one, which the tool that asked is told as every spend refused at
+a balance of nothing is (`OUT_OF_CREDITS_CALL`). A tool that names it waits
 for it to run (`Agent.running_workspace`), starting it where none is open
 (`Sessions.workspace`, which the database keeps to one per project however
 many ask at once); nothing of it reaches the project's log as an engine, and
@@ -301,6 +304,7 @@ from generation import (
     VIDEO_LONGEST,
     audio_arguments,
     audio_units,
+    call_cost,
     video_kilotokens,
     IMAGE_ASPECT_RATIOS,
     IMAGE_MODELS,
@@ -311,7 +315,6 @@ from generation import (
     VIDEO_RESOLUTIONS,
     CatalogUnreachable,
     Endpoint,
-    Fal,
     GenerationStopped,
     Generator,
     Made,
@@ -370,6 +373,8 @@ from service import (
     safe_name,
     setting_app,
     setting_skill,
+    fal_endpoint_item,
+    fal_item,
     spending_item,
 )
 import relay
@@ -611,6 +616,26 @@ def fal_refusals() -> Iterator[None]:
         raise Refused(400, str(unfit)) from unfit
     except CatalogUnreachable as error:
         raise Refused(503, f"fal's catalog could not be reached ({error}). {PRESETS_STILL_WORK}") from error
+
+
+def priced_first(generator: Generator, endpoint: str) -> None:
+    """Hold a call of an endpoint to there being a price for it, asked of fal before anything is submitted.
+
+    A call is charged what fal billed for it at the endpoint's price
+    (`call_cost`), so one with no price would be paid for by Moody and
+    charged to nobody; it is not run. The charge is made as soon as a run has
+    answered, before its files are kept in the library: fal billed it whether
+    or not they can be.
+
+    Raises:
+        Refused: 503 where fal gives no price for the endpoint and none was kept (`Fal.prices`).
+    """
+    if generator.price(endpoint) is None:
+        raise Refused(
+            503,
+            f"fal gave no price for {endpoint} just now, so it was not run and nothing was spent. "
+            "Try again in a minute, or use another endpoint.",
+        )
 
 
 def file_free(answer: Any, sent: Collection[str]) -> Any:
@@ -1422,7 +1447,7 @@ TOOLS = [
         "that opens in the project's folder, the one every engine shares, with ffmpeg, Python 3 and the studio's "
         "packages, `treg`, curl, and the connected services at their usual addresses (their credentials are added on "
         "the way, never held there). Use it for any work of yours that needs a shell, rather than starting an engine. "
-        "It starts when first used, which can take a minute, costs nothing, and stops itself after a while unused; "
+        "It starts when first used, which can take a minute, and stops itself after a while unused; "
         "the person never sees it. Put a whole step in one command; never wait in it with sleep or a polling loop. "
         "What it writes stays in the project's folder: keep a file in the library with "
         f"library_keep, carry it to a running engine with engine_send, or show it with preview, each naming \"{WORKSPACE_ID}\" "
@@ -2046,11 +2071,6 @@ def catalog_answer(catalog: dict[str, Any], action: str, match: str | None, name
     return answer
 
 
-def fal_item(category: str) -> str:
-    """The margin item a fal endpoint's work is charged under, by what its category makes (`text-to-video` makes video)."""
-    return spending_item(category.rsplit("-to-", 1)[-1])
-
-
 def credits_said(credits: float) -> str:
     """A price in credits as the person and the agent read it: about a whole number of credits, or under one."""
     if credits < 1:
@@ -2641,7 +2661,7 @@ class Agent:
         return cls(
             sessions,
             sdk_loop,
-            Fal(sessions.config.fal_key) if sessions.config.fal_key else None,
+            sessions.fal(),
             skills,
             read_agents(agents_directory()),
             operators(agents_directory(), sessions.catalog, skills),
@@ -3449,12 +3469,8 @@ class Agent:
         return ", ".join(parts) + self.priced_at(endpoint, units, count if name == "generate_audio" else 1, item) + "."
 
     def fal_run_item(self, endpoint: str) -> str:
-        """The margin item a fal run of an endpoint is charged under (`fal_item`), or a connector's where fal cannot say."""
-        try:
-            found = self.generator.endpoint(endpoint) if self.generator is not None and is_endpoint(endpoint) else None
-        except CatalogUnreachable:
-            found = None
-        return fal_item(found.category) if found is not None else "connectors"
+        """The margin item a fal run of an endpoint is charged under (`fal_endpoint_item`)."""
+        return fal_endpoint_item(self.generator, endpoint)
 
     def priced_at(self, endpoint: str, units: dict[str, float], calls: int, item: str) -> str:
         """What `calls` calls of these units of an endpoint will cost the person, in credits, as the end of a line, or nothing.
@@ -4042,7 +4058,7 @@ class Agent:
         turn: Turn,
         made: str,
         endpoint: str,
-        outputs: list[dict[str, Any]],
+        runs: list[tuple[dict[str, Any], float | None]],
         sent: list[str],
         target: dict[str, Any] | None,
         told: list[str],
@@ -4050,25 +4066,26 @@ class Agent:
         known: dict[str, float],
         noun: str | None = None,
     ) -> Result:
-        """What a generation tool gives back for an endpoint's answers, one per call: their files kept as a preset's are, and their charge.
+        """What a generation tool gives back for an endpoint's runs, each its answer and its billed units: their files kept as a preset's are, and their charge.
 
-        The cost of each call is what its answer says it made (`made_units`),
-        with what the call knew beside it (`known`: a sound's characters, the
-        length it asked for), charged under the item of what the tool makes
-        (`MADE_ITEMS`); a call fal gives no estimate for leaves the total
-        out, and nothing is charged.
+        The cost of each call is what fal billed for it (`call_cost`), else
+        what its answer says it made (`made_units`) with what the call knew
+        beside it (`known`: a sound's characters, the length it asked for);
+        the sum is charged under the item of what the tool makes
+        (`MADE_ITEMS`).
         """
         generator = self.require_generator()
+        outputs = [output for output, _ in runs]
         kept: list[list[Made]] = []
         for output in outputs:
             files, left = self.fetched(output, sent, made)
             kept.append(files)
             told = [*told, *left]
+        costs = [call_cost(generator, endpoint, billed, {**known, **made_units(output, files)}) for (output, billed), files in zip(runs, kept)]
+        cost = round(sum(costs), 6) if all(one is not None for one in costs) else None
+        credits = turn.charged(MADE_ITEMS[made], cost)
         stem = ((target or {}).get("tag") or noun or made).replace(" ", "-").lstrip("@")
         target, media, pictures = self.keep(turn, [one.url for files in kept for one in files], target, stem, told)
-        costs = [generator.cost(endpoint, {**known, **made_units(output, files)}) for output, files in zip(outputs, kept)]
-        cost = round(sum(costs), 4) if all(one is not None for one in costs) else None
-        credits = turn.charged(MADE_ITEMS[made], cost)
         seeds = [output["seed"] for output in outputs if isinstance(output, dict) and output.get("seed") is not None]
         seed = seeds[0] if len(seeds) == 1 else seeds or None
         return self.generated(noun or made, endpoint, media, target, seed, credits, self.pictured(pictures) if looks else None, told)
@@ -4097,21 +4114,24 @@ class Agent:
             endpoint, arguments, told, sent = self.endpoint_call(
                 turn, "image", model, "best or cheap", prompt, references or [], ("image",), given, input
             )
+            priced_first(generator, endpoint)
             target = self.save_target(turn, save_to)
-            output = generator.run(endpoint, arguments, turn.alive, IMAGE_SECONDS)
-            return self.endpoint_generated(turn, "image", endpoint, [output], sent, target, told, look, {})
+            ran = generator.run(endpoint, arguments, turn.alive, IMAGE_SECONDS)
+            return self.endpoint_generated(turn, "image", endpoint, [ran], sent, target, told, look, {})
         if input:
             raise Refused(400, "input is for a fal endpoint id in model; a preset takes the arguments above.")
         if len(references or []) > IMAGE_REFERENCES[model]:
             raise Refused(400, f"That model takes at most {IMAGE_REFERENCES[model]} references.")
         chosen = self.references(turn, references or [], ("image",))
-        target = self.save_target(turn, save_to)
         text, urls = self.labeled(prompt, chosen)
         endpoint, arguments = image_arguments(model, text, urls["image"], aspect_ratio, count)
-        output = generator.run(endpoint, arguments, turn.alive, IMAGE_SECONDS)
+        priced_first(generator, endpoint)
+        target = self.save_target(turn, save_to)
+        output, billed = generator.run(endpoint, arguments, turn.alive, IMAGE_SECONDS)
+        made = len(output.get("images") or [])
+        credits = turn.charged("images", call_cost(generator, endpoint, billed, {"image": made, "unit": made}))
         stem = ((target or {}).get("tag") or "image").lstrip("@")
         target, media, files = self.keep(turn, [image["url"] for image in output["images"]], target, stem)
-        credits = turn.charged("images", generator.cost(endpoint, {"image": len(media), "unit": len(media)}))
         return self.generated("image", endpoint, media, target, output.get("seed"), credits, self.pictured(files) if look else None)
 
     def tool_generate_video(
@@ -4142,10 +4162,11 @@ class Agent:
             endpoint, arguments, told, sent = self.endpoint_call(
                 turn, "video", model, "standard, fast, or draft", prompt, references or [], ("image", "video", "audio"), given, input
             )
+            priced_first(generator, endpoint)
             target = self.save_target(turn, save_to)
-            output = generator.run(endpoint, arguments, turn.alive, VIDEO_SECONDS)
+            ran = generator.run(endpoint, arguments, turn.alive, VIDEO_SECONDS)
             known = {"second": float(duration_seconds)} if duration_seconds else {}
-            return self.endpoint_generated(turn, "video", endpoint, [output], sent, target, told, look, known)
+            return self.endpoint_generated(turn, "video", endpoint, [ran], sent, target, told, look, known)
         if input:
             raise Refused(400, "input is for a fal endpoint id in model; a preset takes the arguments above.")
         resolution = resolution or "720p"
@@ -4158,17 +4179,18 @@ class Agent:
         if resolution not in VIDEO_RESOLUTIONS[model]:
             raise Refused(400, f"The {model} model makes {' or '.join(VIDEO_RESOLUTIONS[model])}; use standard for {resolution}.")
         chosen = self.references(turn, references or [], ("image", "video", "audio"))
-        target = self.save_target(turn, save_to)
         text, urls = self.labeled(prompt, chosen)
         endpoint, arguments = video_arguments(model, text, urls, duration_seconds, aspect_ratio, resolution)
-        output = generator.run(endpoint, arguments, turn.alive, VIDEO_SECONDS)
-        stem = ((target or {}).get("tag") or "video").lstrip("@")
-        target, media, files = self.keep(turn, [output["video"]["url"]], target, stem)
+        priced_first(generator, endpoint)
+        target = self.save_target(turn, save_to)
+        output, billed = generator.run(endpoint, arguments, turn.alive, VIDEO_SECONDS)
         units = {"video": 1.0}
         if duration_seconds:
             units["second"] = float(duration_seconds)
             units["1000 token"] = video_kilotokens(resolution, aspect_ratio, duration_seconds)
-        credits = turn.charged("videos", generator.cost(endpoint, units))
+        credits = turn.charged("videos", call_cost(generator, endpoint, billed, units))
+        stem = ((target or {}).get("tag") or "video").lstrip("@")
+        target, media, files = self.keep(turn, [output["video"]["url"]], target, stem)
         return self.generated("video", endpoint, media, target, output.get("seed"), credits, self.pictured(files) if look else None)
 
     def tool_generate_audio(
@@ -4206,10 +4228,11 @@ class Agent:
         if model is not None:
             given = {"lyrics": lyrics, "instrumental": instrumental, "voice": voice, "style": style, "duration_seconds": seconds}
             endpoint, arguments, told, _ = self.endpoint_call(turn, "audio", model, "left out for the kind's own", prompt, [], (), given, input)
+            priced_first(generator, endpoint)
             target = self.save_target(turn, save_to)
-            outputs, failed = self.takes(generator, endpoint, arguments, count, turn.alive)
+            runs, failed = self.takes(generator, endpoint, arguments, count, turn.alive)
             known = {"1000 character": len(prompt) / 1000, **({"second": float(seconds), "minute": seconds / 60} if seconds else {})}
-            result = self.endpoint_generated(turn, "audio", endpoint, outputs, [], target, told, False, known, noun)
+            result = self.endpoint_generated(turn, "audio", endpoint, runs, [], target, told, False, known, noun)
             return self.with_failed_takes(result, failed, count)
         if input:
             raise Refused(400, "input is for a fal endpoint id in model; the kind's own model takes the arguments above.")
@@ -4230,13 +4253,15 @@ class Agent:
             raise Refused(400, f"A sound's description is at most {SOUND_PROMPT_CHARACTERS} characters; this one is {len(prompt)}.")
         if seconds is not None and not AUDIO_SECONDS[kind][0] <= seconds <= AUDIO_SECONDS[kind][1]:
             raise Refused(400, f"seconds is from {AUDIO_SECONDS[kind][0]:g} to {AUDIO_SECONDS[kind][1]:g} for kind {kind}.")
-        target = self.save_target(turn, save_to)
         endpoint, arguments = audio_arguments(kind, prompt, lyrics if sung else None, voice, style, seconds)
-        outputs, failed = self.takes(generator, endpoint, arguments, count, turn.alive)
+        priced_first(generator, endpoint)
+        target = self.save_target(turn, save_to)
+        runs, failed = self.takes(generator, endpoint, arguments, count, turn.alive)
+        outputs = [output for output, _ in runs]
+        costs = [call_cost(generator, endpoint, billed, audio_units(kind, prompt, output.get("duration") or seconds)) for output, billed in runs]
+        credits = turn.charged("sound", round(sum(costs), 6) if all(one is not None for one in costs) else None)
         stem = ((target or {}).get("tag") or noun.replace(" ", "-")).lstrip("@")
         target, media, _ = self.keep(turn, [output["audio"]["url"] for output in outputs], target, stem)
-        costs = [generator.cost(endpoint, audio_units(kind, prompt, output.get("duration") or seconds)) for output in outputs]
-        credits = turn.charged("sound", round(sum(costs), 4) if all(one is not None for one in costs) else None)
         seeds = [output["seed"] for output in outputs if output.get("seed") is not None]
         seed = seeds[0] if len(seeds) == 1 else seeds or None
         result = self.generated(noun, endpoint, media, target, seed, credits, None)
@@ -4337,8 +4362,10 @@ class Agent:
         a field of another kind), signed as a generation's references are
         (`file_fields`), and the whole input is held to the schema
         (`checked`), all before anything is spent. It runs on fal's queue as
-        a generation does, so a stopped turn cancels it. What it cost is
-        charged under the item of what the endpoint makes (`fal_item`).
+        a generation does, so a stopped turn cancels it, and only once fal
+        has given its price (`priced_first`). What fal billed for it
+        (`call_cost`) is charged under the item of what the endpoint makes
+        (`fal_item`).
 
         Raises:
             Refused: 400 for an endpoint fal does not run or an input that does not fit it, 503 where fal's
@@ -4356,12 +4383,13 @@ class Agent:
             sent += urls
         with fal_refusals():
             arguments = checked(schema, {**input, **placed})
+        priced_first(generator, found.id)
         target = self.save_target(turn, save_to)
-        output = generator.run(found.id, arguments, turn.alive, RUN_SECONDS)
+        output, billed = generator.run(found.id, arguments, turn.alive, RUN_SECONDS)
         files, left = self.fetched(output, sent, None)
+        credits = turn.charged(fal_item(found.category), call_cost(generator, found.id, billed, made_units(output, files)))
         stem = ((target or {}).get("tag") or found.id.rsplit("/", 1)[-1]).lstrip("@")
         target, media, _ = self.keep(turn, [one.url for one in files], target, stem, left)
-        credits = turn.charged(fal_item(found.category), generator.cost(found.id, made_units(output, files)))
         if target is None:
             kept = "Not saved to the library; run it again with save_to to keep a result."
         else:
@@ -4789,8 +4817,8 @@ class Agent:
     @staticmethod
     def takes(
         generator: Generator, endpoint: str, arguments: dict[str, Any], count: int, alive: Callable[[], bool]
-    ) -> tuple[list[dict[str, Any]], list[Exception]]:
-        """Run `count` generations of one input at once: fal's results, and why any take did not come back.
+    ) -> tuple[list[tuple[dict[str, Any], float | None]], list[Exception]]:
+        """Run `count` generations of one input at once: fal's results with the units it billed each, and why any take did not come back.
 
         Each call of a sound model makes one file, so several takes are
         several calls, and waiting for them one after another would multiply
@@ -4855,8 +4883,9 @@ class Agent:
         sees the workspace come or go.
 
         Raises:
-            Refused: 409 where the account has open all the workspaces it may, 503 where it is still
-                waiting for room or starting when the wait ends, 502 where it did not start.
+            Refused: 409 where the account has open all the workspaces it may, 402 (`OUT_OF_CREDITS_CALL`) where
+                its credits do not pay a minute of a new one, 503 where it is still waiting for room or starting
+                when the wait ends, 502 where it did not start.
             TurnStopped: The person stopped the turn while it waited.
         """
         sessions = self.sessions

@@ -11,13 +11,16 @@
  * `moody/control/admin.py` and the contract in `moody/STUDIO.md`) take no user's token but the
  * deployment's admin password, sent in a header of its own, `X-Moody-Admin`, and only to the
  * control plane's address ({@link createAdminClient}): never in an address, a cookie, or a log.
- * Each answers for a period of whole UTC days ({@link PERIODS}). The one route that changes
- * anything is `PUT /v1/admin/pricing/{item}`, which sets one priced item's margin
- * ({@link AdminClient.setMargin}). A refusal leaves here as an {@link AdminError} with its status:
- * 401 for a missing or wrong password, 429 for a client locked out after too many wrong ones, and
- * 404 where the deployment set no password, which is how the routes are switched off; a margin's
- * own refusals (400 out of bounds, 404 for an item the control plane does not price) carry their
- * own words. A body is `unknown` until a guard has checked it.
+ * Each report answers for a period of whole UTC days ({@link PERIODS}). Two routes change
+ * anything: `PUT /v1/admin/pricing/{item}`, which sets one priced item's margin
+ * ({@link AdminClient.setMargin}), and `POST /v1/admin/users/{id}/credits`, which grants an
+ * account credits by hand ({@link AdminClient.grantCredits}), once per reference the page makes
+ * for the attempt; `GET /v1/admin/users/{id}/grants` lists those grants. A refusal leaves here as
+ * an {@link AdminError} with its status: 401 for a missing or wrong password, 429 for a client
+ * locked out after too many wrong ones, and 404 where the deployment set no password, which is
+ * how the routes are switched off; a write's own refusals (400 out of bounds, 404 for an item the
+ * control plane does not price or an account it does not have) carry their own words. A body is
+ * `unknown` until a guard has checked it.
  *
  * {@link AdminClient} is what the page is written against; {@link createAdminClient} is its HTTP
  * implementation and the demo (`demo.ts`) its in-memory one.
@@ -45,6 +48,9 @@ const PASSWORD_HEADER = 'X-Moody-Admin';
 
 /** How long one report may take; a period of 90 days reads every event of those days. */
 const REQUEST_TIMEOUT_MS = 60_000;
+
+/** What a grant to an id that is no account's is refused with, as the control plane words it. */
+export const NO_ACCOUNT = 'No such account.';
 
 /** The most turns the page asks for, which is the control plane's own ceiling. */
 export const TURN_ROWS = 1000;
@@ -367,6 +373,24 @@ export interface MarginSaved {
   default: number;
 }
 
+/** Credits granted to an account by hand, as the ledger recorded them. */
+export interface CreditGrant {
+  /** How many credits. */
+  credits: number;
+  /** When they were granted. */
+  at: string;
+}
+
+/** What a grant answers with: the account's balance after it, the grant as recorded, and all its grants. */
+export interface GrantMade {
+  /** The account's credits after the grant. */
+  balance: number;
+  /** The grant; the first one recorded, where the attempt's reference had been sent before. */
+  grant: CreditGrant;
+  /** The account's grants, newest first. */
+  grants: CreditGrant[];
+}
+
 /** What the page reads, whoever answers it: the control plane, or the demo. */
 export interface AdminClient {
   /**
@@ -400,11 +424,23 @@ export interface AdminClient {
    */
   pricing(days: Period): Promise<Pricing>;
   /**
-   * Sets one priced item's margin, which applies to what is charged from then on: the admin's one write.
+   * Sets one priced item's margin, which applies to what is charged from then on.
    *
    * @throws AdminError For a refusal or no answer, with the control plane's reason.
    */
   setMargin(item: string, percent: number): Promise<MarginSaved>;
+  /**
+   * Grants an account credits by hand, once per `reference`, which the page makes for the attempt.
+   *
+   * @throws AdminError For a refusal or no answer, with the control plane's reason.
+   */
+  grantCredits(user: string, credits: number, reference: string): Promise<GrantMade>;
+  /**
+   * Reads the credits granted to an account by hand, newest first.
+   *
+   * @throws AdminError For a refusal or no answer.
+   */
+  grants(user: string): Promise<CreditGrant[]>;
 }
 
 /** A refused or failed admin request. */
@@ -623,6 +659,14 @@ const isPricing: Guard<Pricing> = (value): value is Pricing =>
 const isMarginSaved: Guard<MarginSaved> = (value): value is MarginSaved =>
   isRecord(value) && isString(value.id) && isNumber(value.percent) && isNumber(value.default);
 
+/** Checks a value into a {@link CreditGrant}. */
+const isCreditGrant: Guard<CreditGrant> = (value): value is CreditGrant =>
+  isRecord(value) && isNumber(value.credits) && isString(value.at);
+
+/** Checks a value into a {@link GrantMade}. */
+const isGrantMade: Guard<GrantMade> = (value): value is GrantMade =>
+  isRecord(value) && isNumber(value.balance) && isCreditGrant(value.grant) && arrayOf(isCreditGrant)(value.grants);
+
 /**
  * Words a refusal for the operator: the control plane's own where it gave some, else what the
  * status means here.
@@ -665,8 +709,9 @@ export function createAdminClient(baseUrl: string, password: string): AdminClien
    * @param route The route's path after `/v1/admin/`.
    * @param params Its query.
    * @param guard The answer's shape.
-   * @param change For the one write, its JSON body and what a 404 means for it; a read has none.
-   * @param change.body The JSON body, sent with `PUT`.
+   * @param change For a write, its method, its JSON body, and what a 404 means for it; a read has none.
+   * @param change.method The write's method.
+   * @param change.body The JSON body.
    * @param change.missing What a 404 means for it.
    * @returns The answer.
    * @throws AdminError For a refusal, no answer, or an answer of the wrong shape.
@@ -675,13 +720,13 @@ export function createAdminClient(baseUrl: string, password: string): AdminClien
     route: string,
     params: Record<string, string>,
     guard: Guard<T>,
-    change?: { body: unknown; missing: string },
+    change?: { method: 'PUT' | 'POST'; body: unknown; missing: string },
   ): Promise<T> {
     const query = new URLSearchParams(params).toString();
     let response: Response;
     try {
       response = await fetch(`${baseUrl}/v1/admin/${route}${query === '' ? '' : `?${query}`}`, {
-        method: change === undefined ? 'GET' : 'PUT',
+        method: change === undefined ? 'GET' : change.method,
         headers: {
           Accept: 'application/json',
           [PASSWORD_HEADER]: password,
@@ -735,8 +780,23 @@ export function createAdminClient(baseUrl: string, password: string): AdminClien
     pricing: (days) => ask('pricing', { days: String(days) }, isPricing),
     setMargin: (item, percent) =>
       ask(`pricing/${encodeURIComponent(item)}`, {}, isMarginSaved, {
+        method: 'PUT',
         body: { percent },
         missing: `The control plane has no priced item called “${item}”.`,
       }),
+    grantCredits: (user, credits, reference) =>
+      ask(`users/${encodeURIComponent(user)}/credits`, {}, isGrantMade, {
+        method: 'POST',
+        body: { credits, reference },
+        missing: NO_ACCOUNT,
+      }),
+    grants: async (user) =>
+      (
+        await ask(
+          `users/${encodeURIComponent(user)}/grants`,
+          {},
+          (value: unknown): value is { grants: CreditGrant[] } => isRecord(value) && arrayOf(isCreditGrant)(value.grants),
+        )
+      ).grants,
   };
 }

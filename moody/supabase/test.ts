@@ -20,7 +20,8 @@
  * that an item's margin is a percent between 0 and 100, that an engine starts
  * only in its user's project and a seat-capped app stops at its seats, that a
  * project's agent has one workspace however often it asks, counted in a pool of
- * its own and charged nothing, that a
+ * its own, charged its minutes under `compute` at the rate it was asked for, and
+ * refused new to an account whose credits do not pay a minute of it, that a
  * project runs one turn at a time and a dead turn does not hold it, that a
  * message sent while a turn runs is queued under it and one the turn never
  * read starts the next turn, unless the person stopped the turn first, that the
@@ -293,12 +294,12 @@ await one("select * from moody_end_session($1,'stopped',false)", [other.id]);
 check("a freed seat can be taken again", (await refused("select * from moody_request_session($1,'nuke','cpu','auto',1,5,null,1)", [B])) === null);
 await db.exec("update sessions set status = 'ended' where status in ('queued','starting','running')");
 
-// The agent's workspace: one per project, a pool of its own, and no credits.
+// The agent's workspace: one per project, a pool of its own, and charged at the rate it is asked for.
 const W1 = "00000000-0000-0000-0000-0000000000e1", W2 = "00000000-0000-0000-0000-0000000000e2";
 const wc = await one("insert into projects (user_id,name,discipline) values ($1,'Work','media') returning *", [C]);
 const ask = "select * from moody_request_session($1,'workspace','cpu','auto',0,$2,$3,null,$4,$5)";
 const w1 = await one(ask, [C, 1, wc.id, 2, W1]);
-check("a workspace starts for an account with no credits, under the id its asker named", w1.status === "starting" && w1.id === W1 && w1.credits_per_minute === 0, w1);
+check("a workspace at no rate starts for an account with no credits, under the id its asker named", w1.status === "starting" && w1.id === W1 && w1.credits_per_minute === 0, w1);
 const again = await one(ask, [C, 1, wc.id, 2, W2]);
 check("asking again for the project's workspace is given the same one", again.id === W1 && (await one("select count(*)::int n from sessions where project_id=$1", [wc.id])).n === 1, again);
 check("a second open workspace of a project is refused whoever writes it",
@@ -322,7 +323,7 @@ await db.exec(`update profiles set max_sessions = null where id='${A}'`);
 await one("select * from moody_end_session($1,'idle',false)", [w3.id]);
 await one("select * from moody_session_started($1,'sb-w1')", [W1]);
 await db.exec(`update sessions set charged_until = now() - interval '10 minutes' where id='${W1}'`);
-check("a workspace's minutes cost nothing", (await one("select moody_charge_session($1,false) n", [W1])).n === 0
+check("a workspace's minutes at no rate cost nothing", (await one("select moody_charge_session($1,false) n", [W1])).n === 0
   && (await one("select credits_used from sessions where id=$1", [W1])).credits_used === 0);
 const queuedApp = await one("select * from moody_request_session($1,'blender','cpu','auto',1,1)", [B]);
 check("past the apps' capacity an app's machine queues", queuedApp.status === "queued", queuedApp);
@@ -332,6 +333,21 @@ await one("select * from moody_end_session($1,'idle',false)", [W1]);
 const freed = (await db.query<Row>("select * from moody_claim_queued(0,1)")).rows;
 check("a place freed in the workspaces' pool goes to the workspace waiting, not to an app",
   freed.length === 1 && freed[0]?.id === w2.id && freed[0]?.status === "starting", freed);
+await db.exec("update sessions set status = 'ended' where status in ('queued','starting','running')");
+const wr = await one("insert into projects (user_id,name,discipline) values ($1,'Rated','media') returning *", [C]);
+const rated = "select * from moody_request_session($1,'workspace','cpu','auto',0.5,5,$2)";
+await db.exec(`update profiles set credits = 0.4 where id='${C}'`);
+check("a workspace at a rate is refused new where the credits do not pay a minute of it",
+  (await refused(rated, [C, wr.id])) === "insufficient_credits");
+await db.exec(`update profiles set credits = 10 where id='${C}'`);
+const w4 = await one(rated, [C, wr.id]);
+await one("select * from moody_session_started($1,'sb-w4')", [w4.id]);
+await db.exec(`update sessions set charged_until = now() - interval '4 minutes 30 seconds' where id='${w4.id}'`);
+check("a workspace at a rate is charged its minutes under compute",
+  (await one("select moody_charge_session($1,false) n", [w4.id])).n === 8
+  && (await one("select sum(delta)::float n from credit_ledger where user_id=$1 and reason='compute'", [C])).n === -2, w4);
+await db.exec(`update profiles set credits = 0 where id='${C}'`);
+check("and the project's open workspace is still answered with at a balance of nothing", (await one(rated, [C, wr.id])).id === w4.id);
 await db.exec("update sessions set status = 'ended' where status in ('queued','starting','running')");
 
 // The connector relay: each call counted against its machine and its account's day, and what an account made kept its own.
@@ -699,7 +715,7 @@ for (const role of ["anon", "authenticated"]) {
   check(`${role} sees no session rows`, (await one("select count(*)::int n from sessions")).n === 0);
   check(`${role} sees no api key rows`, (await one("select count(*)::int n from api_keys")).n === 0);
   for (const table of ["projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "invites",
-    "connector_usage", "connector_daily", "connector_resources", "margins", "credit_ledger"]) {
+    "connector_usage", "connector_daily", "connector_resources", "margins", "credit_ledger", "fal_prices"]) {
     check(`${role} sees no ${table} rows`, (await one(`select count(*)::int n from ${table}`)).n === 0);
   }
   check(`${role} cannot start a turn`, /permission denied/.test(await refused("select moody_begin_turn($1,$2,'x',120)", [pa.id, A]) ?? "")

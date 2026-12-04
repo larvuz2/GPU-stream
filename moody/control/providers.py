@@ -171,7 +171,10 @@ class Usage:
 
     `input_tokens` counts only what was neither read from nor written to the
     cache. `cost_usd` is the provider's own figure, or `None` where it gives
-    none and the loop prices the tokens itself (`priced`).
+    none and the loop prices the tokens itself (`priced`). `fees_usd` is what
+    the provider bills the request beside its tokens, in dollars (Anthropic's
+    web searches), which `priced` adds to the tokens' cost; a provider's own
+    figure already holds it.
     """
 
     input_tokens: int = 0
@@ -179,6 +182,7 @@ class Usage:
     cache_read_tokens: int = 0
     cache_write_tokens: int = 0
     cost_usd: float | None = None
+    fees_usd: float = 0.0
 
 
 StopReason = Literal["end", "tool_use", "max_tokens", "refusal", "pause", "context"]
@@ -292,7 +296,7 @@ class Provider(Protocol):
 
 
 def priced(model: Model, usage: Usage) -> float:
-    """What a request cost in dollars: the provider's own figure, else its tokens at the model's prices."""
+    """What a request cost in dollars: the provider's own figure, else its tokens at the model's prices and its fees (`Usage.fees_usd`)."""
     if usage.cost_usd is not None:
         return usage.cost_usd
     price = model.price
@@ -301,7 +305,7 @@ def priced(model: Model, usage: Usage) -> float:
         + usage.output_tokens * price.output
         + usage.cache_read_tokens * price.cache_read
         + usage.cache_write_tokens * price.cache_write
-    ) / 1_000_000
+    ) / 1_000_000 + usage.fees_usd
 
 
 def nearest_effort(effort: str, accepted: tuple[str, ...] | None) -> str | None:

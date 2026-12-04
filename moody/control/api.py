@@ -33,9 +33,11 @@ The API is open to any origin. It answers only to a bearer credential, which a
 browser never attaches by itself, so another site's page gains nothing by
 calling it, and the site's own origin need not be known in advance.
 
-The operator's admin page reads five routes of its own, `GET /v1/admin/overview`,
-`users`, `turns`, `sessions`, and `pricing`, and writes one, `PUT
-/v1/admin/pricing/{item}`, an item's margin; they take no user's credential
+The operator's admin page reads six routes of its own, `GET /v1/admin/overview`,
+`users`, `turns`, `sessions`, `pricing`, and `users/{user_id}/grants`, and
+writes two, `PUT /v1/admin/pricing/{item}`, an item's margin, and `POST
+/v1/admin/users/{user_id}/credits`, credits granted to an account by hand;
+they take no user's credential
 but the deployment's admin password, in a header of their own
 (`X-Moody-Admin`). They are declared only where the deployment sets that
 password, and answer 404 as any unknown path does otherwise; whatever they
@@ -123,6 +125,13 @@ class Margin(BaseModel):
     """What `PUT /v1/admin/pricing/{item}` takes: the item's percent, from 0 to 100."""
 
     percent: float
+
+
+class Grant(BaseModel):
+    """What `POST /v1/admin/users/{user_id}/credits` takes: the credits, and the reference the page made for the attempt."""
+
+    credits: float
+    reference: str
 
 
 class NewProject(BaseModel):
@@ -928,6 +937,14 @@ def create_app(
             changed = admin.set_margin(item, body.percent)
             service().forget_margins()
             return changed
+
+        @app.post("/v1/admin/users/{user_id}/credits")
+        def admin_grant_credits(admin: Operator, user_id: str, body: Grant) -> dict[str, Any]:
+            return admin.grant_credits(user_id, body.credits, body.reference)
+
+        @app.get("/v1/admin/users/{user_id}/grants")
+        def admin_grants(admin: Operator, user_id: str) -> dict[str, Any]:
+            return admin.grants(user_id)
 
     app.mount("/", agent_app)
     return app

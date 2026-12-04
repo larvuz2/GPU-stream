@@ -10,7 +10,7 @@
  * period granted.
  *
  * A price is an item's cost plus its margin, so the margin is the one thing here the operator
- * changes, and the admin's only control that changes anything: a margin is typed and saved on
+ * changes: a margin is typed and saved on
  * Enter or on leaving the field, never while typing, and Escape puts the saved one back. A field
  * says it is saving, then that it saved, until it is edited again; a save the control plane
  * refuses says why in plain words beneath the field and puts the old margin back. What the period

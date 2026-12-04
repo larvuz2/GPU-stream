@@ -456,6 +456,17 @@ def test_anthropic_usage_counts_the_caches_reads_and_writes_and_the_compaction_i
     assert priced(model(), usage) > priced(model(), type(usage)(input_tokens=50, output_tokens=300))
 
 
+def test_an_anthropic_reply_that_ran_two_web_searches_costs_its_tokens_and_a_cent_for_each_search() -> None:
+    api = Anthropic(
+        message_start(input_tokens=1000)
+        + text_block(0, "Found it.")
+        + message_end(output_tokens=200, server_tool_use={"web_search_requests": 2, "web_fetch_requests": 1})
+    )
+    usage = ended(run(api.provider(), request())).usage
+    tokens = priced(model(), type(usage)(input_tokens=1000, output_tokens=200))
+    assert priced(model(), usage) == pytest.approx(tokens + 0.02), "two searches at $0.01 each, the fetch at its tokens alone"
+
+
 @pytest.mark.parametrize(
     ("status", "kind", "message", "headers", "expected", "wait"),
     [
