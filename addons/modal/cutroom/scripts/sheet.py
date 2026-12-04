@@ -44,9 +44,7 @@ from pathlib import Path
 from typing import Any
 
 from check import integrated_lufs
-from common import duration, save_json, tool
-
-LABEL = "fontsize={size}:fontcolor=yellow:box=1:boxcolor=black"
+from common import duration, font_file, save_json, tool
 
 
 def parse_tile(value: str) -> tuple[int, int]:
@@ -119,6 +117,14 @@ def window(start: float, end: float | None) -> list[str]:
     return ["-ss", f"{start:.3f}", *(["-to", f"{end:.3f}"] if end is not None else [])]
 
 
+def labeled(text: str, size: int) -> str:
+    """The `drawtext` that writes a frame's label, yellow on black at its top left."""
+    return (
+        f"drawtext=text='{text}':fontfile='{font_file('sans')}':fontsize={size}"
+        ":fontcolor=yellow:box=1:boxcolor=black"
+    )
+
+
 def contact_sheets(
     video: str,
     out: Path,
@@ -132,7 +138,7 @@ def contact_sheets(
     columns, rows = tile
     for old in out.glob("sheet_*.jpg"):
         old.unlink()
-    label = f"drawtext=text='{time_label(start, every)}':{LABEL.format(size=max(14, width // 11))}"
+    label = labeled(time_label(start, every), max(14, width // 11))
     chain = f"fps=1/{every:g},scale={width}:-2,{label},tile={columns}x{rows}"
     cmd = [tool("ffmpeg"), "-y", "-v", "error", *window(start, end), "-i", video]
     done = subprocess.run(
@@ -157,12 +163,20 @@ def stack_layout(count: int, columns: int) -> str:
 
 
 def check_frames(video: str, out: Path, seconds: list[float], width: int) -> str:
-    """Write one picture of the frames at chosen seconds, each labeled with its second, in rows of four."""
+    """Write one picture of the frames at chosen seconds, each labeled with its second, in rows of four.
+
+    One frame is taken from each reading of the video, so what the stream
+    turns into after that frame is not the graph's concern (`-reinit_filter
+    0`). Left on, a video whose color tags change right after a wanted frame
+    has FFmpeg 8 set the graph up again before its first picture is out, and
+    the picture encoder is then refused the range it is handed and never
+    ends.
+    """
     inputs: list[str] = []
     chains = []
     for index, at in enumerate(seconds):
-        inputs += ["-ss", f"{at:.3f}", "-i", video]
-        label = f"drawtext=text='{at:g}':{LABEL.format(size=max(14, width // 17))}"
+        inputs += ["-ss", f"{at:.3f}", "-reinit_filter", "0", "-i", video]
+        label = labeled(f"{at:g}", max(14, width // 17))
         chains.append(f"[{index}:v]trim=end_frame=1,scale={width}:-2,{label}[f{index}]")
     columns = min(4, len(seconds))
     rows = math.ceil(len(seconds) / columns)

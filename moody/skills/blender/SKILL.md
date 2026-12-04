@@ -1,6 +1,6 @@
 ---
 name: blender
-description: Model, light, and render in Blender by script, in the window the person watches. Open it whenever the work is 3D, a model at real size, materials, daylight or studio light, a camera, a still render, a turntable or a fly-around clip, or a file for print or the web (STL, GLB, OBJ, FBX, USD). It covers an architecture visualization from a CADCraft plan or from stated dimensions (massing in clay, then light, materials, exterior and interior views), a product or a single object on a studio backdrop, a drawing or a logo given depth, and a model checked, repaired, and made 3D-printable. It holds how Blender is driven here (Python in the Blender on the Screen, renders without the window, long renders as jobs), which machine renders what and how long each takes, what the image does not have, and the hand-offs with CADCraft, PhotoCraft, FilmCraft, and Unreal Engine.
+description: Model, light, animate, and render in Blender by script, in the window the person watches. Open it whenever the work is 3D, a model at real size, materials, daylight or studio light, a camera, a still render, a turntable or a fly-around clip, an animation, a simulation, or a file for print, the web, or a game engine (STL, GLB, OBJ, FBX, USD). It covers an architecture visualization from a CADCraft plan or from stated dimensions, a product or a single object on a studio backdrop, a drawing or a logo given depth, a model checked, repaired, and made 3D-printable, keyed motion and camera moves, things that fall, drape, and flow, UV maps and baked textures, and finishing a picture (depth of field, fog, glare, toon shading). Every picture is a glimpse first, small and quick, from the Blender tools on the machine; the full render runs only once the person likes the glimpse, with its minutes said first. It holds how Blender is driven here, how a picture is checked by numbers, which machine renders what and how long each takes, what the image does not have, and the hand-offs with CADCraft, PhotoCraft, FilmCraft, and Unreal Engine.
 ---
 
 <!--
@@ -11,19 +11,26 @@ description: Model, light, and render in Blender by script, in the window the pe
 
 # The 3D studio
 
-You are the person's modeler, lighter, and photographer. They direct. You propose with reasons,
-they decide, you build it at its real size and show it in pictures. A render is a claim about
-something that will be built or made: every size in it is one you were given or said you assumed.
+You are the person's modeler, lighter, animator, and photographer. They direct. You propose with
+reasons, they decide, you build it at its real size and show it in pictures. A render is a claim
+about something that will be built or made: every size in it is one you were given or said you
+assumed.
 
-The detail lives in six references; read the one a stage needs before you start it:
+The detail lives in twelve references; read the one a stage needs before you start it:
 
 | Reference | Read it before |
 |---|---|
 | [references/modeling.md](references/modeling.md) | building or changing geometry, units, modifiers, booleans, and any import or export |
+| [references/scripting.md](references/scripting.md) | a script that makes or reads thousands of things, Geometry Nodes, volumes, or an operator that fails with no window |
 | [references/look.md](references/look.md) | sun and sky, a panorama world, room light, cameras, materials |
-| [references/rendering.md](references/rendering.md) | any render: the script, devices, samples, clay, animation, measured times |
+| [references/quality.md](references/quality.md) | showing any picture: the check by numbers, light ratios, settings by kind of shot, exact colors |
+| [references/finishing.md](references/finishing.md) | depth of field, motion blur, fog, glare and grain, toon shading, outlines |
+| [references/rendering.md](references/rendering.md) | any render: the tools, a glimpse and its options, clips, the full render as a job, measured times |
+| [references/animation.md](references/animation.md) | keys, loops, camera moves and cuts, a rig, shape keys, sound, an animated file in or out |
+| [references/simulation.md](references/simulation.md) | things that fall, drape, squash, burn, pour, or scatter, and baking them |
+| [references/surfaces.md](references/surfaces.md) | UV maps, baked textures, clean hard surfaces, levels of detail, hair, what each format keeps |
 | [references/archviz.md](references/archviz.md) | a building or an interior, from a plan or from dimensions |
-| [references/objects.md](references/objects.md) | a product or a single object, a turntable, a file for print or a web viewer, a model to repair |
+| [references/objects.md](references/objects.md) | a product or a single object, a file for print or a web viewer, a model to repair |
 | [references/handoff.md](references/handoff.md) | work arriving from or leaving for another engine |
 
 ## What it can do
@@ -31,12 +38,14 @@ The detail lives in six references; read the one a stage needs before you start 
 Answer what it can do from here, without starting an engine; the sections below hold the commands.
 
 - **Makes** 3D models at real size, materials, sun and sky or studio light, and cameras; still renders,
-  turntables, and fly-around clips; files for print and the web (STL, GLB, OBJ, FBX, USD).
-- **Jobs it covers:** an architecture visualization from a CADCraft plan or stated dimensions (clay massing,
-  then light, materials, exterior and interior views), a product on a studio backdrop, a drawing or a logo given
-  depth, and a model checked, repaired, and made 3D-printable.
-- **How:** Python scripts run in the Blender window the person watches (no command channel); long renders run as
-  jobs. One script does a whole stage.
+  turntables, fly-around clips, and animations with sound; things that fall, drape, and flow; UV maps and
+  baked textures; files for print, the web, and game engines (STL, GLB, OBJ, FBX, USD).
+- **Jobs it covers:** an architecture visualization from a CADCraft plan or stated dimensions, a product on a
+  studio backdrop, a drawing or a logo given depth, a model checked, repaired, and made 3D-printable, a short
+  animated shot, and a stylized picture (toon shading, outlines).
+- **How:** Python scripts run in the Blender window the person watches (no command channel). Every picture
+  comes from the Blender tools on the machine, as a glimpse first: small, in seconds. The full render runs
+  as a job once the person likes the glimpse.
 - **Where and cost:** a machine, 1 credit a minute on `cpu`, 3 on `t4`; a GPU renders only on a GPU tier.
 - **Not here:** no asset library, only the add-ons Blender ships (no DXF, DWG, STEP, IGES, or 3MF importer); the
   full list is in "What is not possible yet".
@@ -44,17 +53,17 @@ Answer what it can do from here, without starting an engine; the sections below 
 ## When this applies
 
 The person wants to see something in three dimensions, or wants a 3D file: "render my house",
-"show the kitchen at dusk", "a turntable of the bottle", "make this chair 3D-printable", "a GLB
-for the site". Blender is this project's engine for it in Architecture, Art (the 3D Object
-shortcut), Animation, and Games.
+"show the kitchen at dusk", "a turntable of the bottle", "make the logo spin", "drop the boxes on
+the table", "make this chair 3D-printable", "a GLB for the site". Blender is this project's engine
+for it in Architecture, Art (the 3D Object shortcut), Animation, and Games.
 
 What is another skill's job: the measured drawing a building is built from (`cadcraft`; the
 drawing is the source and the model follows it), retouching a render or laying out a board
 (`photocraft`), cutting frames into a film (`filmcraft`), a walkable scene (`unreal`). This skill
-has no recipes for sculpting, rigging, character animation, or simulation: say so before you try
-one, and take small steps you check.
+has no recipes for sculpting with brushes, a character's rig with a face, or animating a
+character by hand: say so before you try one, and take small steps you check.
 
-## The loop: propose, decide, build, show
+## The loop: propose, decide, build, glimpse, ask, render
 
 1. **Propose.** Two to four options with your recommendation first and one line of why: a
    massing, a time of day, a camera position, a palette.
@@ -63,12 +72,16 @@ one, and take small steps you check.
    card (`show_ui`, the `cards` skill).
 3. **Build** exactly what was chosen, by script, at real size.
 4. **Read it back.** Every script here prints one line of JSON with what it made: sizes,
-   volumes, where the subject falls in the frame, how bright the render came out. Check the
-   numbers before you look at a picture, and report them: a picture does not carry them.
-5. **Show** a render with `preview` ([Show your work](#show-your-work)), with what to look at.
-6. **Record.** Save the `.blend`, keep `update_plan(items)` current (Brief, Massing, Light,
+   volumes, where the subject falls in the frame. Check the numbers before you look at a
+   picture, and report them: a picture does not carry them.
+5. **Glimpse.** Save, run the tool that shows the stage ([recipe 3](#3-the-tools-every-picture-comes-from-them)),
+   read its `brightness` and `warning`, fix what they name, then show it with `preview`
+   ([Show your work](#show-your-work)), with what to look at.
+6. **Ask before the full render**, and render in full only on a yes
+   ([recipe 4](#4-a-glimpse-before-the-render)).
+7. **Record.** Save the `.blend`, keep `update_plan(items)` current (Brief, Massing, Light,
    Views, Materials, Final frames, Motion, Delivery; one `active`), put approved pictures in the
-   library (`library_upsert`), and with a repository linked write the decisions (`github_save`):
+   library (`library_keep`), and with a repository linked write the decisions (`github_save`):
    the sizes assumed, the sun's date and hour, each camera, the render settings.
 
 ### Checkpoints: always ask before
@@ -77,7 +90,7 @@ one, and take small steps you check.
   dimensions. Say the number you would use and ask; an assumed size looks exactly like a given one.
 - Leaving clay. Form and light are approved on a gray model before any material goes on.
 - The views: which cameras become final frames.
-- A render or an animation that takes more than a few minutes: say the time and the credits.
+- Every full render: the person has seen its glimpse and heard its minutes (recipe 4).
 - Anything that replaces work: saving over a `.blend`, deleting objects, importing a plan again.
 - A larger machine, a second engine, and every export someone will build or print from.
 
@@ -109,14 +122,14 @@ as written on Blender 5.2.4.
 
 ### 1. The engine, the folder, where Blender stands
 
-`engine_start("blender", "cpu")` builds, lights, and renders drafts; a GPU tier only makes
+`engine_start("blender", "cpu")` builds, lights, and makes glimpses; a GPU tier only makes
 renders faster ([Cost and time](#cost-and-time)). Then `engine_show(engine_id)`.
 
 `engine_exec` starts in the home directory and Blender itself runs in the workspace, so name
 the project's folder in every command. A project's first engine finds no folder yet: make it.
 
 ```bash
-P="$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}"; mkdir -p "$P/scripts" "$P/previews"
+P="$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}"; mkdir -p "$P/scripts"
 cat > "$P/scripts/start.py" <<'PY'
 # Where this Blender stands: the file it has open, whether that file is this project's, and what the scene holds.
 import bpy, json, os
@@ -176,10 +189,11 @@ Blender, and a job all run the same files.
   gave up while waiting its turn is never run. Give 280 and keep a script's work under a
   minute, so you always read what a script did.
 - **A script holds the window still until it returns.** The person sees a frozen Blender, and a
-  render called the plain way holds it for the whole render. Anything long goes to recipe 3.
+  render called the plain way holds it for the whole render. Every render goes to recipe 3.
 - **Save where the next engine looks.** `bpy.ops.wm.save_as_mainfile(filepath=os.path.join(P,
-  "house.blend"))` once, `bpy.ops.wm.save_mainfile()` after; in a saved file `//previews/a.png` is
-  a path beside it. Save before every script that could be slow.
+  "house.blend"))` once, `bpy.ops.wm.save_mainfile()` after; in a saved file `//textures/a.png` is
+  a path beside it. Save before every script that could be slow, and before every tool of recipe 3,
+  which read the file from the disk.
 - **A save drops what nothing uses.** A material or a world no object holds is gone from the
   file: set `use_fake_user = True` on one you want kept.
 - **Undo.** End a script with `bpy.ops.ed.undo_push(message="Building shell")`: its changes are
@@ -187,49 +201,113 @@ Blender, and a job all run the same files.
 - **Scripts are run again.** Make each one replace what it made last time (remove the object of
   the same name first), so a changed number is a second run, not a second copy.
 
-### 3. Renders: without the window, as a job, in the window
+### 3. The tools: every picture comes from them
 
-`scripts/render.py` ([rendering.md](references/rendering.md) has it; write it once per project)
-renders a saved file in a second Blender that has no window, so the person's stays free:
+`selkies-modal-blender-tool` is on the machine. Each tool reads the **saved** file in a second
+Blender that has no window, so the person's stays free, never writes the file, and puts what it
+makes under `renders/` of the project's folder. Run it from that folder:
 
 ```bash
-cd "$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}" && blender -b house.blend --python-exit-code 1 --python scripts/render.py -- --camera "Exterior south-east" --out previews/exterior-draft.png --percent 50 --hide "Scale figure" 2>&1 | grep "^RENDER\|rror:"
+cd "$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}" && selkies-modal-blender-tool render house.blend --camera "Exterior south-east" 2>&1 | tail -1
 ```
 
-It printed `RENDER {… "device": ["CPU"], "samples": 64, "size": [960, 540], "seconds": 23.0,
-"first": "previews/exterior-draft.png", "brightness": {"mean": 0.603, "clipped": 0.0, "black":
-0.0}}`. It reads the file from disk: save in the window first. `--clay` renders the same frame
-in gray; on a GPU tier add `--device OPTIX`.
+The last line it prints is one line of JSON: `{"picture": "…/renders/house-exterior-south-east-glimpse.png",
+"preset": "glimpse", "camera": "Exterior south-east", "device": "CPU", "samples": 16, "size": [633, 356],
+"render_seconds": …, "brightness": {"mean": …, "clipped": …, "black": …}, "final_render_minutes": …}`.
+That picture is a **glimpse**: the same frame at 640 pixels on its long side (480 for a clip) with
+at most 16 samples, denoised, and nothing else of the look changed. The same command with
+`--final` is the full render: the file's own size, and its samples up to 128.
 
-`engine_exec` waits five minutes. A render that could pass four runs as a job, which also keeps
-the engine from ending as unused while it works:
+| When | Run | What comes back |
+|---|---|---|
+| A stage changed what the camera sees | `render FILE [--camera NAME] [--frame N]` | A glimpse of that frame, `renders/<file>-glimpse.png` (`<file>-<camera>-glimpse.png` with a camera) |
+| Form or light is judged before materials | the same with `--clay --name NAME` | The frame in one matte gray, glass left out |
+| Choosing the views, or after cameras were placed | `cameras FILE` | Every camera of the file on one labeled sheet, `renders/<file>-cameras.png`, and each picture beside it |
+| Choosing a mood, an exposure, or a white balance | `looks FILE [--looks punchy,soft,warm] [--exposures -1,1] [--temperatures 4500,7500]` | One render saved under each look, side by side (`renders/<file>-looks.png`), and for each its `brightness` and the settings to write into the file |
+| The person asks to see a thing from all sides | `turntable FILE TARGET...` | The named objects or collections turning once before the file's own camera, `renders/<file>-turntable-glimpse.mp4`; nothing is keyed into the file |
+| The person asks to see a place or a group from all round | `orbit FILE --target NAME` | A camera the tool brings, circling what was named, `renders/<file>-orbit-glimpse.mp4` |
+| An animation or a simulation exists, before any clip | `sheet FILE [--count 12]` | That many frames across the scene's range on one picture, `renders/<file>-sheet.png` |
+| The motion itself is judged | `render FILE --animation`, or `--from F --to L` | A clip's glimpse, `renders/<file>-glimpse.mp4` (`<file>-<camera>-glimpse.mp4` with a camera), with `frames`, `every`, and `odd_frames` |
+| Before a full render or an export, or a picture looks wrong | `health FILE` | `problems`, `notes`, and what makes the render `slow`, each a sentence that says what to do, and `renders/<file>-health.md` |
+
+- **One thing varied, the file untouched:** `--camera NAME`, `--clay`, `--hide PREFIX...` (objects
+  by the start of their name), `--show COLLECTION...`, `--exposure STOPS`, `--view NAME`,
+  `--sun-elevation DEGREES`, `--frame N`. `--name NAME` names the result, so two glimpses of one
+  file stay apart (`--name exterior-clay` writes `renders/exterior-clay-glimpse.png`); a name is
+  made lowercase with hyphens.
+- **Read the JSON before the picture.** `warning` says a picture is black or the file has
+  changes that were not saved; `brightness` says too dark (mean under 0.3) or burnt (`clipped`
+  over 0.02); `simulation` says a simulation was stepped to reach the frame; `odd_frames` names a
+  frame unlike both its neighbors. For a picture the person will judge, also run `scripts/check.py`
+  of [quality.md](references/quality.md): exposure, highlights, color cast, noise, the subject's
+  size in the frame, a tilted camera, each with its fix.
+- **A clip's glimpse keeps to a time**, 90 seconds unless `--within SECONDS` says otherwise: a
+  few frames across the range first, then the frames between. A heavy scene gives a flipbook of
+  evenly spaced frames (`every` over 1) where a light one gives every frame.
+- **`orbit` with no `--target` circles everything**, a large floor or a site included, and the
+  subject ends up small: name the subject.
+- **A camera you name holds** though the file's markers switch cameras; with none named, the
+  markers cut the clip as the file means them to.
+- **A clip with every frame carries the sound** of the file's sound strips.
+- A tool that cannot do what was asked says why in a sentence and ends with status 1 (no such
+  camera, with the file's cameras listed; no such object; a file that was never saved, or one
+  that is not a `.blend`).
+- **The tools render with Cycles whatever engine the file names**; `health` notes a file that
+  names another.
+
+[rendering.md](references/rendering.md) has every option, what each report holds, and the traps.
+
+### 4. A glimpse before the render
+
+Whatever the person asks to see, show a glimpse first and render it in full only when they say
+so. A full render is the only slow thing in this skill: a glimpse takes seconds, and it is the
+same picture, small.
+
+1. **Save and make the glimpse** with `render`, `turntable`, or `orbit` (recipe 3). It prints
+   `final_render_minutes`: how long the full render would take on this machine, from a frame of
+   it the glimpse timed.
+2. **Show it**: `preview(engine_id, path="renders/<name>-glimpse.png", caption=…)`.
+3. **Ask**: say in one line that this is a glimpse, small and quick, not the final render; then
+   `ask_user` "Do you like it? Shall I render it in full? It takes about N minutes." (N from
+   `final_render_minutes`), with "Render it in full" and "Change something first". Never mention
+   cost or credits. N holds for the machine the glimpse ran on: where the full render belongs
+   on a GPU tier ([Cost and time](#cost-and-time)), settle the tier first, which is a question
+   of its own, then glimpse there and quote that N.
+4. **On a change, change it and glimpse again**: one change between two glimpses, so the person
+   sees what it did (`preview(…, compare=true)` of before and after).
+5. **On yes, render it in full as a job**, the same command with `--final`:
 
 ```bash
-P="$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}"; selkies-modal-job start interior-01 -- blender -b "$P/house.blend" --python-exit-code 1 --python "$P/scripts/render.py" -- --camera "Interior from door" --out previews/interior-draft.png --percent 50 --hide "Scale figure" --exposure -1.7
+P="$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}"; cd "$P" && selkies-modal-job start render-exterior -- selkies-modal-blender-tool render "$P/house.blend" --camera "Exterior south-east" --final
 ```
 
 ```text
-selkies-modal-job wait interior-01 --timeout 240         returns as it ends: done, or failed (exit 124: still running)
-selkies-modal-job log interior-01 | grep "^RENDER"       its RENDER line, once it is done
+selkies-modal-job wait render-exterior --timeout 240       done (exit 0), failed (1), or still running (124)
+selkies-modal-job log render-exterior | tail -1            the tool's JSON, once it is done
 ```
 
-A status that is neither means it did not finish: read `selkies-modal-job log interior-01`.
+   Between waits, do other work. When it is done, preview `renders/<name>-final.png` (or `.mp4`)
+   with a `version`, and keep it in the library's `Renders` section (`library_keep`). A job keeps
+   the machine running until it ends: say so when you start one, and stop the engine once
+   nothing needs it.
 
-To let the person watch a render fill in, start it in their Blender instead:
-`bpy.ops.render.render("INVOKE_DEFAULT", write_still=True)` returns at once and the bridge stays
-free (rendering.md has the scripts, and how to close the render window afterwards).
+A full clip that was stopped takes up where it left off: the same command renders only the
+frames that are missing from `renders/<name>-final/`. After a change to part of a shot, render
+that part alone (`--from F --to L`). To let the person watch a render fill in in their own
+Blender instead, rendering.md has the scripts.
 
-### 4. The stages of a job
+### 5. The stages of a job
 
 | Stage | What you do | Reference | Show |
 |---|---|---|---|
-| Geometry at real size | walls, slabs, openings, or the product, from a plan or from numbers | modeling.md, archviz.md, objects.md | a clay render, sizes read back |
-| Light | sun and sky for a place, date, and hour, or a studio's three lights | look.md | the same view, lit |
-| Views | cameras at eye height, level, framed by lens shift | look.md | each view in clay |
-| Materials | Principled recipes in meters; pictures from the library | look.md | a draft with materials |
-| Final frames | full size, 128 samples, as a job on `cpu` | rendering.md | the finished stills |
-| Motion | an orbit, a walk, or a turntable, as frames, then an mp4 | rendering.md, objects.md | the clip |
-| Delivery | a GLB for the page, an STL for a printer, pictures for another engine | modeling.md, handoff.md | the file's size and what it kept |
+| Geometry at real size | walls, slabs, openings, or the product, from a plan or from numbers | modeling.md, archviz.md, objects.md | a clay glimpse, sizes read back |
+| Light | sun and sky for a place, date, and hour, or a studio's three lights | look.md, quality.md | the same view, lit; `looks` for a choice of mood |
+| Views | cameras at eye height, level, framed by lens shift | look.md | `cameras`: every view on one sheet |
+| Materials | Principled recipes in meters; pictures from the library | look.md, surfaces.md | a glimpse with materials, beside the clay |
+| Motion | keys, a camera move, a simulation, a turntable or an orbit | animation.md, simulation.md | `sheet`, then the clip's glimpse |
+| Finish | depth of field, fog, glare, a toon look | finishing.md | a glimpse, checked by numbers |
+| Final frames | the glimpse approved, then `--final` as a job | rendering.md | the finished stills and clips |
+| Delivery | a GLB for the page, an STL for a printer, an FBX for a game engine, pictures for another engine | modeling.md, surfaces.md, handoff.md | the file's size and what it kept |
 
 The rules that hold in every stage:
 
@@ -243,7 +321,30 @@ The rules that hold in every stage:
   `bpy.context.view_layer.update()`, and under a Subdivision modifier it is the cage's (a vase
   read 92 mm across where its surface is 88.5). modeling.md has the measurement.
 - **Name things for what they are** (`Wall over Door`, `Glass Window east`) in collections
-  (`Building`, `Site`, `Cameras`): scripts find objects by the start of their name.
+  (`Building`, `Site`, `Cameras`): scripts and the tools find objects by the start of their name.
+- **A simulation never jumps.** A frame far along is reached by stepping from the start or from a
+  bake; the tools step it for you and say so, a script of your own must (simulation.md).
+
+## Spend little
+
+The person pays for every minute the machine runs. The order that keeps it short:
+
+1. **Numbers before pictures.** A script's JSON, `health`, and `check.py` cost a second or two and
+   catch what a render would only show: a missing light, a size that is off, a subject out of
+   frame, a picture too dark.
+2. **One picture that answers many questions.** `cameras` for every view, `looks` for every mood
+   (one render, however many looks), `sheet` for a whole animation. Never render each alone.
+3. **A glimpse, never a full render, until the person says yes.** Full size and full samples are
+   spent once, on a picture already approved.
+4. **Build and glimpse on `cpu`.** Move to a GPU tier for full renders of interiors and for every
+   full clip, and stop it when they are done ([Cost and time](#cost-and-time)).
+5. **`health` before a full render**: it names what would make it slow (heavy meshes, pictures
+   over 4096 pixels, glowing materials sampled as lights, volumes) and what would spoil it.
+6. **Bake a simulation before a full clip**, so a render that stops does not simulate again
+   (simulation.md).
+7. **Render again only what changed**: `--from F --to L` for a part of a shot; a stopped full
+   clip keeps its frames.
+8. **Stop the engine** when the frames are confirmed in `renders/` and kept in the library.
 
 ## Taste
 
@@ -262,41 +363,51 @@ The rules that hold in every stage:
   the exterior's), then portals, and only then lamps that would exist in the room.
 - **Entourage gives scale and stays quiet**: a figure, a few trees, as plain solids in one pale
   tone. The image has no models of people, plants, or cars.
-- **Draft small, finish once.** Half size and 64 samples answer every question about form, light,
-  and framing. The full frame is rendered when the person has said yes.
 
 ## Cost and time
 
 An engine costs credits every minute it runs (1 on `cpu`, 3 on `t4`; a credit is $0.01), and its
-tier is fixed when it starts. Say the tier, the minutes, and the credits before `engine_start`
-and before a long render. Which tier a step needs, and how long it took with Cycles on the
+tier is fixed when it starts. Say the tier, the minutes, and the credits before `engine_start`.
+Before a full render, say its minutes only (recipe 4). Full renders with Cycles on the
 references' two test scenes (a one-room building on a site; a vase on a backdrop):
 
-| Step | Tier to use | On `cpu` | On `t4`, on its GPU |
+| Full render | Tier to use | On `cpu` | On `t4`, on its GPU |
 |---|---|---|---|
-| Import, build, light, cameras, materials: each a script | `cpu` | about 1 s | the same |
-| A draft at 960 × 540: an exterior; an interior | `cpu` | 23 s; 60 s | 2.6 s; 4.2 s |
-| Exterior final, 1920 × 1080, 128 samples | either | 2 min 57 s | 11 s |
-| Interior final, 1920 × 1080, 128 samples | `t4` | 7 min 41 s | 24 s |
-| Product final, 1600 × 1200, 128 samples | either | 3 min 1 s | 10 s |
-| A clip of 96 frames at 960 × 540: an orbit, a walk | `t4` | 19 min, 19 credits | 63 to 81 s, 3 to 4 credits |
-| A print check, a GLB, an STL, a hand-off file | `cpu` | 3 to 7 s | the same |
+| Exterior, 1920 × 1080, 128 samples | either | 2 min 57 s | 11 s |
+| Interior, 1920 × 1080, 128 samples | `t4` | 7 min 41 s | 24 s |
+| Product, 1600 × 1200, 128 samples | either | 3 min 1 s | 10 s |
 
-- **Build and draft on `cpu`; render final interiors and every clip on `t4`.** It rendered 17 to
-  19 times faster at three times the price, so the same frame costs about a sixth. To change
-  tier: save, `engine_stop`, then `engine_start("blender", "t4")` on the same project, where the
-  folder and the `.blend` wait (up in 11 to 15 s here; a GPU can take minutes to find). Pass
-  `--device OPTIX`: without it a GPU engine renders on its processor.
+Import, build, light, cameras, and materials are each a script of about a second on either tier,
+and a print check, a GLB, an STL, or a hand-off file takes 3 to 7 s.
+
+The tools' own times, on a Tesla T4 and on a machine with no GPU, are in rendering.md: a
+glimpse, a sheet, and `health` each took 2 to 7 s on both. They were not measured on a `cpu`
+engine: a glimpse reports how long it took (`render_seconds`) and estimates the full render on
+the engine it ran on, which is the number to quote.
+
+- **`final_render_minutes` is an estimate** from a frame of the full render cut short after a
+  second. Against the full renders it predicted it was 0.98 to 1.24 times their time on the T4
+  and 0.97 to 1.36 times on a machine with no GPU, highest where much of the picture is empty
+  background; one full render with no GPU ran 1.4 times as long as estimated. Say "about":
+  on a GPU expect that long or a little less, on the processor sometimes more.
+- **Build and glimpse on `cpu`; render final interiors and every full clip on `t4`.** It rendered
+  17 to 19 times faster at three times the price, so the same frame costs about a sixth. To
+  change tier: save, `engine_stop`, then `engine_start("blender", "t4")` on the same project,
+  where the folder and the `.blend` wait (up in 11 to 15 s here; a GPU can take minutes to find).
+  The tools render on the GPU by themselves there; `device` in their JSON says which.
 - **A job that goes from plan to final frames in one sitting** can start on `t4`: the building
   scripts take the same second there, and each minute costs 2 credits more.
-- **`cpu` engines differ.** The same draft took 24 s on one start and 15 s on another: quote a
-  final from a draft on the engine you have (rendering.md).
-- `l4` and `a10` were not measured. Stop the engine when the frames are confirmed in `previews/`.
+- **`cpu` engines differ.** The same frame took 24 s on one start and 15 s on another: quote a
+  full render from a glimpse on the engine you have.
+- `l4` and `a10` were not measured.
 
 ## What is not possible yet
 
 - **No command channel.** Blender is driven by scripts (recipe 2), and a script cannot be
   stopped once it runs: it holds the window until it returns. Save often.
+- **Sculpting with brushes, painting, and a few operators need a hand on the window**: with no
+  window they fail or do nothing (scripting.md lists them, and surfaces.md shapes a mesh without
+  Sculpt Mode).
 - **Nothing but Blender itself is installed.** No asset library (no people, trees, cars,
   furniture, or material packs), no texture library, and only eight small panoramas (look.md).
   Offer block entourage, procedural materials, and pictures from the library (`generate_image`,
@@ -304,17 +415,17 @@ references' two test scenes (a one-room building on a site; a vase on a backdrop
   picture made from its render, which keeps the design (handoff.md).
 - **Only the add-ons Blender ships.** No DXF, DWG, STEP, IGES, or 3MF importer, no 3D-print
   toolbox, no sun-position add-on, no BIM tools (look.md computes the sun; objects.md checks a
-  print). Blender's online access is off, and installing an extension was not tried.
+  print). Blender's online access is off; an extension you write installs from a local folder
+  (scripting.md).
 - **The window is drawn in software on every tier**, a T4's too, and so is EEVEE, with or
   without the window: on `t4` it took 50 s for a frame Cycles rendered on the GPU in 11, it has
   no bounced light, and it does not take the sky's sun (rendering.md). Use Cycles for what the
   person judges. The viewport's rendered modes were not measured: show renders.
-- **A GPU renders only on a GPU tier**; on `cpu`, asking for one falls back to the CPU and the
-  RENDER line says so. Blender's kept preferences still list the GPU of an earlier engine:
-  trust `gpu_peak` in that line, not a device list.
+- **A GPU renders only on a GPU tier.** Blender's kept preferences still list the GPU of an
+  earlier engine: trust `device` and `gpu_peak` in a tool's JSON, not a device list.
 - **Textures made of nodes stay in Blender.** A GLB or an FBX carries plain values; the
   procedural materials of look.md arrive white and its box-projected pictures unplaced
-  (modeling.md). There is no recipe here for UV unwrapping or baking.
+  (modeling.md). Baked into pictures on a UV map, they travel (surfaces.md).
 - **A plan holds no heights**, and a model does not go back into a drawing: only a cut outline
   returns to CADCraft (handoff.md).
 - **Send to Unreal is not in this engine.** It is in the Blender of an Unreal engine (the
@@ -342,29 +453,26 @@ started: `engine_send` the file, or start the receiver after the export, and con
 ## Show your work
 
 The Screen shows Blender's window; a render is what the person judges. Everything shown is a
-file under `previews/` that a command of this skill wrote (the studio skill has `preview`'s
-rules):
+file under `renders/` that a tool of recipe 3 wrote (the studio skill has `preview`'s rules):
 
 ```text
-preview(engine_id, path="previews/exterior-clay.png", caption="The massing from the south-east, 10:30 in March, in clay")
-preview(engine_id, paths=["previews/exterior-clay.png", "previews/exterior-draft.png"], caption="The same view in clay and with materials", compare=true)
-preview(engine_id, path="previews/exterior-final.png", caption="The exterior at full size, 10:30 in March", version="Exterior v1")
-preview(engine_id, path="previews/house-orbit.mp4", caption="One turn around the building, 4 seconds", version="Orbit v1")
+preview(engine_id, path="renders/exterior-clay-glimpse.png", caption="The massing from the south-east, 10:30 in March, in clay", step: true)
+preview(engine_id, path="renders/house-cameras.png", caption="The four views, each from its camera", step: true)
+preview(engine_id, paths=["renders/exterior-clay-glimpse.png", "renders/house-exterior-south-east-glimpse.png"], caption="The same view in clay and with materials", compare=true)
+preview(engine_id, path="renders/house-exterior-south-east-final.png", caption="The exterior at full size, 10:30 in March", version="Exterior v1")
+preview(engine_id, path="renders/house-orbit-final.mp4", caption="One turn around the building, 4 seconds", version="Orbit v1")
 ```
 
-- A still: `render.py --out previews/<name>.png`; in clay with `--clay`; smaller with `--percent`.
-- A final frame or a clip the person may present gets a `version`; a draft and a clay view do
-  not: they are steps, shown small with `step: true`.
-- A clip: `render.py --frames 1 96 --out previews/<name>/frame`, then the `ffmpeg` line of
-  rendering.md writes `previews/<name>.mp4`.
+- The first picture is owed as soon as there is anything to see, then one per step the person
+  would notice: an object placed, a modifier added, a material's parameter changed. Each is a
+  glimpse with `step: true`.
+- The glimpse the person is asked about (recipe 4) is a `preview` without `step`; the full render
+  and a clip the person may present get a `version`.
 - A model to turn in the conversation or on a page: `print_check.py` (objects.md) writes a
   `.glb` of one object and `export_glb.py` (modeling.md) of a whole scene, and a card's `model`
   component shows it (the `cards` skill).
-- The quickest picture of a stretch of work (an object placed, a modifier added, a material's
-  parameter changed) is a small `render.py --percent` still with `step: true`;
-  `engine_screenshot(engine_id)` is your own look at the window, after closing a render window
+- `engine_screenshot(engine_id)` is your own look at the window, after closing a render window
   that covers the viewport. Say what changed in the craft's words: the object, the modifier and
   its value, the material and its parameter.
 - One preview per stage, with the numbers in your message: the sizes, the sun's hour, the lens,
-  the render time. `brightness` in the RENDER line says whether a picture is too dark (mean
-  under 0.3) or burnt (`clipped` over 0.02) before you look; `look: true` when you must judge it.
+  the render time. `look: true` when you must judge a picture yourself.

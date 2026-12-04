@@ -5,12 +5,15 @@
 
 from __future__ import annotations
 
+import ctypes
 import os
 import subprocess
 import time
 from pathlib import Path
 
 JOB = Path(__file__).resolve().parent / "job.sh"
+# prctl(2): orphaned descendants are handed to this process, as they are to a machine's first one
+PR_SET_CHILD_SUBREAPER = 36
 
 
 def job(workspace: Path, machine: str, *arguments: str) -> subprocess.CompletedProcess:
@@ -172,3 +175,23 @@ def test_a_wait_that_times_out_on_a_job_with_no_start_time_makes_none_up(tmp_pat
     finally:
         subprocess.run(["kill", "--", "-" + (tmp_path / "jobs" / "fetch" / "pid").read_text().strip()], capture_output=True)
         time.sleep(0.2)
+
+
+def test_a_job_starts_again_straight_after_stop_though_nothing_has_collected_its_ended_process(tmp_path: Path) -> None:
+    libc = ctypes.CDLL(None)
+    assert libc.prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) == 0
+    try:
+        assert job(tmp_path, "ta-one", "start", "render", "--", "sleep", "30").returncode == 0
+        assert job(tmp_path, "ta-one", "stop", "render").returncode == 0
+        pid = (tmp_path / "jobs" / "render" / "pid").read_text().strip()
+        assert Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] == "Z", "ended, and not collected yet"
+        again = job(tmp_path, "ta-one", "start", "render", "--", "true")
+        assert again.returncode == 0, again.stderr
+        assert job(tmp_path, "ta-one", "wait", "render", "--timeout", "10").returncode == 0
+    finally:
+        libc.prctl(PR_SET_CHILD_SUBREAPER, 0, 0, 0, 0)
+        try:
+            while os.waitpid(-1, os.WNOHANG) != (0, 0):
+                pass
+        except ChildProcessError:
+            pass

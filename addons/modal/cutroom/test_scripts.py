@@ -16,7 +16,11 @@ tests, saying which is missing. Run with `pytest addons/modal/cutroom`.
 
 from __future__ import annotations
 
+import argparse
+from pathlib import Path
+
 import check
+import common
 import cut
 import explainer
 import fit
@@ -175,6 +179,19 @@ def test_a_layouts_filter_graph_ends_in_the_captioned_picture():
     assert trimmed.startswith("[0:v]crop=iw:floor(ih*0.850/2)*2:0:0[trim];[trim]split")
 
 
+def test_a_glimpse_is_the_finished_picture_at_half_its_size_named_beside_the_cut():
+    graph = cut.video_filter("fill", "auto", "clip.ass")
+    small = common.glimpsed(graph + ";[0:a]volume=1[ao]")
+    assert small.count("[vo]") == 1 and small.endswith(";[full]scale=iw/2:ih/2[vo]"), (
+        "the picture is scaled last, once"
+    )
+    assert graph.replace("[vo]", "[full]") in small, (
+        "what draws the picture is unchanged, captions included"
+    )
+    assert "[0:a]volume=1[ao]" in small, "the sound is untouched"
+    assert common.glimpse_of("edits/launch.mp4") == Path("edits/launch-glimpse.mp4")
+
+
 def test_an_explainers_subtitles_are_sentences_timed_by_their_length():
     parts = explainer.chunks(
         "One short. A second sentence, three times as long as it.", 0.0, 8.0
@@ -317,7 +334,11 @@ def test_the_loudness_read_is_the_summarys_not_a_moments():
     assert (
         check.fps_of("30000/1001") == pytest.approx(29.97, abs=0.01)
         and check.fps_of("0/0") == 0.0
+        and check.fps_of("24") == 24.0
     )
+    assert check.parse_fps("30000/1001") == pytest.approx(29.97, abs=0.01)
+    with pytest.raises(argparse.ArgumentTypeError):
+        check.parse_fps("fast")
     assert check.parse_range("-13:-17") == (-17.0, -13.0) and check.parse_size(
         "1920x1080"
     ) == (1920, 1080)

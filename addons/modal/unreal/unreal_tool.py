@@ -88,12 +88,12 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = ["/usr/local/share/selkies-modal/unreal", "/usr/local/share/selkies-modal", str(HERE), str(HERE.parent)]
 
 from editor import EditorError, answers, run  # noqa: E402
-from render import encode, fail, project_folder, render_sequence  # noqa: E402
+from render import render_sequence  # noqa: E402
+from render_kit import contact_sheet, encode, fail, renders, side_by_side  # noqa: E402
 import project_index  # noqa: E402
 import readiness  # noqa: E402
 
 RESULT_PREFIX = "MOODY_TOOL "
-FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 # What Unreal's importers do not read, and what each is made into first
 CONVERT_PICTURES = (".webp", ".avif", ".heic")
 CONVERT_SOUNDS = (".mp3", ".m4a", ".aac", ".opus")
@@ -129,69 +129,6 @@ def tool(which: str, /, **arguments: object) -> dict:
                 fail(1, f"The Unreal Editor did not run {which}: {answer['error']}")
             return answer
     fail(1, f"The Unreal Editor did not run {which}: {ran.traceback.splitlines()[-1] if ran.traceback else 'it said nothing'}")
-    return {}
-
-
-def renders() -> Path:
-    """The project folder's `renders/`, made if it is not there yet."""
-    folder = project_folder() / "renders"
-    folder.mkdir(parents=True, exist_ok=True)
-    return folder
-
-
-def font(size: int):
-    """The labels' font: DejaVu Sans where the machine has it, else Pillow's own."""
-    from PIL import ImageFont
-
-    try:
-        return ImageFont.truetype(FONT, size)
-    except OSError:
-        return ImageFont.load_default()
-
-
-def contact_sheet(entries: list[dict], sheet: Path, cell: int = 256, columns: int = 6) -> Path | None:
-    """Lay pictures out in a grid, each labeled under it with its name; returns the sheet, or `None` for none."""
-    from PIL import Image, ImageDraw
-
-    pictures = [entry for entry in entries if Path(entry["picture"]).is_file()]
-    if not pictures:
-        return None
-    columns = min(columns, len(pictures))
-    rows = math.ceil(len(pictures) / columns)
-    label = 28
-    image = Image.new("RGB", (columns * cell, rows * (cell + label)), (16, 16, 16))
-    draw = ImageDraw.Draw(image)
-    lettering = font(15)
-    for index, entry in enumerate(pictures):
-        row, column = divmod(index, columns)
-        with Image.open(entry["picture"]) as picture:
-            image.paste(picture.convert("RGB").resize((cell, cell)), (column * cell, row * (cell + label)))
-        name = entry["name"] if len(entry["name"]) <= 30 else entry["name"][:29] + "…"
-        draw.text((column * cell + 8, row * (cell + label) + cell + 5), name, fill=(220, 220, 220), font=lettering)
-    image.save(sheet)
-    return sheet
-
-
-def side_by_side(pictures: list[tuple[str, Path]], sheet: Path) -> Path:
-    """Lay labeled pictures out two to a row, each at half its size, the label in its corner."""
-    from PIL import Image, ImageDraw
-
-    opened = [(label, Image.open(path).convert("RGB")) for label, path in pictures]
-    width, height = opened[0][1].size
-    width, height = width // 2, height // 2
-    columns = 2 if len(opened) > 1 else 1
-    rows = math.ceil(len(opened) / columns)
-    image = Image.new("RGB", (columns * width, rows * height), (0, 0, 0))
-    draw = ImageDraw.Draw(image)
-    lettering = font(max(16, height // 18))
-    for index, (label, picture) in enumerate(opened):
-        row, column = divmod(index, columns)
-        image.paste(picture.resize((width, height)), (column * width, row * height))
-        draw.rectangle((column * width, row * height, column * width + len(label) * height // 30 + 24, row * height + height // 12), fill=(0, 0, 0))
-        draw.text((column * width + 10, row * height + 6), label, fill=(255, 255, 255), font=lettering)
-        picture.close()
-    image.save(sheet)
-    return sheet
 
 
 def converted(files: list[str]) -> tuple[list[str], list[dict]]:
@@ -359,7 +296,6 @@ def wait_for_marker(marker: Path, limit: float) -> dict:
             return json.loads(marker.read_text())
         time.sleep(1)
     fail(4, f"The playtest did not end within {round(limit)} s.")
-    return {}
 
 
 def fetched(asset: str, branch: str, overwrite: bool, look: bool, seconds: float | None) -> dict:

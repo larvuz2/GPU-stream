@@ -136,7 +136,9 @@ from them, and replace any of them with the rule your person gives.
 The engine's own skill (`cutroom` or `hyperframes`, whichever the state names) has every
 command of steps 2, 3, 6, and 7. Hand them to the engine's operator as one job per clip, or one
 job for a batch of clips from one source, with the choices already made: the moment's times,
-the hook, the lines, the language.
+the hook, the lines, the language. In the Cut Room, step 6 is made twice: as a glimpse, small
+and quick, which the person sees first, and in full with its check once they say the glimpse is
+right (the `cutroom` skill's "A glimpse before the cut").
 
 ### Picking moments
 

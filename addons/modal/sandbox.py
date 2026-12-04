@@ -476,6 +476,10 @@ def session_image(app: str = "blender") -> modal.Image:
             .add_local_file(HERE / "blender" / "autostart", "/etc/xdg/openbox/autostart", copy=True)
             .add_local_file(HERE / "blender" / "session.py", f"{SHARE}/blender-session.py", copy=True)
             .add_local_file(HERE / "blender" / "run-python.sh", "/usr/local/bin/selkies-modal-blender", copy=True)
+            # Moody's Blender tools: Blender's side, the command the agent runs, and the finish it shares with Unreal's
+            .add_local_file(HERE / "render_kit.py", f"{SHARE}/render_kit.py", copy=True)
+            .add_local_file(HERE / "blender" / "moody_blender.py", f"{SHARE}/blender/moody_blender.py", copy=True)
+            .add_local_file(HERE / "blender" / "blender_tool.py", "/usr/local/bin/selkies-modal-blender-tool", copy=True)
         )
     return with_session(image, app)
 
@@ -887,6 +891,10 @@ def unreal_desktop(image: modal.Image) -> modal.Image:
         .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)
         .add_local_file(HERE / "blender" / "session.py", f"{SHARE}/blender-session.py", copy=True)
         .add_local_file(HERE / "blender" / "run-python.sh", "/usr/local/bin/selkies-modal-blender", copy=True)
+        # What both sets of tools finish with (render_kit.py), and Moody's Blender tools, as the blender app has them
+        .add_local_file(HERE / "render_kit.py", f"{SHARE}/render_kit.py", copy=True)
+        .add_local_file(HERE / "blender" / "moody_blender.py", f"{SHARE}/blender/moody_blender.py", copy=True)
+        .add_local_file(HERE / "blender" / "blender_tool.py", "/usr/local/bin/selkies-modal-blender-tool", copy=True)
         .run_commands(
             # s6 runs as the session's user and writes its state into the services' folder and beside
             # each service, so both stay that user's, as the base image has them; adding the view's

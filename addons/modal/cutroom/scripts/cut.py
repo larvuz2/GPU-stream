@@ -33,6 +33,7 @@
         [--lines lines.json] [--lines-time source|output] [--voice voice.wav] [--bed-gain 0.3]
         [--cam auto|x:y:w:h] [--title "TEXT" --title-style box|outline --title-secs 0]
         [--captions word|bubble|none] [--cap-y 1180] [--trim-bottom 0.1] [--lang en] [--name STEM]
+        [--glimpse]
 
 A job is what `moments.py` made of a source: `candidates.json` names the
 footage and the moments, `transcript.json` its words. The clip is written to
@@ -68,6 +69,14 @@ captions and muted in the sound (`clean.py`), and the finished clip is
 listened to again, by two models, and muted further until nothing is heard
 or four rounds have passed, in which case the script says the clip must not
 be posted.
+
+`--glimpse` makes the same clip small and quick, to be judged before the cut
+is made: the picture at half its size from the quickest encoder, and no
+listening for swears, which is most of a cut's time. Its files are named
+`<name>-glimpse`, so a finished cut of the same name is left as it is, its
+facts say it was not checked, and the joined parts are not kept. Captions
+leave swears out as they always do; the sound is not muted, so a glimpse is
+never the clip that posts.
 """
 
 from __future__ import annotations
@@ -81,7 +90,9 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from common import (
+    GLIMPSE_ENCODER,
     ffprobe,
+    glimpsed,
     load_json,
     run,
     save_json,
@@ -91,6 +102,16 @@ from common import (
 )
 
 W, H = 1080, 1920
+JOINED_ENCODER = [
+    "-c:v",
+    "libx264",
+    "-preset",
+    "fast",
+    "-crf",
+    "12",
+    "-pix_fmt",
+    "yuv420p",
+]
 # The face panel of the react layout is this tall, which is also where its seam is
 TOP = 730
 GAME_H = H - TOP
@@ -351,13 +372,19 @@ def lines_to_words(lines: list[list[Any]]) -> list[Word]:
     return out
 
 
-def concat_segments(src: str | Path, segs: Sequence[Segment], dst: str | Path) -> Path:
-    """Join the kept parts of a source into one near-lossless file, each at its speed.
+def concat_segments(
+    src: str | Path,
+    segs: Sequence[Segment],
+    dst: str | Path,
+    encoder: Sequence[str] = JOINED_ENCODER,
+) -> Path:
+    """Join the kept parts of a source into one file, each at its speed, near-lossless unless `encoder` says otherwise.
 
     Each part is cut on its own with input seeking and a 30 ms fade at both
     ends of its sound, then the parts are joined without encoding again. A
     source with no sound gets silence, so what follows always has an audio
-    stream to work on.
+    stream to work on. A glimpse passes its own quick `encoder`, since the
+    joined file is encoded once more before anyone sees it.
     """
     dst = Path(dst)
     parts = dst.with_suffix(".parts")
@@ -403,16 +430,7 @@ def concat_segments(src: str | Path, segs: Sequence[Segment], dst: str | Path) -
             "-map",
             "0:a" if has_audio else "1:a",
         ]
-        cmd += [
-            "-c:v",
-            "libx264",
-            "-preset",
-            "fast",
-            "-crf",
-            "12",
-            "-pix_fmt",
-            "yuv420p",
-        ]
+        cmd += encoder
         cmd += ["-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-ac", "2", str(part)]
         run(cmd)
         listing.append(f"file '{part.resolve()}'")
@@ -637,6 +655,11 @@ def arguments() -> argparse.Namespace:
     )
     ap.add_argument("--name", default="", help="output file stem, default clip_<pick>")
     ap.add_argument(
+        "--glimpse",
+        action="store_true",
+        help="a small quick copy to judge first: half size, no swear check, named <name>-glimpse",
+    )
+    ap.add_argument(
         "--lines",
         default="",
         help='json [[start, end, "text"], ...] in source seconds: captions written out',
@@ -699,11 +722,14 @@ def main() -> None:
     segs = parse_segments(a.segments)
     out = job / "edits"
     out.mkdir(exist_ok=True)
-    stem = a.name or f"clip_{a.pick}"
+    stem = (a.name or f"clip_{a.pick}") + ("-glimpse" if a.glimpse else "")
+    checked = not (a.allow_profanity or a.glimpse)
     orig_source = candidates["source"]
     source = orig_source
     if segs:
-        source = str(concat_segments(orig_source, segs, out / f"{stem}.src.mp4"))
+        joined = out / f"{stem}.src.mp4"
+        encoder = GLIMPSE_ENCODER if a.glimpse else JOINED_ENCODER
+        source = str(concat_segments(orig_source, segs, joined, encoder))
         words, total = remap_words(words, segs)
         s0, e0 = 0.0, total
     if out_words is not None:
@@ -818,8 +844,10 @@ def main() -> None:
         focus=a.focus,
         trim_bottom=a.trim_bottom,
     )
+    if a.glimpse:
+        v = glimpsed(v)
     muted: list[tuple[float, float]] = []
-    if not a.allow_profanity:
+    if checked:
         from clean import heard_bad, heard_twice, is_bad, merge, mute_filter
 
         hits = heard_bad(source, s0, e0, language=a.lang)
@@ -862,10 +890,25 @@ def main() -> None:
         sound += ["-af", mute_chain() + "loudnorm=I=-14:TP=-1.5:LRA=11"]
     cmd = [tool("ffmpeg"), "-y", "-v", "error", "-ss", f"{s0:.2f}", "-to", f"{e0:.2f}"]
     cmd += ["-i", source, *sound]
-    cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p"]
+    cmd += (
+        GLIMPSE_ENCODER
+        if a.glimpse
+        else [
+            "-c:v",
+            "libx264",
+            "-preset",
+            "medium",
+            "-crf",
+            "20",
+            "-pix_fmt",
+            "yuv420p",
+        ]
+    )
     cmd += ["-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-movflags", "+faststart"]
     run([*cmd, str(mp4)])
-    if not a.allow_profanity:
+    if a.glimpse and segs:
+        Path(source).unlink()
+    if checked:
         # The finished clip is held to what check.py holds it to; only the sound is made again
         for _ in range(4):
             left = heard_twice(mp4, a.lang)
@@ -931,7 +974,7 @@ def main() -> None:
         "end": e0,
         "segments": segs,
         "muted": muted,
-        "clean": not a.allow_profanity,
+        "clean": checked,
         "source_views": info.get("view_count"),
         "layout": layout,
         "hook": a.hook or a.title,

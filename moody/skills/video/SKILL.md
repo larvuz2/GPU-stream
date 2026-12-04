@@ -93,12 +93,13 @@ applies. Use that one, read its own skill before your first command (`cutroom` f
 `hyperframes` for HyperFrames), and never ask the person to pick between them.
 
 They are good at different things. The Cut Room cuts existing footage: it finds the moments,
-crops, captions, and lays voice and music with FFmpeg. HyperFrames composes a video from HTML,
-CSS, and animation, with footage as one of its layers, which suits titles, diagrams, and motion
-design. Where the job is a poor fit for the engine the state names (a long recording to mine for
-moments with HyperFrames, an animated explainer with no footage in the Cut Room), tell the
-person so in a line, say that Settings, under Video editing, changes it, and do the job with the
-engine the state names.
+crops, captions, and lays voice and music with FFmpeg, and it keeps an edit of several clips
+(generated shots among them) that takes the person's notes one command at a time. HyperFrames
+composes a video from HTML, CSS, and animation, with footage as one of its layers, which suits
+titles, diagrams, and motion design. Where the job is a poor fit for the engine the state
+names (a long recording to mine for moments with HyperFrames, an animated explainer with no
+footage in the Cut Room), tell the person so in a line, say that Settings, under Video editing,
+changes it, and do the job with the engine the state names.
 
 ## Cost and time
 

@@ -100,8 +100,8 @@ For a form that is not turned, build it from boxes, cylinders, and booleans at r
 One script puts a studio around whatever objects you name, sized from what they measure:
 
 ```python
-# A studio around the objects named: a seamless backdrop, three lights, three cameras with a product lens, and
-# a turntable, each sized from what the objects measure. Run it on the open file; it replaces its own work.
+# A studio around the objects named: a seamless backdrop, three lights, and three cameras with a product lens,
+# each sized from what the objects measure. Run it on the open file; it replaces its own work.
 import bpy, bmesh, json, math, os
 from mathutils import Vector
 
@@ -109,7 +109,6 @@ scene = bpy.context.scene
 PRODUCT = ["Vase"]                 # the objects that are the product; they should stand on Z = 0
 VIEWS = [("Product three-quarter", 15.0, 16.0), ("Product front", 0.0, 5.0), ("Product above", 30.0, 45.0)]   # name, degrees round, degrees up
 LENS, FSTOP = 85.0, 8.0
-TURN_FRAMES, FPS = 72, 24
 
 
 def collection(name):
@@ -142,8 +141,6 @@ def aim(obj, target):
 
 # What the product measures, on the surfaces its modifiers make, where it stands
 objects = [bpy.data.objects[name] for name in PRODUCT]
-for obj in objects:
-    obj.parent = None                                  # off an earlier turntable, where this runs again
 bpy.context.view_layer.update()
 points = []
 for obj in objects:
@@ -160,22 +157,6 @@ center = foot + Vector((0.0, 0.0, tall / 2))
 span = max(tall, wide)
 
 studio = collection("Studio")
-# The turntable: the product turns once about its own middle, evenly, so the clip loops
-turntable = fresh("Turntable", None, studio)
-turntable.location = foot
-bpy.context.view_layer.update()
-for obj in objects:
-    obj.parent = turntable
-    obj.matrix_parent_inverse = turntable.matrix_world.inverted()      # it stays where it stands
-for frame, angle in ((1, 0.0), (TURN_FRAMES + 1, 2 * math.pi)):
-    turntable.rotation_euler = (0.0, 0.0, angle)
-    turntable.keyframe_insert("rotation_euler", index=2, frame=frame)
-animation = turntable.animation_data
-for fcurve in animation.action.layers[0].strips[0].channelbag(animation.action_slot).fcurves:
-    for key in fcurve.keyframe_points:
-        key.interpolation = "LINEAR"
-scene.frame_start, scene.frame_end, scene.render.fps = 1, TURN_FRAMES, FPS
-scene.frame_set(1)
 
 # The backdrop: floor, a cove of a quarter circle, and a wall, as one smooth sheet with no visible corner
 depth, back, cove, high, half = 6 * wide + 0.6, 3 * wide + 0.3, 0.25, 4 * span + 0.4, 6 * wide + 0.8
@@ -195,7 +176,7 @@ bm.free()
 sheet.shade_smooth()
 fresh("Backdrop", sheet, studio).data.materials.append(plain("Backdrop paper", (0.78, 0.78, 0.76), 0.9))
 
-# Three-point light: key high at camera left, fill low at camera right at a third of it, rim from behind.
+# Three-point light: key high at camera left, fill low at camera right at a third of its watts, rim from behind.
 # Power grows with the square of the distance, so a larger product is exposed the same.
 reach = 4 * span + 0.5
 for name, at, watts, side in (
@@ -237,22 +218,24 @@ bpy.ops.ed.undo_push(message="Studio")
 bpy.ops.wm.save_mainfile()
 print(json.dumps({"file": os.path.basename(bpy.data.filepath), "product_mm": [round(d * 1000, 1) for d in size], "stands_at_z_mm": round(lo.z * 1000, 2),
                   "camera_distance_m": round(distance, 3), "cameras": [v[0] for v in VIEWS],
-                  "lights_w": {n: round(bpy.data.objects[n].data.energy, 1) for n in ("Key", "Fill", "Rim")}, "frames": [1, TURN_FRAMES, FPS]}))
+                  "lights_w": {n: round(bpy.data.objects[n].data.energy, 1) for n in ("Key", "Fill", "Rim")}}))
 ```
 
 For the vase it answers `{"file": "product.blend", "product_mm": [88.5, 88.5, 179.7],
 "stands_at_z_mm": 0.0, "camera_distance_m": 0.707, "cameras": ["Product three-quarter", "Product
-front", "Product above"], "lights_w": {"Key": 32.7, "Fill": 10.4, "Rim": 44.6}, "frames": [1, 72,
-24]}`; for the bracket (`PRODUCT = ["bracket"]`), 120 by 80 by 3 mm, 0.425 m, and lights of
-21.1, 6.7, and 28.8 W.
+front", "Product above"], "lights_w": {"Key": 32.7, "Fill": 10.4, "Rim": 44.6}}`; for the bracket
+(`PRODUCT = ["bracket"]`), 120 by 80 by 3 mm, 0.425 m, and lights of 21.1, 6.7, and 28.8 W.
 
 - **The backdrop is one sheet**: floor, a quarter-circle cove, and a wall, shaded smooth, so
   there is no horizon line behind the product.
 - **Three lights, each aimed at the product's middle**: the key high at camera left, the fill
-  low at camera right at a third of the key, the rim behind and above to lift the edge off the
-  backdrop. Power scales with the square of their distance, so a larger product is exposed the
-  same. For a darker, more dramatic picture halve the fill; for a catalog picture raise it to
-  two thirds of the key.
+  low at camera right, the rim behind and above to lift the edge off the backdrop. The fill has
+  a third of the key's watts but stands closer (1.40 m to the key's 1.80 m for the vase), so
+  half the key's light reaches the product: on a gray card at its middle, 0.50 of the key facing
+  each light (1.0 stop under) and 0.58 facing the three-quarter camera (0.8 stop). Power scales
+  with the square of their distance, so a larger product is exposed the same. For a darker, more
+  dramatic picture halve the fill's watts; at two thirds of the key's watts it arrives about as
+  bright as the key, a flat catalog light.
 - **Three views** at one distance: three-quarter (15° round, 16° up), front, and from above
   (45° up). Change `VIEWS` for others; a flat part reads best from above.
 - **85 mm, focused on the product's middle, f/8.** Lower the f-number only for a detail.
@@ -264,31 +247,37 @@ front", "Product above"], "lights_w": {"Key": 32.7, "Fill": 10.4, "Rim": 44.6}, 
   highlights from the three lights alone; look.md's panorama world adds soft reflections, and
   brightens the picture.
 
-The three views as drafts, then each final with `--samples 128` and no `--percent`:
+Save, then the three views as glimpses on one labeled sheet, `renders/product-cameras.png`:
 
 ```bash
-cd "$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}" && for view in "three-quarter" "front" "above"; do blender -b product.blend --python-exit-code 1 --python scripts/render.py -- --camera "Product $view" --out "previews/product-$view.png" --percent 50 2>&1 | grep "^RENDER\|rror:"; done
+cd "$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}" && selkies-modal-blender-tool cameras product.blend
 ```
 
-Each draft took 15 s on one `cpu` engine and 24 s on another, and 2.8 s on `t4` with `--device
-OPTIX`; the final at 1600 by 1200 and 128 samples took 181 s on `cpu` and 10 s on `t4`. Read
-`brightness.mean`: a high-key picture on this backdrop sits near 0.73. Over 0.85 the product is
-washing out: lower `--exposure` by a stop.
+The view the person picks is `selkies-modal-blender-tool render product.blend --camera "Product
+front"`: `renders/product-product-front-glimpse.png` and its `final_render_minutes`; on a yes,
+the same command with `--final` as a job writes `renders/product-product-front-final.png` at
+1600 by 1200 and 128 samples, which took 181 s on `cpu` and 10 s on `t4`. Read
+`brightness.mean`: the front glimpse of the vase on this backdrop read 0.733. Over 0.85 the
+product is washing out: `selkies-modal-blender-tool looks product.blend --exposures -1,-0.5,0`
+shows the choice side by side, and the chosen exposure goes into the file's
+`scene.view_settings.exposure` before the final.
 
 ## The turntable
 
-The studio parents the product to an empty named `Turntable` that turns once in 72 frames, with
-linear keys so the turn is even and the clip loops. On a GPU tier, in one command:
+The `turntable` tool turns the product once about its middle, evenly, in front of the file's own
+camera and lights; nothing is keyed or saved in the file, so the studio script keys nothing:
 
 ```bash
-cd "$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}" && blender -b product.blend --python-exit-code 1 --python scripts/render.py -- --device OPTIX --out previews/turntable/frame --frames 1 72 --percent 50 --samples 32 2>&1 | grep "^RENDER\|rror:" && ffmpeg -y -loglevel error -framerate 24 -i previews/turntable/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 18 -movflags +faststart previews/turntable.mp4 && ls -l previews/turntable.mp4
+cd "$SELKIES_MODAL_WORKSPACE/${SELKIES_MODAL_PROJECT:-projects/default}" && selkies-modal-blender-tool turntable product.blend Vase --seconds 3
 ```
 
-On `t4` the 72 frames took 53 s (0.73 s a frame) and the clip is 61 kB. On `cpu` a frame took
-12.4 s, so the range is 15 minutes: start the render as a job (rendering.md) and encode when it
-is done. A product that is the same all the way round, as this vase is, shows nothing by
-turning: say so, and offer the three views instead, or turn something with a handle, a label,
-or a face.
+It writes `renders/product-turntable-glimpse.mp4`, a flipbook where the time budget does not
+reach every frame (`every`); name the objects of `PRODUCT`, or their collection. The full turn is
+the same command with `--final`, as a job, at the file's 1600 by 1200: on a 4-core machine with
+no GPU the glimpse estimated 222 minutes for 4 s at 128 samples and 46 for 3 s at `--samples
+32`, so quote `final_render_minutes` before you start it. A product that is the same all the
+way round, as this vase is, shows nothing by turning: say so, and offer the three views
+instead, or turn something with a handle, a label, or a face.
 
 ## A file for a printer, a file for a page
 
@@ -379,7 +368,7 @@ printer needs care with. Say so; do not call a form printable on the topology al
 - **GLB** is for the page: 536 kB for the vase, with its color and clear coat. Show it turning
   in the conversation with a card's `model` component (the `cards` skill has the component;
   name the file in the card's `media`). A GLB carries plain values only: a material made of
-  texture nodes arrives white (modeling.md).
+  texture nodes arrives white unless baked (surfaces.md).
 
 ## A model someone brings: "make this printable"
 

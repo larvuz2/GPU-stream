@@ -1,7 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The parts of `selkies-modal-unreal-tool` (`unreal_tool.py`) that need no editor: sheets, conversions, and health.
+"""The parts of `selkies-modal-unreal-tool` (`unreal_tool.py`) that need no editor: conversions, health, and playtests.
 
 The tools themselves run inside Unreal (`moody_unreal.py`) and were run in the editor on a T4 with the Third
 Person template (the launcher's README, Moody's Unreal tools).
@@ -26,26 +26,12 @@ sys.path.insert(0, str(HERE))
 spec = importlib.util.spec_from_file_location("unreal_tool", HERE / "unreal_tool.py")
 unreal_tool = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(unreal_tool)
+import render_kit  # noqa: E402
 
 
 def picture(path: Path, color: tuple[int, int, int], size: tuple[int, int] = (64, 64)) -> Path:
     Image.new("RGB", size, color).save(path)
     return path
-
-
-def test_a_contact_sheet_lays_out_every_picture_that_exists_and_none_for_nothing(tmp_path: Path) -> None:
-    entries = [{"name": f"SKM_{n}", "picture": str(picture(tmp_path / f"{n}.png", (40 * n, 0, 0)))} for n in range(1, 8)]
-    entries.append({"name": "Gone", "picture": str(tmp_path / "gone.png")})
-    sheet = unreal_tool.contact_sheet(entries, tmp_path / "sheet.png", cell=100, columns=4)
-    with Image.open(sheet) as made:
-        assert made.size == (400, 2 * (100 + 28)), "seven pictures in two rows of four, the missing one left out"
-    assert unreal_tool.contact_sheet([{"name": "Gone", "picture": str(tmp_path / "gone.png")}], tmp_path / "none.png") is None
-
-
-def test_looks_are_laid_out_two_to_a_row_at_half_size(tmp_path: Path) -> None:
-    looks = [(mood, picture(tmp_path / f"{mood}.png", (10 * n, 10 * n, 10 * n), (960, 540))) for n, mood in enumerate(("warm", "cool", "night", "noir"))]
-    with Image.open(unreal_tool.side_by_side(looks, tmp_path / "looks.jpg")) as sheet:
-        assert sheet.size == (960, 540)
 
 
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
@@ -78,7 +64,7 @@ def test_the_health_report_adds_the_heaviest_assets_log_errors_and_missing_plugi
         "[2026.12.01-02.00.00:000][  0]LogInit: Display: fine\n"
         "[2026.12.01-02.00.01:000][  0]LogShaderCompilers: Error: Failed to compile Material /Game/M_Water\n"
     )
-    monkeypatch.setattr(unreal_tool, "project_folder", lambda: tmp_path / "moody")
+    monkeypatch.setattr(render_kit, "project_folder", lambda: tmp_path / "moody")
     found, report = unreal_tool.health_report({
         "project_dir": str(project), "level": "/Game/Maps/Big.Big", "packages": 2, "counts": {"StaticMesh": 1},
         "broken_references": [{"package": "/Game/A", "missing": "/Game/B"}], "actors_missing_meshes": [],

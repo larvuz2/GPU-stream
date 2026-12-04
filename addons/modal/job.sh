@@ -90,9 +90,11 @@ here() {
   [ "$(cat "$1/machine" 2> /dev/null)" = "$(machine)" ]
 }
 
-# Whether the job in $1 runs: started on this machine, and its process alive
+# Whether the job in $1 runs: started on this machine, and its process alive. One that has ended and waits to
+# be collected (a zombie) still answers a signal, and a job just stopped is one until the machine's first
+# process collects it.
 alive() {
-  [ -f "$1/pid" ] && here "$1" && kill -0 "$(cat "$1/pid")" 2> /dev/null
+  [ -f "$1/pid" ] && here "$1" && case "$(ps -o stat= -p "$(cat "$1/pid")" 2> /dev/null)" in '' | Z*) false ;; esac
 }
 
 # Whether a process of the group led by $1 lives (a zombie has already ended)

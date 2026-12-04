@@ -1,6 +1,6 @@
 ---
 name: cutroom
-description: Edit video by code in the Cut Room, an engine with no application to click. Map footage (a frame for every second, scene cuts, a transcript with word times), find the moments in it, cut vertical clips with captions and a hook, cut horizontal explainers under a narration with subtitles, a headline, and music, lay and master voices, mute swearing, check the result, and fit it to a size, all with commands. Use it whenever a turn's state says a video edited by code is made in the Cut Room, which is the default for Social Media and Education videos, and whenever footage has to be cut, captioned, voiced, or measured without a timeline.
+description: Edit video by code in the Cut Room, an engine with no application to click. Map footage (a frame for every second, scene cuts, a transcript with word times), find the moments in it, cut vertical clips with captions and a hook, cut horizontal explainers under a narration with subtitles, a headline, and music, keep an edit of several clips and take a director's notes on it (handles, a second more, a flip, a swap, a shot replaced or made again), lay and master voices, mute swearing, check the result, and fit it to a size, all with commands, each cut shown as a small quick glimpse before it is made in full. Use it whenever a turn's state says a video edited by code is made in the Cut Room, which is the default for Social Media and Education videos, and whenever footage or generated shots have to be cut, assembled, changed on the person's notes, captioned, voiced, or measured without a timeline.
 ---
 
 <!--
@@ -40,8 +40,8 @@ description: Edit video by code in the Cut Room, an engine with no application t
 # Cut Room
 
 The Cut Room is a machine with FFmpeg, speech-to-text, a voice-mastering chain, and a set of
-scripts that each do one step of an edit. There is no timeline and no window to click: every
-edit is a command you run with `engine_exec`, and what a command prints is what you know.
+scripts that each do one step of an edit. There is no window to click: every edit is a command
+you run with `engine_exec`, and what a command prints is what you know.
 
 Two things follow from that, and they shape every recipe here.
 
@@ -53,12 +53,13 @@ Two things follow from that, and they shape every recipe here.
   material or their word calls for another look, length, layout, or level, change it, and say
   in a line what you changed and why. Their rules outrank this file.
 
-The detail is in two references. Read the one a step needs before you run it:
+The detail is in three references. Read the one a step needs before you run it:
 
 | Reference | Read it before |
 |---|---|
 | [references/commands.md](references/commands.md) | your first command, and whenever you need a script's parameters, what it prints, or what its failures mean |
 | [references/cutting.md](references/cutting.md) | choosing what to keep, where a clip starts, how to frame it, and how to lay voices, for a vertical clip or an explainer |
+| [references/editing.md](references/editing.md) | assembling several clips into an edit, and every note the person gives on one: handles, a second more or less, a flip, a swap, a shot replaced or made again, sound |
 
 ## What it can do
 
@@ -68,6 +69,13 @@ Answer what it can do from here, without starting an engine; the sections below 
   a transcript with word times), finds the moments in it, cuts vertical clips with captions and a hook, cuts
   horizontal explainers under a narration with subtitles, a headline, and music, lays and masters voices, mutes
   swearing, checks the result, fits it to a size, and makes another language's version.
+- **Keeps an edit of several clips and takes notes on it**, as an editor does for a director: says
+  what handles a clip has, gives a second more or takes one off, flips, slows, reframes, swaps,
+  removes, or replaces a clip, cuts in a shot made again, dissolves, fades, and lays music, a
+  voice, and effects. Each note is one command, and takes under a second. Videos and pictures of
+  any size, frame rate, or color standard sit together in one edit.
+- **Shows a glimpse first**: every cut is made small and quick, shown, and made in full only when
+  the person says it is right.
 - **Where and cost:** a machine on `cpu`, its minutes only; nothing in it costs anything else.
 - **Not here:** YouTube addresses are refused from the engine, nothing speaks in it (generate each line with
   `generate_audio`), and the vertical cutter has no music or headline; the rest is in "What is not possible
@@ -76,8 +84,9 @@ Answer what it can do from here, without starting an engine; the sections below 
 ## When this applies
 
 The turn's state names the Cut Room (`cutroom`) as where a video edited by code is made, or the
-person has footage to cut, caption, voice, translate, or measure and no need of a timeline. It
-is the default way a Social Media or an Education video is made.
+person has footage to cut, caption, voice, translate, or measure, or clips to assemble and give
+notes on (generated shots, takes, pictures), and no need of a timeline. It is the default way a
+Social Media or an Education video is made.
 
 Not here: which kind of video to make, the hook's wording, the script, and the words of the
 post are the `video` skill's. A film cut shot by shot with color and a mix is FilmCraft's
@@ -93,14 +102,54 @@ the person has switched it on.
 3. **Ask** only what is theirs: which moment, which hook, which voice, whether it posts.
    `ask_user(question, options, recommended)`, one decision a question.
 4. **Voice first, then the cut.** The narration sets the length; the footage is fitted to it.
-5. **Cut, check, look.** Run the cut, run `cutroom check`, then look at frame 1 and a sheet of
-   check frames yourself.
-6. **Show** with `preview` and a `version`, say what to listen for, and record the cut and the
+5. **Glimpse, show, ask.** Make the cut small and quick first (`--glimpse`, or `edit NAME
+   glimpse`), show it with `preview`, and ask: "Do you like it? Shall I render it in full? It
+   takes about N minutes." ([A glimpse before the cut](#a-glimpse-before-the-cut)). On a note,
+   change it and glimpse again.
+6. **On yes: cut, check, look.** Run the cut in full, run `cutroom check`, then look at frame 1
+   and a sheet of check frames yourself. An edit is looked at with `edit NAME sheet` (every
+   clip's first and last frame, from its glimpse) and `edit NAME still N` (one frame at full
+   size), and checked only where it holds footage that talks.
+7. **Show** with `preview` and a `version`, say what to listen for, and record the cut and the
    rule behind every change the person asks for.
 
 Checkpoints, always asked first: starting the engine (the page asks), any generated voice,
-music, or picture and its cost, replacing a version the person approved, and anything that
-leaves the studio. Nothing here posts anywhere.
+music, or picture and its cost, every cut made in full (the person has seen its glimpse and
+heard its minutes), replacing a version the person approved, and anything that leaves the
+studio. Nothing here posts anywhere.
+
+## A glimpse before the cut
+
+Whatever the person asks to see, show a glimpse first, and make the cut in full only when they
+say so. A glimpse is the same cut, small, from the quickest encoder, with none of the slow work:
+it is how a cut is found, note by note, at the least cost in time and machine.
+
+| What is cut | Its glimpse | N, the minutes of the full cut |
+|---|---|---|
+| A vertical clip | the same `cut` command with `--glimpse`: `jobs/<id>/edits/<name>-glimpse.mp4`, 540 by 960, not listened to for swears | about seven times the clip's length, and four more for its check |
+| An explainer | the same `explainer` command with `--glimpse`: `edits/<name>-glimpse.mp4`, 960 by 540, not listened to | about three times its length, and four more for its check |
+| An edit of several clips | `edit NAME glimpse`: `edits/<name>-glimpse.mp4`, 640 px on its long side, each clip's number in the corner | `final_render_minutes`, which the glimpse printed after timing a piece of the full render |
+
+1. **Make the glimpse**, with every choice already in the command: the parts, the hook, the
+   lines, the voice.
+2. **Show it**: `preview(engine_id, path="…-glimpse.mp4", caption=…)`, with no `version`.
+3. **Ask**: say in one line that this is a glimpse, small and quick, not the finished cut; then
+   `ask_user` "Do you like it? Shall I render it in full? It takes about N minutes." ("under a
+   minute" where it is), with "Render it in full" and "Change something first". Never mention
+   cost or credits.
+4. **On a change, change it and glimpse again**: one change between two glimpses, so the person
+   sees what it did.
+5. **On yes, make the cut in full**: the same command without `--glimpse`, or `edit NAME
+   render`; as a job where N is over three minutes. Then `check`, your own look at its frames,
+   and `preview` with a `version`. An edit's render already says its size and frame rate and is
+   brought to -14 LUFS, so its `check` is for the one thing nothing has listened to: where the
+   edit holds footage that talks, run `cutroom check edits/<name>.mp4 --size WxH --fps F`
+   before you show it, with the size and rate the render printed. It listens to the whole edit,
+   so start it as a job (5 min 47 s for a 45 s edit with music), and where the edit is longer
+   than 60 s give it a `--rules` file that says `max_seconds:`.
+
+A glimpse is never what is posted or kept: a vertical clip's glimpse has not been listened to,
+so a swear the full cut would mute can still be heard in it. Say so when the footage swears.
 
 ## The engine
 
@@ -122,9 +171,9 @@ engine_exec(engine_id, "cutroom versions")        what the image holds, each par
   you give a script is relative to the project folder**: `footage/a.mp4`, `jobs/<id>`.
 - Any other command starts in the home directory. Begin it with
   `cd "$(selkies-modal-project)" && ` to work in the project folder.
-- `engine_exec` waits five minutes at most. A cut and its check take about six times the
-  clip's length together, so anything over forty seconds of output, and every batch, runs as a
-  job you start and then wait on:
+- `engine_exec` waits five minutes at most. A vertical cut takes about seven times the clip's
+  length and its check about four, so a full cut of anything over thirty seconds of output, and
+  every batch, runs as a job you start and then wait on:
 
 ```text
 engine_exec(engine_id, "selkies-modal-job start cut-01 -- cutroom cut jobs/<id> --pick 1 --layout blur --hook 'TEXT'")
@@ -139,7 +188,8 @@ library/<tag>/        what engine_import brought: footage, voice takes, music, a
 footage/              footage you downloaded or joined
 jobs/<name>-<hash>/   one source's work: transcript.json, candidates.md, edits/<clip>.mp4 .ass .json
 narration/<name>/     a laid narration: voice.wav, voice_warm.wav, lines.json
-edits/                horizontal cuts and their copies fitted to a size
+edits/                horizontal cuts and their copies fitted to a size; an edit's render and its glimpse
+edits/<name>/         one edit of several clips: its list, its earlier states, its rendered pieces
 sheets/<name>/        contact sheets and check frames
 ```
 
@@ -179,13 +229,15 @@ transcript of it is invented words.
 ### 3. A vertical clip
 
 ```text
+engine_exec(engine_id, "cutroom cut jobs/<id> --pick 1 --layout focus --name <clip> --segments '10.0-18.5,0.5-3.0@2,20.0-24.5' --focus '0:0.5,4:0.62,8.49:0.62,8.5:0.5' --hook 'This fractal never ENDS' --glimpse")
 engine_exec(engine_id, "cutroom cut jobs/<id> --pick 1 --layout focus --name <clip> --segments '10.0-18.5,0.5-3.0@2,20.0-24.5' --focus '0:0.5,4:0.62,8.49:0.62,8.5:0.5' --hook 'This fractal never ENDS'")
 engine_exec(engine_id, "cutroom sheet jobs/<id>/edits/<clip>.mp4 --at 0.2,3,9,13 --out sheets/<clip>")
 engine_exec(engine_id, "cutroom check jobs/<id>/edits/<clip>.mp4 --caption '<the words of the post>'")
 ```
 
-1080 by 1920, 30 frames a second, captions word by word from the transcript, the hook above a
-4:5 window for the whole clip, at -14 LUFS. `--segments` are the parts kept, in source seconds,
+The first line is the glimpse the person judges; the second, the cut, runs on their yes. 1080 by
+1920, 30 frames a second, captions word by word from the transcript, the hook above a 4:5 window
+for the whole clip, at -14 LUFS. `--segments` are the parts kept, in source seconds,
 joined with jump cuts (`a-b@2` twice as fast, `@0.5` a half-speed replay); `--focus` is where
 the window looks over time. Leave `--segments` and `--focus` out and name a `--layout`
 (`blur`, the default, `fill`, `facecam`, `react`) for a moment cut whole. The cut mutes every
@@ -214,7 +266,8 @@ engine_exec(engine_id, "cutroom check edits/explainer_base.mp4 --size 1920x1080"
 
 1920 by 1080: the parts at their speeds with a speed badge over the fast ones, a subtitle a
 sentence, the headline thrown word by word at the seconds `words` printed, music ducked under
-the mastered voice. An opening with a sign that pops in on a word, and a copy fitted to a size:
+the mastered voice. The same `explainer` command with `--glimpse` comes first, and this one on
+the person's yes. An opening with a sign that pops in on a word, and a copy fitted to a size:
 
 ```text
 engine_exec(engine_id, "cutroom key library/sign/01-sign.png art/sign.png")
@@ -253,6 +306,27 @@ engine_exec(engine_id, "cutroom translate jobs/<id> --pick 1 --lang es --text tr
 same shape to a file in the project folder, and give it back with `--text`. `--voice` has a
 stock voice speak the translated hook over the first 2.5 seconds.
 
+### 7. An edit of several clips, taken note by note
+
+```text
+engine_exec(engine_id, "cutroom edit teaser add library/gate/01-gate.mp4 library/rider/01-rider.mp4 library/chase/01-chase.mp4")
+engine_exec(engine_id, "cutroom edit teaser show")
+engine_exec(engine_id, "cutroom edit teaser glimpse")
+engine_exec(engine_id, "cutroom edit teaser extend 2 --tail 1")
+engine_exec(engine_id, "cutroom edit teaser set 3 --flip h")
+engine_exec(engine_id, "cutroom edit teaser replace 1 library/gate/02-gate.mp4")
+engine_exec(engine_id, "cutroom edit teaser glimpse")
+engine_exec(engine_id, "cutroom edit teaser render")
+```
+
+Generated shots, takes, and pictures, in the order they play, each a stretch of its file. `show`
+lists every clip with its place, its length, and its handles (how much more of the source there
+is before and after it). Each of the person's notes is one command, a glimpse after it makes
+again only the clips the note touched (and the small pieces of the clips after one whose number
+the note moved), and `render` is the full cut, made on their yes, in the
+edit's own size and frame rate at -14 LUFS. editing.md has what each note becomes, what to do
+when a clip has no handles, how a shot is made again and cut in, and the sound.
+
 ## The settled numbers
 
 Start from these. Each is a parameter of the script named; commands.md has the rest.
@@ -261,10 +335,12 @@ Start from these. Each is a parameter of the script named; commands.md has the r
 |---|---|---|
 | Vertical clip | 1080 by 1920, 30 fps, 15 to 20 s, 30 at most | `cut` |
 | Explainer | 1920 by 1080, 30 fps, 30 to 45 s | `explainer` |
-| Loudness of a finished cut | -14 LUFS, true peak under -1.5 dB | `cut`, `explainer` |
+| An edit of several clips | its first clip's size and its first video's frame rate | `edit` |
+| A glimpse | half the cut's size; an edit's, 640 px on its long side | `--glimpse`, `edit NAME glimpse` |
+| Loudness of a finished cut | -14 LUFS, true peak under -1.5 dB; an `edit`'s samples are limited there before its one AAC encode | `cut`, `explainer`, `edit` |
 | Loudness of a mastered voice | -16 LUFS, dry, preset `studio_warm` | `vo_master` |
 | The footage's own sound under voices | 0.3 in a clip, 0.2 in an explainer | `--bed-gain` |
-| Music under a narration | 0.16, ducked further while the voice speaks; about 10 dB under it | `--music-gain` |
+| Music under a narration | 0.16, ducked further while the voice speaks; about 10 dB under it | `--music-gain`, `edit NAME sound` |
 | Reaction voices | spoken 1.25 times as fast (1.3 for a montage), a color a speaker: `FFFFFF`, `8FE6FF`, `FF9AD2` | `narrate` |
 | Captions | capitals, three words at most, the spoken word yellow, centered at 1420 px in the focus layout | `cut` |
 | Captions against text in the footage | 1180 to sit above it, 1540 to sit below it | `--cap-y` |
@@ -304,7 +380,8 @@ and a new engine opens on it in seconds. Nothing in the engine costs anything el
 call no paid service. Voices, music, and pictures are `generate_audio`'s and
 `generate_image`'s, priced by their own tools; quote them before you make them.
 
-Measured on the `cpu` tier, with a 30 s 1080p source, over two runs:
+Measured on the `cpu` tier, with a 30 s 1080p source, over two runs; the `--glimpse` and `edit`
+rows on four cores, the most that tier uses:
 
 | Step | Time |
 |---|---|
@@ -314,18 +391,34 @@ Measured on the `cpu` tier, with a 30 s 1080p source, over two runs:
 | `words` for one take or ten seconds | 7 to 9 s |
 | `narrate`, `vo_master`, `key`, `chime`, `levels` | 1 to 3 s each |
 | `cut`, a 14 s vertical clip with its own swear check | 85 to 115 s |
+| `cut --glimpse`, the same clip | 16 s |
 | `cut`, an 8.5 s clip under narration | 60 s |
 | `cut --layout react`, a 10 s clip, camera found by itself | 70 to 85 s |
 | `check` of a 14 to 20 s cut | 50 to 100 s |
 | `explainer`, 19.5 s with music and a headline | 55 to 75 s |
+| `explainer --glimpse`, the same | 6 s |
 | `reveal` over it | 15 to 19 s |
 | `fit`, two passes over 19.5 s | 14 to 17 s |
 | `join` of 42 s of 1080p | 24 s |
 | `clean`, 30 s | 35 s |
+| `edit`, one note (`add`, `trim`, `extend`, `roll`, `slip`, `split`, `move`, `remove`, `replace`, `set`, `sound`, `fade`, `undo`) | under 1 s |
+| `edit glimpse`, nine 1080p clips, 40 s, the first time | 5 to 7 s |
+| `edit glimpse` after one note | 2 to 4 s |
+| `edit glimpse` after a note that moves the clips' numbers, eleven clips | 6 to 8 s |
+| `edit render`, the same edit at 45 s, the first time | 20 s |
+| `edit render` after one note | 3 to 5 s |
+| `edit sheet` with the glimpse current, `edit still` | 1 to 3 s; a sheet of 41 clips, 8 s |
+| `edit glimpse` and `edit render`, 41 clips, 2:46, the first time | 22 s and 50 to 80 s |
+| `edit glimpse` and `edit render` of that edit after one note | 4 to 9 s and 9 to 12 s |
+| `check` of an 8 s edit with one spoken line | 34 s |
+| `check` of a 45 s edit with music and one spoken line | 5 min 47 s |
 
 Most of a cut's time is the swear check, which listens to the result with two speech models.
-Say before a batch how long it will take: about six times a clip's length for the cut, and
-about four times for its check.
+Say before a batch how long it will take: about seven times a clip's length for a vertical cut,
+about three times for an explainer, and about four times for a check, up to eight where music
+plays under the words. An edit has no listening in it and keeps the pieces it rendered that it
+still uses, so its time is the clips a note changed; the glimpse measures the full render on
+the machine and prints it.
 
 ## What is not possible yet
 
@@ -384,6 +477,7 @@ The person sees the conversation, not your commands. Show:
 ```text
 preview(engine_id, path="sheets/clip/sheet_01.jpg", caption="The footage, a frame a second", look=true)
 preview(engine_id, path="sheets/<clip>/frames.jpg", caption="Frame 1 and three more of the cut", look=true)
+preview(engine_id, path="edits/teaser-glimpse.mp4", caption="A glimpse of the cut with the rider flipped: small and quick, the numbers are for pointing")
 preview(engine_id, path="jobs/<id>/edits/<clip>.mp4", caption="The clip with the new hook; listen for the voices over the music", version="Rough cut")
 preview(engine_id, paths=["edits/explainer_v1.mp4", "edits/explainer_v2.mp4"], caption="Before and after the music came down", compare=true)
 ```
@@ -393,6 +487,7 @@ preview(engine_id, paths=["edits/explainer_v1.mp4", "edits/explainer_v2.mp4"], c
   or a title lands on, and one of every caption position you changed.
 - A finished cut goes with a `version` ("Rough cut", "v2"), so the person's Latest panel plays
   it. Check frames and sheets are steps, not versions: give them `step: true` and no `version`.
+  A glimpse is neither: it is shown for the person to judge, with no `version` and no `step`.
 - `preview` tells you the file's length, size, loudness, and peak. They should agree with
   `cutroom levels`.
 - Say in the caption what changed and what to listen for. One preview a stage, not a command.

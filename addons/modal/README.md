@@ -235,6 +235,117 @@ both sides. What the receiving session got is in its own mount, so it reaches
 the Volume from there too. A FilmCraft session running since before a
 SoundCraft session bounced a WAV imported it once `send` had brought it.
 
+## Moody's Blender tools
+
+`selkies-modal-blender-tool` runs one of seven tools on a saved `.blend` of the
+project (`blender/blender_tool.py`, its side inside Blender
+`blender/moody_blender.py`), and prints what it made as one line of JSON; one
+that refuses (no such camera, a file that is not a `.blend`, a clip whose
+first frame is after its last) says why in a sentence and ends with status
+1. Each runs in a Blender with no window, on the file as it was last saved,
+so the Blender on the page stays free and the file is never written.
+Everything goes under `renders/` in the project folder. The Blender image
+and the Unreal desktop, which carries Blender too, both have it.
+
+A tool makes a **glimpse** unless told `--final`: the same picture at 640
+pixels on its long side (480 for a clip, 320 for a frame of a sheet), with at
+most 16 samples and the denoiser on, and nothing else of the look changed. The
+full render is the same command with `--final`: the file's own size, and its
+samples up to 128 unless `--samples` says more. A glimpse reports
+`final_render_minutes`, so the person can be asked whether the full render is
+worth its time before any of it is spent.
+
+| Tool | What it does | T4 machine | Machine with no GPU |
+|---|---|---|---|
+| `render FILE` | The frame the file was saved on, or `--frame N`, as a glimpse; `--final` in full | 6.5 to 6.8 s; in full 10.2 to 10.6 s, a close view through glass 13.7 to 14.1 s | 5.6 to 7.1 s; in full 25 to 28 s, the close view 40 s |
+| `render FILE --from F --to L`, `--animation` | A clip; its glimpse refines within `--within` seconds (90 unless given): a few frames across the range, then the frames between, so a heavy scene gives a flipbook of evenly spaced frames (`every`) in the time a light one gives every frame | 12 frames in 5.9 s; 48 frames of a rigid-body simulation in 10.4 s; 12 frames in full, at 1920 x 1080, in 76.7 s | 12 frames in 7.3 s; the 48 frames in 19.3 s; the 12 in full in 294 s |
+| `turntable FILE TARGET...` | The named objects or collections turning once in front of the file's own camera and lights; nothing is keyed into the file | 96 frames in 15.9 s; 6 frames in full in 40.8 s | 96 frames in 38.0 s; 6 in full in 140 s on one start of the machine and 215 s on another |
+| `orbit FILE [--target NAME]...` | A camera the tool brings, circling what was named, or everything, fitted to its bounds | 96 frames round everything in 12.6 s | 27.6 s |
+| `cameras FILE` | A glimpse from every camera of the file, on one labeled sheet | two cameras in 4.6 s | 3.4 s |
+| `sheet FILE` | `--count` frames (12 unless given) evenly spaced over the scene's range, on one sheet | 12 frames in 5.8 s | 5.2 s |
+| `looks FILE` | One glimpse under several view settings, side by side: the frame is rendered once into OpenEXR and each look is a save of it | four looks in 4.6 s | 3.8 s |
+| `health FILE` | What would spoil a render or an export, and what makes a render slow, as `renders/<file>-health.md` | 3.2 s | 2.3 s |
+
+Measured on 2026-12-03 with `selkies-modal`'s own sessions, a `T4` (Tesla T4,
+15 GiB) and one with no GPU, both reporting 18 cores, on a file of a few objects, one
+of glass, on a floor under a sky (1920 x 1080, 128 samples, Cycles) and on a
+48-frame file of falling boxes (1280 x 720). The times are the tool's own
+`render_seconds`: Blender starting, the file loading, the render, and its
+pictures being written; the first glimpse after a machine starts took 9.6 s
+on the T4. The glimpses of a clip, a turntable, and an orbit were measured on
+both machines before a glimpse timed a frame of the full render, which adds
+the 1.4 to 2.0 s that frame took on the T4 and the 2.3 to 3.8 s it took
+without a GPU: with it, a glimpse of 12 of the falling boxes' frames took
+7.8 s on the T4 and 9.2 s without a GPU. Cycles rendered
+on `OPTIX: Tesla T4` with the GPU 98 to 99% busy in the full renders. EEVEE
+draws in software on these machines (`OPENGL: llvmpipe`), on the T4 as
+elsewhere: its glimpse of the same still took 20.3 s on the T4 and 15.4 s
+without a GPU, so Cycles is the engine the tools render with, whatever engine
+the file names, unless told `--engine BLENDER_EEVEE`; `health` notes a file
+that names another.
+
+- **The estimate.** A Cycles glimpse ends with a frame of the full render
+  (its size, its denoiser, its file format) cut short after a second of
+  sampling (`timed_frame`). A frame in full is taken to be that one plus the
+  samples it did not get to, each at the time the ones it took did; Blender
+  starting and the scene being built are counted once, however many frames
+  (`final_seconds`). Against the full render it predicted, the estimate was
+  0.98 to 1.24 times the measured time over seven stills, clips, and a
+  turntable on the T4, and 0.97 to 1.36 times over six without a GPU. It is
+  high where a picture is largely empty background, which adaptive sampling
+  finishes early and the estimate does not model, and on the first run after
+  a machine starts. A seventh case without a GPU came out low, 0.70: six
+  frames of a turntable in full took 215 s where another start of the same
+  machine had rendered them in 140 s. A session reserves 2 cores and uses
+  more as it finds them, so a full render on the processor can run past its
+  estimate. Scaling the glimpse's own time by pixels and samples was
+  twice too high on the T4, since a picture of 640 pixels keeps neither a GPU
+  nor 18 cores busy, and timing only the first four samples at full size was
+  1.3 to 1.7 times too high there, since a GPU takes its first samples in
+  small, slow batches. EEVEE reports no samples, so its glimpse is scaled
+  whole.
+- **Simulations.** A file with a simulation that is not baked (rigid bodies,
+  cloth, soft bodies, particles, a fluid domain with nothing baked or one
+  that keeps its cache as it plays, a simulation zone) is stepped from the
+  simulation's first frame before the frame asked for is rendered, since a
+  Blender that jumps to a frame shows such a simulation at its start. The
+  report says so (`simulation`); `health` advises baking before a long full
+  render.
+- **Cameras.** A camera named with `--camera`, each camera of `cameras`, and
+  the orbit's own hold where the file's timeline markers name cameras, which
+  would otherwise take the render back at the first frame change. With none
+  named, the markers switch cameras as the file means them to, and the
+  report's `camera` lists each one used.
+- **Sound.** A clip that has every frame carries the sound of the file's
+  sound strips, mixed down for the clip's range (`sound`); a flipbook leaves
+  frames out, so it has none.
+- **A stopped full render.** A full clip keeps its frames in
+  `renders/<name>-final/`, and the same command on the same file renders only
+  the frames that are not there. A frame is written under another name and
+  moved onto its own once whole, so a render stopped while it writes leaves
+  no half-written frame for the next start to take as done. A still keeps no
+  frames, so a full still of the same name leaves the clip's where they are.
+- **Names.** `--name` is made a file name (lowercase, hyphens), so nothing a
+  tool writes leaves `renders/`; each camera's picture of `cameras` is
+  numbered, since two names can read alike as file names.
+- **Checks on what was made.** A still, and each look of `looks`, reports its
+  `brightness`, and a still or a clip a `warning` where it is all but black;
+  a clip names in `odd_frames` each frame unlike both its neighbors where
+  those two are alike: one further from both than 1.25 times their distance
+  apart, where steady motion measured 0.24 to 0.76 and three small objects
+  missing for a frame 1.75.
+- **What a render shows.** `health`'s counts and an orbit with no `--target`
+  take only the objects a render shows: not those hidden from renders, nor
+  those in a collection that is hidden from them or left out of the view
+  layer. With no target the orbit is fitted to all of those, a large floor
+  included: on the test file that put the camera 154 m away. Name the
+  subject. An empty that instances a collection counts by what the
+  collection holds, where the instance puts it, for `turntable` and `orbit`.
+
+A full render that could outlast a command's wait is run as a session job,
+`selkies-modal-job start render -- selkies-modal-blender-tool render FILE
+--final`, which the session counts as use while it runs.
+
 ## Nuke
 
 `--app nuke` starts a session for Foundry's Nuke instead. Foundry hands Nuke
@@ -1351,16 +1462,30 @@ part with where it came from and its checksum. The session's screen is a
 terminal on the log of every `cutroom` command, since there is nothing else to
 watch; the scripts read footage (contact sheets, scene cuts, a transcript with
 word times, the moments worth cutting), cut vertical clips and horizontal
-explainers with captions, titles, voices, and music, master a voice, mute
-swearing, check a finished cut, and fit one to a size
+explainers with captions, titles, voices, and music, keep an edit of several
+clips that takes an editor's notes one command each (`cutroom edit`), master a
+voice, mute swearing, check a finished cut, and fit one to a size
 (`moody/skills/cutroom` has every command as it was run).
+
+A cut is made small and quick first, beside where the full render goes
+(`<name>-glimpse.mp4`): `cut --glimpse` and `explainer --glimpse` at half
+size, from the quickest encoder, with no listening for swears, and `edit NAME
+glimpse` at 640 on the long side with each clip's number in a corner, which
+also prints, as one JSON line, how long the full render would take on that
+machine, measured there. An edit renders in pieces and keeps each one, so a
+note makes again only the clips it changed: on four cores, a first glimpse of
+nine 1080p clips took 5 to 7 s and its full render 20 s, and after one note 2
+to 4 s and 3 to 5 s. A glimpse piece carries its clip's number, so a note
+that moves the numbers makes the glimpse pieces after it again (6 s for
+eleven clips), while the full render keeps its own.
 
 The scripts are adapted from
 [gtavi-claudecode](https://github.com/larvuz2/gtavi-claudecode) (MIT), whose
 notice each adapted file carries. They call no paid service: a narration is
-laid from sound files that already exist. A cut and its check take about six
-and four times the clip's length on two cores, most of it two speech models
-listening for swear words, so a long one is started with `selkies-modal-job`.
+laid from sound files that already exist. A vertical cut and its check take
+about seven and four times the clip's length on four cores, the most Moody's
+`cpu` tier gives, most of it two speech models listening for swear words, so a
+long one is started with `selkies-modal-job`.
 `pytest addons/modal/cutroom` runs the tests of the scripts' own logic.
 
 ## HyperFrames
