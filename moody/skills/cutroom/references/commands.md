@@ -218,7 +218,7 @@ cutroom cut jobs/<id> --pick N [--name STEM] [--layout blur|fill|focus|facecam|r
     [--hook "TEXT"] [--hook-secs S] [--captions word|bubble|none] [--cap-y PX] [--font "Archivo Black"]
     [--lines lines.json] [--lines-time source|output] [--voice voice.wav] [--bed-gain 0.3]
     [--cam auto|x:y:w:h] [--title "TEXT"] [--title-style box|outline] [--title-secs S]
-    [--trim-bottom 0.15] [--lang en] [--allow-profanity]
+    [--trim-bottom 0.15] [--lang en] [--allow-profanity] [--glimpse]
 ```
 
 | Parameter | Meaning |
@@ -239,6 +239,7 @@ cutroom cut jobs/<id> --pick N [--name STEM] [--layout blur|fill|focus|facecam|r
 | `--trim-bottom` | drop this fraction of the source's bottom first: burned-in subtitles, a caption bar |
 | `--lang` | the language spoken, for the swear check |
 | `--allow-profanity` | keeps swears in sound and captions; only on the person's word |
+| `--glimpse` | the same clip small and quick, to show before the cut is made: 540 by 960 from the quickest encoder, and no listening for swears. Every other parameter means what it means in the cut |
 
 Writes `jobs/<id>/edits/<name>.mp4`, `.ass` (the captions), `.json` (its facts), and with
 `--segments` `<name>.src.mp4` (the joined parts). Prints:
@@ -255,6 +256,11 @@ exactly that. `skipped: no presenter's face over the screen in this moment` is t
 refusing footage without a webcam box: pick another moment or another layout.
 `facecam: no stable face found (...), using the blur layout` is the facecam layout falling back.
 
+With `--glimpse` it writes `jobs/<id>/edits/<name>-glimpse.mp4`, `.ass`, and `.json` and nothing
+else, so a finished cut of the same name stays as it is; it prints the glimpse's path alone, and
+its facts say `"clean": false`. Its captions leave swears out as the cut's do, but its sound is
+not muted: a glimpse is for the person to judge, never the file that posts.
+
 ### `explainer`: a horizontal explainer
 
 ```text
@@ -262,7 +268,7 @@ cutroom explainer --src FOOTAGE --segments "a-b@3,c-d" --lines narration/NAME/li
     --voice narration/NAME/voice_warm.wav --out edits/NAME.mp4
     [--title-words "THE@4.72,CLOWN@5.18,|GOT@5.66,MEANER@5.92" --title-end 7.0]
     [--title "TEXT" --title-start S] [--tag "TEXT"]
-    [--music FILE --music-gain 0.16] [--bed-gain 0.2] [--lang en]
+    [--music FILE --music-gain 0.16] [--bed-gain 0.2] [--lang en] [--glimpse]
 ```
 
 | Parameter | Meaning |
@@ -273,6 +279,7 @@ cutroom explainer --src FOOTAGE --segments "a-b@3,c-d" --lines narration/NAME/li
 | `--title`, `--tag` | a small title at the top left for 4.6 s from `--title-start`, and a label above it. Off unless given |
 | `--music` | looped under everything at `--music-gain`, faded in and out, ducked while the voice speaks |
 | `--bed-gain` | the footage's own sound |
+| `--glimpse` | the same explainer small and quick, to show before the cut is made: 960 by 540 from the quickest encoder, written beside `--out` as `<name>-glimpse.mp4`, and not listened to |
 
 Writes the video, `<out>.ass`, and `<out>.src.mp4`. Prints, after listening to the result:
 
@@ -281,6 +288,8 @@ edits/explainer_base.mp4 19.5s, fast parts [(0.0, 3.0, 3.0)], swears heard: none
 ```
 
 Status 1 where a swear is heard: find it with `clean`, and change the take or the footage.
+With `--glimpse` it writes `<name>-glimpse.mp4` and `<name>-glimpse.ass` and prints
+`edits/explainer_base-glimpse.mp4 19.5s, fast parts [(0.0, 3.0, 3.0)], a glimpse: not listened to`.
 
 ### `reveal`: an opening with signs
 
@@ -347,13 +356,183 @@ hook as post text). `--voice` adds a stock voice speaking the hook, for `es`, `p
 `fr`, `it`, `pl`, `tr`, `ja`, `ko`, `ar`, and `hi`. Fails naming the two counts when the file's
 sentences do not match the clip's.
 
+### `edit`: an edit of several clips
+
+```text
+cutroom edit                                   the edits this project has
+cutroom edit NAME [show]                       the edit as a table
+cutroom edit NAME add FILE... [--in S] [--out S] [--at N] [--note TEXT]
+cutroom edit NAME trim N [--head S] [--tail S]
+cutroom edit NAME extend N [--head S] [--tail S]
+cutroom edit NAME roll N S
+cutroom edit NAME slip N S
+cutroom edit NAME split N AT
+cutroom edit NAME move N TO
+cutroom edit NAME remove WHICH
+cutroom edit NAME replace N FILE [--in S] [--out S]
+cutroom edit NAME set WHICH [--speed X] [--reverse|--forward] [--flip h|v|hv|none] [--fit|--fill]
+    [--zoom Z] [--x X] [--y Y] [--brightness B] [--contrast C] [--saturation S] [--warmth W]
+    [--volume V] [--hold-head S] [--hold-tail S] [--dissolve S]
+    [--text TEXT] [--text-at top|center|bottom] [--note TEXT]
+cutroom edit NAME sound FILE --as music|voice|sfx [--clip N] [--offset S] [--from S] [--volume V]
+    [--fade-in S] [--fade-out S]
+cutroom edit NAME sound LETTER [--remove] [the same options]
+cutroom edit NAME fade [--in S] [--out S]
+cutroom edit NAME size WxH
+cutroom edit NAME undo
+cutroom edit NAME glimpse [--clips A-B]
+cutroom edit NAME sheet
+cutroom edit NAME still N [--at S] [--last]
+cutroom edit NAME render
+```
+
+`N` is a clip's number as `show` prints it. `WHICH` is a number, a range `2-5`, or `all`. Every
+time is in seconds as they play on screen, except `--in` and `--out` of `add` and `replace` and
+the `S` of `slip`, which are seconds of the source file. `FILE` is a video, a still picture of
+any kind FFmpeg reads (PNG, JPEG, WebP, BMP, TIFF, TGA), or the word `black`.
+
+| Verb | What it does |
+|---|---|
+| `add` | appends clips, or inserts them before clip `--at`. `--in` and `--out` go with one file. A video is used whole, a picture for 3 s, and `black` for 1 s unless `--out` says. The first clip makes the edit and sets its size, and the first video its frame rate (30 until there is one); where that video's frame rate varies, as a phone's or a screen recording's does, the edit takes the standard rate at or above its average (24, 25, 30, 50, or 60) |
+| `trim` | takes seconds off the head or the tail, a hold first |
+| `extend` | adds seconds at the head or the tail from the source's handles |
+| `roll` | moves the cut after clip N later by S, earlier when S is negative; one clip grows, the next shrinks, and the edit keeps its length |
+| `slip` | shows a part of the take S seconds later, earlier when negative; the clip keeps its place and its length |
+| `split` | cuts clip N in two, AT seconds into it. A sound laid on the clip goes with the part it starts in |
+| `move` | clip N becomes clip TO |
+| `remove` | takes clips out. A sound laid on one stays where it sounds |
+| `replace` | another source in the same place for the same length, from the source's start unless `--in` says. Keeps the dissolve, the text, the note, the volume, and the sounds laid on the clip; drops what was chosen for the old picture (speed, direction, flip, framing, color, holds) and names what it dropped. A new source shorter than the place is used whole, and the sentence says how much shorter the clip is |
+| `set` | sets what the options name on every clip `WHICH` names |
+| `sound` | lays a sound file over the edit (26 at most, `A` to `Z`), or with a letter changes or removes one laid before |
+| `fade` | fades the whole edit in from black and out to black, picture and sound; each fade is at most as long as its clip, the first or the last, plays alone: its length less a dissolve beside it |
+| `size` | the edit's size; every clip is framed to it again |
+| `undo` | takes back the last change; run again, the one before it |
+| `glimpse` | the small quick render and the time the full one would take; `--clips 3-5` for a stretch of the edit |
+| `sheet` | one picture of every clip's first and last frame, taken from the glimpse, which it first makes current for the whole edit |
+| `still` | one frame of clip N as it plays, at the edit's size, with no label: `--at` seconds into the clip, or `--last` |
+| `render` | the full render |
+
+| `set` option | Meaning |
+|---|---|
+| `--speed` | 0.25 to 4; 0.5 plays twice as long. The sound keeps its pitch. The source stretch stays, so the clip's length changes |
+| `--reverse`, `--forward` | plays the clip backward, sound as well. Refused for a clip whose frames would take over 1.5 GB to hold: split it |
+| `--flip` | `h` mirrors left and right, `v` top and bottom, `hv` both, `none` takes it off |
+| `--fit`, `--fill` | `fit` (as added) shows the whole picture, with black bars where its shape differs from the edit's; `fill` covers the frame and crops |
+| `--zoom` | 1 to 4, a push-in held for the whole clip |
+| `--x`, `--y` | 0 to 1: the point of the picture kept in view when it is cropped; 0.5 is the center |
+| `--brightness` | -0.5 to 0.5; 0 as shot |
+| `--contrast` | 0.5 to 2; 1 as shot |
+| `--saturation` | 0 to 3; 1 as shot, 0 black and white |
+| `--warmth` | -1 to 1; 0 as shot, above it warmer, below it cooler |
+| `--volume` | 0 to 4: the clip's own sound; 0 mutes it |
+| `--hold-head`, `--hold-tail` | seconds the first or the last frame is frozen for, in silence |
+| `--dissolve` | seconds over which the clip before mixes into this one, picture and sound; at most half of the shorter of the two. The two overlap, so the edit is that much shorter. A clip cut shorter afterwards keeps as much of the dissolve as still fits. Set over a stretch that starts at clip 1, it goes on the clips after it, since nothing comes before the first |
+| `--text`, `--text-at` | one line of white text on the clip, at the `bottom` unless said; `--text ''` takes it off |
+| `--note` | your words for the clip, shown in the table |
+
+| `sound` option | Meaning |
+|---|---|
+| `--as` | `music` is laid at 0.16 and pushed down while a `voice` speaks; `voice` and `sfx` at 1 |
+| `--clip` | lays it on clip N, so it moves with that clip; without it, it stays at its time in the edit |
+| `--offset` | seconds after the clip's start, or the edit's; below 0 it starts before, and what falls before the edit's start is not heard |
+| `--from` | seconds into the sound file it starts from |
+| `--volume` | 0 to 4 |
+| `--fade-in`, `--fade-out` | seconds; a sound longer than the edit is cut at the edit's end, and `--fade-out` fades it into whichever end comes first |
+
+A verb that changes the edit prints one sentence, then the table:
+
+```text
+The edit fades in over 0.5 s and out over 1 s; it is 0:45.0.
+teaser: 9 clips, 0:45.0, 1920x1080 at 24 fps, fades in 0.5 s and out 1 s
+ #  at      length  head  tail  source                          in     out    what
+ 1  0:00.0  3.5     0.5   1.0   library/shots/01-pattern.mp4    0.5    4.0    the pattern
+ 2  0:03.5  4.0     1.0   0.0   library/shots/02-fractal.mp4    1.0    5.0    the fractal
+ 3  0:07.5  5.0     0.0   0.0   library/shots/03-gradient.mp4   0.0    5.0    flipped
+ 4  0:12.5  5.0     0.0   0.0   library/shots/04-life.mp4       0.0    5.0
+ 5  0:17.5  10.0    0.0   0.0   library/shots/05-bars.mp4       0.0    5.0    0.5x
+ 6  0:27.0  5.0     0.0   0.0   library/shots/06-plasma.mp4     0.0    5.0    dissolve 0.5
+ ...
+ 9  0:42.0  3.0     any   any   library/art/card.png            -      -      end card
+ A  0:00.0  40.0    music library/sound/bed.mp3 at 0.16, from 0.0
+ B  0:03.8  3.4     voice library/sound/line.wav at 1, from 0.0, on clip 2
+```
+
+The first line is the edit: its clips, its length, its size and frame rate, and its fades where
+it has any. `at` is where the clip starts in the edit and `length` how long it plays. `head` and
+`tail` are its handles: the seconds of source before its in and after its out, as they would
+play at its speed (`any` for a picture and for `black`). `what` is its note and everything set
+on it, a dissolve as long as it plays now. A sound's row has its letter, when it is first heard,
+and how long it sounds. A source that is no longer there says `missing` in its row, one whose
+file no longer reads as a video or a picture `unreadable`, and one whose file became shorter
+than the clip `source now 3.2 s`; no render is made until the first two are put back, replaced,
+or removed, and the third cut in again (`replace`) or removed.
+
+A note the edit cannot take is refused: one sentence that says what there is and the ways out,
+status 1, and the edit as it was.
+
+```text
+Clip 4 has no tail handle, not 2 s. Freeze its last frame (set 4 --hold-tail 2) or slow it down (set 4 --speed 0.71).
+Clip 3 has 0.4 s of tail handle, not 1 s. Take the 0.4, freeze its last frame for the rest (set 3 --hold-tail 0.6), or slow it down (set 3 --speed 0.8).
+The cut after clip 2 can move at most 0.5 s earlier: clip 3 has no more head handle.
+Clip 2 has 0.5 s of take after its out, not 1 s. Slip it 0.5 s at most, or shorten it first (trim 2 --tail 0.5).
+Clip 5 can dissolve for 1 s at most, half of the shorter clip it joins.
+There is no clip 12; the edit has 9.
+The edit can fade out over 3 s at most, the time its last clip plays alone.
+```
+
+One command works on an edit at a time. A command sent while a render or a glimpse of the same
+edit is still running waits for it, up to a minute, and then runs, so notes sent together all
+land; one that waited the whole minute is refused, and is run again when the render has ended.
+`show` only reads the edit and answers at once, during a render as well.
+
+`glimpse`, `sheet`, and `render` print a line for each piece they look at, and they and `still`
+a JSON line last:
+
+```text
+piece 1 of 10: clip 1, 3.5 s, made in 0.7 s
+piece 2 of 10: clip 2, 4.0 s, kept
+...
+piece 6 of 10: clip 5 and 6, 0.5 s, made in 0.4 s
+{"edit": "teaser", "glimpse": "edits/teaser-glimpse.mp4", "seconds": 45.0, "made": 7, "reused": 3, "took": 3.9,
+ "final_render_seconds": 20, "final_render_minutes": 1}
+{"edit": "teaser", "render": "edits/teaser.mp4", "seconds": 45.0, "size": "1920x1080", "fps": "24", "made": 10,
+ "reused": 0, "took": 19.1}
+{"edit": "teaser", "sheet": "edits/teaser/frames.jpg", "clips": 9}
+{"edit": "teaser", "still": "edits/teaser/stills/clip-2-95.png", "clip": 2, "frame": 95}
+```
+
+A **piece** is one clip, or the dissolve between two, rendered once and kept: `made` counts the
+pieces rendered now and `reused` the ones kept from before, so a render after one note makes
+that clip's piece and joins the rest. A glimpse piece carries its clip's number, so a note that
+moves the numbers (`add --at`, `move`, `remove`, `split`) also makes again the glimpse pieces
+of the clips after it (6 s for an edit of eleven clips); the full render's pieces carry none
+and are kept, and `glimpse --clips A-B` makes the stretch the note touched alone. `seconds` is
+the length of what was rendered and `took` the seconds it took. The glimpse is the edit with its long side at 640, each clip's number and
+the seconds into it at the bottom left; `final_render_seconds` is its measure of the full
+render on this machine, from two seconds of one piece of it, and `final_render_minutes` the same
+in whole minutes, 1 at least. Both renders are brought to -14 LUFS, and every clip to the same
+color standard (Rec. 709) whatever its source is, so a picture, a phone video, and a generated
+shot sit together.
+
+Writes, all in the project folder:
+
+```text
+edits/<name>/edit.json       the edit
+edits/<name>/history/        its earlier states, for undo
+edits/<name>/pieces/         the rendered pieces
+edits/<name>/frames.jpg      the sheet
+edits/<name>/stills/         the frames taken out
+edits/<name>-glimpse.mp4     the glimpse
+edits/<name>.mp4             the full render
+```
+
 ## Checking
 
 ### `check`: the final check
 
 ```text
-cutroom check CLIP.mp4 [--size 1080x1920] [--caption "post text"] [--lang en] [--rules rules.md]
-    [--lufs -17:-13] [--ass CAPTIONS.ass] [--allow-profanity]
+cutroom check CLIP.mp4 [--size 1080x1920] [--fps 30] [--caption "post text"] [--lang en]
+    [--rules rules.md] [--lufs -17:-13] [--ass CAPTIONS.ass] [--allow-profanity]
 ```
 
 ```text
@@ -369,7 +548,10 @@ PASS  rules file  [none given, defaults used (NOT a rules check)]
 RESULT: PASS
 ```
 
-Status 1 on any FAIL. `--size 1920x1080` for a horizontal cut. `--caption` is the words of the
+Status 1 on any FAIL. `--size 1920x1080` for a horizontal cut. `--fps 24` for a cut at another
+rate than 30, which an `edit` of 24-frame footage is; it reads a fraction as an edit prints
+one (`--fps 30000/1001`). A cut shorter than 7 s or longer than 60, as an edit often is, fails
+on its length unless `--rules` names a file that says otherwise. `--caption` is the words of the
 post, which are read for swears and for what the rules ask. `--ass` names the captions where
 they are not beside the clip under its own name (a `reveal`'s output: the `.ass` of the video
 it was laid over). `--rules` is a text file with any of these lines, for a platform's or a

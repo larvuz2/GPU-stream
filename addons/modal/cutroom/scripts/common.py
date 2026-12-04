@@ -42,6 +42,13 @@ tests, falls back on the model's name, which faster-whisper fetches.
 
 A command that fails ends the script with its last words, since the caller is
 an agent reading the output, and a traceback of this module tells it nothing.
+
+A glimpse is a result made small and quick, for the person to judge before
+the slow work is done. Every script that makes one encodes it the same way
+(`GLIMPSE_ENCODER`, x264's quickest preset) and names it the same way
+(`glimpse_of`); `glimpsed` makes a finished filter graph's picture small.
+
+Music under a voice starts at one level wherever it is laid (`MUSIC_GAIN`).
 """
 
 from __future__ import annotations
@@ -53,10 +60,22 @@ import re
 import shutil
 import subprocess
 import sys
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Sequence
 
 JOBS = Path("jobs")
+GLIMPSE_ENCODER = [
+    "-c:v",
+    "libx264",
+    "-preset",
+    "ultrafast",
+    "-crf",
+    "28",
+    "-pix_fmt",
+    "yuv420p",
+]
+MUSIC_GAIN = 0.16
 MODELS = Path(os.environ.get("CUTROOM_MODELS", "/opt/cutroom/models"))
 FACE_MODEL = MODELS / "face_detection_yunet_2023mar.onnx"
 
@@ -118,14 +137,15 @@ def job_dir(source: str) -> Path:
 
 
 def ffprobe(path: str | Path) -> dict[str, Any]:
-    """A file's duration and, for each stream, its kind, size, and frame rate."""
+    """A file's duration and format and, for each stream, its kind, size, frame rates (named and average), color matrix, and whether it is a cover picture."""
     done = run(
         [
             tool("ffprobe"),
             "-v",
             "error",
             "-show_entries",
-            "format=duration:stream=codec_type,width,height,r_frame_rate",
+            "format=duration,format_name:stream=codec_type,width,height,r_frame_rate,avg_frame_rate,color_space"
+            ":stream_disposition=attached_pic",
             "-of",
             "json",
             str(path),
@@ -140,10 +160,33 @@ def duration(path: str | Path) -> float:
     return float(ffprobe(path)["format"]["duration"])
 
 
+def first_video(info: dict[str, Any]) -> dict[str, Any] | None:
+    """The first video stream in what `ffprobe` said of a file, or nothing; the cover picture a sound file carries is not one."""
+    for stream in info.get("streams", []):
+        cover = stream.get("disposition", {}).get("attached_pic")
+        if stream.get("codec_type") == "video" and not cover:
+            return stream
+    return None
+
+
 def video_stream(path: str | Path) -> dict[str, Any] | None:
     """The first video stream `ffprobe` reports for a file, or nothing."""
-    streams = ffprobe(path).get("streams", [])
-    return next((s for s in streams if s.get("codec_type") == "video"), None)
+    return first_video(ffprobe(path))
+
+
+def glimpse_of(path: str | Path) -> Path:
+    """Where a file's glimpse is written: beside it, with `-glimpse` after its name."""
+    path = Path(path)
+    return path.with_name(f"{path.stem}-glimpse{path.suffix}")
+
+
+def glimpsed(graph: str) -> str:
+    """A filter graph whose `[vo]` picture comes out at half its size, as a glimpse shows it.
+
+    The graph draws at the full size first, so captions and titles sit where
+    the finished cut has them, and the picture is scaled last.
+    """
+    return graph.replace("[vo]", "[full]", 1) + ";[full]scale=iw/2:ih/2[vo]"
 
 
 def save_json(path: str | Path, value: Any) -> None:
@@ -167,3 +210,16 @@ def whisper_source(name: str) -> str:
 def subtitles_path(path: str | Path) -> str:
     """A file's path as FFmpeg's `subtitles` filter takes it inside a filter graph."""
     return str(path).replace("\\", "/").replace(":", "\\:")
+
+
+@lru_cache(maxsize=None)
+def font_file(name: str) -> str:
+    """The file of the font fontconfig matches to a name, as `drawtext` takes it in `fontfile=`.
+
+    A `drawtext` given a font's name asks fontconfig itself, which reads
+    every font the image carries each time: 1.1 s for each filter on a session
+    machine, against 0.1 s with the file named. The name is matched once a
+    script, here.
+    """
+    done = run([tool("fc-match"), "-f", "%{file}", name], capture=True)
+    return subtitles_path(done.stdout.strip())

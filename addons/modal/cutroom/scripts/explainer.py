@@ -32,7 +32,7 @@
         --lines narration/lines.json --voice narration/voice_warm.wav --out edits/name.mp4 \\
         [--title "How the map works" --title-start 0] [--tag "DEV DIARY"] \\
         [--title-words "THE@4.72,CLOWN@5.18,|GOT@5.66,MEANER@5.92" --title-end 7.0] \\
-        [--music music.mp3 --music-gain 0.16] [--bed-gain 0.2] [--lang en]
+        [--music music.mp3 --music-gain 0.16] [--bed-gain 0.2] [--lang en] [--glimpse]
 
 The form of a dev diary, a tutorial, a walkthrough: one calm voice over
 screen footage, the dull stretches sped up and the point shown at speed.
@@ -61,6 +61,11 @@ ratio of the font's em to its ascent plus descent, and was measured.
 
 The finished file is listened to for swears by two speech models, and the
 script exits with status 1 if any is heard.
+
+`--glimpse` makes the same explainer small and quick, to be judged before the
+cut is made: the picture at half its size from the quickest encoder, written
+beside `--out` as `<name>-glimpse.mp4` with its own subtitles, its joined
+parts not kept, and not listened to.
 """
 
 from __future__ import annotations
@@ -73,8 +78,14 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from common import subtitles_path
-from cut import Segment, concat_segments, esc, parse_segments, ts
+from common import (
+    GLIMPSE_ENCODER,
+    MUSIC_GAIN,
+    glimpse_of,
+    glimpsed,
+    subtitles_path,
+)
+from cut import JOINED_ENCODER, Segment, concat_segments, esc, parse_segments, ts
 
 W, H = 1920, 1080
 INTER_BLACK = "/usr/share/fonts/opentype/inter/Inter-Black.otf"
@@ -286,12 +297,22 @@ def main() -> None:
         default="",
         help="music kept under the voice and ducked while it speaks",
     )
-    ap.add_argument("--music-gain", type=float, default=0.16)
+    ap.add_argument("--music-gain", type=float, default=MUSIC_GAIN)
+    ap.add_argument(
+        "--glimpse",
+        action="store_true",
+        help="a small quick copy to judge first: half size, no swear check, named <name>-glimpse",
+    )
     a = ap.parse_args()
-    out = Path(a.out)
+    out = glimpse_of(a.out) if a.glimpse else Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     segs = parse_segments(a.segments)
-    joined = concat_segments(a.src, segs, out.with_suffix(".src.mp4"))
+    joined = concat_segments(
+        a.src,
+        segs,
+        out.with_suffix(".src.mp4"),
+        GLIMPSE_ENCODER if a.glimpse else JOINED_ENCODER,
+    )
     fast, total = fast_parts(segs)
     lines = json.loads(Path(a.lines).read_text(encoding="utf-8"))
     ass = out.with_suffix(".ass")
@@ -309,11 +330,30 @@ def main() -> None:
     if a.music:
         inputs += ["-stream_loop", "-1", "-i", a.music]
     graph = picture + audio_graph(a.bed_gain, a.music_gain if a.music else None, total)
+    if a.glimpse:
+        graph = glimpsed(graph)
     cmd = ["ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", graph]
     cmd += ["-map", "[vo]", "-map", "[ao]"]
-    cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p"]
+    cmd += (
+        GLIMPSE_ENCODER
+        if a.glimpse
+        else [
+            "-c:v",
+            "libx264",
+            "-preset",
+            "medium",
+            "-crf",
+            "19",
+            "-pix_fmt",
+            "yuv420p",
+        ]
+    )
     cmd += ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart"]
     subprocess.run([*cmd, str(out)], check=True)
+    if a.glimpse:
+        joined.unlink()
+        print(f"{out} {total:.1f}s, fast parts {fast}, a glimpse: not listened to")
+        return
     from clean import heard_bad
 
     left = heard_bad(out, language=a.lang) + heard_bad(

@@ -122,7 +122,9 @@ from them, and replace any of them with the rule your person gives.
 | 8. Vertical | The approved cut reframed to 9:16 | The operator | Approval |
 
 The engine's own skill (`cutroom` or `hyperframes`, whichever the state names) has the commands
-of steps 2 and 4 to 8.
+of steps 2 and 4 to 8. In the Cut Room, step 5 is made twice: as a glimpse, small and quick,
+which the person sees first, and in full with its check once they say the glimpse is right (the
+`cutroom` skill's "A glimpse before the cut").
 
 ### The outline and the script
 

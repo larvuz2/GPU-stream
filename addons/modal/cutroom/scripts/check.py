@@ -28,13 +28,15 @@
 #   SOFTWARE.
 """Check a finished cut before it goes anywhere: one PASS or FAIL per check, and a status of 1 on any FAIL.
 
-    cutroom check CLIP.mp4 [--size 1080x1920] [--rules rules.md] [--caption "post text"] [--lang en]
-        [--lufs -17:-13] [--ass CAPTIONS.ass] [--allow-profanity]
+    cutroom check CLIP.mp4 [--size 1080x1920] [--fps 30] [--rules rules.md] [--caption "post text"]
+        [--lang en] [--lufs -17:-13] [--ass CAPTIONS.ass] [--allow-profanity]
 
 What is checked:
 
 - the picture's size (`--size`; 1920x1080 for a horizontal cut), about 30
-  frames a second, and that there is sound;
+  frames a second (`--fps` for a cut at another rate, such as an edit that
+  keeps its footage's 24; a number, or the fraction an edit prints, such as
+  `30000/1001`), and that there is sound;
 - the length, 7 to 60 s unless the rules file says otherwise;
 - the integrated loudness, within `--lufs`: the cutters aim at -14 LUFS, and
   a single pass of `loudnorm` lands within about a unit of it;
@@ -67,6 +69,7 @@ import argparse
 import re
 import subprocess
 import sys
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -102,12 +105,21 @@ def parse_rules(path: str | None) -> tuple[Rules, bool]:
 
 
 def fps_of(rate: str) -> float:
-    """A frame rate ffprobe gives as a fraction, such as `30000/1001`, as a number; zero where it is not one."""
+    """A frame rate as a number, given as one or as the fraction ffprobe and an edit print, such as `30000/1001`; zero where it is neither."""
     try:
-        a, b = rate.split("/")
-        return float(a) / float(b)
+        return float(Fraction(rate))
     except (ValueError, ZeroDivisionError):
         return 0.0
+
+
+def parse_fps(value: str) -> float:
+    """A `--fps` argument: a number, or a fraction such as `30000/1001`."""
+    rate = fps_of(value)
+    if rate <= 0:
+        raise argparse.ArgumentTypeError(
+            f"{value!r} is not a frame rate such as 30 or 30000/1001"
+        )
+    return rate
 
 
 def banned_in(text: str, terms: list[str]) -> list[str]:
@@ -184,6 +196,12 @@ def main() -> None:
         default=(1080, 1920),
         help="WIDTHxHEIGHT (default 1080x1920)",
     )
+    ap.add_argument(
+        "--fps",
+        type=parse_fps,
+        default=30,
+        help="frames a second, within one; a number or a fraction such as 30000/1001 (default 30)",
+    )
     ap.add_argument("--rules", help="a file of a platform's or a campaign's terms")
     ap.add_argument(
         "--caption", default="", help="the post text that goes with the clip"
@@ -229,7 +247,7 @@ def main() -> None:
         f"{size[0]}x{size[1]}" if size else "no video",
     )
     fps = fps_of(video.get("r_frame_rate", "0/1")) if video else 0
-    add("fps about 30", 29 <= fps <= 31, f"{fps:.2f}")
+    add(f"fps about {a.fps:g}", abs(fps - a.fps) <= 1, f"{fps:.2f}")
     add("has audio", audio is not None)
     span = f"duration {rules['min']:g}-{rules['max']:g}s" + (
         "" if have_rules else " (default)"

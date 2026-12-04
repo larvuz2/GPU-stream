@@ -1462,16 +1462,30 @@ part with where it came from and its checksum. The session's screen is a
 terminal on the log of every `cutroom` command, since there is nothing else to
 watch; the scripts read footage (contact sheets, scene cuts, a transcript with
 word times, the moments worth cutting), cut vertical clips and horizontal
-explainers with captions, titles, voices, and music, master a voice, mute
-swearing, check a finished cut, and fit one to a size
+explainers with captions, titles, voices, and music, keep an edit of several
+clips that takes an editor's notes one command each (`cutroom edit`), master a
+voice, mute swearing, check a finished cut, and fit one to a size
 (`moody/skills/cutroom` has every command as it was run).
+
+A cut is made small and quick first, beside where the full render goes
+(`<name>-glimpse.mp4`): `cut --glimpse` and `explainer --glimpse` at half
+size, from the quickest encoder, with no listening for swears, and `edit NAME
+glimpse` at 640 on the long side with each clip's number in a corner, which
+also prints, as one JSON line, how long the full render would take on that
+machine, measured there. An edit renders in pieces and keeps each one, so a
+note makes again only the clips it changed: on four cores, a first glimpse of
+nine 1080p clips took 5 to 7 s and its full render 20 s, and after one note 2
+to 4 s and 3 to 5 s. A glimpse piece carries its clip's number, so a note
+that moves the numbers makes the glimpse pieces after it again (6 s for
+eleven clips), while the full render keeps its own.
 
 The scripts are adapted from
 [gtavi-claudecode](https://github.com/larvuz2/gtavi-claudecode) (MIT), whose
 notice each adapted file carries. They call no paid service: a narration is
-laid from sound files that already exist. A cut and its check take about six
-and four times the clip's length on two cores, most of it two speech models
-listening for swear words, so a long one is started with `selkies-modal-job`.
+laid from sound files that already exist. A vertical cut and its check take
+about seven and four times the clip's length on four cores, the most Moody's
+`cpu` tier gives, most of it two speech models listening for swear words, so a
+long one is started with `selkies-modal-job`.
 `pytest addons/modal/cutroom` runs the tests of the scripts' own logic.
 
 ## HyperFrames

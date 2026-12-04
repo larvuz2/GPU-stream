@@ -131,7 +131,8 @@ PY
   verify)
     filters="$(ffmpeg -hide_banner -filters 2> /dev/null)"
     for filter in subtitles rubberband loudnorm ebur128 sidechaincompress acompressor alimiter deesser afftdn \
-      aecho atempo adelay amix silenceremove dynaudnorm boxblur overlay select showinfo tile drawtext blackdetect; do
+      aecho atempo adelay amix silenceremove dynaudnorm boxblur overlay select showinfo tile drawtext blackdetect \
+      xfade acrossfade tpad reverse areverse eq colortemperature; do
       echo "${filters}" | grep -q " ${filter} " || {
         echo "cutroom: this FFmpeg has no ${filter} filter" >&2
         exit 1
