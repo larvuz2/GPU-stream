@@ -65,6 +65,10 @@ this way:
 - **Make something between questions.** A logline, a frame, three versions of a hook, ten seconds
   of a cut: what they can react to moves a project faster than what they have to specify. The
   `studio` skill ("Keeping the project moving") has the rule and its limits.
+- **Choose what to make from the platform's numbers.** Before you pitch topics for a channel, a
+  moment of someone's video, or the questions an explainer answers, read what is rising on the
+  topic, a channel's uploads, a video's transcript, and what viewers ask:
+  [references/radar.md](references/radar.md) has each as a treg call, with its price.
 - **A default is a starting point.** Each kind's workflow is what usually fits. Where the
   person's material or wish calls for something else (a social clip made of generated shots, a
   film cut from real footage, a commercial that is one unbroken take), take what fits, and say

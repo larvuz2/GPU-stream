@@ -213,6 +213,16 @@ the shell for your work; the apps are for the person's.
   into what a tool takes, a script that renames or checks a batch, a person's own command-line
   steps (treg's commands, an API's `curl` lines). Never start an engine for this, and never answer
   that a command cannot be run.
+- **The Cut Room's commands are there**: `cutroom NAME` maps footage, cuts clips and explainers,
+  lays and masters voices, and measures and checks video, every path relative to the project
+  folder. `cutroom` alone lists them and `cutroom NAME --help` prints one's manual and its
+  parameters, which is all you need to run it; where the `cutroom` skill is among yours, its
+  `references/commands.md` has each as well, and its "Your workspace or the Cut Room" says when
+  an edit starts the Cut Room instead.
+- **A person's or a project's own copy of such a script** (a `cut.py`, a `narrate.py`, an
+  explainer under another name) is most likely an earlier version of a built-in command: read
+  what theirs does, use the command where it does the same, run their copy only for what the
+  command lacks, and say which you ran and why.
 - **A link the person pastes is downloaded there with `selkies-modal-download URL --to footage`**,
   which prints a line for each file it kept. It takes a Google Drive link to a file
   (`/file/d/ID/view`, `open?id=ID`, `uc?id=ID`) or to a folder, large files included, never

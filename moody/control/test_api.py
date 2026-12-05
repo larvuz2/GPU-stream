@@ -7919,6 +7919,33 @@ def test_the_studio_skill_is_read_for_every_project_and_names_only_tools_the_age
     assert "handoff/" in studio_skill.body and studio_skill.directory == skills_directory() / "studio"
 
 
+def test_the_skills_say_the_cut_rooms_commands_run_on_the_workspace_and_when_the_cut_room_is_started_instead():
+    skills = {skill.name: skill for skill in read_skills(skills_directory())}
+    studio_body = skills["studio"].body
+    start = studio_body.index("## Your workspace")
+    workspace = " ".join(studio_body[start : studio_body.index("\n## ", start)].split())
+    assert "`cutroom NAME`" in workspace and "earlier version of a built-in command" in workspace, \
+        "the workspace's own section says the Cut Room's commands are there and a person's copy of one is older"
+    cutroom = skills["cutroom"].body
+    rule = cutroom.index("## Your workspace or the Cut Room")
+    assert rule < cutroom.index("## The engine") and "](#your-workspace-or-the-cut-room)" in cutroom, "the rule is stated once, and linked"
+    section = cutroom[rule : cutroom.index("\n## ", rule)]
+    named = set(re.findall(r"`((?:engine|library)_[a-z_]+|workspace|preview)[`(]", section))
+    assert {"engine_start", "engine_exec", "engine_stop", "workspace"} <= named <= set(TOOL_NAMES), named - set(TOOL_NAMES)
+    assert "Your workspace or the Cut Room" in workspace, "the studio skill points to the rule rather than repeating it"
+
+
+def test_the_video_skill_sends_the_agent_to_its_research_reference_whose_calls_are_treg_tools_with_a_ceiling():
+    video = next(skill for skill in read_skills(skills_directory()) if skill.name == "video")
+    linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", video.body))
+    assert "references/radar.md" in linked, "the research reference is one the body sends the agent to"
+    radar = (video.directory / "references" / "radar.md").read_text()
+    calls = re.findall(r"treg_call\(tool=\"[a-z0-9._-]+\",.*?\)", radar, re.DOTALL)
+    assert len(calls) >= 5 and all("max_usd=" in call for call in calls), "each recipe is a treg call that bounds what it spends"
+    assert {"treg_search", "treg_tool", "treg_call"} <= set(TOOL_NAMES) and "`research` subagent" in radar
+    assert "403" in radar and "Never promise to fetch it" in radar, "no recipe fetches a YouTube video's file"
+
+
 def test_the_store_speaks_the_data_and_storage_apis():
     """The real `Store` over a recorded Supabase: the paths, filters, and headers each call sends."""
     seen: list[httpx.Request] = []

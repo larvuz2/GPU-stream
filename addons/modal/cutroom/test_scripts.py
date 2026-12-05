@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import sys
 from pathlib import Path
 
 import check
@@ -163,6 +164,39 @@ def test_the_focus_window_glides_between_keyframes_and_holds_outside_them():
     ).count("\\,"), "every comma is escaped, or the filter graph ends at it"
 
 
+def test_focus_keyframes_that_are_not_seconds_and_fractions_are_refused_before_a_cut():
+    assert cut.focus_keys("0:0.3,8:0.7") == "0:0.3,8:0.7"
+    for refused in ("left", "0:0.3,8", "0-0.3"):
+        with pytest.raises(argparse.ArgumentTypeError, match="t:cx"):
+            cut.focus_keys(refused)
+
+
+def test_a_picture_of_any_shape_is_scaled_to_cover_the_frame():
+    """FFmpeg's own reading of `COVER`: the size `scale` makes of a picture, which `crop` then needs to hold the frame."""
+    scale = cut.COVER.split(",crop=")[0].removeprefix("scale=").replace("\\,", ",")
+
+    def scaled(iw: int, ih: int) -> tuple[float, float]:
+        names = {
+            "iw": iw,
+            "ih": ih,
+            "gte": lambda a, b: a >= b,
+            "iff": lambda c, a, b: a if c else b,
+        }
+        w, h = (eval(part.replace("if(", "iff("), names) for part in scale.split(":"))
+        return (iw * h / ih, h) if w < 0 else (w, ih * w / iw)
+
+    for iw, ih in ((1920, 1080), (1080, 1920), (886, 1920), (500, 1080), (1000, 486)):
+        w, h = scaled(iw, ih)
+        assert w >= cut.W - 1 and h >= cut.H - 1 and (w == cut.W or h == cut.H), (
+            iw,
+            ih,
+        )
+    assert all(
+        f"]{cut.COVER}" in cut.video_filter(layout, "", "c.ass")
+        for layout in ("fill", "blur", "focus")
+    )
+
+
 def test_text_wraps_at_spaces_and_timestamps_are_in_centiseconds():
     assert cut.wrap("This fractal never ENDS", 22) == ["This fractal never", "ENDS"]
     assert cut.ts(3725.5) == "1:02:05.50" and cut.ts(-1) == "0:00:00.00"
@@ -173,8 +207,11 @@ def test_a_layouts_filter_graph_ends_in_the_captioned_picture():
     graph = cut.video_filter("focus", "", "jobs/a b/clip.ass", focus="0:0.4")
     assert graph.endswith(";[v]fps=30,subtitles='jobs/a b/clip.ass'[vo]")
     assert (
-        f"scale={cut.W}:{cut.FOCUS_H}" in graph
-        and f"overlay=0:{cut.FOCUS_Y}[v]" in graph
+        f"scale=if(gte(iw+2\\,ih*0.8)\\,{cut.W}\\,ceil(iw*{cut.FOCUS_H}/ih/2)*2):{cut.FOCUS_H}"
+        in graph
+        and f"overlay=(W-w)/2:{cut.FOCUS_Y}[v]" in graph
+    ), (
+        "a 4:5 window fills the frame's width, a narrower picture keeps its shape, centered"
     )
     trimmed = cut.video_filter("blur", "", "c.ass", trim_bottom=0.15)
     assert trimmed.startswith("[0:v]crop=iw:floor(ih*0.850/2)*2:0:0[trim];[trim]split")
@@ -215,9 +252,9 @@ def test_an_explainers_subtitles_are_sentences_timed_by_their_length():
 
 
 def test_a_headline_is_words_each_at_its_second_with_a_bar_starting_a_line():
-    assert explainer.parse_title_words("THE@4.72, CLOWN@5.18,|GOT@5.66") == [
+    assert explainer.parse_title_words("THE@4.72, MAP@5.18,|GOT@5.66") == [
         ("THE", 4.72, False),
-        ("CLOWN", 5.18, False),
+        ("MAP", 5.18, False),
         ("GOT", 5.66, True),
     ]
 
@@ -234,7 +271,7 @@ def test_sped_up_parts_are_badged_at_their_place_in_the_output():
 def test_an_explainer_leaves_out_the_subtitle_its_headline_already_says():
     pytest.importorskip("PIL", reason="Pillow lays out the headline")
     lines = [
-        [4.2, 6.4, "This week, the boss got meaner."],
+        [4.2, 6.4, "This week, the map got bigger."],
         [7.2, 9.0, "We animated a new attack."],
     ]
     ass = explainer.build_ass(
@@ -242,11 +279,11 @@ def test_an_explainer_leaves_out_the_subtitle_its_headline_already_says():
         "",
         "",
         [(0.0, 3.0, 3.0)],
-        words="THE@4.7,BOSS@5.2,|GOT@5.6,MEANER@5.9",
+        words="THE@4.7,MAP@5.2,|GOT@5.6,BIGGER@5.9",
         words_end=7.0,
     )
     assert events(ass, "Sub") == ["We animated a new attack."]
-    assert events(ass, "Big") == ["THE", "BOSS", "GOT", "MEANER"] and events(
+    assert events(ass, "Big") == ["THE", "MAP", "GOT", "BIGGER"] and events(
         ass, "Badge"
     ) == ["3× SPEED"]
     assert events(ass, "Tag") == [] and events(ass, "Title") == [], (
@@ -259,6 +296,133 @@ def test_an_explainer_leaves_out_the_subtitle_its_headline_already_says():
     )
     assert all(",0:00:07.00,Big" in line for line in big), (
         "every word leaves at the headline's end"
+    )
+
+
+def badge_events(ass: str) -> list[tuple[str, str, int, str]]:
+    """Each badge of a subtitle file as (start, end, top margin, text)."""
+    out = []
+    for line in ass.splitlines():
+        if line.startswith("Dialogue:") and ",Badge," in line:
+            fields = line.split(",", 9)
+            out.append((fields[1], fields[2], int(fields[7]), fields[9]))
+    return out
+
+
+def test_labels_land_at_their_seconds_and_clear_the_speed_badge():
+    labels = explainer.parse_labels("FIRST LOOK@2-6; LATER@9.5-12")
+    assert labels == [(2.0, 6.0, "FIRST LOOK"), (9.5, 12.0, "LATER")]
+    for refused in ("BACKWARDS@6-2", "NO SECONDS", "@2-5"):
+        with pytest.raises(argparse.ArgumentTypeError, match="TEXT@a-b"):
+            explainer.parse_labels(refused)
+    badges = badge_events(
+        explainer.build_ass([], "", "", [(4.0, 8.0, 3.0)], labels=labels)
+    )
+    speed, first, later = badges
+    assert (first[0], first[1], later[0], later[1]) == (
+        "0:00:02.00",
+        "0:00:06.00",
+        "0:00:09.50",
+        "0:00:12.00",
+    )
+    assert first[2] > speed[2], "a label on screen with the speed badge sits below it"
+    assert later[2] == speed[2], "a label on its own takes the top row"
+
+
+def test_the_speed_word_is_what_the_badge_reads():
+    ass = explainer.build_ass([], "", "", [(0.0, 3.0, 3.0)], speed_word="VELOCIDAD")
+    assert [text for *_, text in badge_events(ass)] == ["3× VELOCIDAD"]
+
+
+def test_a_crop_is_fractions_turned_into_even_pixels():
+    assert cut.box_crop("0:0:1:0.93", (1920, 1080)) == "crop=1920:1004:0:0"
+    w, h, x, y = (
+        int(v) for v in cut.box_crop("0.1:0.05:0.5:0.5", (1366, 767))[5:].split(":")
+    )
+    assert all(v % 2 == 0 for v in (w, h, x, y)) and x + w <= 1366 and y + h <= 767
+    assert explainer.parse_crop("0:0:1:0.93") == "0:0:1:0.93"
+    for outside in ("0.5:0:0.6:1", "0:0:0:1", "-0.1:0:0.5:0.5", "half"):
+        with pytest.raises(argparse.ArgumentTypeError, match="x:y:w:h"):
+            explainer.parse_crop(outside)
+    with pytest.raises(SystemExit, match="keeps nothing"):
+        cut.box_crop("0:0:0.001:0.001", (1920, 1080))
+
+
+def window_left(graph: str, iw: int, ih: int, t: float) -> tuple[float, float]:
+    """The vertical's window as (left edge, width) in a picture `iw` by `ih` at output second `t`, as FFmpeg reads the graph."""
+    crop = graph.split("[b]crop=", 1)[1].split(",scale=", 1)[0].replace("\\,", ",")
+    width, _, left, _ = crop.split(":")
+    names = {
+        "iw": iw,
+        "ih": ih,
+        "t": t,
+        "floor": lambda v: float(int(v)),
+        "lt": lambda a, b: a < b,
+        "iff": lambda c, a, b: a if c else b,
+    }
+
+    def evaluate(text: str) -> float:
+        return eval(text.replace("if(", "iff("), names)
+
+    return evaluate(left), evaluate(width)
+
+
+def test_the_verticals_window_follows_the_focus_and_stays_inside_the_picture():
+    graph = explainer.picture_graph(
+        "v.ass", "crop=1920:1004:0:0", vertical=True, focus="0:0.3,10:0.7"
+    )
+    assert graph.startswith("[0:v]crop=1920:1004:0:0[kept];[kept]split"), (
+        "the crop comes first, so the window is taken from what is kept"
+    )
+    assert f"overlay=(W-w)/2:{explainer.WINDOW_Y}[v]" in graph
+    lefts = [window_left(graph, 1920, 1004, t)[0] for t in (-1, 0, 5, 10, 30)]
+    assert window_left(graph, 1920, 1004, 0)[1] == 802, "four fifths of the height"
+    assert lefts[0] == lefts[1] < lefts[2] < lefts[3] == lefts[4], (
+        "it glides between the keyframes and holds outside them"
+    )
+    assert lefts[1] + 401 == pytest.approx(1920 * 0.3)
+    edges = explainer.picture_graph("v.ass", vertical=True, focus="0:0.01,4:0.99")
+    assert window_left(edges, 1920, 1080, 0)[0] == 0
+    left, width = window_left(edges, 1920, 1080, 4)
+    assert left + width == 1920, "the window never leaves the picture"
+    assert window_left(edges, 600, 1080, 2) == (0, 600), (
+        "a picture narrower than the window is shown whole"
+    )
+
+
+def test_the_verticals_subtitles_sit_under_the_window_and_its_badges_over_it():
+    pytest.importorskip("PIL", reason="Pillow lays out the headline")
+    frame = explainer.FRAMES["vertical"]
+    window_bottom = explainer.WINDOW_Y + cut.FOCUS_H
+    ass = explainer.build_ass(
+        [[8.0, 12.0, "A line long enough to need two lines on a phone screen here."]],
+        "",
+        "",
+        [(0.0, 3.0, 3.0)],
+        words="WHERE@1,THE@1.2,MAP@1.4,GETS@1.6,BIGGER@1.8",
+        words_end=3.0,
+        labels=[(1.0, 2.0, "NEW")],
+        frame=frame,
+    )
+    assert "PlayResX: 1080\nPlayResY: 1920" in ass
+    sub = next(line for line in ass.splitlines() if line.startswith("Style: Sub,"))
+    fields = sub.split(",")
+    assert fields[18] == "8" and int(fields[21]) > window_bottom, (
+        "the subtitles hang from a line under the window"
+    )
+    assert all("\\N" in text for text in events(ass, "Sub"))
+    assert all(
+        top + 2.4 * frame.badge_size <= explainer.WINDOW_Y
+        for _, _, top, _ in badge_events(ass)
+    ), "both rows of badges are above the window"
+    centers = [
+        tuple(int(v) for v in line.split("\\pos(")[1].split(")")[0].split(","))
+        for line in ass.splitlines()
+        if ",Big," in line
+    ]
+    assert len({y for _, y in centers}) > 1
+    assert all(
+        0 < x < frame.w and explainer.WINDOW_Y < y < window_bottom for x, y in centers
     )
 
 
@@ -301,6 +465,87 @@ def test_the_voice_track_delays_each_take_to_its_start():
     )
     mastered = narrate.mix_graph([0.0], master=True)
     assert mastered.endswith(f"[m];[m]{narrate.MASTER}[v]")
+
+
+def test_a_lines_gain_is_its_volume_in_the_mix():
+    graph = narrate.mix_graph([0.0, 2.0], master=False, gains=[1.0, 0.5])
+    assert "[0:a]adelay=0:all=1[d0]" in graph, "a take at gain 1 is left as it is"
+    assert "[1:a]volume=0.5,adelay=2000:all=1[d1]" in graph
+
+
+def test_a_sound_is_laid_at_its_second_cut_to_its_length_and_faded_and_moves_no_line():
+    plain = narrate.mix_graph([0.3, 4.2], master=False)
+    graph = narrate.mix_graph([0.3, 4.2], master=False, sounds=[(1.5, 0.18, 5.2, 0.6)])
+    voice = plain.removesuffix("[v]")
+    assert graph.startswith(voice + "[l];"), (
+        "the lines are delayed and summed as before"
+    )
+    assert (
+        "[2:a]atrim=end=5.2,afade=t=out:st=4.6:d=0.6,volume=0.18,"
+        "aformat=sample_rates=48000:channel_layouts=mono,adelay=1500:all=1[s0]"
+    ) in graph
+    assert graph.endswith("[l][s0]amix=inputs=2:normalize=0:duration=longest[v]")
+    mastered = narrate.mix_graph([0.0], master=True, sounds=[(0.0, 1.0, 3.0, 0.0)])
+    assert f"[m]{narrate.MASTER}[l]" in mastered, "the voice chain is the lines' alone"
+    assert "afade" not in mastered and "volume" not in mastered
+
+
+def test_a_take_that_says_its_text_passes_whatever_its_case_and_punctuation():
+    heard = ["wait", "is", "that", "a", "trumpet?", "dont", "take", "42", "steps"]
+    assert (
+        narrate.judgment(
+            "Wait... is that a TRUMPET? Don't take forty-two steps.", heard, True
+        )
+        == "ok"
+    )
+
+
+def test_a_digit_that_is_no_number_is_compared_as_it_is_written():
+    assert (
+        narrate.judgment(
+            "An area of 5² meters.", ["an", "area", "of", "5²", "meters"], True
+        )
+        == "ok"
+    )
+
+
+def test_a_sound_with_a_time_that_is_no_span_is_refused_by_name(tmp_path, monkeypatch):
+    sound = tmp_path / "whoosh.wav"
+    sound.write_bytes(b"")
+    monkeypatch.setattr(narrate, "duration", lambda path: 4.0)
+    paths, sounds = narrate.laid_sounds(
+        {"sounds": [{"audio": str(sound), "length": 9, "fade": 1}]}
+    )
+    assert paths == [sound] and sounds == [(0.0, 1.0, 4.0, 1.0)], (
+        "a length stops at the file's end"
+    )
+    for wrong in ({"at": -1}, {"length": 0}, {"length": -2}, {"fade": -0.5}):
+        with pytest.raises(SystemExit, match="a sound starts at 0 or later"):
+            narrate.laid_sounds({"sounds": [{"audio": str(sound), **wrong}]})
+
+
+def test_a_take_heard_differently_is_reported_with_what_was_said_and_what_was_heard():
+    verdict = narrate.judgment(
+        "The gate opens to the north.", ["The", "gait", "opens", "to", "the."], True
+    )
+    assert verdict == 'said "gate" heard "gait"; said "north" heard nothing'
+
+
+def test_a_line_with_no_text_is_not_judged(monkeypatch, capsys):
+    heard_files = []
+
+    def heard(media, language=None):
+        heard_files.append(media)
+        return [{"w": "Hello."}], "en", 1.0
+
+    monkeypatch.setitem(sys.modules, "words", argparse.Namespace(heard=heard))
+    lines = [{"audio": "a.wav", "text": "Hello"}, {"audio": "b.wav", "caption": ""}]
+    assert narrate.check(lines, [Path("a.wav"), Path("b.wav")], "en")
+    assert heard_files == ["a.wav"]
+    assert capsys.readouterr().out.splitlines() == [
+        "01 a.wav: ok",
+        "02 b.wav: no text, not judged",
+    ]
 
 
 def test_a_rules_file_sets_only_what_it_names():
@@ -535,6 +780,52 @@ def test_a_sign_pops_in_past_its_size_and_settles():
     assert (
         reveal.parse_sign("art/sign.png")[1] != reveal.parse_sign("art/sign.png")[1]
     ), "no second is not a number"
+
+
+def test_a_word_as_type_pops_like_a_sign():
+    pytest.importorskip("PIL", reason="reveal.py draws with Pillow")
+    if not os.path.exists(common.INTER_BLACK):
+        pytest.skip("Inter Black is not on this machine")
+    import reveal
+
+    art = reveal.type_art("GO", 200, "#F4C542", "#3B2314")
+    colors = {rgba[:3] for _, rgba in art.getcolors(art.width * art.height)}
+    assert (0xF4, 0xC5, 0x42) in colors and (0x3B, 0x23, 0x14) in colors, (
+        "the word is filled and outlined in the colors asked for"
+    )
+    sign = (art, 1.0, 540, art.width // 2, -2.5)
+    size = (1920, 1080)
+    assert reveal.frame(0.9, 3.0, [sign], size).getbbox() is None, (
+        "nothing before its second"
+    )
+    over = reveal.frame(1.0 + reveal.POP_SECONDS * 0.6, 3.0, [sign], size).getbbox()
+    left, _, right, _ = reveal.frame(1.5, 3.0, [sign], size).getbbox()
+    assert right - left == pytest.approx(art.width // 2, abs=2), "it lands at its width"
+    assert (left + right) / 2 == pytest.approx(960, abs=2), "in the middle"
+    assert over[2] - over[0] > right - left, "it overshoots on the way in"
+
+
+def test_a_reveals_layout_scales_with_the_frame():
+    pytest.importorskip("PIL", reason="reveal.py draws with Pillow")
+    import reveal
+
+    wide = reveal.placements(2, (1920, 1080))
+    assert wide == [(300, 880, -2.5), (780, 1060, 2.0)]
+    tall = reveal.placements(2, (1080, 1920))
+    assert max(width for _, width, _ in tall) == round(reveal.SPAN * 1080), (
+        "on a frame narrower than 16:9 the wider sign spans the same share of the width"
+    )
+    assert tall[0][1] / tall[1][1] == pytest.approx(880 / 1060, abs=0.002), (
+        "and the pair keeps its proportions"
+    )
+    assert reveal.placements(2, (2560, 1080)) == wide, (
+        "a frame wider than 16:9 is composed by its height"
+    )
+    (first, _, _), (second, _, _) = tall
+    assert first < 960 < second and first + second == 1920, (
+        "the pair stays stacked around the middle of a vertical frame"
+    )
+    assert reveal.placements(1, (1080, 1920))[0][0] == 960
 
 
 def test_a_translation_is_spread_over_the_time_each_sentence_took():

@@ -57,6 +57,12 @@ one usually runs better on fal or treg. faster-whisper downloads its model the f
 one, except on the Cut Room, whose scripts carry theirs (`cutroom NAME`). An app's own Python is its
 own: Blender's scripts run in Blender (`blender_python`), not in `python3`.
 
+Your workspace runs the Cut Room's image, so the `cutroom` commands (map, cut, narrate, master,
+measure, and check video; `cutroom` alone lists them) run there as well, paths relative to the
+project folder. A person's own `cut.py` or `narrate.py` is most likely an earlier version of one
+of them: use the command where it does the same, and their copy only for what it lacks, saying so
+(the skill's "Your workspace").
+
 ## The project folder and hand-offs
 
 Every engine of a project opens in the same folder, the one the turn's state names as the project

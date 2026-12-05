@@ -1461,8 +1461,8 @@ one's parameters, and `cutroom versions` prints what the image holds, each
 part with where it came from and its checksum. The session's screen is a
 terminal on the log of every `cutroom` command, since there is nothing else to
 watch; the scripts read footage (contact sheets, scene cuts, a transcript with
-word times, the moments worth cutting), cut vertical clips and horizontal
-explainers with captions, titles, voices, and music, keep an edit of several
+word times, the moments worth cutting), cut vertical clips and explainers,
+horizontal or for a phone, with captions, titles, voices, and music, keep an edit of several
 clips that takes an editor's notes one command each (`cutroom edit`), master a
 voice, mute swearing, check a finished cut, and fit one to a size
 (`moody/skills/cutroom` has every command as it was run).

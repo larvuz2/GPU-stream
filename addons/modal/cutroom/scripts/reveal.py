@@ -26,19 +26,31 @@
 #   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 #   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 #   SOFTWARE.
-"""Open a finished horizontal video with a reveal: word-mark signs pop in on the voice, then punch out.
+"""Open a finished video with a reveal: word-mark signs, or words drawn as type, pop in on the voice, then punch out.
 
     cutroom reveal in.mp4 out.mp4 --sign first.png@1.9 [--sign second.png@2.75] --end 3.7
         [--chime auto|FILE|none] [--chime-gain 0.6]
+    cutroom reveal in.mp4 out.mp4 --text FIRST@1.9 [--text SECOND@2.75] --end 3.7
+        [--color "#F4C542"] [--outline "#3B2314"] [--chime auto|FILE|none]
 
 A show's signature opening. Each sign is a picture with transparency (a
 word mark, a logo; `key.py` cuts one out of a flat background) and the
 second it appears at, which is the second the voice says its word
-(`words.py` reads that off the narration). Until `--end` the video behind is
-dimmed and blurred; then the signs punch out and the video is as it was.
+(`words.py` reads that off the narration). `--text` draws the word as type
+instead: Inter Black in `--color`, with a thick `--outline` and a soft
+shadow, rendered once by Pillow into a picture that is then popped exactly
+as a sign is. Signs and words are not mixed in one call. Until `--end` the
+video behind is dimmed and blurred; then the signs punch out and the video
+is as it was.
 
 One sign sits in the middle. Two are stacked, the first above and the
-second, wider, below, each tilted a little the other way as it lands.
+second, wider, below, each tilted a little the other way as it lands. The
+places and widths are fractions (`LAYOUTS`) of the width the reveal is
+composed for, measured from the video's middle: the video's own width at
+16:9, and on a vertical 1080x1920 one the width at which the wider sign
+spans 85% of the frame (`composed`); the size is read from the video. A word
+is drawn as tall as `TYPE_SIZE` of that width, and narrowed to its place's
+width where it is longer.
 
 A sign pops in over 0.28 s, from 55% of its size through an overshoot of
 108% to 100%, and in the last 0.25 s before `--end` every sign grows by 35%
@@ -58,16 +70,25 @@ import subprocess
 import sys
 import tempfile
 
-from PIL import Image
+from common import INTER_BLACK, video_stream
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-W, H, FPS = 1920, 1080, 30
+FPS = 30
 POP_SECONDS = 0.28
 OUT_SECONDS = 0.25
-# Where each sign sits, by how many there are: (center y, width, the tilt it lands from, in degrees)
+# Where each sign sits, by how many there are: (center's offset from the middle, width, the tilt it lands from,
+# in degrees), the first two as fractions of the width the reveal is composed for (`composed`)
 LAYOUTS = {
-    1: ((540, 1060, -2.5),),
-    2: ((300, 880, -2.5), (780, 1060, 2.0)),
+    1: ((0.0, 1060 / 1920, -2.5),),
+    2: ((-240 / 1920, 880 / 1920, -2.5), (240 / 1920, 1060 / 1920, 2.0)),
 }
+# The share of a frame's width the wider sign spans where the frame is narrower than 16:9
+SPAN = 0.85
+# A word's font size as a fraction of the composed width; its outline, shadow offset, and shadow blur as fractions of that
+TYPE_SIZE = 0.115
+STROKE, SHADOW_OFFSET, SHADOW_BLUR = 0.09, 0.05, 0.06
+# The headline's colors in `explainer.py`, gold on dark brown
+COLOR, OUTLINE = "#F4C542", "#3B2314"
 
 Sign = tuple[Image.Image, float, int, int, float]
 
@@ -84,17 +105,76 @@ def pop(t: float) -> float:
 
 
 def parse_sign(value: str) -> tuple[str, float]:
-    """A `--sign` argument, `FILE@SECOND`, as the file and the second."""
+    """A `--sign` or `--text` argument, `FILE@SECOND` or `WORD@SECOND`, as the file or word and the second."""
     path, separator, at = value.rpartition("@")
     try:
-        return path, float(at) if separator and path else float("nan")
+        return path, float(at) if separator and path.strip() else float("nan")
     except ValueError:
         return value, float("nan")
 
 
-def frame(t: float, end: float, signs: list[Sign]) -> Image.Image:
-    """The overlay at second `t`: every sign that has appeared, at its scale, tilt, and opacity."""
-    image = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+def composed(size: tuple[int, int]) -> float:
+    """The width the reveal is composed for on a frame of `size`, which `LAYOUTS` and `TYPE_SIZE` are fractions of.
+
+    The reveal is drawn for a 16:9 frame, where that width is the frame's
+    own. A wider frame is composed by its height, so the stacked signs still
+    fit it. A narrower one, a phone's, has room above and below and none at
+    the sides, so the reveal grows until its wider sign spans `SPAN` of the
+    frame's width: the same share of the width a 16:9 frame gives it would
+    leave it small on a phone.
+    """
+    w, h = size
+    widest = max(width for layout in LAYOUTS.values() for _, width, _ in layout)
+    return min(w * SPAN / widest, h * 16 / 9)
+
+
+def placements(count: int, size: tuple[int, int]) -> list[tuple[int, int, float]]:
+    """Each of `count` signs' center height, width, and landing tilt on a frame of `size`, from `LAYOUTS`."""
+    unit = composed(size)
+    return [
+        (round(size[1] / 2 + dy * unit), round(width * unit), tilt)
+        for dy, width, tilt in LAYOUTS[count]
+    ]
+
+
+def type_art(
+    word: str, size: int, color: str = COLOR, outline: str = OUTLINE
+) -> Image.Image:
+    """A word drawn as type, with its outline and shadow, on a transparent picture cropped to what was drawn.
+
+    `size` is the font size in pixels; the caller draws at twice the size it
+    shows, so the pop's overshoot and the growth on the way out stay sharp.
+    """
+    font = ImageFont.truetype(INTER_BLACK, size)
+    stroke = round(size * STROKE)
+    offset = round(size * SHADOW_OFFSET)
+    blur = size * SHADOW_BLUR
+    left, top, right, bottom = font.getbbox(word, stroke_width=stroke)
+    pad = stroke + offset + round(blur * 3)
+    box = (right - left + 2 * pad, bottom - top + 2 * pad)
+    at = (pad - left, pad - top)
+    shadow = Image.new("RGBA", box, (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).text(
+        (at[0] + offset, at[1] + offset),
+        word,
+        font=font,
+        fill=(0, 0, 0, 170),
+        stroke_width=stroke,
+        stroke_fill=(0, 0, 0, 170),
+    )
+    art = shadow.filter(ImageFilter.GaussianBlur(blur))
+    ImageDraw.Draw(art).text(
+        at, word, font=font, fill=color, stroke_width=stroke, stroke_fill=outline
+    )
+    return art.crop(art.getbbox())
+
+
+def frame(
+    t: float, end: float, signs: list[Sign], size: tuple[int, int]
+) -> Image.Image:
+    """The overlay at second `t` on a frame of `size`: every sign that has appeared, at its scale, tilt, and opacity."""
+    w_frame = size[0]
+    image = Image.new("RGBA", size, (0, 0, 0, 0))
     leaving = (
         0.0
         if t < end - OUT_SECONDS
@@ -114,7 +194,9 @@ def frame(t: float, end: float, signs: list[Sign]) -> Image.Image:
         tilt = lands_from * (1 - min(1, (t - t0) / POP_SECONDS))
         if abs(tilt) > 0.05:
             sign = sign.rotate(tilt, resample=Image.BICUBIC, expand=True)
-        image.alpha_composite(sign, (W // 2 - sign.width // 2, cy - sign.height // 2))
+        image.alpha_composite(
+            sign, (w_frame // 2 - sign.width // 2, cy - sign.height // 2)
+        )
     return image
 
 
@@ -123,30 +205,52 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("src")
     ap.add_argument("dst")
-    ap.add_argument(
+    kind = ap.add_mutually_exclusive_group(required=True)
+    kind.add_argument(
         "--sign",
         action="append",
-        required=True,
         metavar="FILE@SECOND",
-        help="one or two",
+        help="a picture with transparency; one or two",
     )
+    kind.add_argument(
+        "--text",
+        action="append",
+        metavar="WORD@SECOND",
+        help="a word drawn as type; one or two",
+    )
+    ap.add_argument("--color", default=COLOR, help="the words' color, hex")
+    ap.add_argument("--outline", default=OUTLINE, help="the words' outline, hex")
     ap.add_argument(
         "--end", type=float, required=True, help="the second the signs are gone by"
     )
     ap.add_argument("--chime", default="auto", help="auto, a sound file, or none")
     ap.add_argument("--chime-gain", type=float, default=0.6)
     a = ap.parse_args()
-    if len(a.sign) not in LAYOUTS:
+    values = a.sign or a.text
+    option = "--sign" if a.sign else "--text"
+    if len(values) not in LAYOUTS:
         sys.exit("reveal takes one or two signs")
+    stream = video_stream(a.src) or sys.exit(f"{a.src} has no picture")
+    size = (int(stream["width"]), int(stream["height"]))
     signs: list[Sign] = []
-    for value, (cy, width, lands_from) in zip(a.sign, LAYOUTS[len(a.sign)]):
-        path, at = parse_sign(value)
+    for value, (cy, width, lands_from) in zip(values, placements(len(values), size)):
+        name, at = parse_sign(value)
         if math.isnan(at):
-            sys.exit(f"--sign {value!r} is not FILE@SECOND")
-        signs.append((Image.open(path).convert("RGBA"), at, cy, width, lands_from))
+            sys.exit(f"{option} {value!r} is not {'FILE' if a.sign else 'WORD'}@SECOND")
+        if a.sign:
+            art = Image.open(name).convert("RGBA")
+        else:
+            try:
+                art = type_art(
+                    name, round(2 * TYPE_SIZE * composed(size)), a.color, a.outline
+                )
+            except ValueError as error:
+                sys.exit(f"--color or --outline is not a color: {error}")
+            width = min(width, art.width // 2)
+        signs.append((art, at, cy, width, lands_from))
     with tempfile.TemporaryDirectory() as folder:
         for index in range(int(math.ceil(a.end * FPS))):
-            frame(index / FPS, a.end, signs).save(f"{folder}/f{index:04d}.png")
+            frame(index / FPS, a.end, signs, size).save(f"{folder}/f{index:04d}.png")
         until = a.end - 0.15
         dim = f"eq=brightness=-0.22:saturation=0.75:enable='lt(t,{until})'"
         graph = (
