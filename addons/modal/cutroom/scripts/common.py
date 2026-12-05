@@ -49,6 +49,9 @@ the slow work is done. Every script that makes one encodes it the same way
 (`glimpse_of`); `glimpsed` makes a finished filter graph's picture small.
 
 Music under a voice starts at one level wherever it is laid (`MUSIC_GAIN`).
+
+Words drawn large, an explainer's headline and a reveal's word, are measured
+or drawn by Pillow in the heaviest face the image carries (`INTER_BLACK`).
 """
 
 from __future__ import annotations
@@ -76,6 +79,7 @@ GLIMPSE_ENCODER = [
     "yuv420p",
 ]
 MUSIC_GAIN = 0.16
+INTER_BLACK = "/usr/share/fonts/opentype/inter/Inter-Black.otf"
 MODELS = Path(os.environ.get("CUTROOM_MODELS", "/opt/cutroom/models"))
 FACE_MODEL = MODELS / "face_detection_yunet_2023mar.onnx"
 

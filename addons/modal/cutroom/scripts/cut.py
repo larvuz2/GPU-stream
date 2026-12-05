@@ -119,6 +119,10 @@ GAME_H = H - TOP
 CAP_Y = {"fill": 1380, "blur": 1460, "facecam": 1120, "react": 1560, "focus": 1420}
 # The focus layout's 4:5 window, placed with the title above it, both inside a phone app's safe area
 FOCUS_Y, FOCUS_H = 320, 1350
+# A picture of any shape scaled to cover the frame and cropped to it: its height fitted where it is wider than the
+# frame, its width where it is narrower, which a plain `scale=-2:H` leaves too narrow to crop
+_WIDER = f"gte(iw*{H}\\,ih*{W})"
+COVER = f"scale=if({_WIDER}\\,-2\\,{W}):if({_WIDER}\\,{H}\\,-2),crop={W}:{H}"
 FONTS = (
     "Arial Black",
     "Anton",
@@ -342,6 +346,17 @@ def focus_x(keys: str, cw: str) -> str:
     return f"max(0,min(iw-{cw},{expression}))".replace(",", "\\,")
 
 
+def focus_keys(keys: str) -> str:
+    """A `--focus` argument checked and returned as given: an argparse type, so a bad one is refused before anything is cut."""
+    try:
+        focus_x(keys, "0")
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            f"{keys!r} is not t:cx,... (output seconds : the center as a fraction of the width)"
+        ) from None
+    return keys
+
+
 def parse_segments(spec: str) -> list[Segment]:
     """`"12-20,7.3-9.3@0.5"` as [(12, 20, 1.0), (7.3, 9.3, 0.5)]: source seconds, then a speed."""
     out = []
@@ -466,6 +481,20 @@ def even(n: float) -> int:
     return int(n) // 2 * 2
 
 
+def box_crop(box: str, size: tuple[int, int]) -> str:
+    """A `crop` filter keeping `box`, `x:y:w:h` as fractions of a `size` picture, in even pixels.
+
+    Exits where the box keeps less than two pixels either way, which the
+    encoder cannot take.
+    """
+    x, y, w, h = map(float, box.split(":"))
+    sw, sh = size
+    cw, ch = even(sw * w), even(sh * h)
+    if min(cw, ch) < 2:
+        sys.exit(f"the box {box} keeps nothing of a {sw}x{sh} picture")
+    return f"crop={cw}:{ch}:{even(sw * x)}:{even(sh * y)}"
+
+
 def video_filter(
     layout: str,
     cam: str,
@@ -478,6 +507,7 @@ def video_filter(
     inp: str = "[0:v]",
     focus: str | None = None,
     trim_bottom: float = 0.0,
+    focus_y: int = FOCUS_Y,
 ) -> str:
     """The filter graph of a layout with its captions burned in, ending in `[vo]`.
 
@@ -487,19 +517,34 @@ def video_filter(
     `trim_bottom` drops that fraction of the source's bottom first, which
     removes burned-in subtitles; in the react layout it trims the lower
     panel only. `translate.py` renders its versions with this too.
+
+    The fill, the blurred copy, and the focus layout's background cover the
+    frame whatever the picture's shape (`COVER`), so a phone's recording
+    narrower than 9:16 is cut as any other.
+
+    The focus layout's window is 4:5 and as wide as the frame, or, where the
+    picture is narrower than 4:5, the picture's whole width kept at its own
+    shape and centered (a window within two pixels of 4:5 is one whose width
+    was rounded down to even, and fills the frame); `focus_y` is the top of
+    the window (`explainer.py --vertical` lays its own).
     """
     if layout == "fill":
-        v = f"[0:v]scale=-2:{H},crop={W}:{H}[v]"
+        v = f"[0:v]{COVER}[v]"
     elif layout == "focus":
-        cw = "floor(ih*0.8/2)*2"
+        cw = "floor(min(iw,ih*0.8)/2)*2"
+        x = focus_x(focus or "0:0.5", cw)
+        narrow = f"ceil(iw*{FOCUS_H}/ih/2)*2"
+        cw, fw = (
+            e.replace(",", "\\,") for e in (cw, f"if(gte(iw+2,ih*0.8),{W},{narrow})")
+        )
         v = (
-            f"[0:v]split[a][b];[a]scale=-2:{H},crop={W}:{H},boxblur=30:3,eq=brightness=-0.28[bg];"
-            f"[b]crop={cw}:ih:{focus_x(focus or '0:0.5', cw)}:0,scale={W}:{FOCUS_H},setsar=1[fg];"
-            f"[bg][fg]overlay=0:{FOCUS_Y}[v]"
+            f"[0:v]split[a][b];[a]{COVER},boxblur=30:3,eq=brightness=-0.28[bg];"
+            f"[b]crop={cw}:ih:{x}:0,scale={fw}:{FOCUS_H},setsar=1[fg];"
+            f"[bg][fg]overlay=(W-w)/2:{focus_y}[v]"
         )
     elif layout == "blur":
         v = (
-            f"[0:v]split[a][b];[a]scale=-2:{H},crop={W}:{H},boxblur=24:2,eq=brightness=-0.08[bg];"
+            f"[0:v]split[a][b];[a]{COVER},boxblur=24:2,eq=brightness=-0.08[bg];"
             f"[b]scale={W}:-2[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2-80[v]"
         )
     elif layout == "react":
@@ -508,9 +553,7 @@ def video_filter(
             cw, ch, ex, ey = face_expr
             top = f"crop={cw}:{ch}:{ex}:{ey}"
         else:
-            x, y, w, h = map(float, cam.split(":"))
-            cw, ch = even(sw * w), even(sh * h)
-            top = f"crop={cw}:{ch}:{even(sw * x)}:{even(sh * y)}"
+            top = box_crop(cam, src)
         gw = even(sw * GAME_H / sh) if sw * GAME_H / sh >= W else W
         gx = game_x if game_x is not None else ((gw - W) if cam_side == "left" else 0)
         pre = ""
@@ -644,6 +687,7 @@ def arguments() -> argparse.Namespace:
     )
     ap.add_argument(
         "--focus",
+        type=focus_keys,
         default="0:0.5",
         help='focus layout: "t:cx,..." keyframes, output seconds : center x fraction',
     )

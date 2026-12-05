@@ -7,9 +7,10 @@
 # The Cut Room's commands
 
 Every script, with its parameters, what it writes, what it prints, and what a failure means.
-Each is run as `engine_exec(engine_id, "cutroom NAME ...")`, in the project folder, so every
-path is relative to that folder. `cutroom NAME --help` prints a script's own parameters on the
-engine you are driving, which is the truth if this file and the engine ever differ.
+Each is run as `engine_exec(engine_id, "cutroom NAME ...")`, or on your workspace as
+`workspace(command="cutroom NAME ...")`, in the project folder, so every path is relative to
+that folder. `cutroom NAME --help` prints a script's own manual and parameters on the
+machine you are driving, which is the truth if this file and the machine ever differ.
 
 Times are seconds, with decimals. Positions on a frame are pixels from the top left of the
 output. A fraction is 0 to 1 of the picture's width or height.
@@ -146,7 +147,7 @@ dB.
 ### `narrate`: lay spoken takes on a timeline
 
 ```text
-cutroom narrate SPEC.json --out narration/NAME
+cutroom narrate SPEC.json --out narration/NAME [--check [--lang en]]
 ```
 
 The spec is a file you write into the project folder:
@@ -159,7 +160,10 @@ The spec is a file you write into the project folder:
  "lines": [
   {"at": 0.1, "who": "A", "audio": "library/r1/01-take.wav", "text": "Wait, what is that?", "caption": "Wait… what is THAT?"},
   {"at": 2.0, "who": "C", "audio": "library/r2/01-take.wav", "text": "No way!", "caption": ""},
-  {"audio": "library/r3/01-take.wav", "text": "It just keeps going."}
+  {"audio": "library/r3/01-take.wav", "text": "It just keeps going.", "gain": 0.8}
+ ],
+ "sounds": [
+  {"audio": "library/whoosh/01.wav", "at": 2.8, "gain": 0.2, "length": 3.0, "fade": 1.0}
  ]
 }
 ```
@@ -172,8 +176,16 @@ The spec is a file you write into the project folder:
 | `at` | the output second the line starts; left out, right after the line before it |
 | `who` | a speaker of `speakers`, for its caption color (and its own `tempo`) |
 | `tempo` | speed, pitch kept: for the spec, a speaker, or one line |
+| `gain` | a line's volume, 1 as it is; 0.5 is 6 dB quieter |
 | `gap` | seconds left after a captioned line before the next may start |
-| `master` | true runs an older broadcast chain with a little room over the track; prefer `vo_master` |
+| `master` | true runs an older broadcast chain with a little room over the lines; prefer `vo_master` |
+| `sounds` | sounds that are not speech, laid into the same track as they are (below) |
+
+A sound is `audio`, its path; `at`, the output second it starts (default 0); `gain`, its volume
+(default 1); `length`, the seconds of it that play (default all of it); and `fade`, the seconds
+its end fades over (default none). A sound is not trimmed of silence, not sped up, never
+captioned, may lie under anything, and moves no line. It joins the track after the `master`
+chain, so its `gain` is the level you hear.
 
 Writes `<out>/voice.wav` (48 kHz mono), `<out>/lines.json`, and `<out>/cache/` (each take,
 trimmed, kept by its content, so laying again is free and sounds the same). Prints where each
@@ -182,12 +194,29 @@ line landed, which is how you learn the narration's length:
 ```text
   0.10-  1.09  Wait… what is THAT?
   2.00-  2.44  (no caption)
+  2.80-  5.80  (sound) library/whoosh/01.wav
 voice: narration/reactions/voice.wav (7.3s)
 ```
 
 A captioned line never overlaps another: one whose `at` is too early is moved after the line
 before it, and the printed time shows it. Fails with `no such take: PATH` for a missing file,
-and `a line has no audio` for a line without one.
+`no such sound: PATH` for a missing sound, and `a line has no audio` for a line without one.
+
+`--check` then hears each take as it was trimmed, before any `tempo`, with the speech model
+`words` uses, and compares it with its `text`, one line per take:
+
+```text
+01 library/r1/01-take.wav: ok
+02 library/r2/01-take.wav: said "gate" heard "gait"
+03 library/r3/01-take.wav: said "going" heard nothing
+04 library/r4/01-take.wav: no text, not judged
+```
+
+Case, punctuation, apostrophes, and dashes do not count, and in English "42" matches
+"forty-two" (numbers from 100 up are compared as written). The track and `lines.json` are
+written either way; the status is 1 when any take differs. Have that line made again before
+you cut to it, unless what was heard is a name the model cannot know. `--lang` forces the
+language heard, as for `words`.
 
 ### `vo_master`: a studio voice
 
@@ -261,25 +290,35 @@ else, so a finished cut of the same name stays as it is; it prints the glimpse's
 its facts say `"clean": false`. Its captions leave swears out as the cut's do, but its sound is
 not muted: a glimpse is for the person to judge, never the file that posts.
 
-### `explainer`: a horizontal explainer
+### `explainer`: an explainer, horizontal or vertical
 
 ```text
 cutroom explainer --src FOOTAGE --segments "a-b@3,c-d" --lines narration/NAME/lines.json
     --voice narration/NAME/voice_warm.wav --out edits/NAME.mp4
-    [--title-words "THE@4.72,CLOWN@5.18,|GOT@5.66,MEANER@5.92" --title-end 7.0]
+    [--title-words "THE@4.72,MAP@5.18,|GOT@5.66,BIGGER@5.92" --title-end 7.0]
     [--title "TEXT" --title-start S] [--tag "TEXT"]
+    [--labels "NEW AREA@2-5;SECOND TRY@9-12"] [--speed-word SPEED] [--crop x:y:w:h]
+    [--vertical [--focus "0:0.3,10:0.7"]]
     [--music FILE --music-gain 0.16] [--bed-gain 0.2] [--lang en] [--glimpse]
 ```
 
 | Parameter | Meaning |
 |---|---|
 | `--segments` | as for `cut`; a part faster than 1 gets a yellow badge, "3× SPEED", while it plays |
+| `--speed-word` | the word on that badge, for a video in another language: `--speed-word VELOCIDAD` reads "3× VELOCIDAD" |
+| `--labels` | more badges in the same style, each `TEXT@a-b` from second `a` to second `b` of the output, `;` between them. A badge on screen while another is takes the row under it |
+| `--crop` | the part of the footage's picture kept, `x:y:w:h` as fractions of its width and height, the form `cut --cam` takes, before it is fitted to the frame: `0:0:1:0.93` drops a task bar along the bottom 7%. A box of another shape than the frame leaves black bars beside the picture in the horizontal: `0:0:0.93:0.93` keeps the shape |
 | `--lines`, `--voice` | what `narrate` wrote, the voice mastered. Each line is shown as sentence subtitles |
-| `--title-words` | a headline thrown word by word: each `WORD@second`, `|` before a word starts a new line, all gone at `--title-end`. 232 px, gold with a brown outline. A narration line that starts while it is up gets no subtitle |
-| `--title`, `--tag` | a small title at the top left for 4.6 s from `--title-start`, and a label above it. Off unless given |
+| `--title-words` | a headline thrown word by word: each `WORD@second`, `|` before a word starts a new line, all gone at `--title-end`. 232 px, gold with a brown outline (150 px in a vertical). A narration line that starts while it is up gets no subtitle |
+| `--title`, `--tag` | a small title at the top left for 4.6 s from `--title-start`, and a label above it (in a vertical, in the window's top left corner). Off unless given |
+| `--vertical` | the same explainer for a phone, 1080 by 1920, with the same sound: a 4:5 window of the picture, 1080 by 1350 with its top at y 285, over a blurred, darkened copy of it (the window and fill of `cut --layout focus`); two rows of badges above the window (a third lies over its top edge), the subtitles under it, the headline across its middle |
+| `--focus` | with `--vertical`: where the window's center is, as `cut --focus` takes it, `t:cx` keyframes of output seconds and a fraction of the width, gliding between them and holding outside them; the middle unless given. The window never leaves the picture |
 | `--music` | looped under everything at `--music-gain`, faded in and out, ducked while the voice speaks |
 | `--bed-gain` | the footage's own sound |
-| `--glimpse` | the same explainer small and quick, to show before the cut is made: 960 by 540 from the quickest encoder, written beside `--out` as `<name>-glimpse.mp4`, and not listened to |
+| `--glimpse` | the same explainer small and quick, to show before the cut is made: 960 by 540 (540 by 960 with `--vertical`) from the quickest encoder, written beside `--out` as `<name>-glimpse.mp4`, and not listened to |
+
+A vertical is the horizontal's command with `--vertical` and another `--out`; every other option
+means what it means there, and the sound is the same mix, of the same length.
 
 Writes the video, `<out>.ass`, and `<out>.src.mp4`. Prints, after listening to the result:
 
@@ -291,17 +330,26 @@ Status 1 where a swear is heard: find it with `clean`, and change the take or th
 With `--glimpse` it writes `<name>-glimpse.mp4` and `<name>-glimpse.ass` and prints
 `edits/explainer_base-glimpse.mp4 19.5s, fast parts [(0.0, 3.0, 3.0)], a glimpse: not listened to`.
 
-### `reveal`: an opening with signs
+### `reveal`: an opening with signs or words
 
 ```text
 cutroom reveal IN.mp4 OUT.mp4 --sign art/first.png@1.9 [--sign art/second.png@2.75] --end 4.0
     [--chime auto|FILE|none] [--chime-gain 0.6]
+cutroom reveal IN.mp4 OUT.mp4 --text FIRST@1.9 [--text "SECOND WORD@2.75"] --end 4.0
+    [--color "#F4C542"] [--outline "#3B2314"] [--chime auto|FILE|none]
 ```
 
-Each sign is a picture with transparency and the second it pops in. One sits in the middle;
-two are stacked, the first at y 300 and 880 px wide, the second at y 780 and 1060 px wide. The
-video behind is dimmed and blurred until `--end`. The chime starts with the last sign. Prints
-the output's path. `IN` has to be 1920 by 1080.
+Each sign is a picture with transparency and the second it pops in. `--text` draws a word as
+type in its place: Inter Black in `--color` with a thick `--outline` and a soft shadow, gold on
+dark brown unless given, popped as a sign is. One kind per call: `--sign` and `--text` are not
+mixed. One sits in the middle; two are stacked. The places follow the video's size: over 1920
+by 1080, the first at y 300 and 880 px wide, the second at y 780 and 1060 px wide; over 1080 by
+1920, larger for a phone, the wider one spanning 85% of the width (y 752 and 762 px, y 1168 and
+918 px). A word is set in a face of 221 px over a 1920 by 1080 video and 191 px over a 1080 by
+1920 one, and narrowed to its place where it is longer.
+`IN` can be any size, a vertical explainer included. The video behind is dimmed and blurred until
+`--end`. The chime starts with the last sign; `--chime none` leaves a sound that already has
+one alone. Prints the output's path.
 
 ### `key`: cut a picture out of green or magenta
 
@@ -570,7 +618,8 @@ voice sounds right are yours and the person's to judge.
 
 ## Long commands
 
-`engine_exec` gives a command five minutes. Longer work is a job:
+`engine_exec` gives a command five minutes, and `workspace` the same unless its `seconds` gives
+more. Longer work is a job, on either:
 
 ```text
 selkies-modal-job start NAME -- cutroom cut jobs/<id> --pick 1 --layout blur --hook 'TEXT'

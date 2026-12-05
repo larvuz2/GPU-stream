@@ -1,6 +1,6 @@
 ---
 name: cutroom
-description: Edit video by code in the Cut Room, an engine with no application to click. Map footage (a frame for every second, scene cuts, a transcript with word times), find the moments in it, cut vertical clips with captions and a hook, cut horizontal explainers under a narration with subtitles, a headline, and music, keep an edit of several clips and take a director's notes on it (handles, a second more, a flip, a swap, a shot replaced or made again), lay and master voices, mute swearing, check the result, and fit it to a size, all with commands, each cut shown as a small quick glimpse before it is made in full. Use it whenever a turn's state says a video edited by code is made in the Cut Room, which is the default for Social Media and Education videos; for the edit of a film, an episode, a commercial, or a music video made with the movie skill, whatever that state says; and whenever footage or generated shots have to be cut, assembled, changed on the person's notes, captioned, voiced, or measured without a timeline.
+description: Edit video by code in the Cut Room, an engine with no application to click. Map footage (a frame for every second, scene cuts, a transcript with word times), find the moments in it, cut vertical clips with captions and a hook, cut explainers under a narration with subtitles, a headline, and music, horizontal and for a phone, keep an edit of several clips and take a director's notes on it (handles, a second more, a flip, a swap, a shot replaced or made again), lay and master voices, mute swearing, check the result, and fit it to a size, all with commands, each cut shown as a small quick glimpse before it is made in full. The same commands run on your own workspace, and it says when an edit is done there and when the Cut Room is started. Use it whenever a turn's state says a video edited by code is made in the Cut Room, which is the default for Social Media and Education videos; for the edit of a film, an episode, a commercial, or a music video made with the movie skill, whatever that state says; and whenever footage or generated shots have to be cut, assembled, changed on the person's notes, captioned, voiced, or measured without a timeline.
 ---
 
 <!--
@@ -67,8 +67,8 @@ Answer what it can do from here, without starting an engine; the sections below 
 
 - **Edits video with commands**, no application to click: maps footage (a frame for every second, scene cuts,
   a transcript with word times), finds the moments in it, cuts vertical clips with captions and a hook, cuts
-  horizontal explainers under a narration with subtitles, a headline, and music, lays and masters voices, mutes
-  swearing, checks the result, fits it to a size, and makes another language's version.
+  explainers under a narration with subtitles, a headline, and music, horizontal and for a phone, lays and
+  masters voices, mutes swearing, checks the result, fits it to a size, and makes another language's version.
 - **Keeps an edit of several clips and takes notes on it**, as an editor does for a director: says
   what handles a clip has, gives a second more or takes one off, flips, slows, reframes, swaps,
   removes, or replaces a clip, cuts in a shot made again, dissolves, fades, and lays music, a
@@ -76,10 +76,11 @@ Answer what it can do from here, without starting an engine; the sections below 
   any size, frame rate, or color standard sit together in one edit.
 - **Shows a glimpse first**: every cut is made small and quick, shown, and made in full only when
   the person says it is right.
-- **Where and cost:** a machine on `cpu`, its minutes only; nothing in it costs anything else.
+- **Where and cost:** a machine on `cpu`, its minutes only; nothing in it costs anything else. Your workspace
+  has the same commands ([Your workspace or the Cut Room](#your-workspace-or-the-cut-room)).
 - **Not here:** YouTube addresses are refused from the engine, nothing speaks in it (generate each line with
-  `generate_audio`), and the vertical cutter has no music or headline; the rest is in "What is not possible
-  yet".
+  `generate_audio`), and the vertical cutter has no music or headline (a vertical explainer has them); the
+  rest is in "What is not possible yet".
 
 ## When this applies
 
@@ -89,7 +90,9 @@ notes on (generated shots, takes, pictures), and no need of a timeline. It is th
 Social Media or an Education video is made. It is also where the selected takes of a film, an
 episode, a commercial, or a music video are cut together, whichever engine the state names:
 the `movie` skill's edit, which starts at
-[recipe 7](#7-an-edit-of-several-clips-taken-note-by-note).
+[recipe 7](#7-an-edit-of-several-clips-taken-note-by-note). An edit that is one step of other
+work (a dev diary's cut, a narration laid for another film) runs the same commands on your
+workspace, with no engine started.
 
 Not here: which kind of video to make, the hook's wording, the script, and the words of the
 post are the `video` skill's. A film's story, look, library, and shots are the `movie` skill's.
@@ -155,6 +158,33 @@ it is how a cut is found, note by note, at the least cost in time and machine.
 A glimpse is never what is posted or kept: a vertical clip's glimpse has not been listened to,
 so a swear the full cut would mute can still be heard in it. Say so when the footage swears.
 
+## Your workspace or the Cut Room
+
+Your workspace runs the Cut Room's image on the same `cpu` tier at the same price a minute, so
+every `cutroom` command, `selkies-modal-job`, and `selkies-modal-download` are there too, and a
+cut made in either place is the same cut. What differs is who starts it and who sees it:
+
+| | The Cut Room | Your workspace |
+|---|---|---|
+| Starting it | `engine_start`: the page asks the person to approve, unless they always allow starts in this project | your first call starts it, in about a minute, and asks nothing |
+| What the person sees | its Screen, a log of every `cutroom` command as it runs, and your previews | your previews only; never name it or offer to show it |
+| One command | `engine_exec`, five minutes at most | `workspace`, five minutes unless its `seconds` gives more, up to the deployment's longest |
+| Stopping | `engine_stop` when its work is done; it also stops itself after ten minutes unused | it stops itself after ten minutes unused, and cannot be stopped |
+
+A running job counts as use on both.
+
+- **Start the Cut Room when editing is the job**: a video project, several cuts and rounds of
+  notes, long renders run as jobs, the person following the commands on its Screen.
+- **Use your workspace when an edit is a step inside other work**: a game project's dev diary, a
+  narration laid for an architecture film, a clip measured or checked. Nothing is started and
+  nothing is shown but the result.
+- **Never both for one piece of work**, and never a second machine for a step the first can do:
+  while the Cut Room runs, its steps run there.
+
+The recipes below are written for the engine, as `engine_exec(engine_id, "cutroom ...")`. On your
+workspace the same command runs as `workspace(command="cutroom ...", description=...)`, and
+`preview`, `engine_files`, `engine_import`, and `library_keep` name `"workspace"` as the engine.
+
 ## The engine
 
 ```text
@@ -167,7 +197,7 @@ as it runs, which is all there is to watch; finished cuts reach the person as pr
 
 ```text
 engine_exec(engine_id, "cutroom")                 lists the scripts, a line each
-engine_exec(engine_id, "cutroom cut --help")      one script's parameters
+engine_exec(engine_id, "cutroom cut --help")      one script's manual, then its parameters
 engine_exec(engine_id, "cutroom versions")        what the image holds, each part with its source
 ```
 
@@ -205,13 +235,17 @@ Each line is one `engine_exec` command. Parameters, units, and outputs are in co
 
 ```text
 engine_import(engine_id, ["@gameplay"])                       -> library/gameplay/01-<name>.mp4
-engine_exec(engine_id, "cd \"$(selkies-modal-project)\" && mkdir -p footage && curl -fsSL -o footage/clip.mp4 '<a direct link to a file>'")
+engine_exec(engine_id, "cd \"$(selkies-modal-project)\" && selkies-modal-download '<the link>' --to footage")
 engine_exec(engine_id, "cutroom join library/a/01-a.mov library/b/01-b.mov --out footage/both.mp4")
 ```
 
-Footage the person uploaded is in the library; `engine_import` copies it in. A direct link to a
-file downloads with curl. Several recordings are joined first, and `join` prints the second
-each one starts at in the joined file.
+Footage the person uploaded is in the library; `engine_import` copies it in. A link they paste,
+to a file or to a Google Drive file or folder, downloads with `selkies-modal-download`, which
+prints a line of JSON for each file it kept (`path`, `bytes`, `type`), never replaces a file,
+and skips one it already has. Where it cannot, it ends with status 1 and a line to pass on: a
+Drive file that is not shared with anyone who has the link (ask them to share it so), or a Google
+Docs, Sheets, or Slides document, which has no file (ask them to export it). Several recordings
+are joined first, and `join` prints the second each one starts at in the joined file.
 
 ### 2. Map it
 
@@ -280,11 +314,11 @@ engine_exec(engine_id, "cutroom check edits/explainer.mp4 --size 1920x1080 --ass
 engine_exec(engine_id, "cutroom fit edits/explainer.mp4 edits/explainer_page.mp4 --mb 18.2")
 ```
 
-The same parts and voice as a vertical cut, once the horizontal one is approved:
-
-```text
-engine_exec(engine_id, "cutroom cut jobs/<id> --pick 1 --layout focus --name explainer_vertical --segments '0-9@3,10-18.5,20-28' --focus '0:0.5' --lines narration/explainer/lines.json --lines-time output --voice narration/explainer/voice_warm.wav --bed-gain 0.2 --hook 'How the Cut Room works'")
-```
+The same video for a phone, once the horizontal one is approved, is the same `explainer` command
+with `--vertical` and another `--out`: 1080 by 1920, a 4:5 window of the picture over a blurred
+copy of it, the subtitles under the window, the headline large in the middle, the badges at the
+top, and the same sound. `--focus 't:cx,...'` moves the window across the picture as `cut
+--focus` does. commands.md has its options.
 
 ### 5. Measure and check
 
@@ -338,7 +372,7 @@ Start from these. Each is a parameter of the script named; commands.md has the r
 | What | Value | Where |
 |---|---|---|
 | Vertical clip | 1080 by 1920, 30 fps, 15 to 20 s, 30 at most | `cut` |
-| Explainer | 1920 by 1080, 30 fps, 30 to 45 s | `explainer` |
+| Explainer | 1920 by 1080, 30 fps, 30 to 45 s; 1080 by 1920 for a phone | `explainer`, `--vertical` |
 | An edit of several clips | its first clip's size and its first video's frame rate | `edit` |
 | A glimpse | half the cut's size; an edit's, 640 px on its long side | `--glimpse`, `edit NAME glimpse` |
 | Loudness of a finished cut | -14 LUFS, true peak under -1.5 dB; an `edit`'s samples are limited there before its one AAC encode | `cut`, `explainer`, `edit` |
@@ -429,20 +463,22 @@ the machine and prints it.
 - **YouTube refuses the engine.** `cutroom moments <a YouTube address>` fails with "Sign in to
   confirm you're not a bot" from the engine's address. Ask the person for the file, or for a
   link to a file. Addresses of other sites yt-dlp reads may work; one of archive.org did.
-- **A link to a file in someone's cloud drive was not tried.** A direct link to a file works
-  with curl. If a drive's link downloads a page instead of the video, `cutroom sheet` will say
-  it cannot read it: ask for an upload.
+- **A cloud drive other than Google Drive** is read only where its link is a direct link to the
+  file. If it downloads a page instead of the video, `cutroom sheet` will say it cannot read it:
+  ask for an upload.
 - **Nothing speaks here.** `narrate` lays takes that exist. Generate each line with
   `generate_audio` (`kind: "speech"`), keep it in the library, and bring it in with
-  `engine_import`.
+  `engine_import`. `narrate --check` hears each take against its text, so a line said wrong is
+  made again before anything is cut to it.
 - **Machine translation is refused from the engine's address** (`translate --langs`): translate
   the sentences yourself and pass them with `--text`.
 - **`translate` follows only a clip cut whole from its transcript**, with the blur, fill, or
   facecam layout. A clip with jump cuts or laid voices is translated by cutting it again with
   translated `--lines`.
-- **The vertical cutter has no music, headline, or speed badge.** Those are the explainer's. A
-  vertical version of an explainer carries its voice and captions only.
-- **`reveal` takes one or two signs**, laid over a horizontal video.
+- **The vertical cutter (`cut`) has no music, headline, or speed badge.** Those are the
+  explainer's: a narrated video for a phone is `explainer --vertical`.
+- **`reveal` pops one or two signs or words**, not more and not both kinds in one call, over a
+  video of either shape.
 - **The face finder needs a face that stays put**: a webcam box over a screen. A presenter
   filling the frame is answered `none`, and the cut falls back to the blur layout and says so.
 - **Nothing is posted.** The person posts. You hand over the file and the words.

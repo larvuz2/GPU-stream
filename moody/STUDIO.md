@@ -1211,12 +1211,16 @@ opens each kind with a card of its own.
 - **Video is also edited by code.** The Cut Room engine (`cutroom`) is a
   machine with no application to click: FFmpeg, speech-to-text with word
   timings, voice mastering, captions, and the scripts that find the moments
-  in footage, cut vertical clips and horizontal explainers, lay narration,
-  music, and titles, and check the result. The agent drives it with
-  `engine_exec`, by the recipes of its skill, and shows each cut with
+  in footage, cut vertical clips and explainers, horizontal and for a phone,
+  lay narration, music, and titles, and check the result. The agent drives it
+  with `engine_exec`, by the recipes of its skill, and shows each cut with
   `preview`. It is the default way a Social Media or an Education video is
   made, and where a film's shots are cut together; a default, which the agent
-  leaves when the work or the person calls for something else.
+  leaves when the work or the person calls for something else. The agent's own
+  workspace runs the same image, so every `cutroom` command is on it too: the
+  studio skill says so to every project's agent, `cutroom NAME --help` prints a
+  command's manual there, and the Cut Room skill says when an edit is a step
+  made on the workspace and when it is the job the Cut Room is started for.
 - **The latest version is always at hand.** `preview` takes an optional
   `version`, a short label ("Rough cut", "v3") that marks what it shows as a
   version of the piece itself, and the event carries it, trimmed and at most

@@ -7,7 +7,7 @@
 # as /usr/local/bin/cutroom:
 #
 #     cutroom                       lists the scripts, each with its first line
-#     cutroom NAME --help           a script's own usage
+#     cutroom NAME --help           a script's manual (its module docstring), then its parameters
 #     cutroom NAME [ARGUMENTS...]   runs /opt/cutroom/scripts/NAME.py
 #     cutroom versions              what the image holds, each part with its source and checksum
 #
@@ -16,6 +16,11 @@
 # caller is in, so every path a recipe gives is relative to that folder and
 # what a script writes is where the project's other engines look. CUTROOM_HOME
 # names another folder to work in.
+#
+# A script's manual is its module docstring, printed to the caller before
+# argparse's own list of parameters, so what a script does and expects travels
+# with it: an agent whose project is not offered the Cut Room's skill has the
+# same commands on its workspace and nothing else to read them from.
 #
 # Each run is also written to the session's log, the command first and then
 # what it printed, which is what the session's screen shows (autostart): a
@@ -61,6 +66,12 @@ if [ -z "${script}" ] || [ ! -f "${script}" ]; then
   list >&2
   exit 2
 fi
+
+case "${1-}" in
+  -h | --help)
+    "${HOME_DIR}/venv/bin/python" -c 'import ast, sys; print(ast.get_docstring(ast.parse(open(sys.argv[1], encoding="utf-8").read())), end="\n\n")' "${script}"
+    ;;
+esac
 
 folder="${CUTROOM_HOME:-$(selkies-modal-project)}" || exit 1
 cd "${folder}" || exit 1
