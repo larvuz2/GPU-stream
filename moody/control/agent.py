@@ -25,7 +25,7 @@ as the turn begins, so a change reaches the next turn.
 
 A turn appends events to the project's log in the order things happen
 (`thinking`, `text`, `tool_start`, `tool_end`, `ask`, `plan`, `library`,
-`engine`, `screen`, `preview`, `agent`, `approval`, `browser_request`,
+`engine`, `screen`, `preview`, `artifact`, `agent`, `approval`, `browser_request`,
 `message_read`, `usage`, `error`), and the database ends it with `turn_end`
 (`moody_next_turn`), so the page that polls the log sees the whole turn. A
 message the person sends while the turn works is queued under it, read as
@@ -269,6 +269,7 @@ import shlex
 import threading
 import time
 import traceback
+import unicodedata
 import uuid
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -360,6 +361,7 @@ from service import (
     SIGNED_URL_SECONDS,
     STARTABLE,
     STREAMS,
+    TAG_CHARACTERS,
     UNREAL_VIEW,
     WORKSPACE as WORKSPACE_ID,
     Catalog,
@@ -973,6 +975,40 @@ ENDPOINT_INPUT = {
     "as quality or output_format, sent as given over what the arguments above map to. The whole input is checked "
     "against the endpoint's schema before anything is spent.",
 }
+# The library section an artifact's entry is kept in, and the mark in its metadata that makes an entry one
+ARTIFACTS = "Artifacts"
+ARTIFACT_MARK = "artifact"
+# An artifact's name, which is its entry's tag without the `@`, and the largest page one may be
+ARTIFACT_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+ARTIFACT_NAME_CHARACTERS = TAG_CHARACTERS
+ARTIFACT_BYTES = MEGABYTE
+
+
+def artifact_description(catalog: genui.UiCatalog) -> str:
+    """What the model is told of `artifact`: when to publish one, how it is kept, and what its page may do.
+
+    The hosts a page may load from are the catalog's (`moody/ui.json`,
+    `artifact`), the list the frame's policy is built from
+    (`genui.artifact_frame_policy`), so what the agent is told is what the
+    frame lets in.
+    """
+    hosts = {group: ", ".join(names) for group, names in catalog.data["artifact"].items()}
+    return (
+        "Publish a web page for the project, which the person opens beside the chat: a page, a website, a mockup, a "
+        "small tool or game, whatever they asked for as an artifact or as something to open and use. Not for a short "
+        "answer. It is kept in the library under Artifacts, tagged @ and its name: library_list lists them, and "
+        "library_read reads a page back to change it. To change a page already published, give its name: "
+        "publishing under it updates that artifact in place. With no name, a new page is published. What a page may do: it is a self-contained page, its own markup, inline styles, and "
+        f"inline script. Scripts may also load from these hosts and no other: {hosts['scripts']}; style sheets from "
+        f"{hosts['styles']}; font files from {hosts['fonts']}. Pictures, video, and sound: data: addresses, or library "
+        "files through media. No other address loads. No requests (fetch, sockets), no frames, no form posts, no "
+        "pop-ups (alert, confirm, and prompt do nothing), and no navigation away: a link to a place in the page "
+        '(href="#pricing") scrolls there, and any other link goes nowhere, so a site of several pages is one page with '
+        "sections or views its own script switches. It starts as a browser starts a page: a white background and default type, unless the page styles itself. "
+        "Moody's theme is not injected."
+    )
+
+
 TOOLS = [
     tool(
         "ask_user",
@@ -1635,6 +1671,40 @@ TOOLS = [
         activity="analyzing",
     ),
     tool("show_ui", genui.DESCRIPTION, genui.properties(genui.catalog()), ["title"], activity="creating", main_only=True),
+    tool(
+        "artifact",
+        artifact_description(genui.catalog()),
+        {
+            "title": {"type": "string", "description": "What the page is, in a few words: its card's and its viewer's heading."},
+            "html": {
+                "type": "string",
+                "description": f"The whole page: a full document, or a fragment of one, up to {ARTIFACT_BYTES // MEGABYTE} MB.",
+            },
+            "name": {
+                "type": "string",
+                "description": f"The artifact's id in the project, like launch-page: lowercase letters, digits, and "
+                f"hyphens, up to {ARTIFACT_NAME_CHARACTERS}. Give a published artifact's name to update it. Left out: a new "
+                "artifact, named from the title.",
+            },
+            "media": {
+                "type": "array",
+                "description": 'Library files the page shows, each {"name": "hero", "tag": "@mara"}: the entry\'s '
+                "picture, or the file its kind picks. The page refers to one as moody-media://<name> wherever an "
+                "address goes (src, poster, CSS url()). name is the tag without its @ unless given.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "name": STRING,
+                        "tag": STRING,
+                        "kind": {"type": "string", "enum": [*genui.catalog().data["media_kinds"], "file"]},
+                    },
+                    "required": ["tag"],
+                },
+            },
+        },
+        ["title", "html"],
+        activity="creating", main_only=True,
+    ),
     tool(
         "filmcraft",
         "Call a method of FilmCraft's command channel in a running FilmCraft engine: the same commands its interface "
@@ -3582,6 +3652,7 @@ class Agent:
             else f"Sending {sent} to {'an engine' if arguments.get('from_engine_id') == WORKSPACE_ID else 'another engine'}",
             "preview": "Preparing a preview",
             "show_ui": f"Showing {arguments.get('title') or 'a card'}",
+            "artifact": f"Publishing {arguments.get('title') or 'a page'}",
             "filmcraft": f"{self.app_name('filmcraft')}: {command}",
             "github_save": f"Saving {arguments.get('path', '')} to the agent's branch {hub}",
             "github_import": f"Bringing {arguments.get('path', '')} from {repo or 'GitHub'} into the library",
@@ -5508,13 +5579,7 @@ class Agent:
         files: list[dict[str, Any]] = []
         for request in asked:
             if request.tag is not None:
-                (row,) = self.sessions.assets_by_tags(turn.project, [request.tag])
-                kinds = [(genui.stored_kind(catalog, item), item) for item in row["media"]]
-                wanted = request.kind or ("image" if any(kind == "image" for kind, _ in kinds) else None)
-                found = next(((kind, item) for kind, item in kinds if wanted in (None, kind)), None)
-                if found is None:
-                    raise Refused(409, f"{row['tag']} has no {wanted or 'file'} yet. Generate or upload one first, or show another entry.")
-                files.append({"name": request.name, "kind": found[0], "path": found[1]["path"]} | ({"thumb": found[1]["thumb"]} if found[1].get("thumb") else {}))
+                files.append(self.library_file(turn, catalog, request))
             else:
                 _, sandbox = self.engine_sandbox(turn, request.engine_id or "")
                 inside = folder_path(request.path or "", folder)
@@ -5564,6 +5629,118 @@ class Agent:
         if data["kind"] == genui.KINDS[0]:
             answer["answers_with"] = {given: f"{component}: {catalog.components[component]['input']}" for given, component in inputs.items()}
         return Result(json.dumps(answer), f"Showed {data['title']}"[:200], ends_turn=ends)
+
+    def library_file(self, turn: Turn, catalog: genui.UiCatalog, request: genui.MediaRequest) -> dict[str, Any]:
+        """The library file a card's or a page's `media` names by its tag, as the event keeps it: name, kind, and path.
+
+        It is the file of the kind asked for, else the entry's newest
+        picture, else its newest file.
+
+        Raises:
+            Refused: 404 for a tag no entry has, 409 for an entry with no file of the kind wanted.
+        """
+        (row,) = self.sessions.assets_by_tags(turn.project, [request.tag or ""])
+        kinds = [(genui.stored_kind(catalog, item), item) for item in row["media"]]
+        wanted = request.kind or ("image" if any(kind == "image" for kind, _ in kinds) else None)
+        found = next(((kind, item) for kind, item in kinds if wanted in (None, kind)), None)
+        if found is None:
+            raise Refused(409, f"{row['tag']} has no {wanted or 'file'} yet. Generate or upload one first, or show another entry.")
+        return {"name": request.name, "kind": found[0], "path": found[1]["path"]} | ({"thumb": found[1]["thumb"]} if found[1].get("thumb") else {})
+
+    def tool_artifact(
+        self, turn: Turn, title: str, html: str, name: str | None = None, media: list[dict[str, Any]] | None = None
+    ) -> Result:
+        """Publish a page the person opens beside the chat (`artifact`), as the newest file of its library entry.
+
+        An artifact is the entry of the section `ARTIFACTS` tagged with its
+        name, marked as one in its metadata (`ARTIFACT_MARK`), so the library's
+        own tools list it and read it back, and the person's Library panel
+        shows and downloads it, with nothing kept anywhere else. Publishing a
+        name again stores the page as that entry's newest file and retitles
+        the entry. A name left out is made from the title and then made free
+        of every entry's tag by `-2`, `-3`, and so on, within
+        `ARTIFACT_NAME_CHARACTERS`: titles slug alike ("Launch page",
+        "Launch Page!"), and every title without ASCII letters slugs to
+        `page`, so a derived name that updated would silently replace a
+        different page. Leaving the name out always publishes a new artifact;
+        updating takes the name. The earlier files stay, so an earlier card in the
+        conversation still opens what it showed. Everything that can be
+        refused is checked before anything is written: the name, the title,
+        the page and its size, and each `media` file, which is a library
+        entry's as a card's is (`library_file`) and which every
+        `moody-media://<name>` address in the page has to be one of. The
+        `artifact` event keeps the page's path and its files' paths, which a
+        reading of the log signs (`Sessions.shown_events`); a `library` event
+        puts the entry, as changed, in the person's Library panel.
+
+        Raises:
+            Refused: 400 for a name that is no name, an empty title or page, a `media` that is not a list
+                of library entries, or a page that names a file `media` does not give; 404 for a tag no
+                entry has; 409 for a name given that another kind of entry's tag has, or an entry with no file of the kind
+                wanted; 413 for a page over `ARTIFACT_BYTES`.
+        """
+        title = " ".join(title.split())[: genui.catalog().limits["title_chars"]]
+        if not title:
+            raise Refused(400, "Give the artifact a title: a few words that say what the page is.")
+        if not html.strip():
+            raise Refused(400, "html is empty. Give the whole page, or a fragment of one.")
+        page = html.encode()
+        if len(page) > ARTIFACT_BYTES:
+            raise Refused(
+                413,
+                f"The page is {readable_size(len(page))}, over the {readable_size(ARTIFACT_BYTES)} an artifact may be. Make it "
+                "lighter: show pictures as library files through media, not as data: addresses, or load a library from a host.",
+            )
+        derived = name is None
+        if name is None:
+            plain = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode().lower()
+            name = re.sub(r"[^a-z0-9]+", "-", plain)[:ARTIFACT_NAME_CHARACTERS].strip("-") or "page"
+        if len(name) > ARTIFACT_NAME_CHARACTERS or not ARTIFACT_NAME.fullmatch(name):
+            raise Refused(
+                400,
+                f"name is lowercase letters, digits, and hyphens, up to {ARTIFACT_NAME_CHARACTERS}, like launch-page; "
+                f"{json.dumps(name)} is not one.",
+            )
+        catalog = genui.catalog()
+        try:
+            asked = genui.media_requests(catalog, media or [])
+        except genui.Invalid as invalid:
+            raise Refused(400, "The artifact was not published. Fix this and publish it again:\n" + "\n".join(f"- {one}" for one in invalid.problems)) from None
+        if any(request.tag is None for request in asked):
+            raise Refused(400, 'media takes library files, each by its entry\'s tag: {"name": "hero", "tag": "@mara"}. Keep an engine\'s file in the library first (library_keep).')
+        given = {request.name for request in asked}
+        missing = sorted({found for found in genui.MEDIA_REFERENCE.findall(html) if found not in given})
+        if missing:
+            listed = ", ".join(f"moody-media://{found}" for found in missing)
+            raise Refused(
+                400,
+                f"The page uses {listed}, which media does not give. Add each to media by its library tag, like "
+                f'{{"name": "{missing[0]}", "tag": "@..."}}, or take it out of the page.',
+            )
+        files = [self.library_file(turn, catalog, request) for request in asked]
+        entries = {row["tag"]: row for row in self.sessions.project_assets(turn.project)}
+        stem, count = name, 1
+        while derived and f"@{name}" in entries:
+            count += 1
+            suffix = f"-{count}"
+            name = stem[: ARTIFACT_NAME_CHARACTERS - len(suffix)].rstrip("-") + suffix
+        tag = f"@{name}"
+        held = entries.get(tag)
+        if held is not None and not held["metadata"].get(ARTIFACT_MARK):
+            raise Refused(409, f"{tag} is another library entry's tag, not an artifact's. Publish under another name.")
+        row, created = self.sessions.upsert_asset(turn.project, ARTIFACTS, title, tag, None, {ARTIFACT_MARK: True})
+        row = self.sessions.store_media(turn.project, row, page, "text/html", f"{name}.html")
+        turn.event("library", {"asset": self.sessions.kept_asset(row)})
+        turn.event("artifact", {"name": name, "title": title, "path": row["media"][0]["path"], "tag": tag, "media": files})
+        answer = {
+            "published" if created else "updated": title,
+            "name": name,
+            "tag": tag,
+            "note": "The person sees a card for it in the conversation, and it opens beside the chat. Say in a line what "
+            "it is; do not paste the page's code into your reply. To change it, read it back with library_read and "
+            "publish it again with this name; with no name, a new artifact is published.",
+        }
+        return Result(json.dumps(answer), f"{'Published' if created else 'Updated'} {title}"[:200])
 
     def tool_engine_exec(self, turn: Turn, engine_id: str, command: str) -> Result:
         _, sandbox = self.engine_sandbox(turn, engine_id)

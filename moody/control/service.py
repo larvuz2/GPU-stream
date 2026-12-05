@@ -254,7 +254,7 @@ MEDIA_LIMIT_BYTES = 200 * MEGABYTE
 # The folder of a project's files in the bucket that holds the agent's previews, which are not library entries
 PREVIEWS = "previews"
 # The events that carry files, by kind, and the field of each that lists them by their paths in the bucket
-SIGNED_FILES = {"preview": "items", "ui": "media", "browser_request": "files"}
+SIGNED_FILES = {"preview": "items", "ui": "media", "artifact": "media", "browser_request": "files"}
 # How many files of a project's library one job makes pictures of, where they have none (`make_thumbnails`)
 THUMBS_PER_JOB = 24
 # The tier that is no machine: an engine of it runs in the person's own browser tab, hosted by the page
@@ -3581,12 +3581,15 @@ class Sessions:
     def event_files(row: dict[str, Any]) -> list[dict[str, Any]]:
         """The files an event of the log shows, each kept by its path in the bucket.
 
-        A `preview`'s items, an interactive card's files, and the library
-        files a `browser_request` asks a page to import (`SIGNED_FILES`), the
-        results under a call (`tool_end`'s `media`), and the files of the
-        entry a `library` event carries.
+        A `preview`'s items, an interactive card's or an artifact's files, and
+        the library files a `browser_request` asks a page to import
+        (`SIGNED_FILES`), with an artifact's page itself, the results under a
+        call (`tool_end`'s `media`), and the files of the entry a `library`
+        event carries.
         """
         data = row["data"]
+        if row["kind"] == "artifact":
+            return [*data.get("media", []), *([{"path": data["path"]}] if data.get("path") else [])]
         if row["kind"] in SIGNED_FILES:
             return data.get(SIGNED_FILES[row["kind"]], [])
         if row["kind"] == "tool_end":
@@ -3607,7 +3610,8 @@ class Sessions:
         call's result, that is gone is left out; a library entry keeps its
         place with no link, as the library shows it. An event of a kind that
         may carry files and carries none (a `browser_request` that imports
-        nothing) is shown as it is.
+        nothing) is shown as it is. An artifact's page is signed with its
+        files, as its `url` beside the `path` it is kept at.
         """
         paths = media_paths([item for row in rows for item in self.event_files(row)])
         links = self.store.sign(LIBRARY_BUCKET, paths, SIGNED_URL_SECONDS) if paths else {}
@@ -3623,6 +3627,8 @@ class Sessions:
                     if item["path"] in links
                 ]
                 event["data"] = {**data, held: items}
+                if row["kind"] == "artifact" and data.get("path") in links:
+                    event["data"]["url"] = links[data["path"]]
             elif row["kind"] == "tool_end" and "media" in data:
                 media = [
                     {"kind": item["kind"], "url": links[item["path"]]} | thumb_link(item, links)

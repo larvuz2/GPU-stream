@@ -34,16 +34,15 @@
  * is not one of these: its address is the agent's own, to anywhere, and no reading signs it.
  *
  * {@link SaveLink} is the download in its quietest form, the icon beside a file the conversation
- * shows.
+ * shows, and `useFreshAddress` (`freshAddress.ts`) signs an address afresh for a view that reads the file itself,
+ * as the viewer of a published page does each time it opens.
  * @module
  */
-import { createContext, useContext, useMemo, type AnchorHTMLAttributes, type MouseEvent, type ReactNode } from 'react';
+import { useContext, useMemo, type AnchorHTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 import { Download } from 'lucide-react';
 import { downloadAddress, isFullAddress, type ControlPlane, type Media } from '../lib/api';
+import { MintContext } from './freshAddress';
 import { openMintedTab } from './present';
-
-/** Signs an address to one of the open project's files afresh; `null` outside an open project. */
-const MintContext = createContext<((url: string) => Promise<string>) | null>(null);
 
 /** Props of {@link FileLinks}. */
 interface FileLinksProps {

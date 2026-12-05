@@ -61,7 +61,10 @@ that arrives with headers answers to those and not to the page around it.
 The policy lets inline script and style run and nothing load from anywhere but
 pictures and sound, which the card's own document then narrows to its files;
 the frame takes one document, from the page that frames it and no other
-window, and puts it in a frame it can never navigate.
+window, and puts it in a frame it can never navigate. An artifact, the page
+the `artifact` tool publishes, runs in the same document under a policy of its
+own (`artifact_frame_policy`): the card's, with the hosts the catalog's
+`artifact` lists let in for scripts, style sheets, and fonts.
 """
 
 from __future__ import annotations
@@ -80,6 +83,10 @@ KINDS = ("components", "html")
 ID = re.compile(r"[a-z][a-z0-9_]{0,31}")
 # A media file's name within its card
 MEDIA_NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,47}")
+# A page's `moody-media://<name>` reference to one of its media files, read exactly as the web app's
+# `MEDIA_REFERENCE` (`moody/web/src/studio/ui/sandbox.ts`) reads it to replace it: a name's characters, as many as
+# follow, so a full stop after the name or an address's `#t=2` or `?v=1` is not taken for part of it
+MEDIA_REFERENCE = re.compile(r"moody-media://([a-z0-9][a-z0-9_-]*)")
 # A bindable property's value that follows an input: `$` and the input's id
 BINDING = re.compile(r"\$([a-z][a-z0-9_]{0,31})")
 # An input's value shown in a text
@@ -115,6 +122,8 @@ CARD_FRAME_POLICY = (
     "form-action 'none'",
     "base-uri 'none'",
 )
+# The directives an artifact's frame widens, each to the hosts of its group of the catalog's `artifact`
+ARTIFACT_SOURCES = {"script-src": "scripts", "style-src": "styles", "font-src": "fonts"}
 # What an `html` card's document calls to report or lock in its value
 BRIDGE_CALLS = ("moody.setState", "moody.submit")
 # The longest value of an option or a cell
@@ -131,6 +140,22 @@ def card_frame_policy(site: str) -> str:
     what the page that frames it hands it.
     """
     return "; ".join((*CARD_FRAME_POLICY, f"frame-ancestors {site or '*'}"))
+
+
+def artifact_frame_policy(site: str, catalog: UiCatalog) -> str:
+    """The content security policy the same frame's document is served with for an artifact's page.
+
+    It is the card frame's policy with the hosts the catalog's `artifact`
+    lists added to the directive each group widens (`ARTIFACT_SOURCES`), over
+    HTTPS alone, so a page may load a library, a style sheet, or a font from
+    them and nothing else that a card may not.
+    """
+    hosts = catalog.data["artifact"]
+    widened = [
+        " ".join([directive, *(f"https://{host}" for host in hosts.get(ARTIFACT_SOURCES.get(directive.split(" ", 1)[0], ""), []))])
+        for directive in CARD_FRAME_POLICY
+    ]
+    return "; ".join((*widened, f"frame-ancestors {site or '*'}"))
 
 
 def catalog_path() -> Path:

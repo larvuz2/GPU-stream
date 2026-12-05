@@ -41,6 +41,8 @@
  * - An `error` is a line of its own. One that names the `limit` of the person's the turn stopped
  *   at keeps it, since that line is no failure and offers the setting; so does one that stopped
  *   because the credits ran out (`credits`), which offers the way to more.
+ * - An `artifact` is a card for the page the agent published. Each event is a card of its own,
+ *   and a card of an older version opens the newest one, which {@link newestArtifacts} reads.
  * - A `ui` card is locked in by a later `user_message` whose `ui` names it, with that message's
  *   value; one not locked in is `current` until the person sends anything else.
  * - A `preview` is a card of work in progress. Each one knows how many previews its turn showed
@@ -70,6 +72,7 @@
  */
 import type {
   AgentState,
+  ArtifactData,
   ApprovalOutcome,
   Asset,
   Media,
@@ -178,6 +181,13 @@ export type TranscriptItem =
       first: boolean;
     }
   | {
+      type: 'artifact';
+      key: string;
+      /** The page as this event published it; the viewer opens the newest version of its `name`. */
+      artifact: ArtifactData;
+      first: boolean;
+    }
+  | {
       type: 'preview';
       key: string;
       /** The turn that showed it, whose previews fold together. */
@@ -265,6 +275,7 @@ const AGENT_TYPES: ReadonlySet<TranscriptItem['type']> = new Set([
   'agents',
   'approval',
   'ui',
+  'artifact',
   'preview',
   'plan',
 ]);
@@ -615,6 +626,9 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
       case 'ui':
         cards.set(event.data.ui_id, items.length);
         items.push({ type: 'ui', key, ui: event.data, locked: null, current: true, first: false });
+        break;
+      case 'artifact':
+        items.push({ type: 'artifact', key, artifact: event.data, first: false });
         break;
       case 'ask':
         openAsks.push(items.length);
@@ -1102,4 +1116,28 @@ export function versions(items: readonly TranscriptItem[]): Version[] {
           aspect: null,
         },
       ];
+}
+
+/** One version of a page the agent published: the event that published it, and the page. */
+export interface ArtifactVersion {
+  /** The event's identifier, which tells one version from the next whatever its addresses. */
+  id: number;
+  /** The page. */
+  artifact: ArtifactData;
+}
+
+/**
+ * The newest version of each page the agent published, by the page's `name`.
+ *
+ * @param events The project's events, in log order.
+ * @returns The newest `artifact` event of each name.
+ */
+export function newestArtifacts(events: readonly StudioEvent[]): ReadonlyMap<string, ArtifactVersion> {
+  const newest = new Map<string, ArtifactVersion>();
+  for (const event of events) {
+    if (event.kind === 'artifact') {
+      newest.set(event.data.name, { id: event.id, artifact: event.data });
+    }
+  }
+  return newest;
 }

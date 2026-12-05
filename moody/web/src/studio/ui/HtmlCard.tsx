@@ -11,7 +11,8 @@
  * The document runs in a sandboxed frame inside a sandboxed shell, with no origin, no network,
  * and no way to navigate out (`sandbox.ts` says how and why, and where the shell comes from).
  * Where the shell is the control plane's document, this component hands it the card's document
- * when the shell's own window says it is ready, and at no other window's word. This component is
+ * when the shell's own window says it is ready, and at no other window's word (`handShell` in
+ * `frame.ts`). This component is
  * also the page's end of the bridge (`bridge.ts`):
  *
  * - It takes messages only from the card's own window, the shell's one child frame, and only
@@ -43,7 +44,7 @@ import { isNumber, isRecord, isString } from '../../lib/narrow';
 import { summarizeValue } from './answer';
 import { limit } from './catalog';
 import { LockBar } from './LockBar';
-import { cardWindow, useFrameFont } from './frame';
+import { cardWindow, handShell, useFrameFont } from './frame';
 import { cardDocument, FRAME_GUTTER, mediaAddresses, policy, shellDocument, themeDeclarations } from './sandbox';
 import type { UiCardProps } from './UiCard';
 import { clamp, sameValue } from './values';
@@ -130,17 +131,7 @@ export function HtmlCard({ ui, locked, live, onSubmit }: UiCardProps) {
      */
     function onMessage(event: MessageEvent<unknown>): void {
       const message = event.data;
-      if (!isRecord(message)) {
-        return;
-      }
-      const shell = frame.current?.contentWindow ?? null;
-      if (message.moodyFrame === 'ready' && shell !== null && event.source === shell) {
-        // The shell has no origin to name, so the document goes to whatever stands in this frame,
-        // which only the page and the shell itself could have changed.
-        const { card, title } = handed.current;
-        if (card !== null) {
-          shell.postMessage({ moodyFrame: 'open', document: card, title }, '*');
-        }
+      if (!isRecord(message) || handShell(event, frame.current, handed.current.card, handed.current.title)) {
         return;
       }
       if (message.moodyCard !== id || event.source !== cardWindow(frame.current)) {

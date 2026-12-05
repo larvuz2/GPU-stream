@@ -96,8 +96,8 @@ skill uses is a step it leaves to the agent.
 - **The description is for the agent, the prompt is for the subagent.** The description says
   when to delegate, what to hand over, and what the subagent never does. The prompt says how to
   do the job.
-- **The narrowest tool list that does the job.** No `ask_user`, `show_ui`, or `update_plan`: a
-  subagent cannot talk to the person, and the plan is the agent's. No `engine_start` or
+- **The narrowest tool list that does the job.** No `ask_user`, `show_ui`, `artifact`, or
+  `update_plan`: a subagent cannot talk to the person, and the plan is the agent's. No `engine_start` or
   `engine_stop` unless starting engines is the job. A subagent that only reads has no tool that
   writes.
 - **The prompt stands alone.** The subagent has its definition and the agent's brief, and

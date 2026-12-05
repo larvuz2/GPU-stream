@@ -989,6 +989,25 @@ export interface UiData {
   media: UiMedia[];
 }
 
+/**
+ * A page the agent published for the project, which the person opens beside the conversation.
+ * A later event with the same `name` is a new version of the same page.
+ */
+export interface ArtifactData {
+  /** The page's identifier within the project: lowercase letters, digits, and hyphens. */
+  name: string;
+  /** What the page is, on its card and in the viewer's header. */
+  title: string;
+  /** The page's file in the project's storage. */
+  path: string;
+  /** The page's file, signed for the reading of the log that returned it. */
+  url: string;
+  /** The library entry's tag, where the page is one. */
+  tag?: string;
+  /** The library files the page shows, each signed as a card's are; the page names each `moody-media://<name>`. */
+  media: UiMedia[];
+}
+
 /** What a turn cost, written once as it ends. */
 export interface UsageData {
   /** The tokens the model read. */
@@ -1028,6 +1047,7 @@ export type StudioEvent = EventEnvelope &
     | { kind: 'approval'; data: ApprovalData }
     | { kind: 'approval_result'; data: ApprovalResultData }
     | { kind: 'ui'; data: UiData }
+    | { kind: 'artifact'; data: ArtifactData }
     | { kind: 'usage'; data: UsageData }
     | { kind: 'tool_start'; data: ToolStartData }
     | { kind: 'tool_end'; data: ToolEndData }
@@ -1861,6 +1881,16 @@ const isUi: Guard<UiData> = (value): value is UiData =>
   isBoolean(value.waits) &&
   arrayOf(isUiMedia)(value.media);
 
+/** Checks a value into an {@link ArtifactData}. */
+const isArtifact: Guard<ArtifactData> = (value): value is ArtifactData =>
+  isRecord(value) &&
+  isString(value.name) &&
+  isString(value.title) &&
+  isString(value.path) &&
+  isWebUrl(value.url) &&
+  optional(isString)(value.tag) &&
+  arrayOf(isUiMedia)(value.media);
+
 /** Checks a value into a {@link UsageData}. */
 const isUsage: Guard<UsageData> = (value): value is UsageData =>
   isRecord(value) &&
@@ -1923,6 +1953,8 @@ function parseEvent(value: unknown): StudioEvent | null {
       return isApprovalResult(data) ? { ...envelope, kind: 'approval_result', data } : null;
     case 'ui':
       return isUi(data) ? { ...envelope, kind: 'ui', data } : null;
+    case 'artifact':
+      return isArtifact(data) ? { ...envelope, kind: 'artifact', data } : null;
     case 'usage':
       return isUsage(data) ? { ...envelope, kind: 'usage', data } : null;
     case 'tool_start':

@@ -269,6 +269,8 @@ export function Studio({
 
   const clampedWidth = Math.min(PANE_MAX, Math.max(PANE_MIN, paneWidth));
   const paneFolded = narrow ? !panelsShown : paneCollapsed;
+  // The width the person sized is set only while the column shows: set while it is hidden, it would hold the column open.
+  const paneShown = !paneFolded && selected !== null;
   const openDrawer = (): void => {
     setDrawerOpen(true);
   };
@@ -277,9 +279,9 @@ export function Studio({
       <div
         className="studio"
         data-side={sideCollapsed || focus ? 'collapsed' : 'open'}
-        data-pane={paneFolded || selected === null ? 'collapsed' : 'open'}
+        data-pane={paneShown ? 'open' : 'collapsed'}
         data-focus={focus}
-        style={{ '--pane-w': `${clampedWidth}px` }}
+        style={paneShown ? { '--pane-w': `${clampedWidth}px` } : undefined}
       >
         <Sidebar
           projects={projects}

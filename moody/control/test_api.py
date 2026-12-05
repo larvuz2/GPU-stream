@@ -1407,6 +1407,21 @@ def test_the_frame_a_custom_card_runs_in_is_served_to_anyone_with_the_policy_tha
     assert open_to_all.headers["content-security-policy"].endswith("frame-ancestors *")
 
 
+def test_the_frame_an_artifact_runs_in_lets_the_shared_hosts_load_while_the_card_frame_keeps_its_policy(world):
+    client = world[0]
+    frame, card = client.get("/v1/artifact-frame"), client.get("/v1/card-frame")
+    assert frame.status_code == 200 and frame.text == card.text, "an artifact runs in the same document as a card"
+    policy = dict(part.split(" ", 1) for part in frame.headers["content-security-policy"].split("; "))
+    card_policy = dict(part.split(" ", 1) for part in card.headers["content-security-policy"].split("; "))
+    hosts = genui.catalog().data["artifact"]
+    for directive, group in (("script-src", "scripts"), ("style-src", "styles"), ("font-src", "fonts")):
+        assert policy[directive] == " ".join([card_policy[directive], *(f"https://{host}" for host in hosts[group])]), directive
+    assert {key: value for key, value in policy.items() if key not in ("script-src", "style-src", "font-src")} == {
+        key: value for key, value in card_policy.items() if key not in ("script-src", "style-src", "font-src")
+    }, "nothing else is let in: no fetch, no frame, no form post"
+    assert card_policy["script-src"] == "'unsafe-inline'" and card_policy["font-src"] == "data:", "the card frame is as it was"
+
+
 def test_an_unconfigured_service_answers_health_and_refuses_the_rest():
     unconfigured = config(supabase_url="", supabase_key="")
     with TestClient(create_app(None, unconfigured, CATALOG)) as client:
@@ -5589,7 +5604,7 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
     assert {name for name, definition in SPECS.items() if definition["read_only"]} == {
         "library_list", "library_look", "library_read", "engine_list", "engine_files", "github_read", "github_checks",
         "unreal_assets", "unreal_projects", "fal_models", "fal_model", "treg_search", "treg_tool", "connectors"}
-    assert [name for name, definition in SPECS.items() if definition["main_only"]] == ["ask_user", "show_ui", "github_pr", "github_merge"]
+    assert [name for name, definition in SPECS.items() if definition["main_only"]] == ["ask_user", "show_ui", "artifact", "github_pr", "github_merge"]
     fewer = tmp_path / "catalog.json"
     fewer.write_text(json.dumps({**CATALOG.data, "activities": [a for a in CATALOG.data["activities"] if a["id"] != "creating"]}))
     with pytest.raises(ValueError, match="generate_image"):
@@ -7250,6 +7265,113 @@ def test_a_card_that_waits_ends_the_turn_and_its_lock_resumes_the_session_with_w
     words, _ = said(model.requests[-1])
     assert f'[The person locked in the card "The look of shot 3" (ui_id {card["ui_id"]}) with these values: ' in words
     assert json.loads(words[words.index("values: ") + 8:-1]) == {"warmth": 30}
+
+
+def test_an_artifact_is_published_as_a_library_page_whose_event_carries_signed_addresses_of_it_and_its_media(studio):
+    client, model, store = studio.client, studio.model, studio.store
+    film = new_project(client)
+    mara = client.post(f"/v1/projects/{film['id']}/library", headers=auth("alice-token"),
+                       json={"section": "Characters", "name": "Mara", "tag": "@mara"}).json()["asset"]
+    client.post(f"/v1/projects/{film['id']}/library/{mara['id']}/media", headers=auth("alice-token"),
+                files={"file": ("sheet.png", b"png", "image/png")})
+    page = '<h1>Launch</h1><img src="moody-media://hero">'
+    published = use("artifact", title="Launch page", html=page, media=[{"name": "hero", "tag": "@mara"}])
+    model.script(reply(published), reply(say("The launch page is up.")))
+    message(client, film["id"], "Make me a launch page")
+
+    answer = json.loads(tool_results(model.requests[1])[published["id"]]["content"])
+    assert answer["published"] == "Launch page" and answer["name"] == "launch-page" and answer["tag"] == "@launch-page"
+    assert "do not paste" in answer["note"], "the agent is told to say what it is, not to repeat the page"
+    (shown,) = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "artifact"]
+    assert {key: shown[key] for key in ("name", "title", "tag")} == {"name": "launch-page", "title": "Launch page", "tag": "@launch-page"}
+    assert shown["url"].startswith("https://storage.example.test/") and shown["url"].endswith("?token=signed")
+    assert store.files[shown["path"]][0] == page.encode(), "the page is kept whole in the library's bucket"
+    (hero,) = shown["media"]
+    assert hero["name"] == "hero" and hero["kind"] == "image" and hero["url"].startswith("https://storage.example.test/")
+    (entry,) = [row for row in client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"]
+                if row["tag"] == "@launch-page"]
+    assert entry["section"] == "Artifacts" and entry["media"][0]["name"] == "launch-page.html"
+
+
+def test_publishing_an_artifact_again_under_its_name_updates_the_same_entry_and_the_agent_reads_it_back(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    first = use("artifact", title="Launch page", html="<h1>One</h1>")
+    second = use("artifact", title="Launch page, take two", html="<h1>Two</h1>", name="launch-page")
+    read = use("library_read", tag="@launch-page")
+    listed = use("library_list", section="Artifacts")
+    model.script(reply(first), reply(second), reply(read, listed), reply(say("Updated.")))
+    message(client, film["id"], "Make me a launch page, then change it")
+
+    assert json.loads(tool_results(model.requests[2])[second["id"]]["content"])["updated"] == "Launch page, take two"
+    results = tool_results(model.requests[3])
+    assert "<h1>Two</h1>" in results[read["id"]]["content"], "library_read reads the newest page back"
+    (entry,) = json.loads(results[listed["id"]]["content"])["entries"]
+    assert entry["tag"] == "@launch-page" and entry["name"] == "Launch page, take two", "one entry, retitled"
+    shown = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "artifact"]
+    assert [one["name"] for one in shown] == ["launch-page", "launch-page"] and shown[0]["path"] != shown[1]["path"]
+    assert all(one["url"] for one in shown), "an earlier card still opens the page it showed"
+
+
+def test_an_artifact_published_without_a_name_is_a_new_one_even_where_its_title_makes_a_name_the_project_has(studio):
+    client, model, store = studio.client, studio.model, studio.store
+    film = new_project(client)
+    pages = {"Launch page": "<h1>One</h1>", "Launch Page!": "<h1>Two</h1>", "Page": "<h1>Three</h1>", "Привет": "<h1>Four</h1>"}
+    calls = [use("artifact", title=title, html=html) for title, html in pages.items()]
+    model.script(*(reply(call) for call in calls), reply(say("Four pages.")))
+    message(client, film["id"], "Make me four pages")
+
+    answers = [json.loads(tool_results(model.requests[place + 1])[call["id"]]["content"]) for place, call in enumerate(calls)]
+    assert all("published" in answer for answer in answers), "no page is reported as an update of another"
+    shown = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "artifact"]
+    assert len({one["name"] for one in shown}) == len(pages), "each page has a name of its own"
+    assert shown[0]["name"] == "launch-page" and shown[2]["name"] == "page"
+    assert all(store.files[one["path"]][0] == pages[one["title"]].encode() for one in shown), "each card opens its own page"
+    entries = [row for row in client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"]
+               if row["section"] == "Artifacts"]
+    assert len(entries) == len(pages), "no publish replaced another's entry"
+
+
+def test_an_artifact_is_refused_with_what_to_do_for_a_bad_name_an_empty_page_too_large_a_page_or_media_it_was_not_given_read_as_the_web_app_reads_it(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    mara = client.post(f"/v1/projects/{film['id']}/library", headers=auth("alice-token"),
+                       json={"section": "Characters", "name": "Mara", "tag": "@mara"}).json()["asset"]
+    client.post(f"/v1/projects/{film['id']}/library/{mara['id']}/media", headers=auth("alice-token"),
+                files={"file": ("sheet.png", b"png", "image/png")})
+    hero = [{"name": "hero", "tag": "@mara"}]
+    read_as_the_web_app_reads_them = {
+        "full_stop": use("artifact", title="Page", html='<p>See moody-media://hero.</p>', media=hero),
+        "fragment": use("artifact", title="Page", html='<video src="moody-media://hero#t=2"></video>', media=hero),
+    }
+    calls = {
+        "unnamed_media": use("artifact", title="Page", html='<img src="moody-media://hero">'),
+        "other_media": use("artifact", title="Page", html='<img src="moody-media://hero">', media=[{"name": "logo", "tag": "@mara"}]),
+        "no_tag": use("artifact", title="Page", html="<p>x</p>", media=[{"name": "hero", "tag": "@nobody"}]),
+        "bad_name": use("artifact", title="Page", html="<p>x</p>", name="Launch_Page"),
+        "long_name": use("artifact", title="Page", html="<p>x</p>", name="a" * 49),
+        "empty_title": use("artifact", title="  ", html="<p>x</p>"),
+        "empty_page": use("artifact", title="Page", html=" "),
+        "too_large": use("artifact", title="Page", html="x" * (1024 * 1024 + 1)),
+        "taken": use("artifact", title="Mara", html="<p>x</p>", name="mara"),
+        "unnamed_beside_given": use("artifact", title="Page", html='<img src="moody-media://hero"><img src="moody-media://other">', media=hero),
+    }
+    model.script(reply(*calls.values(), *read_as_the_web_app_reads_them.values()), reply(say("Two of those.")))
+    message(client, film["id"], "Try some pages")
+
+    results = tool_results(model.requests[1])
+    assert all(results[call["id"]].get("is_error") for call in calls.values())
+    assert not any(results[call["id"]].get("is_error") for call in read_as_the_web_app_reads_them.values()), (
+        "a reference is read up to the name's last character, as the web app reads it"
+    )
+    said_of = {key: results[call["id"]]["content"] for key, call in calls.items()}
+    assert "moody-media://hero" in said_of["unnamed_media"] and "media does not give" in said_of["other_media"]
+    assert "@nobody" in said_of["no_tag"] and "lowercase letters" in said_of["bad_name"] and "lowercase letters" in said_of["long_name"]
+    assert "title" in said_of["empty_title"] and "html is empty" in said_of["empty_page"] and "1.0 MB" in said_of["too_large"]
+    assert "another library entry's tag" in said_of["taken"]
+    assert "moody-media://other" in said_of["unnamed_beside_given"] and "moody-media://hero" not in said_of["unnamed_beside_given"]
+    published = [e for e in events(client, film["id"])["events"] if e["kind"] == "artifact"]
+    assert len(published) == len(read_as_the_web_app_reads_them), "nothing refused is published"
 
 
 def test_the_real_definitions_offer_a_film_its_skills_its_subagents_and_an_agent_for_each_engine():

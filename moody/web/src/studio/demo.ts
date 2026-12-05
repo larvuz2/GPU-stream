@@ -16,7 +16,8 @@
  * The sample is a short animated film part way through the film workflow (`moody/STUDIO.md`): a
  * script written, a bible of characters, environments, and props with reference images, FilmCraft
  * open, and the agent asking how the film should open. On the way it generated a sound for Cog and
- * kept the animatic in the library, so the library holds pictures, sounds, and a video, and it cut
+ * kept the animatic in the library, so the library holds pictures, sounds, and a video, and it
+ * published a page, the shot tally, which a message asking for the page updates as it happens; it cut
  * that animatic in a dozen FilmCraft commands between two notes of its reasoning, one of them
  * refused by a locked track, looking at the timeline twice on the way (screenshots, previews that
  * are steps), which the conversation folds into a line per stretch with the screenshots in a row.
@@ -938,6 +939,9 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
     },
     SECOND,
   );
+  for (const event of shotTally(t2, 'c15', 1)) {
+    add(event, 3 * SECOND);
+  }
   add({
     turn_id: t2,
     kind: 'text',
@@ -961,6 +965,41 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
   add({ turn_id: t2, kind: 'turn_end', data: {} }, SECOND);
 
   return events.map((event, index) => ({ event, at: times[index] ?? now }));
+}
+
+/**
+ * The agent publishing the film's shot tally, a page of its own with a counter that runs (`public/media/demo-shot-tally-*.html`).
+ *
+ * The page shows Pip's reference through `moody-media://pip`, loads one style sheet from a host the
+ * catalog lets a page load from, and counts shots with an inline script, so opening it shows each
+ * part of what such a page may do.
+ *
+ * @param turn The turn that publishes it.
+ * @param call The tool call's identifier.
+ * @param version Which version of the page: the first, or the update a message asks for.
+ * @returns The call's start, the page's event, and the call's end.
+ */
+function shotTally(turn: TurnId, call: string, version: 1 | 2): EventBody[] {
+  const path = `/media/demo-shot-tally-${version}.html`;
+  return [
+    { turn_id: turn, kind: 'tool_start', data: { call_id: call, tool: 'artifact', title: 'Publishing Shot tally' } },
+    {
+      turn_id: turn,
+      kind: 'artifact',
+      data: {
+        name: 'shot-tally',
+        title: 'Shot tally',
+        path: `pages/shot-tally-${version}.html`,
+        url: path,
+        media: [{ name: 'pip', kind: 'image', url: PIP.url }],
+      },
+    },
+    {
+      turn_id: turn,
+      kind: 'tool_end',
+      data: { call_id: call, ok: true, summary: version === 1 ? 'Published Shot tally' : 'Updated Shot tally' },
+    },
+  ];
 }
 
 /**
@@ -1621,6 +1660,8 @@ function readAs(event: EventBody, read: number): EventBody {
       return { ...event, data: { ...event.data, items: event.data.items.map(sign) } };
     case 'ui':
       return { ...event, data: { ...event.data, media: event.data.media.map(sign) } };
+    case 'artifact':
+      return { ...event, data: { ...sign(event.data), media: event.data.media.map(sign) } };
     default:
       return event;
   }
@@ -1676,6 +1717,31 @@ function reply(
   }
   if (project.id === 'demo-game' && /\bopen\b.*\bunreal\b/i.test(text)) {
     return { events: openInUnreal(turn, at, epicLinked) };
+  }
+  if (project.id === 'demo-film' && /\b(page|tally)\b/i.test(text)) {
+    const steps = shotTally(turn, `${turn}-page`, 2).map((event, index) => ({ at: at(1 + index * 0.6), event }));
+    return {
+      events: [
+        ...steps,
+        {
+          at: at(2.6),
+          event: {
+            turn_id: turn,
+            kind: 'text',
+            data: { text: 'Updated the shot tally: scene 1 now counts the three shots of the cold open, beside Pip.' },
+          },
+        },
+        {
+          at: at(2.9),
+          event: {
+            turn_id: turn,
+            kind: 'usage',
+            data: { input_tokens: 9120, output_tokens: 840, cost_usd: 0.06, seconds: 2.9, agents: 0 },
+          },
+        },
+        { at: at(3), event: { turn_id: turn, kind: 'turn_end', data: {} } },
+      ],
+    };
   }
   const opening = /cold open|workshop|violet flats|title card/i.test(text) && project.id === 'demo-film';
   if (opening) {

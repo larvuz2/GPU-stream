@@ -35,6 +35,18 @@
  * A project created from a link into the studio arrives with its first message, which is sent
  * once the project is open, so it shows as sent at once.
  *
+ * A page the agent published opens in a viewer that takes the right column's place
+ * (`ArtifactViewer.tsx`): when the person opens its card, or, on a wide screen, as the agent
+ * publishes or updates it while the project is open, never for one the log replays. On a narrow
+ * screen the viewer covers the conversation, so a live publish only adds its card there, and the
+ * person opens it with a tap. The newest version of the page's name is the one shown, so an
+ * update shows in a viewer already open on it, and one published while the viewer slides closed
+ * keeps it open: whether it is closing is the workspace's state (`viewing.leaving`), which a
+ * publish clears. Beside the viewer the conversation is narrower, so its header drops the
+ * repository and keeps the project's name readable. The right column stays mounted under the
+ * viewer, inert, so a stream on the Screen goes on; on a narrow screen, and expanded, the viewer
+ * fills the window and the conversation under it is inert too.
+ *
  * Files dropped anywhere on the center pane, the conversation or the composer, are attached to
  * the next message (`useAttachments.ts`), which the composer shows and sends.
  * @module
@@ -54,6 +66,7 @@ import {
 } from '../lib/api';
 import { AUTO_REGION } from '../lib/catalog';
 import { ENGINE_PARAMETER, engineInAddress } from '../lib/engineHost';
+import { ArtifactViewer } from './ArtifactViewer';
 import { Composer } from './Composer';
 import { Conversation } from './Conversation';
 import { AgentEnvironment } from './EnvironmentAgent';
@@ -74,6 +87,7 @@ import type { Uploaded } from './ui/context';
 import { Stage, type StreamStandIn } from './Stage';
 import {
   buildTranscript,
+  newestArtifacts,
   openQuestion,
   processMedia,
   versions,
@@ -171,6 +185,13 @@ export function Workspace(props: WorkspaceProps) {
       setPicked({ engineId: request.engineId, stream: request.stream });
       showEngine(request.engineId, false);
     },
+    onArtifact: (artifact) => {
+      if (!narrow) {
+        setViewing((open) =>
+          open?.name === artifact.name && !open.leaving ? open : { name: artifact.name, takeFocus: false, leaving: false },
+        );
+      }
+    },
     onBrowserRequest: (request) => {
       const local = locals.find((one) => one.engine.app.id === request.app);
       if (local === undefined) {
@@ -201,6 +222,14 @@ export function Workspace(props: WorkspaceProps) {
   const [adding, setAdding] = useState(false);
   const [ledTo, setLedTo] = useState<Reveal | null>(null);
   const items = useMemo(() => buildTranscript(data.events), [data.events]);
+  const artifacts = useMemo(() => newestArtifacts(data.events), [data.events]);
+  // The page open beside the conversation, by name, whether the person opened it, and whether it is sliding closed.
+  const [viewing, setViewing] = useState<{ name: string; takeFocus: boolean; leaving: boolean } | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const viewed = viewing === null ? undefined : artifacts.get(viewing.name);
+  // What the viewer stands over: the right column, and the whole window on a narrow screen or expanded.
+  const covered = viewed !== undefined;
+  const filled = covered && (narrow || expanded);
   const process = useMemo(() => processMedia(items), [items]);
   const working = useMemo(() => workingSubagents(items), [items]);
   const shown = useMemo(() => versions(items), [items]);
@@ -405,6 +434,7 @@ export function Workspace(props: WorkspaceProps) {
         <main
           className="studio-center"
           aria-label={project.name}
+          inert={filled}
           onDragEnter={(event) => {
             setDropping(takesFiles(event));
           }}
@@ -458,7 +488,7 @@ export function Workspace(props: WorkspaceProps) {
                 Agent online
               </span>
             ) : null}
-            {project.github_repo === null ? null : (
+            {project.github_repo === null || covered ? null : (
               <a
                 className="pill hidden h-7 gap-1.5 text-muted transition-colors hover:text-fg md:inline-flex"
                 href={`https://github.com/${project.github_repo}`}
@@ -504,6 +534,9 @@ export function Workspace(props: WorkspaceProps) {
             }}
             onOpenAsset={openAsset}
             onShowEngine={showEngine}
+            onOpenArtifact={(name) => {
+              setViewing({ name, takeFocus: true, leaving: false });
+            }}
             onChoose={data.send}
             onApprove={data.approve}
             onLimits={props.onLimits}
@@ -536,6 +569,7 @@ export function Workspace(props: WorkspaceProps) {
         </main>
 
         <Stage
+          covered={covered && (!focus || filled)}
           engines={engines}
           engine={screen}
           onSelect={pickEngine}
@@ -577,7 +611,7 @@ export function Workspace(props: WorkspaceProps) {
           onShowVersion={showInConversation}
         />
 
-        <aside className="studio-pane thin-scroll" aria-label="Project panels">
+        <aside className="studio-pane thin-scroll" aria-label="Project panels" inert={covered}>
           <div ref={environmentRef}>
             <Panel
               title="Environment"
@@ -691,6 +725,22 @@ export function Workspace(props: WorkspaceProps) {
             </Panel>
           </div>
         </aside>
+        {viewed === undefined || viewing === null ? null : (
+          <ArtifactViewer
+            version={viewed}
+            expanded={expanded}
+            onExpand={setExpanded}
+            takeFocus={viewing.takeFocus}
+            leaving={viewing.leaving}
+            onLeave={() => {
+              setViewing((open) => (open === null ? null : { ...open, leaving: true }));
+            }}
+            onClose={() => {
+              setViewing(null);
+              setExpanded(false);
+            }}
+          />
+        )}
       </FileLinks>
     </FoldsContext>
   );

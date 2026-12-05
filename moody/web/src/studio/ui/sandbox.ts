@@ -40,6 +40,13 @@
  * the document ahead of the agent's own, with the card's value and files. The page reaches the
  * card's window as the shell's only child frame, and takes messages from that window alone.
  *
+ * A page the agent publishes for the project (`ArtifactViewer.tsx`) runs in the same two documents
+ * under a policy of its own, {@link policy} given the hosts the catalog lets such a page load
+ * scripts, style sheets, and fonts from ({@link ArtifactHosts}), and its shell, where the control
+ * plane serves it, is that policy's (`artifactFrameUrl`). Its document is the page as a browser
+ * would show it ({@link pageDocument}): no theme, no font, and no bridge, white until it styles
+ * itself, with each of its files' references (`moody-media://<name>`) written as the file's address.
+ *
  * The frame is made to look like the conversation: the site's design tokens are read from the
  * page as it is styled now and given to the document as `--moody-*` variables
  * ({@link THEME}), over a small sheet that sets the page's type and gives buttons, fields, and
@@ -49,6 +56,7 @@
  * @module
  */
 import { bridge, type BridgeInit } from './bridge';
+import type { ArtifactHosts } from './catalog';
 import type { UiMedia } from './tree';
 
 /** The variables a card's document is given, each from one of the site's tokens (`styles.css`). */
@@ -144,21 +152,39 @@ function source(url: string): string | null {
   }
 }
 
+/** A host name as a policy may carry it: nothing that could end or widen a source. */
+const HOST = /^[a-z0-9.-]+$/i;
+
 /**
- * Writes the policy a card's frame runs under.
+ * Writes hosts as sources of a policy, each over HTTPS.
  *
- * @param media The card's files, the only addresses the frame may load from.
+ * @param hosts The bare host names.
+ * @returns The sources, each after a space, or the empty string for none.
+ */
+function hostSources(hosts: readonly string[]): string {
+  return hosts
+    .filter((host) => HOST.test(host))
+    .map((host) => ` https://${host}`)
+    .join('');
+}
+
+/**
+ * Writes the policy a card's frame, or a published page's, runs under.
+ *
+ * @param media The files, the only addresses pictures and sound may load from.
+ * @param hosts For a published page, where it may also load scripts, style sheets, and fonts;
+ *   `null` for a card, which loads none.
  * @returns The content security policy.
  */
-export function policy(media: readonly UiMedia[]): string {
+export function policy(media: readonly UiMedia[], hosts: ArtifactHosts | null = null): string {
   const files = [...new Set(media.map((file) => source(file.url)).filter((one) => one !== null))].join(' ');
   return [
     "default-src 'none'",
-    "script-src 'unsafe-inline'",
-    "style-src 'unsafe-inline'",
+    `script-src 'unsafe-inline'${hostSources(hosts?.scripts ?? [])}`,
+    `style-src 'unsafe-inline'${hostSources(hosts?.styles ?? [])}`,
     `img-src data: blob: ${files}`.trim(),
     `media-src data: blob: ${files}`.trim(),
-    'font-src data:',
+    `font-src data:${hostSources(hosts?.fonts ?? [])}`,
     "frame-src 'none'",
     "form-action 'none'",
     "base-uri 'none'",
@@ -222,6 +248,73 @@ export function cardDocument(html: string, init: BridgeInit, csp: string, theme:
     `<script>(${bridge.toString()})(${start});</script>`,
     '</head><body>',
     html,
+    '</body></html>',
+  ].join('');
+}
+
+/** How a published page refers to one of its files: `moody-media://` and the file's name. */
+const MEDIA_REFERENCE = /moody-media:\/\/([a-z0-9][a-z0-9_-]*)/g;
+
+/**
+ * What a published page's document runs before the page's own: a link is answered here, never followed.
+ *
+ * The frame may go nowhere (the shell's policy refuses every address), and a page whose link was
+ * followed is lost to the refusal's blank. That holds for a link to a place in the page itself
+ * too: the document has no address of its own, so `#pricing` resolves against the shell's and is a
+ * navigation like any other. So every click on a link is stopped before the browser acts on it,
+ * and one to a place in the page (`#pricing`, or `#` and `#top` for its top) is scrolled to here.
+ * A link that runs the page's own script (`javascript:`) is left to it, and the page's own handlers
+ * still see every click.
+ */
+function stayOnPage(): void {
+  window.addEventListener(
+    'click',
+    (event) => {
+      const link = event.target instanceof Element ? event.target.closest('a[href], area[href]') : null;
+      const href = link?.getAttribute('href')?.trim() ?? '';
+      if (link === null || /^javascript:/i.test(href)) {
+        return;
+      }
+      event.preventDefault();
+      if (href.startsWith('#')) {
+        const place = href.slice(1);
+        const target =
+          place === '' || place === 'top'
+            ? document.documentElement
+            : (document.getElementById(place) ?? document.getElementsByName(place)[0]);
+        target?.scrollIntoView();
+      }
+    },
+    true,
+  );
+}
+
+/**
+ * Writes the document a published page runs as: the page as a browser would show it.
+ *
+ * Nothing of the studio's look goes in: no theme, no font, and no bridge, and the document is
+ * light, so it starts white with the browser's own type until the page styles itself. The one
+ * thing written ahead of the page keeps it in its frame ({@link stayOnPage}). A whole document is
+ * written into the body as it is, where the browser's parser keeps its head's styles, scripts, and
+ * title and merges its `html` and `body` attributes into the ones here, as it does for a card's.
+ *
+ * @param html The page, whole or a fragment.
+ * @param media The addresses of the page's files by name ({@link mediaAddresses}); a reference to a
+ *   name the page does not carry is left as it is, which loads nothing.
+ * @param csp The frame's policy.
+ * @returns The document.
+ */
+export function pageDocument(html: string, media: Readonly<Record<string, string>>, csp: string): string {
+  const page = html.replace(MEDIA_REFERENCE, (reference: string, name: string) =>
+    Object.hasOwn(media, name) ? (media[name] ?? reference) : reference,
+  );
+  return [
+    '<!doctype html><html><head><meta charset="utf-8">',
+    `<meta http-equiv="Content-Security-Policy" content="${attribute(csp)}">`,
+    '<meta name="color-scheme" content="light">',
+    `<script>(${stayOnPage.toString()})();</script>`,
+    '</head><body>',
+    page,
     '</body></html>',
   ].join('');
 }

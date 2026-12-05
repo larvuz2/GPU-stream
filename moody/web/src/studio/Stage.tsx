@@ -129,6 +129,8 @@ interface StageProps {
   narrow: boolean;
   /** Drawn instead of the stream, where there is none to show. */
   standIn?: StreamStandIn;
+  /** Whether something stands over the stage (a published page's viewer), which leaves it running but out of reach. */
+  covered?: boolean;
   /** The versions of the piece that can take the screen, the newest first: none where no edit of one is known. */
   versions: readonly Version[];
   /** Whether the versions are on screen, in the stream's place. */
@@ -164,6 +166,7 @@ function pictureIcon(name: string): LucideIcon {
  * @returns The stage.
  */
 export function Stage({
+  covered = false,
   engines,
   engine,
   onSelect,
@@ -258,7 +261,7 @@ export function Stage({
   }
 
   return (
-    <section className="studio-stage" aria-label="Screen">
+    <section className="studio-stage" aria-label="Screen" inert={covered}>
       <div className={cx('flex min-h-[2.75rem] items-center gap-2 py-1 pr-2', focus ? 'pl-4 sm:pl-6' : 'pl-4')}>
         <button
           type="button"

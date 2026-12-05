@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "about": "The catalog of the interactive cards Moody's agent shows in a conversation (`show_ui`). The control plane builds the tool's reference from it and checks every card against it (moody/control/genui.py); the app renders from it (moody/web/src/studio/ui). A component is an entry here plus its renderer there. A component marked `instant` can be the one input of an instant card, which locks on the choice.",
+  "about": "The catalog of the interactive cards Moody's agent shows in a conversation (`show_ui`). The control plane builds the tool's reference from it and checks every card against it (moody/control/genui.py); the app renders from it (moody/web/src/studio/ui). A component is an entry here plus its renderer there. A component marked `instant` can be the one input of an instant card, which locks on the choice. `artifact` names the hosts an artifact's page (the `artifact` tool) may load scripts, style sheets, and fonts from, which its frame's policy lets in and the tool's description lists.",
   "limits": {
     "title_chars": 120,
     "submit_chars": 40,
@@ -24,6 +24,11 @@
     "video": [".mp4", ".m4v", ".webm"],
     "audio": [".mp3", ".m4a", ".aac", ".ogg", ".opus", ".wav", ".flac"],
     "model": [".glb"]
+  },
+  "artifact": {
+    "scripts": ["cdnjs.cloudflare.com", "cdn.jsdelivr.net", "unpkg.com", "cdn.tailwindcss.com", "code.jquery.com"],
+    "styles": ["cdnjs.cloudflare.com", "cdn.jsdelivr.net", "unpkg.com", "cdn.tailwindcss.com", "code.jquery.com", "fonts.googleapis.com"],
+    "fonts": ["fonts.gstatic.com", "cdnjs.cloudflare.com", "cdn.jsdelivr.net"]
   },
   "adjustments": {
     "brightness": { "min": -100, "max": 100, "default": 0, "doc": "Darker to lighter." },

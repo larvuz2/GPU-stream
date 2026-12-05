@@ -65,13 +65,14 @@ const DONE_SUFFIX = ' done';
 
 /**
  * The tools whose result is an entry the person sees: a preview's card or picture, a question, a
- * card, and the line for a change to the plan, the library, or an engine.
+ * card, a published page's card, and the line for a change to the plan, the library, or an engine.
  */
 const SHOWN_TOOLS: ReadonlySet<string> = new Set([
   'preview',
   'engine_screenshot',
   'ask_user',
   'show_ui',
+  'artifact',
   'update_plan',
   'library_upsert',
   'library_keep',

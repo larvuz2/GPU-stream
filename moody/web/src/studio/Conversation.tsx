@@ -39,6 +39,9 @@
  * a caution, not an error, and offers the dialog where that limit is set, beside the message where
  * both fit on a line and under it on a phone.
  *
+ * A page the agent published (`artifact`) is a small card that opens it beside the conversation
+ * (`ArtifactViewer.tsx`); the card of an older version opens the newest.
+ *
  * An interactive card (`ui`) is drawn by `ui/UiCard.tsx`. This module decides when it can be
  * answered (it is the newest thing the agent showed, no turn is running, and it is not locked
  * in), sends its state as the person's next message when they lock it in, and shows it locked
@@ -79,6 +82,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, Check, ChevronRight, CircleAlert, Clock, Copy, Lock, MonitorPlay } from 'lucide-react';
 import { MoodyFace } from '../components/Moody';
+import { ArtifactCard } from './ArtifactViewer';
 import { MoodyEyes } from '../components/MoodyEyes';
 import type { AgentModels, ApprovalDecision, Asset, Project, Session, TurnLimit, UiData } from '../lib/api';
 import { findApp, findTier, startersFor } from '../lib/catalog';
@@ -194,6 +198,8 @@ interface ConversationProps {
   onOpenAsset: (id: string) => void;
   /** Shows an engine on the screen. */
   onShowEngine: (id: string) => void;
+  /** Opens the newest version of a page the agent published, by its name, beside the conversation. */
+  onOpenArtifact: (name: string) => void;
   /** Sends a choice the agent offered. */
   onChoose: (text: string) => Promise<void>;
   /** Answers an approval the running turn waits on. */
@@ -767,6 +773,7 @@ function Entry({
   onTag,
   onOpenAsset,
   onShowEngine,
+  onOpenArtifact,
   onChoose,
   onApprove,
   onLimits,
@@ -828,6 +835,12 @@ function Entry({
         </AgentRow>
       );
     }
+    case 'artifact':
+      return (
+        <AgentRow first={item.first} entry={item.key}>
+          <ArtifactCard artifact={item.artifact} onOpen={onOpenArtifact} />
+        </AgentRow>
+      );
     case 'end':
       return <TurnFooter end={item} agent={agent} />;
     case 'tool':

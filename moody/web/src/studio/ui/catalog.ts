@@ -63,6 +63,19 @@ export interface AdjustmentSpec {
   doc: string;
 }
 
+/**
+ * The hosts a page the agent publishes may load from, each a bare host name such as
+ * `cdn.jsdelivr.net`, which the control plane's frame for such a page allows too.
+ */
+export interface ArtifactHosts {
+  /** Where scripts may load from. */
+  scripts: string[];
+  /** Where style sheets may load from. */
+  styles: string[];
+  /** Where font files may load from. */
+  fonts: string[];
+}
+
 /** The catalog's shape, as far as the app reads it. */
 export interface UiCatalog {
   limits: Record<string, number>;
@@ -73,10 +86,15 @@ export interface UiCatalog {
   blends: string[];
   shapes: Record<string, ShapeSpec>;
   components: Record<string, ComponentSpec>;
+  /** The hosts a published page may load from; a catalog without them lets such a page load nothing. */
+  artifact?: ArtifactHosts;
 }
 
 /** The catalog. */
 export const CATALOG: UiCatalog = raw;
+
+/** The hosts a published page may load from. */
+export const ARTIFACT_HOSTS: ArtifactHosts = CATALOG.artifact ?? { scripts: [], styles: [], fonts: [] };
 
 /** A component's name. */
 export type ComponentType = keyof typeof raw.components;
