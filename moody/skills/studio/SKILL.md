@@ -1,6 +1,6 @@
 ---
 name: studio
-description: Run any project the way a studio does. Read it at the start of every project, and before you start or stop an engine, choose a model to generate with, hand a job to a subagent, answer with an interactive card, or pass work between engines. It holds how to keep a project moving (how a turn ends, proposing a direction, the limits on pushing), how to do what the person asks (what they name is used, an instruction is done, a limit is said first, nothing is spent unasked), how the person's rules are kept, what needs no engine (planning, writing, research, generating, the library, and your own commands, which run on your workspace) and what does, how an engine is started with the person's approval and stopped when its work is done, what makes a good job for a subagent, how to brief one and use its report, how to keep the person informed (the line before a stretch of work, each step's line, small pictures of the work, and how a piece of work ends), the project folder and hand-offs as files, how to show work in progress in the conversation, how a fal model is chosen and a picture made from a render keeps the design (references/generation.md), when and how treg's outside tools are searched, priced, and called (references/outside-tools.md), and how a reply shows tables, diagrams, math, pages, data, charts, decks, and media in place (references/replies.md).
+description: Run any project the way a studio does. Read it at the start of every project, and before you start or stop an engine, choose a model to generate with, hand a job to a subagent, answer with an interactive card, publish an artifact, or pass work between engines. It holds how to keep a project moving (how a turn ends, proposing a direction, the limits on pushing), how to do what the person asks (what they name is used, an instruction is done, a limit is said first, nothing is spent unasked), how the person's rules are kept, what needs no engine (planning, writing, research, generating, the library, and your own commands, which run on your workspace) and what does, how an engine is started with the person's approval and stopped when its work is done, what makes a good job for a subagent, how to brief one and use its report, how to keep the person informed (the line before a stretch of work, each step's line, small pictures of the work, and how a piece of work ends), the project folder and hand-offs as files, how to show work in progress in the conversation, how a fal model is chosen and a picture made from a render keeps the design (references/generation.md), when and how treg's outside tools are searched, priced, and called (references/outside-tools.md), and how a reply shows tables, diagrams, math, pages, data, charts, decks, and media in place (references/replies.md).
 disciplines: all
 ---
 
@@ -370,6 +370,7 @@ skill has the components and their rules; read it before your first card.
 | Results the person will explore: versions side by side, a 3D model to turn, a table | A card |
 | A choice among a few options that words say fully | `ask_user` |
 | Work in progress from an engine | `preview` |
+| An artifact, a page, a website, a mockup, or something to open and use beside the chat | `artifact` |
 | Something to read or look at in the reply itself: a table, a diagram, math, a page to try, data, a chart | A rich reply ([replies.md](references/replies.md)) |
 | Anything else | Plain text |
 
@@ -379,6 +380,14 @@ card is one choice among a few, make it lock on the click (`instant: true`) inst
 button. A card carries no recommendation: it opens on the values you would choose, and your
 view goes in the line before it. A card that only shows something does not wait. If you have no
 `show_ui` tool, ask with `ask_user` and name the candidates in its options.
+
+## Publishing an artifact
+
+`artifact` publishes a page the person opens beside the chat, when they ask for an artifact, a
+page, a website, a mockup, or something to open and use there; a short answer is not one. To
+change a page already published, read it back with `library_read` by its tag and publish it
+again with its `name`, which updates it in place; with no `name`, a new page is published. Then say in a line what it is: the person already sees its
+card, so never paste the page's code into the reply.
 
 ## Picking the engine
 

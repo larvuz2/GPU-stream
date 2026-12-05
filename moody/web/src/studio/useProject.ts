@@ -56,7 +56,9 @@
  * the environment, whose connectors it may have changed. The latest `screen` event, live or replayed, is what
  * the agent last put on the screen ({@link ScreenRequest}), which the workspace shows until the
  * person picks something else, and a live one is also handed to the workspace as it arrives, so it
- * can bring the screen into view.
+ * can bring the screen into view. A live `artifact` event, a page the agent just published or
+ * updated, is handed to the workspace too, which opens it on a wide screen; a replayed one opens
+ * nothing.
  *
  * Engines are re-read every three seconds while one is queued or starting, which is how an
  * engine the person started is seen coming up without the agent saying so, and while a running
@@ -86,6 +88,7 @@ import {
   NETWORK_ERROR,
   TURN_RUNNING,
   ApiError,
+  type ArtifactData,
   type Asset,
   type ApprovalDecision,
   type ControlPlane,
@@ -372,6 +375,8 @@ export interface ProjectCallbacks {
   onScreen: (request: ScreenRequest) => void;
   /** Takes what the agent asks of an app in the person's tab, as it is asked. */
   onBrowserRequest: (request: BrowserRequest) => void;
+  /** Takes a page the agent published or updated, as it is published, to open it beside the conversation. */
+  onArtifact: (artifact: ArtifactData) => void;
 }
 
 /**
@@ -624,6 +629,8 @@ export function useProject(client: ControlPlane | null, project: Project, callba
             for (const event of fresh) {
               if (event.kind === 'browser_request') {
                 latest.current.onBrowserRequest(event.data);
+              } else if (event.kind === 'artifact') {
+                latest.current.onArtifact(event.data);
               }
             }
           }

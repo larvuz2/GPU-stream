@@ -49,3 +49,9 @@ export const apiUrl: string | null = setting(import.meta.env.VITE_MOODY_API_URL)
  * with a policy of its own (`studio/ui/sandbox.ts`), or `null` when no control plane is connected.
  */
 export const cardFrameUrl: string | null = apiUrl === null ? null : `${apiUrl}/v1/card-frame`;
+
+/**
+ * The address of the document a published page's frame is opened on, the card frame's shell under
+ * the policy of such a page (`studio/ui/sandbox.ts`), or `null` when no control plane is connected.
+ */
+export const artifactFrameUrl: string | null = apiUrl === null ? null : `${apiUrl}/v1/artifact-frame`;

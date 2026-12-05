@@ -13,9 +13,15 @@
  * frame inside it. The page talks to the document's window, the shell's only child, and gives the
  * document the page's own font as a `data:` address, which takes a moment to read; a frame is not
  * held back for it past {@link FONT_WAIT_MS}.
+ *
+ * A shell the control plane serves asks for its document once it is ready, and is handed it by
+ * {@link handShell}: in a frame's own message handler where the frame says more (a card, a
+ * preview), and through {@link useShellHandoff} where nothing else of its messages is read, as for
+ * a published page.
  * @module
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { isRecord } from '../../lib/narrow';
 import { readPageFont, type FrameFont } from './sandbox';
 
 /** How long a frame waits for the page's font before it is built without it. */
@@ -62,4 +68,58 @@ export function useFrameFont(): FrameFont | null | undefined {
     };
   }, []);
   return font;
+}
+
+/**
+ * Hands a shell the control plane serves its document when the shell's own window says it is ready,
+ * and at no other window's word.
+ *
+ * The shell has no origin to name, so the document goes to whatever stands in the frame, which
+ * only the page and the shell itself could have changed.
+ *
+ * @param event A message the page received.
+ * @param shell The shell's frame element.
+ * @param page The document, or `null` while it is not built.
+ * @param title What the document is, for the inner frame's accessible name.
+ * @returns Whether the message was the shell's word that it is ready, which asks nothing more.
+ */
+export function handShell(event: MessageEvent<unknown>, shell: HTMLIFrameElement | null, page: string | null, title: string): boolean {
+  const message = event.data;
+  const frame = shell?.contentWindow ?? null;
+  if (!isRecord(message) || message.moodyFrame !== 'ready' || frame === null || event.source !== frame) {
+    return false;
+  }
+  if (page !== null) {
+    frame.postMessage({ moodyFrame: 'open', document: page, title }, '*');
+  }
+  return true;
+}
+
+/**
+ * Hands a shell its document through {@link handShell}, for a frame none of whose other messages
+ * are read.
+ *
+ * @param shell The shell's frame element.
+ * @param page The document, or `null` while it is not built.
+ * @param title What the document is, for the inner frame's accessible name.
+ */
+export function useShellHandoff(shell: RefObject<HTMLIFrameElement | null>, page: string | null, title: string): void {
+  const handed = useRef({ page, title });
+  useEffect(() => {
+    handed.current = { page, title };
+  });
+  useEffect(() => {
+    /**
+     * Takes the shell's word that it is ready.
+     *
+     * @param event The message.
+     */
+    function onMessage(event: MessageEvent<unknown>): void {
+      handShell(event, shell.current, handed.current.page, handed.current.title);
+    }
+    window.addEventListener('message', onMessage);
+    return () => {
+      window.removeEventListener('message', onMessage);
+    };
+  }, [shell]);
 }

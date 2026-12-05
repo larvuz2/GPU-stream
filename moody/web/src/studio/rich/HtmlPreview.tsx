@@ -21,7 +21,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { cardFrameUrl } from '../../lib/env';
 import { isNumber, isRecord } from '../../lib/narrow';
-import { cardWindow, useFrameFont } from '../ui/frame';
+import { cardWindow, handShell, useFrameFont } from '../ui/frame';
 import { cardDocument, policy, shellDocument, themeDeclarations } from '../ui/sandbox';
 import { clamp } from '../ui/values';
 
@@ -84,15 +84,7 @@ export function HtmlPreview({ html, title, large = false }: HtmlPreviewProps) {
      */
     function onMessage(event: MessageEvent<unknown>): void {
       const message = event.data;
-      if (!isRecord(message)) {
-        return;
-      }
-      const shell = frame.current?.contentWindow ?? null;
-      if (message.moodyFrame === 'ready' && shell !== null && event.source === shell) {
-        const { card, title: name } = handed.current;
-        if (card !== null) {
-          shell.postMessage({ moodyFrame: 'open', document: card, title: name }, '*');
-        }
+      if (!isRecord(message) || handShell(event, frame.current, handed.current.card, handed.current.title)) {
         return;
       }
       if (message.moodyCard === id && event.source === cardWindow(frame.current) && message.type === 'height' && isNumber(message.height)) {

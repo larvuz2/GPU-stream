@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shot tally</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2.1.1/out/light.min.css">
+<style>
+  body { max-width: 34rem; }
+  .figure { display: flex; align-items: center; gap: 1rem; }
+  .figure img { width: 7rem; height: 7rem; object-fit: cover; border-radius: 12px; }
+  .count { margin: 0; font-size: 3.5rem; font-weight: 700; line-height: 1; }
+  button.add { border: 0; border-radius: 999px; padding: 0.7rem 1.4rem; background: #3b5bdb; color: #fff; font-weight: 600; }
+  button.add:hover { background: #364fc7; }
+</style>
+</head>
+<body>
+<h1>Scene 1 shot tally</h1>
+<p>Updated: the cold open in the workshop, three shots. Press the button to add a shot.</p>
+<div class="figure">
+  <img src="moody-media://pip" alt="Pip, in his reference picture">
+  <div>
+    <p class="count" id="count">3</p>
+    <p>shots planned</p>
+  </div>
+</div>
+<p><button class="add" id="add" type="button">Add a shot</button></p>
+<script>
+  const count = document.getElementById('count');
+  document.getElementById('add').addEventListener('click', () => {
+    count.textContent = String(Number(count.textContent) + 1);
+  });
+</script>
+</body>
+</html>

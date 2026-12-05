@@ -37,6 +37,8 @@ read as prices. Fractions, roots, sums and integrals with limits, matrices (`pma
   with its own `<style>` and `<script>`. It has no network: it loads nothing from the web, so
   inline everything it needs. For a snippet to paste into their own code, use a language that is
   not `html` (` ```jsx `, ` ```vue `) or say so, since an `html` block always runs.
+  A page the person asked to keep and open beside the chat, an artifact, a website, or a mockup,
+  is published with `artifact` instead, not written into the reply.
 - ` ```svg ` shows the picture, with its source a tab away.
 
 ## Diagrams

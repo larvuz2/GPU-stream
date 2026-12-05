@@ -540,6 +540,23 @@ def create_app(
             },
         )
 
+    @app.get("/v1/artifact-frame", response_class=HTMLResponse)
+    def artifact_frame() -> HTMLResponse:
+        """The document an artifact's page runs in: the card's, under the artifact's policy (`genui.artifact_frame_policy`).
+
+        It holds nothing, as the card's does, so it is served to anyone on
+        the same terms.
+        """
+        return HTMLResponse(
+            genui.CARD_FRAME,
+            headers={
+                "Content-Security-Policy": genui.artifact_frame_policy(origin(config.site_url), genui.catalog()),
+                "X-Content-Type-Options": "nosniff",
+                "Referrer-Policy": "no-referrer",
+                "Cache-Control": "public, max-age=300",
+            },
+        )
+
     @app.get("/v1/me")
     def me(who: Who) -> dict[str, Any]:
         return service().me(who)

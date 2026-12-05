@@ -26,14 +26,15 @@
   .studio {
     --side-w: 16.25rem;
     --pane-w: 26rem;
+    /* The column the person sized, but never more than a third and a bit of a smaller window. */
+    --pane-col: min(var(--pane-w), 36vw);
     --studio-line: var(--color-line);
     position: relative;
     display: grid;
     height: 100dvh;
     /* Clipped rather than hidden, so nothing (a focus, a scroll into view) can scroll the grid itself. */
     overflow: clip;
-    /* The column the person sized, but never more than a third and a bit of a smaller window. */
-    grid-template-columns: var(--side-w) minmax(0, 1fr) min(var(--pane-w), 36vw);
+    grid-template-columns: var(--side-w) minmax(0, 1fr) var(--pane-col);
     grid-template-rows: auto minmax(0, 1fr);
     grid-template-areas:
       'side center stage'
@@ -3206,5 +3207,138 @@
   from {
     opacity: 0;
     transform: translateY(12px) scale(0.98);
+  }
+}
+
+/*
+ * A page the agent published: its card in the conversation, and the viewer that takes the right
+ * column's place, from the top of the window to the bottom, over the stage and the panels, which
+ * stay where they are under it. On a wide screen the column widens to about half the window, never
+ * narrower than the person had it; on a narrow screen, and expanded, the viewer fills the window.
+ */
+@layer components {
+  .artifact-card {
+    display: flex;
+    width: min(100%, 22rem);
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.55rem 0.85rem 0.55rem 0.55rem;
+    border: 1px solid var(--studio-line);
+    border-radius: 0.9rem;
+    background: var(--color-ink-900);
+    text-align: left;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .artifact-card:is(:hover, :focus-visible) {
+    border-color: var(--color-line-strong);
+    background: var(--color-ink-800);
+  }
+
+  .artifact-card-title {
+    display: block;
+    overflow: hidden;
+    color: var(--color-fg);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .artifact-view {
+    grid-area: 1 / 3 / 3 / 4;
+    z-index: 7;
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+    border-left: 1px solid var(--studio-line);
+    background: var(--color-ink-900);
+    animation: artifact-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .artifact-view:focus {
+    outline: none;
+  }
+
+  .artifact-view[data-leaving='true'] {
+    animation: artifact-out 0.2s ease-in forwards;
+  }
+
+  .artifact-view[data-expanded='true'] {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    border-left: 0;
+  }
+
+  /* Expanded, the viewer stands over the sidebar too, which leaves the tab order with the rest. */
+  .studio:has(.artifact-view[data-expanded='true']) .studio-side {
+    visibility: hidden;
+  }
+
+  @media (min-width: 1024px) {
+    .studio:has(.artifact-view) {
+      grid-template-columns: var(--side-w) minmax(0, 1fr) max(var(--pane-col), 50vw);
+    }
+
+    /* The stage under the viewer keeps the box it had, so a stream there is not asked for a new size nobody sees. */
+    .studio:not([data-focus='true']):has(.artifact-view) .studio-stage {
+      width: var(--pane-col);
+    }
+
+    .studio:has(.artifact-view) .resize-handle {
+      display: none;
+    }
+  }
+
+  @media (max-width: 1023.98px) {
+    .artifact-view {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      border-left: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .artifact-view,
+    .artifact-view[data-leaving='true'] {
+      animation: none;
+    }
+  }
+
+  .artifact-private {
+    display: inline-flex;
+    height: 1.75rem;
+    flex: none;
+    align-items: center;
+    gap: 0.3rem;
+    padding-inline: 0.4rem;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+  }
+
+  .artifact-frame {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+}
+
+@keyframes artifact-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes artifact-out {
+  to {
+    transform: translateX(100%);
   }
 }

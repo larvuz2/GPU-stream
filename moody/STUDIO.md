@@ -355,6 +355,9 @@ GET    /v1/health                          {ok, agent, github, epic, generation,
                                            and each machine tier's price in credits an hour, by tier
 GET    /v1/card-frame                      the document an `html` card's frame is opened on, with the policy that
                                            confines the card; no credential, the same for everyone
+GET    /v1/artifact-frame                  the same document, for an artifact's page, with the card's policy
+                                           widened to the hosts `ui.json`'s `artifact` lists for scripts, style
+                                           sheets, and fonts; no credential, the same for everyone
 GET    /v1/projects                        {projects: [Project]}, most recently updated first
 POST   /v1/projects                        {name, discipline, format, github_repo?, github_branch?} -> {project}
 GET    /v1/projects/{pid}                  {project}
@@ -836,6 +839,23 @@ every step re-reads the whole session; the next turn resumes from the summary.
   locks in a card names it (`ui_id`, which must be a `ui` event of the
   project) and carries its state (`value`, JSON of at most 64 KiB); the
   model reads them as a line after the person's words.
+- **Artifacts are pages the agent publishes for the project.** Where the
+  person asks for an artifact, a page, a website, a mockup, or something to
+  open and use beside the chat, `artifact(title, html, name?, media?)`
+  publishes it, and the person opens it from its card in a viewer beside the
+  chat. An artifact is a library entry of the section Artifacts tagged `@` and
+  its name (lowercase letters, digits, and hyphens; made from the title when
+  none is given, with `-2`, `-3`, and so on added where an entry has that
+  tag, so leaving the name out always publishes a new artifact), marked `artifact` in its metadata, whose newest file is the
+  page as `<name>.html`: `library_list` lists it, `library_read` reads it
+  back, and the Library panel shows and downloads it. Publishing under a name
+  given again stores the page as that entry's newest file and retitles it,
+  which is how an artifact is updated; a name given that another entry's tag
+  has is refused. A page is at most 1 MB, and `media` gives it
+  library files as a card's `media` does, which it addresses as
+  `moody-media://<name>`; a page that addresses a file `media` does not give
+  is refused. Its scripts, style sheets, and fonts load from the hosts
+  `ui.json`'s `artifact` lists and no other (`/v1/artifact-frame`).
 - **The agent recommends where a decision is the person's.** A question
   (`ask_user`) may name one of its options as `recommended`, the one the agent
   would choose for the project's taste and brief, and the page marks it with a
@@ -1018,6 +1038,12 @@ ui               {ui_id, title, kind: "components" | "html", spec?, html?, heigh
                                             button's label, null for a card with nothing to send
                                             back. `media` are the files the card shows, signed for
                                             each reading of the log
+artifact         {name, title, path, url, tag, media: [{name, kind, url, thumb_url?}]}
+                                            the agent published or updated an artifact: the page at
+                                            `path` in the library's bucket, its `url` and its
+                                            `media` signed for each reading of the log as a card's
+                                            are, and `tag` its library entry's. An update is a new
+                                            event with the same `name`
 usage            {input_tokens, uncached_tokens, cache_read_tokens, cache_write_tokens, output_tokens,
                  cost_usd, seconds, agents, credits?}   once per turn, before turn_end. `input_tokens`
                                             is the sum of the three kinds of input (read from the
