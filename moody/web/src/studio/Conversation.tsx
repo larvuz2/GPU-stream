@@ -62,14 +62,21 @@
  * so a long session stays light to scroll and to load (`foldPreviews`).
  *
  * The view follows the newest entry while the person is at the bottom, and stays where they are
- * when they have scrolled up to read, offering a way back down instead. It also stays where it is
+ * when they have scrolled up to read, with "Jump to present" as the way back to the last line.
+ * Only the person moving the view up ends the following: the conversation growing under it
+ * (earlier pages filling in above, a picture arriving) is no sign that they left, so a long
+ * session opens on its end and keeps to it while the rest of it loads. Where they read is held
+ * in place while the conversation changes above it: by the browser where it anchors the scroll,
+ * and by this module where it does not (Safari), since a page of earlier entries arriving above
+ * would otherwise carry the view back by that page's whole height. The view also stays where it is
  * when the person unfolds something (a subagent's card, a tool call): what they opened grows under
  * their pointer rather than being pushed out of view by a jump to the end. Two things bring the
  * end back into view wherever the person is reading: an approval, since the agent's turn waits on
  * it, and a message the person sends, since it and the answer to it are what they look for next.
  * Following ends on the last line, with one exception: a card the conversation ends on that is
  * taller than the view (the card that asks a project's kind, on a phone) is brought into view by
- * its start, once, and left where the person then scrolls it, since a card is read from its top.
+ * its start, once, and left where the person then scrolls it, since a card is read from its top;
+ * while any of that card is in view the person is at the present, and no way back is offered.
  *
  * Another part of the page can lead to an entry (`reveal`, from a file under the library's
  * Process tab): the entry is unfolded where it was folded away, scrolled to, and lit for a moment.
@@ -131,6 +138,22 @@ const OWN_CHANGE_MS = 600;
 const CARD_MARGIN_PX = 12;
 
 /**
+ * Whether the browser holds what is in view in place when the content above it changes (scroll
+ * anchoring). Where it does not, {@link keepInPlace} does.
+ */
+const ANCHORS_SCROLL = CSS.supports('overflow-anchor', 'auto');
+
+/**
+ * Finds the list of the conversation's entries.
+ *
+ * @param element The conversation's scrolling element.
+ * @returns The list, or `null` before the conversation has one.
+ */
+function entryList(element: Element): Element | null {
+  return element.querySelector('ol[aria-label="Conversation"]');
+}
+
+/**
  * Finds the conversation's last entry, where it is a card.
  *
  * @param element The conversation's scrolling element.
@@ -138,7 +161,7 @@ const CARD_MARGIN_PX = 12;
  *   the agent's words, or the line that says what it is doing.
  */
 function lastCard(element: Element): Element | null {
-  const last = element.querySelector('ol[aria-label="Conversation"]')?.lastElementChild;
+  const last = entryList(element)?.lastElementChild;
   return last?.hasAttribute('data-card') === true ? last : null;
 }
 
@@ -151,23 +174,115 @@ function lastCard(element: Element): Element | null {
  *   person scrolls it; this records the one it brings into view.
  * @param toLastLine Whether the last line is wanted whatever the conversation ends on, as when the
  *   person has just sent a message.
+ * @returns Whether the end was brought into view, which it is not for a card left where the
+ *   person scrolled it.
  */
-function toEnd(element: HTMLElement, held: { current: string | null }, toLastLine: boolean): void {
+function toEnd(element: HTMLElement, held: { current: string | null }, toLastLine: boolean): boolean {
   const card = toLastLine ? null : lastCard(element);
   if (card !== null) {
     const key = card.getAttribute('data-entry');
     if (held.current === key) {
-      return;
+      return false;
     }
     const view = element.getBoundingClientRect();
     const box = card.getBoundingClientRect();
     if (box.height > view.height - CARD_MARGIN_PX) {
       held.current = key;
       element.scrollTop += box.top - view.top - CARD_MARGIN_PX;
-      return;
+      return true;
     }
   }
   element.scrollTop = element.scrollHeight;
+  return true;
+}
+
+/** Where the person reads: an entry, and how far into the conversation it starts. */
+interface ReadingPlace {
+  /** The first entry that reaches into the view. */
+  entry: Element;
+  /** The entry's start, in pixels from the start of everything the conversation scrolls. */
+  at: number;
+}
+
+/**
+ * Measures how far into the conversation an entry starts, which changes only when what stands
+ * above the entry does, and not when the view scrolls.
+ *
+ * @param element The conversation's scrolling element.
+ * @param entry The entry.
+ * @returns The distance in pixels.
+ */
+function startWithin(element: Element, entry: Element): number {
+  return entry.getBoundingClientRect().top - element.getBoundingClientRect().top + element.scrollTop;
+}
+
+/**
+ * Notes where the person reads: the first entry that reaches into the view. It is found by
+ * halving, since the entries stand in order and a long session has thousands of them.
+ *
+ * @param element The conversation's scrolling element.
+ * @returns The place, or `null` for a conversation with no entries.
+ */
+function readingPlace(element: Element): ReadingPlace | null {
+  const entries = entryList(element)?.children;
+  if (entries === undefined) {
+    return null;
+  }
+  const viewTop = element.getBoundingClientRect().top;
+  let low = 0;
+  let high = entries.length - 1;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    const box = entries.item(middle)?.getBoundingClientRect();
+    if (box !== undefined && box.bottom > viewTop) {
+      high = middle;
+    } else {
+      low = middle + 1;
+    }
+  }
+  const entry = entries.item(low);
+  return entry === null ? null : { entry, at: startWithin(element, entry) };
+}
+
+/**
+ * Puts what the person reads back where it stood, once the conversation has changed above it, in
+ * a browser that does not: the view moves by as much as the entry it reads from did.
+ *
+ * @param element The conversation's scrolling element.
+ * @param place The place last noted, which is brought up to date; `null` for none.
+ */
+function keepInPlace(element: HTMLElement, place: ReadingPlace | null): void {
+  if (place?.entry.isConnected !== true) {
+    return;
+  }
+  const at = startWithin(element, place.entry);
+  const moved = at - place.at;
+  place.at = at;
+  if (Math.abs(moved) >= 1) {
+    element.scrollTop += moved;
+  }
+}
+
+/**
+ * Puts the view where it belongs once the conversation has changed: on its end while the person
+ * follows it, and otherwise where they were reading.
+ *
+ * @param element The conversation's scrolling element.
+ * @param following Whether the person follows the conversation.
+ * @param toLastLine Whether the last line is wanted whatever the conversation ends on.
+ * @param held The card the view was last brought to the start of ({@link toEnd}).
+ * @param place Where the person reads, as last noted.
+ */
+function settle(
+  element: HTMLElement,
+  following: boolean,
+  toLastLine: boolean,
+  held: { current: string | null },
+  place: ReadingPlace | null,
+): void {
+  if (!(following && toEnd(element, held, toLastLine)) && !ANCHORS_SCROLL) {
+    keepInPlace(element, place);
+  }
 }
 
 /** How many previews of one turn stay in view; the ones before them fold away. */
@@ -250,17 +365,21 @@ export function Conversation(props: ConversationProps) {
   const [following, setFollowing] = useState(true);
   // The plan keeps its key while it changes, so the newest entry is the newest other than it.
   const newest = items.findLast((item) => item.type !== 'plan')?.key;
-  const [seen, setSeen] = useState<string>();
-  const touched = useRef(0);
+  // The card the conversation ends on, while any of it is in view.
+  const [onCard, setOnCard] = useState<string | null>(null);
+  const touched = useRef(Number.NEGATIVE_INFINITY);
   const held = useRef<string | null>(null);
+  // Where the view last stood, which tells the person moving it up from the conversation growing.
+  const stood = useRef(0);
+  const place = useRef<ReadingPlace | null>(null);
   const activity = useMemo(() => (data.running && live === null ? agentActivity(items) : null), [data.running, live, items]);
-  // By the newest entry, not the count: what is filled in above the view is nothing new below it.
-  const behind = !following && newest !== seen;
+  // A card the conversation ends on is the present too, until something newer follows it.
+  const away = !following && onCard !== newest;
 
   useLayoutEffect(() => {
     const element = scroller.current;
-    if (element !== null && following) {
-      toEnd(element, held, data.pending !== null);
+    if (element !== null) {
+      settle(element, following, data.pending !== null, held, place.current);
     }
   }, [items, data.pending, activity, following]);
 
@@ -285,19 +404,19 @@ export function Conversation(props: ConversationProps) {
     }
   }
 
-  // The view keeps to the bottom when its height changes too: focus mode resizing it, or an image
+  // The view keeps its place when its height changes too: focus mode resizing it, or an image
   // loading above the newest entry.
   useEffect(() => {
     const element = scroller.current;
-    if (element === null || !following) {
+    if (element === null || (!following && ANCHORS_SCROLL)) {
       return;
     }
     const observer = new ResizeObserver(() => {
-      if (performance.now() - touched.current < OWN_CHANGE_MS) {
+      if (following && performance.now() - touched.current < OWN_CHANGE_MS) {
         setFollowing(element.scrollHeight - element.scrollTop - element.clientHeight < FOLLOW_SLACK_PX);
         return;
       }
-      toEnd(element, held, false);
+      settle(element, following, false, held, place.current);
     });
     observer.observe(element);
     if (element.firstElementChild !== null) {
@@ -357,20 +476,39 @@ export function Conversation(props: ConversationProps) {
     };
   }, [onStale]);
 
-  /** Notes whether the person is at the bottom, which decides whether new entries scroll into view. */
+  /** Notes where the view stands, which decides whether new entries scroll into view and whether a way back is offered. */
   function onScroll(): void {
     const element = scroller.current;
     if (element === null) {
       return;
     }
     const atBottom = element.scrollHeight - element.scrollTop - element.clientHeight < FOLLOW_SLACK_PX;
-    setFollowing(atBottom);
-    // A card the conversation ends on is seen once its start is in view, though its end is not.
+    const up = element.scrollTop < stood.current;
+    stood.current = element.scrollTop;
     const card = lastCard(element);
-    const cardInView = card !== null && card.getBoundingClientRect().top >= element.getBoundingClientRect().top;
-    if (atBottom || cardInView) {
-      setSeen(newest);
+    const key = card?.getAttribute('data-entry') ?? null;
+    if (atBottom) {
+      setFollowing(true);
+    } else if (up || (key !== null && key === held.current)) {
+      // Moving up is the person's doing, and a card the view was put on the start of is theirs to read.
+      setFollowing(false);
     }
+    setOnCard(card !== null && card.getBoundingClientRect().top < element.getBoundingClientRect().bottom ? key : null);
+    if (!ANCHORS_SCROLL) {
+      place.current = readingPlace(element);
+    }
+  }
+
+  /** Brings the last line into view at once, and follows the conversation again. */
+  function toPresent(): void {
+    const element = scroller.current;
+    if (element === null) {
+      return;
+    }
+    // A card the conversation ends on stays on its last line, where this puts it.
+    held.current = lastCard(element)?.getAttribute('data-entry') ?? null;
+    element.scrollTop = element.scrollHeight;
+    setFollowing(true);
   }
 
   /** Notes that the person acted on the conversation, so what changes next is their own doing. */
@@ -461,16 +599,14 @@ export function Conversation(props: ConversationProps) {
           <CatchingUp active={data.catchingUp} />
         </div>
       </div>
-      {behind ? (
+      {away ? (
         <button
           type="button"
           className="btn btn-ghost btn-sm absolute bottom-3 left-1/2 -translate-x-1/2 bg-ink-800/90 shadow-xl backdrop-blur"
-          onClick={() => {
-            scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' });
-          }}
+          onClick={toPresent}
         >
           <ArrowDown className="size-4" aria-hidden="true" />
-          Latest
+          Jump to present
         </button>
       ) : null}
     </div>
