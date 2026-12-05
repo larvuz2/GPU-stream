@@ -1684,9 +1684,11 @@
     transform: none;
   }
 
-  /* The conversation. */
+  /* The conversation. It holds the place the person reads itself (Conversation.tsx), in every
+     browser alike, so the browser's own scroll anchoring stays out of its way. */
   .conversation {
     scroll-padding-bottom: 2rem;
+    overflow-anchor: none;
   }
 
   .message-user {

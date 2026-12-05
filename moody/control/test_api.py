@@ -6300,6 +6300,19 @@ def test_the_tier_that_is_the_browser_starts_nothing_on_a_machine_and_records_no
     assert client.get(f"/v1/projects/{film['id']}/engines", headers=auth("alice-token")).json() == {"engines": []}
 
 
+def test_a_full_page_of_the_log_says_more_follow_and_the_page_that_ends_it_does_not(studio, monkeypatch):
+    client, sessions = studio.client, studio.sessions
+    film = new_project(client)
+    start = max((event["id"] for event in events(client, film["id"])["events"]), default=0)
+    monkeypatch.setattr(service_module, "EVENTS_PAGE", 3)
+    for number in range(4):
+        sessions.add_event(film["id"], None, "browser_request", {"request": f"{number:032x}", "app": "filmcraft", "op": "open"})
+    first = events(client, film["id"], after=start)
+    assert len(first["events"]) == 3 and first["more"] is True, "a full page: the log goes on past it"
+    last = events(client, film["id"], after=first["events"][-1]["id"])
+    assert len(last["events"]) == 1 and last["more"] is False, "the page that reaches the log's end"
+
+
 def test_the_files_a_page_is_asked_to_import_are_signed_at_each_reading_of_the_log(studio):
     client, sessions, store = studio.client, studio.sessions, studio.store
     film = new_project(client)

@@ -68,6 +68,7 @@ import { useCountedCredits } from './billing/countUp';
 import { useNow } from './hooks';
 import { Menu } from './Menu';
 import { ErrorNotice } from './Notice';
+import { Placeholder } from './Placeholder';
 import { DisciplineIcon, ShortcutIcon } from '../components/DisciplineIcon';
 import { ComingDialog } from './ComingDialog';
 import { ago, disciplineName } from './present';
@@ -288,7 +289,10 @@ export function Sidebar(props: SidebarProps) {
         </button>
       </div>
 
-      <div className="thin-scroll mt-3 grid min-h-0 flex-1 grid-cols-1 content-start gap-4 overflow-y-auto px-3 pb-3">
+      <div
+        className="thin-scroll mt-3 grid min-h-0 flex-1 grid-cols-1 content-start gap-4 overflow-y-auto px-3 pb-3"
+        aria-busy={projects.status === 'loading'}
+      >
         <CreateList ready={ready} compact={false} onChoose={choose} />
         {startError === null ? null : <ErrorNotice error={startError} />}
         <ProjectLists {...props} pinned={pinned} recent={recent} search={search} onDelete={setDeleting} />
@@ -615,13 +619,7 @@ function ProjectLists({ projects, pinned, recent, search, selectedId, onSelect, 
   const now = useNow(true, 60_000);
   switch (projects.status) {
     case 'loading':
-      return (
-        <div className="grid grid-cols-1 gap-1.5 pt-1" aria-label="Loading projects">
-          {[0, 1, 2, 3].map((row) => (
-            <div key={row} className="h-8 rounded-lg bg-white/[0.04]" />
-          ))}
-        </div>
-      );
+      return <Placeholder shape="rows" />;
     case 'missing':
       return (
         <p className="px-2 pt-2 text-sm leading-relaxed text-faint">

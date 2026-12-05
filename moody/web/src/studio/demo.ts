@@ -2450,7 +2450,7 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
   function page(projectId: string, events: StudioEvent[]): EventPage {
     const now = Date.now();
     const running = pauses.has(projectId) || log(projectId).some((scheduled) => scheduled.at > now);
-    return { events, running, cursor: events.at(-1)?.id ?? null, first: events[0]?.id ?? null };
+    return { events, running, cursor: events.at(-1)?.id ?? null, first: events[0]?.id ?? null, more: false };
   }
 
   /** Answers after a moment, as a request over the network would. */

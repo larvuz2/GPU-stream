@@ -14,14 +14,20 @@
  * those pages arrive above it. A log read during this page's life is kept in memory, by control
  * plane and project, so a session opened again shows at once and reads only what is new, and
  * goes on filling in where it stopped. Its library is kept the same way and drawn at once, while
- * a fresh reading brings it up to date and signs its addresses again.
+ * a fresh reading brings it up to date and signs its addresses again. The end of the logs of the
+ * projects open last, and their libraries, are also kept between visits (`lastKnown.ts`), which
+ * puts them in memory before the studio opens, so a reloaded tab opens on them the same way.
  *
  * After that the log is read after a cursor, the highest event identifier seen, so each poll returns
  * only what is new. One poll is in flight at a time and the next is scheduled when it settles:
  * about once a second while a turn runs, every five seconds while idle, and every fifteen while
- * the tab is hidden. Sending a message or stopping a turn polls at once, and so do the tab
- * coming back into view and linking a repository, which starts a turn of the agent's
- * (`readNow`). Between the message being accepted and the log showing its turn (the
+ * the tab is hidden, and at once while the control plane says the log goes on past the page it
+ * returned (`EventPage.more`). Sending a message or stopping a turn polls at once, and so do the
+ * tab coming back into view and linking a repository, which starts a turn of the agent's
+ * (`readNow`). The tab coming back into view does not wait on a read still in flight: one sent
+ * before the tab was hidden, or before a phone froze it, can hang until the request times out, so
+ * a new read takes its place, and the old one's outcome, whenever it settles, changes nothing.
+ * Between the message being accepted and the log showing its turn (the
  * agent is spawned elsewhere and takes a moment), the page counts the turn as running and shows
  * the message as sent, so the composer does not flicker back to idle. A message sent while a turn
  * runs is queued under it, and shows as queued until the log has the message itself: the turn's
@@ -48,8 +54,10 @@
  * A turn's end then has the project list read again, once the mark is made, so the sidebar shows
  * what changed elsewhere without saying this session wants a look.
  *
- * The first reading replays the log, which the conversation is folded from. Events that arrive
- * after it are live, and also update what they describe: a `library` event puts its asset in the
+ * The first reading replays the log, which the conversation is folded from. It lasts until a read
+ * comes back with nothing past it: a session opened again from memory or from the last visit
+ * may be many pages behind, and what those pages hold happened while nobody looked. Events that
+ * arrive after it are live, and also update what they describe: a `library` event puts its asset in the
  * library or sets the library's sections, an `engine` event re-reads the engines, an approval
  * answered "always" re-reads the project, whose permissions it changed, and the end of a turn
  * marks the project as just changed, re-reads the balance the turn may have spent, and re-reads
@@ -126,8 +134,11 @@ const NOT_SENT = 'Your message was not sent. Send it again when you are ready.';
 /** The kinds of event that would ask for the person, which a session being looked at marks seen. */
 const ASKING: ReadonlySet<StudioEvent['kind']> = new Set(['ask', 'approval', 'ui', 'turn_end']);
 
-/** A log read during this page's life, kept so the session shows at once when it opens again. */
-interface KeptLog {
+/**
+ * A log read during this page's life, or restored from the last visit (`lastKnown.ts`), kept so
+ * the session shows at once when it opens.
+ */
+export interface KeptLog {
   /** The events read, in log order. */
   events: StudioEvent[];
   /** The highest event identifier read. */
@@ -136,7 +147,10 @@ interface KeptLog {
   before: number | null;
 }
 
-/** The logs read during this page's life, by control plane and project. */
+/**
+ * The logs read during this page's life, by control plane and project, the one open last at the
+ * end of its map.
+ */
 const kept = new WeakMap<ControlPlane, Map<string, KeptLog>>();
 
 /**
@@ -164,7 +178,7 @@ function lastScreen(events: readonly StudioEvent[]): ScreenRequest | null {
  * @param client The control plane.
  * @returns Its logs, by project.
  */
-function keptBy(client: ControlPlane): Map<string, KeptLog> {
+export function keptBy(client: ControlPlane): Map<string, KeptLog> {
   const logs = kept.get(client) ?? new Map<string, KeptLog>();
   kept.set(client, logs);
   return logs;
@@ -176,7 +190,7 @@ function keptBy(client: ControlPlane): Map<string, KeptLog> {
  * @param client The control plane.
  * @returns Its libraries, by project.
  */
-function librariesOf(client: ControlPlane): Map<string, Library> {
+export function librariesOf(client: ControlPlane): Map<string, Library> {
   const libraries = keptLibraries.get(client) ?? new Map<string, Library>();
   keptLibraries.set(client, libraries);
   return libraries;
@@ -447,7 +461,10 @@ export function useProject(client: ControlPlane | null, project: Project, callba
   const before = useRef(held === undefined ? null : held.before);
   useEffect(() => {
     if (client !== null && (events.length > 0 || cursor.current > 0)) {
-      keptBy(client).set(projectId, { events, cursor: cursor.current, before: before.current });
+      // Taken out and put back, so the map's order is the order the projects were last open in.
+      const logs = keptBy(client);
+      logs.delete(projectId);
+      logs.set(projectId, { events, cursor: cursor.current, before: before.current });
     }
   }, [client, projectId, events]);
   useEffect(() => {
@@ -553,6 +570,13 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     let canceled = false;
     let timer: number | undefined;
     let inFlight = false;
+    // The read whose outcome counts: one a return to the session replaced settles unheard.
+    let generation = 0;
+    // The waiters of the read in flight, and whether it was catching up, which a read replacing it takes over.
+    let inFlightWaiters: (() => void)[] = [];
+    let inFlightCatching = false;
+    // Whether the last read stopped short of the log's end, which has the next one read at once.
+    let behind = false;
     let wanted = false;
     let first = true;
     let read = held !== undefined;
@@ -600,14 +624,15 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     /**
      * Reads the next page of the log and takes in what it holds.
      *
+     * @param replaced Whether a later read has taken this one's place, after which it changes nothing.
      * @returns How long to wait before the next read.
      */
-    const poll = async (): Promise<number> => {
+    const poll = async (replaced: () => boolean): Promise<number> => {
       try {
         const page = read
           ? await client.listEvents(projectId, cursor.current)
           : await client.listEventsBefore(projectId, null);
-        if (canceled) {
+        if (canceled || replaced()) {
           return IDLE_MS;
         }
         if (!read) {
@@ -669,15 +694,21 @@ export function useProject(client: ControlPlane | null, project: Project, callba
         setLost(null);
         setDismissed(false);
         release();
-        first = false;
+        // A page that moved the cursor nowhere is not read again at once, whatever it says follows.
+        behind = page.more && cursor.current > after;
+        first &&= behind;
+        if (behind) {
+          return 0;
+        }
         if (page.running || pendingRef.current !== null) {
           return RUNNING_MS;
         }
         return document.visibilityState === 'visible' ? IDLE_MS : HIDDEN_MS;
       } catch (failure) {
-        if (canceled) {
+        if (canceled || replaced()) {
           return RETRY_MS;
         }
+        behind = false;
         if (isMissing(failure)) {
           setEventsStatus('missing');
           // A control plane without the studio's routes may be upgraded while the page is open.
@@ -691,14 +722,25 @@ export function useProject(client: ControlPlane | null, project: Project, callba
       }
     };
 
-    const tick = async (): Promise<void> => {
-      if (inFlight) {
+    /**
+     * Reads the log, unless a read is in flight, in which case another follows it at once.
+     *
+     * @param replace Whether to read now all the same, in place of the read in flight, which then
+     *   settles unheard: a read sent before the tab was hidden or frozen can hang until it times out.
+     */
+    const tick = async (replace = false): Promise<void> => {
+      if (inFlight && !replace) {
         wanted = true;
         return;
       }
+      const taken = inFlight ? { waiters: inFlightWaiters, catching: inFlightCatching } : null;
       inFlight = true;
-      const waiters = readQueue.splice(0);
-      const catching = catchUpWanted;
+      generation += 1;
+      const mine = generation;
+      const waiters = [...(taken?.waiters ?? []), ...readQueue.splice(0)];
+      const catching = catchUpWanted || taken?.catching === true;
+      inFlightWaiters = waiters;
+      inFlightCatching = catching;
       catchUpWanted = false;
       if (catching) {
         window.clearTimeout(catchUpTimer);
@@ -706,9 +748,16 @@ export function useProject(client: ControlPlane | null, project: Project, callba
           setCatchingUp(true);
         }, CATCH_UP_MS);
       }
-      const delay = await poll();
+      const delay = await poll(() => mine !== generation);
+      if (mine !== generation) {
+        return;
+      }
       inFlight = false;
-      if (catching) {
+      inFlightWaiters = [];
+      if (catching && behind) {
+        // Still short of the log's end: the read that follows at once goes on catching up.
+        catchUpWanted = true;
+      } else if (catching) {
         window.clearTimeout(catchUpTimer);
         setCatchingUp(false);
       }
@@ -734,7 +783,12 @@ export function useProject(client: ControlPlane | null, project: Project, callba
         // What failed while the tab was hidden counts for nothing: the reading starts over now.
         failingSince = null;
         catchUpWanted = true;
-        schedule(0);
+        if (inFlight) {
+          window.clearTimeout(timer);
+          void tick(true);
+        } else {
+          schedule(0);
+        }
         void seen();
       }
     };

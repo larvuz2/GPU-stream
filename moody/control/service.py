@@ -3541,16 +3541,18 @@ class Sessions:
         return (datetime.now(timezone.utc) - datetime.fromisoformat(seen)).total_seconds() < TURN_STALE_SECONDS
 
     def events(self, user: User, project_id: str, after: int = 0) -> dict[str, Any]:
-        """The project's events after the one numbered `after`, up to 500, and whether a turn is running.
+        """The project's events after the one numbered `after`, up to `EVENTS_PAGE`, whether more follow, and whether a turn is running.
 
         The project is read before the events, so a page told no turn is
         running has every event of the last one, its `turn_end` included.
+        `more` is said of a full page, so a page that comes back to a log far
+        ahead of it reads the next one at once rather than at its next poll.
         """
         project = self.owned_project(user, project_id)
         rows = self.store.rows(
             "project_events", project_id=f"eq.{project['id']}", id=f"gt.{int(after)}", order="id.asc", limit=str(EVENTS_PAGE)
         )
-        return {"events": self.shown_events(rows), "running": self.turn_running(project)}
+        return {"events": self.shown_events(rows), "more": len(rows) == EVENTS_PAGE, "running": self.turn_running(project)}
 
     def events_before(self, user: User, project_id: str, before: int | None = None) -> dict[str, Any]:
         """The end of the project's log, or with `before` the page of events before that one, and whether a turn is running.

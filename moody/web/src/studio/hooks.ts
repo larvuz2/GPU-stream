@@ -10,7 +10,8 @@
  *
  * A preference (a pane's width, a panel folded away) is the viewer's own convenience, so it lives
  * in `localStorage` and nowhere else. Storage can be refused (a private window, blocked site
- * data), so every read and write is guarded and a refusal leaves the default in place.
+ * data) or full, so every read and write is guarded and a refusal leaves the default in place.
+ * The last known screen (`lastKnown.ts`) is kept through the same two functions.
  * @module
  */
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
@@ -44,16 +45,19 @@ export function readPreference<T>(key: string, guard: Guard<T>): T | undefined {
  *
  * @param key The preference's name, without the studio's prefix.
  * @param value The value, or `undefined` to remove it.
+ * @returns Whether storage took it: `false` where storage is refused or full.
  */
-export function writePreference(key: string, value: unknown): void {
+export function writePreference(key: string, value: unknown): boolean {
   try {
     if (value === undefined) {
       window.localStorage.removeItem(PREFIX + key);
     } else {
       window.localStorage.setItem(PREFIX + key, JSON.stringify(value));
     }
+    return true;
   } catch {
     // Storage refused: the preference lasts as long as the page.
+    return false;
   }
 }
 
