@@ -109,6 +109,7 @@ import { GitHubMark } from './Menu';
 import { foldStretches } from './calls';
 import { CatchingUp, ConnectionNotice } from './Connection';
 import { ErrorNotice, Notice } from './Notice';
+import { Placeholder } from './Placeholder';
 import { DisciplineIcon } from '../components/DisciplineIcon';
 import { useNow } from './hooks';
 import { agoText, disciplineName, loopName, modelName, workedText } from './present';
@@ -563,13 +564,16 @@ export function Conversation(props: ConversationProps) {
       <div
         ref={scroller}
         className="conversation thin-scroll h-full overflow-y-auto"
+        aria-busy={data.eventsStatus === 'loading'}
         onScroll={onScroll}
         onPointerDownCapture={onTouch}
         onKeyDownCapture={onTouch}
         onWheelCapture={onWheel}
       >
         <div className="mx-auto w-full max-w-[46rem] px-4 pt-6 pb-8 sm:px-6">
-          {data.eventsStatus === 'loading' ? null : data.eventsStatus === 'missing' ? (
+          {data.eventsStatus === 'loading' ? (
+            <Placeholder shape="conversation" />
+          ) : data.eventsStatus === 'missing' ? (
             <div className="pt-6">
               <Notice tone="info" title="The agent is on its way.">
                 This server does not run the studio&rsquo;s agent yet, so the conversation cannot start here. Engines,

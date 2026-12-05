@@ -23,6 +23,14 @@
  *
  * The open project is named in the address (`?project=`), so a reload or a shared link opens it;
  * without one, or with one the account does not have, the most recently updated project opens.
+ * Whether the account has it is known once the list has been read: the list the last visit
+ * showed (`lastKnown.ts`), which the studio opens on so that it draws at once, may predate a
+ * project the address names, which then waits for the reading, whichever way it ends. That
+ * screen is kept again as the tab is hidden or left.
+ *
+ * Where there is nothing to show yet, quiet shapes of what is coming stand in (`Placeholder.tsx`):
+ * the sidebar's rows, and the conversation in the center while the list loads. So does the whole
+ * page while the sign-in is read on a visit with no last known screen ({@link StudioShell}).
  *
  * What is the person's to set is in Settings (`settings/SettingsDialog.tsx`), opened from the
  * account menu and by what leads to one of its tabs: a turn that stopped at a limit to Agent. Its
@@ -54,8 +62,10 @@ import { CreditsDialog } from './billing/CreditsDialog';
 import { CreditsWayContext, wayFor, type CreditsOffer, type CreditsWay } from './billing/credits';
 import { useCheckoutReturn } from './billing/useCheckoutReturn';
 import { useMediaQuery, usePreference } from './hooks';
+import { useKeepLastKnown, type Keeping } from './lastKnown';
 import { NewProjectDialog, type ProjectDraft } from './NewProjectDialog';
 import { ErrorNotice, Notice } from './Notice';
+import { Placeholder } from './Placeholder';
 import { DisciplineIcon } from '../components/DisciplineIcon';
 import { SettingsDialog } from './settings/SettingsDialog';
 import { AGENT, BILLING, CONNECTIONS, PROFILE, targetInAddress, writeTabToAddress, type SettingsTarget } from './settings/tabs';
@@ -81,6 +91,9 @@ const PANE_STEP = 24;
 /** The media query under which the sidebar is a drawer and the right column a view of its own. */
 const NARROW = '(max-width: 1023.98px)';
 
+/** The preference that folds the sidebar away. */
+const SIDE_COLLAPSED = 'side-collapsed';
+
 /** Props of {@link Studio}. */
 interface StudioProps {
   /** What answers the studio's requests, or `null` when no control plane is connected. */
@@ -101,6 +114,8 @@ interface StudioProps {
   epicReturned: EpicReturn;
   /** Drawn instead of the stream, where there is none to show. */
   standIn?: StreamStandIn;
+  /** Whose screen is kept between visits and what the last one left, or absent where none is, as in the demo. */
+  keeping?: Keeping;
 }
 
 /**
@@ -128,12 +143,14 @@ export function Studio({
   githubReturned,
   epicReturned,
   standIn,
+  keeping,
 }: StudioProps) {
-  const account = useAccount(client);
-  const projects = useProjects(client);
+  const restored = keeping?.restored ?? null;
+  const account = useAccount(client, restored);
+  const projects = useProjects(client, restored?.projects ?? null);
   const github = useGitHub(client);
   const epic = useEpic(client);
-  const agent = useAgentChoices(client);
+  const agent = useAgentChoices(client, restored?.offer ?? null);
   const narrow = useMediaQuery(NARROW);
 
   const [selectedId, setSelectedId] = useState<string | null>(projectInAddress);
@@ -148,7 +165,7 @@ export function Studio({
   const [panelsShown, setPanelsShown] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [firstMessage, setFirstMessage] = useState<{ project: string; text: string } | null>(null);
-  const [sideCollapsed, setSideCollapsed] = usePreference('side-collapsed', false, isBoolean);
+  const [sideCollapsed, setSideCollapsed] = usePreference(SIDE_COLLAPSED, false, isBoolean);
   const [paneCollapsed, setPaneCollapsed] = usePreference('pane-collapsed', false, isBoolean);
   const [paneWidth, setPaneWidth] = usePreference('pane-width', PANE_DEFAULT, isNumber);
   const returned = useCheckoutReturn(client, account.accept);
@@ -176,12 +193,21 @@ export function Studio({
 
   const found = projects.list.find((project) => project.id === selectedId);
   const mostRecent = projects.list[0];
-  if (found === undefined && mostRecent !== undefined) {
+  // A project the last visit's list lacks may be newer than it: the reading says whether it is there.
+  const awaited = found === undefined && selectedId !== null && !projects.settled && projects.status === 'ready';
+  if (found === undefined && mostRecent !== undefined && !awaited) {
     // The address named no project, or one the account no longer has: the most recent one opens,
     // and stays open while the list reorders under it.
     setSelectedId(mostRecent.id);
   }
-  const selected = found ?? mostRecent ?? null;
+  const selected = found ?? (awaited ? null : mostRecent) ?? null;
+  useKeepLastKnown(
+    client,
+    keeping?.owner ?? null,
+    projects.status === 'ready'
+      ? { me: account.me, health: account.health, projects: projects.list, offer: agent.offer }
+      : null,
+  );
   const focus = focusWanted && !narrow && selected !== null;
   if (drawerOpen && !narrow) {
     // The drawer is the narrow layout's: a window that narrows again opens on the conversation.
@@ -321,7 +347,7 @@ export function Studio({
         <div className="contents" inert={narrow && drawerOpen}>
           {selected === null ? (
             <EmptyCenter
-              status={projects.status}
+              status={awaited ? 'loading' : projects.status}
               error={projects.error}
               connectedPlane={client !== null}
               onOpenSidebar={narrow ? openDrawer : null}
@@ -437,6 +463,9 @@ interface EmptyCenterProps {
  * @returns The center.
  */
 function EmptyCenter({ status, error, connectedPlane, onOpenSidebar, onNewProject }: EmptyCenterProps) {
+  if (connectedPlane && status === 'loading') {
+    return <LoadingCenter onOpenSidebar={onOpenSidebar} />;
+  }
   let content;
   if (!connectedPlane) {
     content = (
@@ -445,9 +474,6 @@ function EmptyCenter({ status, error, connectedPlane, onOpenSidebar, onNewProjec
         are signed in, and everything appears here once it is connected.
       </Notice>
     );
-  } else if (status === 'loading') {
-    // Nothing is drawn while the account is read: no loader, as in the conversation.
-    content = null;
   } else if (status === 'missing') {
     content = (
       <div className="text-center">
@@ -511,6 +537,50 @@ function EmptyCenter({ status, error, connectedPlane, onOpenSidebar, onNewProjec
       )}
       <div className="m-auto w-full max-w-xl px-5 py-16">{content}</div>
     </main>
+  );
+}
+
+/** Props of {@link LoadingCenter}. */
+interface LoadingCenterProps {
+  /** Opens the sidebar's drawer, on a narrow screen; `null` where there is none to open. */
+  onOpenSidebar: (() => void) | null;
+}
+
+/**
+ * Renders the center while the project list loads: the conversation most accounts open on, as
+ * quiet shapes under a bar of the project header's height, so the workspace that follows takes
+ * their place without a jump. No loader and no words.
+ *
+ * @param props The component's props.
+ * @returns The center.
+ */
+function LoadingCenter({ onOpenSidebar }: LoadingCenterProps) {
+  return (
+    <main className="studio-center" aria-label="Studio" aria-busy="true">
+      <div className="flex min-h-14 flex-none items-center border-b border-[var(--studio-line)] px-4 py-2">
+        {onOpenSidebar === null ? null : <SidebarButton onOpen={onOpenSidebar} />}
+      </div>
+      <div className="mx-auto w-full max-w-[46rem] px-4 pt-6 sm:px-6">
+        <Placeholder shape="conversation" />
+      </div>
+    </main>
+  );
+}
+
+/**
+ * Renders the studio's frame before the studio can open, while the sign-in is read on a visit
+ * with no last known screen to open on: the sidebar's column, folded as the person left it, and
+ * the center as it is while the project list loads.
+ *
+ * @returns The frame.
+ */
+export function StudioShell() {
+  const [sideCollapsed] = usePreference(SIDE_COLLAPSED, false, isBoolean);
+  return (
+    <div className="studio" data-side={sideCollapsed ? 'collapsed' : 'open'} data-pane="collapsed">
+      <nav className="studio-side" aria-label="Projects" aria-busy="true" />
+      <LoadingCenter onOpenSidebar={null} />
+    </div>
   );
 }
 

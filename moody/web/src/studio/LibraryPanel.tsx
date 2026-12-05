@@ -49,6 +49,7 @@ import { FileLink } from './FileLink';
 import { entrySound, filePicture } from './kinds';
 import { MediaView } from './MediaView';
 import { ErrorNotice, Notice } from './Notice';
+import { PLACEHOLDER_TONE } from './Placeholder';
 import { normalizeTag } from './present';
 import { Prose } from './Prose';
 import type { ProcessEntry } from './transcript';
@@ -114,7 +115,7 @@ export function LibraryBody({
     return (
       <div className="grid grid-cols-2 gap-x-3 gap-y-4" aria-label="Loading the library">
         {[0, 1, 2, 3].map((tile) => (
-          <div key={tile} className="aspect-[4/3] rounded-lg bg-white/[0.04]" />
+          <div key={tile} className={cx('aspect-[4/3] rounded-lg', PLACEHOLDER_TONE)} />
         ))}
       </div>
     );

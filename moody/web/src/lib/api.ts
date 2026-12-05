@@ -1072,6 +1072,11 @@ export interface EventPage {
   cursor: number | null;
   /** The lowest event identifier the page held, understood or not, or `null` for an empty page. */
   first: number | null;
+  /**
+   * Whether the log goes on past this page: the control plane says so of a full page read after
+   * a cursor. `false` where it does not say, as a control plane from before it did.
+   */
+  more: boolean;
 }
 
 /** The person's GitHub connection, through the control plane's GitHub App. */
@@ -1503,6 +1508,7 @@ const isNullableString = nullable(isString);
 const isNullableNumber = nullable(isNumber);
 const isNullableBoolean = nullable(isBoolean);
 const isStrings = arrayOf(isString);
+const isNullableStrings = nullable(isStrings);
 
 /** Checks a value into an {@link EngineStream}. */
 const isEngineStream: Guard<EngineStream> = (value): value is EngineStream =>
@@ -1581,7 +1587,11 @@ const isApiKey: Guard<ApiKey> = (value): value is ApiKey =>
 const isRates: Guard<Record<string, number>> = (value): value is Record<string, number> =>
   isRecord(value) && Object.values(value).every(isNumber);
 
-/** The health report as it is sent: only `ok` is certain, the rest depend on the control plane's age. */
+/**
+ * The health report as it is sent: only `ok` is certain, the rest depend on the control plane's
+ * age. A field that is absent or `null` is not reported, so a {@link Health} is a report too, as
+ * the studio keeps one between visits (`studio/lastKnown.ts`).
+ */
 interface HealthReport {
   /** Whether the control plane is up. */
   ok: boolean;
@@ -1596,15 +1606,15 @@ interface HealthReport {
   /** Whether it can sell credits. */
   billing?: boolean | null;
   /** The largest file the library takes, in bytes. */
-  media_limit_bytes?: number;
+  media_limit_bytes?: number | null;
   /** The identifiers of the tiers that can be started right now. */
-  tiers?: string[];
+  tiers?: string[] | null;
   /** Credits an hour by tier. */
-  rates?: Record<string, number>;
+  rates?: Record<string, number> | null;
 }
 
 /** Checks a value into a {@link HealthReport}. */
-const isHealthReport: Guard<HealthReport> = (value): value is HealthReport =>
+export const isHealthReport: Guard<HealthReport> = (value): value is HealthReport =>
   isRecord(value) &&
   isBoolean(value.ok) &&
   optional(isNullableBoolean)(value.agent) &&
@@ -1612,9 +1622,29 @@ const isHealthReport: Guard<HealthReport> = (value): value is HealthReport =>
   optional(isNullableBoolean)(value.epic) &&
   optional(isNullableBoolean)(value.generation) &&
   optional(isNullableBoolean)(value.billing) &&
-  optional(isStrings)(value.tiers) &&
-  optional(isRates)(value.rates) &&
-  optional(isNumber)(value.media_limit_bytes);
+  optional(isNullableStrings)(value.tiers) &&
+  optional(nullable(isRates))(value.rates) &&
+  optional(isNullableNumber)(value.media_limit_bytes);
+
+/**
+ * Reads a health report, a field it does not report as unknown.
+ *
+ * @param report The report.
+ * @returns The control plane's health.
+ */
+export function toHealth(report: HealthReport): Health {
+  return {
+    ok: report.ok,
+    agent: report.agent ?? null,
+    github: report.github ?? null,
+    epic: report.epic ?? null,
+    generation: report.generation ?? null,
+    billing: report.billing ?? null,
+    tiers: report.tiers ?? null,
+    rates: report.rates ?? null,
+    media_limit_bytes: report.media_limit_bytes ?? null,
+  };
+}
 
 /** Checks a value into a {@link TurnLimits}. */
 const isTurnLimits: Guard<TurnLimits> = (value): value is TurnLimits =>
@@ -1647,7 +1677,7 @@ const isAccountPlan: Guard<AccountPlan> = (value): value is AccountPlan =>
 const isOwnKey: Guard<OwnKey> = (value): value is OwnKey => isRecord(value) && isString(value.hint);
 
 /** Checks a value into a {@link Me}. */
-const isMe: Guard<Me> = (value): value is Me =>
+export const isMe: Guard<Me> = (value): value is Me =>
   isRecord(value) &&
   isString(value.id) &&
   isString(value.email) &&
@@ -1681,7 +1711,7 @@ type ProjectReport = Omit<Project, 'format' | 'github_repos'> & { format?: strin
  * @param report The project as sent.
  * @returns The project, its format the empty string where it has none yet, and its repositories listed.
  */
-function toProject(report: ProjectReport): Project {
+export function toProject(report: ProjectReport): Project {
   return {
     ...report,
     format: report.format ?? '',
@@ -1689,8 +1719,8 @@ function toProject(report: ProjectReport): Project {
   };
 }
 
-/** Checks a value into a {@link ProjectReport}. */
-const isProjectReport: Guard<ProjectReport> = (value): value is ProjectReport =>
+/** Checks a value into a {@link ProjectReport}, which a {@link Project} is too. */
+export const isProjectReport: Guard<ProjectReport> = (value): value is ProjectReport =>
   isRecord(value) &&
   isString(value.id) &&
   isString(value.name) &&
@@ -1775,7 +1805,7 @@ const isAsset: Guard<Asset> = (value): value is Asset =>
   nullable(isWebUrl)(value.thumbnail_url);
 
 /** Checks a value into a {@link Library}. */
-const isLibrary: Guard<Library> = (value): value is Library =>
+export const isLibrary: Guard<Library> = (value): value is Library =>
   isRecord(value) && isStrings(value.sections) && arrayOf(isAsset)(value.assets);
 
 /** Checks a value into a {@link TurnId}. */
@@ -1923,7 +1953,7 @@ const isAsk: Guard<AskData> = (value): value is AskData =>
  * @returns The event, typed, or `null` for one of a kind this page does not know or whose data is
  *   not of its kind's shape.
  */
-function parseEvent(value: unknown): StudioEvent | null {
+export function parseEvent(value: unknown): StudioEvent | null {
   if (!isEnvelope(value)) {
     return null;
   }
@@ -2019,7 +2049,7 @@ function parseEventPage(body: unknown): EventPage {
       events.push(event);
     }
   }
-  return { events, running: body.running, cursor, first };
+  return { events, running: body.running, cursor, first, more: body.more === true };
 }
 
 /** The GitHub status as it is sent, before an absent login or avatar is read as `null`. */
@@ -2140,7 +2170,7 @@ const isAgentModel: Guard<AgentModel> = (value): value is AgentModel =>
  * @returns The loops and the models.
  * @throws ApiError With status 502 when the body is not such an answer.
  */
-function parseAgentModels(body: unknown): AgentModels {
+export function parseAgentModels(body: unknown): AgentModels {
   if (
     !isRecord(body) ||
     !Array.isArray(body.loops) ||
@@ -2218,6 +2248,9 @@ function refusalText(payload: unknown): string | null {
 /** How long a request may take; a launch alone can take ten seconds. */
 const REQUEST_TIMEOUT_MS = 45_000;
 
+/** What a request that got no answer says, and one whose sign-in could not be read for want of one. */
+const UNREACHABLE = 'Could not reach the control plane. Check your connection and try again.';
+
 /** How long an upload may take, which a large video on a slow link needs. */
 const UPLOAD_TIMEOUT_MS = 10 * 60_000;
 
@@ -2225,11 +2258,35 @@ const UPLOAD_TIMEOUT_MS = 10 * 60_000;
  * Builds the HTTP client of the control plane.
  *
  * @param baseUrl The API's base URL, with no trailing slash.
- * @param accessToken Returns the user's current Supabase access token, or `null` when signed out.
- *   It is called on every request, so a token Supabase refreshed is the one sent.
+ * @param accessToken Returns the user's current Supabase access token, or `null` when signed out,
+ *   and rejects where the sign-in cannot be read now, as when the auth server cannot be reached to
+ *   refresh it. It is called on every request, so a token Supabase refreshed is the one sent.
  * @returns The client.
  */
 export function createControlPlane(baseUrl: string, accessToken: () => Promise<string | null>): ControlPlane {
+  /**
+   * Reads the token a request is signed with.
+   *
+   * A sign-in that cannot be read now fails the request as one that got no answer, which the
+   * studio retries and says nothing of until the connection counts as lost; only a sign-in that is
+   * gone fails it as expired, which asks the person to sign in again.
+   *
+   * @returns The token.
+   * @throws ApiError For a user who is no longer signed in, or a sign-in that cannot be read now.
+   */
+  async function signedToken(): Promise<string> {
+    let token: string | null;
+    try {
+      token = await accessToken();
+    } catch {
+      throw new ApiError(NETWORK_ERROR, UNREACHABLE);
+    }
+    if (token === null) {
+      throw new ApiError(401, 'Your sign-in has expired. Sign in again to continue.');
+    }
+    return token;
+  }
+
   /**
    * Sends one request and returns its parsed body.
    *
@@ -2240,14 +2297,11 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
    * @param authenticated Whether the request carries the user's token; only the health check
    *   does not.
    * @returns The parsed response body, or `null` for an empty one.
-   * @throws ApiError For a response outside the 2xx range, a request that got no response, or a
-   *   user who is no longer signed in.
+   * @throws ApiError For a response outside the 2xx range, a request that got no response, a
+   *   user who is no longer signed in, or a sign-in that cannot be read now.
    */
   async function request(method: string, path: string, body?: unknown, authenticated = true): Promise<unknown> {
-    const token = authenticated ? await accessToken() : null;
-    if (authenticated && token === null) {
-      throw new ApiError(401, 'Your sign-in has expired. Sign in again to continue.');
-    }
+    const token = authenticated ? await signedToken() : null;
     const form = body instanceof FormData ? body : null;
     const file = body instanceof Blob ? body : null;
     let response: Response;
@@ -2266,7 +2320,7 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
         signal: AbortSignal.timeout(form === null && file === null ? REQUEST_TIMEOUT_MS : UPLOAD_TIMEOUT_MS),
       });
     } catch {
-      throw new ApiError(NETWORK_ERROR, 'Could not reach the control plane. Check your connection and try again.');
+      throw new ApiError(NETWORK_ERROR, UNREACHABLE);
     }
     const payload: unknown = response.status === 204 ? null : await response.json().catch(() => null);
     if (!response.ok) {
@@ -2293,8 +2347,8 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
    * @param progress Told how much of the body has been sent, from 0 to 1.
    * @param signal Aborts the upload.
    * @returns The parsed response body.
-   * @throws ApiError For a response outside the 2xx range, an upload aborted or cut off, or a user
-   *   who is no longer signed in.
+   * @throws ApiError For a response outside the 2xx range, an upload aborted or cut off, a user
+   *   who is no longer signed in, or a sign-in that cannot be read now.
    */
   async function upload(
     path: string,
@@ -2302,10 +2356,7 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     progress?: (fraction: number) => void,
     signal?: AbortSignal,
   ): Promise<unknown> {
-    const token = await accessToken();
-    if (token === null) {
-      throw new ApiError(401, 'Your sign-in has expired. Sign in again to continue.');
-    }
+    const token = await signedToken();
     const sent = await new Promise<XMLHttpRequest>((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open('POST', `${baseUrl}${path}`);
@@ -2394,20 +2445,7 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     projectPath(projectId, `/library/${encodeURIComponent(assetId)}${rest}`);
 
   return {
-    health: async () => {
-      const report = expect(await request('GET', '/v1/health', undefined, false), isHealthReport);
-      return {
-        ok: report.ok,
-        agent: report.agent ?? null,
-        github: report.github ?? null,
-        epic: report.epic ?? null,
-        generation: report.generation ?? null,
-        billing: report.billing ?? null,
-        tiers: report.tiers ?? null,
-        rates: report.rates ?? null,
-        media_limit_bytes: report.media_limit_bytes ?? null,
-      };
-    },
+    health: async () => toHealth(expect(await request('GET', '/v1/health', undefined, false), isHealthReport)),
     me: async () => expect(await request('GET', '/v1/me'), isMe),
     updateMe: async (changes) => expect(await request('PATCH', '/v1/me', changes), isMe),
     agentModels: async () => parseAgentModels(await request('GET', '/v1/agent/models')),

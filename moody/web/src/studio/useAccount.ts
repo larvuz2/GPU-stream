@@ -9,8 +9,11 @@
  * projects, the GitHub connection, the Epic connection, and the loops and models the agent can run
  * on.
  *
- * Each is read once when the studio opens. The balance is re-read when something spends it (an
- * engine changes state, a turn ends), so the sidebar follows the meter without a poll of its own.
+ * Each is read once when the studio opens. The account, its health, the projects, and the agent's
+ * offer can start from what the last visit showed (`lastKnown.ts`), which counts as loaded, so the
+ * studio draws at once; the reading replaces it when it lands, and one that fails leaves it. The
+ * balance is re-read when something spends it (an engine changes state, a turn ends), so the
+ * sidebar follows the meter without a poll of its own.
  * The account also carries the person's name, the limits of their turns, and their settings,
  * which they change through it. An account the control plane does not serve, as one outside the
  * invite list of a deployment open by invitation, is reported with what the control plane said
@@ -82,16 +85,25 @@ export interface Account {
   change: (changes: AccountChanges) => Promise<void>;
 }
 
+/** What the account starts from: what the last visit showed of it. */
+export interface AccountSeed {
+  /** The account, or `null` where it had not loaded. */
+  me: Me | null;
+  /** The control plane's health, or `null` where it had not answered. */
+  health: Health | null;
+}
+
 /**
  * Loads the account and the control plane's health.
  *
  * @param client The control plane, or `null` when none is connected.
+ * @param seed What to show until they are read, or `null` for nothing.
  * @returns The account.
  */
-export function useAccount(client: ControlPlane | null): Account {
-  const [me, setMe] = useState<Me | null>(null);
+export function useAccount(client: ControlPlane | null, seed: AccountSeed | null = null): Account {
+  const [me, setMe] = useState<Me | null>(seed?.me ?? null);
   const [refused, setRefused] = useState<string | null>(null);
-  const [health, setHealth] = useState<Health | null>(null);
+  const [health, setHealth] = useState<Health | null>(seed?.health ?? null);
 
   const refreshMe = useCallback((): void => {
     client
@@ -173,6 +185,11 @@ export interface Projects {
   list: Project[];
   /** How far the list has come. */
   status: Availability;
+  /**
+   * Whether the first reading of the list on this page has settled, whichever way: until then a
+   * list the last visit showed may stand in for it.
+   */
+  settled: boolean;
   /** Why the list failed to load, while it has. */
   error: unknown;
   /** Creates a project and puts it at the top. Rejects with an `ApiError`. */
@@ -209,15 +226,19 @@ function byRecency(projects: Project[]): Project[] {
  *
  * The list is read again every {@link LIST_POLL_MS} while the tab is in view, and when it comes back
  * into view, so what another session asks of the person (`attention`) shows in the sidebar without a
- * reload; a read that fails leaves the list as it was.
+ * reload; a read that fails leaves the list as it was. A list the last visit showed stands in,
+ * as loaded, until the first read lands, and a first read that fails leaves it standing.
  *
  * @param client The control plane, or `null` when none is connected.
+ * @param seed The list the last visit showed, or `null` for none.
  * @returns The projects and the actions over them.
  */
-export function useProjects(client: ControlPlane | null): Projects {
-  const [list, setList] = useState<Project[]>([]);
-  const [status, setStatus] = useState<Availability>(client === null ? 'offline' : 'loading');
+export function useProjects(client: ControlPlane | null, seed: Project[] | null = null): Projects {
+  const [list, setList] = useState<Project[]>(() => byRecency(seed ?? []));
+  const [status, setStatus] = useState<Availability>(client === null ? 'offline' : seed === null ? 'loading' : 'ready');
+  const [settled, setSettled] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const seeded = seed !== null;
 
   useEffect(() => {
     if (client === null) {
@@ -230,10 +251,15 @@ export function useProjects(client: ControlPlane | null): Projects {
         if (current) {
           setList(byRecency(projects));
           setStatus('ready');
+          setSettled(true);
         }
       })
       .catch((failure: unknown) => {
-        if (current) {
+        if (!current) {
+          return;
+        }
+        setSettled(true);
+        if (isMissing(failure) || !seeded) {
           setStatus(isMissing(failure) ? 'missing' : 'failed');
           setError(failure);
         }
@@ -241,7 +267,7 @@ export function useProjects(client: ControlPlane | null): Projects {
     return () => {
       current = false;
     };
-  }, [client]);
+  }, [client, seeded]);
 
   const refresh = useCallback((): void => {
     client
@@ -326,7 +352,7 @@ export function useProjects(client: ControlPlane | null): Projects {
     [client, accept],
   );
 
-  return { list, status, error, create, update, remove, accept, touch, seen, refresh };
+  return { list, status, settled, error, create, update, remove, accept, touch, seen, refresh };
 }
 
 /** The person's GitHub connection and the actions over it. */
@@ -520,14 +546,18 @@ export interface AgentChoices {
  * It is read once when the studio opens, as the account is, since the conversation names each
  * turn's engine and model by it as well as Settings offering them, and again when the person asks
  * after a failure. The models of a provider whose list is read live change by the hour at most,
- * and the control plane keeps that list, so nothing here reads it on a timer.
+ * and the control plane keeps that list, so nothing here reads it on a timer. The offer the last
+ * visit showed stands in until it is read, and stays where the reading fails.
  *
  * @param client The control plane, or `null` when none is connected.
+ * @param seed The offer the last visit showed, or `null` for none.
  * @returns The offer.
  */
-export function useAgentChoices(client: ControlPlane | null): AgentChoices {
-  const [offer, setOffer] = useState<AgentModels | null>(null);
-  const [availability, setAvailability] = useState<Availability>(client === null ? 'offline' : 'loading');
+export function useAgentChoices(client: ControlPlane | null, seed: AgentModels | null = null): AgentChoices {
+  const [offer, setOffer] = useState<AgentModels | null>(seed);
+  const [availability, setAvailability] = useState<Availability>(
+    client === null ? 'offline' : seed === null ? 'loading' : 'ready',
+  );
   const [error, setError] = useState<unknown>(null);
   const [reading, setReading] = useState(0);
 
@@ -547,7 +577,8 @@ export function useAgentChoices(client: ControlPlane | null): AgentChoices {
       })
       .catch((failure: unknown) => {
         if (current) {
-          setAvailability(isMissing(failure) ? 'missing' : 'failed');
+          // An offer already shown stays; only one asked for again (`reload`) says it failed.
+          setAvailability((previous) => (isMissing(failure) ? 'missing' : previous === 'ready' ? previous : 'failed'));
           setError(failure);
         }
       });

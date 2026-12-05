@@ -12,6 +12,14 @@ turn of a project's agent (`agent.py`), which can take minutes. `reconcile`
 runs once a minute and is the service's upkeep (`Sessions.reconcile`). `check`
 is for an operator: it starts and stops one session the way the service does.
 
+`api` keeps its container for `API_IDLE_SECONDS` after its last request. A new
+container's first answer takes 7.5 to 9.6 seconds against a quarter to half a
+second from a running one, and a studio page left in a hidden tab reads once a
+minute at most, so Modal's default of a minute would have every return to the
+page meet that wait. A container that idles is still billed for what it
+reserves, an eighth of a core and its memory, which is why the window is
+minutes and not a container kept for good (`min_containers`).
+
 A turn is the Claude Agent SDK's loop (`loop.py`), whose `claude` program the
 SDK's package carries and the worker runs as a child process, so `agent_turn`
 reserves a CPU and memory for both (`AGENT_TURN_CPUS`,
@@ -96,6 +104,8 @@ AGENT_TURN_SECONDS = 3600
 # What a turn's worker is given: the loop's program runs beside the worker's own Python
 AGENT_TURN_CPUS = 1.0
 AGENT_TURN_MEMORY_MB = 2048
+# How long the API's container outlives its last request, so a page that comes back finds one running
+API_IDLE_SECONDS = 1200
 
 T = TypeVar("T")
 
@@ -333,7 +343,7 @@ def check(gpu: str = "") -> dict[str, Any]:
     return report
 
 
-@app.function(image=image, secrets=[secret])
+@app.function(image=image, secrets=[secret], scaledown_window=API_IDLE_SECONDS)
 @modal.concurrent(max_inputs=100)
 @modal.asgi_app()
 def api() -> Any:

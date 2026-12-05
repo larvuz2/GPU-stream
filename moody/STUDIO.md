@@ -385,7 +385,9 @@ POST   /v1/sessions                        a start at no credits is refused 402,
                                            session." with a plan
 POST   /v1/sessions/{sid}/link             {stream?} -> {url}: a fresh link to the desktop, or to the stream named
 DELETE /v1/sessions/{sid}                  stops an engine (existing)
-GET    /v1/projects/{pid}/events?after=N   {events: [Event], running}: up to 500 events after N, as a page polls
+GET    /v1/projects/{pid}/events?after=N   {events: [Event], more, running}: up to 500 events after N, as a page
+                                           polls; `more` on a full page, which the page follows with the next
+                                           at once
 GET    /v1/projects/{pid}/events?tail=true {events, running}: the log's end, the newest 200 events reached back to
                                            where the oldest turn among them started (its opening message), 500 at
                                            most, so a page opens a session at its end in one request and the

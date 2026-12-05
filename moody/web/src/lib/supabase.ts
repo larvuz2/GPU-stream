@@ -13,17 +13,55 @@
  * URL a provider or an email link returns to. The implicit flow is kept over PKCE because a
  * confirmation or magic link is often opened on another device than the one that asked for it,
  * where a PKCE verifier would not exist.
+ *
+ * The session is kept under the key the library would choose itself ({@link SESSION_STORAGE_KEY}),
+ * named here so that it does not move and so that the studio can see whose session the browser
+ * holds before the library has loaded ({@link storedSessionUser}). Reading the session tells a
+ * visitor who is signed out from one whose session could not be refreshed because the auth server
+ * did not answer ({@link SignInUnreachable}): the library keeps such a session to refresh later,
+ * so the person is still signed in, and a network that drops for a moment must not send them to
+ * the sign-in.
  * @module
  */
+import type * as SupabaseLibrary from '@supabase/supabase-js';
 import type { Session as AuthSession, SupabaseClient } from '@supabase/supabase-js';
 import { supabaseConfig, type SupabaseConfig } from './env';
-import { isRecord } from './narrow';
+import { isNumber, isRecord, isString } from './narrow';
 
 /** Where a signed-in user lands, and where the providers and email links return to. */
 export const DASHBOARD_PATH = '/app/';
 
 /** The landing page address that opens the sign-in dialog, where a signed-out visitor is sent. */
 export const SIGN_IN_PATH = '/#signin';
+
+/**
+ * The `localStorage` key the session is kept under, or `null` where no project is configured or
+ * its address cannot be read, when the library is left to refuse it.
+ *
+ * It is the key the library would derive itself, `sb-` and the first label of the project's host
+ * and `-auth-token`, so sessions kept before it was named here are found under it.
+ */
+export const SESSION_STORAGE_KEY: string | null = sessionStorageKey(supabaseConfig);
+
+/**
+ * Derives the key the session is kept under.
+ *
+ * @param config The Supabase project, or `null` for none.
+ * @returns The key, or `null` where there is no project or its address cannot be read.
+ */
+function sessionStorageKey(config: SupabaseConfig | null): string | null {
+  if (config === null) {
+    return null;
+  }
+  try {
+    return `sb-${new URL(config.url.trim()).hostname.split('.')[0]}-auth-token`;
+  } catch {
+    return null;
+  }
+}
+
+/** The library, once something has asked for it. */
+let library: Promise<typeof SupabaseLibrary> | null = null;
 
 /** The page's one client, once something has asked for it. */
 let client: Promise<SupabaseClient> | null = null;
@@ -38,28 +76,77 @@ export function loadSupabase(): Promise<SupabaseClient> | null {
     return null;
   }
   const { url, publishableKey } = supabaseConfig;
-  client ??= import('@supabase/supabase-js').then(({ createClient }) => createClient(url, publishableKey));
+  library ??= import('@supabase/supabase-js');
+  client ??= library.then(({ createClient }) =>
+    createClient(url, publishableKey, SESSION_STORAGE_KEY === null ? {} : { auth: { storageKey: SESSION_STORAGE_KEY } }),
+  );
   return client;
+}
+
+/** The session could not be read because the auth server did not answer a refresh of it. */
+export class SignInUnreachable extends Error {
+  /** Names the failure. */
+  constructor() {
+    super('Could not reach the sign-in service.');
+    this.name = 'SignInUnreachable';
+  }
 }
 
 /**
  * Reads the current session, completing a sign-in the URL carries first.
  *
  * @returns The session, or `null` when nobody is signed in or no project is configured.
+ * @throws SignInUnreachable Where the session's token has expired and the auth server could not be
+ *   reached to refresh it; the session stays kept, so a later read can still refresh it.
  */
 export async function currentSession(): Promise<AuthSession | null> {
   const supabase = await loadSupabase();
-  if (supabase === null) {
+  if (supabase === null || library === null) {
     return null;
   }
-  const { data } = await supabase.auth.getSession();
+  const [{ data, error }, { isAuthRetryableFetchError }] = await Promise.all([supabase.auth.getSession(), library]);
+  if (data.session === null && isAuthRetryableFetchError(error)) {
+    throw new SignInUnreachable();
+  }
   return data.session;
+}
+
+/**
+ * Reads the identifier of the user whose session this browser keeps, without loading the library.
+ *
+ * It reads what the library stored and says nothing of whether the session is still good. Anything
+ * not of the shape the library stores, and storage that is refused, reads as no session.
+ *
+ * @returns The user's identifier, or `null` where no session is kept or it cannot be read.
+ */
+export function storedSessionUser(): string | null {
+  if (SESSION_STORAGE_KEY === null) {
+    return null;
+  }
+  try {
+    const raw = window.localStorage.getItem(SESSION_STORAGE_KEY);
+    const stored: unknown = raw === null ? null : JSON.parse(raw);
+    if (
+      !isRecord(stored) ||
+      !isString(stored.access_token) ||
+      !isString(stored.refresh_token) ||
+      !isNumber(stored.expires_at) ||
+      !isRecord(stored.user) ||
+      !isString(stored.user.id)
+    ) {
+      return null;
+    }
+    return stored.user.id;
+  } catch {
+    return null;
+  }
 }
 
 /**
  * Reads the access token the control plane authenticates a request with.
  *
  * @returns The token, or `null` when nobody is signed in.
+ * @throws SignInUnreachable Where the auth server could not be reached to refresh the session.
  */
 export async function accessToken(): Promise<string | null> {
   return (await currentSession())?.access_token ?? null;

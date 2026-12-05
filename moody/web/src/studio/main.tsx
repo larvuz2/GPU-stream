@@ -14,6 +14,26 @@
  * read, so arriving from either lands here signed in. A link into the studio that starts a project
  * (`deeplink.ts`) is kept across that sign-in.
  *
+ * Reading the session can take a while: after an hour away its token has expired and is
+ * refreshed over the network first. So the page does not wait on it to draw. Where this browser
+ * kept the last known screen of an account (`lastKnown.ts`) and holds a session of that same
+ * account, which is read from storage before anything loads, the studio opens on it at once, over
+ * a client that reads the token as each request goes out, so its reads wait on the refresh by
+ * themselves while the control plane's health, which needs no token, goes out at once and wakes a
+ * control plane that scaled to nothing. The session, read behind it, decides what stays: none
+ * forgets that screen and goes to sign in, another account's forgets it and opens the studio
+ * afresh, and the same account's keeps the studio as it is. With no last known screen, or one of
+ * an account whose session the browser does not hold, which is forgotten unread, the studio's
+ * frame stands in, as shapes, until the session is read ({@link StudioShell}).
+ *
+ * A session whose refresh got no answer from the auth server is not a signed-out one: the library
+ * keeps it to refresh later. So the page keeps what it shows, and its store, and reads the session
+ * again every {@link SESSION_RETRY_MS} until it is signed in or signed out; the studio's requests
+ * meanwhile fail as requests that got no answer (`lib/api.ts`), so after such a wait the studio
+ * opens anew, which reads again what it reads only once. Signing out, here or in another
+ * tab, forgets the last known screen, and so does another account signing in in another tab,
+ * which reloads the page onto that account.
+ *
  * `?demo` is the one other way in: it mounts the studio over fixtures (`studio/demo.ts`), never
  * over the HTTP client, so it shows nothing of an account and needs none. `?demo=offline` shows a
  * server with no integrations configured, `?demo=empty` an account with no projects,
@@ -34,16 +54,35 @@ import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../styles.css';
 import './studio.css';
-import { createControlPlane } from '../lib/api';
+import { createControlPlane, type ControlPlane } from '../lib/api';
 import { apiUrl } from '../lib/env';
-import { accessToken, currentSession, loadSupabase, SIGN_IN_PATH } from '../lib/supabase';
+import type { Session as AuthSession } from '@supabase/supabase-js';
+import {
+  accessToken,
+  currentSession,
+  loadSupabase,
+  SIGN_IN_PATH,
+  SignInUnreachable,
+  storedSessionUser,
+} from '../lib/supabase';
 import { clearDraftFromAddress, draftFromAddress, keepDraft, takeKeptDraft } from './deeplink';
 import type { EpicReturn, GitHubReturn } from './EnvironmentPanel';
-import { Studio } from './Studio';
+import {
+  forgetLastKnown,
+  holdLastKnown,
+  readLastKnown,
+  stopKeepingLastKnown,
+  type LastKnown,
+  type Owner,
+} from './lastKnown';
+import { Studio, StudioShell } from './Studio';
 import { EPIC_RESULT_PARAMETER, GITHUB_RESULT_PARAMETER } from './useAccount';
 
 /** The query parameter that asks for the demo. */
 const DEMO_PARAMETER = 'demo';
+
+/** How long to wait before reading the session again, while the auth server does not answer. */
+const SESSION_RETRY_MS = 5_000;
 
 /**
  * Reads, and drops from the address, one query parameter a callback reported its outcome in.
@@ -92,11 +131,52 @@ function takeEpicReturn(parameters: URLSearchParams): EpicReturn {
 }
 
 /**
- * Works out what this visit shows.
+ * Signs the person out, forgetting the last known screen first so that nothing this page writes
+ * afterwards brings it back, and leaves for the landing page.
  *
- * @returns The studio to mount, or `null` after sending the browser elsewhere.
+ * Signing out everywhere needs the auth server. Where it does not answer, this browser's session
+ * is dropped all the same, so that leaving never depends on the network.
  */
-async function resolve(): Promise<ReactNode> {
+function signOut(): void {
+  stopKeepingLastKnown();
+  void loadSupabase()
+    ?.then(async (supabase) => {
+      const { error } = await supabase.auth.signOut();
+      if (error !== null) {
+        await supabase.auth.signOut({ scope: 'local' });
+      }
+    })
+    .finally(() => {
+      window.location.replace('/');
+    });
+}
+
+/**
+ * Reads the session, reading it again for as long as the auth server does not answer its refresh.
+ *
+ * @returns The session, or `null` when nobody is signed in or the session could not be read for
+ *   any other reason, which leads to the sign-in; and whether the auth server was waited for, when
+ *   what a studio already open asked of the control plane meanwhile went unanswered.
+ */
+async function settledSession(): Promise<{ session: AuthSession | null; waited: boolean }> {
+  for (let waited = false; ; waited = true) {
+    try {
+      return { session: await currentSession(), waited };
+    } catch (failure) {
+      if (!(failure instanceof SignInUnreachable)) {
+        return { session: null, waited };
+      }
+    }
+    await new Promise((resolve) => window.setTimeout(resolve, SESSION_RETRY_MS));
+  }
+}
+
+/**
+ * Works out what this visit shows, and shows it.
+ *
+ * @param show Puts a page on screen in place of what is there.
+ */
+async function boot(show: (page: ReactNode) => void): Promise<void> {
   const parameters = new URLSearchParams(window.location.search);
   const linked = draftFromAddress(parameters);
 
@@ -105,7 +185,7 @@ async function resolve(): Promise<ReactNode> {
       import('./demo'),
       import('./DemoScreen'),
     ]);
-    return (
+    show(
       <Studio
         client={createDemoControlPlane(parameters.get(DEMO_PARAMETER))}
         email={DEMO_EMAIL}
@@ -118,47 +198,102 @@ async function resolve(): Promise<ReactNode> {
         onSignOut={() => {
           window.location.assign('/');
         }}
-      />
+      />,
     );
+    return;
   }
 
-  const session = await currentSession().catch(() => null);
-  const supabase = await loadSupabase()?.catch(() => null);
-  if (session === null || supabase === null || supabase === undefined) {
-    if (linked !== null) {
-      keepDraft(linked);
-    }
-    window.location.replace(SIGN_IN_PATH);
-    return null;
-  }
-  // Signing out, here or in another tab, leaves nothing to show.
-  supabase.auth.onAuthStateChange((event) => {
-    if (event === 'SIGNED_OUT') {
-      window.location.replace('/');
-    }
-  });
   const kept = takeKeptDraft();
-  return (
+  const githubReturned = takeGitHubReturn(parameters);
+  const epicReturned = takeEpicReturn(parameters);
+  /**
+   * The studio of an account.
+   *
+   * @param owner The account.
+   * @param restored What the last visit left of it, or `null` to open afresh.
+   * @param client The control plane, which the logs of `restored` are held for.
+   * @param again Whether to open it anew in place of the one already open, which reads the account again.
+   * @returns The studio.
+   */
+  const studio = (owner: Owner, restored: LastKnown | null, client: ControlPlane | null, again = false): ReactNode => (
     <Studio
-      client={apiUrl === null ? null : createControlPlane(apiUrl, accessToken)}
-      email={session.user.email ?? ''}
+      key={again ? `${owner.id}:again` : owner.id}
+      client={client}
+      email={owner.email}
       demo={false}
       draft={linked ?? kept}
       onDraftDone={clearDraftFromAddress}
-      githubReturned={takeGitHubReturn(parameters)}
-      epicReturned={takeEpicReturn(parameters)}
-      onSignOut={() => {
-        void supabase.auth.signOut();
-      }}
+      githubReturned={githubReturned}
+      epicReturned={epicReturned}
+      onSignOut={signOut}
+      keeping={client === null ? undefined : { owner, restored }}
     />
   );
+
+  let known = apiUrl === null ? null : readLastKnown();
+  if (known !== null && storedSessionUser() !== known.owner.id) {
+    // No session of that account is kept here: whoever is at this browser now is not shown its screen.
+    forgetLastKnown();
+    known = null;
+  }
+  const early = known === null ? null : connect();
+  if (known !== null && early !== null) {
+    holdLastKnown(early, known);
+    show(studio(known.owner, known, early));
+  } else {
+    show(<StudioShell />);
+  }
+
+  const { session, waited } = await settledSession();
+  const supabase = await loadSupabase()?.catch(() => null);
+  if (session === null || supabase === null || supabase === undefined) {
+    stopKeepingLastKnown();
+    const draft = linked ?? kept;
+    if (draft !== null) {
+      keepDraft(draft);
+    }
+    window.location.replace(SIGN_IN_PATH);
+    return;
+  }
+  const owner: Owner = { id: session.user.id, email: session.user.email ?? '' };
+  supabase.auth.onAuthStateChange((event, changed) => {
+    if (event === 'SIGNED_OUT') {
+      // Signing out, here or in another tab, leaves nothing to show.
+      stopKeepingLastKnown();
+      window.location.replace('/');
+    } else if (changed !== null && changed.user.id !== owner.id) {
+      // Another account signed in in another tab: this page opens again as that account.
+      stopKeepingLastKnown();
+      window.location.reload();
+    }
+  });
+  if (known !== null && early !== null && known.owner.id === owner.id) {
+    // The same account: the studio already open stays, with the email address the session has.
+    // One whose reads went unanswered while the auth server was waited for opens anew, since what
+    // it reads once (the account, its connections, the agent's offer) is not read again otherwise.
+    show(studio(owner, known, early, waited));
+    return;
+  }
+  if (known !== null) {
+    forgetLastKnown();
+  }
+  show(studio(owner, null, connect()));
+}
+
+/**
+ * Builds the HTTP client of the control plane, which reads the session's token as each request
+ * goes out.
+ *
+ * @returns The client, or `null` on a build with no API address.
+ */
+function connect(): ControlPlane | null {
+  return apiUrl === null ? null : createControlPlane(apiUrl, accessToken);
 }
 
 const root = document.getElementById('root');
 if (root !== null) {
-  void resolve().then((page) => {
-    if (page !== null) {
-      createRoot(root).render(<StrictMode>{page}</StrictMode>);
-    }
+  const view = createRoot(root);
+  void boot((page) => {
+    view.render(<StrictMode>{page}</StrictMode>);
   });
 }
