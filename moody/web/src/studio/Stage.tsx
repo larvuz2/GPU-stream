@@ -60,13 +60,26 @@
  * since taking it away would end the program; so the stage's body stays in the page, hidden,
  * while such an engine is open. Opening it in a new tab opens the studio there on this project
  * with the engine taken over, which ends it here.
+ *
+ * A project whose kind is a game played in the tab (`gameEngine.ts`) has the game in the stage
+ * from the start (`GameScreen.tsx`): it stands among the project's engines, and the workspace puts
+ * it on screen while nothing else was chosen. Its frame is drawn for as long as the project is
+ * open, hidden rather than removed while something else has the screen or the panel is folded, and
+ * the game is told whether it is seen so it pauses while it is not. In the column a click on it
+ * enters focus mode and hands the game the keyboard at once, as one click on a stream enters focus
+ * mode, so the person clicks once and plays; on a narrow screen it takes touches directly. Its
+ * header has a button that puts the game, with what is drawn over it, in fullscreen where the
+ * browser allows it, and none where it does not (an iPhone's Safari). While a narrow screen's
+ * conversation has the window, the stage of a game is laid out out of sight rather than removed
+ * (`studio.css`), so the paused game keeps a size to draw the agent's screenshots at.
  * @module
  */
-import { useCallback, useEffect, useState, type ComponentType } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import {
   Box,
   ChevronDown,
   ExternalLink,
+  Fullscreen,
   Layers,
   Maximize2,
   Minimize2,
@@ -78,6 +91,7 @@ import {
 } from 'lucide-react';
 import { DESKTOP_STREAM, isActive, type EngineClock, type EngineStream, type Session } from '../lib/api';
 import { BrowserFrame } from './BrowserFrame';
+import { GameScreen } from './GameScreen';
 import { findApp, findTier, type CatalogApp } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { clock, timestamp } from '../lib/format';
@@ -87,6 +101,7 @@ import { describeEndReason, describeError, endedAtTimeLimit } from './messages';
 import { GPU_STARTING, GPU_STARTING_TIME, openMintedTab, startingOnGpu } from './present';
 import type { Version } from './transcript';
 import type { LocalEngine } from './useBrowserEngine';
+import type { GameView } from './useGameEngine';
 import { VersionsScreen } from './VersionsScreen';
 
 /** How long a frame may take to load before the stage calls it stalled. */
@@ -147,6 +162,10 @@ interface StageProps {
   keepEngine: (engineId: string) => Promise<EngineClock>;
   /** Lists the engines again, once the one on screen is found to be no longer running. */
   onEngineGone: () => void;
+  /** The project's game, for a project whose kind is one, or `null`. */
+  game: GameView | null;
+  /** Whether the stage is out of sight in the layout (a narrow screen showing the conversation). */
+  away: boolean;
 }
 
 /**
@@ -188,6 +207,8 @@ export function Stage({
   readClock,
   keepEngine,
   onEngineGone,
+  game,
+  away,
 }: StageProps) {
   const [opening, setOpening] = useState(false);
   const [tabError, setTabError] = useState<string | null>(null);
@@ -206,7 +227,9 @@ export function Stage({
   const framed = locals.filter((one) => one.snapshot.phase === 'loading' || one.snapshot.phase === 'ready');
   const local = engine === null ? null : (framed.find((one) => one.engine.id === engine.id) ?? null);
   const elsewhere = locals.filter((one) => one.snapshot.phase === 'elsewhere');
-  const showable = engine !== null || versionsShown || framed.length > 0 || elsewhere.length > 0;
+  const gameShown = game !== null && engine !== null && engine.id === game.engine.id && !versionsShown;
+  const gameBox = useRef<HTMLDivElement>(null);
+  const showable = engine !== null || versionsShown || framed.length > 0 || elsewhere.length > 0 || game !== null;
   const unfolded = focus || (showable ? open : peek);
   // In the column, a folded Screen is its header alone: the title, the arrow, and whether it is on.
   const headerOnly = !focus && !unfolded;
@@ -261,7 +284,7 @@ export function Stage({
   }
 
   return (
-    <section className="studio-stage" aria-label="Screen" inert={covered}>
+    <section className="studio-stage" aria-label="Screen" inert={covered} data-game={game !== null}>
       <div className={cx('flex min-h-[2.75rem] items-center gap-2 py-1 pr-2', focus ? 'pl-4 sm:pl-6' : 'pl-4')}>
         <button
           type="button"
@@ -340,7 +363,27 @@ export function Stage({
               <PictureToggle pictures={pictures} shown={shown.name} onStream={onStream} />
             ) : null}
             <div className="ml-auto flex flex-none items-center gap-0.5">
-              {running && !versionsShown ? (
+              {gameShown && document.fullscreenEnabled ? (
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label="Play in fullscreen"
+                  title="Fullscreen"
+                  onClick={() => {
+                    gameBox.current
+                      ?.requestFullscreen()
+                      .then(() => {
+                        game.engine.focus();
+                      })
+                      .catch(() => {
+                        // The browser refused it (no gesture it counts, say): the game stays where it is.
+                      });
+                  }}
+                >
+                  <Fullscreen aria-hidden="true" />
+                </button>
+              ) : null}
+              {running && !versionsShown && !gameShown ? (
                 <button
                   type="button"
                   className="icon-btn"
@@ -384,7 +427,7 @@ export function Stage({
         )}
       </div>
 
-      {running && local === null ? (
+      {running && local === null && !gameShown ? (
         <MachineNotice
           key={engine.id}
           engine={engine}
@@ -394,7 +437,7 @@ export function Stage({
         />
       ) : null}
 
-      {!unfolded && framed.length === 0 ? null : (
+      {!unfolded && framed.length === 0 && game === null ? null : (
         <div
           className={cx('relative flex min-h-0 flex-1 flex-col pb-3', focus ? 'px-4 sm:px-6' : 'px-3')}
           hidden={!unfolded}
@@ -422,8 +465,27 @@ export function Stage({
               </p>
             </>
           ) : null}
-          {versionsShown && framed.length === 0 ? null : (
-            <div className="stream-box" data-covered={versionsShown}>
+          {versionsShown && framed.length === 0 && game === null ? null : (
+            <div className="stream-box" data-covered={versionsShown} data-game={gameShown}>
+              {game === null ? null : (
+                <GameScreen
+                  game={game}
+                  shown={gameShown}
+                  seen={gameShown && unfolded && !covered && !away}
+                  box={gameBox}
+                >
+                  {focus || narrow ? null : (
+                    <FocusLayer
+                      label={game.engine.app.name}
+                      action="Play"
+                      onFocus={() => {
+                        onFocus(true);
+                        game.engine.focus();
+                      }}
+                    />
+                  )}
+                </GameScreen>
+              )}
               {framed.map((one) => (
                 <BrowserFrame key={one.engine.id} local={one} shown={!versionsShown && one === local}>
                   {focus || narrow ? null : (
@@ -436,7 +498,7 @@ export function Stage({
                   )}
                 </BrowserFrame>
               ))}
-              {versionsShown || local !== null ? null : engine === null ? (
+              {versionsShown || local !== null || gameShown ? null : engine === null ? (
                 <Empty
                   engines={engines}
                   elsewhere={elsewhere}
@@ -489,7 +551,17 @@ export function Stage({
               )}
             </div>
           )}
-          {versionsShown ? null : local !== null ? (
+          {versionsShown ? null : gameShown ? (
+            game.snapshot.phase === 'failed' ? null : (
+              <p className="mt-2 text-[0.6875rem] text-faint">
+                {narrow
+                  ? 'Plays in this tab, at no credits. Touch it to play.'
+                  : focus
+                    ? 'Plays in this tab, at no credits. Click it, then move with W A S D.'
+                    : 'Plays in this tab, at no credits. Click it to play.'}
+              </p>
+            )
+          ) : local !== null ? (
             <LocalNote local={local} />
           ) : running && standIn === undefined ? (
             <p className="mt-2 text-[0.6875rem] text-faint">
@@ -923,6 +995,8 @@ function Stream({
 interface FocusLayerProps {
   /** What the stream shows. */
   label: string;
+  /** What a click does, as the layer says it; working in what it shows where left out. */
+  action?: string;
   /** Enters focus mode. */
   onFocus: () => void;
 }
@@ -933,12 +1007,17 @@ interface FocusLayerProps {
  * @param props The component's props.
  * @returns The layer.
  */
-function FocusLayer({ label, onFocus }: FocusLayerProps) {
+function FocusLayer({ label, action, onFocus }: FocusLayerProps) {
   return (
-    <button type="button" className="stream-focus-layer" aria-label={`Focus on ${label}`} onClick={onFocus}>
+    <button
+      type="button"
+      className="stream-focus-layer"
+      aria-label={action === undefined ? `Focus on ${label}` : `${action} ${label}`}
+      onClick={onFocus}
+    >
       <span className="flex items-center gap-2 rounded-full border border-white/20 bg-ink-950/70 px-3.5 py-1.5 text-xs font-semibold backdrop-blur">
         <Maximize2 className="size-3.5" aria-hidden="true" />
-        Work in {label}
+        {action ?? `Work in ${label}`}
       </span>
     </button>
   );

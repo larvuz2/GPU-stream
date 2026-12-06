@@ -7,7 +7,9 @@ A real `generation.Fal` is handed it as its transport (`ScriptedFal.transport`),
 so what is tested is the client's own reading of fal's answers, through the
 requests it makes of fal. The catalog (`ENDPOINTS`) holds GPT Image 2.5's
 Flare text-to-image and edit, its Sunburst edit, Tripo's text-to-3D and
-image-to-3D, a video and a music model, one fal retired, one that runs only in
+image-to-3D, the character service a Three.js game builds with (`IDOL`,
+answering in the shape a real call of it answered, with its links and its
+timings made up), a video and a music model, one fal retired, one that runs only in
 real time, one that wants a path on a machine, a 3D model priced by the
 generation and a picture model by the megapixel, neither with an estimate of
 a call from fal; each with an OpenAPI
@@ -25,7 +27,9 @@ an unreachable fal would, and `prices_down` the pricing API; `throttled` are
 the waits the pricing API asks for, one 429 each, before it answers again.
 `answers` replaces what a run of an endpoint answers, `billing` the units
 fal says it billed a run of one in the result's answer (said of none
-otherwise), and `refusing` makes the queue refuse one, echoing the request's
+otherwise, but for an endpoint whose entry gives its `billed`, as the
+character service's does: priced by the unit with no estimate from past
+calls, and billed 1.25 units a build, as real builds were), and `refusing` makes the queue refuse one, echoing the request's
 key as a careless server might. As on fal, the answer to a submit names its
 request (`x-fal-request-id`) and bills nothing, and the request's addresses
 name the endpoint's owner and app without its subpath.
@@ -57,6 +61,7 @@ REALTIME = "decart/live/realtime"
 TRAINER = "someone/trainer"
 MESH = "someone/mesh-maker"
 QUICK = "someone/quick-picture"
+IDOL = "speridlabs/idol/max/turbo"
 SIZE_CLASSES = ["square_hd", "square", "portrait_4_3", "portrait_16_9", "landscape_4_3", "landscape_16_9"]
 FILE = {
     "type": "object",
@@ -112,7 +117,8 @@ def image_size(*classes: str) -> dict[str, Any]:
 
 
 # Each endpoint: its catalog entry (name, category, description, status), its price and unit, fal's estimate of a
-# call, and its schema's inputs, required inputs, and outputs
+# call, the units a run of it is billed where fal says them (`billed`), and its schema's inputs, required inputs, and
+# outputs
 ENDPOINTS: dict[str, dict[str, Any]] = {
     TEXT_TO_IMAGE: {
         "entry": ("GPT Image 2.5 Flare Text to Image", "text-to-image", "OpenAI's default image model. Fast and sharp.", "active"),
@@ -159,6 +165,26 @@ ENDPOINTS: dict[str, dict[str, Any]] = {
             {"image_url": {"type": "string", "description": "The picture to make a model of."}, "texture": {"type": "boolean"}},
             ["image_url"],
             {"model_mesh": {"$ref": "#/components/schemas/File"}},
+        ),
+    },
+    IDOL: {
+        "entry": ("Idol Max Turbo", "image-to-3d", "A game-ready character from one picture, rigged and animated.", "active"),
+        "price": (0.10, "unit"), "estimate": 0.0, "billed": "1.25",
+        "schema": (
+            {
+                "image_url": {"type": "string", "description": "URL of the image of a single object to convert into a game-ready 3D mesh."},
+                "image_type": {"type": "string", "enum": ["synthetic", "real"], "default": "synthetic"},
+                "rig": {"type": "boolean", "default": False},
+                "animations": {"type": "array", "items": {"type": "string", "enum": ["walk", "run", "jump", "idle"]}, "default": []},
+            },
+            ["image_url"],
+            {
+                "rigged_character_glb": {"$ref": "#/components/schemas/File"},
+                "game_glb": {"$ref": "#/components/schemas/File"},
+                "model_glb": {"$ref": "#/components/schemas/File"},
+                "preprocessed_image": {"$ref": "#/components/schemas/ImageFile"},
+                "rig": {"type": "object"},
+            },
         ),
     },
     VIDEO: {
@@ -316,7 +342,8 @@ class ScriptedFal:
             request_id = str(uuid.UUID(int=ran))
             owner, app = path.split("/")[:2]
             base = f"{QUEUE}/{owner}/{app}/requests/{request_id}"
-            said = {"x-fal-request-id": request_id, **({"x-fal-billable-units": self.billing[path]} if path in self.billing else {})}
+            billed = self.billing.get(path, ENDPOINTS.get(path, {}).get("billed"))
+            said = {"x-fal-request-id": request_id, **({"x-fal-billable-units": billed} if billed is not None else {})}
             self.results[base] = (self.answers.get(path) or self.answer(path, body, ran), said)
             queued = {"request_id": request_id, "status_url": f"{base}/status", "response_url": base, "cancel_url": f"{base}/cancel"}
             return httpx.Response(200, json=queued, headers={"x-fal-request-id": request_id})
@@ -335,9 +362,40 @@ class ScriptedFal:
             mesh = {"url": f"{FILES}/boat-{ran}.glb", "content_type": "model/gltf-binary", "file_name": "boat.glb"}
             return {"model_mesh": mesh, "rendered_image": {"url": f"{FILES}/boat-{ran}.png", "content_type": "image/png"},
                     "model_urls": {"glb": dict(mesh)}, "task_id": f"task-{ran}"}
+        if endpoint == IDOL:
+            return idol_answer(body, ran)
         if endpoint == VIDEO:
             return {"video": {"url": f"{FILES}/clip-{ran}.mp4", "content_type": "video/mp4"}}
         if "num_images" in body:
             return {"images": [{"url": f"{FILES}/picture-{ran}-{n}.png", "content_type": "image/png", "width": 1024, "height": 1024}
                                for n in range(body["num_images"])], "seed": ran}
         return {"audio": {"url": f"{FILES}/song-{ran}.mp3", "content_type": "audio/mpeg"}, "duration": 30.0}
+
+
+def idol_answer(body: dict[str, Any], ran: int) -> dict[str, Any]:
+    """What a run of the character service answers, in the shape a real call of it did.
+
+    That is the rigged model and its clips where `rig` was asked, the model
+    without a skeleton, the full mesh, the cutout it worked from, and its
+    figures.
+    """
+
+    def glb(name: str, size: int) -> dict[str, Any]:
+        return {"url": f"{FILES}/{name}-{ran}.glb", "content_type": "model/gltf-binary", "file_name": f"{name}.glb", "file_size": size}
+
+    rig = body.get("rig") is True
+    clips = list(body.get("animations") or []) if rig else []
+    return {
+        "rigged_character_glb": glb("rigged_character", 7574320) if rig else None,
+        "animations": [{"action_id": clip, "animation_glb": glb(f"animation_{clip}", 7567788)} for clip in clips],
+        "game_glb": glb("game", 7067268),
+        "model_glb": glb("mesh", 41335892),
+        "game_usdz": None,
+        "rig": {"succeeded": True, "num_bones": 46, "animations": clips} if rig else None,
+        "preprocessed_image": {"url": f"{FILES}/cutout-{ran}.png", "content_type": "image/png", "file_name": "cutout.png",
+                               "file_size": 426695, "width": 1024, "height": 1024},
+        "num_gaussians": 262144,
+        "mesh_stats": {"num_vertices": 794638, "num_faces": 1589272, "watertight": True},
+        "seed": ran,
+        "timings": {"inference": 5.7, "mesh_extraction": 1.5, "export": 9.9, "game_asset": 5.6, "rig": 17.8},
+    }

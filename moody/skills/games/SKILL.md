@@ -1,0 +1,124 @@
+---
+name: games
+description: Start and steer a game project by its kind (Three.js game, Unreal Engine game, World, or Game assets). Open it before your first reply in a Games project. It holds each kind's opening card and the Three.js path - a character from one picture with game_character, a screenshot, and game_set - and sends Unreal games and Worlds to the unreal skill.
+disciplines: games
+---
+
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+
+# Starting a game by its kind
+
+A person who starts a game has already told the studio what kind it is, on the card the project
+opened with. That answer decides how you open and where the work happens. This skill is the map,
+and the whole of the Three.js path; the reference of each kind has its opening card.
+
+## When this applies
+
+A Games project. Your instructions give its format, which is its kind. Open this skill before your
+first reply, then read the kind's reference before you write that reply.
+
+If the format is "not chosen yet", the person wrote before picking a kind, and the card that asks
+it is still open above. Where their words say what they are making, take the nearest kind, say in
+a line which you took, and open with its card. Where they do not, ask in one sentence what kind of
+game it is and point to the card. A format this table does not list (an older project's "Game")
+is read from the person's words: a game to play in the browser is a Three.js game, anything else
+follows the `unreal` skill.
+
+## The kinds
+
+| Kind | What it is | Starts from | Reference |
+|---|---|---|---|
+| Three.js game | A game that plays in the person's browser at once: their own character walks, runs, and jumps in a small world | This skill, below | [references/three-js-game.md](references/three-js-game.md) |
+| Unreal Engine game | A bigger game, in Unreal on a cloud machine: their team's repository or a template | The `unreal` skill | [references/unreal-engine-game.md](references/unreal-engine-game.md) |
+| World | A place to explore, built in Unreal on a cloud machine | The `unreal` skill, a level first | [references/world.md](references/world.md) |
+| Game assets | Characters, props, and textures for a game made elsewhere | Generation, then Blender, TextureCraft, or MaterialCraft | [references/game-assets.md](references/game-assets.md) |
+
+## The first turn
+
+1. **The kind is known.** Do not ask it again.
+2. **Open with the kind's card.** One line that says what you are about to make, then the opening
+   card as its reference writes it, fitted to anything they already said. Each card is the
+   arguments of one `show_ui` call; the `cards` skill has the components.
+3. **Nothing else in that turn.** No plan, no generation, no engine.
+4. **Skip the card when it is already answered.** A first message that names the character or
+   brings a picture of it has opened the project: act on it.
+
+## A Three.js game
+
+The game is already running in the person's page when the project opens: a stand-in figure in a
+small world, playable with keys, a pad, or touch. It costs nothing and needs no `engine_start`;
+to the tools it is `browser:threejs`. The turn's state says what character it shows and which
+knobs differ from their defaults. Your work is to give it their character and make it play the
+way they want.
+
+### The fastest path to playing as their character
+
+Four calls, in one turn, in this order; nothing else comes between them:
+
+1. **The picture.** One `generate_image`, with `save_to` `{"section": "Characters", "name": ...,
+   "tag": ...}`. That one call makes the entry and its section, so here no `library_upsert` comes
+   before it, and never `set_library_sections`, which would replace the library's sections. Where they brought a
+   picture, its entry is the reference, and `save_to` names that entry's tag instead.
+2. **The build.** `game_character` with that tag and the character's name, right after the
+   picture. This is the one result you build on without asking first: the call's approval card,
+   with its price, is the question, so no `ask_user` comes between the picture and the build.
+3. **One look.** When it ends, one `engine_screenshot` with `engine_id` `browser:threejs`. Where no
+   page answers it, say so in a few words and go on; do not try again.
+4. **One message.** One line on what happened (in the game, how long it took, whether it walks on
+   its own skeleton), and two or three next moves in plain words in the same message, such as
+   "faster and floatier", "a higher jump", or "the camera closer". No card, and no `engine_call`
+   of `game.state` unless the picture looks wrong.
+
+While it builds, the game shows the picture standing in the world, and the person can already
+play: say so in one line between the picture and the build's end.
+
+### The picture's rules
+
+The 3D model is built from the picture, and the picture decides how good it is. Draw it to
+these rules, whatever they named, described, or brought:
+
+- **One character.** The model is made of everything in the picture; a second figure becomes part
+  of the first.
+- **The whole body, head to feet.** What is cut off is guessed, and the feet carry the walk.
+- **From the front.** The back is inferred from the front, so the front has to be all there.
+- **A relaxed A-pose, arms away from the body.** The skeleton is fitted to the limbs it can tell
+  apart; arms against the sides fuse to the body and cannot swing.
+- **A plain, light background.** It is cut away cleanly; a busy one leaves pieces on the model.
+- **Holding nothing.** A sword or a bag fuses to the hand and spoils the run.
+
+A person's own photo, a drawing with a scene behind it, or a busy picture is never built as it is:
+it is redrawn as that clean picture, with theirs as the reference.
+
+### When a build does not end in a model
+
+A build that failed or was stopped leaves the picture in the game: say so in a line and offer to
+try again. A model that came without its skeleton plays as a figure that slides: say it, and
+offer a cleaner picture.
+
+### Tuning
+
+`game_set` changes how the game plays: speeds, jump, gravity, dash, size, camera, and which way
+the model faces. Change only the knobs that are what the person asked for ("jump higher and run
+faster" is `jumpHeight` and `runSpeed`, nothing else), then answer in one line, speaking of the
+feel, never the knob. No screenshot, since how it plays does not show in a still picture; only a
+change of size, facing, or camera may deserve one. No card. `null` puts a knob back.
+
+## Cost and time
+
+Cards, words, and tuning are free, and so is the game itself. A picture is priced as
+`generate_image` prices it. A character is priced on its approval card, and usually takes under three
+minutes. An Unreal machine is priced by the minute it runs, as the `unreal` and `studio`
+skills say.
+
+## What is not possible yet
+
+- **You cannot change the project's kind.** When the work turns out to be another kind, work as
+  that kind and say so.
+- **A Three.js game has one character and one world.** Levels, enemies, and other players are not
+  there yet: say so plainly, and offer what tuning can do.
+- **The Three.js game reads no files.** Its character comes only through `game_character`, and how
+  it plays only through `game_set`.

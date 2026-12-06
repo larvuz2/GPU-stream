@@ -785,6 +785,63 @@ export interface BrowserResult {
 /** What a page says of an app in the person's tab: that it runs, was closed, or could not start. */
 export type BrowserState = 'ready' | 'closed' | 'failed';
 
+/** Where a game's character build stands: its picture while the model is made (or after it failed), then the model. */
+const GAME_STAGES = ['image', 'model'] as const;
+
+/** One stage of a game's character. */
+export type GameStage = (typeof GAME_STAGES)[number];
+
+/** A file of a game's character, as the control plane links it. */
+export interface GameFileLink {
+  /** The file's name, whose extension says what it is. */
+  name: string;
+  /** Where it is served from; a signed address that expires, read anew from the game's route. */
+  url: string;
+}
+
+/** A Three.js game's character, as its manifest holds it. */
+export interface GameCharacterData {
+  /** The character's name. */
+  name: string;
+  /** Whether the game has its picture alone (`image`) or its model too (`model`). */
+  stage: GameStage;
+  /** Its picture, which the game shows cut out until the model arrives. */
+  image: GameFileLink | null;
+  /** Its model (`.glb`), once built. */
+  model: GameFileLink | null;
+  /** Degrees to turn the model about its upright axis so that it faces forward. */
+  facing: number;
+  /** When the build started, in the control plane's epoch seconds. */
+  started: number;
+  /** When it ended, with the model or with a failure, or `null` while it runs. */
+  finished: number | null;
+  /** Why the model could not be made, in a sentence for the person, or `null`. */
+  failed: string | null;
+}
+
+/**
+ * A Three.js game's state, which the control plane stores and the studio's game applies: its
+ * character and the tuning knobs that differ from their defaults (`moody/game.json`). Every change
+ * raises `rev`, and the page applies the highest it has seen, from the game's route or its `game`
+ * events alike.
+ */
+export interface GameManifest {
+  /** The revision, one higher with every change. */
+  rev: number;
+  /** The character, or `null` before the first one is built. */
+  character: GameCharacterData | null;
+  /** The knobs that differ from their defaults, by name. */
+  tuning: Record<string, number>;
+}
+
+/** What the game's route answers: the manifest with its links freshly signed, and the control plane's clock. */
+export interface GameRead {
+  /** The manifest, or `null` for a project with no game, or a game with nothing applied yet. */
+  game: GameManifest | null;
+  /** The control plane's time as it answered, in epoch seconds. */
+  now: number;
+}
+
 /** What a change of a version's edit may be: the lanes of its timeline, and a cut, which removes time. */
 export const EDIT_KINDS = ['text', 'captions', 'graphics', 'video', 'voice', 'music', 'sfx', 'cut'] as const;
 
@@ -1058,6 +1115,7 @@ export type StudioEvent = EventEnvelope &
     | { kind: 'screen'; data: ScreenData }
     | { kind: 'preview'; data: PreviewData }
     | { kind: 'browser_request'; data: BrowserRequest }
+    | { kind: 'game'; data: GameManifest }
     | { kind: 'turn_end'; data: Record<string, unknown> }
     | { kind: 'error'; data: ErrorData }
   );
@@ -1419,6 +1477,8 @@ export interface ControlPlane {
    * @returns The file, or `null` where no file of that name is stored.
    */
   browserReadFile(projectId: string, app: string, name: string): Promise<ArrayBuffer | null>;
+  /** Reads a project's Three.js game: its manifest, with links signed anew, and the control plane's clock. */
+  getGame(projectId: string): Promise<GameRead>;
 }
 
 /** The status an {@link ApiError} carries when no response arrived at all. */
@@ -1573,6 +1633,63 @@ const isBrowserRequest: Guard<BrowserRequest> = (value): value is BrowserRequest
   optional(isRecord)(value.params) &&
   optional(isString)(value.path) &&
   optional(arrayOf(isBrowserImport))(value.files);
+
+/** Checks a value into a {@link GameFileLink}. */
+const isGameFileLink: Guard<GameFileLink> = (value): value is GameFileLink =>
+  isRecord(value) && isString(value.name) && isWebUrl(value.url);
+
+/** A game's character as it is sent, before a facing that is absent is read as none. */
+type GameCharacterReport = Omit<GameCharacterData, 'facing'> & { facing?: number };
+
+/** Checks a value into a {@link GameCharacterReport}. */
+const isGameCharacter: Guard<GameCharacterReport> = (value): value is GameCharacterReport =>
+  isRecord(value) &&
+  isString(value.name) &&
+  oneOf(GAME_STAGES)(value.stage) &&
+  nullable(isGameFileLink)(value.image) &&
+  nullable(isGameFileLink)(value.model) &&
+  optional(isNumber)(value.facing) &&
+  isNumber(value.started) &&
+  isNullableNumber(value.finished) &&
+  isNullableString(value.failed);
+
+/** A game's manifest as it is sent, before tuning that is absent is read as none. */
+type GameReport = Omit<GameManifest, 'character' | 'tuning'> & {
+  character: GameCharacterReport | null;
+  tuning?: Record<string, number>;
+};
+
+/** Checks a value into tuning knobs: names mapped to numbers. */
+const isKnobs: Guard<Record<string, number>> = (value): value is Record<string, number> =>
+  isRecord(value) && Object.values(value).every(isNumber);
+
+/** Checks a value into a {@link GameReport}. */
+const isGameReport: Guard<GameReport> = (value): value is GameReport =>
+  isRecord(value) &&
+  isNumber(value.rev) &&
+  nullable(isGameCharacter)(value.character) &&
+  optional(isKnobs)(value.tuning);
+
+/**
+ * Reads a game's manifest as it is sent.
+ *
+ * @param report The manifest as sent.
+ * @returns The manifest, with no knobs where it named none and a character turned by nothing where it named no facing.
+ */
+function toGame(report: GameReport): GameManifest {
+  const { character } = report;
+  return {
+    rev: report.rev,
+    character: character === null ? null : { ...character, facing: character.facing ?? 0 },
+    tuning: report.tuning ?? {},
+  };
+}
+
+/** Checks a value into the game route's answer, its manifest still as sent. */
+const isGameAnswer: Guard<{ game: GameReport | null; now: number }> = (
+  value,
+): value is { game: GameReport | null; now: number } =>
+  isRecord(value) && nullable(isGameReport)(value.game) && isNumber(value.now);
 
 /** Checks a value into an {@link ApiKey}. */
 const isApiKey: Guard<ApiKey> = (value): value is ApiKey =>
@@ -2008,6 +2125,8 @@ export function parseEvent(value: unknown): StudioEvent | null {
       return isPreview(data) ? { ...envelope, kind: 'preview', data } : null;
     case 'browser_request':
       return isBrowserRequest(data) ? { ...envelope, kind: 'browser_request', data } : null;
+    case 'game':
+      return isGameReport(data) ? { ...envelope, kind: 'game', data: toGame(data) } : null;
     case 'turn_end':
       return { ...envelope, kind: 'turn_end', data };
     case 'error':
@@ -2643,6 +2762,10 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
         throw new ApiError(response?.status ?? NETWORK_ERROR, `Could not read ${name} from the project’s storage.`);
       }
       return response.arrayBuffer();
+    },
+    getGame: async (projectId) => {
+      const answer = expect(await request('GET', projectPath(projectId, '/game')), isGameAnswer);
+      return { game: answer.game === null ? null : toGame(answer.game), now: answer.now };
     },
   };
 }

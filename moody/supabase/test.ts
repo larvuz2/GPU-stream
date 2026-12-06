@@ -410,7 +410,7 @@ const locked = ((await turnEvents(t4))[0] ?? {}).data as Row;
 check("a turn's message keeps the card it locks in", locked.text === "this one" && JSON.stringify(locked.ui) === '{"ui_id":"card-1","value":{"pick":2}}', locked);
 check("every kind of event the agent writes is taken", (await refused(
   `insert into project_events (project_id,turn_id,kind) select '${pa.id}','${String(t4)}',kind from unnest(array[
-    'thinking','screen','preview','agent','ui','usage','message_read']) kind`)) === null);
+    'thinking','screen','preview','agent','ui','usage','message_read','artifact','game']) kind`)) === null);
 check("a kind nothing writes is refused", /project_events_kind_check/.test(await refused(
   `insert into project_events (project_id,turn_id,kind) values ('${pa.id}','${String(t4)}','note')`) ?? ""));
 

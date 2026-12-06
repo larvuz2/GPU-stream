@@ -7,7 +7,7 @@ What is held here is what needs no page and no store: which ids and which
 inputs name such an engine, that a manifest is read as a stranger's file,
 that the build the catalog names for the browser is the one the cloud engine
 is built from, that the model is told what each app the catalog runs there
-does, and that an import waits long enough for every file it carries. How a request crosses to the page and back, and what each tool
+does (a game being none: it has no build to pin), and that an import waits long enough for every file it carries. How a request crosses to the page and back, and what each tool
 makes of the answer, is held over the fakes of `test_api.py`, through the
 routes a page takes. Run with `pytest moody/control`.
 """
@@ -99,6 +99,10 @@ def test_the_build_the_catalog_names_for_the_browser_is_the_one_the_cloud_engine
 def test_every_app_the_catalog_runs_in_the_browser_has_its_measured_limits_and_no_other_app_has_any():
     catalog = Catalog(MOODY / "catalog.json")
     assert set(browser.MEASURED) == set(catalog.browser_apps), "the model is told what each app in a tab does, and of no app that is not there"
+    assert "threejs" in catalog.game_apps and not set(catalog.game_apps) & set(catalog.browser_apps), (
+        "a game runs in the tab with no fetched build, so the release checks above never reach it, and its turn's "
+        "state says what it does there (`game.state_lines`)"
+    )
     assert set(browser.REOPENED) <= set(catalog.browser_apps)
 
 

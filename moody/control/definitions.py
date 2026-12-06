@@ -233,6 +233,9 @@ def operators(
 ) -> list[AgentSpec]:
     """One operator per app that can be started, made from the directory's template.
 
+    A game app (`Catalog.game_apps`) is none: it plays in the person's page
+    and is never started, so there is no engine for an operator to drive.
+
     The template's `{app}` and `{name}` stand for the app's id and its name,
     in its description and in its prompt. An operator works with the tools
     that drive an engine (`OPERATOR_TOOLS`, unless the template lists its
@@ -249,7 +252,7 @@ def operators(
     named = {skill.name: skill for skill in skills}
     made = []
     for app in catalog.data["apps"]:
-        if app["status"] not in STARTABLE:
+        if app["status"] not in STARTABLE or app["id"] in catalog.game_apps:
             continue
         skill = named.get(app["id"])
         described = {

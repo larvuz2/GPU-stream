@@ -22,6 +22,7 @@ import {
   findLoop,
   findProvider,
   findTier,
+  isGameApp,
   isOwnLicense,
   ownLicenseLabel,
   settingApp,
@@ -63,12 +64,13 @@ export function disciplineName(id: string): string {
  * Whether an app can be started as an engine: an available one; a team one, which the control
  * plane admits for the team's accounts and refuses for anyone else; or one with a part on the
  * person's own license, which starts for anyone and brings that part once the license is linked.
+ * A game played in the game frame is never started: a project whose kind names it has it already.
  *
  * @param app The catalog app.
  * @returns `true` for an app that can be asked for.
  */
 export function canStart(app: CatalogApp): boolean {
-  return app.status === 'available' || app.status === 'team' || isOwnLicense(app);
+  return !isGameApp(app) && (app.status === 'available' || app.status === 'team' || isOwnLicense(app));
 }
 
 /**

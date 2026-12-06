@@ -17,8 +17,8 @@ in an interactive card and attach files the page first keeps in the library
 through the attachments route; the answer to an approval the agent waits on;
 and what the project's agent can use: its connectors, subagents, and skills), the
 page's side of an engine that runs in the person's browser (what it is, the
-requests of the agent it claims and answers, and its files), the
-GitHub connection, the Epic connection, the person's own Anthropic key, and the
+requests of the agent it claims and answers, and its files), a Three.js
+game's manifest, the GitHub connection, the Epic connection, the person's own Anthropic key, and the
 loops and models a person may run their agent on. Billing is a plan's checkout
 or a top-up's, a plan's change and the customer portal (both pages of Stripe's
 portal), and the sync the page calls on its way back from Stripe
@@ -557,6 +557,25 @@ def create_app(
             },
         )
 
+    @app.get("/v1/game-frame", response_class=HTMLResponse)
+    def game_frame() -> HTMLResponse:
+        """The document a Three.js game runs in, with the policy that confines it (`genui.GAME_FRAME`).
+
+        It holds nothing, as the card's does, so it is served to anyone on the
+        same terms, and kept for as short a time as the card's, so a deployment
+        that changes it, or the site its policy lets frame it, reaches every
+        page within minutes.
+        """
+        return HTMLResponse(
+            genui.GAME_FRAME,
+            headers={
+                "Content-Security-Policy": genui.game_frame_policy(origin(config.site_url)),
+                "X-Content-Type-Options": "nosniff",
+                "Referrer-Policy": "no-referrer",
+                "Cache-Control": "public, max-age=300",
+            },
+        )
+
     @app.get("/v1/me")
     def me(who: Who) -> dict[str, Any]:
         return service().me(who)
@@ -818,6 +837,11 @@ def create_app(
     @app.get("/v1/projects/{project_id}/browser/{app_id}/files/{name}")
     def browser_file_link(project_id: str, app_id: str, name: str, who: Who) -> dict[str, str]:
         return {"url": service().browser_file_link(who, project_id, app_id, name)}
+
+    @app.get("/v1/projects/{project_id}/game")
+    def game(project_id: str, who: Who) -> dict[str, Any]:
+        """The project's Three.js game, its files signed for this reading, and the server's clock (`Sessions.game`)."""
+        return service().game(who, project_id)
 
     @app.post("/v1/projects/{project_id}/links")
     def fresh_link(project_id: str, body: HeldLink, who: Who) -> dict[str, str]:

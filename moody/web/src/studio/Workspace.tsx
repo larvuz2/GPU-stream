@@ -47,6 +47,13 @@
  * viewer, inert, so a stream on the Screen goes on; on a narrow screen, and expanded, the viewer
  * fills the window and the conversation under it is inert too.
  *
+ * A project whose kind is a game played in the tab (`useGameEngine.ts`) has the game on its Screen
+ * from the start: it stands first among the project's engines, and the screen shows it whenever
+ * nothing else was chosen, by the person or the agent. What the agent asks of it arrives as it does
+ * for an app in the tab, and puts it on screen. The welcome of a project with no conversation yet
+ * leads to it with one button, which on a narrow screen opens the Screen's view and on a wide one
+ * enters focus mode with the keys in the game.
+ *
  * Files dropped anywhere on the center pane, the conversation or the composer, are attached to
  * the next message (`useAttachments.ts`), which the composer shows and sends.
  * @module
@@ -97,6 +104,7 @@ import {
 } from './transcript';
 import { connected, type Account, type Epic, type GitHub, type Projects } from './useAccount';
 import { useBrowserEngines } from './useBrowserEngine';
+import { useGameEngine, type GameView } from './useGameEngine';
 import { useAttachments } from './useAttachments';
 import { useProject } from './useProject';
 
@@ -193,6 +201,14 @@ export function Workspace(props: WorkspaceProps) {
       }
     },
     onBrowserRequest: (request) => {
+      const played = gameRef.current;
+      if (played !== null && played.engine.app.id === request.app) {
+        // The game is looked at where it is drawn, so what the agent asks of it puts it on screen.
+        setVersionsOver(null);
+        showEngine(played.engine.id, false);
+        played.engine.handle(request);
+        return;
+      }
       const local = locals.find((one) => one.engine.app.id === request.app);
       if (local === undefined) {
         return;
@@ -205,8 +221,15 @@ export function Workspace(props: WorkspaceProps) {
       local.engine.handle(request);
     },
   });
+  const game = useGameEngine(project, client, data.events);
+  const gameRef = useRef<GameView | null>(null);
+  useEffect(() => {
+    gameRef.current = game;
+  });
   // The engines that run in this tab stand among the project's engines, before those in the cloud.
-  const engines = [...locals.flatMap((one) => (one.session === null ? [] : [one.session])), ...data.engines];
+  const machines = [...locals.flatMap((one) => (one.session === null ? [] : [one.session])), ...data.engines];
+  // The game stands first on the Screen; it is never started or stopped, so the Environment panel does not list it.
+  const engines = game === null ? machines : [game.session, ...machines];
   const folds = useFolds(project.id);
   const unfolded = (module: Module): boolean => !folds.folded.has(module);
   // A first message for a project that opened on the card asking its kind waits here, since the
@@ -242,7 +265,7 @@ export function Workspace(props: WorkspaceProps) {
   const agentShown = data.screenRequest;
   // A minute's tick is enough for an engine that ended a while ago to leave the screen
   const now = useNow(true, 60_000);
-  const screen = pickScreen(engines, screenId, screenAt, agentShown?.engineId ?? null, now);
+  const screen = pickScreen(engines, screenId, screenAt, agentShown?.engineId ?? null, now, game?.session.id ?? null);
   // The versions take the screen where an edit of one is known: while no engine is at work on it,
   // and over the one engine the person chose them over, so another engine put on screen shows itself.
   const tracked = useMemo(() => shown.some((version) => version.edit !== null), [shown]);
@@ -554,6 +577,18 @@ export function Workspace(props: WorkspaceProps) {
             }}
             onUpload={upload}
             onSuggest={setDraft}
+            onPlay={
+              game === null
+                ? null
+                : () => {
+                    setVersionsOver(null);
+                    showEngine(game.engine.id);
+                    if (!narrow) {
+                      onFocus(true);
+                      game.engine.focus();
+                    }
+                  }
+            }
             agent={props.agent}
           />
           <Composer
@@ -609,6 +644,8 @@ export function Workspace(props: WorkspaceProps) {
             setVersionsOver(over ? (screen?.id ?? null) : null);
           }}
           onShowVersion={showInConversation}
+          game={game}
+          away={props.paneCollapsed && !focus}
         />
 
         <aside className="studio-pane thin-scroll" aria-label="Project panels" inert={covered}>
@@ -617,12 +654,12 @@ export function Workspace(props: WorkspaceProps) {
               title="Environment"
               open={unfolded('environment')}
               onToggle={toggle('environment')}
-              badge={countRunning(engines)}
+              badge={countRunning(machines)}
             >
               <div className="grid grid-cols-1 gap-5">
                 <EngineSection
                   project={project}
-                  engines={engines}
+                  engines={machines}
                   enginesStatus={data.enginesStatus}
                   screenId={screen?.id ?? null}
                   health={account.health}
@@ -798,8 +835,9 @@ function withoutTool(project: Project, tool: string): Record<string, typeof ALWA
 const RECENT_END_MS = 10 * 60 * 1000;
 
 /**
- * The engine the screen shows: the one chosen while it is active, else the newest running one,
- * else the newest coming up.
+ * The engine the screen shows: the one chosen while it is active, else the project's game, else
+ * the newest running one, else the newest coming up. The game is shown whatever its status, so a
+ * game that could not start says why where it would have played.
  *
  * With none active, an ended engine shows for `RECENT_END_MS` after it ended, or after the person
  * put it on screen in this page where that was later, and only where they or the agent chose it.
@@ -812,6 +850,7 @@ const RECENT_END_MS = 10 * 60 * 1000;
  * @param pickedAt When they did, in milliseconds since the epoch.
  * @param asked The engine the agent last put on screen, or `null`.
  * @param now The time to measure "recently" from, in milliseconds.
+ * @param game The project's game, which shows while nothing else was chosen, or `null` for none.
  * @returns The engine, or `null` when none is to be shown.
  */
 function pickScreen(
@@ -820,6 +859,7 @@ function pickScreen(
   pickedAt: number,
   asked: string | null,
   now: number,
+  game: string | null,
 ): Session | null {
   const active = engines.filter(isActive).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
   const chosen = picked ?? asked;
@@ -827,6 +867,7 @@ function pickScreen(
     engine.ended_at !== null && now - Math.max(Date.parse(engine.ended_at), since) < RECENT_END_MS;
   return (
     active.find((engine) => engine.id === chosen) ??
+    engines.find((engine) => engine.id === game) ??
     active.find((engine) => engine.status === 'running') ??
     active[0] ??
     engines.find((engine) => engine.id === picked && lingers(engine, pickedAt)) ??

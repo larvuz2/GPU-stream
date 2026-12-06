@@ -59,6 +59,9 @@
  *
  * A project made here without a format opens on the card that asks its kind, and the agent then
  * opens that kind with cards of its own, up to a first version of the piece (`demoOpenings.ts`).
+ * A project whose kind is a Three.js game has the game on its Screen from the start, played in the
+ * same frame as anywhere (`gameEngine.ts`), with the figure every game starts with: the demo builds
+ * no character, so its game has none.
  *
  * The scene parameter (`?demo=<scene>`) picks a state: the film by default, `offline` for a
  * server with no integrations configured, `empty` for an account with no projects, `legacy` for a
@@ -2959,5 +2962,7 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
       const file = browserFiles.get(`${projectId}/${app}/${name}`);
       return file === undefined ? null : file.arrayBuffer();
     },
+    // A Three.js game plays in the demo as anywhere, with its stand-in figure: the demo makes no character.
+    getGame: () => soon(() => ({ game: null, now: Date.now() / 1000 }), 100),
   };
 }

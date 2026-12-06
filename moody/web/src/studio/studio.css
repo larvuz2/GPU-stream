@@ -113,6 +113,21 @@
     display: none;
   }
 
+  /*
+   * A narrow screen's stage that holds a game is laid out out of sight rather than removed while
+   * the conversation has the window, so the paused game keeps its size and can still draw a
+   * picture when the agent asks for one; with no size it has nothing to draw.
+   */
+  @media (max-width: 1023.98px) {
+    .studio[data-pane='collapsed']:not([data-focus='true']) .studio-stage[data-game='true'] {
+      display: flex;
+      position: fixed;
+      inset: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+  }
+
   /* In focus mode the stage is the center's top: it loses the right column's edge and gains a floor. */
   .studio[data-focus='true'] .studio-stage {
     border-left: 0;
@@ -1652,6 +1667,104 @@
 
   .stream-picture[data-shown='false'] {
     visibility: hidden;
+  }
+
+  /*
+   * A game takes more height than a stream on a narrow screen, where it is played by touch: square,
+   * and no taller than three fifths of the window.
+   */
+  @media (max-width: 1023.98px) {
+    .studio-stage .stream-box[data-game='true'] {
+      max-width: 60dvh;
+      aspect-ratio: 1 / 1;
+    }
+  }
+
+  .game-screen:fullscreen {
+    background: #000;
+  }
+
+  /*
+   * What is drawn over a game of its character's build: small, in the top left corner, clear of
+   * the game's own controls, and passing every touch and click through but its own button.
+   */
+  .game-overlay {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 1;
+    display: flex;
+    max-width: calc(100% - 1rem);
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+    pointer-events: none;
+  }
+
+  .game-pill {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    background: rgb(8 8 8 / 0.6);
+    color: var(--color-soft);
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    backdrop-filter: blur(6px);
+    transition: opacity 0.6s ease;
+  }
+
+  .game-pill[data-fading='true'] {
+    opacity: 0;
+  }
+
+  .game-note {
+    align-items: flex-start;
+    border-radius: 0.6rem;
+    padding-right: 0.25rem;
+    pointer-events: auto;
+  }
+
+  /* As small as the note's text, but a whole fingertip to touch. */
+  .game-note-close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-block: -0.25rem;
+    border-radius: 9999px;
+    color: var(--color-muted);
+  }
+
+  .game-note-action {
+    flex: none;
+    margin-block: -0.25rem;
+    padding: 0.25rem 0.4rem;
+    border-radius: 9999px;
+    color: var(--color-fg);
+    font-weight: 500;
+  }
+
+  .game-note-action:hover {
+    background: rgb(255 255 255 / 0.08);
+  }
+
+  .game-note-close:hover {
+    color: var(--color-fg);
+  }
+
+  .game-note-close > svg {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .game-pill {
+      transition: none;
+    }
   }
 
   /* The layer over the small stream that turns a click into focus mode. */

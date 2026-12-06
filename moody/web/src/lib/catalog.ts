@@ -67,6 +67,12 @@ export interface CatalogApp {
    * fetches by (`scripts/engines.ts`).
    */
   browser?: BrowserBuild;
+  /**
+   * Where in the person's tab the app runs, for one that is not a fetched build: `game` for a game
+   * the site ships itself, which plays in the game frame (`studio/gameEngine.ts`) and is never
+   * started, since a project whose kind names it ({@link Kind.app}) has it from the start.
+   */
+  tab?: string;
 }
 
 /** The pin of an app's build for the browser. */
@@ -92,6 +98,8 @@ export interface Kind {
   icon: string;
   /** The library's first sections for a project of the kind, where they differ from the discipline's. */
   sections?: string[];
+  /** The app a project of the kind shows on its Screen from the start, by {@link CatalogApp} identifier. */
+  app?: string;
 }
 
 /**
@@ -618,6 +626,38 @@ export function startersFor(disciplineId: string): string[] {
  */
 export function asksKind(discipline: Discipline): boolean {
   return discipline.opening !== undefined && discipline.formats.length > 0;
+}
+
+/** The value of {@link CatalogApp.tab} that marks an app as a game played in the game frame. */
+const GAME_TAB = 'game';
+
+/**
+ * Whether an app is a game the site plays in the game frame, rather than one a machine or a
+ * fetched build runs.
+ *
+ * @param app The app.
+ * @returns `true` for an app whose `tab` is {@link GAME_TAB}.
+ */
+export function isGameApp(app: CatalogApp): boolean {
+  return app.tab === GAME_TAB;
+}
+
+/**
+ * The game a project shows on its Screen: the app its kind names, where that app is played in the
+ * game frame.
+ *
+ * The kind is read from the catalog alone (`kinds[format].app`), so a project whose stored
+ * format the catalog no longer lists, or whose kind names no app or another sort of app, has
+ * none.
+ *
+ * @param project The project's discipline and format.
+ * @returns The app, or `undefined` for a project with no game.
+ */
+export function projectGame(project: { discipline: string; format: string }): CatalogApp | undefined {
+  const kinds = findDiscipline(project.discipline)?.kinds ?? {};
+  const id = Object.hasOwn(kinds, project.format) ? kinds[project.format]?.app : undefined;
+  const app = id === undefined ? undefined : findApp(id);
+  return app !== undefined && isGameApp(app) ? app : undefined;
 }
 
 /**

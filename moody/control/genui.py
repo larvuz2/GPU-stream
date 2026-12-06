@@ -65,6 +65,17 @@ window, and puts it in a frame it can never navigate. An artifact, the page
 the `artifact` tool publishes, runs in the same document under a policy of its
 own (`artifact_frame_policy`): the card's, with the hosts the catalog's
 `artifact` lists let in for scripts, style sheets, and fonts.
+
+A Three.js game runs in a document of this service too (`GAME_FRAME`, served
+with `game_frame_policy`), on the same grounds: the site's policy refuses
+inline script on every page, and a game is one script the studio hands over
+as text. Its frame differs from a card's where a game needs it to: it keeps
+talking to the page for as long as the game runs, so it holds no inner frame
+and runs the script in its own document, which the studio frames sandboxed to
+an opaque origin with pointer lock allowed; and its policy reaches nothing
+outside the document at all, not even pictures by address, since every file
+of a game arrives as bytes the page hands it, which the script reads back
+through `data:` and `blob:` addresses it makes itself.
 """
 
 from __future__ import annotations
@@ -122,6 +133,35 @@ CARD_FRAME_POLICY = (
     "form-action 'none'",
     "base-uri 'none'",
 )
+# The document a Three.js game runs in: it says it is there to the page that frames it, and runs the first program
+# that page hands it, as a classic script of its own, once. It answers no other window and takes no second program.
+# The body fills the frame on a dark ground and keeps touches for the game, not for scrolling or zooming the page.
+GAME_FRAME = (
+    '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+    '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+    '<meta name="color-scheme" content="dark"><title>Game</title>'
+    "<style>:root{color-scheme:dark}html,body{height:100%;margin:0;overflow:hidden;background:#0b0c10;"
+    "touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}</style></head><body><script>"
+    "(()=>{let booted=false;addEventListener('message',(event)=>{const message=event.data;"
+    "if(booted||event.source!==parent||!message||message.moodyGame!=='boot'||typeof message.script!=='string')return;"
+    "booted=true;const program=document.createElement('script');program.text=message.script;"
+    "document.body.appendChild(program);});parent.postMessage({moodyGame:'shell'},'*');})();"
+    "</script></body></html>"
+)
+# What a game's document may do: run inline script and style, and read pictures, sound, and files only from the
+# `data:` and `blob:` addresses it makes of the bytes it is handed (three's model loader fetches a model's textures
+# from such addresses). Nothing from any host, and no frame that loads.
+GAME_FRAME_POLICY = (
+    "default-src 'none'",
+    "script-src 'unsafe-inline'",
+    "style-src 'unsafe-inline'",
+    "img-src data: blob:",
+    "media-src data: blob:",
+    "connect-src data: blob:",
+    "frame-src 'none'",
+    "form-action 'none'",
+    "base-uri 'none'",
+)
 # The directives an artifact's frame widens, each to the hosts of its group of the catalog's `artifact`
 ARTIFACT_SOURCES = {"script-src": "scripts", "style-src": "styles", "font-src": "fonts"}
 # What an `html` card's document calls to report or lock in its value
@@ -140,6 +180,15 @@ def card_frame_policy(site: str) -> str:
     what the page that frames it hands it.
     """
     return "; ".join((*CARD_FRAME_POLICY, f"frame-ancestors {site or '*'}"))
+
+
+def game_frame_policy(site: str) -> str:
+    """The content security policy a game's document is served with: `GAME_FRAME_POLICY`, framed by `site` alone.
+
+    As for a card's frame, a deployment that names no site lets any page
+    frame it: the document holds nothing and runs only what its framer hands it.
+    """
+    return "; ".join((*GAME_FRAME_POLICY, f"frame-ancestors {site or '*'}"))
 
 
 def artifact_frame_policy(site: str, catalog: UiCatalog) -> str:

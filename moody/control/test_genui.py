@@ -1473,7 +1473,11 @@ def test_every_card_any_skill_writes_out_passes_the_check():
         for discipline in PRODUCTS.disciplines.values()
         if discipline.get("opening_skill")
     ]
-    assert [discipline["id"] for discipline in asking] == ["media", "architecture"]
+    assert [discipline["id"] for discipline in asking] == [
+        "media",
+        "games",
+        "architecture",
+    ]
     for discipline in asking:
         references = skills_directory() / discipline["opening_skill"] / "references"
         for kind in discipline["formats"]:

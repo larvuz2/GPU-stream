@@ -199,12 +199,35 @@
       "id": "games",
       "name": "Games",
       "formats": [
-        "Game",
+        "Three.js game",
+        "Unreal Engine game",
         "World",
         "Game assets"
       ],
+      "opening": "What kind of game are we making?",
+      "opening_skill": "games",
+      "kinds": {
+        "Three.js game": {
+          "note": "Plays in your browser right away.",
+          "icon": "gamepad",
+          "app": "threejs"
+        },
+        "Unreal Engine game": {
+          "note": "Bigger worlds, on a cloud machine.",
+          "icon": "cloud"
+        },
+        "World": {
+          "note": "A place to explore, built on a cloud machine.",
+          "icon": "world"
+        },
+        "Game assets": {
+          "note": "Characters, props, and textures for a game.",
+          "icon": "product"
+        }
+      },
       "blurb": "Games, interactive worlds, and the assets they need.",
       "engines": [
+        "threejs",
         "blender",
         "unreal",
         "godot",
@@ -731,13 +754,26 @@
       "source": "https://www.unrealengine.com",
       "requires_gpu": true,
       "license": {
-  "label": "Your Epic account",
-  "url": "https://www.epicgames.com/id/register",
-  "steps": [
-   "Start Unreal Engine: the machine opens on Epic's sign-in page.",
-   "Sign in to your Epic account there, or make a free one from the same page."
-  ]
- }
+        "label": "Your Epic account",
+        "url": "https://www.epicgames.com/id/register",
+        "steps": [
+          "Start Unreal Engine: the machine opens on Epic's sign-in page.",
+          "Sign in to your Epic account there, or make a free one from the same page."
+        ]
+      }
+    },
+    {
+      "id": "threejs",
+      "name": "Three.js",
+      "version": "r187",
+      "status": "available",
+      "tagline": "A game that plays in your browser at once: walk, run, and jump as your own character.",
+      "accent": "#4fd1c5",
+      "disciplines": [
+        "games"
+      ],
+      "source": "https://threejs.org",
+      "tab": "game"
     },
     {
       "id": "nuke",
@@ -1500,6 +1536,48 @@
       "011001100110",
       "000111111000",
       "000001100000"
+    ],
+    "gamepad": [
+      "000000000000",
+      "000000000000",
+      "001100001100",
+      "011111111110",
+      "110111111011",
+      "100011110101",
+      "110111111011",
+      "111111111111",
+      "111100001111",
+      "011000000110",
+      "000000000000",
+      "000000000000"
+    ],
+    "cloud": [
+      "000000000000",
+      "000000000000",
+      "000011110000",
+      "000111111000",
+      "001111111100",
+      "011111111110",
+      "111111111111",
+      "111111111111",
+      "011111111110",
+      "000000000000",
+      "000000000000",
+      "000000000000"
+    ],
+    "world": [
+      "000000000000",
+      "000000000110",
+      "000000000110",
+      "000000000000",
+      "000010000000",
+      "000111000000",
+      "001111100010",
+      "011111110111",
+      "111111111111",
+      "111111111111",
+      "000000000000",
+      "000000000000"
     ]
   }
 }

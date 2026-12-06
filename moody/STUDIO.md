@@ -358,6 +358,9 @@ GET    /v1/card-frame                      the document an `html` card's frame i
 GET    /v1/artifact-frame                  the same document, for an artifact's page, with the card's policy
                                            widened to the hosts `ui.json`'s `artifact` lists for scripts, style
                                            sheets, and fonts; no credential, the same for everyone
+GET    /v1/game-frame                      the document a Three.js game runs in, with a policy that lets it reach
+                                           no network; no credential, the same for everyone, cached for five
+                                           minutes as the card's
 GET    /v1/projects                        {projects: [Project]}, most recently updated first
 POST   /v1/projects                        {name, discipline, format, github_repo?, github_branch?} -> {project}
 GET    /v1/projects/{pid}                  {project}
@@ -407,6 +410,10 @@ POST   /v1/projects/{pid}/attachments      multipart file -> {asset}: the file a
                                            the file's name and unique in the project (`@brief`, `@brief-2`); 400
                                            for an empty file, 413 over 200 MB (`media_limit_bytes`)
 POST   /v1/projects/{pid}/stop             stops the running turn -> {stopped}: whether one ran
+GET    /v1/projects/{pid}/game             {game: GameManifest | null, now}: a Three.js game's newest manifest,
+                                           its files signed for this reading, and the server's clock in epoch
+                                           seconds; null for a project whose kind plays no game, or before the
+                                           game's first change. 404 for a project that is not the person's
 GET    /v1/projects/{pid}/library          {sections: [string], assets: [Asset]}
 POST   /v1/projects/{pid}/library          {section, name, tag?, description?, metadata?} -> {asset}
 POST   /v1/projects/{pid}/library/{aid}/media   multipart file -> {asset}
@@ -1046,6 +1053,10 @@ artifact         {name, title, path, url, tag, media: [{name, kind, url, thumb_u
                                             `media` signed for each reading of the log as a card's
                                             are, and `tag` its library entry's. An update is a new
                                             event with the same `name`
+game             GameManifest               a Three.js game changed (`game_character`, `game_set`): the
+                                            whole manifest, `rev` one higher than the last; the newest is
+                                            the game's state, and the page plays the highest `rev` it has
+                                            seen. "Contract: a Three.js game" has its shape
 usage            {input_tokens, uncached_tokens, cache_read_tokens, cache_write_tokens, output_tokens,
                  cost_usd, seconds, agents, credits?}   once per turn, before turn_end. `input_tokens`
                                             is the sum of the three kinds of input (read from the
@@ -1139,12 +1150,15 @@ usage            also {loop: "claude_sdk" | "moody", model}: the loop the turn r
 
 A project of a discipline is of one of that discipline's formats, its kind:
 for Media, in this order, Film & TV, Social Media, Vertical Shows,
-Commercials, Music Videos, Education, and Other; for Architecture, Building,
+Commercials, Music Videos, Education, and Other; for Games, Three.js game,
+Unreal Engine game, World, and Game assets; for Architecture, Building,
 Interior, and Product. The kind decides how the
 agent opens and which default workflow it follows, so it is asked first, by
 the conversation itself. A discipline asks where the catalog gives it an
-`opening`, and the skill its `opening_skill` names (`video`, `architecture`)
-opens each kind with a card of its own.
+`opening`, and the skill its `opening_skill` names (`video`, `games`,
+`architecture`) opens each kind with a card of its own. A project keeps the
+format it was made with: one the catalog no longer lists (an older Games
+project's `Game`) is shown and named as it is, and only plays no game.
 
 - **A project may start without a format.** `POST /v1/projects` takes
   `format` as optional. Where it is left out and the discipline has formats,
@@ -1523,7 +1537,9 @@ browser_result   {request, ok, result?, error?, files?}
                                             open        {state: "ready", version, backend, document: name | null}
                                             close       {state: "closed"}
                                             call        {result: what the app answered}
-                                            screenshot  {width, height}, with files: [one PNG]
+                                            screenshot  {width, height}, with files: [one PNG]; a game's
+                                                        page answers {} with its PNG, and nothing reads
+                                                        the size
                                             read        {path, size}, with files: [the file]
                                             import      {imported: [{tag, name, path, item}], errors: [string]}
                                                         for an app with an import of its own (FilmCraft);
@@ -1543,6 +1559,92 @@ app's /files/ table>, asset: <the library entry's id>}]}`. It is what
 `engine_send` reads to carry the project to a machine, and it is read as a
 stranger's file: a name that is not a plain file name is dropped, and an
 entry whose `asset` the library no longer has is reported as not brought.
+
+## Contract: a Three.js game
+
+A kind may play an app in the project's own page (`kinds.<format>.app` in the
+catalog, naming an app with `tab: "game"`): a Three.js game plays the
+`threejs` app, a prebuilt program (`moody/web/src/games`) that runs from the
+moment the project exists, with a stand-in figure, and costs nothing. Such an
+app is no engine: `POST /v1/projects/{pid}/engines` refuses it with a 400, it
+has no operator subagent, and it is no `browser` app (those are fetched,
+hash-pinned releases). The page shows the game wherever the project's kind
+names such an app; no kind's name is written in the page's code.
+
+- **The frame.** The page runs the program in a sandboxed frame
+  (`sandbox="allow-scripts allow-pointer-lock"`) opened on `/v1/game-frame`.
+  The document posts `{moodyGame: "shell"}` to its parent once loaded, and
+  runs the `script` of the first `{moodyGame: "boot", script}` its parent
+  posts as an inline script; later boots are ignored. Its policy lets in
+  inline scripts and styles, and `data:` and `blob:` for pictures, media,
+  and fetches (a model's textures are blob URLs the program makes), and
+  nothing else, with `frame-ancestors` the site's origins as the card
+  frame's.
+- **The manifest.** What makes one game differ from another is
+  `GameManifest`, the payload of a `game` event:
+
+  ```text
+  GameManifest  {rev, character: Character | null, tuning: {knob: number}}
+  Character     {name, stage: "image" | "model", image: File | null, model: File | null,
+                 facing, started, finished: number | null, failed: string | null}
+  File          {name, url}: signed for each reading of the log or the route; null where
+                the file is gone
+  ```
+
+  `rev` grows by one with every change, and every change writes the whole
+  manifest. `tuning` holds only the knobs that differ from their defaults.
+  A character is at `stage: "image"` while its model is built, and stays so
+  after a build that failed, which sets `failed` to a sentence for the
+  person; it is at `"model"` once the model is in. The picture stays through
+  everything, so a game never loses the character it showed. `started` and
+  `finished` are the server's epoch seconds, and the route's `now` lets the
+  page count a running build on the server's clock. `facing` is the turn,
+  in degrees, the service's models need to face forward. The log keeps each
+  file by its place in the bucket and signs it at each reading, as it does
+  every event's files.
+- **What a game is made of** is `moody/game.json`, read by both sides: the
+  program takes its tuning knobs and their defaults from `tuning`, and the
+  control plane holds the agent's changes to the same table. Its `character`
+  block names the service a character is built with: the endpoint, the field
+  its picture goes in, the rest of its input, the files of its result to take
+  as the model (the first present), `facing`, and where in the result the
+  service says whether the model came rigged.
+- **`game_character {image: "@tag", name?}`** builds the character from the
+  newest picture of a library entry. It runs as `fal_run` runs that endpoint:
+  the person approves it first, with its price (a project's "always" applies
+  as to `fal_run`), it is refused without a price from fal, and it is charged
+  what fal billed, bounded and canceled with the turn as `fal_run` is. Once
+  it is settled, a `game` event puts the picture in the game at
+  `stage: "image"` with `started`; the model, once back, is kept in the
+  picture's own entry, and a second `game` event moves the character to
+  `stage: "model"` with `finished`. A build that fails, is stopped, or brings
+  back no model sets `failed` and `finished` and keeps the picture. A build
+  whose turn ended without finishing it (its worker went away) is read as
+  stopped, by the route and by the next turn alike, while the log keeps what
+  was written. The result tells the agent how long it took and whether the
+  model came rigged, and a result with no model says what it was charged.
+- **Who is told of it.** Only a project whose kind plays the game lists
+  `threejs` among its engines, and its turn's state says how to look at the
+  game; a Games project of any other kind is told nothing of it.
+- **`game_set {tuning: {knob: number | null}}`** merges knob changes; `null`
+  puts a knob back on its default. A knob the table does not have, or a
+  value outside its range, is refused in the table's own words, and a change
+  that changes nothing writes no event.
+- **Looking at the game.** The page is `browser:threejs` to the agent's
+  tools: it says `browser_state` `ready` for it once the game runs, answers
+  `open` as already open, `screenshot` with an empty `result` and one PNG
+  uploaded through `PUT /v1/projects/{pid}/browser/threejs/files/{name}`,
+  and `call` of the
+  method `game.state` with what the game shows (stand-in, picture, toy, or
+  rigged), its clips, the player's position and speed, whether it is on the
+  ground, frames a second, and whether it is paused. It refuses every other
+  request with what to use instead: it takes no files, its character comes
+  only through `game_character`, and its tuning only through `game_set`.
+- **The agent's state** at each turn of such a project says the game plays
+  in the person's page, what character it shows and at which stage (with the
+  last build's failure), and the knobs that differ from their defaults. The
+  `games` skill holds the path: one picture drawn to the model's rules,
+  `game_character`, a screenshot, and tuning.
 
 ## A person's own Anthropic key
 
