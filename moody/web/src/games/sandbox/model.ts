@@ -98,13 +98,14 @@ function shrink(texture: Texture): void {
 /**
  * Prepares a model's meshes for the playground: textures shrunk, the normal map dropped on a
  * phone, no cast shadows (the character has its blob), and skinned meshes never culled, since
- * their bounds are their rest pose's.
+ * their bounds are their rest pose's. A prop placed in the world (`props.ts`) turns cast
+ * shadows back on afterward, since it has no blob.
  *
  * @param root The model.
  * @param lite Whether the screen is a phone's.
  * @param anisotropy The textures' anisotropic filtering.
  */
-function prepareMeshes(root: Object3D, lite: boolean, anisotropy: number): void {
+export function prepareMeshes(root: Object3D, lite: boolean, anisotropy: number): void {
   root.traverse((node) => {
     if (!isMesh(node)) {
       return;

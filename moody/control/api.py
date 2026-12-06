@@ -843,6 +843,32 @@ def create_app(
         """The project's Three.js game, its files signed for this reading, and the server's clock (`Sessions.game`)."""
         return service().game(who, project_id)
 
+    @app.post("/v1/projects/{project_id}/game/share")
+    def share_game(project_id: str, who: Who) -> dict[str, str]:
+        """The link anyone plays the project's game by, made where there is none (`Sessions.share_game`)."""
+        return service().share_game(who, project_id)
+
+    @app.delete("/v1/projects/{project_id}/game/share", status_code=204)
+    def stop_sharing_game(project_id: str, who: Who) -> Response:
+        """Stop the game's link; sharing again makes a new one (`Sessions.stop_sharing_game`)."""
+        service().stop_sharing_game(who, project_id)
+        return Response(status_code=204)
+
+    @app.get("/v1/play/{share}")
+    def play(share: str, request: Request) -> JSONResponse:
+        """A shared game, for anyone with its link: `{name, game, now}` and nothing else (`Sessions.played`).
+
+        It takes no credential. Its links are signed for this reading, so it
+        is never stored by a browser or a cache, and no search engine indexes
+        what it answers. The reads it causes are counted against the
+        client's address as the API sees it, as the admin gate counts its
+        tries.
+        """
+        return JSONResponse(
+            service().played(share, request.client.host if request.client else ""),
+            headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer"},
+        )
+
     @app.post("/v1/projects/{project_id}/links")
     def fresh_link(project_id: str, body: HeldLink, who: Who) -> dict[str, str]:
         return {"url": service().fresh_link(who, project_id, body.url)}

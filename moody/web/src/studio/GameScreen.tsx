@@ -5,21 +5,26 @@
  */
 
 /**
- * The Screen of a Three.js game: the game itself in its frame, with the character's build over it.
+ * The Screen of a Three.js game: the game itself in its frame, with its builds over it.
  *
  * The frame is the control plane's game document (`lib/env.ts`), sandboxed to scripts and pointer
- * lock alone and delegated fullscreen and gamepads; this component draws it and hands it to the
- * game (`gameEngine.ts`), which boots the program in it and gives it the project's character. The
+ * lock alone and delegated gamepads; fullscreen is the Screen's own, on the element that holds the
+ * frame, so the game is not given it. This component draws it and hands it to the
+ * game (`gameEngine.ts`), whose host boots the program in it and gives it the project's game. The
  * game's own first frame is what shows while it loads: nothing is drawn over the dark frame before
  * it. The frame stays drawn whatever else has the screen, hidden while something does, since
- * taking it away would end the game; it is paused while it is not seen.
+ * taking it away would end the game; it is paused while it is not seen. A new frame is drawn in
+ * its place only when the host asks for one (`HostSnapshot.frame`): to try again after one that
+ * did not load, and to start over without a script that stopped the game or took it to another
+ * page; for a moment before such a frame none is drawn (`HostSnapshot.drawn`).
  *
  * Over the game, kept small in a corner so the game's own controls stay clear: while the
- * character's model is being made, a quiet pill with the time the build has taken, ticking; once
- * the model is in the game, the time it took, which fades after a few seconds; and where the build
- * failed, or the game could not show what it was given, that in a sentence, in the same quiet
- * style, which the person can put away; and where a file of the character could not be
- * downloaded, that, with a way to try again. The picture stays playable under it either way.
+ * character's model, or a model of the world, is being made, a quiet pill with the time the build
+ * has taken, ticking; once the model is in the game, the time it took, which fades after a few
+ * seconds; and where a build failed, the game could not show what it was given, or a script was
+ * turned off for stopping the game, that in a sentence, in the same quiet style, which the person
+ * can put away; and where a file of the game could not be downloaded, that, with a way to try
+ * again. The game stays playable under it either way.
  *
  * A program the site no longer has (a deploy under an open page) asks for a reload rather than
  * offering to try again, which would fetch the same missing file.
@@ -29,6 +34,7 @@ import { useCallback, useEffect, useState, type ReactNode, type RefObject } from
 import { X } from 'lucide-react';
 import { gameFrameUrl } from '../lib/env';
 import { clock } from '../lib/format';
+import type { MissingFile } from '../games/host';
 import type { GameSnapshot } from './gameEngine';
 import { useNow } from './hooks';
 import type { GameView } from './useGameEngine';
@@ -61,8 +67,6 @@ interface GameScreenProps {
  */
 export function GameScreen({ game, shown, seen, box, children }: GameScreenProps) {
   const { engine, snapshot } = game;
-  // A key that changes loads the frame anew, for "Try again" after a program that did not load.
-  const [attempt, setAttempt] = useState(0);
   const attach = useCallback(
     (frame: HTMLIFrameElement | null): void => {
       engine.attach(frame);
@@ -78,16 +82,17 @@ export function GameScreen({ game, shown, seen, box, children }: GameScreenProps
         <p className="absolute inset-0 grid place-items-center p-4 text-center text-xs text-muted">
           The game plays here once the studio is connected.
         </p>
-      ) : (
+      ) : snapshot.drawn ? (
         <iframe
-          key={attempt}
+          // A new key draws a new frame: "Try again", and a game a script stopped, start over in one.
+          key={snapshot.frame}
           ref={attach}
           src={gameFrameUrl}
           title={`${engine.app.name} game`}
           sandbox="allow-scripts allow-pointer-lock"
-          allow="fullscreen; gamepad"
+          allow="gamepad"
         />
-      )}
+      ) : null}
       {snapshot.phase === 'failed' ? (
         <div className="absolute inset-0 grid place-items-center p-5 text-center" role="status">
           {snapshot.stale ? (
@@ -111,7 +116,7 @@ export function GameScreen({ game, shown, seen, box, children }: GameScreenProps
                 type="button"
                 className="btn btn-ghost btn-sm mt-3 h-8 px-3 text-xs"
                 onClick={() => {
-                  setAttempt(attempt + 1);
+                  engine.reload();
                 }}
               >
                 Try again
@@ -132,50 +137,60 @@ export function GameScreen({ game, shown, seen, box, children }: GameScreenProps
   );
 }
 
-/** What the Screen says of a character file that could not be fetched, by which file it was. */
-const MISSING: Readonly<Record<'image' | 'model', string>> = {
+/** What the Screen says of a file of the game that could not be fetched, by which file it was. */
+const MISSING: Readonly<Record<MissingFile, string>> = {
   image: 'Your character’s picture could not be downloaded.',
   model: 'Your character’s model could not be downloaded.',
+  file: 'A file of your game could not be downloaded.',
 };
 
 /** Props of {@link BuildOverlay}. */
 interface BuildOverlayProps {
   /** What the page shows of the game. */
   snapshot: GameSnapshot;
-  /** Fetches the character's files again, after one could not be fetched. */
+  /** Fetches the game's files again, after one could not be fetched. */
   onRetry: () => void;
 }
 
 /**
- * Renders what is drawn over the game of its character's build: the clock, the time it took, or
- * why it failed.
+ * Renders what is drawn over the game of its builds: the clocks of the character's model and of
+ * the world's models while they are made, the time a finished one took, and why one failed, a
+ * file could not be fetched, or a script was turned off for stopping the game.
  *
- * The clock is a timer, which assistive technology reads when asked rather than at every tick;
- * only the time a finished build took and a failure are announced as they appear.
+ * A clock is a timer, which assistive technology reads when asked rather than at every tick; only
+ * the time a finished build took and a failure are announced as they appear.
  *
  * @param props The component's props.
  * @returns The overlay, or nothing while there is nothing to say.
  */
 function BuildOverlay({ snapshot, onRetry }: BuildOverlayProps) {
-  const { manifest, applied, buildFrom, watched, missing } = snapshot;
+  const { manifest, applied, buildFrom, watched, missing, things, dropped } = snapshot;
   const character = manifest?.character ?? null;
+  // What the game shows is the newest revision once it answered that revision.
+  const current = applied !== null && applied.rev === manifest?.rev;
   // The model is in the game once the game answered its revision with a model's tier.
-  const inGame =
-    character?.stage === 'model' &&
-    applied !== null &&
-    applied.rev === manifest?.rev &&
-    (applied.tier === 'toy' || applied.tier === 'rigged');
+  const inGame = character?.stage === 'model' && current && (applied.tier === 'toy' || applied.tier === 'rigged');
   const building = character !== null && buildFrom !== null && character.failed === null && !inGame;
-  const now = useNow(building);
+  const making = things.filter((thing) => thing.from !== null);
+  const makingFrom = making.reduce<number | null>(
+    (earliest, thing) => (thing.from === null || (earliest !== null && earliest <= thing.from) ? earliest : thing.from),
+    null,
+  );
+  const now = useNow(building || makingFrom !== null);
   const took =
     inGame && watched && character.finished !== null ? (character.finished - character.started) * 1000 : null;
   const ready = useFlash(took === null ? null : `${manifest?.rev ?? ''}`);
-  const problem =
-    character?.failed ??
-    (applied !== null && applied.rev === manifest?.rev && applied.error !== null ? applied.error : null);
-  const [dismissed, setDismissed] = useState<string | null>(null);
-  const said = problem !== null && problem !== dismissed ? problem : null;
   const finished = took !== null && ready !== 'gone' ? took : null;
+  // The last model of the world this page watched being made, once the game shows its revision.
+  const made = current ? things.findLast((thing) => thing.took !== null && thing.failed === null) : undefined;
+  const madeShown = useFlash(made === undefined ? null : made.key);
+  const notes = [
+    character?.failed ?? (current && applied.error !== null ? applied.error : null),
+    ...things.flatMap((thing) => (thing.failed === null ? [] : [thing.failed])),
+    ...dropped.map((problem) => `“${problem.where}”: ${problem.message}`),
+  ].filter((note) => note !== null);
+  const [dismissed, setDismissed] = useState<readonly string[]>([]);
+  const said = notes.filter((note) => !dismissed.includes(note));
   return (
     <div className="game-overlay">
       {building ? (
@@ -184,10 +199,22 @@ function BuildOverlay({ snapshot, onRetry }: BuildOverlayProps) {
           Making your character · <span className="tabular-nums">{clock(now - buildFrom)}</span>
         </span>
       ) : null}
+      {makingFrom === null ? null : (
+        <span className="game-pill" role="timer">
+          <span className="dot dot-live dot-busy" aria-hidden="true" />
+          {making.length === 1 ? 'Making a model' : `Making ${String(making.length)} models`} ·{' '}
+          <span className="tabular-nums">{clock(now - makingFrom)}</span>
+        </span>
+      )}
       <span className="contents" aria-live="polite">
         {building || finished === null ? null : (
           <span className="game-pill" data-fading={ready === 'fading'}>
             Ready in <span className="tabular-nums">{clock(finished)}</span>
+          </span>
+        )}
+        {made === undefined || made.took === null || makingFrom !== null || madeShown === 'gone' ? null : (
+          <span className="game-pill" data-fading={madeShown === 'fading'}>
+            Model ready in <span className="tabular-nums">{clock(made.took)}</span>
           </span>
         )}
       </span>
@@ -202,22 +229,22 @@ function BuildOverlay({ snapshot, onRetry }: BuildOverlayProps) {
         )}
       </span>
       <span className="contents" aria-live="polite">
-        {said === null ? null : (
-          <span className="game-pill game-note">
-            <span className="min-w-0">{said}</span>
+        {said.map((note) => (
+          <span key={note} className="game-pill game-note">
+            <span className="min-w-0">{note}</span>
             <button
               type="button"
               className="game-note-close"
               aria-label="Dismiss"
               title="Dismiss"
               onClick={() => {
-                setDismissed(said);
+                setDismissed([...dismissed, note]);
               }}
             >
               <X aria-hidden="true" />
             </button>
           </span>
-        )}
+        ))}
       </span>
     </div>
   );

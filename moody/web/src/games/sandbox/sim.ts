@@ -8,10 +8,11 @@
  * The game's simulation: the player's movement, advanced in fixed steps of {@link STEP}.
  *
  * The simulation is the authority on where the player is, and it is deterministic: it advances
- * only in whole steps, reads the world only through {@link supportHeight}, and changes only through
+ * only in whole steps, reads the world only through `world.ts`'s questions, and changes only through
  * named inputs ({@link Simulation.setMove}, {@link Simulation.pressJump}, {@link Simulation.releaseJump},
- * {@link Simulation.pressDash}, {@link Simulation.setTuning}), so the same inputs at the same steps
- * give the same state. It imports nothing from three and touches no page, so it runs under Node;
+ * {@link Simulation.pressDash}, {@link Simulation.setTuning}, {@link Simulation.setWorld},
+ * {@link Simulation.carry}, {@link Simulation.place}, {@link Simulation.launch}), so the same inputs
+ * at the same steps give the same state. It imports nothing from three and touches no page, so it runs under Node;
  * drawing reads it and never writes to it.
  *
  * Movement is an arcade controller. The horizontal velocity chases the stick's target (walk speed
@@ -22,11 +23,20 @@
  * fixed velocity for `dashTime`, hovers in the air, and waits `dashCooldown` before the next.
  * Collisions are the height field's: the move is split into slices no longer than
  * {@link SLICE} and tried one axis at a time, so a wall stops the axis that hits it while the
- * other slides along, and a top no higher than {@link STEP_UP} is stepped onto.
+ * other slides along, and a top no higher than {@link STEP_UP} is stepped onto. A floating column
+ * (`world.ts`) is ground only for feet that reach its top from above, a wall only where it meets
+ * the body between a step's height and the head, and a ceiling for a head rising into it, so a
+ * world without one moves exactly as the height field alone.
+ *
+ * The world can change under a running game ({@link Simulation.setWorld}): the player keeps its
+ * place, stands on whatever is now under it, is lifted onto a solid that appeared where it stands,
+ * and falls where its ground went, by the same rule as walking off an edge. The lift goes only to
+ * the top of what crosses the body, never to a platform hanging above it, and where the body does
+ * not fit even there (a thin sign under a low ceiling) the player stays where it was.
  * @module
  */
 import type { Tuning } from './tuning';
-import { supportHeight, type World } from './world';
+import { bodyBlocked, ceilingAbove, supportHeight, topAcross, type World } from './world';
 
 /** The length of one simulation step in seconds (60 a second). */
 export const STEP = 1 / 60;
@@ -92,7 +102,7 @@ export class Simulation {
   /** The upward speed the last jump started with, in meters per second. */
   launchSpeed = 0;
   /** The world the player moves in. */
-  private readonly world: World;
+  private world: World;
   /** The knobs the movement reads. */
   private tuning: Tuning;
   /** The footprint's half width, from the `height` knob. */
@@ -156,6 +166,94 @@ export class Simulation {
   }
 
   /**
+   * Changes the world the player moves in from the next step on, keeping the player's place.
+   *
+   * A player that the new world puts inside a solid is lifted onto the highest top that crosses
+   * its body ({@link topAcross}), and left where it was where the body does not fit there either;
+   * one whose ground went is left where it is and falls at the next step.
+   *
+   * @param world The world.
+   */
+  setWorld(world: World): void {
+    this.world = world;
+    this.liftOut();
+  }
+
+  /**
+   * Lifts a player the world put inside a solid onto the highest top that crosses its body, and
+   * leaves it where it is where it fits already or would not fit there either.
+   */
+  private liftOut(): void {
+    if (!this.blocked(this.x, this.z)) {
+      return;
+    }
+    const feet = this.y;
+    const top = topAcross(this.world, this.x, this.z, this.radius, feet, feet + this.tuning.height);
+    if (top <= feet) {
+      return;
+    }
+    this.y = top;
+    if (this.blocked(this.x, this.z)) {
+      this.y = feet;
+      return;
+    }
+    this.prevY = this.y;
+    this.vy = 0;
+    this.grounded = true;
+  }
+
+  /**
+   * Moves the player with what it stands on, by a distance the thing moved since the last frame,
+   * keeping where drawing interpolates from in step so the ride is smooth.
+   *
+   * @param dx The move along x.
+   * @param dy The move along y.
+   * @param dz The move along z.
+   */
+  carry(dx: number, dy: number, dz: number): void {
+    this.x += dx;
+    this.y += dy;
+    this.z += dz;
+    this.prevX += dx;
+    this.prevY += dy;
+    this.prevZ += dz;
+  }
+
+  /**
+   * Puts the player at a place, standing still, as a script's teleport does.
+   *
+   * @param x The place's x.
+   * @param y The height of the feet; the player falls from there to what is under it.
+   * @param z The place's z.
+   */
+  place(x: number, y: number, z: number): void {
+    this.x = x;
+    this.y = y;
+    this.z = z;
+    this.prevX = x;
+    this.prevY = y;
+    this.prevZ = z;
+    this.vx = 0;
+    this.vy = 0;
+    this.vz = 0;
+    this.dashTimer = 0;
+    this.grounded = false;
+  }
+
+  /**
+   * Throws the player upward, as a script's jump pad does.
+   *
+   * @param speed The upward speed in meters per second.
+   */
+  launch(speed: number): void {
+    this.vy = speed;
+    this.launchSpeed = speed;
+    this.grounded = false;
+    this.coyote = 0;
+    this.jumps += 1;
+  }
+
+  /**
    * Points the stick, in world space.
    *
    * @param x The x component.
@@ -195,7 +293,7 @@ export class Simulation {
     this.dashBuffer -= STEP;
     this.dashWait -= STEP;
     this.coyote = this.grounded ? COYOTE_TIME : this.coyote - STEP;
-    if (this.wantRadius !== this.radius && supportHeight(this.world, this.x, this.z, this.wantRadius) <= this.y + STEP_UP) {
+    if (this.wantRadius !== this.radius && this.fits(this.x, this.z, this.wantRadius)) {
       this.radius = this.wantRadius;
     }
 
@@ -228,12 +326,15 @@ export class Simulation {
     }
   }
 
-  /** Puts the player back at the spawn, standing still and facing +z. */
+  /**
+   * Puts the player back at the spawn, standing still and facing +z: on what stands under it, never
+   * on a platform hanging over it, and lifted out of one that crosses its body.
+   */
   private placeAtSpawn(): void {
     const [x, z] = this.world.spawn;
     this.x = x;
     this.z = z;
-    this.y = Math.max(0, supportHeight(this.world, x, z, this.radius));
+    this.y = Math.max(0, supportHeight(this.world, x, z, this.radius, -Infinity));
     this.prevX = this.x;
     this.prevY = this.y;
     this.prevZ = this.z;
@@ -244,6 +345,7 @@ export class Simulation {
     this.prevYaw = 0;
     this.grounded = true;
     this.dashTimer = 0;
+    this.liftOut();
   }
 
   /**
@@ -309,7 +411,21 @@ export class Simulation {
    * @returns `true` where the player cannot go.
    */
   private blocked(x: number, z: number): boolean {
-    return supportHeight(this.world, x, z, this.radius) > this.y + STEP_UP;
+    return !this.fits(x, z, this.radius);
+  }
+
+  /**
+   * Whether a footprint at a point is clear of walls: no standing top too high to step onto from
+   * where the feet are, and no floating column across the body.
+   *
+   * @param x The point's x.
+   * @param z The point's z.
+   * @param r The footprint's half width.
+   * @returns `true` where the player fits.
+   */
+  private fits(x: number, z: number, r: number): boolean {
+    const low = this.y + STEP_UP;
+    return supportHeight(this.world, x, z, r, low) <= low && !bodyBlocked(this.world, x, z, r, low, this.y + this.tuning.height);
   }
 
   /**
@@ -349,7 +465,7 @@ export class Simulation {
 
   /** Keeps a walking player on the ground under it: up a step or a slope, or down one within {@link SNAP_DOWN}; else it starts to fall. */
   private followGround(): void {
-    const ground = supportHeight(this.world, this.x, this.z, this.radius);
+    const ground = supportHeight(this.world, this.x, this.z, this.radius, this.y + STEP_UP);
     if (ground > this.y + STEP_UP) {
       return;
     }
@@ -375,6 +491,7 @@ export class Simulation {
       return;
     }
     const before = this.vy;
+    const from = this.y;
     if (this.dashTimer > 0) {
       this.vy = 0;
     } else {
@@ -382,7 +499,15 @@ export class Simulation {
       this.vy = Math.max(-MAX_FALL_SPEED, this.vy - gravity * STEP);
     }
     this.y += ((before + this.vy) / 2) * STEP;
-    const ground = supportHeight(this.world, this.x, this.z, this.radius);
+    if (this.y > from) {
+      const head = t.height;
+      const ceiling = ceilingAbove(this.world, this.x, this.z, this.radius, from + head, this.y + head);
+      if (ceiling !== Infinity) {
+        this.y = ceiling - head;
+        this.vy = Math.min(0, this.vy);
+      }
+    }
+    const ground = supportHeight(this.world, this.x, this.z, this.radius, from + STEP_UP);
     if (this.y <= ground) {
       this.y = ground;
       if (this.vy <= 0) {

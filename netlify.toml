@@ -22,7 +22,26 @@
   NODE_VERSION = "22"
 
 # Both pages are files (dist/index.html and dist/app/index.html), so / and /app/ are real paths and
-# need no rewrite; any other path is a 404.
+# need no rewrite. A shared game's link is /play/<id>, which no file is: every such path is answered
+# with the play page (dist/play/index.html), which reads the id from its own address; a file that
+# does exist under /play/ is served as it is, since a rewrite without force never shadows one. Any
+# other path is a 404.
+[[redirects]]
+  from = "/play/*"
+  to = "/play/index.html"
+  status = 200
+
+# A shared game is for those it was sent to, not for search engines: told here as well as in the
+# page, whose own referrer policy keeps its address, and so the link, from what it fetches. The
+# page carries a content policy of its own besides the one below (moody/web/vite.config.ts,
+# playPolicy), filled in from the build's settings, since this file cannot read them: it frames the
+# control plane's origin alone and reaches only the site, the control plane, and the Supabase
+# project's storage, so a game cannot take its frame to another site under this address. A page
+# enforces both policies, so that one narrows this one for the play page alone.
+[[headers]]
+  for = "/play/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
 
 # The operator's admin page (dist/admin/index.html), which nothing on the site links to. It holds no
 # data and no password; the control plane checks the password it asks for. Search engines are told to
@@ -60,8 +79,10 @@
     X-Content-Type-Options = "nosniff"
     X-Frame-Options = "SAMEORIGIN"
     Referrer-Policy = "strict-origin-when-cross-origin"
-    # Fullscreen and gamepads are left at their defaults, which let the studio hand them to the game
-    # frame (its `allow`) on the control plane's origin; naming them here would hold them to the site.
+    # Gamepads are left at their default, which lets the studio and the play page hand them to the
+    # game frame (its `allow`) on the control plane's origin; naming them here would hold them to the
+    # site. Fullscreen stays the pages' own, on the element around the frame, and the frame is not
+    # given it.
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 
 # Vite names every file under assets/ after a hash of its content, so one can be cached for good.

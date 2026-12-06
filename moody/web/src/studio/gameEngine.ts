@@ -8,60 +8,46 @@
  * A Three.js game on a project's Screen: the game the site ships, played in the person's tab from
  * the moment the project exists, with no machine and nothing to start.
  *
- * {@link GameEngine} is everything about one project's game that is not drawing. The Screen draws
- * the frame (`GameScreen.tsx`) and hands it here; nothing here touches React.
+ * {@link GameEngine} is everything about one project's game that only the studio does. The Screen
+ * draws the frame (`GameScreen.tsx`) and hands it here; the frame, the program, the files, the
+ * pause, and the bound on a script that never answers are the game's host (`games/host.ts`), the
+ * same one the play page a share link opens uses. Nothing here touches React.
  *
- * **The frame.** The game runs in a document the control plane serves (`GET /v1/game-frame`,
- * `lib/env.ts`), sandboxed to an opaque origin with no network, so nothing it runs reaches the
- * studio or the person's session (`games/bridge.ts`). The two sides share `postMessage` alone: the
- * frame's page says `shell` once it has loaded, this answers with `boot` carrying the game's
- * program as text (`games/program.ts`, fetched once from the site), and the program says `ready`
- * after its first drawn frame. Only messages whose `source` is the frame's own window are read,
- * and every message is posted with the target origin `*`, the only one an opaque origin answers
- * to. A frame that loads anew (its document reloaded) says `shell` again and is booted again, and
- * the game is given what it showed. A frame that has not said `shell` within `SHELL_LIMIT_MS` of
- * being drawn is taken for one the control plane could not serve, and the game fails with a way to
- * try again (a new frame); one that says it later is booted all the same. A program the site no
- * longer has (a deploy replaced its hashed file under an open page) fails as `stale`, which a new
- * frame cannot help and a reload of the page does.
+ * **The manifest.** What the game shows (its character, tuning, world, and scripts) is the
+ * project's manifest, which the control plane keeps. It is read from the game's route as the
+ * engine starts and taken from the project's `game` events after; whichever has the highest `rev`
+ * is the one played, so an event the log replays never takes the place of a newer read. A change
+ * is applied in the running game, never by reloading it, so the character keeps its place. A
+ * route's answer of the same revision as the one held takes its place too, since it says a build
+ * whose worker died has stopped. A file whose link failed is read again through the route, which
+ * signs it anew.
  *
- * **The manifest.** What the game shows (its character and tuning) is the project's manifest,
- * which the control plane keeps. It is read from the game's route as the engine starts and taken
- * from the project's `game` events after; whichever has the highest `rev` is the one applied, so
- * an event the log replays never takes the place of a newer read. The character's files are
- * fetched here from their signed links and handed over as bytes (transferred copies, so the bytes
- * kept here outlive the hand-over). Each is kept by its link's address without the signature,
- * which names the stored file whatever the reading that signed it, and a download under way is
- * shared, so a file is fetched once however many revisions name it; a file the newest manifest no
- * longer names is let go. A link that fails is taken for one that expired: the route is read again
- * for a fresh one, once, before the file is given up on. A revision whose file could not be
- * fetched is still handed over with what there is, but not counted as handed over: the Screen says
- * so and offers to try again ({@link GameEngine.retry}), as does any later boot of the frame. What
- * the game answers each `apply` with (the tier it shows, its clips, why it could not show more) is
- * kept for the Screen.
+ * **The builds' clocks.** While a model is being made, of the character (`stage` `image`, nothing
+ * `finished`) or of a thing of the world (`started`, nothing `finished` or `failed`), the Screen
+ * counts the time since the build began. A build already under way when the route was read counts
+ * from its own start by the control plane's clock (`now` against `started`), so a page opened
+ * mid-build shows the time it has run; one the page learns of later, from an event, counts from
+ * when the page learned of it, since the event arrives with the build. The time a finished build
+ * took is the server's own (`finished` less `started`), shown only for a build this page watched.
+ * A build whose worker died never says it finished, so when the project's turn ends while the
+ * manifest still shows one running, the route is read again: it answers such a build as stopped
+ * under the same revision.
  *
- * **The build's clock.** While a character's model is being made (`stage` `image`, nothing
- * `finished`), the Screen counts the time since the build began. A build already under way when
- * the route was read counts from its own start by the control plane's clock (`now` against
- * `started`), so a page opened mid-build shows the time it has run; one the page learns of later,
- * from an event, counts from when the page learned of it, since the event arrives with the build.
- * The time a finished build took is the server's own (`finished` less `started`). A build whose
- * worker died never says it finished, so when the project's turn ends while the manifest still
- * shows one running, the route is read again: it answers such a build as stopped under the same
- * revision, so the route's answer replaces a manifest of its own revision, where an event needs a
- * higher one.
- *
- * **Paused while unseen.** The Screen says whether the game is shown; the tab's visibility is
- * read here. A game that is not both shown and in a tab in front is paused, so it draws nothing
- * nobody watches.
+ * **Sharing.** The route says whether the game has a share link (`share`), and the Screen's Share
+ * makes one or stops it ({@link GameEngine.share}, {@link GameEngine.stopSharing}). A route that
+ * says nothing of it, as the demo's does, offers no sharing.
  *
  * **The agent's eyes.** The agent looks at the game through the tab apps' path (`browserEngine.ts`):
  * a request arrives as a `browser_request` event, is claimed so that one page of any number answers
  * it, and is answered through the control plane. The game answers `open` (it is always open),
  * `screenshot` (the frame's picture, stored with the project as a tab app's is), and `call` with
- * `game.state`; anything else is refused with what to use instead. The control plane is told the
- * game is open once it is ready and closed when the page leaves it, as a tab app's page tells it,
- * so the agent's tools route to it.
+ * `game.state` (what the game reports, with the scripts held out here among its problems) or
+ * `game.settled` (once the game has applied the revision asked for, or after
+ * {@link SETTLE_LIMIT_MS} with what it has: `{ rev, tier, problems, position, facing }`, `facing`
+ * the level unit vector the player faces along, read with `position` and `null` where it is);
+ * anything else is refused with what to use instead. The control plane is told the game is open
+ * once it is ready and closed when the page leaves it, as a tab app's page tells it, so the
+ * agent's tools route to it.
  * @module
  */
 import {
@@ -70,64 +56,71 @@ import {
   type BrowserRequest,
   type BrowserResult,
   type ControlPlane,
-  type GameFileLink,
   type GameManifest,
   type GameRead,
   type Session,
   type StudioEvent,
 } from '../lib/api';
 import type { CatalogApp } from '../lib/catalog';
-import {
-  BOOT,
-  SHELL,
-  toGameMessage,
-  type AppliedMessage,
-  type GameCharacter,
-  type GameFile,
-  type GameState,
-  type StudioMessage,
-} from '../games/bridge';
-import { loadProgram } from '../games/program';
-import { isRecord } from '../lib/narrow';
+import type { GameProblem, GameState } from '../games/bridge';
+import { GameHost, type HostSnapshot } from '../games/host';
+import { isNumber, isString } from '../lib/narrow';
 import { OP_LIMIT_MS, reply, within, wordsOf } from './browserEngine';
 
-/** Where the game is: its program loading into the frame, playing, or broken. */
-export type GamePhase = 'loading' | 'ready' | 'failed';
+/** Whether the game can be shared from here, and its link's identifier while it is. */
+export interface GameSharing {
+  /** Whether the control plane offers sharing at all. */
+  offered: boolean;
+  /** The link's identifier, or `null` while the game is not shared. */
+  id: string | null;
+}
+
+/** A model of a thing of the world being made, or made, as the Screen counts it. */
+export interface ThingBuild {
+  /** What tells this build from any other: the thing's id and when its build started. */
+  key: string;
+  /** When, in this page's milliseconds, the build began, for one this page watched; else `null`. */
+  from: number | null;
+  /** How long it took by the control plane's clock, in milliseconds, once it finished; else `null`. */
+  took: number | null;
+  /** Why it failed, in a sentence, or `null`. */
+  failed: string | null;
+}
 
 /** What the page shows of a game now. */
-export interface GameSnapshot {
-  /** Where the game is. */
-  phase: GamePhase;
-  /** Why it broke, for one that did; else `null`. */
-  error: string | null;
-  /** Whether it broke because the site was updated under the page, which only a reload mends. */
-  stale: boolean;
-  /** Which of the character's files could not be fetched for the newest manifest, or `null`. */
-  missing: 'image' | 'model' | null;
+export interface GameSnapshot extends HostSnapshot {
   /** The newest manifest known, or `null` before one is. */
   manifest: GameManifest | null;
-  /** What the game answered the last `apply` with, or `null` before it answered one. */
-  applied: AppliedMessage | null;
   /**
-   * When, in this page's milliseconds, the build under way began, which the Screen's clock counts
-   * from; `null` while none is under way.
+   * When, in this page's milliseconds, the character's build under way began, which the Screen's
+   * clock counts from; `null` while none is under way.
    */
   buildFrom: number | null;
-  /** Whether this page saw the manifest's build under way, which a finished one says how long it took for. */
+  /** Whether this page saw the character's build under way, which a finished one says how long it took for. */
   watched: boolean;
+  /** The builds of the world's things this page watched, under way or ended, in the world's order. */
+  things: ThingBuild[];
+  /** Whether the game is shared. */
+  sharing: GameSharing;
 }
 
 /** The game's method the agent's `call` reads its state with. */
 const STATE_METHOD = 'game.state';
 
+/** The game's method the agent's `call` waits for a revision to be applied with. */
+const SETTLED_METHOD = 'game.settled';
+
 /** How long the game may take to answer a screenshot or a state, once asked. */
 const ANSWER_LIMIT_MS = 20_000;
 
-/** How long a frame may take to say `shell` once drawn before the game is taken for one that could not load. */
-const SHELL_LIMIT_MS = 15_000;
+/**
+ * How long `game.settled` waits for its revision before it answers with what there is: long enough
+ * for the page to learn of the revision, fetch a new model, and restart a game a script stopped.
+ */
+export const SETTLE_LIMIT_MS = 30_000;
 
-/** The status a fetch of the program answers with once a deploy replaced its hashed file. */
-const GONE_STATUS = 404;
+/** How long `game.settled` waits for where the player stands, once the revision is in or the time above ran out. */
+const SETTLED_STATE_MS = 2000;
 
 /** How long a page whose tab is in the background lets a page in front take a request first. */
 const BACKGROUND_DEFER_MS = 2000;
@@ -137,9 +130,6 @@ const HIDDEN_GAME =
   'The person’s Moody tab is in the background, where the browser gives the game no frames. ' +
   'Ask them to bring the tab to the front.';
 
-/** Answers waited for from the frame, by the id the request carried. */
-type Waiter = (answer: GameState | ArrayBuffer | null) => void;
-
 /** One project's game. */
 export class GameEngine {
   /** The app the project's kind names. */
@@ -147,53 +137,25 @@ export class GameEngine {
 
   private readonly projectId: string;
   private readonly client: ControlPlane;
+  private readonly host: GameHost;
   /** What tells this page's claims from another page's. */
   private readonly clientId = crypto.randomUUID();
   private readonly listeners = new Set<() => void>();
   private readonly since = new Date().toISOString();
-  private state: GameSnapshot = {
-    phase: 'loading',
-    error: null,
-    stale: false,
-    missing: null,
-    manifest: null,
-    applied: null,
-    buildFrom: null,
-    watched: false,
-  };
-  private frame: HTMLIFrameElement | null = null;
-  /** Whether the frame's program said `ready` since it was last booted. */
-  private booted = false;
-  /** The character's files, fetched or being fetched, by {@link fileKey}; `null` for one that failed. */
-  private readonly files = new Map<string, Promise<ArrayBuffer | null>>();
-  /** What stops the downloads under way when the page leaves the project. */
-  private downloads = new AbortController();
-  /** The timer that fails a frame which never says `shell`, or `0` for none. */
-  private shellTimer = 0;
-  /** What the game last said failed without being asked, for the answer to a request it cannot serve. */
-  private lastError: string | null = null;
-  /** The revision last posted to the game, so one is not applied twice. */
-  private posted = -1;
-  /** Whether the Screen shows the game, which with the tab's visibility decides whether it plays. */
-  private shown = false;
-  /** The pause last posted, or `null` before one was. */
-  private pausedPosted: boolean | null = null;
-  /** The answers the frame owes, by request id. */
-  private readonly waiters = new Map<string, Waiter>();
-  /** Those waiting for the game to be ready, told `null` once it is or why it never will be. */
-  private readyWaiters: ((failure: string | null) => void)[] = [];
+  private state: GameSnapshot;
   /** Whether the route was read, after which events are taken as they come. */
   private routeRead = false;
   /** Manifests from events that arrived before the route answered, taken once it has. */
   private early: GameManifest[] = [];
   /** The highest event identifier taken in, so the log's events are each looked at once. */
   private seenEvent = 0;
-  /** When, in this page's milliseconds, each build seen under way began, by its `started`. */
-  private readonly anchors = new Map<number, number>();
+  /** When, in this page's milliseconds, each build seen under way began, by what tells it apart. */
+  private readonly anchors = new Map<string, number>();
   /** The requests still to answer, the oldest first, and whether one is being answered. */
   private readonly queue: BrowserRequest[] = [];
   private working = false;
   private disposed = false;
+  private stopHost: (() => void) | null = null;
 
   /**
    * Makes the game, listening to nothing until {@link connect}.
@@ -206,6 +168,24 @@ export class GameEngine {
     this.app = app;
     this.projectId = projectId;
     this.client = client;
+    this.host = new GameHost({
+      refresh: async () => (await this.readRoute(false))?.game ?? null,
+      memory: `moody.game.${projectId}`,
+      onlyFrame: false,
+      onReady: () => {
+        void this.client.browserState(this.projectId, this.app.id, 'ready').catch(() => {
+          // The agent finds out when it next asks.
+        });
+      },
+    });
+    this.state = {
+      ...this.host.snapshot(),
+      manifest: null,
+      buildFrom: null,
+      watched: false,
+      things: [],
+      sharing: { offered: false, id: null },
+    };
   }
 
   /** The game's identifier as one of the project's engines, the same the agent names it by. */
@@ -216,31 +196,24 @@ export class GameEngine {
   /** Starts listening to the frame and the tab, and reads the game's manifest. */
   connect(): void {
     this.disposed = false;
-    if (this.downloads.signal.aborted) {
-      this.downloads = new AbortController();
-    }
-    window.addEventListener('message', this.onMessage);
-    document.addEventListener('visibilitychange', this.onVisibility);
+    this.host.connect();
+    this.stopHost ??= this.host.subscribe(() => {
+      this.set(this.host.snapshot());
+    });
     void this.readRoute(true);
   }
 
   /** Lets everything go, when the page leaves the project. */
   dispose(): void {
     this.disposed = true;
-    window.removeEventListener('message', this.onMessage);
-    document.removeEventListener('visibilitychange', this.onVisibility);
-    this.downloads.abort();
-    this.files.clear();
     if (this.state.phase === 'ready') {
       void this.client.browserState(this.projectId, this.app.id, 'closed').catch(() => {
         // The agent finds out when it next asks: a request no page takes says the same.
       });
     }
-    this.settleReady(`${this.app.name} was closed.`);
-    for (const waiter of this.waiters.values()) {
-      waiter(null);
-    }
-    this.waiters.clear();
+    this.stopHost?.();
+    this.stopHost = null;
+    this.host.dispose(`${this.app.name} was closed.`);
   }
 
   /**
@@ -292,34 +265,22 @@ export class GameEngine {
    * @param frame The frame, or `null`.
    */
   attach = (frame: HTMLIFrameElement | null): void => {
-    if (frame === this.frame) {
-      return;
-    }
-    this.frame = frame;
-    this.booted = false;
-    this.posted = -1;
-    this.pausedPosted = null;
-    window.clearTimeout(this.shellTimer);
-    this.shellTimer =
-      frame === null
-        ? 0
-        : window.setTimeout(() => {
-            if (!this.disposed && frame === this.frame) {
-              this.fail('The game could not be reached.', false);
-            }
-          }, SHELL_LIMIT_MS);
+    this.host.attach(frame);
   };
 
-  /** Fetches the character's files again and hands the game the newest manifest, after a file could not be fetched. */
+  /** Fetches the game's files again and hands it the newest manifest, after a file could not be fetched. */
   retry(): void {
-    this.set({ missing: null });
-    void this.apply();
+    this.host.retry();
+  }
+
+  /** Draws a new frame for the game, after one that did not load. */
+  reload(): void {
+    this.host.reload();
   }
 
   /** Gives the frame the keyboard, so the keys the person presses next move the game. */
   focus(): void {
-    this.frame?.focus();
-    this.frame?.contentWindow?.focus();
+    this.host.focus();
   }
 
   /**
@@ -328,12 +289,33 @@ export class GameEngine {
    * @param shown Whether it is on screen and in view.
    */
   setShown(shown: boolean): void {
-    this.shown = shown;
-    this.postPause();
+    this.host.setShown(shown);
   }
 
   /**
-   * Takes the project's events in, applying a `game` event newer than what the game has.
+   * Makes the game's share link, or reads the one there is.
+   *
+   * @returns The link's identifier.
+   * @throws ApiError Where the control plane would not make one.
+   */
+  async share(): Promise<string> {
+    const { share } = await this.client.shareGame(this.projectId);
+    this.set({ sharing: { offered: true, id: share } });
+    return share;
+  }
+
+  /**
+   * Stops the game's share link.
+   *
+   * @throws ApiError Where the control plane would not stop it.
+   */
+  async stopSharing(): Promise<void> {
+    await this.client.stopSharingGame(this.projectId);
+    this.set({ sharing: { offered: true, id: null } });
+  }
+
+  /**
+   * Takes the project's events in, playing a `game` event newer than what the game has.
    *
    * @param events The project's log as the page holds it, in order.
    */
@@ -357,7 +339,8 @@ export class GameEngine {
       }
     }
     // A build still running once its turn ended may have lost its worker: the route says it stopped.
-    if (ended && this.routeRead && building(this.state.manifest)) {
+    const manifest = this.state.manifest;
+    if (ended && this.routeRead && (characterBuilding(manifest) || thingBuilds(manifest).some(isRunning))) {
       void this.readRoute(false);
     }
   }
@@ -391,7 +374,7 @@ export class GameEngine {
    * Reads the game's route and offers what it holds.
    *
    * @param first Whether this is the read as the game starts, whose clock anchors a build under
-   *   way; a later read is only for fresh links.
+   *   way; a later read is for fresh links or a build's end.
    * @returns The read, or `null` where the route could not be read.
    */
   private async readRoute(first: boolean): Promise<GameRead | null> {
@@ -407,6 +390,9 @@ export class GameEngine {
     if (read !== null && read.game !== null) {
       this.offer(read.game, first ? read.now : null, true);
     }
+    if (read !== null) {
+      this.set({ sharing: { offered: read.share !== undefined, id: read.share ?? null } });
+    }
     if (first) {
       this.routeRead = true;
       const early = this.early;
@@ -419,7 +405,7 @@ export class GameEngine {
   }
 
   /**
-   * Takes a manifest where it is newer than the one the game has, and applies it.
+   * Takes a manifest where it is newer than the one the game has, and plays it.
    *
    * @param manifest The manifest.
    * @param serverNow The control plane's time when it was read, in epoch seconds, for one read
@@ -434,291 +420,45 @@ export class GameEngine {
     if (current !== null && manifest.rev <= current.rev && !restated) {
       return;
     }
-    const character = manifest.character;
-    const running = building(manifest) && character !== null;
-    const named = new Set([character?.image, character?.model].flatMap((link) => (link ? [fileKey(link)] : [])));
-    for (const key of this.files.keys()) {
-      if (!named.has(key)) {
-        this.files.delete(key);
+    const anchor = (key: string, started: number): void => {
+      if (!this.anchors.has(key)) {
+        this.anchors.set(
+          key,
+          serverNow === null ? Date.now() : Date.now() - Math.max(0, serverNow - started) * 1000,
+        );
       }
+    };
+    const character = manifest.character;
+    const running = characterBuilding(manifest) && character !== null;
+    const characterKey = character === null ? '' : `character:${String(character.started)}`;
+    if (running) {
+      anchor(characterKey, character.started);
     }
-    if (running && !this.anchors.has(character.started)) {
-      this.anchors.set(
-        character.started,
-        serverNow === null ? Date.now() : Date.now() - Math.max(0, serverNow - character.started) * 1000,
-      );
+    const things = thingBuilds(manifest);
+    for (const build of things) {
+      if (isRunning(build)) {
+        anchor(build.key, build.started);
+      }
     }
     this.set({
       manifest,
-      missing: null,
-      buildFrom: running ? (this.anchors.get(character.started) ?? null) : null,
-      watched: character !== null && this.anchors.has(character.started),
+      buildFrom: running ? (this.anchors.get(characterKey) ?? null) : null,
+      watched: character !== null && this.anchors.has(characterKey),
+      things: things.flatMap((build) => {
+        const from = this.anchors.get(build.key);
+        return from === undefined
+          ? []
+          : [
+              {
+                key: build.key,
+                from: isRunning(build) ? from : null,
+                took: build.finished === null ? null : (build.finished - build.started) * 1000,
+                failed: build.failed,
+              },
+            ];
+      }),
     });
-    void this.apply();
-  }
-
-  /** Fetches the newest manifest's files and hands it to the game, once the game is ready. */
-  private async apply(): Promise<void> {
-    const manifest = this.state.manifest;
-    if (manifest === null || !this.booted || manifest.rev === this.posted) {
-      return;
-    }
-    const wanted = manifest.rev;
-    const { character } = manifest;
-    let given: GameCharacter | null = null;
-    let missing: GameSnapshot['missing'] = null;
-    const transfer: ArrayBuffer[] = [];
-    if (character !== null) {
-      const [image, model] = await Promise.all([this.file(character.image), this.file(character.model)]);
-      const handed = (file: GameFile | null): GameFile | null => {
-        if (file === null) {
-          return null;
-        }
-        // The game takes its own copy, so the one kept here is still whole for the next revision.
-        const bytes = file.bytes.slice(0);
-        transfer.push(bytes);
-        return { name: file.name, bytes };
-      };
-      given = { name: character.name, image: handed(image), model: handed(model), facing: character.facing };
-      if (character.model !== null && model === null) {
-        missing = 'model';
-      } else if (character.image !== null && image === null) {
-        missing = 'image';
-      }
-    }
-    // A newer revision arrived while the files were fetched, or the frame was booted anew: that one is applied.
-    if (!this.awaits(wanted)) {
-      return;
-    }
-    // A revision a file of which is missing is handed over with what there is, and again once that file is fetched.
-    if (missing === null) {
-      this.posted = wanted;
-    }
-    this.post({ moodyGame: 'apply', rev: wanted, character: given, tuning: manifest.tuning }, transfer);
-    if (missing !== this.state.missing) {
-      this.set({ missing });
-    }
-  }
-
-  /**
-   * Whether a revision is still the one to hand the game: the newest, not handed over yet, to a
-   * game that runs.
-   *
-   * @param rev The revision.
-   * @returns Whether it is.
-   */
-  private awaits(rev: number): boolean {
-    return this.state.manifest?.rev === rev && this.booted && this.posted < rev;
-  }
-
-  /**
-   * Fetches a file of the character, once however many revisions ask for it.
-   *
-   * @param link The file as the manifest links it, or `null` for none.
-   * @returns The file, or `null` for none or one that could not be fetched.
-   */
-  private async file(link: GameFileLink | null): Promise<GameFile | null> {
-    if (link === null) {
-      return null;
-    }
-    const key = fileKey(link);
-    let download = this.files.get(key);
-    if (download === undefined) {
-      download = this.download(link);
-      this.files.set(key, download);
-    }
-    const bytes = await download;
-    if (bytes === null) {
-      // Not kept, so the next attempt fetches it anew.
-      if (this.files.get(key) === download) {
-        this.files.delete(key);
-      }
-      return null;
-    }
-    return { name: link.name, bytes };
-  }
-
-  /**
-   * Downloads a file of the character: by its link, and where that fails, by a link read anew.
-   *
-   * @param link The file as the manifest links it.
-   * @returns The bytes, or `null` where they could not be fetched.
-   */
-  private async download(link: GameFileLink): Promise<ArrayBuffer | null> {
-    const { signal } = this.downloads;
-    const bytes = await fetchBytes(link.url, signal);
-    if (bytes !== null || signal.aborted) {
-      return bytes;
-    }
-    // Taken for a link that expired: the route signs it anew.
-    const read = await this.readRoute(false);
-    const character = read?.game?.character;
-    const fresh = [character?.image, character?.model].find((candidate) => candidate && fileKey(candidate) === fileKey(link));
-    return fresh ? fetchBytes(fresh.url, signal) : null;
-  }
-
-  /**
-   * Posts a message to the game.
-   *
-   * @param message The message.
-   * @param transfer The buffers it hands over rather than copies.
-   */
-  private post(message: StudioMessage | { moodyGame: typeof BOOT; script: string }, transfer: ArrayBuffer[] = []): void {
-    // The frame's origin is opaque, which no target origin but `*` matches.
-    this.frame?.contentWindow?.postMessage(message, '*', transfer);
-  }
-
-  /** Posts whether the game should stand still, where that changed. */
-  private postPause(): void {
-    const paused = !this.shown || document.visibilityState === 'hidden';
-    if (!this.booted || paused === this.pausedPosted) {
-      return;
-    }
-    this.pausedPosted = paused;
-    this.post({ moodyGame: 'pause', paused });
-  }
-
-  /** Follows the tab going to the background and coming back. */
-  private readonly onVisibility = (): void => {
-    this.postPause();
-  };
-
-  /**
-   * Reads what the frame said.
-   *
-   * @param event The message.
-   */
-  private readonly onMessage = (event: MessageEvent): void => {
-    if (event.source === null || event.source !== this.frame?.contentWindow) {
-      return;
-    }
-    const data: unknown = event.data;
-    if (isShell(data)) {
-      void this.boot();
-      return;
-    }
-    const message = toGameMessage(data);
-    if (message === null) {
-      return;
-    }
-    switch (message.moodyGame) {
-      case 'ready':
-        this.booted = true;
-        this.postPause();
-        this.set({ phase: 'ready', error: null });
-        void this.client.browserState(this.projectId, this.app.id, 'ready').catch(() => {
-          // The agent finds out when it next asks.
-        });
-        this.settleReady(null);
-        void this.apply();
-        return;
-      case 'applied':
-        this.set({ applied: message });
-        return;
-      case 'screenshot':
-        this.answered(message.id, message.png);
-        return;
-      case 'state':
-        this.answered(message.id, message.state);
-        return;
-      case 'error':
-        // The game keeps playing what it had; a failure of what was asked is in `applied`.
-        this.lastError = message.message;
-        return;
-    }
-  };
-
-  /** Hands the frame the game's program, once its page says it waits for one. */
-  private async boot(): Promise<void> {
-    window.clearTimeout(this.shellTimer);
-    this.lastError = null;
-    this.booted = false;
-    this.posted = -1;
-    this.pausedPosted = null;
-    if (this.state.phase !== 'loading') {
-      this.set({ phase: 'loading', error: null, stale: false });
-    }
-    const frame = this.frame;
-    try {
-      const script = await loadProgram();
-      if (frame === this.frame) {
-        this.post({ moodyGame: BOOT, script });
-      }
-    } catch (failure) {
-      const stale = isRecord(failure) && failure.status === GONE_STATUS;
-      this.fail(stale ? 'Moody was updated. Reload the page to play.' : wordsOf(failure), stale);
-    }
-  }
-
-  /**
-   * Gives the game up, telling those waiting for it why.
-   *
-   * @param error Why, in a sentence for the person and the agent.
-   * @param stale Whether the site was updated under the page.
-   */
-  private fail(error: string, stale: boolean): void {
-    this.set({ phase: 'failed', error, stale });
-    this.settleReady(error);
-  }
-
-  /**
-   * Tells those waiting for the game to be ready.
-   *
-   * @param failure `null` once it is, else why it never will be.
-   */
-  private settleReady(failure: string | null): void {
-    const waiting = this.readyWaiters;
-    this.readyWaiters = [];
-    for (const waiter of waiting) {
-      waiter(failure);
-    }
-  }
-
-  /**
-   * Waits until the game is ready.
-   *
-   * @throws Error where it broke or the page left it.
-   */
-  private async ready(): Promise<void> {
-    if (this.booted) {
-      return;
-    }
-    if (this.state.phase === 'failed') {
-      throw new Error(this.state.error ?? `${this.app.name} could not start.`);
-    }
-    const failure = await new Promise<string | null>((resolve) => {
-      this.readyWaiters.push(resolve);
-    });
-    if (failure !== null) {
-      throw new Error(failure);
-    }
-  }
-
-  /**
-   * Hands an answer of the frame to whoever asked for it.
-   *
-   * @param id The request's id.
-   * @param answer The answer.
-   */
-  private answered(id: string, answer: GameState | ArrayBuffer | null): void {
-    const waiter = this.waiters.get(id);
-    this.waiters.delete(id);
-    waiter?.(answer);
-  }
-
-  /**
-   * Asks the game for its picture or its state.
-   *
-   * @param kind What to ask for.
-   * @returns What it answered.
-   */
-  private ask(kind: 'screenshot' | 'state'): Promise<GameState | ArrayBuffer | null> {
-    const id = crypto.randomUUID();
-    const answer = new Promise<GameState | ArrayBuffer | null>((resolve) => {
-      this.waiters.set(id, resolve);
-    });
-    this.post({ moodyGame: kind, id });
-    return answer;
+    this.host.show(manifest);
   }
 
   /** Answers the agent's requests waiting, one after another. */
@@ -764,6 +504,58 @@ export class GameEngine {
   }
 
   /**
+   * Asks the game for its state, with the scripts held out here among its problems.
+   *
+   * @returns The state.
+   * @throws Error where the game did not say it in time.
+   */
+  private async gameState(): Promise<GameState> {
+    const state = await inTime(this.host.ask('state'), ANSWER_LIMIT_MS, `${this.app.name} did not say its state in time.`);
+    if (state === null || state instanceof ArrayBuffer) {
+      const noted = this.host.noted().map((problem) => `${problem.where}: ${problem.message}`);
+      throw new Error([`${this.app.name} did not say its state.`, ...noted].join(' '));
+    }
+    return { ...state, problems: this.host.merged(state.problems) };
+  }
+
+  /**
+   * Waits for the game to apply a revision, and says what it made of it.
+   *
+   * The whole answer comes within {@link SETTLE_LIMIT_MS} and {@link SETTLED_STATE_MS}, the
+   * game's readiness included, so the control plane's wait for it (a little longer) always gets
+   * one: a `rev` that is `null` or lower than asked means the revision is saved but not shown yet,
+   * and the problems say why where this page knows (a game that stopped answering among them).
+   *
+   * @param rev The revision.
+   * @returns The revision the game applied last (the one asked for, a later one, or, where the
+   *   time ran out first, an earlier one or `null`), what the character is shown as, what the game
+   *   could not do, where the player stands, and the level unit vector `[x, y, z]` it faces along,
+   *   read in the same answer (both `null` where the game did not say).
+   */
+  private async settled(rev: number): Promise<{
+    rev: number | null;
+    tier: GameState['tier'] | null;
+    problems: GameProblem[];
+    position: GameState['position'] | null;
+    facing: GameState['facing'] | null;
+  }> {
+    const until = Date.now() + SETTLE_LIMIT_MS;
+    await inTime(this.host.whenReady(`${this.app.name} could not start.`), SETTLE_LIMIT_MS, '').catch(() => null);
+    const applied = await this.host.whenApplied(rev, Math.max(0, until - Date.now()));
+    const state = this.host.ready
+      ? await inTime(this.host.ask('state'), SETTLED_STATE_MS, '').catch(() => null)
+      : null;
+    const known = state === null || state instanceof ArrayBuffer ? null : state;
+    return {
+      rev: applied?.rev ?? null,
+      tier: applied?.tier ?? known?.tier ?? null,
+      problems: this.host.problems(),
+      position: known?.position ?? null,
+      facing: known === null ? null : known.facing,
+    };
+  }
+
+  /**
    * Does what a request asks.
    *
    * @param request The request.
@@ -772,40 +564,45 @@ export class GameEngine {
    */
   private async carryOut(request: BrowserRequest): Promise<BrowserResult> {
     const name = this.app.name;
+    const failed = `${name} could not start.`;
     switch (request.op) {
       case 'open':
-        await this.ready();
+        await this.host.whenReady(failed);
         return { ok: true, result: { state: 'ready' } };
       case 'screenshot': {
-        await this.ready();
-        const png = await inTime(this.ask('screenshot'), ANSWER_LIMIT_MS, `${name} did not give a picture in time.`);
+        await this.host.whenReady(failed);
+        const png = await inTime(this.host.ask('screenshot'), ANSWER_LIMIT_MS, `${name} did not give a picture in time.`);
         if (!(png instanceof ArrayBuffer)) {
-          const why = this.lastError === null ? '' : ` ${this.lastError}`;
-          throw new Error(`${name} could not draw a picture of the game.${why}`);
+          const last = this.host.lastFailure;
+          throw new Error(`${name} could not draw a picture of the game.${last === null ? '' : ` ${last}`}`);
         }
         const file = `result-${request.request}-screen.png`;
         await this.client.browserPutFile(this.projectId, this.app.id, file, new Blob([png], { type: 'image/png' }));
         return { ok: true, result: {}, files: [file] };
       }
       case 'call': {
-        if (request.method !== STATE_METHOD) {
-          throw new Error(
-            `${name} answers only the method ${STATE_METHOD}. Change the character with game_character and the tuning with game_set.`,
-          );
+        if (request.method === STATE_METHOD) {
+          await this.host.whenReady(failed);
+          return { ok: true, result: { result: await this.gameState() } };
         }
-        await this.ready();
-        const state = await inTime(this.ask('state'), ANSWER_LIMIT_MS, `${name} did not say its state in time.`);
-        if (state === null || state instanceof ArrayBuffer) {
-          throw new Error(`${name} did not say its state.`);
+        if (request.method === SETTLED_METHOD) {
+          const rev = request.params?.rev;
+          if (!isNumber(rev)) {
+            throw new Error(`${SETTLED_METHOD} takes the revision to wait for, as { "rev": number }.`);
+          }
+          return { ok: true, result: { result: await this.settled(rev) } };
         }
-        return { ok: true, result: { result: state } };
+        throw new Error(
+          `${name} answers only the methods ${STATE_METHOD} and ${SETTLED_METHOD}. Change the world with game_world, ` +
+            'the rules with game_script, the character with game_character, and the tuning with game_set.',
+        );
       }
       case 'close':
         throw new Error(`${name} is part of this project and stays open; it is paused while it is not on screen.`);
       case 'read':
       case 'import':
         throw new Error(
-          `${name} has no files of its own to read or import. Change the character with game_character, and look with a screenshot.`,
+          `${name} has no files of its own to read or import. Change it with the game tools, and look with a screenshot.`,
         );
     }
   }
@@ -834,50 +631,60 @@ async function inTime<T>(work: Promise<T>, milliseconds: number, late: string): 
 }
 
 /**
- * Whether a message is the frame's page saying it waits for the program.
- *
- * @param data The message's data.
- * @returns Whether it is.
- */
-function isShell(data: unknown): boolean {
-  return isRecord(data) && data.moodyGame === SHELL;
-}
-
-/**
- * Fetches a file's bytes.
- *
- * @param url Its address.
- * @param signal What stops the download.
- * @returns The bytes, or `null` where it could not be fetched or was stopped.
- */
-async function fetchBytes(url: string, signal: AbortSignal): Promise<ArrayBuffer | null> {
-  try {
-    const response = await fetch(url, { signal });
-    return response.ok ? await response.arrayBuffer() : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * What a file of the character is kept by: its link's address without the query, which carries the
- * signature, so the same stored file has the same key whatever reading signed it.
- *
- * @param link The file as a manifest links it.
- * @returns The key.
- */
-function fileKey(link: GameFileLink): string {
-  const { origin, pathname } = new URL(link.url);
-  return `${origin}${pathname}`;
-}
-
-/**
  * Whether a manifest shows its character's model being made.
  *
  * @param manifest The manifest, or `null`.
  * @returns `true` while the build runs: the picture alone, nothing finished, nothing failed.
  */
-function building(manifest: GameManifest | null): boolean {
+function characterBuilding(manifest: GameManifest | null): boolean {
   const character = manifest?.character ?? null;
   return character !== null && character.stage === 'image' && character.finished === null && character.failed === null;
 }
+
+/** A thing of the world whose model was asked for, as its manifest says. */
+interface ThingRecord {
+  /** The thing's id with when its build started. */
+  key: string;
+  /** When its build started, in the control plane's epoch seconds. */
+  started: number;
+  /** When it ended, or `null` while it runs. */
+  finished: number | null;
+  /** Why it failed, or `null`. */
+  failed: string | null;
+}
+
+/**
+ * Reads the builds of a manifest's things: every thing that carries when its build `started`.
+ *
+ * A thing is the world's, unchecked here, so a field of another type reads as absent.
+ *
+ * @param manifest The manifest, or `null`.
+ * @returns The builds, in the world's order.
+ */
+function thingBuilds(manifest: GameManifest | null): ThingRecord[] {
+  return (manifest?.world?.things ?? []).flatMap((thing) => {
+    const { id, started, finished, failed } = thing;
+    if (!isString(id) || !isNumber(started)) {
+      return [];
+    }
+    return [
+      {
+        key: `thing:${id}:${String(started)}`,
+        started,
+        finished: isNumber(finished) ? finished : null,
+        failed: isString(failed) ? failed : null,
+      },
+    ];
+  });
+}
+
+/**
+ * Whether a thing's build runs.
+ *
+ * @param build The build.
+ * @returns `true` while nothing finished and nothing failed.
+ */
+function isRunning(build: ThingRecord): boolean {
+  return build.finished === null && build.failed === null;
+}
+

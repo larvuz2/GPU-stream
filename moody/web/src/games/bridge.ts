@@ -20,13 +20,17 @@
  * settled, `screenshot` and `state` in answer to the studio's, and `error` for a failure nobody
  * asked about.
  *
- * Files cross as bytes. The studio fetches a character's picture and model from their signed
- * links and hands the `ArrayBuffer`s over, transferred, not copied, so the links never enter the
- * frame.
+ * Files cross as bytes. The studio fetches a character's picture and model, and every file the
+ * world and the scripts name, from their signed links and hands the `ArrayBuffer`s over,
+ * transferred, not copied, so the links never enter the frame. Scripts cross as text.
+ *
+ * An `apply` carries the whole game each time (character, tuning, world, scripts, and files), and
+ * the program applies the difference: unchanged things and scripts are left as they run, and what
+ * it could not do as asked comes back in `applied.problems` rather than failing the `apply`.
  * @module
  */
 
-import { isBoolean, isNumber, isRecord, isString, nullable } from '../lib/narrow';
+import { arrayOf, isBoolean, isNumber, isRecord, isString, nullable } from '../lib/narrow';
 
 /** The `moodyGame` value the frame's page posts when it has loaded and waits for its program. */
 export const SHELL = 'shell';
@@ -57,7 +61,38 @@ export interface GameCharacter {
   facing: number;
 }
 
-/** Sets what the game shows: its character and the tuning knobs that differ from their defaults. */
+/**
+ * The game's world as its manifest holds it: the look settings that differ from their defaults
+ * and the whole list of things.
+ *
+ * It crosses unchecked beyond its two keys: the program checks every setting and thing against
+ * the tables of `moody/game.json` (`world.look`, `world.thing`), keeps what passes, and names
+ * what does not in `applied.problems`, so a field the program does not know never stops a game.
+ */
+export interface GameWorld {
+  /** Look settings by name (`world.look`); a setting left out keeps its default. */
+  look: Record<string, unknown>;
+  /** Every thing in the world, each with an `id` and a `shape` (`world.thing`), base pieces included. */
+  things: Record<string, unknown>[];
+}
+
+/** A script the game runs, with its code as text. */
+export interface GameScript {
+  /** The script's name, unique in the game, which its problems are reported under. */
+  name: string;
+  /** The script's code. */
+  code: string;
+}
+
+/** Something the game could not do as asked, and why. */
+export interface GameProblem {
+  /** Where: a thing's id, a script's name, or a look setting's name. */
+  where: string;
+  /** Why, in a sentence. */
+  message: string;
+}
+
+/** Sets what the game shows: its character, the tuning knobs that differ from their defaults, its world, and its scripts. */
 export interface ApplyMessage {
   moodyGame: 'apply';
   /** The revision of the game this is, echoed by the `applied` that answers it. */
@@ -66,6 +101,12 @@ export interface ApplyMessage {
   character: GameCharacter | null;
   /** Tuning knobs by name (`moody/game.json`, `tuning`); a knob left out keeps its default. */
   tuning: Record<string, number>;
+  /** The world, or `null` for the base world with the default look. Missing from a message reads as `null`. */
+  world: GameWorld | null;
+  /** The scripts to run, in manifest order; one missing from the last `apply` is stopped. Missing reads as none. */
+  scripts: GameScript[];
+  /** Every other file the manifest names (things' models and pictures, scripts' files), by name. Missing reads as none. */
+  files: GameFile[];
 }
 
 /** Asks for a picture of the game as it is drawn now. */
@@ -110,6 +151,8 @@ export interface AppliedMessage {
   clips: string[];
   /** Why the character could not be shown as asked, in a sentence, or `null`. */
   error: string | null;
+  /** What of the world and the scripts could not be done as asked: things, settings, and scripts left out or turned off. */
+  problems: GameProblem[];
 }
 
 /** A picture of the game, in answer to a {@link ScreenshotRequest}. */
@@ -129,6 +172,11 @@ export interface GameState {
   clips: string[];
   /** Where the player stands, in meters, y up. */
   position: [number, number, number];
+  /**
+   * Where the player looks, as a level unit vector `[x, 0, z]`: `[0, 0, 1]` is +z, the way it
+   * faces at the start. A point `d` meters in front of it is `position + facing × d`.
+   */
+  facing: [number, number, number];
   /** The player's ground speed in meters per second. */
   speed: number;
   /** Whether the player stands on something. */
@@ -137,6 +185,14 @@ export interface GameState {
   fps: number;
   /** Whether the game stands still. */
   paused: boolean;
+  /** How many things the world holds. */
+  things: number;
+  /** The names of the scripts running. */
+  scripts: string[];
+  /** What of the world and the scripts could not be done as asked, as of the last `apply`. */
+  problems: GameProblem[];
+  /** The lines the scripts show on the game's screen (`game.hud`), in order. */
+  hud: string[];
 }
 
 /** The game's state, in answer to a {@link StateRequest}. */
@@ -191,6 +247,36 @@ function isGameFile(value: unknown): value is GameFile {
 }
 
 /**
+ * Whether a value is a game's world as its manifest holds it.
+ *
+ * @param value The value to check.
+ * @returns `true` for a {@link GameWorld}.
+ */
+function isGameWorld(value: unknown): value is GameWorld {
+  return isRecord(value) && isRecord(value.look) && arrayOf(isRecord)(value.things);
+}
+
+/**
+ * Whether a value is a script with its code.
+ *
+ * @param value The value to check.
+ * @returns `true` for a {@link GameScript}.
+ */
+function isGameScript(value: unknown): value is GameScript {
+  return isRecord(value) && isString(value.name) && isString(value.code);
+}
+
+/**
+ * Whether a value is a problem the game reports.
+ *
+ * @param value The value to check.
+ * @returns `true` for a {@link GameProblem}.
+ */
+function isGameProblem(value: unknown): value is GameProblem {
+  return isRecord(value) && isString(value.where) && isString(value.message);
+}
+
+/**
  * Whether a value is a character to show.
  *
  * @param value The value to check.
@@ -238,11 +324,37 @@ function isGameState(value: unknown): value is GameState {
     isTier(value.tier) &&
     isStrings(value.clips) &&
     isPosition(value.position) &&
+    isPosition(value.facing) &&
     isNumber(value.speed) &&
     isBoolean(value.grounded) &&
     isNumber(value.fps) &&
-    isBoolean(value.paused)
+    isBoolean(value.paused) &&
+    isNumber(value.things) &&
+    isStrings(value.scripts) &&
+    arrayOf(isGameProblem)(value.problems) &&
+    isStrings(value.hud)
   );
+}
+
+/**
+ * Reads an `apply`, a round-1 one included: a missing `world`, `scripts`, or `files` reads as the
+ * base world, no scripts, and no files, so a manifest saved before they existed still plays.
+ *
+ * @param data The message, its `moodyGame` already `apply`.
+ * @returns The message, or `null` where a field it carries is not of its type.
+ */
+function readApply(data: Record<string, unknown>): ApplyMessage | null {
+  const world = data.world ?? null;
+  const scripts = data.scripts ?? [];
+  const files = data.files ?? [];
+  return isNumber(data.rev) &&
+    nullable(isCharacter)(data.character) &&
+    isTuning(data.tuning) &&
+    nullable(isGameWorld)(world) &&
+    arrayOf(isGameScript)(scripts) &&
+    arrayOf(isGameFile)(files)
+    ? { moodyGame: 'apply', rev: data.rev, character: data.character, tuning: data.tuning, world, scripts, files }
+    : null;
 }
 
 /**
@@ -257,9 +369,7 @@ export function toStudioMessage(data: unknown): StudioMessage | null {
   }
   switch (data.moodyGame) {
     case 'apply':
-      return isNumber(data.rev) && nullable(isCharacter)(data.character) && isTuning(data.tuning)
-        ? { moodyGame: 'apply', rev: data.rev, character: data.character, tuning: data.tuning }
-        : null;
+      return readApply(data);
     case 'screenshot':
       return isString(data.id) ? { moodyGame: 'screenshot', id: data.id } : null;
     case 'state':
@@ -285,8 +395,19 @@ export function toGameMessage(data: unknown): GameMessage | null {
     case 'ready':
       return isNumber(data.ms) ? { moodyGame: 'ready', ms: data.ms } : null;
     case 'applied':
-      return isNumber(data.rev) && isTier(data.tier) && isStrings(data.clips) && nullable(isString)(data.error)
-        ? { moodyGame: 'applied', rev: data.rev, tier: data.tier, clips: data.clips, error: data.error }
+      return isNumber(data.rev) &&
+        isTier(data.tier) &&
+        isStrings(data.clips) &&
+        nullable(isString)(data.error) &&
+        arrayOf(isGameProblem)(data.problems)
+        ? {
+            moodyGame: 'applied',
+            rev: data.rev,
+            tier: data.tier,
+            clips: data.clips,
+            error: data.error,
+            problems: data.problems,
+          }
         : null;
     case 'screenshot':
       return isString(data.id) && (data.png === null || data.png instanceof ArrayBuffer)

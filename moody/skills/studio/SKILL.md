@@ -380,7 +380,7 @@ skill has the components and their rules; read it before your first card.
 | Results the person will explore: versions side by side, a 3D model to turn, a table | A card |
 | A choice among a few options that words say fully | `ask_user` |
 | Work in progress from an engine | `preview` |
-| An artifact, a page, a website, a mockup, or something to open and use beside the chat | `artifact` |
+| An artifact, a page, a website, a mockup, or something to open and use beside the chat | `artifact`, except any change to the project's Three.js game, which is made in place with the `game_` tools (the `games` skill) |
 | Something to read or look at in the reply itself: a table, a diagram, math, a page to try, data, a chart | A rich reply ([replies.md](references/replies.md)) |
 | Anything else | Plain text |
 

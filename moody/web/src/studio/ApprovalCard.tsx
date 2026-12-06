@@ -24,6 +24,7 @@ import { Check, Clock, ShieldCheck, X, type LucideIcon } from 'lucide-react';
 import type { ApprovalDecision, ApprovalOutcome } from '../lib/api';
 import { cx } from '../lib/cx';
 import { ErrorNotice } from './Notice';
+import { toolTitle } from './toolWords';
 
 /** The answers offered, in order, the first of them the primary action. */
 const ANSWERS: readonly { decision: ApprovalDecision; label: string; className: string }[] = [
@@ -50,7 +51,7 @@ interface ApprovalCardProps {
   title: string;
   /** What that costs or changes. */
   detail: string;
-  /** The tool's name. */
+  /** The tool's name, shown in words (`toolWords.ts`) with the name itself on hover. */
   tool: string;
   /** How the approval ended, or `null` while the agent waits. */
   outcome: ApprovalOutcome | null;
@@ -91,7 +92,9 @@ export function ApprovalCard({ title, detail, tool, outcome, live, onDecide }: A
     <section className="ai-card approval-card rounded-2xl p-4" aria-label={`Approval: ${title}`}>
       <div className="flex items-center justify-between gap-3">
         <p className="ai-label">Moody asks first</p>
-        <span className="mono truncate text-[0.6875rem] text-faint">{tool}</span>
+        <span className="truncate text-[0.6875rem] text-faint" title={tool}>
+          {toolTitle(tool)}
+        </span>
       </div>
       <p className="mt-2 font-medium text-fg">{title}</p>
       {detail === '' ? null : <p className="mt-1 text-sm leading-relaxed text-muted">{detail}</p>}

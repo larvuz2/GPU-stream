@@ -46,6 +46,7 @@
  * there has that account as its owner, whoever records it later,
  * that a project links at most eight repositories, none twice in any letter
  * case, the first kept as its one repository whichever column a writer sets,
+ * that a shared game's link is one id of its shape that no two projects hold,
  * and that the keys a browser holds reach no row and no function. The migrations also
  * apply to a database with no Storage at all, as the first did, moving to the
  * GitHub App drops the OAuth App's grants a database already held, and moving
@@ -639,6 +640,19 @@ check("a repository is linked once, in any letter case", /check/.test(await refu
 check("each is owner/name, and none is missing", /check/.test(await refused("update projects set github_repos=$1 where id=$2", [["studio/game", "no name"], pr.id]) ?? "")
   && /check/.test(await refused("update projects set github_repos=$1 where id=$2", [["studio/game", null], pr.id]) ?? ""));
 await db.exec(`delete from projects where id='${pr.id}'`);
+
+// A shared game's link: none until shared, one shape, never two projects', and found by the index.
+const link = "Ab3_-x9QzRt7LmN2pK8wYv";
+check("a project's game starts unshared", (await one("select game_share from projects where id=$1", [pa.id])).game_share === null
+  && (await one("select game_share from projects where id=$1", [pb.id])).game_share === null);
+check("a link's id is 22 characters of URL-safe base64, and nothing shorter or stranger",
+  /check/.test(await refused("update projects set game_share='short' where id=$1", [pa.id]) ?? "")
+  && /check/.test(await refused("update projects set game_share='Ab3_-x9QzRt7LmN2pK8wY/' where id=$1", [pa.id]) ?? ""));
+check("a link is shared", (await refused("update projects set game_share=$1 where id=$2", [link, pa.id])) === null
+  && (await one("select id from projects where game_share=$1", [link])).id === pa.id);
+check("no two projects share one link", /duplicate key/.test(await refused("update projects set game_share=$1 where id=$2", [link, pb.id]) ?? ""));
+check("stopping it leaves no link, as every unshared project has none", (await refused("update projects set game_share=null where id=$1", [pa.id])) === null
+  && (await one("select count(*)::int n from projects where game_share is not null")).n === 0);
 check("one Epic connection per user", /duplicate key/.test(await refused(`insert into epic_connections (user_id,login,token_encrypted) values ('${A}','x','y')`) ?? ""));
 const pc = await one("insert into projects (user_id,name,discipline) values ($1,'Gone','media') returning *", [A]);
 const ec = await one("select * from moody_request_session($1,'blender','cpu','auto',1,5,$2)", [A, pc.id]);

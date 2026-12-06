@@ -14,14 +14,14 @@
  * The point follows the character with exponential easing,
  * slower vertically so a jump does not jolt the view, and the drag's angles are eased a little so
  * the view never steps. The arm is shortened where it would pass into a block or under the floor,
- * found by sampling the world's height field along it: it pulls in at once and lets out slowly,
+ * found by sampling the world's height field, and the floating things above it, along it: it pulls in at once and lets out slowly,
  * so the character is never hidden and the camera never pumps. Nothing here allocates per frame.
  * @module
  */
 import { PerspectiveCamera } from 'three';
 import { wrapAngle } from './sim';
 import { DEFAULTS, type Tuning } from './tuning';
-import { supportHeight, type World } from './world';
+import { nearFloating, supportHeight, type World } from './world';
 
 /** How far the camera may look down on the character, in radians above the horizontal. */
 const PITCH_MAX = 1.25;
@@ -103,7 +103,7 @@ export class OrbitCamera {
   update(dt: number, x: number, y: number, z: number, tuning: Tuning, world: World): void {
     const scale = Math.min(4, Math.max(0.4, tuning.height / DEFAULTS.height));
     // A player falling off the floor is watched from above rather than followed down into the void.
-    const targetY = Math.max(y, world.floor.top - 1.5) + tuning.cameraHeight * scale;
+    const targetY = Math.max(y, world.floorTop - 1.5) + tuning.cameraHeight * scale;
     const distance = tuning.cameraDistance * scale;
     if (this.cut) {
       this.lookX = x;
@@ -136,7 +136,7 @@ export class OrbitCamera {
 
     const camX = this.lookX + backX * this.arm;
     const camZ = this.lookZ + backZ * this.arm;
-    const ground = supportHeight(world, camX, camZ, 0);
+    const ground = supportHeight(world, camX, camZ, 0, this.lookY);
     const camY = Math.max(this.lookY + backY * this.arm, ground + CLEARANCE);
     this.camera.position.set(camX, camY, camZ);
     this.camera.lookAt(this.lookX, this.lookY, this.lookZ);
@@ -160,7 +160,11 @@ export class OrbitCamera {
       const pz = this.lookZ + backZ * along;
       // Low ground under the arm is fine (the camera rises over it); a block standing taller than
       // the arm at that point is not.
-      if (supportHeight(world, px, pz, CLEARANCE) > py - CLEARANCE && supportHeight(world, px, pz, 0) > this.lookY - 0.2) {
+      if (
+        (supportHeight(world, px, pz, CLEARANCE, py + CLEARANCE) > py - CLEARANCE &&
+          supportHeight(world, px, pz, 0, this.lookY) > this.lookY - 0.2) ||
+        nearFloating(world, px, py, pz, CLEARANCE)
+      ) {
         return Math.max(0.6, (distance * (i - 1)) / ARM_SAMPLES);
       }
     }

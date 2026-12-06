@@ -259,6 +259,7 @@ import base64
 from concurrent.futures import ThreadPoolExecutor
 import difflib
 import functools
+import hashlib
 import json
 import logging
 import math
@@ -445,6 +446,21 @@ VIDEO_SECONDS = 1200
 AUDIO_WAIT_SECONDS = 600
 # The longest a `fal_run` call may take: a 3D model, an upscaled clip, or a training run outlasts a picture
 RUN_SECONDS = 1800
+# How long a game tool waits for the person's page to say what it made of a change (`game.settled`), once the page took
+# the request: the page answers within its own bound (30 s, `SETTLE_LIMIT_MS` in the studio's `gameEngine.ts`) with
+# what it knows, so this is that and a margin
+SETTLE_SECONDS = 35.0
+# The method of the page's game that answers once it applied a revision of the manifest, and the one that reads its state
+SETTLED_METHOD = "game.settled"
+# Where in the project's folder of the bucket a game's scripts are kept, one file for each version written
+GAME_FOLDER = "game"
+# Where a thing given no place lands: this far ahead of the player, in meters, and this far from the next one beside it
+PLACE_AHEAD = 4.0
+PLACE_APART = 2.0
+# What a game tool says where no page has the game open to take a change at once
+GAME_UNSEEN = (
+    "No page has the game open now, so no one saw it yet: it plays this way as soon as the person opens the project."
+)
 # How many of fal's models `fal_models` lists unless asked for another number, and at most
 FAL_MODELS_LISTED = 10
 FAL_MODELS_MOST = 50
@@ -476,7 +492,7 @@ APPROVAL_EXPIRED = "expired"
 TREG_DEFAULT_USD = 0.2
 # The tools that spend the person's credits on a provider of Moody's, each refused before it reaches the provider at a
 # balance of nothing (`Turn.spent_out`); `connector_call` is refused where the relay counts it (`Sessions.connector_admit`)
-SPENDING_TOOLS = frozenset({"generate_image", "generate_video", "generate_audio", "fal_run", "game_character", "treg_call"})
+SPENDING_TOOLS = frozenset({"generate_image", "generate_video", "generate_audio", "fal_run", "game_character", "game_prop", "treg_call"})
 # The margin item a generation tool's work is charged under, by what it makes
 MADE_ITEMS = {"image": "images", "video": "videos", "audio": "sound"}
 TREG_MOST_USD = 25.0
@@ -1003,8 +1019,8 @@ def artifact_description(catalog: genui.UiCatalog) -> str:
     """
     hosts = {group: ", ".join(names) for group, names in catalog.data["artifact"].items()}
     return (
-        "Publish a web page for the project, which the person opens beside the chat: a page, a website, a mockup, a "
-        "small tool or game, whatever they asked for as an artifact or as something to open and use. Not for a short "
+        "Publish a web page for the project, which the person opens beside the chat: a page, a website, a mockup, or a "
+        "small tool, whatever they asked for as an artifact or as something to open and use. Not for a short "
         "answer. It is kept in the library under Artifacts, tagged @ and its name: library_list lists them, and "
         "library_read reads a page back to change it. To change a page already published, give its name: "
         "publishing under it updates that artifact in place. With no name, a new page is published. What a page may do: it is a self-contained page, its own markup, inline styles, and "
@@ -1014,7 +1030,9 @@ def artifact_description(catalog: genui.UiCatalog) -> str:
         "pop-ups (alert, confirm, and prompt do nothing), and no navigation away: a link to a place in the page "
         '(href="#pricing") scrolls there, and any other link goes nowhere, so a site of several pages is one page with '
         "sections or views its own script switches. It starts as a browser starts a page: a white background and default type, unless the page styles itself. "
-        "Moody's theme is not injected."
+        "Moody's theme is not injected. A project's Three.js game is never an artifact: the game on the person's "
+        "Screen is the game, and every change to it (its world, look, things, models, rules, sound, and character) is "
+        "made in place with the game_ tools, never published here as a page or a copy."
     )
 
 
@@ -1342,6 +1360,83 @@ TOOLS = [
         },
         ["tuning"],
         activity="processing", main_only=True,
+    ),
+    tool(
+        "game_world",
+        "Change the world of the Three.js game on the person's Screen, in place: that game is the game, and this is "
+        "how its world changes. One call does a whole restyle: set look settings, add things, change things by id "
+        "(one id, a list, or \"all\"), remove things, or reset to the base world. The person's game takes it at once "
+        "without reloading: the player stays where it stands, and the character is never touched by it. It answers "
+        "what changed, what the page could not do, and a picture of the game: that is the look after it, so no "
+        "screenshot or game.state follows unless it reports a problem, and the reply is one or two plain sentences, "
+        "no list. Change only "
+        "what was asked, and make "
+        "things of shapes (a disco ball is a sphere with facets, metal, and spin; a neon sign a box that glows): "
+        "instant and free. A thing given no place lands in front of the player. The base world's things are listed "
+        "below; the turn's state lists, by id, every thing added or changed since and every base thing removed.\n"
+        + game.world_reference(),
+        {
+            "look": {
+                "type": "object",
+                "description": 'Look settings by name; null puts one back: {"sky": "#0b0720", "sunStrength": 0.3}.',
+            },
+            "add": {
+                "type": "array",
+                "items": {"type": "object"},
+                "description": 'New things, each {"id", "shape", fields...}: [{"id": "disco-ball", "shape": "sphere", '
+                '"at": [0, 5, 6], "size": [1.6, 1.6, 1.6], "metal": 1, "rough": 0.15, "facets": true, "spin": 40}].',
+            },
+            "change": {
+                "type": "array",
+                "items": {"type": "object"},
+                "description": 'Changes, each naming its things by "id" (an id, a list of ids, or "all") and the fields '
+                'to set; null puts a field back to its default: [{"id": "wall", "color": "#ff2bd6", "glow": 1}].',
+            },
+            "remove": {**STRINGS, "description": "The ids of things to take out of the world."},
+            "reset": {"type": "boolean", "description": "true puts the base world and the default look back before the rest."},
+        },
+        [],
+        activity="creating", main_only=True,
+    ),
+    tool(
+        "game_prop",
+        "Make a 3D model from a picture in the library and place it in the Three.js game's world, in one call: a "
+        "statue, a vehicle, a creature, anything shapes cannot make. Shapes first: use this only for what game_world's "
+        "shapes cannot make, or when the person asks for a model. The picture is the entry's newest image: one "
+        "object, whole, from the front or three-quarters, on a plain light background. The game shows the picture "
+        "standing in the world at once, and the model in its place once it is built, usually within a minute or two; "
+        "a failed build keeps the picture. The person approves it first, with its price, and the model is kept in the "
+        "same entry. A Three.js game only.",
+        {
+            "image": {"type": "string", "description": "The tag of the library entry whose picture is the thing, like @cat-statue."},
+            "thing": {
+                "type": "object",
+                "description": 'The thing\'s id and any field game_world takes, like {"id": "cat-statue", "at": [-4, 0, 3], '
+                '"size": [1, 1.4, 1], "turn": 90}; its id is the tag\'s when left out, and with no place it lands in front '
+                "of the player.",
+            },
+        },
+        ["image"],
+        activity="creating", approval="ask", main_only=True,
+    ),
+    tool(
+        "game_script",
+        "Write, replace, or remove a script of the Three.js game: what data cannot say, such as things to collect "
+        "and a score, an enemy, a goal, a moving platform, or sound. Scripts run inside the game against its small "
+        "API (the games skill's references/game-scripts.md; read it before your first script). The game takes it at "
+        "once, and the answer says what the page reported: a script that fails is turned off and named, and the "
+        "game goes on. Write it under the same name to replace it.",
+        {
+            "name": {"type": "string", "description": "The script's name, a slug like coins; the same name replaces it."},
+            "code": {"type": "string", "description": "The script's whole code, as the API reference writes it."},
+            "files": {
+                **STRINGS,
+                "description": "Tags of library entries whose newest file the script reads by its name, like @theme for music.",
+            },
+            "remove": {"type": "boolean", "description": "true removes the script and everything it added."},
+        },
+        ["name"],
+        activity="creating", main_only=True,
     ),
     tool(
         "treg_search",
@@ -2178,6 +2273,19 @@ def catalog_answer(catalog: dict[str, Any], action: str, match: str | None, name
     else:
         answer["tools"] = [by_tool[name] for name in names if name in by_tool]
     return answer
+
+
+def facing_of(settled: dict[str, Any] | None) -> tuple[float, float] | None:
+    """The level way the player faces, as `(x, z)` of unit length, from a page's `game.settled` answer, or nothing.
+
+    The page gives `facing` as `[sin(yaw), 0, cos(yaw)]`; one that is not
+    three finite numbers, or has no level length, is read as not given.
+    """
+    given = (settled or {}).get("facing")
+    if not (isinstance(given, list) and len(given) == 3 and all(game.number(one) for one in given)):
+        return None
+    length = math.hypot(given[0], given[2])
+    return (given[0] / length, given[2] / length) if length > 1e-6 else None
 
 
 def credits_said(credits: float) -> str:
@@ -3165,7 +3273,7 @@ class Agent:
     def game_state(self, turn: Turn) -> list[str]:
         """What a turn's start says of the project's game where its kind plays one (`game.state_lines`), and nothing otherwise."""
         app = self.sessions.catalog.game_app(turn.project)
-        return game.state_lines(self.game_manifest(turn), browser.engine_id(app)) if app else []
+        return game.state_lines(self.game_manifest(turn), browser.engine_id(app), bool(turn.project.get("game_share"))) if app else []
 
     def ready_state(self, project: dict[str, Any]) -> list[str]:
         """What a turn's start says of what the agent can use without asking first: its workspace and the connected services.
@@ -3485,6 +3593,8 @@ class Agent:
             return self.spend_detail(name, arguments)
         if name == "game_character":
             return self.build_detail()
+        if name == "game_prop":
+            return self.build_detail("A 3D model", game.prop())
         if name == "treg_call":
             return self.treg_spend_detail(arguments)
         if name == "connector_call":
@@ -3585,17 +3695,18 @@ class Agent:
         item = MADE_ITEMS[made] if made else self.fal_run_item(endpoint)
         return ", ".join(parts) + self.priced_at(endpoint, units, count if name == "generate_audio" else 1, item) + "."
 
-    def build_detail(self) -> str:
-        """What a character's build will cost the person: the units fal bills a build (`character.units`) at the endpoint's price.
+    def build_detail(self, made: str = "A 3D character", service: dict[str, Any] | None = None) -> str:
+        """What a build of the game will cost the person: the units fal bills one (`units` of its block) at the endpoint's price.
 
-        fal's own estimate of a call of the endpoint is no guide here (it says
-        nothing for an endpoint with few past calls), and a single unit's price
-        under-quotes a build that is billed more than one, so the build is
-        quoted as it is billed, at the margin it is charged under.
+        A character's build (`character`) and a prop's (`prop`) are quoted
+        alike. fal's own estimate of a call of the endpoint is no guide here
+        (it says nothing for an endpoint with few past calls), and a single
+        unit's price under-quotes a build that is billed more than one, so the
+        build is quoted as it is billed, at the margin it is charged under.
         """
-        service = game.character()
+        service = service or game.character()
         endpoint = service["endpoint"]
-        return f"A 3D character on {endpoint}" + self.priced_at(endpoint, dict(service["units"]), 1, self.fal_run_item(endpoint)) + "."
+        return f"{made} on {endpoint}" + self.priced_at(endpoint, dict(service["units"]), 1, self.fal_run_item(endpoint)) + "."
 
     def fal_run_item(self, endpoint: str) -> str:
         """The margin item a fal run of an endpoint is charged under (`fal_endpoint_item`)."""
@@ -3693,6 +3804,9 @@ class Agent:
             "fal_run": f"Running {arguments.get('endpoint', '')} on fal",
             "game_character": f"Building {arguments.get('name') or arguments.get('image', 'the character')} in 3D",
             "game_set": "Tuning the game",
+            "game_world": "Changing the game's world",
+            "game_prop": f"Building {arguments.get('image') or 'a model'} in 3D for the game",
+            "game_script": f"{'Removing' if arguments.get('remove') else 'Writing'} the game's {arguments.get('name') or ''} script".replace("  ", " "),
             "treg_search": f"Searching treg for {arguments.get('query', '')}",
             "treg_tool": f"Reading {arguments.get('tool', '')} on treg",
             "treg_call": f"Calling {arguments.get('tool', '')} on treg",
@@ -4699,6 +4813,403 @@ class Agent:
         return Result(
             f"The person's game plays with {said} now. Knobs that differ from their defaults: {differs}.", f"Tuned the game: {said}"
         )
+
+    def game_seen(self, turn: Turn, rev: int) -> tuple[dict[str, Any] | None, str]:
+        """What the person's page made of a revision of the game, as its `game.settled` answers: `{rev, tier, problems, position, facing?}`.
+
+        `position` is where the player's feet are, and `facing`, where the
+        page gives it, the level unit vector the player faces
+        (`[sin(yaw), 0, cos(yaw)]`, as its `game.state` reports it), which
+        `placed` puts new things ahead along (`facing_of`).
+
+        The page answers once its game applied that revision or a later one,
+        or after its own bound with what it knows. A page the log does not
+        last say is ready is not asked, and one that takes nothing in
+        `browser.CLAIM_SECONDS` is none, so a change made while the project
+        is closed is saved all the same and said not to be seen
+        (`GAME_UNSEEN`).
+
+        Returns:
+            The page's answer, or nothing, and where nothing, why in a sentence.
+
+        Raises:
+            TurnStopped: The turn was stopped while this waited.
+        """
+        app = self.playing(turn)
+        if app not in self.page(turn).ready([app]):
+            return None, GAME_UNSEEN
+        try:
+            answered = self.ask_page(turn, app, "call", seconds=SETTLE_SECONDS, method=SETTLED_METHOD, params={"rev": rev}).result
+        except Refused as refused:
+            if refused.message == browser.NO_PAGE_ANSWERED:
+                return None, GAME_UNSEEN
+            return None, f"The change is saved, and the page did not say what it made of it: {refused.message}"
+        settled = answered["result"] if isinstance(answered, dict) and "result" in answered else answered
+        if not isinstance(settled, dict):
+            return None, "The change is saved, and the page's answer said nothing of it."
+        return settled, ""
+
+    def game_picture(self, turn: Turn) -> dict[str, Any] | None:
+        """A picture of the person's game now, as the model takes one, or nothing where the page gives none."""
+        app = self.playing(turn)
+        try:
+            answer = self.ask_page(turn, app, "screenshot")
+            picture = self.page_file(turn, app, answer, self.sessions.config.preview_limit_bytes, f"{self.app_name(app)}'s screen")
+        except Refused:
+            return None
+        kind = next((kind for start, kind, _ in PICTURE_SIGNATURES if picture.startswith(start)), None)
+        if kind is None:
+            return None
+        if len(picture) <= LOOK_BYTES:
+            return self.picture_block(picture, kind)
+        try:
+            return self.picture_block(picture_of(picture, "image"))
+        except NoPicture:
+            return None
+
+    def game_report(self, turn: Turn, manifest: dict[str, Any], said: str, look: bool, only: str | None = None) -> list[dict[str, Any]]:
+        """A game tool's answer once its change is written: what changed, what the page made of it, and a picture where `look`.
+
+        The page's problems are its own words, each naming the thing,
+        setting, or script it concerns; `only` keeps those of one script. The
+        change is said to be seen, and pictured, only where the page answered
+        with this revision or a later one; an answer of an older revision, or
+        of none, means the change is saved and not yet shown.
+        """
+        settled, why = self.game_seen(turn, manifest["rev"])
+        problems = [
+            problem
+            for problem in (settled or {}).get("problems") or []
+            if isinstance(problem, dict) and (only is None or problem.get("where") == only)
+        ]
+        applied = settled.get("rev") if settled else None
+        shown = isinstance(applied, int) and not isinstance(applied, bool) and applied >= manifest["rev"]
+        if settled is None:
+            seen = why
+        elif not shown:
+            seen = (
+                "The change is saved, but the page had not applied it when it answered, so the person does not see it "
+                "yet; their game takes it as soon as their page does."
+            )
+        else:
+            seen = "The person's game shows it now."
+        text = f"{said} {seen}"
+        if problems:
+            text += " What the page could not do: " + "; ".join(f"{one.get('where')}: {one.get('message')}" for one in problems)
+        facts = {"rev": manifest["rev"], "seen": shown, "problems": problems}
+        if settled and isinstance(settled.get("position"), list):
+            facts["player_at"] = settled["position"]
+        facing = facing_of(settled)
+        if facing is not None:
+            facts["facing"] = [round(facing[0], 3), 0, round(facing[1], 3)]
+        blocks: list[dict[str, Any]] = [{"type": "text", "text": f"{text}\n{json.dumps(facts)}"}]
+        picture = self.game_picture(turn) if look and shown else None
+        if picture is not None:
+            blocks.append(picture)
+        return blocks
+
+    def game_files(
+        self, turn: Turn, files: list[dict[str, Any]], tags: list[str], kinds: list[str]
+    ) -> tuple[list[dict[str, Any]], list[str], list[str]]:
+        """Library entries brought into a game's files: each tag's newest file of one of `kinds` (any file with none), and the names they are kept under.
+
+        A file whose name another file of the game holds is kept under a new
+        one (`game.file_added`); the third value says so for each, as
+        `theme.mp3 is stored as theme-2.mp3`, since a script asks for a file
+        by the name it is kept under.
+
+        Raises:
+            Refused: 404 for a tag no entry has, 409 for an entry with no such file.
+        """
+        names, renamed = [], []
+        for tag in tags:
+            (row,) = self.sessions.assets_by_tags(turn.project, [tag])
+            endings = tuple(f".{kind.lower()}" for kind in kinds)
+            media = next((item for item in row["media"] if not endings or item["name"].lower().endswith(endings)), None)
+            if media is None:
+                wanted = ", ".join(endings) or "file"
+                raise Refused(409, f"{row['tag']} has no {wanted} for the game. Make or add one first.")
+            files, name = game.file_added(files, media["name"], media["path"])
+            names.append(name)
+            if name != media["name"]:
+                renamed.append(f"{media['name']} is stored as {name}")
+        return files, names, renamed
+
+    def tagged_things(
+        self, turn: Turn, files: list[dict[str, Any]], given: Any, what: str
+    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        """Things as `game_world` takes them, each a JSON object, with every file field given as a library tag replaced by its file's name.
+
+        A file field (`game.file_fields`) given `@tag` brings that entry's
+        newest file of the field's kinds into the game's files
+        (`game_files`), so a poster or a model already in the library goes
+        into the world in the same call.
+
+        Raises:
+            Refused: 400 for a list that is not of objects; and as `game_files` does.
+        """
+        if given is None:
+            return files, []
+        if not isinstance(given, list) or not all(isinstance(one, dict) for one in given):
+            raise Refused(400, f"{what} is a list of objects, one a thing.")
+        table = game.world_tables()["thing"]
+        things = []
+        for one in given:
+            thing = dict(one)
+            for name, value in list(thing.items()):
+                field = table.get(name) or {}
+                if field.get("type") == "file" and isinstance(value, str) and value.startswith("@"):
+                    files, (thing[name],), _ = self.game_files(turn, files, [value], list(field.get("kinds", [])))
+            things.append(thing)
+        return files, things
+
+    def placed(self, turn: Turn, manifest: dict[str, Any], things: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Things to add with a place for each the agent gave none (`prop.place`): a row ahead of where the player stands.
+
+        Where the player stands and faces is the page's to say
+        (`game_seen`), asked only when a thing needs a place; with no page it
+        is the world's middle, facing +z, and so is a facing the page does
+        not give (`facing_of`). The things stand `PLACE_AHEAD` along the
+        facing, side by side across it, `PLACE_APART` from each other.
+        """
+        place = game.prop().get("place")
+        loose = [thing for thing in things if place and place not in thing]
+        if not loose:
+            return things
+        settled, _ = self.game_seen(turn, manifest["rev"])
+        at = (settled or {}).get("position")
+        x, y, z = at if isinstance(at, list) and len(at) == 3 and all(game.number(one) for one in at) else (0.0, 0.0, 0.0)
+        ahead_x, ahead_z = facing_of(settled) or (0.0, 1.0)
+        middle = (len(loose) - 1) / 2
+        for count, thing in enumerate(loose):
+            # Across the facing is its level perpendicular, which is +x for a player facing +z
+            side = (count - middle) * PLACE_APART
+            thing[place] = [
+                round(x + ahead_x * PLACE_AHEAD + ahead_z * side, 2),
+                round(max(y, 0.0), 2),
+                round(z + ahead_z * PLACE_AHEAD - ahead_x * side, 2),
+            ]
+        return things
+
+    def tool_game_world(
+        self,
+        turn: Turn,
+        look: dict[str, Any] | None = None,
+        add: list[dict[str, Any]] | None = None,
+        change: list[dict[str, Any]] | None = None,
+        remove: list[str] | None = None,
+        reset: bool = False,
+    ) -> Result:
+        """Change the game's world in one call, held to `game.json`'s tables (`game.world_changed`), as one `game` event the page applies in place.
+
+        The character and the tuning are left as they are. Library tags in
+        file fields come in as the game's files (`tagged_things`), a thing
+        given no place lands ahead of the player (`placed`), and only the
+        files something still names stay (`game.kept_files`). The answer is
+        what the page made of it, with a picture (`game_report`). A change
+        that changes nothing writes nothing.
+
+        Raises:
+            Refused: 409 for a project that is no game, 400 for nothing to change; and as `game.world_changed`,
+                `tagged_things`, and `game_files` do. Nothing is written then.
+        """
+        self.playing(turn)
+        if not (look or add or change or remove or reset):
+            raise Refused(400, "Say what to change: look, add, change, remove, or reset.")
+        if look is not None and not isinstance(look, dict):
+            raise Refused(400, 'look is an object of settings: {"sky": "#0b0720"}.')
+        if remove is not None and not (isinstance(remove, list) and all(isinstance(one, str) for one in remove)):
+            raise Refused(400, "remove is a list of ids.")
+        previous = self.game_manifest(turn)
+        current = {**game.EMPTY, **(previous or {})}
+        files, added = self.tagged_things(turn, list(current["files"]), add, "add")
+        files, changes = self.tagged_things(turn, files, change, "change")
+        world, said = game.world_changed(
+            current["world"], [file["name"] for file in files], look, self.placed(turn, current, added), changes, remove, reset
+        )
+        if world == current["world"] or current["world"] is None and world == game.base_world():
+            return Result("Nothing changed: the world already is so.", "The world already is so")
+        manifest = self.change_game(turn, previous, world=world, files=game.kept_files({**current, "world": world, "files": files}))
+        count = len((world or game.base_world())["things"])
+        told = f"The world of the person's game changed: {'; '.join(said)}. It holds {count} things; the character was not touched."
+        return Result(self.game_report(turn, manifest, told, look=True), f"Changed the game's world: {'; '.join(said)}"[:200])
+
+    def tool_game_script(
+        self, turn: Turn, name: str, code: str | None = None, files: list[str] | None = None, remove: bool = False
+    ) -> Result:
+        """Write, replace, or remove one of the game's scripts, its code kept as a file of the project, as one `game` event.
+
+        The code is never in the event: each version is a new file under the
+        project's `game/` folder of the bucket, named in the manifest's
+        `files`, which the page fetches as it does a model. `files` brings
+        library entries the script reads into the game's files and names
+        them on the script, so they stay while it does. The answer is what
+        the page reported of this script (`game_report`).
+
+        Raises:
+            Refused: 409 for a project that is no game; 400 for a name that is no slug or no code to write;
+                404 for a script to remove that the game does not have; 413 for code over `scripts.limits.bytes`
+                or a script past `scripts.limits.count`; and as `game_files` does. The same code and files as
+                the script already has write nothing.
+        """
+        self.playing(turn)
+        if not isinstance(name, str) or not game.SLUG.fullmatch(name):
+            raise Refused(400, "A script's name is a slug of lowercase letters, digits, and hyphens, like coins.")
+        previous = self.game_manifest(turn)
+        current = {**game.EMPTY, **(previous or {})}
+        scripts = [script for script in current["scripts"] if script["name"] != name]
+        had = len(scripts) != len(current["scripts"])
+        kept = game.kept_files({**current, "scripts": scripts})
+        if remove:
+            if not had:
+                known = ", ".join(script["name"] for script in current["scripts"]) or "none"
+                raise Refused(404, f"The game has no script {name}. Its scripts: {known}.")
+            said = f"The script {name} is removed, and everything it added with it."
+        else:
+            if not isinstance(code, str) or not code.strip():
+                raise Refused(400, "Give the script's whole code.")
+            limits = game.script_limits()
+            size = len(code.encode())
+            if limits.get("bytes") is not None and size > limits["bytes"]:
+                raise Refused(413, f"A script can be up to {limits['bytes'] // 1024} KB; this one is {size // 1024} KB.")
+            if not had and limits.get("count") is not None and len(scripts) >= limits["count"]:
+                raise Refused(413, f"A game runs at most {limits['count']} scripts. Replace or remove one first.")
+            kept, uses, renamed = self.game_files(turn, kept, files or [], [])
+            # Named by its code, so the page, which caches a file by its path, downloads and restarts it only when the code changed
+            digest = hashlib.sha256(code.encode()).hexdigest()[:16]
+            path = f"{turn.project['user_id']}/{turn.project['id']}/{GAME_FOLDER}/{digest}-{name}.js"
+            before = next((script for script in current["scripts"] if script["name"] == name), None)
+            paths = {file["name"]: file["path"] for file in current["files"]}
+            if before and paths.get(before["file"]) == path and before.get("files", []) == uses:
+                return Result(f"Nothing changed: the script {name} already is this code, with these files.", "The script already is so")
+            self.store.upload(LIBRARY_BUCKET, path, code.encode(), "text/javascript")
+            kept, file = game.file_added(kept, f"{name}.js", path)
+            scripts.append({"name": name, "file": file, **({"files": uses} if uses else {})})
+            said = f"The script {name} is {'replaced' if had else 'written'} ({size} bytes)."
+            if uses:
+                said += f" It reads with game.file: {', '.join(uses)}."
+            if renamed:
+                said += f" Mind the names: {'; '.join(renamed)}."
+        manifest = self.change_game(turn, previous, scripts=scripts, files=game.kept_files({**current, "scripts": scripts, "files": kept}))
+        running = ", ".join(script["name"] for script in scripts) or "none"
+        told = f"{said} Scripts the game runs: {running}."
+        return Result(self.game_report(turn, manifest, told, look=False, only=name), said)
+
+    def tool_game_prop(self, turn: Turn, image: str, thing: dict[str, Any] | None = None) -> Result:
+        """Make a 3D model of a library picture on the service `game.json`'s `prop` names, and place it in the game's world.
+
+        It is `game_character`'s path for a thing of the world: the call is
+        settled first (`fal_input`), so it is asked about, priced, and refused
+        before anything changes; the thing is held to the tables with its
+        picture before anything is spent; then the world takes the thing with
+        its picture and when the build began, which the game shows standing
+        at once; once the model is back it is kept in the picture's own entry
+        and the thing takes it and when it ended. The thing's fields for
+        these, and for its place, are the ones `prop` names (`picture_field`,
+        `model_field`, `build_fields`, `place`). A build that fails, is
+        stopped, or brings no model sets its failure and end and keeps the
+        picture. Library tags in `thing`'s file fields come in as
+        `game_world`'s do (`tagged_things`).
+
+        The thing is named after the picture's tag unless `thing` gives an
+        id. An id held by a model built from this same picture is that
+        model built again: it is replaced, keeping its place and the fields
+        it set. Any other thing is never replaced: a default id it holds
+        gives way to a fresh one (`game.id_from`), and an id the agent gave
+        is refused. The result says which happened.
+
+        Raises:
+            Refused: 409 for a project that is no game, an entry with no picture, or a given id another thing
+                holds; 404 for a tag no entry has; 400 for a thing the tables refuse; 502 for a result with no
+                model to keep; and as `fal_input` and `tagged_things` do.
+            GenerationStopped: The turn was stopped while the model was built.
+        """
+        self.playing(turn)
+        service = game.prop()
+        build = game.build_fields()
+        picture_field, model_field = service["picture_field"], service["model_field"]
+        (row,) = self.sessions.assets_by_tags(turn.project, [image])
+        picture = next((item for item in row["media"] if item["kind"] == "image"), None)
+        if picture is None:
+            raise Refused(409, f"{row['tag']} has no picture yet. Make its picture first, then build it.")
+        if thing is not None and not isinstance(thing, dict):
+            raise Refused(400, 'thing is an object of fields: {"id": "cat-statue", "at": [-4, 0, 3]}.')
+        found, arguments, sent = self.fal_input(turn, service["endpoint"], dict(service["input"]), {service["image"]: [image]})
+        previous = self.game_manifest(turn)
+        current = {**game.EMPTY, **(previous or {})}
+        files, picture_name = game.file_added(list(current["files"]), picture["name"], picture["path"])
+        files, given = self.tagged_things(turn, files, None if thing is None else [thing], "thing")
+        asked = dict(given[0]) if given else {}
+        by_id = {one["id"]: one for one in (current["world"] or game.base_world())["things"]}
+
+        def rebuilt(one: dict[str, Any]) -> bool:
+            return one["shape"] == service["shape"] and one.get(picture_field) == picture_name
+
+        wanted = game.slugged(row["tag"], 40)
+        chose = bool(asked.get("id"))
+        if chose:
+            named = asked["id"]
+            if named in by_id and not rebuilt(by_id[named]):
+                raise Refused(
+                    409,
+                    f"The world already has {named}, which is not a model of {row['tag']}: give the model another id, "
+                    f"or remove or change {named} with game_world first.",
+                )
+        else:
+            named = wanted if wanted in by_id and rebuilt(by_id[wanted]) else game.id_from(row["tag"], by_id)
+        earlier = by_id.get(named)
+        if earlier is not None:
+            asked = {**{key: value for key, value in earlier.items() if key not in (model_field, *build.values())}, **asked}
+            how = f"It replaces the earlier model of {row['tag']}, {named}, where it stood."
+        elif named != wanted and not chose:
+            how = f"It is {named}, since the world's {wanted or 'id'} is another thing, which is left as it is."
+        else:
+            how = ""
+        asked.update({"id": named, "shape": service["shape"], picture_field: picture_name})
+        world, _ = game.world_changed(
+            current["world"], [file["name"] for file in files], add=self.placed(turn, current, [asked]),
+            remove=[named] if earlier is not None else None,
+        )
+        started = time.time()
+
+        def with_thing(manifest: dict[str, Any], files: list[dict[str, Any]], **fields: Any) -> dict[str, Any]:
+            things = [{**one, **fields} if one["id"] == named else one for one in manifest["world"]["things"]]
+            changed_world = {**manifest["world"], "things": things}
+            return self.change_game(turn, manifest, world=changed_world, files=game.kept_files({**manifest, "world": changed_world, "files": files}))
+
+        def ended(manifest: dict[str, Any], files: list[dict[str, Any]], failed: str, at: float) -> dict[str, Any]:
+            return with_thing(manifest, files, **{build["failed"]: failed, build["finished"]: at})
+
+        building = with_thing({**current, "world": world}, files, **{build["started"]: started})
+        try:
+            output, made, left, credits = self.fal_ran(turn, found, arguments, sent)
+            wanted_file = next((one for field in service["model"] for one in made if one.where == field), None)
+            target, media, _ = self.keep(turn, [wanted_file.url], row, row["tag"].lstrip("@"), left) if wanted_file else (row, [], [])
+        except (GenerationStopped, TurnStopped):
+            ended(building, building["files"], BUILD_STOPPED, time.time())
+            raise
+        except Exception:
+            ended(building, building["files"], game.BUILD_FAILED, time.time())
+            raise
+        finished = time.time()
+        if not media or target is None:
+            ended(building, building["files"], game.NO_MODEL, finished)
+            charged = "" if credits is None else f" The call was charged, {credits_said(credits)}, as fal billed it."
+            raise Refused(
+                502,
+                f"{found.id} answered without a model to keep ({'; '.join(left) or 'none of ' + ', '.join(service['model'])})."
+                f"{charged} The picture stays in the game.",
+            )
+        kept = target["media"][0]
+        files, model_name = game.file_added(building["files"], kept["name"], kept["path"])
+        built = with_thing(building, files, **{model_field: model_name, build["finished"]: finished})
+        seconds = finished - started
+        facts = {"model": found.id, "thing": named, "saved_to": row["tag"], "seconds": round(seconds, 1), "credits": credits}
+        told = (
+            f"{named} is in the game as a 3D model, {seconds:.0f} seconds after the build started, kept in {row['tag']} "
+            f"beside its picture; change it by its id with game_world. {how} {json.dumps(facts)}"
+        ).replace("  ", " ")
+        return Result(self.game_report(turn, built, told, look=True), self.costed(f"{named} in 3D in {seconds:.0f} s", credits), media=media)
 
     def require_treg(self) -> Treg:
         if self.treg is None:
@@ -6285,8 +6796,9 @@ class Agent:
         if app in self.sessions.catalog.game_apps:
             raise Refused(
                 409,
-                f"{self.app_name(app)} in the person's page takes no files and keeps none: its character comes "
-                "through game_character, and how it plays through game_set.",
+                f"{self.app_name(app)} in the person's page takes no files and keeps none through the engine tools: "
+                "its world changes with game_world, a model from a picture with game_prop, its rules and sound with "
+                "game_script, its character with game_character, and how it moves with game_set.",
             )
 
     def ask_page(self, turn: Turn, app: str, op: str, **fields: Any) -> browser.Answer:

@@ -7,7 +7,8 @@
 /**
  * The control plane's HTTP API: its types, the guards that check its responses, and the client.
  *
- * Every request but the health check carries the signed-in user's Supabase access token as a
+ * Every request but the health check and the read of a shared game ({@link readPlayedGame}, the
+ * play page's one request, made by whoever holds the link) carries the signed-in user's Supabase access token as a
  * bearer token, and all of them speak JSON but a media upload, which is multipart. A file attached to
  * a message is uploaded the same way, through `XMLHttpRequest` rather than `fetch`, since only it
  * reports how much of a body has been sent ({@link ControlPlane.attach}). A failure
@@ -791,6 +792,18 @@ const GAME_STAGES = ['image', 'model'] as const;
 /** One stage of a game's character. */
 export type GameStage = (typeof GAME_STAGES)[number];
 
+/**
+ * A file a game's world or scripts name, as the control plane links it: like a
+ * {@link GameFileLink}, but `url` is `null` for a file that is gone (deleted from the library,
+ * or outside the project's own folder), which the game plays without and reports.
+ */
+export interface GameFileEntry {
+  /** The name the world and the scripts know it by. */
+  name: string;
+  /** Where it is served from, a signed address that expires; `null` for a file that is gone. */
+  url: string | null;
+}
+
 /** A file of a game's character, as the control plane links it. */
 export interface GameFileLink {
   /** The file's name, whose extension says what it is. */
@@ -820,10 +833,33 @@ export interface GameCharacterData {
 }
 
 /**
+ * A Three.js game's world as its manifest holds it: the look settings that differ from their
+ * defaults and the whole list of things, base pieces included.
+ *
+ * Both stay unchecked beyond their shape here: the game checks every setting and thing against the
+ * tables of `moody/game.json` and names what it could not draw, so a field this page does not know
+ * never stops a game from loading.
+ */
+export interface GameWorldData {
+  /** Look settings by name. */
+  look: Record<string, unknown>;
+  /** Every thing in the world, each with an `id` and a `shape`. */
+  things: Record<string, unknown>[];
+}
+
+/** A script of a game: its name and the file of the manifest's `files` its code is in. */
+export interface GameScriptRef {
+  /** The script's name, unique in the game. */
+  name: string;
+  /** The name of the file of `files` that holds its code. */
+  file: string;
+}
+
+/**
  * A Three.js game's state, which the control plane stores and the studio's game applies: its
- * character and the tuning knobs that differ from their defaults (`moody/game.json`). Every change
- * raises `rev`, and the page applies the highest it has seen, from the game's route or its `game`
- * events alike.
+ * character, the tuning knobs that differ from their defaults (`moody/game.json`), its world, its
+ * scripts, and the files those name. Every change raises `rev`, and the page applies the highest it
+ * has seen, from the game's route or its `game` events alike.
  */
 export interface GameManifest {
   /** The revision, one higher with every change. */
@@ -832,12 +868,41 @@ export interface GameManifest {
   character: GameCharacterData | null;
   /** The knobs that differ from their defaults, by name. */
   tuning: Record<string, number>;
+  /** The world, or `null` for the base world with the default look. */
+  world: GameWorldData | null;
+  /** The scripts the game runs, in order. */
+  scripts: GameScriptRef[];
+  /** Every file the world and the scripts name, each by a name unique in the manifest. */
+  files: GameFileEntry[];
 }
 
 /** What the game's route answers: the manifest with its links freshly signed, and the control plane's clock. */
 export interface GameRead {
   /** The manifest, or `null` for a project with no game, or a game with nothing applied yet. */
   game: GameManifest | null;
+  /** The control plane's time as it answered, in epoch seconds. */
+  now: number;
+  /**
+   * The game's share link's identifier, `null` while it is not shared, or `undefined` from a control
+   * plane that offers no sharing (the demo's).
+   */
+  share?: string | null;
+}
+
+/** A game's share link, as making one answers. */
+export interface GameShare {
+  /** The link's identifier, the last part of its address. */
+  share: string;
+  /** The link as the control plane words it. */
+  url: string;
+}
+
+/** What a share link answers anyone who opens it: the game's name and its manifest, links signed. */
+export interface PlayedGame {
+  /** The game's name. */
+  name: string;
+  /** The game as it is now. */
+  game: GameManifest;
   /** The control plane's time as it answered, in epoch seconds. */
   now: number;
 }
@@ -1479,6 +1544,10 @@ export interface ControlPlane {
   browserReadFile(projectId: string, app: string, name: string): Promise<ArrayBuffer | null>;
   /** Reads a project's Three.js game: its manifest, with links signed anew, and the control plane's clock. */
   getGame(projectId: string): Promise<GameRead>;
+  /** Makes a link that plays the project's game for anyone, or answers the one there is. */
+  shareGame(projectId: string): Promise<GameShare>;
+  /** Stops the project's game's link, which then plays nothing; sharing again makes a new one. */
+  stopSharingGame(projectId: string): Promise<void>;
 }
 
 /** The status an {@link ApiError} carries when no response arrived at all. */
@@ -1489,6 +1558,9 @@ export const NOT_FOUND = 404;
 
 /** The status of a request the account lacks the credits for. */
 export const PAYMENT_REQUIRED = 402;
+
+/** The status of a request refused for coming too often, as reading too many share links at once from one address. */
+export const TOO_MANY_REQUESTS = 429;
 
 /** The status of a card locked in while a turn is still running. */
 export const TURN_RUNNING = 409;
@@ -1638,6 +1710,10 @@ const isBrowserRequest: Guard<BrowserRequest> = (value): value is BrowserRequest
 const isGameFileLink: Guard<GameFileLink> = (value): value is GameFileLink =>
   isRecord(value) && isString(value.name) && isWebUrl(value.url);
 
+/** Checks a value into a {@link GameFileEntry}: a file of the world or the scripts, linked or gone. */
+const isGameFileEntry: Guard<GameFileEntry> = (value): value is GameFileEntry =>
+  isRecord(value) && isString(value.name) && (value.url === null || isWebUrl(value.url));
+
 /** A game's character as it is sent, before a facing that is absent is read as none. */
 type GameCharacterReport = Omit<GameCharacterData, 'facing'> & { facing?: number };
 
@@ -1653,10 +1729,25 @@ const isGameCharacter: Guard<GameCharacterReport> = (value): value is GameCharac
   isNullableNumber(value.finished) &&
   isNullableString(value.failed);
 
-/** A game's manifest as it is sent, before tuning that is absent is read as none. */
-type GameReport = Omit<GameManifest, 'character' | 'tuning'> & {
+/** Checks a value into a {@link GameWorldData}. */
+const isGameWorld: Guard<GameWorldData> = (value): value is GameWorldData =>
+  isRecord(value) && isRecord(value.look) && arrayOf(isRecord)(value.things);
+
+/** Checks a value into a {@link GameScriptRef}. */
+const isGameScriptRef: Guard<GameScriptRef> = (value): value is GameScriptRef =>
+  isRecord(value) && isString(value.name) && isString(value.file);
+
+/**
+ * A game's manifest as it is sent, before what is absent is read as empty: no knobs, the base
+ * world, no scripts, and no files, as a manifest saved before those existed, and an older revision
+ * of the log, are sent.
+ */
+type GameReport = Omit<GameManifest, 'character' | 'tuning' | 'world' | 'scripts' | 'files'> & {
   character: GameCharacterReport | null;
   tuning?: Record<string, number>;
+  world?: GameWorldData | null;
+  scripts?: GameScriptRef[];
+  files?: GameFileEntry[];
 };
 
 /** Checks a value into tuning knobs: names mapped to numbers. */
@@ -1668,13 +1759,17 @@ const isGameReport: Guard<GameReport> = (value): value is GameReport =>
   isRecord(value) &&
   isNumber(value.rev) &&
   nullable(isGameCharacter)(value.character) &&
-  optional(isKnobs)(value.tuning);
+  optional(isKnobs)(value.tuning) &&
+  optional(nullable(isGameWorld))(value.world) &&
+  optional(arrayOf(isGameScriptRef))(value.scripts) &&
+  optional(arrayOf(isGameFileEntry))(value.files);
 
 /**
  * Reads a game's manifest as it is sent.
  *
  * @param report The manifest as sent.
- * @returns The manifest, with no knobs where it named none and a character turned by nothing where it named no facing.
+ * @returns The manifest, with what it left out read as empty and a character turned by nothing
+ *   where it named no facing.
  */
 function toGame(report: GameReport): GameManifest {
   const { character } = report;
@@ -1682,14 +1777,80 @@ function toGame(report: GameReport): GameManifest {
     rev: report.rev,
     character: character === null ? null : { ...character, facing: character.facing ?? 0 },
     tuning: report.tuning ?? {},
+    world: report.world ?? null,
+    scripts: report.scripts ?? [],
+    files: report.files ?? [],
   };
 }
 
 /** Checks a value into the game route's answer, its manifest still as sent. */
-const isGameAnswer: Guard<{ game: GameReport | null; now: number }> = (
+const isGameAnswer: Guard<{ game: GameReport | null; now: number; share?: string | null }> = (
   value,
-): value is { game: GameReport | null; now: number } =>
-  isRecord(value) && nullable(isGameReport)(value.game) && isNumber(value.now);
+): value is { game: GameReport | null; now: number; share?: string | null } =>
+  isRecord(value) && nullable(isGameReport)(value.game) && isNumber(value.now) && optional(isNullableString)(value.share);
+
+/** Checks a value into a {@link GameShare}. */
+const isGameShare: Guard<GameShare> = (value): value is GameShare =>
+  isRecord(value) && isString(value.share) && isWebUrl(value.url);
+
+/** Checks a value into what a share link answers, its manifest still as sent. */
+const isPlayAnswer: Guard<{ name: string; game: GameReport; now: number }> = (
+  value,
+): value is { name: string; game: GameReport; now: number } =>
+  isRecord(value) && isString(value.name) && isGameReport(value.game) && isNumber(value.now);
+
+/** What a share link's identifier may be: what the control plane mints, and nothing a path could be bent by. */
+const SHARE_ID = /^[A-Za-z0-9_-]{8,128}$/;
+
+/**
+ * Whether a string can be a share link's identifier.
+ *
+ * @param share The candidate, as the page's address gives it.
+ * @returns Whether it has the identifier's shape.
+ */
+export function isShareId(share: string): boolean {
+  return SHARE_ID.test(share);
+}
+
+/**
+ * Reads a shared game, as anyone who opens its link does: with no sign-in, through the one route
+ * of the control plane that serves a project's content to anyone (`GET /v1/play/{share}`), which
+ * writes nothing.
+ *
+ * This stands apart from {@link createControlPlane}, whose every route but the health check is
+ * signed, so that the play page carries none of the studio's client or its sign-in.
+ *
+ * @param baseUrl The control plane's base URL.
+ * @param share The link's identifier.
+ * @returns The game, or `null` for a link that is unknown or no longer shared. A game never
+ *   changed comes as a manifest at revision 0, which plays the base world.
+ * @throws ApiError Where the control plane could not be reached or answered with anything else:
+ *   {@link TOO_MANY_REQUESTS} where this address read too many links in a short while, which is not
+ *   a dead link.
+ */
+export async function readPlayedGame(baseUrl: string, share: string): Promise<PlayedGame | null> {
+  if (!isShareId(share)) {
+    return null;
+  }
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}/v1/play/${encodeURIComponent(share)}`, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+  } catch {
+    throw new ApiError(NETWORK_ERROR, UNREACHABLE);
+  }
+  if (response.status === NOT_FOUND) {
+    return null;
+  }
+  const payload: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new ApiError(response.status, refusalText(payload) ?? `The request failed with status ${response.status}.`);
+  }
+  const answer = expect(payload, isPlayAnswer);
+  return { name: answer.name, game: toGame(answer.game), now: answer.now };
+}
 
 /** Checks a value into an {@link ApiKey}. */
 const isApiKey: Guard<ApiKey> = (value): value is ApiKey =>
@@ -2765,7 +2926,15 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     },
     getGame: async (projectId) => {
       const answer = expect(await request('GET', projectPath(projectId, '/game')), isGameAnswer);
-      return { game: answer.game === null ? null : toGame(answer.game), now: answer.now };
+      return {
+        game: answer.game === null ? null : toGame(answer.game),
+        now: answer.now,
+        ...(answer.share === undefined ? {} : { share: answer.share }),
+      };
+    },
+    shareGame: async (projectId) => expect(await request('POST', projectPath(projectId, '/game/share')), isGameShare),
+    stopSharingGame: async (projectId) => {
+      await request('DELETE', projectPath(projectId, '/game/share'));
     },
   };
 }

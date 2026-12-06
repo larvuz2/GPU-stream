@@ -32,7 +32,10 @@
  *   pictures it would make next.
  * - **A game played in the tab** (a kind whose app is a game, `projectGame`) is on the Screen
  *   already, so the agent says how to play it and asks for a picture of the character; the demo
- *   makes none, and says so once it has the picture.
+ *   makes none, and says so once it has the picture. Its world does change: asked for a night, a
+ *   neon look, or a disco ball, the agent restyles it in place with one `game_world` call
+ *   ({@link worldTurn}), a `game` event the Screen applies to the running game, so the path is
+ *   seen with no account.
  * - Any other kind is asked what it is about, in one field.
  *
  * Each of the three video openings ends on a turn that shows a version of the piece (a `preview`
@@ -43,7 +46,8 @@
  * card gallery's for the rest (`ui/gallery/icons.ts`).
  * @module
  */
-import type { BrowserRequest, PreviewItem, Project, TurnId, UiData, UiMedia } from '../lib/api';
+import type { BrowserRequest, GameManifest, GameWorldData, PreviewItem, Project, TurnId, UiData, UiMedia } from '../lib/api';
+import game from '../../../game.json' with { type: 'json' };
 import { asksKind, catalog, projectGame, type Discipline } from '../lib/catalog';
 import { SECOND, type Scheduled, type Script } from './demoKit';
 import { BULB, EXTEND, HAMMER, LAYERS, PAGE, PHOTO, PIN, RULER, SHEET, SPARK, TRAY, WAVE } from './ui/gallery/icons';
@@ -1036,7 +1040,7 @@ const AFTER: Readonly<Record<string, (value: unknown) => Step>> = {
     card: designNext('Show me three concepts', 'First, what it must fit'),
   }),
   character: () => ({
-    says: 'Got it. The demo plays with the stand-in figure: making the character from your picture takes an account.',
+    says: 'Got it. The demo plays with the stand-in figure: making the character from your picture takes an account. The world changes here, though: ask me to make it night with neon.',
   }),
   brief: () => ({
     shown: [
@@ -1143,4 +1147,93 @@ export function openingTurn(
   const step = answered.ui_id.startsWith(`${project.id}:`) ? answered.ui_id.split(':').at(-1) : undefined;
   const next = step !== undefined && Object.hasOwn(AFTER, step) ? AFTER[step] : undefined;
   return next === undefined ? null : play(project, next(value), turn, start);
+}
+
+/** What asks the demo's agent to restyle a game's world. */
+const RESTYLE = /\b(night|neon|cyberpunk|disco|dark|restyle|world)\b/i;
+
+/**
+ * Whether a message asks to restyle a game's world.
+ *
+ * @param project The project.
+ * @param text The message.
+ * @returns Whether the project plays a game and the message asks for its world to change.
+ */
+export function asksWorld(project: Project, text: string): boolean {
+  return projectGame(project) !== undefined && RESTYLE.test(text);
+}
+
+/**
+ * The world the demo's agent restyles a game to: night, two neon posts, and a mirrored ball
+ * spinning ahead of where the player starts. The base pieces stay where they are, darkened, so the
+ * character keeps its ground; the look and the things are the vocabulary of `moody/game.json`.
+ */
+const NIGHT: GameWorldData = {
+  look: {
+    sky: '#07061a',
+    horizon: '#24124a',
+    fog: 70,
+    sun: '#8f7dff',
+    sunStrength: 0.25,
+    ambient: '#4a3a8a',
+    ambientGround: '#1a1030',
+    ambientStrength: 0.7,
+    floor: '#15131f',
+    grid: '#ff3fb4',
+    gridStrength: 2.5,
+    glow: true,
+  },
+  things: [
+    ...game.world.base.map((thing) => ({ ...thing, color: '#2a2540' })),
+    {
+      id: 'disco-ball',
+      shape: 'sphere',
+      at: [0, 1.6, 5],
+      size: [1.4, 1.4, 1.4],
+      color: '#e8e8f4',
+      glow: 0.3,
+      metal: 1,
+      rough: 0.15,
+      facets: true,
+      spin: 90,
+      solid: false,
+      light: 6,
+      range: 14,
+    },
+    { id: 'neon-pink', shape: 'box', at: [-2.5, 0, 8], size: [0.2, 2.6, 0.2], color: '#ff3fb4', glow: 3, solid: false },
+    { id: 'neon-cyan', shape: 'box', at: [2.5, 0, 8], size: [0.2, 2.6, 0.2], color: '#3ff2ff', glow: 3, solid: false },
+  ],
+};
+
+/**
+ * The demo agent's turn that restyles a game's world in place.
+ *
+ * @param turn The turn.
+ * @param start When the turn starts.
+ * @param rev The revision the game's manifest takes, one above the last.
+ * @returns The turn.
+ */
+export function worldTurn(turn: TurnId, start: number, rev: number): Script {
+  const call = `${turn}-world`;
+  const at = (seconds: number): number => start + seconds * SECOND;
+  const manifest: GameManifest = { rev, character: null, tuning: {}, world: NIGHT, scripts: [], files: [] };
+  return {
+    events: [
+      { at: at(1.2), event: { turn_id: turn, kind: 'tool_start', data: { call_id: call, tool: 'game_world', title: 'Changing the world' } } },
+      { at: at(2), event: { turn_id: turn, kind: 'game', data: manifest } },
+      {
+        at: at(2.3),
+        event: { turn_id: turn, kind: 'tool_end', data: { call_id: call, ok: true, summary: 'Night, neon, and a disco ball' } },
+      },
+      {
+        at: at(2.8),
+        event: {
+          turn_id: turn,
+          kind: 'text',
+          data: { text: 'It is night now, with two neon posts and a disco ball spinning ahead of you. Your figure is where you left it.' },
+        },
+      },
+      { at: at(3), event: { turn_id: turn, kind: 'turn_end', data: {} } },
+    ],
+  };
 }

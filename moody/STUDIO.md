@@ -345,7 +345,8 @@ with the "Connect Epic" button.
 
 Every route takes the Supabase access token (`Authorization: Bearer`), as the
 existing routes do, except GitHub's callback, which GitHub's redirect reaches
-with a signed `state` instead, and answers JSON. Refusals are
+with a signed `state` instead, and the play route (`GET /v1/play/{share}`),
+which anyone with a shared game's link reaches without one, and answers JSON. Refusals are
 `{"detail": "..."}`, with the same text under `error` for the first pages, and
 the status that says why.
 
@@ -361,6 +362,14 @@ GET    /v1/artifact-frame                  the same document, for an artifact's 
 GET    /v1/game-frame                      the document a Three.js game runs in, with a policy that lets it reach
                                            no network; no credential, the same for everyone, cached for five
                                            minutes as the card's
+GET    /v1/play/{share}                    {name, game: GameManifest, now}: a shared Three.js game, exactly these
+                                           keys, its files signed for this reading; a game never changed yet is
+                                           the new game's manifest (rev 0). No credential. 404 "This game is no
+                                           longer shared." for an id not shaped as one, unknown, stopped, or a
+                                           project whose kind plays no game; 429 for a client past its reads of
+                                           the database this minute. Writes nothing;
+                                           `Cache-Control: no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy:
+                                           no-referrer`. "Contract: a Three.js game" has its rules
 GET    /v1/projects                        {projects: [Project]}, most recently updated first
 POST   /v1/projects                        {name, discipline, format, github_repo?, github_branch?} -> {project}
 GET    /v1/projects/{pid}                  {project}
@@ -410,10 +419,15 @@ POST   /v1/projects/{pid}/attachments      multipart file -> {asset}: the file a
                                            the file's name and unique in the project (`@brief`, `@brief-2`); 400
                                            for an empty file, 413 over 200 MB (`media_limit_bytes`)
 POST   /v1/projects/{pid}/stop             stops the running turn -> {stopped}: whether one ran
-GET    /v1/projects/{pid}/game             {game: GameManifest | null, now}: a Three.js game's newest manifest,
-                                           its files signed for this reading, and the server's clock in epoch
-                                           seconds; null for a project whose kind plays no game, or before the
-                                           game's first change. 404 for a project that is not the person's
+GET    /v1/projects/{pid}/game             {game: GameManifest | null, now, share: string | null}: a Three.js
+                                           game's newest manifest, its files signed for this reading, the
+                                           server's clock in epoch seconds, and the id of its shared link;
+                                           null for a project whose kind plays no game, or before the game's
+                                           first change. 404 for a project that is not the person's
+POST   /v1/projects/{pid}/game/share       {share, url}: the link anyone plays the game by, `url` the site's
+                                           `/play/{share}`; the existing one while it is shared. Owner only
+                                           (404 otherwise), 409 for a project whose kind plays no game
+DELETE /v1/projects/{pid}/game/share       204: the link stops playing; sharing again makes a new id
 GET    /v1/projects/{pid}/library          {sections: [string], assets: [Asset]}
 POST   /v1/projects/{pid}/library          {section, name, tag?, description?, metadata?} -> {asset}
 POST   /v1/projects/{pid}/library/{aid}/media   multipart file -> {asset}
@@ -1053,10 +1067,14 @@ artifact         {name, title, path, url, tag, media: [{name, kind, url, thumb_u
                                             `media` signed for each reading of the log as a card's
                                             are, and `tag` its library entry's. An update is a new
                                             event with the same `name`
-game             GameManifest               a Three.js game changed (`game_character`, `game_set`): the
-                                            whole manifest, `rev` one higher than the last; the newest is
-                                            the game's state, and the page plays the highest `rev` it has
-                                            seen. "Contract: a Three.js game" has its shape
+game             GameManifest               a Three.js game changed (`game_character`, `game_set`,
+                                            `game_world`, `game_prop`, `game_script`): the whole
+                                            manifest, `rev` one higher than the last; the newest is the
+                                            game's state, and the page plays the highest `rev` it has
+                                            seen. A reading of the log serves each project's newest
+                                            `game` event whole and every older one without `world`,
+                                            `scripts`, and `files`. "Contract: a Three.js game" has its
+                                            shape
 usage            {input_tokens, uncached_tokens, cache_read_tokens, cache_write_tokens, output_tokens,
                  cost_usd, seconds, agents, credits?}   once per turn, before turn_end. `input_tokens`
                                             is the sum of the three kinds of input (read from the
@@ -1584,12 +1602,25 @@ names such an app; no kind's name is written in the page's code.
   `GameManifest`, the payload of a `game` event:
 
   ```text
-  GameManifest  {rev, character: Character | null, tuning: {knob: number}}
+  GameManifest  {rev, character: Character | null, tuning: {knob: number},
+                 world: World | null, scripts: [Script], files: [File]}
   Character     {name, stage: "image" | "model", image: File | null, model: File | null,
                  facing, started, finished: number | null, failed: string | null}
-  File          {name, url}: signed for each reading of the log or the route; null where
-                the file is gone
+  World         {look: {setting: value}, things: [Thing]}: null is the base world
+                (`game.json`'s `world.base`) with the default look
+  Thing         {id, shape, ...fields of `world.thing`}; a built model's thing also has
+                `image`, `started`, `finished`, `failed`, and once built `model`
+  Script        {name, file, files?: [name]}: `file` and `files` name entries of `files`
+  File          {name, url}: signed for each reading of the log or the route; `url` null
+                where the file is gone or lies outside the project's own folder
   ```
+
+  A manifest written before worlds and scripts reads with `world` null and
+  `scripts` and `files` empty. A thing's file fields (`model`, `image`) and a
+  script's `file` name an entry of `files` by its `name`; the log keeps each
+  entry's place in the bucket (`path`) and the route turns it into `url`.
+  Only paths under the project's own folder (`<user>/<project>/`) are ever
+  signed, whatever a manifest names.
 
   `rev` grows by one with every change, and every change writes the whole
   manifest. `tuning` holds only the knobs that differ from their defaults.
@@ -1608,7 +1639,13 @@ names such an app; no kind's name is written in the page's code.
   block names the service a character is built with: the endpoint, the field
   its picture goes in, the rest of its input, the files of its result to take
   as the model (the first present), `facing`, and where in the result the
-  service says whether the model came rigged.
+  service says whether the model came rigged. Its `world` block holds the
+  look's settings, a thing's fields, the shapes, the base world, and the
+  limits, each field with its type, range, and note, which both the program
+  and the control plane's checks read; `scripts.limits` bounds the scripts;
+  and `prop` names the image-to-3D service a model is built with, as
+  `character` does, with the units it bills a build (`prop.units`) and the
+  field a thing's place is in.
 - **`game_character {image: "@tag", name?}`** builds the character from the
   newest picture of a library entry. It runs as `fal_run` runs that endpoint:
   the person approves it first, with its price (a project's "always" applies
@@ -1623,6 +1660,81 @@ names such an app; no kind's name is written in the page's code.
   stopped, by the route and by the next turn alike, while the log keeps what
   was written. The result tells the agent how long it took and whether the
   model came rigged, and a result with no model says what it was charged.
+- **`game_world {look?, add?, change?, remove?, reset?}`** changes the
+  world in one call: `reset` first, then `remove` (ids), `change` (each
+  `{id: id | [ids] | "all", field: value | null}`; with `"all"` a field is
+  set only on things whose shape takes it), `add` (things; one with no `id`
+  is named after its shape), and `look` (`null` puts a setting back). Every
+  value is held to `game.json`'s `world` tables by its type alone (number,
+  vector, color, choice, flag, text, file) and refused in the tables' words;
+  the build's own fields are refused, a taken id is a 409, more things than
+  `world.limits.things` or more lit things (a `light` above 0) than
+  `world.limits.lights` a 413, and the whole call changes nothing when any
+  part is refused. A file field takes a file of the game's or a library
+  tag (`@poster`), whose newest file joins `files`. A thing given no place
+  stands in front of the player, side by side. A change that changes nothing
+  writes no event. The tool description carries the tables' fields, drawn
+  from `game.json` (`game.world_reference`).
+- **`game_prop {image: "@tag", thing?}`** builds a 3D model from a library
+  picture on `prop.endpoint`, as `game_character` builds a character: the
+  same approval with its price (quoted at `prop.units`), the same charge,
+  bounds, and cancellation. A `game` event puts a thing of shape
+  `prop.shape` in the world with the picture in `prop.picture_field` and
+  the start in `prop.build_fields.started`; a second one adds the model in
+  `prop.model_field` and the end. A build that fails, is stopped, or brings
+  back no model sets its failure and end and keeps the picture; one whose
+  turn went away is read as stopped. The thing is named after the
+  picture's tag unless `thing` gives an id. An id held by a model built
+  from the same picture is that model built again, replaced where it
+  stood; any other thing is never replaced: a default id it holds gives
+  way to a fresh one (`pillar-1`), and an id the agent gave is a 409
+  before anything is spent. The result says which happened.
+- **`game_script {name, code?, files?, remove?}`** writes, replaces, or
+  removes a script (`scripts.limits` bound its count and size). The code is
+  kept in the bucket at `<user>/<project>/game/<sha256 prefix>-<name>.js`,
+  named by its code so the page re-runs it only when it changed, and never
+  in the event. `files` are library tags the script reads. The same code
+  and files as the script has write no event.
+- **What the page saw.** After writing, `game_world`, `game_prop`, and
+  `game_script` call the page's `game.settled {rev}`, which answers
+  `{rev, tier, problems: [{where, message}], position}` once that revision
+  plays or after its own 30 s bound, and return its problems (a script's
+  only its own) with a picture of the game (`game_world`, `game_prop`).
+  The tools wait 35 s, longer than the page does. With no page open, none
+  that answers in time, or an answer whose `rev` is null or older than the
+  change, the change is still saved, the result says the person does not
+  see it yet (`seen: false`), and no picture is taken.
+- **Sharing.** The person's Share button at the top of the Screen calls
+  `POST /v1/projects/{pid}/game/share`, which stores 16 random bytes in
+  URL-safe base64 (22 characters, 128 bits) in `projects.game_share`
+  (migration `20261210000000_game_share.sql`) and answers `{share, url}`;
+  `DELETE` sets it back to null, so a stopped link never plays again and
+  sharing again makes a new id. `GET /v1/play/{share}` serves the game to
+  anyone with the link, at `https://<site>/play/<share>`, a page on the
+  site's own origin that the game frame's `frame-ancestors` already admits.
+- **Entry point: the play route (threat model).** `GET /v1/play/{share}`
+  is the one route that reads a project without a credential. Its
+  principal is anyone holding the link; it reaches exactly the project's
+  name and newest game manifest, and nothing else: no owner, ids, turns,
+  library, engines, or permissions. An id not shaped as 22 URL-safe
+  characters is refused before any lookup; one that is unknown or stopped,
+  or a project whose kind plays no game, is the same 404. It signs only the
+  files the manifest names, and of those only paths under the project's own
+  `<user>/<project>/` folder, so a manifest naming another project's file
+  or a `..` path gets a null `url`. A signed link shows its bucket path,
+  which holds the owner's user id and the project's id: a person who shares
+  a game shows those ids to whoever plays it. A shared link's answer is
+  kept in each container for 20 s, at most 512 links, so requests for real
+  links cost one database read per link per 20 s per container, and a
+  stopped link can play for up to 20 s on a container other than the one
+  that stopped it. A refusal is never kept, so made-up ids cannot push real
+  links out; instead every database read the route causes is counted
+  against the client's address as the API sees it (a proxy's where one is
+  in front), at most 30 a minute per container (`Tally`, as Stripe syncs
+  and key tries are counted), past which it answers 429. These bounds are
+  per container: Modal runs as many as the load needs, so they slow a
+  flood rather than cap it. It writes nothing: no event, no row, no
+  charge. Its answer is `no-store`, `noindex`, and `no-referrer`.
 - **Who is told of it.** Only a project whose kind plays the game lists
   `threejs` among its engines, and its turn's state says how to look at the
   game; a Games project of any other kind is told nothing of it.
@@ -1637,14 +1749,24 @@ names such an app; no kind's name is written in the page's code.
   and `call` of the
   method `game.state` with what the game shows (stand-in, picture, toy, or
   rigged), its clips, the player's position and speed, whether it is on the
-  ground, frames a second, and whether it is paused. It refuses every other
-  request with what to use instead: it takes no files, its character comes
-  only through `game_character`, and its tuning only through `game_set`.
+  ground, frames a second, whether it is paused, its things, scripts,
+  problems, and the scripts' lines on screen, and `game.settled` as above.
+  It refuses every other request with what to use instead: it takes no
+  files; its world changes through `game_world`, a model through
+  `game_prop`, its rules through `game_script`, its character through
+  `game_character`, and its tuning through `game_set`.
 - **The agent's state** at each turn of such a project says the game plays
-  in the person's page, what character it shows and at which stage (with the
-  last build's failure), and the knobs that differ from their defaults. The
-  `games` skill holds the path: one picture drawn to the model's rules,
-  `game_character`, a screenshot, and tuning.
+  in the person's page and is the game, changed in place and never as an
+  artifact, a page, or a file; which tool changes what; whether it is
+  shared; what character it shows and at which stage (with the last build's
+  failure); the knobs that differ from their defaults; the world's look,
+  and each thing added or changed from the base world and each base thing
+  removed, by id (the base world's things are listed once, in
+  `game_world`'s description, which the prompt caches); and its scripts. The `artifact` tool's description says
+  the same. The `games` skill holds the path: the character from one picture
+  with `game_character`, the world with `game_world` (shapes first, one call
+  for a restyle, the character untouched), a model with `game_prop`, rules
+  with `game_script` (`references/game-scripts.md`), and tuning.
 
 ## A person's own Anthropic key
 

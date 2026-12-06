@@ -1,0 +1,41 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+
+<!-- The play page a share link opens, served for every path under /play/ (netlify.toml): a shared game filling the
+     window, for anyone, with no sign-in. Its script names the page after the game once it is read. The brand token is
+     filled from the catalog at build time (vite.config.ts). -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>%BRAND%</title>
+    <meta name="description" content="A game made with %BRAND%." />
+    <!-- A shared game is for those it was sent to, not for a search engine. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <main id="play" class="play">
+      <!-- Over the game's top left corner, where the game draws nothing of its own. -->
+      <p class="play-corner" hidden><span class="play-name"></span><a href="/">Made with %BRAND%</a></p>
+      <div class="play-message" role="status" hidden>
+        <p class="play-words"></p>
+        <button type="button" class="play-action" hidden></button>
+        <a href="/">Made with %BRAND%</a>
+      </div>
+    </main>
+    <noscript>
+      <p style="padding: 2rem; font-family: system-ui, sans-serif; color: #ffffff; background: #000000">
+        This game needs JavaScript to run.
+      </p>
+    </noscript>
+    <script type="module" src="/src/play/main.ts"></script>
+  </body>
+</html>

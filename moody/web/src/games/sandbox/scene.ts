@@ -5,20 +5,35 @@
  */
 
 /**
- * The playground as three draws it: sky, light, the floor and its shapes, and the character's shadow.
+ * The world as three draws it: sky, light, the floor, the grid that dresses it, and the
+ * character's shadow; the things standing on it are drawn by `props.ts` with this module's
+ * column geometry and grid.
  *
- * Every shape is drawn from the world's own data (`world.ts`), so what the player stands on is
- * what the player sees. Each column becomes one mesh whose faces carry world-space texture
- * coordinates, so one tiled texture (a light square with a faint grid, a meter to a cell) lays
- * the same grid on the floor and on every block whatever its size: the grid is what lets a player
- * judge speed and distance. The sky is a dome colored by height, and fog of the horizon's color
- * softens the floor's far edge into it.
+ * Every solid is drawn from the same numbers the simulation collides with (`things.ts`), so what
+ * the player stands on is what the player sees. A box or a ramp becomes one mesh whose faces
+ * carry world-space texture coordinates, so one tiled texture (a light square with a faint grid, a
+ * meter to a cell) lays the same grid on the floor and on every block whatever its size: the grid
+ * is what lets a player judge speed and distance. The sky is a dome colored by height, and fog of
+ * the horizon's color softens the floor's far edge into it.
+ *
+ * Everything here follows the world's look settings (`moody/game.json`, `world.look`), and a new
+ * look is applied in place ({@link applyLook}): the dome is recolored, the lights and the fog are
+ * set, the grid is redrawn into the same texture, and the floor is rebuilt only when its size
+ * changes, so nothing that did not change is rebuilt and no material is recompiled.
  *
  * Light is soft and cheap on any screen: a hemisphere light for the ambient and one sun whose
- * shadow map is drawn once, since nothing in the world moves (`shadowMap.autoUpdate` is off and
- * the map is redrawn only on request). The character casts no shadow into that map; it has a
- * blob under its feet instead ({@link Stage.blob}), laid on the slope it stands over, which costs
- * one quad and reads more clearly while jumping than a cast shadow would.
+ * shadow map is drawn only when something it lights moved ({@link Stage.shadowsDirty}; the loop
+ * asks for a redraw then, since `shadowMap.autoUpdate` is off). The character casts no shadow into
+ * that map; it has a blob under its feet instead ({@link Stage.blob}), laid on the slope it stands
+ * over, which costs one quad and reads more clearly while jumping than a cast shadow would; on a
+ * floor that is not the default's it is black, since the light one would vanish on a dark floor.
+ *
+ * A grid brighter than its floor, as on a night floor, glows: its lines are drawn again into an
+ * emissive map, so they shine in the dark rather than only where the light falls. A metal thing
+ * needs something to mirror, and a world has no surroundings but its sky, so {@link reflectSky}
+ * renders the sky dome with a bright spot for the sun, one for each light, and a spiral of small
+ * sparkles into an environment map (PMREM), with no file to download; it is rebuilt only when the
+ * look or the lights change, and only while some thing is metal.
  * @module
  */
 import {
@@ -35,57 +50,200 @@ import {
   MeshBasicMaterial,
   MeshLambertMaterial,
   PlaneGeometry,
+  PMREMGenerator,
   RepeatWrapping,
   Scene,
   SphereGeometry,
   SRGBColorSpace,
   Vector3,
+  type Texture,
+  type WebGLRenderer,
 } from 'three';
-import { supportHeight, type Block, type Ramp, type World } from './world';
+import { defaultLook, type Look } from './things';
+import { supportHeight, type Rise, type World } from './world';
 
-/** The color the sky fades to at the horizon, which the fog shares. */
-const HORIZON = 0xe4eef3;
-/** The color at the top of the sky. */
-const ZENITH = 0x7fb6e0;
 /** How deep the floor's slab reaches below the ground, so its edge reads as a cliff. */
 const FLOOR_DEPTH = 3;
 /** How many meters one repeat of the grid texture covers. */
 const GRID_METERS = 4;
+/** The floor's color in the base world, on which the blob is gray rather than dark. */
+const DEFAULT_FLOOR = defaultLook().floor;
+/** The side of the grid texture, in pixels. */
+const GRID_PIXELS = 512;
+/** The sky dome's radius, inside the camera's far plane. */
+const SKY_RADIUS = 400;
+/** How far the sun stands from the world's middle, which its shadow camera's range is set for. */
+const SUN_DISTANCE = Math.hypot(...defaultLook().sunDirection);
 
-/** The drawn playground. */
+/** The drawn world. */
 export interface Stage {
   /** The scene holding everything. */
   scene: Scene;
-  /** The soft shadow under the character, placed each frame by {@link placeBlob}. */
+  /** The soft shadow under the character, placed each frame by {@link placeBlob}; added by {@link addBlob}. */
   blob: Mesh<PlaneGeometry, MeshBasicMaterial>;
+  /** The sky dome, recolored by a new look. */
+  sky: Mesh<SphereGeometry, MeshBasicMaterial>;
+  /** The ambient light. */
+  ambient: HemisphereLight;
+  /** The sun, which casts the shadows. */
+  sun: DirectionalLight;
+  /** The grid every gridded surface wears, redrawn in place by a new look. */
+  grid: CanvasTexture;
+  /** The grid's lines alone, lit, which gridded surfaces glow with where the lines are brighter than the floor; else `null`. */
+  lines: CanvasTexture | null;
+  /** The floor, or `null` for none. */
+  floor: Mesh<BufferGeometry, MeshLambertMaterial> | null;
+  /** The plain gridded material of each color, shared by the floor and by every box and ramp of that color. */
+  materials: Map<string, MeshLambertMaterial>;
+  /** The look drawn now. */
+  look: Look;
+  /** Whether the sun's shadow map has to be drawn again, since something it lights changed. */
+  shadowsDirty: boolean;
+  /** The textures' anisotropic filtering. */
+  anisotropy: number;
+  /** What metal and polished things reflect: the sky, made by {@link reflectSky}; `null` until one is shown. */
+  environment: Texture | null;
 }
 
 /**
  * Draws the grid every surface is dressed with: a white square of {@link GRID_METERS} cells a side,
  * with faint lines between cells and a firmer one at the edge, tinted by each material's color.
  *
+ * @param canvas The texture's canvas.
+ * @param color The lines' color, `#rrggbb`.
+ * @param strength How strong the lines are, 1 being the base world's.
+ */
+function drawGrid(canvas: HTMLCanvasElement, color: string, strength: number): void {
+  const context = canvas.getContext('2d');
+  if (context === null) {
+    return;
+  }
+  const size = GRID_PIXELS;
+  // The color's own sRGB channels, as a canvas reads them; three's `Color` holds linear ones.
+  const channel = (at: number): number => Number.parseInt(color.slice(at, at + 2), 16);
+  const rgb = `${channel(1)}, ${channel(3)}, ${channel(5)}`;
+  context.clearRect(0, 0, size, size);
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, size, size);
+  const cell = size / GRID_METERS;
+  context.fillStyle = `rgba(${rgb}, ${Math.min(1, 0.07 * strength)})`;
+  for (let i = 1; i < GRID_METERS; i += 1) {
+    context.fillRect(i * cell - 1, 0, 2, size);
+    context.fillRect(0, i * cell - 1, size, 2);
+  }
+  context.fillStyle = `rgba(${rgb}, ${Math.min(1, 0.13 * strength)})`;
+  context.fillRect(0, 0, 3, size);
+  context.fillRect(0, 0, size, 3);
+}
+
+/**
+ * The relative luminance of a color, for telling light lines from a dark floor.
+ *
+ * @param color The color, `#rrggbb`.
+ * @returns From 0 (black) to 1 (white).
+ */
+function luminance(color: string): number {
+  const channel = (at: number): number => Number.parseInt(color.slice(at, at + 2), 16) / 255;
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+}
+
+/**
+ * Whether the grid's lines glow: lines brighter than the floor cannot be drawn by darkening it,
+ * which is all the grid texture does, so they light it instead, a neon grid on a night floor.
+ *
+ * @param look The look.
+ * @returns `true` where the lines are the brighter.
+ */
+function linesGlow(look: Look): boolean {
+  return look.gridStrength > 0 && luminance(look.grid) > luminance(look.floor);
+}
+
+/**
+ * Draws the grid's lines alone, in their color on black, for a gridded surface to glow with.
+ *
+ * @param canvas The texture's canvas.
+ * @param color The lines' color, `#rrggbb`.
+ * @param strength How strong the lines are.
+ */
+function drawLines(canvas: HTMLCanvasElement, color: string, strength: number): void {
+  const context = canvas.getContext('2d');
+  if (context === null) {
+    return;
+  }
+  const size = GRID_PIXELS;
+  const cell = size / GRID_METERS;
+  context.globalAlpha = 1;
+  context.fillStyle = '#000000';
+  context.fillRect(0, 0, size, size);
+  context.fillStyle = color;
+  context.globalAlpha = Math.min(1, 0.12 * strength);
+  for (let i = 1; i < GRID_METERS; i += 1) {
+    context.fillRect(i * cell - 1, 0, 2, size);
+    context.fillRect(0, i * cell - 1, size, 2);
+  }
+  context.globalAlpha = Math.min(1, 0.22 * strength);
+  context.fillRect(0, 0, 3, size);
+  context.fillRect(0, 0, size, 3);
+  context.globalAlpha = 1;
+}
+
+/**
+ * Lights or darkens the grid's lines on every shared gridded material, as the look asks.
+ *
+ * @param stage The stage.
+ */
+function lightLines(stage: Stage): void {
+  const look = stage.look;
+  if (linesGlow(look)) {
+    if (stage.lines === null) {
+      const canvas = document.createElement('canvas');
+      canvas.width = GRID_PIXELS;
+      canvas.height = GRID_PIXELS;
+      stage.lines = new CanvasTexture(canvas);
+      stage.lines.wrapS = RepeatWrapping;
+      stage.lines.wrapT = RepeatWrapping;
+      stage.lines.minFilter = LinearMipmapLinearFilter;
+      stage.lines.anisotropy = stage.anisotropy;
+      stage.lines.colorSpace = SRGBColorSpace;
+    }
+    drawLines(stage.lines.image, look.grid, look.gridStrength);
+    stage.lines.needsUpdate = true;
+  } else if (stage.lines !== null) {
+    stage.lines.dispose();
+    stage.lines = null;
+  }
+  for (const material of stage.materials.values()) {
+    glowLines(material, stage.lines);
+  }
+}
+
+/**
+ * Sets a gridded material's lit lines.
+ *
+ * @param material The material.
+ * @param lines The lines texture, or `null` for none.
+ */
+function glowLines(material: MeshLambertMaterial, lines: CanvasTexture | null): void {
+  if (material.emissiveMap === lines) {
+    return;
+  }
+  material.emissiveMap = lines;
+  material.emissive.set(lines === null ? 0x000000 : 0xffffff);
+  material.needsUpdate = true;
+}
+
+/**
+ * Makes the grid texture.
+ *
+ * @param look The look, whose `grid` and `gridStrength` it draws.
  * @param anisotropy The texture's anisotropic filtering, which keeps the grid crisp at a glancing angle.
  * @returns The texture, repeating.
  */
-function gridTexture(anisotropy: number): CanvasTexture {
-  const size = 512;
+function gridTexture(look: Look, anisotropy: number): CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const context = canvas.getContext('2d');
-  if (context !== null) {
-    context.fillStyle = '#ffffff';
-    context.fillRect(0, 0, size, size);
-    const cell = size / GRID_METERS;
-    context.fillStyle = 'rgba(60, 70, 80, 0.07)';
-    for (let i = 1; i < GRID_METERS; i += 1) {
-      context.fillRect(i * cell - 1, 0, 2, size);
-      context.fillRect(0, i * cell - 1, size, 2);
-    }
-    context.fillStyle = 'rgba(60, 70, 80, 0.13)';
-    context.fillRect(0, 0, 3, size);
-    context.fillRect(0, 0, size, 3);
-  }
+  canvas.width = GRID_PIXELS;
+  canvas.height = GRID_PIXELS;
+  drawGrid(canvas, look.grid, look.gridStrength);
   const texture = new CanvasTexture(canvas);
   texture.wrapS = RepeatWrapping;
   texture.wrapT = RepeatWrapping;
@@ -107,7 +265,7 @@ function gridTexture(anisotropy: number): CanvasTexture {
  * @param bottom The height of the bottom.
  * @returns The geometry, in world space, with grid coordinates.
  */
-function columnGeometry(
+export function columnGeometry(
   x0: number,
   x1: number,
   z0: number,
@@ -164,12 +322,13 @@ function gridCoordinates(positions: readonly number[], normals: ArrayLike<number
 /**
  * The heights of a ramp's top at its corners.
  *
- * @param ramp The ramp.
+ * @param rises The direction it rises toward.
+ * @param low The height of its low end.
+ * @param high The height of its high end.
  * @returns Its top at `(x0, z0)`, `(x1, z0)`, `(x1, z1)`, `(x0, z1)`.
  */
-function rampCorners(ramp: Ramp): [number, number, number, number] {
-  const { low, high } = ramp;
-  switch (ramp.rises) {
+export function rampCorners(rises: Rise, low: number, high: number): [number, number, number, number] {
+  switch (rises) {
     case '+x':
       return [low, high, high, low];
     case '-x':
@@ -182,24 +341,35 @@ function rampCorners(ramp: Ramp): [number, number, number, number] {
 }
 
 /**
- * Builds the sky: a dome shaded from the horizon's haze to a clear blue overhead, below the
+ * Colors the sky dome: shaded from the horizon's haze to the sky's color overhead, below the
  * horizon the haze again, so the void past the floor's edge reads as distance.
  *
- * @returns The dome, drawn behind everything and out of the fog.
+ * @param geometry The dome.
+ * @param look The look, whose `horizon` and `sky` it takes.
  */
-function skyDome(): Mesh {
-  const geometry = new SphereGeometry(400, 32, 16);
-  const horizon = new Color(HORIZON);
-  const zenith = new Color(ZENITH);
+function colorSky(geometry: SphereGeometry, look: Look): void {
+  const horizon = new Color(look.horizon);
+  const zenith = new Color(look.sky);
   const color = new Color();
   const position = geometry.getAttribute('position');
   const colors: number[] = [];
   for (let i = 0; i < position.count; i += 1) {
-    const up = Math.max(0, position.getY(i) / 400);
+    const up = Math.max(0, position.getY(i) / SKY_RADIUS);
     color.copy(horizon).lerp(zenith, Math.pow(up, 0.55));
     colors.push(color.r, color.g, color.b);
   }
   geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+}
+
+/**
+ * Builds the sky dome.
+ *
+ * @param look The look.
+ * @returns The dome, drawn behind everything and out of the fog.
+ */
+function skyDome(look: Look): Mesh<SphereGeometry, MeshBasicMaterial> {
+  const geometry = new SphereGeometry(SKY_RADIUS, 32, 16);
+  colorSky(geometry, look);
   const sky = new Mesh(geometry, new MeshBasicMaterial({ vertexColors: true, side: BackSide, fog: false, depthWrite: false }));
   sky.renderOrder = -1;
   return sky;
@@ -238,22 +408,80 @@ function blobShadow(): Mesh<PlaneGeometry, MeshBasicMaterial> {
 }
 
 /**
- * Builds the drawn playground.
+ * The plain gridded material of a color, made once and shared.
  *
- * @param world The playground's layout.
+ * @param stage The stage.
+ * @param color The color, `#rrggbb`.
+ * @returns The material.
+ */
+export function gridMaterial(stage: Pick<Stage, 'materials' | 'grid' | 'lines'>, color: string): MeshLambertMaterial {
+  let found = stage.materials.get(color);
+  if (found === undefined) {
+    found = new MeshLambertMaterial({ color: new Color(color), map: stage.grid });
+    if (stage.lines !== null) {
+      glowLines(found, stage.lines);
+    }
+    stage.materials.set(color, found);
+  }
+  return found;
+}
+
+/**
+ * Builds the floor: a slab of the look's size, its top at the ground's height.
+ *
+ * @param stage The stage, whose grid and materials it uses.
+ * @param look The look.
+ * @returns The floor, or `null` for a size of nothing.
+ */
+function buildFloor(stage: Pick<Stage, 'materials' | 'grid' | 'lines'>, look: Look): Mesh<BufferGeometry, MeshLambertMaterial> | null {
+  const [width = 0, depth = 0] = look.floorSize;
+  if (!(width > 0 && depth > 0)) {
+    return null;
+  }
+  const x = width / 2;
+  const z = depth / 2;
+  const floor = new Mesh(columnGeometry(-x, x, -z, z, [0, 0, 0, 0], -FLOOR_DEPTH), gridMaterial(stage, look.floor));
+  floor.receiveShadow = true;
+  floor.matrixAutoUpdate = false;
+  return floor;
+}
+
+/**
+ * Places the sun: shining from the look's direction at the distance its shadow camera covers.
+ *
+ * @param sun The sun.
+ * @param look The look.
+ */
+function placeSun(sun: DirectionalLight, look: Look): void {
+  const [x = 0, y = 1, z = 0] = look.sunDirection;
+  const length = Math.hypot(x, y, z);
+  if (length > 0) {
+    sun.position.set((x * SUN_DISTANCE) / length, (y * SUN_DISTANCE) / length, (z * SUN_DISTANCE) / length);
+  } else {
+    sun.position.set(0, SUN_DISTANCE, 0);
+  }
+}
+
+/**
+ * Builds the drawn world without its things, which `props.ts` adds, and without the blob, which
+ * {@link addBlob} adds after them.
+ *
+ * @param look The look.
  * @param lite Whether the screen is a phone's, which gets a smaller, harder shadow map.
  * @param anisotropy The grid texture's anisotropic filtering.
  * @returns The stage.
  */
-export function buildStage(world: World, lite: boolean, anisotropy: number): Stage {
+export function buildStage(look: Look, lite: boolean, anisotropy: number): Stage {
   const scene = new Scene();
-  scene.background = new Color(HORIZON);
-  scene.fog = new Fog(HORIZON, 45, 150);
-  scene.add(skyDome());
+  scene.background = new Color(look.horizon);
+  scene.fog = new Fog(look.horizon, (look.fog * 3) / 10, look.fog);
+  const sky = skyDome(look);
+  scene.add(sky);
 
-  scene.add(new HemisphereLight(0xf4f8ff, 0xc9bfae, 1.9));
-  const sun = new DirectionalLight(0xfff6e8, 1.7);
-  sun.position.set(-14, 26, -10);
+  const ambient = new HemisphereLight(look.ambient, look.ambientGround, look.ambientStrength);
+  scene.add(ambient);
+  const sun = new DirectionalLight(look.sun, look.sunStrength);
+  placeSun(sun, look);
   sun.castShadow = true;
   sun.shadow.mapSize.set(lite ? 1024 : 2048, lite ? 1024 : 2048);
   const reach = 30;
@@ -269,40 +497,149 @@ export function buildStage(world: World, lite: boolean, anisotropy: number): Sta
   scene.add(sun);
   scene.add(sun.target);
 
-  const grid = gridTexture(anisotropy);
-  const materials = new Map<number, MeshLambertMaterial>();
-  const material = (color: number): MeshLambertMaterial => {
-    let found = materials.get(color);
-    if (found === undefined) {
-      found = new MeshLambertMaterial({ color, map: grid });
-      materials.set(color, found);
-    }
-    return found;
-  };
-  const addColumn = (geometry: BufferGeometry, color: number, casts: boolean): void => {
-    const mesh = new Mesh(geometry, material(color));
-    mesh.castShadow = casts;
-    mesh.receiveShadow = true;
-    mesh.matrixAutoUpdate = false;
-    scene.add(mesh);
-  };
-  const floor: Block = world.floor;
-  addColumn(
-    columnGeometry(floor.x0, floor.x1, floor.z0, floor.z1, [floor.top, floor.top, floor.top, floor.top], -FLOOR_DEPTH),
-    floor.color,
-    false,
-  );
-  for (const block of world.blocks) {
-    const { top } = block;
-    addColumn(columnGeometry(block.x0, block.x1, block.z0, block.z1, [top, top, top, top], floor.top), block.color, true);
+  const grid = gridTexture(look, anisotropy);
+  const materials = new Map<string, MeshLambertMaterial>();
+  const floor = buildFloor({ grid, materials, lines: null }, look);
+  if (floor !== null) {
+    scene.add(floor);
   }
-  for (const ramp of world.ramps) {
-    addColumn(columnGeometry(ramp.x0, ramp.x1, ramp.z0, ramp.z1, rampCorners(ramp), floor.top), ramp.color, true);
-  }
+  const stage: Stage = {
+    scene,
+    blob: blobShadow(),
+    sky,
+    ambient,
+    sun,
+    grid,
+    floor,
+    materials,
+    look,
+    shadowsDirty: true,
+    environment: null,
+    lines: null,
+    anisotropy,
+  };
+  lightLines(stage);
+  return stage;
+}
 
-  const blob = blobShadow();
-  scene.add(blob);
-  return { scene, blob };
+/** A light a mirror shows: its color and where it is. */
+export interface Glint {
+  color: string;
+  at: readonly [number, number, number];
+}
+
+/** How many soft sparkles the reflected sky carries besides its lights, so a mirror reads as one under any sky. */
+const SPARKLES = 48;
+
+/**
+ * Makes what metal and polished things reflect: the sky dome as it is colored now, with the sun, every
+ * light of the world, and a scatter of soft sparkles as bright spots in it, prefiltered for every
+ * roughness. A mirror that reflected the sky alone would be a dull gray ball under a dark one; the
+ * bright spots are what make a faceted ball read as a disco ball and chrome as chrome, and they cost
+ * no file. It is made only once a thing asks for it and again when the look or the lights change,
+ * since a world of matte things reflects nothing.
+ *
+ * @param stage The stage, whose `environment` it sets.
+ * @param renderer The renderer that draws it.
+ * @param glints The world's lights.
+ */
+export function reflectSky(stage: Stage, renderer: WebGLRenderer, glints: readonly Glint[]): void {
+  const sky = new Scene();
+  sky.add(new Mesh(stage.sky.geometry, stage.sky.material));
+  const dot = new SphereGeometry(1, 8, 6);
+  const spot = (color: Color, x: number, y: number, z: number, size: number): void => {
+    const length = Math.hypot(x, y, z) || 1;
+    const mesh = new Mesh(dot, new MeshBasicMaterial({ color, fog: false }));
+    mesh.position.set((x / length) * 300, (y / length) * 300, (z / length) * 300);
+    mesh.scale.setScalar(size);
+    sky.add(mesh);
+  };
+  const look = stage.look;
+  const [sx = 0, sy = 1, sz = 0] = look.sunDirection;
+  spot(new Color(look.sun).multiplyScalar(2 + look.sunStrength * 2), sx, sy, sz, 18);
+  for (const glint of glints) {
+    // Seen from a little above the floor, where shiny things stand.
+    spot(new Color(glint.color).multiplyScalar(6), glint.at[0], glint.at[1] - 1.5, glint.at[2], 26);
+  }
+  const sparkle = new Color(look.ambient).lerp(new Color(0xffffff), 0.5).multiplyScalar(1.5);
+  for (let i = 0; i < SPARKLES; i += 1) {
+    // A fixed golden-angle spiral over the upper sky, so the sparkles are the same on every load.
+    const up = -0.3 + (1.25 * (i + 0.5)) / SPARKLES;
+    const around = i * 2.399963;
+    const flat = Math.sqrt(1 - up * up);
+    spot(sparkle, Math.cos(around) * flat, up, Math.sin(around) * flat, 16);
+  }
+  const generator = new PMREMGenerator(renderer);
+  const target = generator.fromScene(sky, 0, 0.1, SKY_RADIUS * 2);
+  generator.dispose();
+  dot.dispose();
+  sky.traverse((node) => {
+    if (node instanceof Mesh && node.material !== stage.sky.material && node.material instanceof MeshBasicMaterial) {
+      node.material.dispose();
+    }
+  });
+  stage.environment?.dispose();
+  stage.environment = target.texture;
+}
+
+/**
+ * Adds the character's blob shadow, after the things, so the scene's order is the one the base
+ * world has always been drawn in.
+ *
+ * @param stage The stage.
+ */
+export function addBlob(stage: Stage): void {
+  stage.scene.add(stage.blob);
+}
+
+/**
+ * Applies a new look in place: only what changed is touched.
+ *
+ * @param stage The stage.
+ * @param look The new look.
+ */
+export function applyLook(stage: Stage, look: Look): void {
+  const was = stage.look;
+  stage.look = look;
+  if (was.sky !== look.sky || was.horizon !== look.horizon) {
+    colorSky(stage.sky.geometry, look);
+  }
+  if (stage.scene.background instanceof Color) {
+    stage.scene.background.set(look.horizon);
+  }
+  if (stage.scene.fog instanceof Fog) {
+    stage.scene.fog.color.set(look.horizon);
+    stage.scene.fog.near = (look.fog * 3) / 10;
+    stage.scene.fog.far = look.fog;
+  }
+  stage.ambient.color.set(look.ambient);
+  stage.ambient.groundColor.set(look.ambientGround);
+  stage.ambient.intensity = look.ambientStrength;
+  stage.sun.color.set(look.sun);
+  stage.sun.intensity = look.sunStrength;
+  placeSun(stage.sun, look);
+  if (was.grid !== look.grid || was.gridStrength !== look.gridStrength) {
+    drawGrid(stage.grid.image, look.grid, look.gridStrength);
+    stage.grid.needsUpdate = true;
+  }
+  if (was.grid !== look.grid || was.gridStrength !== look.gridStrength || was.floor !== look.floor) {
+    lightLines(stage);
+  }
+  // The blob's gray suits the light base floor; on any other it darkens what it lies on instead.
+  stage.blob.material.color.set(look.floor === DEFAULT_FLOOR ? 0xffffff : 0x000000);
+  const sizeChanged = was.floorSize.some((value, index) => value !== look.floorSize[index]);
+  if (sizeChanged || was.floor !== look.floor) {
+    if (stage.floor !== null) {
+      stage.floor.geometry.dispose();
+      stage.floor.removeFromParent();
+    }
+    stage.floor = buildFloor(stage, look);
+    if (stage.floor !== null) {
+      // The floor stays first among the solids, as it is drawn in the base world.
+      stage.scene.add(stage.floor);
+    }
+  }
+  stage.shadowsDirty = true;
 }
 
 /** The ground's normal under the character, reused every frame. */
@@ -322,15 +659,17 @@ const UP = new Vector3(0, 1, 0);
  * @param height The character's height, which sizes the shadow.
  */
 export function placeBlob(stage: Stage, world: World, x: number, y: number, z: number, height: number): void {
-  const ground = supportHeight(world, x, z, 0);
+  // What is overhead is not under the character: only what its feet reach casts its shadow.
+  const reach = y + 0.35;
+  const ground = supportHeight(world, x, z, 0, reach);
   const blob = stage.blob;
   if (ground === -Infinity || y - ground > 12) {
     blob.visible = false;
     return;
   }
   const probe = 0.15;
-  const dx = supportHeight(world, x + probe, z, 0) - supportHeight(world, x - probe, z, 0);
-  const dz = supportHeight(world, x, z + probe, 0) - supportHeight(world, x, z - probe, 0);
+  const dx = supportHeight(world, x + probe, z, 0, reach) - supportHeight(world, x - probe, z, 0, reach);
+  const dz = supportHeight(world, x, z + probe, 0, reach) - supportHeight(world, x, z - probe, 0, reach);
   // A step's edge under the probe is not a slope; only a gentle rise tilts the shadow.
   const tilt = Math.abs(dx) < 0.2 && Math.abs(dz) < 0.2;
   normal.set(tilt ? -dx : 0, 2 * probe, tilt ? -dz : 0).normalize();

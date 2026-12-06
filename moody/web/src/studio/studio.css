@@ -1680,6 +1680,30 @@
     }
   }
 
+  /* The Share popover beside its button in the Screen's header, kept inside a phone's width. */
+  .share-popover {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 40;
+    width: 19rem;
+    max-width: calc(100vw - 2rem);
+    margin-top: 0.375rem;
+    padding: 0.75rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.9rem;
+    background: var(--color-ink-700);
+    box-shadow: 6px 6px 0 rgb(0 0 0 / 0.55);
+  }
+
+  /* Where the link and its buttons will be while it is made: a still shape, no words. */
+  .share-shape {
+    display: block;
+    height: 0.875rem;
+    border-radius: 0.4rem;
+    background: rgb(255 255 255 / 0.06);
+  }
+
   .game-screen:fullscreen {
     background: #000;
   }
