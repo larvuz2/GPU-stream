@@ -41,9 +41,10 @@
     # because the Supabase project and the control plane are named by the build's environment,
     # which this file cannot read. So are pictures, sound, and video, which are the library's files
     # at the Supabase project's storage, and frames, which are the engines' screens at addresses the
-    # control plane hands out for each session: with either held to the site itself, a project shows
-    # none of its media and no engine. Pictures and media also come from `blob:`, which is how a
-    # 3D model's own textures are read.
+    # control plane hands out for each session, and the documents the control plane serves for the
+    # agent's cards and pages and for a Three.js game: with either held to the site itself, a project
+    # shows none of its media, no engine, and no game. Pictures and media also come from `blob:`,
+    # which is how a 3D model's own textures are read.
     #
     # An app that runs in the browser (FilmCraft, CADCraft, VectorCraft, and LightCraft, under
     # /engines/) is a page of this site that the studio frames, and its program is WebAssembly. So a
@@ -59,6 +60,8 @@
     X-Content-Type-Options = "nosniff"
     X-Frame-Options = "SAMEORIGIN"
     Referrer-Policy = "strict-origin-when-cross-origin"
+    # Fullscreen and gamepads are left at their defaults, which let the studio hand them to the game
+    # frame (its `allow`) on the control plane's origin; naming them here would hold them to the site.
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 
 # Vite names every file under assets/ after a hash of its content, so one can be cached for good.

@@ -38,13 +38,15 @@ export function usd(amount: number): string {
 
 /**
  * Writes a catalog name, such as a format, as it reads inside a sentence: its first letter lowered
- * and the rest as written, so "Concept art" is "concept art" and "3D object" keeps its D.
+ * where its first word is an ordinary one, so "Concept art" is "concept art". A name that opens on a
+ * proper name or is written in title case stays as written: "3D object", "Three.js game",
+ * "Unreal Engine game", "Music Videos".
  *
  * @param name The name, as the catalog writes it.
  * @returns The name for the middle of a sentence.
  */
 export function midSentence(name: string): string {
-  return name.charAt(0).toLowerCase() + name.slice(1);
+  return /^[A-Z][a-z]*( [a-z0-9]|$)/.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name;
 }
 
 /**

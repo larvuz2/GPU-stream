@@ -82,6 +82,9 @@ export default defineConfig({
   // A path that is neither page is a 404, not the landing page.
   appType: 'mpa',
   plugins: [catalogHtml(), react(), tailwindcss()],
+  // The Three.js game's program is one self-contained classic script the game frame runs inline
+  // (`src/games/program.ts`), and a worker entry built as an IIFE is exactly that.
+  worker: { format: 'iife' },
   server: {
     // The catalog lives one directory above this package.
     fs: { allow: ['..'] },

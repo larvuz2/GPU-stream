@@ -30,6 +30,9 @@
  * - **Interior** asks what there is of the room, with a file where there is one, then its
  *   measurements; **Product** asks how the thing is made, then what it is. Each ends on the
  *   pictures it would make next.
+ * - **A game played in the tab** (a kind whose app is a game, `projectGame`) is on the Screen
+ *   already, so the agent says how to play it and asks for a picture of the character; the demo
+ *   makes none, and says so once it has the picture.
  * - Any other kind is asked what it is about, in one field.
  *
  * Each of the three video openings ends on a turn that shows a version of the piece (a `preview`
@@ -41,7 +44,7 @@
  * @module
  */
 import type { BrowserRequest, PreviewItem, Project, TurnId, UiData, UiMedia } from '../lib/api';
-import { asksKind, catalog, type Discipline } from '../lib/catalog';
+import { asksKind, catalog, projectGame, type Discipline } from '../lib/catalog';
 import { SECOND, type Scheduled, type Script } from './demoKit';
 import { BULB, EXTEND, HAMMER, LAYERS, PAGE, PHOTO, PIN, RULER, SHEET, SPARK, TRAY, WAVE } from './ui/gallery/icons';
 
@@ -575,6 +578,29 @@ const FIRST_OTHER: Step = {
   },
 };
 
+/** What the agent opens a game played in the tab with: the game is on the Screen, and the character comes next. */
+const FIRST_GAME: Step = {
+  says: 'Your game is on the Screen. Click it and move with W A S D, or touch it on a phone. Give me a picture of your character and I put it in the game.',
+  card: {
+    step: 'character',
+    title: 'Your character',
+    spec: {
+      type: 'stack',
+      children: [
+        {
+          type: 'upload',
+          id: 'character',
+          label: 'A picture of one character, head to feet, on a plain background',
+          accept: 'image',
+          section: 'Characters',
+          required: true,
+        },
+      ],
+    },
+    submit: 'Use it',
+  },
+};
+
 /** What the agent does once a card of an opening is answered, by the card's step. */
 const AFTER: Readonly<Record<string, (value: unknown) => Step>> = {
   story: (value) => {
@@ -1009,6 +1035,9 @@ const AFTER: Readonly<Record<string, (value: unknown) => Step>> = {
     says: 'Three concepts come next, the same view of each on a plain backdrop: about ten cents of pictures.',
     card: designNext('Show me three concepts', 'First, what it must fit'),
   }),
+  character: () => ({
+    says: 'Got it. The demo plays with the stand-in figure: making the character from your picture takes an account.',
+  }),
   brief: () => ({
     shown: [
       { label: 'v1', caption: 'The strongest moment as a first cut, six seconds.', item: CLIP_V1 },
@@ -1109,7 +1138,7 @@ export function openingTurn(
   }
   if (answered.sets === KIND_FIELD) {
     const first = Object.hasOwn(FIRST, project.format) ? FIRST[project.format] : undefined;
-    return play(project, first ?? FIRST_OTHER, turn, start);
+    return play(project, projectGame(project) === undefined ? (first ?? FIRST_OTHER) : FIRST_GAME, turn, start);
   }
   const step = answered.ui_id.startsWith(`${project.id}:`) ? answered.ui_id.split(':').at(-1) : undefined;
   const next = step !== undefined && Object.hasOwn(AFTER, step) ? AFTER[step] : undefined;

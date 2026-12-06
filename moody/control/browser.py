@@ -71,6 +71,12 @@ document in front. An app it names none for has no Save of its own in the
 tab and keeps nothing with the project (LightCraft), which is how
 `engine_send` knows there is nothing to carry from it.
 
+An app the catalog marks `tab: "game"` (Three.js) runs in the page too, in
+the game frame, and is reached the same way, under the same id: it is no
+fetched build and opens with its project, so a request for it is answered by
+the page's game, which says only `open`, `screenshot`, and the `call` of
+`game.state`, and refuses the rest with what to use instead.
+
 Nothing here knows what a method of an app does: what a tool makes of an
 answer is the tool's (`agent.py`). What holds for one app's build for the
 browser and not for every one is listed here, by app and as measured
@@ -124,7 +130,8 @@ NO_PAGE_ANSWERED = (
 FAILED_UNSAID = "The engine in the person's browser could not do that, and did not say why."
 # What the model is told of one app's build for the browser beyond what holds for every one, by app id: where its
 # files are, what it takes in, keeps, and does not do, and what needs its cloud engine, as measured on that build
-# (FilmCraft 0.20.1, CADCraft 0.20.1, VectorCraft 0.24.1, LightCraft 0.21.1)
+# (FilmCraft 0.20.1, CADCraft 0.20.1, VectorCraft 0.24.1, LightCraft 0.21.1); a game's is in the turn's state
+# (`game.state_lines`), since only a project whose kind plays it has one open
 MEASURED = {
     "filmcraft": (
         "FilmCraft in the browser keeps its files in a table of its own (/files/<name> for imported media, "

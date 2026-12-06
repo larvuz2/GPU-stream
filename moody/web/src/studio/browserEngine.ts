@@ -172,7 +172,7 @@ const SAVE_NAMES = ['file.save', 'save'];
 const SAVE_AS_NAMES = ['file.saveAs', 'saveas'];
 
 /** How long a request may take once taken, by what it asks, in milliseconds. */
-const OP_LIMIT_MS: Readonly<Record<BrowserRequest['op'], number>> = {
+export const OP_LIMIT_MS: Readonly<Record<BrowserRequest['op'], number>> = {
   open: 110_000,
   close: 12_000,
   call: 110_000,
@@ -378,8 +378,36 @@ function baseName(path: string): string {
  * @param failure What was thrown.
  * @returns Its message.
  */
-function wordsOf(failure: unknown): string {
+export function wordsOf(failure: unknown): string {
   return isRecord(failure) && isString(failure.message) ? failure.message : String(failure);
+}
+
+/**
+ * Answers a request a page took.
+ *
+ * An answer the control plane will not keep (one too large, say) is still an answer: the agent is
+ * told why it was not kept, and where even that fails, it hears that the page did not answer in time.
+ *
+ * @param client The control plane.
+ * @param projectId The project.
+ * @param request The request's identifier.
+ * @param clientId What tells the page that took it from another.
+ * @param result The answer.
+ */
+export async function reply(
+  client: ControlPlane,
+  projectId: string,
+  request: string,
+  clientId: string,
+  result: BrowserResult,
+): Promise<void> {
+  await client.browserResult(projectId, request, clientId, result).catch(async (failure: unknown) => {
+    await client
+      .browserResult(projectId, request, clientId, { ok: false, error: wordsOf(failure).slice(0, 500) })
+      .catch(() => {
+        // The agent hears that the page did not answer in time.
+      });
+  });
 }
 
 /**
@@ -403,7 +431,7 @@ function pause(milliseconds: number): Promise<void> {
  * @returns What the work gave.
  * @throws Error with `late` when it did not finish in time; the work's own error otherwise.
  */
-async function within<T>(work: Promise<T>, milliseconds: number, late: string): Promise<T> {
+export async function within<T>(work: Promise<T>, milliseconds: number, late: string): Promise<T> {
   let timer = 0;
   const limit = new Promise<never>((_, reject) => {
     timer = window.setTimeout(() => {
@@ -1495,14 +1523,7 @@ export class BrowserEngine {
       this.forAgent = false;
       this.set({ busy: null });
     }
-    await this.client.browserResult(this.projectId, request.request, this.clientId, result).catch(async (failure: unknown) => {
-      // An answer the control plane will not keep (too large, say) is still an answer: why it was not kept.
-      await this.client
-        .browserResult(this.projectId, request.request, this.clientId, { ok: false, error: wordsOf(failure).slice(0, 500) })
-        .catch(() => {
-          // The agent hears that the page did not answer in time.
-        });
-    });
+    await reply(this.client, this.projectId, request.request, this.clientId, result);
     // An app that does not report its changes is asked after each command, which is when the agent changes it.
     if (request.op === 'call' && !this.reportsDirty) {
       void this.check();

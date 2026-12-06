@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "about": "What a Three.js game is made of, read by both sides: the game's program (moody/web/src/games) takes its tuning knobs and their defaults from `tuning`, and the control plane (moody/control) checks the agent's changes against the same table and builds a character with the service `character` names (`endpoint`; `image`, the input field its picture goes in; `input`, the rest of what it is asked; `model`, the result's files to take, first one present; `facing`, the degrees its models are turned to face forward; `rigged`, where in the result, field by field, the service says whether the model came with its skeleton). A knob is a number between `min` and `max`; `note` is what the agent is told it does.",
+  "tuning": {
+    "walkSpeed": { "default": 1.8, "min": 0.3, "max": 6, "unit": "m/s", "note": "Speed at a light push of the stick, or with the walk key held." },
+    "runSpeed": { "default": 5, "min": 1, "max": 16, "unit": "m/s", "note": "Top speed on the ground." },
+    "acceleration": { "default": 40, "min": 4, "max": 150, "unit": "m/s²", "note": "How fast the character reaches its speed; low feels heavy, high feels snappy." },
+    "braking": { "default": 50, "min": 4, "max": 150, "unit": "m/s²", "note": "How fast the character stops when the stick is let go; low slides." },
+    "jumpHeight": { "default": 1.3, "min": 0.2, "max": 8, "unit": "m", "note": "How high a full jump reaches." },
+    "gravity": { "default": 24, "min": 4, "max": 80, "unit": "m/s²", "note": "How fast the character falls; low is floaty." },
+    "airControl": { "default": 0.6, "min": 0, "max": 1, "unit": "", "note": "How much the stick steers in the air, from none to as on the ground." },
+    "dashSpeed": { "default": 14, "min": 2, "max": 40, "unit": "m/s", "note": "Speed of a dash." },
+    "dashTime": { "default": 0.16, "min": 0.05, "max": 1, "unit": "s", "note": "How long a dash lasts." },
+    "dashCooldown": { "default": 0.8, "min": 0, "max": 10, "unit": "s", "note": "Wait between dashes." },
+    "height": { "default": 1.7, "min": 0.3, "max": 6, "unit": "m", "note": "How tall the character stands." },
+    "facing": { "default": 0, "min": -180, "max": 180, "unit": "°", "note": "Turns a model that came in facing the wrong way." },
+    "cameraDistance": { "default": 5.5, "min": 1.5, "max": 20, "unit": "m", "note": "How far behind the character the camera sits." },
+    "cameraHeight": { "default": 1.4, "min": 0, "max": 10, "unit": "m", "note": "How far above the character's feet the camera looks." }
+  },
+  "character": {
+    "endpoint": "speridlabs/idol/max/turbo",
+    "units": { "unit": 1.25 },
+    "units_note": "What fal bills one build of this input, by the unit its price names, as real builds were billed; the approval quotes the build at this.",
+    "image": "image_url",
+    "input": { "image_type": "synthetic", "rig": true, "animations": ["idle", "walk", "run", "jump"] },
+    "model": ["rigged_character_glb", "game_glb"],
+    "facing": -90,
+    "rigged": ["rig", "succeeded"]
+  }
+}

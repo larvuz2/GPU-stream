@@ -89,6 +89,7 @@ MODULES = (
     "reading.py",
     "edits.py",
     "browser.py",
+    "game.py",
     "genui.py",
     "launcher.py",
     "generation.py",
@@ -137,6 +138,8 @@ def carried(base: modal.Image) -> modal.Image:
     ).add_local_file(HERE.parent / "catalog.json", "/root/catalog.json")
     # The catalog of interactive cards, which `genui.py` reads beside the code
     made = made.add_local_file(HERE.parent / "ui.json", "/root/ui.json")
+    # What a Three.js game is made of, which `game.py` reads beside the code
+    made = made.add_local_file(HERE.parent / "game.json", "/root/game.json")
     for module in MODULES:
         made = made.add_local_file(HERE / module, f"/root/{module}")
     for name in DEFINITIONS:

@@ -2619,13 +2619,15 @@ def test_a_project_made_without_its_kind_opens_on_the_card_that_asks_it_and_lock
 
 def test_every_discipline_that_asks_its_kind_has_a_card_the_page_renders_and_a_line_for_each_kind():
     asking = [discipline for discipline in CATALOG.disciplines.values() if discipline.get("opening")]
-    assert [discipline["id"] for discipline in asking] == ["media", "architecture"]
+    assert [discipline["id"] for discipline in asking] == ["media", "games", "architecture"]
     sessions = Sessions(config(), CATALOG, FakeStore(), FakeLauncher(), InlineJobs())
     for discipline in asking:
         card = sessions.opening_card(discipline)
         assert len(card["title"]) <= genui.catalog().limits["title_chars"] and card["spec"]["options"]
         assert set(discipline["kinds"]) == set(discipline["formats"]), "every kind has its line and its icon's name"
         assert all(kind.get("note") and kind.get("icon") for kind in discipline["kinds"].values())
+        # A kind that plays an app names one the page runs in the game frame
+        assert all(kind["app"] in CATALOG.game_apps for kind in discipline["kinds"].values() if "app" in kind)
     assert sessions.opening_card(CATALOG.disciplines["music"]) is None
 
 
@@ -4157,7 +4159,7 @@ def test_a_picture_in_the_repository_is_brought_into_the_library_to_be_a_referen
 
 def test_machines_run_in_several_projects_at_once_and_a_cap_names_the_machines_that_hold_it(studio):
     client, model = studio.client, studio.model
-    capyverse = new_project(client, name="capyverse", discipline="games", format="Game")
+    capyverse = new_project(client, name="capyverse", discipline="games", format="Unreal Engine game")
     film = new_project(client)
     held = client.post(f"/v1/projects/{capyverse['id']}/engines", headers=auth("alice-token"), json={"app": "filmcraft", "tier": "cpu"})
     assert held.status_code == 200, held.text
@@ -4286,7 +4288,7 @@ def unreal_project(studio: SimpleNamespace) -> dict[str, Any]:
     """A Games project linked to the team's Unreal repository, which the account can push to."""
     studio.github.add_repository(CAPYVERSE, push=True, files=CAPYVERSE_FILES)
     connect_alice(studio)
-    game = new_project(studio.client, name="Capyverse Odyssey", discipline="games", format="Game")
+    game = new_project(studio.client, name="Capyverse Odyssey", discipline="games", format="Unreal Engine game")
     link_repo(studio, game["id"], CAPYVERSE)
     return game
 
@@ -4544,7 +4546,7 @@ def test_the_repositories_offered_are_the_apps_installations_and_a_missing_one_h
     state = parse_qs(parts.query)["state"][0]
     assert (read_state(SECRET, state)["u"], read_state(SECRET, state)["r"]) == (ALICE.id, page)
     assert client.post("/v1/github/install", headers=auth("alice-token"), json={"return_to": "https://evil.example/"}).status_code == 400
-    game = new_project(client, discipline="games", format="Game")
+    game = new_project(client, discipline="games", format="Unreal Engine game")
     missing = client.post(f"/v1/projects/{game['id']}/github", headers=auth("alice-token"), json={"repo": "other-org/game"})
     assert missing.status_code == 404 and "not installed" in missing.json()["detail"]
 
@@ -4796,7 +4798,7 @@ def test_an_unreal_start_of_a_linked_project_clones_with_a_fresh_token_no_row_ke
     store.moody_ensure_profile(ALICE.id, ALICE.email, 60)["max_sessions"] = 2
     connect_alice(studio)
     imported = client.post("/v1/projects", headers=auth("alice-token"),
-                           json={"name": "MultiverseBR", "discipline": "games", "format": "Game", "github_repo": MULTIVERSE})
+                           json={"name": "MultiverseBR", "discipline": "games", "format": "Unreal Engine game", "github_repo": MULTIVERSE})
     game = imported.json()["project"]
     assert (game["github_repo"], game["github_branch"]) == (MULTIVERSE, None), "imported from GitHub, it starts linked"
     refused = client.post("/v1/projects", headers=auth("alice-token"),
@@ -4851,7 +4853,7 @@ def test_an_unreal_start_of_a_linked_project_clones_with_a_fresh_token_no_row_ke
     for engine_row in list(store.sessions.values()):
         client.delete(f"/v1/sessions/{engine_row['id']}", headers=auth("alice-token"))
 
-    unlinked = new_project(client, discipline="games", format="Game")
+    unlinked = new_project(client, discipline="games", format="Unreal Engine game")
     client.post(f"/v1/projects/{unlinked['id']}/engines", headers=auth("alice-token"), json={"app": "unreal", "tier": "t4"})
     assert launcher.clones[-1] is None, "a project with no repository clones nothing"
     for engine_row in list(store.sessions.values()):
@@ -4877,7 +4879,7 @@ def test_one_users_github_and_epic_connections_never_reach_another(studio, unrea
     bobs = lambda path, **kwargs: client.request(kwargs.pop("method", "GET"), path, headers=auth("bob-token"), **kwargs)
     assert [repo["full_name"] for repo in bobs("/v1/github/repos").json()["repos"]] == ["bob-gh/drafts"]
     assert bobs("/v1/github").json()["login"] == "bob-gh" and bobs("/v1/epic").json()["connected"] is False
-    project = bobs("/v1/projects", method="POST", json={"name": "Mine", "discipline": "games", "format": "Game"}).json()["project"]
+    project = bobs("/v1/projects", method="POST", json={"name": "Mine", "discipline": "games", "format": "Unreal Engine game"}).json()["project"]
     stolen = bobs(f"/v1/projects/{project['id']}/github", method="POST", json={"repo": MULTIVERSE})
     assert stolen.status_code == 404, "Alice's organization's repository is not Bob's to link"
     studio.model.script(reply(say("Bob's drafts. Shall I scan them?")))
@@ -4906,7 +4908,7 @@ def running_unreal(studio: SimpleNamespace, linked: bool = True, sessions: int =
     connect_epic(studio)
     if linked:
         studio.github.pullers.add(unseal(SECRET, studio.store.tables["epic_connections"][ALICE.id]["token_encrypted"]))
-    game = new_project(studio.client, name="Ember Ridge", discipline="games", format="Game")
+    game = new_project(studio.client, name="Ember Ridge", discipline="games", format="Unreal Engine game")
     engine = studio.client.post(f"/v1/projects/{game['id']}/engines", headers=auth("alice-token"), json={"app": "unreal", "tier": "t4"}).json()["engine"]
     return game, engine, studio.store.sessions[engine["id"]]["sandbox_id"]
 
@@ -5147,7 +5149,7 @@ def test_engine_start_says_what_an_unreal_machine_is_reopening_and_that_its_tool
     studio.store.moody_ensure_profile(ALICE.id, ALICE.email, 60)["max_sessions"] = 2
     connect_alice(studio)
     connect_epic(studio)
-    game = new_project(client, name="Ember Ridge", discipline="games", format="Game")
+    game = new_project(client, name="Ember Ridge", discipline="games", format="Unreal Engine game")
     launcher.answers.append(("selkies-modal-unreal-mcp status", (0, editor_report(
         "reopening", phase="waiting for the clone", ready_in_seconds=60))))
     starting = [use("engine_start", app="unreal", tier="t4"), use("engine_start", app="cutroom", tier="cpu")]
@@ -5444,7 +5446,7 @@ def test_an_unreal_capture_that_failed_in_an_answering_editor_says_the_editors_e
 def test_the_unreal_tools_say_how_to_start_unreal_where_none_runs(studio):
     client, model = studio.client, studio.model
     studio.store.moody_ensure_profile(ALICE.id, ALICE.email, 60)["max_sessions"] = 2
-    game = new_project(client, name="Ember Ridge", discipline="games", format="Game")
+    game = new_project(client, name="Ember Ridge", discipline="games", format="Unreal Engine game")
     blender = client.post(f"/v1/projects/{game['id']}/engines", headers=auth("alice-token"), json={"app": "blender", "tier": "cpu"}).json()["engine"]
     calls = [
         use("unreal_open", engine_id=blender["id"], path="/home/ubuntu/workspace/Game.uproject"),
@@ -5598,13 +5600,15 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
     known = {activity["id"] for activity in CATALOG.data["activities"]}
     assert all(definition["activity"] in known for definition in TOOLS) and all(built_in.activity in known for built_in in BUILT_INS.values())
     assert {name for name, definition in SPECS.items() if definition["approval"] == "ask"} == {
-        "engine_start", "generate_video", "fal_run", "treg_call", "connector_call", "github_pr", "github_merge"}, (
+        "engine_start", "generate_video", "fal_run", "game_character", "treg_call", "connector_call", "github_pr",
+        "github_merge"}, (
         "the costly and open-ended runs ask, and so does what the repository's team sees; an image, a sound, a "
         "treg call under its ceiling, and a read of a connected service run at once (costs_nothing)")
     assert {name for name, definition in SPECS.items() if definition["read_only"]} == {
         "library_list", "library_look", "library_read", "engine_list", "engine_files", "github_read", "github_checks",
         "unreal_assets", "unreal_projects", "fal_models", "fal_model", "treg_search", "treg_tool", "connectors"}
-    assert [name for name, definition in SPECS.items() if definition["main_only"]] == ["ask_user", "show_ui", "artifact", "github_pr", "github_merge"]
+    assert [name for name, definition in SPECS.items() if definition["main_only"]] == [
+        "ask_user", "game_character", "game_set", "show_ui", "artifact", "github_pr", "github_merge"]
     fewer = tmp_path / "catalog.json"
     fewer.write_text(json.dumps({**CATALOG.data, "activities": [a for a in CATALOG.data["activities"] if a["id"] != "creating"]}))
     with pytest.raises(ValueError, match="generate_image"):
@@ -6940,8 +6944,10 @@ def test_subagents_are_read_from_files_offered_by_discipline_and_given_their_too
     listed = read_agents(studio.tmp / "agents")
     assert [agent.name for agent in listed] == ["lyricist", "research"], "a template and a file without front matter define nothing"
     derived = operators(studio.tmp / "agents", CATALOG, studio.agent.skills)
-    assert [agent.name for agent in derived] == [app["id"] for app in CATALOG.data["apps"] if app["status"] in ("available", "byol", "team")], (
-        "every app that can be started has an operator"
+    assert [agent.name for agent in derived] == [
+        app["id"] for app in CATALOG.data["apps"]
+        if app["status"] in ("available", "byol", "team") and app["id"] not in CATALOG.game_apps], (
+        "every app that can be started has an operator, and a game that plays in the page is no such app"
     )
     assert operators(tmp_path, CATALOG, studio.agent.skills) == [], "without the template there are no operators"
     assert [a.name for a in agents_for(listed, [], studio.agent.skills, CATALOG, "games")] == ["research"]
@@ -7473,7 +7479,7 @@ def test_the_story_and_review_agents_read_the_storytelling_skill_wherever_storie
 
 def test_the_environment_lists_what_a_projects_agent_can_use(studio):
     client = studio.client
-    film, game = new_project(client), new_project(client, name="Ember Ridge", discipline="games", format="Game")
+    film, game = new_project(client), new_project(client, name="Ember Ridge", discipline="games", format="Unreal Engine game")
     environment = lambda project, token="alice-token": client.get(f"/v1/projects/{project['id']}/environment", headers=auth(token))
     found = environment(film).json()
     assert list(found) == ["connectors", "agents", "skills"]

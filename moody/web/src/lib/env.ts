@@ -55,3 +55,10 @@ export const cardFrameUrl: string | null = apiUrl === null ? null : `${apiUrl}/v
  * the policy of such a page (`studio/ui/sandbox.ts`), or `null` when no control plane is connected.
  */
 export const artifactFrameUrl: string | null = apiUrl === null ? null : `${apiUrl}/v1/artifact-frame`;
+
+/**
+ * The address of the document a Three.js game plays in (`studio/gameEngine.ts`), which the control
+ * plane serves under a policy that lets it run the program the studio posts in and reach nothing,
+ * or `null` when no control plane is connected.
+ */
+export const gameFrameUrl: string | null = apiUrl === null ? null : `${apiUrl}/v1/game-frame`;

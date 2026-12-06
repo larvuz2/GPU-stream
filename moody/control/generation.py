@@ -1253,7 +1253,9 @@ class Fal:
         another unit is estimated by fal from past calls. It is what a person
         is told before a call, and what a finished call is charged only where
         fal did not say what it billed (`call_cost`); an estimate fal does not
-        give is left out.
+        give is left out, and so is one of nothing or less, which is what fal's
+        estimate from past calls says of an endpoint it has no past calls of,
+        not a price.
         """
         price = self.price(model)
         if price is None:
@@ -1266,9 +1268,10 @@ class Fal:
                 json={"estimate_type": "historical_api_price", "endpoints": {model: {"call_quantity": 1}}},
             )
             response.raise_for_status()
-            return round(float(response.json()["total_cost"]), 4)
+            estimated = round(float(response.json()["total_cost"]), 4)
         except (httpx.HTTPError, RuntimeError, KeyError, TypeError, ValueError):
             return None
+        return estimated if estimated > 0 else None
 
     def models(self, query: str | None, category: str | None, limit: int) -> list[Endpoint]:
         """fal's catalog searched for words and a category, in fal's order, retired endpoints among them.

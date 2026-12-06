@@ -91,7 +91,7 @@
  * @module
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowDown, Check, ChevronRight, CircleAlert, Clock, Copy, Lock, MonitorPlay } from 'lucide-react';
+import { ArrowDown, Check, ChevronRight, CircleAlert, Clock, Copy, Lock, MonitorPlay, Play } from 'lucide-react';
 import { MoodyFace } from '../components/Moody';
 import { ArtifactCard } from './ArtifactViewer';
 import { MoodyEyes } from '../components/MoodyEyes';
@@ -362,6 +362,8 @@ interface ConversationProps {
   onUpload: UploadFile;
   /** Puts a suggestion in the composer. */
   onSuggest: (text: string) => void;
+  /** Puts the project's game on screen to play, for a project that has one; else `null`. */
+  onPlay: (() => void) | null;
   /** The loops and models the control plane offers, which name a turn's in its footer; `null` until read. */
   agent: AgentModels | null;
 }
@@ -581,7 +583,7 @@ export function Conversation(props: ConversationProps) {
               </Notice>
             </div>
           ) : empty ? (
-            <Welcome project={project} canSend={canSend} onSuggest={props.onSuggest} />
+            <Welcome project={project} canSend={canSend} onSuggest={props.onSuggest} onPlay={props.onPlay} />
           ) : (
             <ol className="grid grid-cols-1 gap-y-3" aria-label="Conversation">
               {ordered.map((item) => {
@@ -891,15 +893,18 @@ interface WelcomeProps {
   canSend: boolean;
   /** Puts a suggestion in the composer. */
   onSuggest: (text: string) => void;
+  /** Puts the project's game on screen to play, for a project that has one; else `null`. */
+  onPlay: (() => void) | null;
 }
 
 /**
- * Renders the opening of a project with no conversation yet.
+ * Renders the opening of a project with no conversation yet: for a game played in the tab, first
+ * the way to play it, which on a narrow screen is the one way to the game from here.
  *
  * @param props The component's props.
  * @returns The welcome.
  */
-function Welcome({ project, canSend, onSuggest }: WelcomeProps) {
+function Welcome({ project, canSend, onSuggest, onPlay }: WelcomeProps) {
   return (
     <div className="flex flex-col items-center pt-[12vh] text-center">
       <span className="icon-tile size-12 rounded-2xl">
@@ -913,6 +918,12 @@ function Welcome({ project, canSend, onSuggest }: WelcomeProps) {
         Bring what you have, or start from an
         idea, and the agent builds it with you, asking at every decision that is yours.
       </p>
+      {onPlay === null ? null : (
+        <button type="button" className="btn btn-primary mt-6" onClick={onPlay}>
+          <Play className="size-4" aria-hidden="true" />
+          Play
+        </button>
+      )}
       <ul className="mt-7 grid grid-cols-1 w-full max-w-md gap-2">
         {startersFor(project.discipline).map((opening) => (
           <li key={opening}>

@@ -143,6 +143,16 @@ holds) is kept in the library bucket under the project's `browser/<app>/`
 folder (`put_browser_file`, `browser_file_link`), which goes when the project
 does.
 
+An app whose catalog entry says `tab: "game"` (Three.js) runs in the
+project's page as well, in the game frame (`genui.GAME_FRAME`), but is no
+fetched release and starts nothing: a project whose kind names it
+(`Catalog.game_app`) plays it from the moment the page opens, and `start`
+refuses it a machine. Its page takes requests and keeps files as a browser
+build's does (`Catalog.tab_apps`). Its state is its manifest, the newest
+`game` event of the project's log, which the agent's game tools write
+(`agent.py`, `game.py`) and `game` reads back for the page, its files signed
+for that reading as every event's are (`shown_events`).
+
 Payments are Stripe's, reached through `billing.py`. An account takes a
 monthly plan through Stripe Checkout (`checkout`), switches it and manages its
 payment method and invoices in Stripe's customer portal (`change_plan`,
@@ -255,6 +265,14 @@ MEDIA_LIMIT_BYTES = 200 * MEGABYTE
 PREVIEWS = "previews"
 # The events that carry files, by kind, and the field of each that lists them by their paths in the bucket
 SIGNED_FILES = {"preview": "items", "ui": "media", "artifact": "media", "browser_request": "files"}
+# The event whose payload is a Three.js game's manifest, the newest of which is the game's state (`Sessions.game`)
+GAME_EVENT = "game"
+# The fields of a game's character that name a file of the library, each `{name, path}` in the log
+GAME_FILES = ("image", "model")
+# What the person reads of a character's build that was stopped, or whose turn ended without finishing it
+BUILD_STOPPED = "The 3D model was stopped before it was ready."
+# What an app's `tab` says of one that runs in the project's page in the game frame
+GAME_TAB = "game"
 # How many files of a project's library one job makes pictures of, where they have none (`make_thumbnails`)
 THUMBS_PER_JOB = 24
 # The tier that is no machine: an engine of it runs in the person's own browser tab, hosted by the page
@@ -670,6 +688,10 @@ class Catalog:
         self.apps = {app["id"]: app for app in self.data["apps"]}
         # The apps that have a build for the browser (`browser`: its version and hash), in the catalog's order
         self.browser_apps = [app["id"] for app in self.data["apps"] if isinstance(app.get("browser"), dict)]
+        # The apps that run in the project's page in the game frame (`tab: "game"`), of which no release is fetched
+        self.game_apps = [app["id"] for app in self.data["apps"] if app.get("tab") == GAME_TAB]
+        # Every app the person's page runs in their tab, whose requests and files it takes (`Sessions.browser_app`)
+        self.tab_apps = [*self.browser_apps, *self.game_apps]
         self.disciplines = {discipline["id"]: discipline for discipline in self.data.get("disciplines", [])}
         self.tiers = {tier["id"]: tier for tier in self.data["tiers"]}
         self.regions = {region["id"] for region in self.data["regions"]}
@@ -694,6 +716,16 @@ class Catalog:
         """
         margin = self.margins["compute"]["percent"] if percent is None else percent
         return round(self.tiers[tier_id]["cost_usd_hour"] * (1 + margin / 100) / self.credit_usd)
+
+    def game_app(self, project: dict[str, Any]) -> str | None:
+        """The game app a project's kind plays (`kinds.<format>.app`, one of `game_apps`), or nothing.
+
+        A kind is looked up by the format the project keeps, so a project of a
+        format the catalog no longer lists (an older `Game`) plays none.
+        """
+        kinds = self.disciplines.get(project["discipline"], {}).get("kinds", {})
+        app = kinds.get(project["format"], {}).get("app")
+        return app if app in self.game_apps else None
 
 
 class Store:
@@ -1644,11 +1676,12 @@ class Sessions:
         Unreal Engine, since its license is the only one this service checks.
 
         The tier `browser` is no machine and is refused: an engine of it is hosted by the
-        project's page in the person's own tab, so no session is ever recorded for one.
+        project's page in the person's own tab, so no session is ever recorded for one. So is
+        a game app (`Catalog.game_apps`) on any tier: it plays only in the page.
 
         Raises:
             Refused: 400 for an app, tier, or region that is not on offer, the tier that runs in the
-                browser, or a tier without the GPU the app needs (`requires_gpu`: Unreal's editor renders
+                browser or a game app, or a tier without the GPU the app needs (`requires_gpu`: Unreal's editor renders
                 only on one), 402 without the credits for a first minute of every open machine with this
                 one (at a balance below a minute of it, with the way on `out_of_credits` names), 403 for a team app outside the team, 409 at a cap an operator put on the account, with
                 every seat of the app taken, or for a tier that is switched off.
@@ -1660,6 +1693,8 @@ class Sessions:
                 "and start it there, or pick a machine tier.",
             )
         offered = self.catalog.apps.get(app, {})
+        if app in self.catalog.game_apps:
+            raise Refused(400, f"{offered['name']} plays in the project's page, not on a machine.")
         if offered.get("status") not in STARTABLE or (offered["status"] == "byol" and app != "unreal"):
             raise Refused(400, "That app is not available yet.")
         if tier not in self.catalog.tiers or region not in self.catalog.regions:
@@ -2874,12 +2909,12 @@ class Sessions:
     # Engines in the person's browser: the page's side of what `browser.py` asks of it
 
     def browser_app(self, app: str) -> dict[str, Any]:
-        """The catalog's entry of an app that has a build for the browser (`browser`).
+        """The catalog's entry of an app the person's page runs in their tab: a build for the browser, or a game.
 
         Raises:
-            Refused: 400 for an app that has none.
+            Refused: 400 for any other app.
         """
-        if app not in self.catalog.browser_apps:
+        if app not in self.catalog.tab_apps:
             raise Refused(400, f"{self.catalog.apps.get(app, {}).get('name', app)} has no build that runs in a browser.")
         return self.catalog.apps[app]
 
@@ -3039,14 +3074,64 @@ class Sessions:
 
         Raises:
             Refused: 404 for a project that is not the user's, and where there is no such file, which
-                is also what any file of an app with no build for the browser is.
+                is also what any file of an app that does not run in the tab is.
         """
         project = self.owned_project(user, project_id)
         path = self.browser_path(project, app, name)
-        links = self.store.sign(LIBRARY_BUCKET, [path], SIGNED_URL_SECONDS) if app in self.catalog.browser_apps else {}
+        links = self.store.sign(LIBRARY_BUCKET, [path], SIGNED_URL_SECONDS) if app in self.catalog.tab_apps else {}
         if path not in links:
             raise Refused(404, "No such file.")
         return links[path]
+
+    def game(self, user: User, project_id: str) -> dict[str, Any]:
+        """A project's game as its page plays it: its manifest, or nothing, and the server's clock in epoch seconds.
+
+        The manifest is the payload of the project's newest `game` event,
+        signed for this reading as the log's are (`shown_events`). A project
+        whose kind plays no game (`Catalog.game_app`) has none, whatever its
+        log holds. `now` lets the page set its counter of a build that is
+        running against the server's clock, which stamped `started`. A
+        build is running only while the turn that started it is the
+        project's running turn (`settled_game`).
+
+        Raises:
+            Refused: 404 for a project that is not the user's.
+        """
+        project = self.owned_project(user, project_id)
+        newest = self.newest_game(project)
+        if not newest:
+            return {"game": None, "now": time.time()}
+        alive = self.turn_running(project) and project.get("turn_id") == newest[0]["turn_id"]
+        return {"game": self.settled_game(self.shown_events(newest)[0]["data"], alive), "now": time.time()}
+
+    @staticmethod
+    def settled_game(manifest: dict[str, Any], alive: bool) -> dict[str, Any]:
+        """A game's manifest as it is read: a build still unfinished whose turn is no longer `alive` shown as stopped.
+
+        Only the turn that runs a build writes its end, so a build whose
+        worker went away mid-way (a deployment, a crash, the turn's time
+        limit) would otherwise stay under way for good: the page's counter
+        would run on and every later turn would be told the model is still
+        being built. Read here, such a build is stopped (`BUILD_STOPPED`) and
+        keeps its picture, as one the person stopped does; its `finished` is
+        its `started`, since when it ended is not known. The log is left as it
+        is: the next change of the game is written on top of this reading, so
+        it keeps the stop. `alive` is the caller's to know, which `game` and
+        the agent's turn read each in their own way.
+        """
+        character = manifest.get("character")
+        if not character or character.get("finished") is not None or alive:
+            return manifest
+        return {**manifest, "character": {**character, "failed": BUILD_STOPPED, "finished": character["started"]}}
+
+    def newest_game(self, project: dict[str, Any]) -> list[dict[str, Any]]:
+        """The project's newest `game` event, whose payload is its game's manifest, alone in a list, or an empty one.
+
+        A project whose kind plays no game (`Catalog.game_app`) has none.
+        """
+        if not self.catalog.game_app(project):
+            return []
+        return self.store.rows("project_events", project_id=f"eq.{project['id']}", kind=f"eq.{GAME_EVENT}", order="id.desc", limit="1")
 
     def fresh_link(self, user: User, project_id: str, link: str) -> str:
         """A link signed now to the file of the project that a link signed earlier reads.
@@ -3586,10 +3671,13 @@ class Sessions:
         A `preview`'s items, an interactive card's or an artifact's files, and
         the library files a `browser_request` asks a page to import
         (`SIGNED_FILES`), with an artifact's page itself, the results under a
-        call (`tool_end`'s `media`), and the files of the entry a `library`
-        event carries.
+        call (`tool_end`'s `media`), the files of the entry a `library`
+        event carries, and a game's character's picture and model.
         """
         data = row["data"]
+        if row["kind"] == GAME_EVENT:
+            character = data.get("character") or {}
+            return [character[name] for name in GAME_FILES if character.get(name)]
         if row["kind"] == "artifact":
             return [*data.get("media", []), *([{"path": data["path"]}] if data.get("path") else [])]
         if row["kind"] in SIGNED_FILES:
@@ -3613,7 +3701,9 @@ class Sessions:
         place with no link, as the library shows it. An event of a kind that
         may carry files and carries none (a `browser_request` that imports
         nothing) is shown as it is. An artifact's page is signed with its
-        files, as its `url` beside the `path` it is kept at.
+        files, as its `url` beside the `path` it is kept at. A game's
+        character keeps each of its files as `{name, url}` in place of its
+        path, and one that is gone as nothing (`shown_character`).
         """
         paths = media_paths([item for row in rows for item in self.event_files(row)])
         links = self.store.sign(LIBRARY_BUCKET, paths, SIGNED_URL_SECONDS) if paths else {}
@@ -3640,8 +3730,21 @@ class Sessions:
                 event["data"] = {**data, "media": media}
             elif row["kind"] == "library" and "asset" in data:
                 event["data"] = {**data, "asset": self.public_asset(data["asset"], links)}
+            elif row["kind"] == GAME_EVENT and data.get("character"):
+                event["data"] = {**data, "character": self.shown_character(data["character"], links)}
             shown.append(event)
         return shown
+
+    @staticmethod
+    def shown_character(character: dict[str, Any], links: dict[str, str]) -> dict[str, Any]:
+        """A game's character as a page reads it: each file `{name, url}` under a link of this reading, or nothing where it is gone."""
+        files = {
+            name: {"name": character[name]["name"], "url": links[character[name]["path"]]}
+            if character.get(name) and character[name]["path"] in links
+            else None
+            for name in GAME_FILES
+        }
+        return {**character, **files}
 
     def add_event(self, project_id: str, turn_id: str | None, kind: str, data: dict[str, Any]) -> dict[str, Any]:
         """Append an event to a project's log."""

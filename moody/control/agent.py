@@ -338,6 +338,7 @@ from generation import (
 from github_client import BRANCH_PREFIX, GitHubError, agent_branch
 import browser
 import edits
+import game
 import genui
 import reading
 from looking import LOOK_BYTES, PICTURE_BYTES, RESULT_PICTURE_BYTES, NoPicture, look_arguments, picture_of
@@ -350,7 +351,9 @@ from provider_openrouter import OpenRouterProvider
 from providers import Provider
 from service import (
     BROWSER_FILES,
+    BUILD_STOPPED,
     DESKTOP,
+    GAME_EVENT,
     KIND_FIELD,
     LIBRARY_BUCKET,
     MEGABYTE,
@@ -473,7 +476,7 @@ APPROVAL_EXPIRED = "expired"
 TREG_DEFAULT_USD = 0.2
 # The tools that spend the person's credits on a provider of Moody's, each refused before it reaches the provider at a
 # balance of nothing (`Turn.spent_out`); `connector_call` is refused where the relay counts it (`Sessions.connector_admit`)
-SPENDING_TOOLS = frozenset({"generate_image", "generate_video", "generate_audio", "fal_run", "treg_call"})
+SPENDING_TOOLS = frozenset({"generate_image", "generate_video", "generate_audio", "fal_run", "game_character", "treg_call"})
 # The margin item a generation tool's work is charged under, by what it makes
 MADE_ITEMS = {"image": "images", "video": "videos", "audio": "sound"}
 TREG_MOST_USD = 25.0
@@ -679,7 +682,10 @@ def system_prompt(
     does in a tab (`browser.MEASURED`) is told here for the discipline's own
     engines, and for any other app when it starts there
     (`Agent.browser_engine_start`), so the prompt carries what the project
-    works in and not every app's limits. What changes between turns arrives
+    works in and not every app's limits. A game app (`Catalog.game_apps`) is
+    listed only where the project's kind plays it, as playing already, and
+    how to look at it is in that project's turn state (`game.state_lines`),
+    so a project of another kind is never told a game is playing. What changes between turns arrives
     with each message (`Agent.prompt`), the project's kind among it, and the
     skills and subagents the project is offered are listed by the loop, which
     loads a skill's text only when the agent opens it. `skills` names the
@@ -702,9 +708,10 @@ def system_prompt(
         else ""
     )
     engines = []
+    playing = catalog.game_app(project)
     for app_id in discipline.get("engines", []):
         app = catalog.apps.get(app_id)
-        if app is None:
+        if app is None or (app_id in catalog.game_apps and app_id != playing):
             continue
         status = {
             "available": "can be started",
@@ -712,13 +719,15 @@ def system_prompt(
             "byol": "can be started by anyone; the part on the person's own license comes with it once they have "
             "linked that license, and using that part says how if not",
         }.get(app["status"], "not available yet")
+        if app["id"] in catalog.game_apps:
+            status = "in the person's tab at once: free, no engine_start"
         tabbed = "; also runs in the person's browser" if app["id"] in catalog.browser_apps else ""
         engines.append(f"- `{app['id']}`, {app['name']}: {app['tagline']} ({status}{tabbed})")
     other = [
         f"- `{app['id']}`, {app['name']}: {app['tagline']}"
         + (" (also runs in the person's browser)" if app["id"] in catalog.browser_apps else "")
         for app in catalog.data["apps"]
-        if app["status"] in STARTABLE and app["id"] not in discipline.get("engines", [])
+        if app["status"] in STARTABLE and app["id"] not in discipline.get("engines", []) and app["id"] not in catalog.game_apps
     ]
     priced = rates or {tier: catalog.hour_credits(tier) for tier in catalog.tiers}
     machines = [
@@ -1303,6 +1312,36 @@ TOOLS = [
         },
         ["endpoint", "input"],
         activity="creating", approval="ask",
+    ),
+    tool(
+        "game_character",
+        "Build the Three.js game's character from its picture in the library, in one call: a 3D model with its "
+        f"skeleton and its {game.clips_said()}, which the game puts in "
+        "place of the picture once it is ready, usually under three minutes later. The game shows the picture standing in the world as soon as the build "
+        "starts, and its clock runs until the model is in. The picture is the entry's newest image: one character, "
+        "its whole body from head to feet, from the front, in a relaxed A-pose with the arms away from the body, on "
+        "a plain light background, holding nothing. The person approves it first, with its price, and the model is "
+        "kept in the same entry. A Three.js game only.",
+        {
+            "image": {"type": "string", "description": "The tag of the library entry whose picture is the character, like @hero."},
+            "name": {"type": "string", "description": "The character's name, which the game shows; the entry's name when left out."},
+        },
+        ["image"],
+        activity="creating", approval="ask", main_only=True,
+    ),
+    tool(
+        "game_set",
+        "Change how the Three.js game plays: {knob: number} sets a knob, {knob: null} puts it back to its default. "
+        "The person's game takes it at once. The knobs: " + "; ".join(game.knob_line(name) for name in game.knobs()) + ".",
+        {
+            "tuning": {
+                "type": "object",
+                "additionalProperties": {"type": ["number", "null"]},
+                "description": 'Knobs by name: {"runSpeed": 7, "jumpHeight": null}.',
+            },
+        },
+        ["tuning"],
+        activity="processing", main_only=True,
     ),
     tool(
         "treg_search",
@@ -3088,7 +3127,7 @@ class Agent:
         engines += [
             f"- {browser.engine_id(app)}: {self.app_name(app)} (app `{app}`), running in the person's own browser tab, "
             f"tier {browser.TIER}, has a command channel (engine_call)"
-            for app in self.page(turn).ready(self.sessions.catalog.browser_apps)
+            for app in self.page(turn).ready(self.sessions.catalog.tab_apps)
         ]
         account = self.sessions.me(turn.user)
         # Whole credits, as the person's own pages show them
@@ -3105,6 +3144,7 @@ class Agent:
                 f"Generation: {'available' if self.generator else 'not configured on this deployment'}",
                 f"Outside tools (treg): {'available' if self.treg else 'not configured on this deployment'}",
                 *self.ready_state(project),
+                *self.game_state(turn),
                 *([f"A video edited by code is made in: {self.app_name(editor)} (app `{editor}`)"] if editor else []),
                 *(f'The person turned on "{label}" in Settings: follow the skill `{skill}`' for label, skill in asked),
                 f"Credits the person has: {credits}",
@@ -3121,6 +3161,11 @@ class Agent:
                 *self.project_files_state(turn, open_engines),
             ]
         )
+
+    def game_state(self, turn: Turn) -> list[str]:
+        """What a turn's start says of the project's game where its kind plays one (`game.state_lines`), and nothing otherwise."""
+        app = self.sessions.catalog.game_app(turn.project)
+        return game.state_lines(self.game_manifest(turn), browser.engine_id(app)) if app else []
 
     def ready_state(self, project: dict[str, Any]) -> list[str]:
         """What a turn's start says of what the agent can use without asking first: its workspace and the connected services.
@@ -3438,6 +3483,8 @@ class Agent:
             return f"{tier['name']}: {self.sessions.hour_credits(tier['id'])} credits an hour until it is stopped."
         if name in ("generate_image", "generate_video", "generate_audio", "fal_run"):
             return self.spend_detail(name, arguments)
+        if name == "game_character":
+            return self.build_detail()
         if name == "treg_call":
             return self.treg_spend_detail(arguments)
         if name == "connector_call":
@@ -3538,6 +3585,18 @@ class Agent:
         item = MADE_ITEMS[made] if made else self.fal_run_item(endpoint)
         return ", ".join(parts) + self.priced_at(endpoint, units, count if name == "generate_audio" else 1, item) + "."
 
+    def build_detail(self) -> str:
+        """What a character's build will cost the person: the units fal bills a build (`character.units`) at the endpoint's price.
+
+        fal's own estimate of a call of the endpoint is no guide here (it says
+        nothing for an endpoint with few past calls), and a single unit's price
+        under-quotes a build that is billed more than one, so the build is
+        quoted as it is billed, at the margin it is charged under.
+        """
+        service = game.character()
+        endpoint = service["endpoint"]
+        return f"A 3D character on {endpoint}" + self.priced_at(endpoint, dict(service["units"]), 1, self.fal_run_item(endpoint)) + "."
+
     def fal_run_item(self, endpoint: str) -> str:
         """The margin item a fal run of an endpoint is charged under (`fal_endpoint_item`)."""
         return fal_endpoint_item(self.generator, endpoint)
@@ -3632,6 +3691,8 @@ class Agent:
             "generate_video": f"Generating a video{on}",
             "generate_audio": f"Generating {count} {sound}{'s' if count != 1 else ''}{on}",
             "fal_run": f"Running {arguments.get('endpoint', '')} on fal",
+            "game_character": f"Building {arguments.get('name') or arguments.get('image', 'the character')} in 3D",
+            "game_set": "Tuning the game",
             "treg_search": f"Searching treg for {arguments.get('query', '')}",
             "treg_tool": f"Reading {arguments.get('tool', '')} on treg",
             "treg_call": f"Calling {arguments.get('tool', '')} on treg",
@@ -4417,30 +4478,23 @@ class Agent:
             listed["retires"] = endpoint.retires
         return listed
 
-    def tool_fal_run(
-        self,
-        turn: Turn,
-        endpoint: str,
-        input: dict[str, Any],
-        references: dict[str, list[str]] | None = None,
-        save_to: dict[str, Any] | None = None,
-    ) -> Result:
-        """Run any endpoint of fal's catalog, keep every file it makes in the library, and give back what else it answered.
+    def fal_input(
+        self, turn: Turn, endpoint: str, input: dict[str, Any], references: dict[str, list[str]] | None
+    ) -> tuple[Endpoint, dict[str, Any], list[str]]:
+        """What a call of any endpoint of fal's catalog sends, all settled before anything is spent: the endpoint, its input, and the URLs of the library files in it.
 
         The endpoint must be the catalog's, active, and one a call here can
         give what it needs (`runnable`). Each referenced field is given each
         tag's newest media of the kind it takes (`FIELD_MEDIA`, any media for
         a field of another kind), signed as a generation's references are
         (`file_fields`), and the whole input is held to the schema
-        (`checked`), all before anything is spent. It runs on fal's queue as
-        a generation does, so a stopped turn cancels it, and only once fal
-        has given its price (`priced_first`). What fal billed for it
-        (`call_cost`) is charged under the item of what the endpoint makes
-        (`fal_item`).
+        (`checked`). An endpoint fal gives no price for is not run
+        (`priced_first`). `fal_run` and `game_character` both settle their
+        call here and run it with `fal_ran`, so the two reach fal one way.
 
         Raises:
             Refused: 400 for an endpoint fal does not run or an input that does not fit it, 503 where fal's
-                catalog cannot be read; and as `references`, `save_target`, and `require_generator` do.
+                catalog cannot be read or gives no price; and as `references` and `require_generator` do.
         """
         generator = self.require_generator()
         with fal_refusals():
@@ -4455,10 +4509,50 @@ class Agent:
         with fal_refusals():
             arguments = checked(schema, {**input, **placed})
         priced_first(generator, found.id)
-        target = self.save_target(turn, save_to)
+        return found, arguments, sent
+
+    def fal_ran(
+        self, turn: Turn, found: Endpoint, arguments: dict[str, Any], sent: list[str]
+    ) -> tuple[Any, list[Made], list[str], float | None]:
+        """Run a call `fal_input` settled, and charge the person for it: fal's answer, its files, what of it is not kept and why, and the credits.
+
+        It runs on fal's queue as a generation does, so a stopped turn cancels
+        it, for `RUN_SECONDS` at most. What fal billed for it (`call_cost`) is
+        charged under the item of what the endpoint makes (`fal_item`) as
+        soon as it answers, before any of its files is kept. Every file of the
+        answer on fal's own hosts is offered (`fetched`); which of them is
+        kept is the caller's.
+
+        Raises:
+            GenerationStopped: The turn was stopped; fal's request was canceled and nothing was charged.
+            RuntimeError: as `Fal.run` does.
+        """
+        generator = self.require_generator()
         output, billed = generator.run(found.id, arguments, turn.alive, RUN_SECONDS)
         files, left = self.fetched(output, sent, None)
         credits = turn.charged(fal_item(found.category), call_cost(generator, found.id, billed, made_units(output, files)))
+        return output, files, left, credits
+
+    def tool_fal_run(
+        self,
+        turn: Turn,
+        endpoint: str,
+        input: dict[str, Any],
+        references: dict[str, list[str]] | None = None,
+        save_to: dict[str, Any] | None = None,
+    ) -> Result:
+        """Run any endpoint of fal's catalog, keep every file it makes in the library, and give back what else it answered.
+
+        The call is settled (`fal_input`), then the entry `save_to` names is
+        found, and only then is it run and charged (`fal_ran`), so a wrong
+        input or entry costs nothing.
+
+        Raises:
+            Refused: as `fal_input`, `save_target`, and `require_generator` do.
+        """
+        found, arguments, sent = self.fal_input(turn, endpoint, input, references)
+        target = self.save_target(turn, save_to)
+        output, files, left, credits = self.fal_ran(turn, found, arguments, sent)
         stem = ((target or {}).get("tag") or found.id.rsplit("/", 1)[-1]).lstrip("@")
         target, media, _ = self.keep(turn, [one.url for one in files], target, stem, left)
         if target is None:
@@ -4477,6 +4571,134 @@ class Agent:
         text = f"Ran {found.id}: {made}. {kept} The person sees the files in the conversation.\n{json.dumps(facts)}"
         summary = f"{made} from {found.id}" + (f" saved to {target['tag'] or target['name']}" if target else "")
         return Result(text[:OUTPUT_LIMIT], self.costed(summary, credits), media=media)
+
+    def playing(self, turn: Turn) -> str:
+        """The game app the turn's project plays (`Catalog.game_app`).
+
+        Raises:
+            Refused: 409 for a project whose kind plays no game.
+        """
+        app = self.sessions.catalog.game_app(turn.project)
+        if app is None:
+            raise Refused(409, "This project is not a Three.js game, so it has no game to change: a project's kind says whether it is one.")
+        return app
+
+    def game_manifest(self, turn: Turn) -> dict[str, Any] | None:
+        """The game's manifest as the log keeps it, its files by their paths (`Sessions.newest_game`), or nothing before its first change.
+
+        A build another turn left unfinished is read as stopped
+        (`Sessions.settled_game`): only this turn can still be running one.
+        """
+        newest = self.sessions.newest_game(turn.project)
+        if not newest:
+            return None
+        return self.sessions.settled_game(newest[0]["data"], newest[0]["turn_id"] == turn.turn_id)
+
+    def change_game(self, turn: Turn, previous: dict[str, Any] | None, **fields: Any) -> dict[str, Any]:
+        """Write the game's manifest after a change as a `game` event (`game.changed`), and return it."""
+        manifest = game.changed(previous, **fields)
+        turn.event(GAME_EVENT, manifest)
+        return manifest
+
+    def tool_game_character(self, turn: Turn, image: str, name: str | None = None) -> Result:
+        """Build the game's character from a picture in the library on the service `game.json` names, and put it in the game.
+
+        The call is the service's endpoint (`game.character`) with the picture
+        in its image field and the rest of its input as given there, settled
+        and run as a `fal_run` call is (`fal_input`, `fal_ran`): asked about
+        first, refused without a price, charged what fal billed, canceled with
+        the turn, and bounded by `RUN_SECONDS`. Everything is settled before
+        the game changes. Then the manifest takes the picture, which the game
+        shows standing in the world at once, and the time the build started;
+        once the model is back, the first file of the result that
+        `character.model` names is kept in the picture's own entry and the
+        manifest takes it, with the time it finished. A build that fails, is
+        stopped, or brings back no such file sets `failed` and `finished` and
+        leaves the picture where it is.
+
+        Raises:
+            Refused: 409 for a project that is no game or an entry with no picture, 404 for a tag no entry
+                has, 502 for a result with no model file to keep; and as `fal_input` does.
+            GenerationStopped: The turn was stopped while the model was built.
+        """
+        engine = browser.engine_id(self.playing(turn))
+        service = game.character()
+        (row,) = self.sessions.assets_by_tags(turn.project, [image])
+        picture = next((item for item in row["media"] if item["kind"] == "image"), None)
+        if picture is None:
+            raise Refused(409, f"{row['tag']} has no picture yet. Make the character's picture first, then build it.")
+        found, arguments, sent = self.fal_input(turn, service["endpoint"], dict(service["input"]), {service["image"]: [image]})
+        named = " ".join((name or row["name"]).split())[:80] or row["name"]
+        building = {
+            "name": named,
+            "stage": game.IMAGE_STAGE,
+            "image": {"name": picture["name"], "path": picture["path"]},
+            "model": None,
+            "facing": service["facing"],
+            "started": time.time(),
+            "finished": None,
+            "failed": None,
+        }
+        previous = self.change_game(turn, self.game_manifest(turn), character=building)
+        try:
+            output, files, left, credits = self.fal_ran(turn, found, arguments, sent)
+            wanted = next((one for field in service["model"] for one in files if one.where == field), None)
+            target, media, _ = self.keep(turn, [wanted.url], row, row["tag"].lstrip("@"), left) if wanted else (row, [], [])
+        except (GenerationStopped, TurnStopped):
+            self.change_game(turn, previous, character={**building, "failed": BUILD_STOPPED, "finished": time.time()})
+            raise
+        except Exception:
+            self.change_game(turn, previous, character={**building, "failed": game.BUILD_FAILED, "finished": time.time()})
+            raise
+        finished = time.time()
+        if not media or target is None:
+            self.change_game(turn, previous, character={**building, "failed": game.NO_MODEL, "finished": finished})
+            charged = "" if credits is None else f" The call was charged, {credits_said(credits)}, as fal billed it."
+            raise Refused(
+                502,
+                f"{found.id} answered without a model to keep ({'; '.join(left) or 'none of ' + ', '.join(service['model'])})."
+                f"{charged} The picture stays in the game.",
+            )
+        kept = target["media"][0]
+        self.change_game(
+            turn, previous, character={**building, "stage": game.MODEL_STAGE, "model": {"name": kept["name"], "path": kept["path"]}, "finished": finished}
+        )
+        seconds = finished - building["started"]
+        rigged = game.rigged(output)
+        how = "with its skeleton, so it plays its clips" if rigged else "without a skeleton it can use, so the game moves it as a whole"
+        facts = {"model": found.id, "character": named, "saved_to": row["tag"], "seconds": round(seconds, 1), "rigged": rigged, "credits": credits}
+        text = (
+            f"{named} is in the game as a 3D model, {how}, {seconds:.0f} seconds after the build started. It is kept in "
+            f"{row['tag']} beside its picture. Look at the game with engine_screenshot on {engine} before you describe it."
+            f"\n{json.dumps(facts)}"
+        )
+        return Result(text, self.costed(f"{named} in 3D in {seconds:.0f} s", credits), media=media)
+
+    def tool_game_set(self, turn: Turn, tuning: dict[str, Any]) -> Result:
+        """Change the game's tuning knobs, held to `game.json`'s table (`game.tuned`), as one `game` event the page plays at once.
+
+        A change that leaves every knob as it was writes nothing.
+
+        Raises:
+            Refused: 409 for a project that is no game, 400 for no knob or as `game.tuned` refuses.
+        """
+        self.playing(turn)
+        if not tuning:
+            raise Refused(400, "Name at least one knob to change.")
+        previous = self.game_manifest(turn)
+        current = (previous or {}).get("tuning") or {}
+        after = game.tuned(current, tuning)
+        table = game.knobs()
+        said = ", ".join(
+            f"{knob} {game.measured(table[knob], after[knob])}" if knob in after else f"{knob} back to its default" for knob in tuning
+        )
+        if after == current:
+            return Result(f"Nothing changed: {said} is how the game already plays.", "The game already plays so")
+        self.change_game(turn, previous, tuning=after)
+        differs = ", ".join(f"{knob} {game.measured(table[knob], value)}" for knob, value in after.items()) or "none"
+        return Result(
+            f"The person's game plays with {said} now. Knobs that differ from their defaults: {differs}.", f"Tuned the game: {said}"
+        )
 
     def require_treg(self) -> Treg:
         if self.treg is None:
@@ -5050,7 +5272,7 @@ class Agent:
                 "id": browser.engine_id(app), "app": app, "tier": browser.TIER, "status": "running",
                 "started_at": said["created_at"], "queue_position": None, "command_channel": True,
             }
-            for app, said in self.page(turn).ready(self.sessions.catalog.browser_apps).items()
+            for app, said in self.page(turn).ready(self.sessions.catalog.tab_apps).items()
         ]
         running = sum(engine["status"] == "running" for engine in engines)
         elsewhere = self.sessions.open_machines(turn.user, outside=turn.project_id)
@@ -6045,11 +6267,27 @@ class Agent:
         """The app of an engine in the person's browser, by the engine's id.
 
         Raises:
-            Refused: 400 for an app that has no build for the browser.
+            Refused: 400 for an app that does not run in the person's tab (`Catalog.tab_apps`).
         """
         app = browser.app_of(engine_id) or ""
         self.sessions.browser_app(app)
         return app
+
+    def holds_files(self, app: str) -> None:
+        """Hold a tool that moves files in or out of an engine in the person's tab to an app that has files.
+
+        A game (`Catalog.game_apps`) takes none and keeps none, so it is
+        refused here, before its page is asked anything.
+
+        Raises:
+            Refused: 409 for a game app, with what changes it instead.
+        """
+        if app in self.sessions.catalog.game_apps:
+            raise Refused(
+                409,
+                f"{self.app_name(app)} in the person's page takes no files and keeps none: its character comes "
+                "through game_character, and how it plays through game_set.",
+            )
 
     def ask_page(self, turn: Turn, app: str, op: str, **fields: Any) -> browser.Answer:
         """Ask the person's page for one operation on its engine of an app, and wait for its answer (`browser.Page.ask`).
@@ -6283,6 +6521,7 @@ class Agent:
             Refused: 404 for a tag no entry has, and as `app_in_browser` and `ask_page` do.
         """
         app = self.app_in_browser(engine_id)
+        self.holds_files(app)
         rows = self.sessions.assets_by_tags(turn.project, tags)
         files = [{"name": row["media"][0]["name"], "tag": row["tag"], "path": row["media"][0]["path"]} for row in rows if row["media"]]
         if not files:
@@ -6326,6 +6565,7 @@ class Agent:
                 `keeping_in`, `ask_page`, `page_file`, and `kept` do.
         """
         app = self.app_in_browser(engine_id)
+        self.holds_files(app)
         inside = path.strip()
         if not inside:
             raise Refused(
@@ -6380,6 +6620,7 @@ class Agent:
                 "once library_keep has kept it in the library.",
             )
         app = self.app_in_browser(from_engine_id)
+        self.holds_files(app)
         name = self.app_name(app)
         if not self.sessions.catalog.apps[app]["browser"].get("project"):
             raise Refused(
