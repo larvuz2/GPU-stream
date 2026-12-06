@@ -269,6 +269,23 @@ SIGNED_FILES = {"preview": "items", "ui": "media", "artifact": "media", "browser
 GAME_EVENT = "game"
 # The fields of a game's character that name a file of the library, each `{name, path}` in the log
 GAME_FILES = ("image", "model")
+# What of a game's manifest only its newest `game` event is served with: the page plays the highest `rev` it has, so
+# an older event's world, scripts, and files would only weigh down every reading of the log
+GAME_HEAVY = ("world", "scripts", "files")
+# A shared game's link id (`Sessions.share_game`): 16 random bytes in URL-safe base64, which no one guesses
+GAME_SHARE = re.compile(r"[A-Za-z0-9_-]{22}")
+GAME_SHARE_BYTES = 16
+# The path of the site's page a shared game plays on, after the site's address
+PLAY_PATH = "/play/"
+# How long a shared link's answer is kept and reused, and how many shared links' answers are kept at once, in each
+# container: requests for a link that plays cost the database one read per link per this many seconds per container
+PLAY_CACHE_SECONDS = 20.0
+PLAY_CACHE_LINKS = 512
+# How many reads of the database one client address may cause through the play route a minute, in each container:
+# a link that plays no game is never kept, so made-up ids are bounded by this rather than by the cache
+PLAY_LOOKUPS_PER_MINUTE = 30
+# What a link that plays no game is answered with, whatever the reason: no one learns whether it ever did
+GAME_UNSHARED = "This game is no longer shared."
 # What the person reads of a character's build that was stopped, or whose turn ended without finishing it
 BUILD_STOPPED = "The 3D model was stopped before it was ready."
 # What an app's `tab` says of one that runs in the project's page in the game frame
@@ -1168,6 +1185,19 @@ def attachment_tag(filename: str) -> str:
     return body or "attachment"
 
 
+def own_path(project_id: str, path: Any) -> bool:
+    """Whether a path of the bucket lies in a project's own folder (`<user>/<project>/...`) and climbs out of none.
+
+    A game's manifest names its files by path, and this is what keeps any
+    reading of it, the public one above all (`Sessions.played`), from signing
+    a file of another project.
+    """
+    if not isinstance(path, str):
+        return False
+    parts = PurePosixPath(path).parts
+    return len(parts) > 2 and parts[1] == project_id and ".." not in parts and "." not in parts and not path.startswith("/")
+
+
 def media_paths(items: list[dict[str, Any]]) -> list[str]:
     """The paths in the bucket to sign for these media items: each file's, and its picture's where it has one."""
     return [path for item in items for path in (item["path"], item.get("thumb")) if path]
@@ -1288,6 +1318,11 @@ class Sessions:
         # Each account's settles from Stripe in the last minute (`sync`), and keys tried in the last hour (`set_own_key`)
         self.syncs = Tally(SYNCS_PER_MINUTE, 60, "Too many requests. Try again in a minute.")
         self.key_tries = Tally(KEY_TRIES_PER_HOUR, 3600, "Too many tries. Try again in an hour.")
+        # Each shared game's answer lately given, by its link's id, with when it stops being reused (`played`), and
+        # each client address's reads of the database through the play route this minute
+        self._played: dict[str, tuple[float, dict[str, Any]]] = {}
+        self._played_lock = threading.Lock()
+        self.play_lookups = Tally(PLAY_LOOKUPS_PER_MINUTE, 60, "Too many requests. Try again in a minute.")
 
     # Who is asking
 
@@ -3084,7 +3119,7 @@ class Sessions:
         return links[path]
 
     def game(self, user: User, project_id: str) -> dict[str, Any]:
-        """A project's game as its page plays it: its manifest, or nothing, and the server's clock in epoch seconds.
+        """A project's game as its page plays it: its manifest, or nothing, the server's clock in epoch seconds, and its link's id.
 
         The manifest is the payload of the project's newest `game` event,
         signed for this reading as the log's are (`shown_events`). A project
@@ -3092,17 +3127,118 @@ class Sessions:
         log holds. `now` lets the page set its counter of a build that is
         running against the server's clock, which stamped `started`. A
         build is running only while the turn that started it is the
-        project's running turn (`settled_game`).
+        project's running turn (`settled_game`). `share` is the id of the
+        link anyone plays the game by (`share_game`), or nothing while it is
+        not shared.
 
         Raises:
             Refused: 404 for a project that is not the user's.
         """
         project = self.owned_project(user, project_id)
+        share = project.get("game_share") if self.catalog.game_app(project) else None
+        return {"game": self.game_read(project), "now": time.time(), "share": share}
+
+    def game_read(self, project: dict[str, Any]) -> dict[str, Any] | None:
+        """A project's game as a page plays it: its newest manifest, settled (`settled_game`) and signed for this reading, or nothing."""
         newest = self.newest_game(project)
         if not newest:
-            return {"game": None, "now": time.time()}
+            return None
         alive = self.turn_running(project) and project.get("turn_id") == newest[0]["turn_id"]
-        return {"game": self.settled_game(self.shown_events(newest)[0]["data"], alive), "now": time.time()}
+        # The row in hand is the newest: asking the log again could find a newer one and slim this one
+        return self.settled_game(self.shown_events(newest, slim=False)[0]["data"], alive)
+
+    def share_game(self, user: User, project_id: str) -> dict[str, str]:
+        """The link anyone plays the project's game by, made if it has none: `{share, url}`.
+
+        The id is `GAME_SHARE_BYTES` random bytes (`secrets`), so a link is
+        found only by being given. It is kept on the project
+        (`projects.game_share`), and a second share returns the same link: it
+        is written only where none is, so two shares at once agree on one.
+
+        Raises:
+            Refused: 404 for a project that is not the user's, 409 for one whose kind plays no game.
+        """
+        project = self.owned_project(user, project_id)
+        if not self.catalog.game_app(project):
+            raise Refused(409, "Only a project whose kind plays a game can be shared to play.")
+        share = project.get("game_share")
+        if not share:
+            made = secrets.token_urlsafe(GAME_SHARE_BYTES)
+            written = self.store.update("projects", {"game_share": made}, id=f"eq.{project['id']}", game_share="is.null")
+            share = made if written else self.owned_project(user, project_id).get("game_share") or made
+        return {"share": share, "url": f"{self.config.site_url.rstrip('/')}{PLAY_PATH}{share}"}
+
+    def stop_sharing_game(self, user: User, project_id: str) -> None:
+        """Stop the project's game link: it answers as unknown from now on, and sharing again makes a new one.
+
+        This container forgets the link's answer at once; another keeps its
+        own for `PLAY_CACHE_SECONDS` at most.
+
+        Raises:
+            Refused: 404 for a project that is not the user's.
+        """
+        project = self.owned_project(user, project_id)
+        share = project.get("game_share")
+        if share:
+            self.store.update("projects", {"game_share": None}, id=f"eq.{project['id']}")
+            with self._played_lock:
+                self._played.pop(share, None)
+
+    def played(self, share: str, client: str = "") -> dict[str, Any]:
+        """A shared game for anyone with its link, signed in or not: `{name, game, now}`, and nothing else of the project.
+
+        This is the one read of a project's content that takes no
+        credential, so it gives exactly the project's name and its game as
+        its page plays it (`game_read`): the manifest, its files under links
+        signed for this reading, and only the files the manifest names
+        within the project's own folder of the bucket (`shown_events`). A
+        game never changed yet is the new game's manifest (`game.EMPTY`),
+        which plays the stand-in in the base world. It writes nothing.
+
+        What a flood costs is bounded in each container, and only there:
+        Modal runs as many containers as the load needs. An id not shaped as
+        one is never looked up. A link that plays is answered from this
+        container's copy for `PLAY_CACHE_SECONDS`, for at most
+        `PLAY_CACHE_LINKS` links, so requests for real links cost one read a
+        link in that time. A refusal is never kept, so made-up ids cannot
+        push real links out; each read of the database is counted against
+        the asking client's address instead (`PLAY_LOOKUPS_PER_MINUTE`,
+        `Tally`), which is the address the API sees, a proxy's where one is
+        in front.
+
+        Raises:
+            Refused: 404, `GAME_UNSHARED`, for an id no project shares, one whose sharing stopped, and a project
+                whose kind plays no game; 429 for a client past its reads this minute.
+        """
+        if not GAME_SHARE.fullmatch(share):
+            raise Refused(404, GAME_UNSHARED)
+        now = time.monotonic()
+        with self._played_lock:
+            kept = self._played.get(share)
+        if kept is not None and kept[0] > now:
+            return {**kept[1], "now": time.time()}
+        self.play_lookups.take(client)
+        answer = self.shared_game(share)
+        if answer is None:
+            with self._played_lock:
+                self._played.pop(share, None)
+            raise Refused(404, GAME_UNSHARED)
+        with self._played_lock:
+            if share not in self._played and len(self._played) >= PLAY_CACHE_LINKS:
+                self._played = {key: held for key, held in self._played.items() if held[0] > now}
+                while len(self._played) >= PLAY_CACHE_LINKS:
+                    self._played.pop(next(iter(self._played)))
+            self._played[share] = (now + PLAY_CACHE_SECONDS, answer)
+        return {**answer, "now": time.time()}
+
+    def shared_game(self, share: str) -> dict[str, Any] | None:
+        """What a link plays, read now: the project's name and its game, or nothing where no game is shared under it."""
+        import game  # game imports this module, so it is read once both are loaded
+
+        found = self.store.rows("projects", game_share=f"eq.{share}", limit="1")
+        if not found or not self.catalog.game_app(found[0]):
+            return None
+        return {"name": found[0]["name"], "game": self.game_read(found[0]) or dict(game.EMPTY)}
 
     @staticmethod
     def settled_game(manifest: dict[str, Any], alive: bool) -> dict[str, Any]:
@@ -3112,17 +3248,31 @@ class Sessions:
         worker went away mid-way (a deployment, a crash, the turn's time
         limit) would otherwise stay under way for good: the page's counter
         would run on and every later turn would be told the model is still
-        being built. Read here, such a build is stopped (`BUILD_STOPPED`) and
-        keeps its picture, as one the person stopped does; its `finished` is
+        being built. Read here, such a build, of the character or of a thing
+        of the world (`game_prop`), is stopped (`BUILD_STOPPED`) and keeps its
+        picture, as one the person stopped does; its `finished` is
         its `started`, since when it ended is not known. The log is left as it
         is: the next change of the game is written on top of this reading, so
         it keeps the stop. `alive` is the caller's to know, which `game` and
         the agent's turn read each in their own way.
         """
-        character = manifest.get("character")
-        if not character or character.get("finished") is not None or alive:
+        import game  # game imports this module, so it is read once both are loaded
+
+        if alive:
             return manifest
-        return {**manifest, "character": {**character, "failed": BUILD_STOPPED, "finished": character["started"]}}
+        settled = dict(manifest)
+        character = manifest.get("character")
+        if character and character.get("finished") is None:
+            settled["character"] = {**character, "failed": BUILD_STOPPED, "finished": character["started"]}
+        world = manifest.get("world")
+        build = game.build_fields() if world else {}
+        if world and any(game.unfinished(thing) for thing in world.get("things", [])):
+            things = [
+                {**thing, build["failed"]: BUILD_STOPPED, build["finished"]: thing[build["started"]]} if game.unfinished(thing) else thing
+                for thing in world["things"]
+            ]
+            settled["world"] = {**world, "things": things}
+        return settled
 
     def newest_game(self, project: dict[str, Any]) -> list[dict[str, Any]]:
         """The project's newest `game` event, whose payload is its game's manifest, alone in a list, or an empty one.
@@ -3677,7 +3827,8 @@ class Sessions:
         data = row["data"]
         if row["kind"] == GAME_EVENT:
             character = data.get("character") or {}
-            return [character[name] for name in GAME_FILES if character.get(name)]
+            named = [character[name] for name in GAME_FILES if character.get(name)] + list(data.get("files") or [])
+            return [item for item in named if own_path(row["project_id"], item.get("path"))]
         if row["kind"] == "artifact":
             return [*data.get("media", []), *([{"path": data["path"]}] if data.get("path") else [])]
         if row["kind"] in SIGNED_FILES:
@@ -3688,7 +3839,7 @@ class Sessions:
             return data.get("asset", {}).get("media", [])
         return []
 
-    def shown_events(self, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    def shown_events(self, rows: list[dict[str, Any]], slim: bool = True) -> list[dict[str, Any]]:
         """Events as the API shows them, every file in them under a link signed for this reading.
 
         The log keeps a file by its path in the bucket, never by a link: a
@@ -3703,8 +3854,12 @@ class Sessions:
         nothing) is shown as it is. An artifact's page is signed with its
         files, as its `url` beside the `path` it is kept at. A game's
         character keeps each of its files as `{name, url}` in place of its
-        path, and one that is gone as nothing (`shown_character`).
+        path, and one that is gone as nothing (`shown_character`). Every
+        `game` event but each project's newest is served slim (`slim_games`);
+        a caller that holds the newest already (`game_read`) passes `slim`
+        false, so a newer event landing meanwhile cannot slim it.
         """
+        rows = self.slim_games(rows) if slim else rows
         paths = media_paths([item for row in rows for item in self.event_files(row)])
         links = self.store.sign(LIBRARY_BUCKET, paths, SIGNED_URL_SECONDS) if paths else {}
         shown = []
@@ -3730,9 +3885,48 @@ class Sessions:
                 event["data"] = {**data, "media": media}
             elif row["kind"] == "library" and "asset" in data:
                 event["data"] = {**data, "asset": self.public_asset(data["asset"], links)}
-            elif row["kind"] == GAME_EVENT and data.get("character"):
-                event["data"] = {**data, "character": self.shown_character(data["character"], links)}
+            elif row["kind"] == GAME_EVENT:
+                event["data"] = self.shown_game(row, links)
             shown.append(event)
+        return shown
+
+    def slim_games(self, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """The rows with every `game` event but each project's newest served without its world, scripts, and files (`GAME_HEAVY`).
+
+        A page plays the highest `rev` it has, so only the newest manifest is
+        needed whole; the rest still say what changed and when. Which is
+        newest is the log's to say, one read a project, and only where the
+        rows hold a game event at all.
+        """
+        projects = {row["project_id"] for row in rows if row["kind"] == GAME_EVENT}
+        newest = {}
+        for project_id in projects:
+            found = self.store.rows("project_events", project_id=f"eq.{project_id}", kind=f"eq.{GAME_EVENT}", order="id.desc", limit="1")
+            newest[project_id] = found[0]["id"] if found else None
+        return [
+            {**row, "data": {key: value for key, value in row["data"].items() if key not in GAME_HEAVY}}
+            if row["kind"] == GAME_EVENT and row["id"] != newest.get(row["project_id"])
+            else row
+            for row in rows
+        ]
+
+    def shown_game(self, row: dict[str, Any], links: dict[str, str]) -> dict[str, Any]:
+        """A game's manifest as a page reads it: its character's files and every file it names as `{name, url}` under this reading's links.
+
+        A file that is gone, or that lies outside the project's own folder
+        of the bucket (`event_files`), is `{name, url: null}` among the
+        files, and nothing in the character's place, so the page says which
+        one it could not have.
+        """
+        data = row["data"]
+        shown = dict(data)
+        if data.get("character"):
+            shown["character"] = self.shown_character(data["character"], links)
+        if "files" in data:
+            shown["files"] = [
+                {"name": item["name"], "url": links.get(item["path"]) if own_path(row["project_id"], item["path"]) else None}
+                for item in data["files"]
+            ]
         return shown
 
     @staticmethod

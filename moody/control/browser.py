@@ -75,7 +75,9 @@ An app the catalog marks `tab: "game"` (Three.js) runs in the page too, in
 the game frame, and is reached the same way, under the same id: it is no
 fetched build and opens with its project, so a request for it is answered by
 the page's game, which says only `open`, `screenshot`, and the `call` of
-`game.state`, and refuses the rest with what to use instead.
+`game.state` and of `game.settled` (what the page made of a revision of the
+game's manifest, once it applied it: the game tools' own look), and refuses
+the rest with what to use instead.
 
 Nothing here knows what a method of an app does: what a tool makes of an
 answer is the tool's (`agent.py`). What holds for one app's build for the
@@ -273,11 +275,13 @@ class Page:
     write: Callable[[str, dict[str, Any]], None]
     alive: Callable[[], bool]
 
-    def ask(self, app: str, op: str, **fields: Any) -> Answer:
+    def ask(self, app: str, op: str, seconds: float | None = None, **fields: Any) -> Answer:
         """Ask the page for one operation on its engine of an app, and wait for the answer.
 
         `op` is one of `RESULT_SECONDS`, and `fields` are what it takes
-        beside its name (the module's docblock).
+        beside its name (the module's docblock). `seconds` bounds the wait for
+        the answer once claimed, where the caller knows the page answers
+        sooner than the operation's own time (`waits`).
 
         Raises:
             Refused: 409 where no page claimed the request in `CLAIM_SECONDS` (the engine is then
@@ -297,7 +301,7 @@ class Page:
         if not claimed and self.withdraw(request):
             self.write("browser_state", {"app": app, "state": "closed", "error": "No page answered."})
             raise Refused(409, NO_PAGE_ANSWERED)
-        seconds = waits(op, fields)
+        seconds = waits(op, fields) if seconds is None else seconds
         answered = self.until("browser_result", request, seconds)
         if not answered:
             raise Refused(

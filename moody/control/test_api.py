@@ -191,7 +191,7 @@ CONNECTIONS = ("github_connections", "epic_connections")
 DEFAULTS: dict[str, dict[str, Any]] = {
     "projects": {
         "format": "", "pinned": False, "library_sections": [], "plan": [], "github_repo": None, "github_repos": [], "github_branch": None,
-        "turn_id": None, "turn_seen_at": None, "stop_requested": False, "agent_session": None, "permissions": {},
+        "turn_id": None, "turn_seen_at": None, "stop_requested": False, "agent_session": None, "permissions": {}, "game_share": None,
         "attention": None,
     },
     "assets": {"tag": None, "description": "", "metadata": {}, "media": []},
@@ -5600,7 +5600,7 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
     known = {activity["id"] for activity in CATALOG.data["activities"]}
     assert all(definition["activity"] in known for definition in TOOLS) and all(built_in.activity in known for built_in in BUILT_INS.values())
     assert {name for name, definition in SPECS.items() if definition["approval"] == "ask"} == {
-        "engine_start", "generate_video", "fal_run", "game_character", "treg_call", "connector_call", "github_pr",
+        "engine_start", "generate_video", "fal_run", "game_character", "game_prop", "treg_call", "connector_call", "github_pr",
         "github_merge"}, (
         "the costly and open-ended runs ask, and so does what the repository's team sees; an image, a sound, a "
         "treg call under its ceiling, and a read of a connected service run at once (costs_nothing)")
@@ -5608,7 +5608,8 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
         "library_list", "library_look", "library_read", "engine_list", "engine_files", "github_read", "github_checks",
         "unreal_assets", "unreal_projects", "fal_models", "fal_model", "treg_search", "treg_tool", "connectors"}
     assert [name for name, definition in SPECS.items() if definition["main_only"]] == [
-        "ask_user", "game_character", "game_set", "show_ui", "artifact", "github_pr", "github_merge"]
+        "ask_user", "game_character", "game_set", "game_world", "game_prop", "game_script", "show_ui", "artifact", "github_pr",
+        "github_merge"]
     fewer = tmp_path / "catalog.json"
     fewer.write_text(json.dumps({**CATALOG.data, "activities": [a for a in CATALOG.data["activities"] if a["id"] != "creating"]}))
     with pytest.raises(ValueError, match="generate_image"):
@@ -6127,8 +6128,10 @@ class Tab:
         return {"result": {"state": "closed"}}
 
     def do_call(self, asked: dict[str, Any]) -> dict[str, Any]:
+        """The app's answer to a method: a reply set for it, which a function makes from the call's params, or an echo."""
         self.calls.append((asked["method"], asked["params"]))
-        return {"result": {"result": self.replies.get(asked["method"], {"ok": True, "result": {"method": asked["method"]}})}}
+        reply = self.replies.get(asked["method"], {"ok": True, "result": {"method": asked["method"]}})
+        return {"result": {"result": reply(asked["params"]) if callable(reply) else reply}}
 
     def do_screenshot(self, asked: dict[str, Any]) -> dict[str, Any]:
         return {"files": [self.upload(f"screen-{asked['request']}.png", self.screen, "image/png")], "result": {"width": 1280, "height": 720}}

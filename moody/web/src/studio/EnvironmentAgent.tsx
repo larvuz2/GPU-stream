@@ -29,6 +29,7 @@ import { ALWAYS, type ConnectorKind, type ConnectorState, type Environment } fro
 import { FoldSection } from './FoldSection';
 import { GitHubMark } from './Menu';
 import { ErrorNotice } from './Notice';
+import { toolTitle } from './toolWords';
 import type { Availability } from './useAccount';
 
 /** The icon that says what each kind of connector is for. */
@@ -115,17 +116,6 @@ export function AgentEnvironment({ environment, status, permissions, onRevoke, o
       )}
     </>
   );
-}
-
-/**
- * A tool's name in words: `engine_start` reads "Engine start".
- *
- * @param tool The tool's name.
- * @returns The name with its separators as spaces and its first letter raised.
- */
-function toolTitle(tool: string): string {
-  const words = tool.replaceAll(/[_-]+/g, ' ').trim();
-  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 /** Props of {@link Permission}. */

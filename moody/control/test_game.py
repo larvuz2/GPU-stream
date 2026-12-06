@@ -151,7 +151,7 @@ def test_a_games_project_is_made_with_each_kind_and_locking_the_kind_card_on_thr
     words, state = said(model.requests[-1])
     assert (
         "Kind: Three.js game" in state
-        and "Game: a Three.js game, playing in the person's page now as `browser:threejs`"
+        and "Game: the Three.js game on the person's Screen, playing in their page now as `browser:threejs`. It is the game"
         in state
     )
     assert (
@@ -575,7 +575,7 @@ def test_the_page_answers_the_tab_app_tools_for_three_js_and_keeps_its_screensho
     assert looked[0]["type"] == "image", (
         "the page's upload of its picture was taken (`Tab.upload`) and handed to the model"
     )
-    assert "Game: a Three.js game" in said(model.requests[0])[1]
+    assert "Game: the Three.js game on the person's Screen" in said(model.requests[0])[1]
 
 
 def test_three_js_is_no_engine_to_start_and_both_loops_are_given_the_game_tools(studio):

@@ -69,7 +69,8 @@
  * enters focus mode and hands the game the keyboard at once, as one click on a stream enters focus
  * mode, so the person clicks once and plays; on a narrow screen it takes touches directly. Its
  * header has a button that puts the game, with what is drawn over it, in fullscreen where the
- * browser allows it, and none where it does not (an iPhone's Safari). While a narrow screen's
+ * browser allows it, and none where it does not (an iPhone's Safari), and beside it Share, which
+ * makes a link that plays the game for anyone (`ShareGame.tsx`). While a narrow screen's
  * conversation has the window, the stage of a game is laid out out of sight rather than removed
  * (`studio.css`), so the paused game keeps a size to draw the agent's screenshots at.
  * @module
@@ -92,6 +93,7 @@ import {
 import { DESKTOP_STREAM, isActive, type EngineClock, type EngineStream, type Session } from '../lib/api';
 import { BrowserFrame } from './BrowserFrame';
 import { GameScreen } from './GameScreen';
+import { ShareGame } from './ShareGame';
 import { findApp, findTier, type CatalogApp } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { clock, timestamp } from '../lib/format';
@@ -363,6 +365,7 @@ export function Stage({
               <PictureToggle pictures={pictures} shown={shown.name} onStream={onStream} />
             ) : null}
             <div className="ml-auto flex flex-none items-center gap-0.5">
+              {gameShown ? <ShareGame engine={game.engine} sharing={game.snapshot.sharing} narrow={narrow} /> : null}
               {gameShown && document.fullscreenEnabled ? (
                 <button
                   type="button"

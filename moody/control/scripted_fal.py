@@ -9,7 +9,8 @@ requests it makes of fal. The catalog (`ENDPOINTS`) holds GPT Image 2.5's
 Flare text-to-image and edit, its Sunburst edit, Tripo's text-to-3D and
 image-to-3D, the character service a Three.js game builds with (`IDOL`,
 answering in the shape a real call of it answered, with its links and its
-timings made up), a video and a music model, one fal retired, one that runs only in
+timings made up), and the service its props are built with (`PROP`, the same,
+billed 0.75 of a generation as the real call was), a video and a music model, one fal retired, one that runs only in
 real time, one that wants a path on a machine, a 3D model priced by the
 generation and a picture model by the megapixel, neither with an estimate of
 a call from fal; each with an OpenAPI
@@ -62,6 +63,7 @@ TRAINER = "someone/trainer"
 MESH = "someone/mesh-maker"
 QUICK = "someone/quick-picture"
 IDOL = "speridlabs/idol/max/turbo"
+PROP = "meshy/t2/image-to-3d"
 SIZE_CLASSES = ["square_hd", "square", "portrait_4_3", "portrait_16_9", "landscape_4_3", "landscape_16_9"]
 FILE = {
     "type": "object",
@@ -184,6 +186,29 @@ ENDPOINTS: dict[str, dict[str, Any]] = {
                 "model_glb": {"$ref": "#/components/schemas/File"},
                 "preprocessed_image": {"$ref": "#/components/schemas/ImageFile"},
                 "rig": {"type": "object"},
+            },
+        ),
+    },
+    PROP: {
+        "entry": ("Meshy T2 Image to 3D", "image-to-3d", "Meshy's faster Smart Topology model: a clean textured model from one image.", "active"),
+        "price": (0.8, "generations"), "estimate": 0.0, "billed": "0.75",
+        "schema": (
+            {
+                "image_url": {"type": "string", "description": "Image URL or base64 data URI for 3D model creation."},
+                "should_texture": {"type": "boolean", "default": True},
+                "enable_pbr": {"type": "boolean", "default": False},
+                "target_polycount": {"type": "integer", "default": 4000, "minimum": 100, "maximum": 15000},
+                "pose_mode": {"type": "string", "enum": ["a-pose", "t-pose", ""], "default": ""},
+                "enable_rigging": {"type": "boolean", "default": False},
+            },
+            ["image_url"],
+            {
+                "model_glb": {"$ref": "#/components/schemas/File"},
+                "thumbnail": {"anyOf": [{"$ref": "#/components/schemas/File"}, {"type": "null"}]},
+                "model_urls": {"type": "object"},
+                "texture_urls": {"type": "array"},
+                "rigged_character_glb": {"anyOf": [{"$ref": "#/components/schemas/File"}, {"type": "null"}]},
+                "seed": {"anyOf": [{"type": "integer"}, {"type": "null"}]},
             },
         ),
     },
@@ -364,6 +389,8 @@ class ScriptedFal:
                     "model_urls": {"glb": dict(mesh)}, "task_id": f"task-{ran}"}
         if endpoint == IDOL:
             return idol_answer(body, ran)
+        if endpoint == PROP:
+            return prop_answer(ran)
         if endpoint == VIDEO:
             return {"video": {"url": f"{FILES}/clip-{ran}.mp4", "content_type": "video/mp4"}}
         if "num_images" in body:
@@ -398,4 +425,39 @@ def idol_answer(body: dict[str, Any], ran: int) -> dict[str, Any]:
         "mesh_stats": {"num_vertices": 794638, "num_faces": 1589272, "watertight": True},
         "seed": ran,
         "timings": {"inference": 5.7, "mesh_extraction": 1.5, "export": 9.9, "game_asset": 5.6, "rig": 17.8},
+    }
+
+
+def prop_answer(ran: int) -> dict[str, Any]:
+    """What a run of the prop service answers, in the shape a real call of it did, with its links made up.
+
+    That is the textured model as a GLB, beside the same model in four other
+    formats, its texture, and a picture of it; no rig, which was not asked
+    for. The sizes are the real call's.
+    """
+
+    def made(name: str, content_type: str, size: int) -> dict[str, Any]:
+        stem, _, ending = name.rpartition(".")
+        return {"url": f"{FILES}/{stem}-{ran}.{ending}", "content_type": content_type, "file_name": name, "file_size": size}
+
+    glb = made("model.glb", "model/gltf-binary", 1975848)
+    return {
+        "animation_glb": None,
+        "animation_fbx": None,
+        "model_glb": glb,
+        "thumbnail": made("preview.png", "image/png", 146219),
+        "model_urls": {
+            "glb": dict(glb),
+            "fbx": made("model.fbx", "application/vnd.autodesk.fbx", 2006604),
+            "obj": made("model.obj", "model/obj", 350903),
+            "usdz": made("model.usdz", "model/vnd.usdz+zip", 1990693),
+            "blend": None,
+            "stl": made("model.stl", "model/stl", 206684),
+        },
+        "texture_urls": [{"base_color": made("texture_0.png", "image/png", 4429450), "metallic": None, "normal": None, "roughness": None}],
+        "seed": ran,
+        "rigged_character_glb": None,
+        "rigged_character_fbx": None,
+        "basic_animations": None,
+        "rig_task_id": None,
     }

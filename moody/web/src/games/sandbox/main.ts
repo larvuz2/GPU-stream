@@ -9,38 +9,47 @@
  * game frame (`bridge.ts`) as one classic script.
  *
  * At its start it builds its own page inside the frame's empty document (the canvas, the touch
- * controls, and a one-line hint of the controls that fades at the first input), draws the world
- * and the stand-in at once, and says `ready`. From then on it answers the studio's messages, read
- * through `toStudioMessage` and taken only from the frame's parent: `apply` (the character and
- * the tuning knobs; one at a time, in order, each answered by `applied`), `screenshot` (a PNG of
- * the frame as it is drawn now), `state`, and `pause`. A failure nobody asked about is posted as
+ * controls, a one-line hint of the controls that fades at the first input, and the scripts' line
+ * of text at the top), draws the base world and the stand-in at once, and says `ready`. From then
+ * on it answers the studio's messages, read through `toStudioMessage` and taken only from the
+ * frame's parent: `apply` (the character, the tuning knobs, the world, and the scripts; one at a
+ * time, in order, each answered by `applied` once every model and picture it names has loaded or
+ * failed and its new scripts have run a frame, so a script that fails at once is in its
+ * `problems`), `screenshot` (a PNG of the frame as it is drawn now), `state`, and `pause`. A failure nobody asked about is posted as
  * `error`; where WebGL cannot start, the page says so in a sentence, posts `error` and `ready`,
  * and answers each request with the stand-in and no picture, so the studio is never left waiting.
  *
+ * A new world is applied in place (`props.ts`, `scene.ts`): the player keeps its place and only
+ * what changed is rebuilt. The simulation's world is made again from the things whenever a solid
+ * thing changed or moved, and a player standing on a thing that moved is carried with it.
+ *
  * The loop keeps the simulation (`sim.ts`) apart from drawing. Each frame it reads the controls
- * once, turns the stick into a world direction by the camera's yaw, hands that and the button
- * presses to the simulation through its named inputs, and advances it in fixed steps from an
+ * once, runs the scripts' hooks and the things' motion, turns the stick into a world direction by
+ * the camera's yaw, hands that and the button presses to the simulation through its named inputs,
+ * and advances it in fixed steps from an
  * accumulator, which is capped so that a stalled tab drops time instead of racing to catch up.
  * It then draws the player between its last two steps (by the accumulator's remainder), so motion
- * is smooth at any refresh rate. Nothing on that path allocates or reads page layout: the screen's
- * size is read when it changes.
+ * is smooth at any refresh rate. Nothing on that path reads page layout (the screen's size is read
+ * when it changes), and in a world where nothing moves and no script runs, nothing on it allocates.
  *
  * Drawing is kept light enough for a phone: the pixel ratio is capped (lower on a touch screen),
  * antialiasing is on only where the pixels are coarse enough to need it, the world's shadow map
- * is drawn once, and the character's shadow is a blob.
+ * is drawn only when something in it changed or moves, and the character's shadow is a blob.
  * @module
  */
 import { STARTED } from './clock';
 import { WebGLRenderer } from 'three';
-import { toStudioMessage, type ApplyMessage, type GameMessage, type GameState } from '../bridge';
+import { toStudioMessage, type ApplyMessage, type GameMessage, type GameProblem, type GameState } from '../bridge';
 import { OrbitCamera } from './camera';
 import { Cast, type Settled } from './cast';
 import type { Motion } from './figure';
 import { Controls } from './input';
-import { buildStage, placeBlob } from './scene';
-import { Simulation, STEP } from './sim';
+import { Props, type Entry } from './props';
+import { addBlob, applyLook, buildStage, placeBlob, reflectSky } from './scene';
+import { ScriptHost } from './scripts';
+import { footprintRadius, Simulation, STEP } from './sim';
+import { columnOf, FLOOR_TOP, readWorld, solidWorld } from './things';
 import { DEFAULTS, resolveTuning } from './tuning';
-import { PLAYGROUND } from './world';
 
 /** The most time the loop catches up in one frame, in seconds; more is dropped rather than raced through. */
 const MAX_CATCH_UP = 0.1;
@@ -77,6 +86,11 @@ canvas.game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 .pad.down { background: rgba(255, 255, 255, 0.4); }
 .pad.jump { width: 80px; height: 80px; right: calc(env(safe-area-inset-right) + 20px); bottom: calc(env(safe-area-inset-bottom) + 28px); }
 .pad.dash { width: 60px; height: 60px; right: calc(env(safe-area-inset-right) + 112px); bottom: calc(env(safe-area-inset-bottom) + 76px); }
+.hud { position: fixed; right: calc(env(safe-area-inset-right) + 12px); top: calc(env(safe-area-inset-top) + 12px);
+  max-width: calc(60% - 12px); box-sizing: border-box; padding: 6px 12px; border-radius: 12px; display: none;
+  background: rgba(24, 28, 34, 0.55); color: #fff; font: 600 14px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  text-align: right; white-space: pre-line; pointer-events: none; font-variant-numeric: tabular-nums; }
+.hud.on { display: block; }
 `;
 
 /**
@@ -99,14 +113,41 @@ function describe(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** Posts failures nobody asked about to the studio. */
-function reportFailures(): void {
+/**
+ * Claims a page error for the script it came from, which reports it as one of its problems.
+ *
+ * @param error What was thrown, where the page has it.
+ * @param message The page's message.
+ * @param file The page's file name for it.
+ * @param line The page's line for it.
+ * @returns `true` where a script took it.
+ */
+type Claim = (error: unknown, message: string, file: string, line: number) => boolean;
+
+/**
+ * Posts failures nobody asked about to the studio, except a script's, which the scripts report.
+ *
+ * @returns A function that sets who may claim a failure first.
+ */
+function reportFailures(): (claim: Claim) => void {
+  let claim: Claim = () => false;
   window.addEventListener('error', (event) => {
+    if (claim(event.error, event.message, event.filename, event.lineno)) {
+      event.preventDefault();
+      return;
+    }
     post({ moodyGame: 'error', message: event.message || 'The game stopped with an error.' });
   });
   window.addEventListener('unhandledrejection', (event) => {
+    if (claim(event.reason, describe(event.reason), '', 0)) {
+      event.preventDefault();
+      return;
+    }
     post({ moodyGame: 'error', message: describe(event.reason) });
   });
+  return (next) => {
+    claim = next;
+  };
 }
 
 /**
@@ -152,7 +193,7 @@ function runWithoutGraphics(canvas: HTMLCanvasElement): void {
     }
     switch (request.moodyGame) {
       case 'apply':
-        post({ moodyGame: 'applied', rev: request.rev, tier: 'stand-in', clips: [], error: message });
+        post({ moodyGame: 'applied', rev: request.rev, tier: 'stand-in', clips: [], error: message, problems: [] });
         break;
       case 'screenshot':
         post({ moodyGame: 'screenshot', id: request.id, png: null });
@@ -161,7 +202,20 @@ function runWithoutGraphics(canvas: HTMLCanvasElement): void {
         post({
           moodyGame: 'state',
           id: request.id,
-          state: { tier: 'stand-in', clips: [], position: [0, 0, 0], speed: 0, grounded: true, fps: 0, paused },
+          state: {
+            tier: 'stand-in',
+            clips: [],
+            position: [0, 0, 0],
+            facing: [0, 0, 1],
+            speed: 0,
+            grounded: true,
+            fps: 0,
+            paused,
+            things: 0,
+            scripts: [],
+            problems: [],
+            hud: [],
+          },
         });
         break;
       case 'pause':
@@ -192,9 +246,40 @@ function showHint(touch: boolean): () => void {
   };
 }
 
+/**
+ * Puts the scripts' line of text on the page.
+ *
+ * @returns Its element.
+ */
+function buildHud(): HTMLElement {
+  const hud = document.createElement('div');
+  hud.className = 'hud';
+  hud.setAttribute('role', 'status');
+  document.body.append(hud);
+  return hud;
+}
+
+/**
+ * Waits for the loop to draw a couple of frames, or a moment where it draws none (a paused game).
+ *
+ * @returns A promise that settles then.
+ */
+function afterFrames(): Promise<void> {
+  return new Promise((resolve) => {
+    const limit = window.setTimeout(resolve, 250);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        // The loop's own frame callback ran before this one, so the scripts have had their frame.
+        window.clearTimeout(limit);
+        resolve();
+      });
+    });
+  });
+}
+
 /** Starts the game. */
 function start(): void {
-  reportFailures();
+  const setClaim = reportFailures();
   const canvas = buildPage();
   const lite = window.matchMedia('(pointer: coarse)').matches;
   const pixelRatio = (): number => Math.min(window.devicePixelRatio || 1, lite ? 1.5 : 2);
@@ -211,13 +296,71 @@ function start(): void {
   const anisotropy = Math.min(lite ? 4 : 8, renderer.capabilities.getMaxAnisotropy());
 
   let tuning = DEFAULTS;
-  const world = PLAYGROUND;
-  const stage = buildStage(world, lite, anisotropy);
+  const base = readWorld(null);
+  const stage = buildStage(base.look, lite, anisotropy);
+  const props = new Props(stage, lite, anisotropy);
+  for (const thing of base.things) {
+    props.add(thing, null);
+  }
+  addBlob(stage);
+  let world = solidWorld(stage.look, base.things);
   const view = new OrbitCamera(1);
   const sim = new Simulation(world, tuning);
   const cast = new Cast(renderer, stage.scene, view.camera, lite, anisotropy);
   const hideHint = showHint(lite);
   const controls = new Controls(canvas, hideHint);
+  /** Seconds of game time, which stands still while the game is paused. */
+  let time = 0;
+  const scripts = new ScriptHost({ props, sim, height: () => tuning.height, time: () => time, hud: buildHud() });
+  setClaim((error, message, file, line) => scripts.claim(error, message, file, line));
+  /** The lights the reflected sky was last made with. */
+  let reflected = '';
+  /** What the last `apply` could not do as asked, beside what the scripts report. */
+  let worldProblems: GameProblem[] = [];
+  /** Where each solid thing stood when the simulation's world was last made, to carry the player with it. */
+  const solidPlaces = new Map<Entry, [number, number, number]>();
+
+  /** Makes the simulation's world again from the things where they are now. */
+  const rebuildWorld = (): void => {
+    const shown = [...props.entries.values()].filter((entry) => !entry.hidden);
+    const places = new Map(shown.map((entry) => [entry.thing, props.placeOf(entry)]));
+    world = solidWorld(stage.look, shown.map((entry) => entry.thing), (thing) => places.get(thing) ?? thing.at);
+    sim.setWorld(world);
+    solidPlaces.clear();
+    for (const entry of shown) {
+      solidPlaces.set(entry, props.placeOf(entry));
+    }
+  };
+
+  /**
+   * Carries a grounded player with the solid thing it stands on, by how far the thing moved since
+   * the simulation's world was last made.
+   */
+  const carryPlayer = (): void => {
+    if (!sim.grounded) {
+      return;
+    }
+    const r = footprintRadius(tuning.height);
+    for (const [entry, before] of solidPlaces) {
+      if (entry.removed || !entry.thing.solid || entry.thing.shape === 'ramp') {
+        continue;
+      }
+      const now = props.placeOf(entry);
+      const dx = now[0] - before[0];
+      const dy = now[1] - before[1];
+      const dz = now[2] - before[2];
+      if (dx === 0 && dy === 0 && dz === 0) {
+        continue;
+      }
+      const box = columnOf(entry.thing, before[0], before[1], before[2], FLOOR_TOP);
+      const standing = Math.abs(sim.y - box.top) < 1e-3;
+      const over = sim.x + r > box.x0 && sim.x - r < box.x1 && sim.z + r > box.z0 && sim.z - r < box.z1;
+      if (standing && over) {
+        sim.carry(dx, dy, dz);
+        return;
+      }
+    }
+  };
 
   canvas.addEventListener('webglcontextrestored', () => {
     renderer.shadowMap.needsUpdate = true;
@@ -268,6 +411,11 @@ function start(): void {
       view.snap();
     }
     view.update(dt, x, y, z, tuning, world);
+    props.faceCamera(view.camera.position.x, view.camera.position.z);
+    if (stage.shadowsDirty) {
+      stage.shadowsDirty = false;
+      renderer.shadowMap.needsUpdate = true;
+    }
     motion.dt = dt;
     motion.speed = sim.speed;
     motion.vy = sim.vy;
@@ -306,6 +454,14 @@ function start(): void {
     const dt = Math.min(MAX_CATCH_UP, Math.max(0, (now - last) / 1000));
     last = now;
     controls.poll(dt);
+    time += dt;
+    scripts.frame(dt);
+    props.animate(time);
+    if (props.solidMoved) {
+      props.solidMoved = false;
+      carryPlayer();
+      rebuildWorld();
+    }
     controls.takeTurn(turn);
     view.turn(turn[0], turn[1]);
     const sin = Math.sin(view.yaw);
@@ -413,15 +569,50 @@ function start(): void {
     tier: cast.tier,
     clips: cast.clips,
     position: [sim.x, sim.y, sim.z],
+    facing: [Math.sin(sim.yaw), 0, Math.cos(sim.yaw)],
     speed: sim.speed,
     grounded: sim.grounded,
     fps: Math.round(fps * 10) / 10,
     paused,
+    things: props.entries.size,
+    scripts: scripts.names,
+    problems: [...worldProblems, ...scripts.reported],
+    hud: scripts.hudLines,
   });
 
   let applying: Promise<void> = Promise.resolve();
   /**
-   * Takes an `apply`: the knobs at once, the character after any earlier one has settled.
+   * Applies a world: the look in place, then the things' difference, then the simulation's world.
+   *
+   * @param message The `apply`.
+   * @returns What could not be drawn as given.
+   */
+  const applyWorld = async (message: ApplyMessage): Promise<GameProblem[]> => {
+    const read = readWorld(message.world);
+    props.setFiles(new Map(message.files.map((file) => [file.name, file.bytes])));
+    const lookChanged = JSON.stringify(read.look) !== JSON.stringify(stage.look);
+    if (lookChanged) {
+      applyLook(stage, read.look);
+    }
+    const loaded = await props.applyWorld(read.things);
+    const entries = [...props.entries.values()];
+    const reflective = entries.some((entry) => entry.modelFile === null && (entry.thing.metal > 0 || entry.thing.rough < 1));
+    const glints = entries.filter((entry) => entry.thing.light > 0).map((entry) => ({ color: entry.thing.color, at: entry.thing.at }));
+    const glintKey = JSON.stringify(glints);
+    if (reflective && (stage.environment === null || lookChanged || glintKey !== reflected)) {
+      reflectSky(stage, renderer, glints);
+      reflected = glintKey;
+    }
+    if (lookChanged || reflective) {
+      props.applyLook();
+    }
+    rebuildWorld();
+    return [...read.problems, ...loaded];
+  };
+
+  /**
+   * Takes an `apply`: the knobs at once; the character, the world, and the scripts after any
+   * earlier `apply` has settled.
    *
    * @param message The message.
    */
@@ -430,13 +621,14 @@ function start(): void {
     sim.setTuning(tuning);
     cast.face(tuning.facing);
     applying = applying.then(async () => {
-      let settled: Settled;
-      try {
-        settled = await cast.apply(message.character, tuning.facing);
-      } catch (error) {
-        settled = { tier: cast.tier, clips: cast.clips, error: describe(error) };
-      }
-      post({ moodyGame: 'applied', rev: message.rev, ...settled });
+      const [settled, problems]: [Settled, GameProblem[]] = await Promise.all([
+        cast.apply(message.character, tuning.facing).catch((error: unknown) => ({ tier: cast.tier, clips: cast.clips, error: describe(error) })),
+        applyWorld(message).catch((error: unknown) => [{ where: 'world', message: describe(error) }]),
+      ]);
+      worldProblems = problems;
+      scripts.apply(message.scripts);
+      await afterFrames();
+      post({ moodyGame: 'applied', rev: message.rev, ...settled, problems: [...worldProblems, ...scripts.reported] });
     });
   };
 

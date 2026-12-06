@@ -175,7 +175,7 @@ import {
   type Simulation,
 } from './demoKit';
 import { demoBilling, demoRate, demoRates, demoTurnCredits } from './demoBilling';
-import { chosenKind, kindCard, openingTurn } from './demoOpenings';
+import { asksWorld, chosenKind, kindCard, openingTurn, worldTurn } from './demoOpenings';
 import {
   FILM_DISCIPLINES,
   MOVIE_AGENTS,
@@ -1718,6 +1718,9 @@ function reply(
   if (project.id === MOVIE_PROJECT) {
     return movieTurn(history, turn, start, limits);
   }
+  if (asksWorld(project, text)) {
+    return worldTurn(turn, start, history.filter((scheduled) => scheduled.event.kind === 'game').length + 1);
+  }
   if (project.id === 'demo-game' && /\bopen\b.*\bunreal\b/i.test(text)) {
     return { events: openInUnreal(turn, at, epicLinked) };
   }
@@ -2962,7 +2965,14 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
       const file = browserFiles.get(`${projectId}/${app}/${name}`);
       return file === undefined ? null : file.arrayBuffer();
     },
-    // A Three.js game plays in the demo as anywhere, with its stand-in figure: the demo makes no character.
+    // A Three.js game plays in the demo as anywhere, with its stand-in figure: the demo makes no
+    // character. Its read says nothing of a share link, so the Screen offers no Share: a link
+    // the demo made would lead nowhere.
     getGame: () => soon(() => ({ game: null, now: Date.now() / 1000 }), 100),
+    shareGame: () =>
+      soon(() => {
+        throw new ApiError(NOT_CONFIGURED, 'Sharing a game takes an account.');
+      }),
+    stopSharingGame: () => soon(() => undefined),
   };
 }

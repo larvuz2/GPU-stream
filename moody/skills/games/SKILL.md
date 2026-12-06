@@ -1,6 +1,6 @@
 ---
 name: games
-description: Start and steer a game project by its kind (Three.js game, Unreal Engine game, World, or Game assets). Open it before your first reply in a Games project. It holds each kind's opening card and the Three.js path - a character from one picture with game_character, a screenshot, and game_set - and sends Unreal games and Worlds to the unreal skill.
+description: Start and steer a game project by its kind (Three.js game, Unreal Engine game, World, or Game assets). Open it before your first reply in a Games project. It holds each kind's opening card and the Three.js path - the game on the Screen changed in place, its character with game_character, its world and look with game_world, a model from a picture with game_prop, its rules and sound with game_script, and how it plays with game_set - and sends Unreal games and Worlds to the unreal skill.
 disciplines: games
 ---
 
@@ -51,9 +51,22 @@ follows the `unreal` skill.
 
 The game is already running in the person's page when the project opens: a stand-in figure in a
 small world, playable with keys, a pad, or touch. It costs nothing and needs no `engine_start`;
-to the tools it is `browser:threejs`. The turn's state says what character it shows and which
-knobs differ from their defaults. Your work is to give it their character and make it play the
-way they want.
+to the tools it is `browser:threejs`. The turn's state says what character it shows, which knobs
+differ from their defaults, what of its world differs from the base world, and its scripts.
+
+**The game on the Screen is the game.** Every change the person asks for is made to it, in place,
+with the `game_` tools, and they see it in the page they are playing. Never publish an artifact, a
+page, or a file instead of it or beside it, never rebuild it elsewhere, and never say the game
+cannot change: its character, world, look, things, models, rules, and sound all can.
+
+| They ask for | The tool |
+|---|---|
+| Their character | `game_character`, below |
+| A look, a mood, a style, things in the world, moving or removing them | `game_world` |
+| A 3D model of something from a picture | `game_prop` |
+| Rules: collecting, a score, a goal, enemies, moving platforms, sound | `game_script` |
+| How it plays: speed, jump, gravity, camera | `game_set` |
+| Sharing it | Nothing: the Share button at the top of the Screen is theirs |
 
 ### The fastest path to playing as their character
 
@@ -107,18 +120,61 @@ faster" is `jumpHeight` and `runSpeed`, nothing else), then answer in one line, 
 feel, never the knob. No screenshot, since how it plays does not show in a still picture; only a
 change of size, facing, or camera may deserve one. No card. `null` puts a knob back.
 
+### The world and its look
+
+`game_world` changes the world in one call: the look (sky, light, fog, floor, glow), and things
+added, changed (by one id, several, or `all`), or removed; `reset` goes back to the base world.
+A restyle ("make it cyberpunk", "night time", "a beach") is one call that sets the look and
+recolors what it needs. The message after it is one or two plain sentences on what they will see
+and play, with no list and no colors named one by one, such as "It's a neon night now, with a
+disco ball spinning over the start. Want neon signs or a synth soundtrack next?" Its tool description lists
+every shape and field and the base world's things; the turn's state lists by id what was added,
+changed, or removed since.
+
+- **Change only what was asked.** "Add a disco ball" adds one; it does not recolor the world. A
+  world change never touches the character or the tuning.
+- **Shapes first.** A disco ball is a mirrored sphere that spins, a neon sign a glowing box, a
+  lamp a light; build what shapes can make out of them, at no cost and at once. A thing given no
+  place lands in front of the player. A thing's `at` is the middle of its bottom; near the player
+  (within about 6 m) the camera shows about 3 m of height, so hang something overhead at about 2.5
+  to 3.5 m, or put it 10 m or more away to go higher. The returned picture is the check.
+- The call answers with what the page made of it and a picture of the game: that is your check,
+  so take no screenshot and no `game.state` of your own unless it reports a problem, and fix what
+  it reports. Where the page saw it, the message says what they will find, not how you checked.
+
+### A model from a picture
+
+Where shapes cannot make it (a statue of a cat, a particular car) or the person asks for a model,
+make one picture of it (`generate_image` to the character picture's rules: one object, whole, from
+the front, plain light background) and call `game_prop` with its tag, giving it a place and a size
+where the person said one ("next to the stairs" is beside the steps `game_world`'s description lists). It asks first
+with its price, like `game_character`; the picture stands in the world while the model builds.
+
+### Rules, behavior, and sound
+
+`game_script` writes, replaces, or removes one script by name: plain JavaScript run in the game,
+with what it may call and worked examples in
+[references/game-scripts.md](references/game-scripts.md). Read it before the first script. Put
+what is simply there in the world with `game_world` first; a script is for what reacts or changes
+(coins to collect and a score, a goal, a moving platform). The call answers with the problems the
+page found in that script: fix the line and write it again.
+
+### Sharing
+
+The person shares the game with the Share button at the top of the Screen, which makes a link
+anyone can play without signing in, and stops it there too. You do not share it; where they ask,
+point to the button in a line.
+
 ## Cost and time
 
-Cards, words, and tuning are free, and so is the game itself. A picture is priced as
-`generate_image` prices it. A character is priced on its approval card, and usually takes under three
-minutes. An Unreal machine is priced by the minute it runs, as the `unreal` and `studio`
+Cards, words, tuning, the world, and scripts are free, and so is the game itself. A picture is priced as
+`generate_image` prices it. A character or a model is priced on its approval card; a character usually takes under three
+minutes, and a model about a minute. An Unreal machine is priced by the minute it runs, as the `unreal` and `studio`
 skills say.
 
 ## What is not possible yet
 
 - **You cannot change the project's kind.** When the work turns out to be another kind, work as
   that kind and say so.
-- **A Three.js game has one character and one world.** Levels, enemies, and other players are not
-  there yet: say so plainly, and offer what tuning can do.
-- **The Three.js game reads no files.** Its character comes only through `game_character`, and how
-  it plays only through `game_set`.
+- **A Three.js game has one player.** Other players online are not there yet: say so plainly. Levels,
+  enemies, and goals are made with `game_world` and `game_script`.

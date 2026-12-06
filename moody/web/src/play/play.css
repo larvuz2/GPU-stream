@@ -1,0 +1,170 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/*
+ * The play page's own styles: the game's frame filling the window, the credit in its top left
+ * corner, and the sentence that stands in a game's place. The colors are the site's tokens
+ * (`styles.css`), read at build time through `@reference`, so the page ships none of the site's
+ * stylesheet, only these few rules.
+ */
+
+@reference '../styles.css';
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #000;
+  color: --theme(--color-fg inline);
+  font-family: --theme(--font-sans inline);
+  -webkit-text-size-adjust: 100%;
+}
+
+.play {
+  position: fixed;
+  inset: 0;
+}
+
+.play-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #000;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* The credit: small, quiet, passing every touch through but its link. */
+.play-corner {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1;
+  display: inline-flex;
+  max-width: calc(100% - 1rem);
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+  background: rgb(8 8 8 / 0.6);
+  color: --theme(--color-soft inline);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+
+.play-name {
+  overflow: hidden;
+  color: --theme(--color-fg inline);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.play-corner a {
+  flex: none;
+  color: --theme(--color-soft inline);
+  pointer-events: auto;
+}
+
+.play-corner a,
+.play-message a {
+  text-decoration: underline;
+  text-decoration-color: rgb(255 255 255 / 0.25);
+  text-underline-offset: 2px;
+}
+
+.play-corner a:hover,
+.play-message a:hover {
+  color: --theme(--color-fg inline);
+}
+
+/* What stands in the place of a game that does not play. */
+.play-message {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  padding: 1.5rem;
+  background: #000;
+  text-align: center;
+}
+
+.play-words {
+  max-width: 20rem;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.play-message a {
+  color: --theme(--color-muted inline);
+  font-size: 0.75rem;
+}
+
+.play-action {
+  height: 2.25rem;
+  padding-inline: 0.9rem;
+  border: 1px solid --theme(--color-line-strong inline);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: --theme(--color-fg inline);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.play-action:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+
+.play-action:focus-visible,
+.play-corner a:focus-visible,
+.play-message a:focus-visible {
+  outline: 2px solid --theme(--color-lime inline);
+  outline-offset: 2px;
+}
+
+/* A note over a game that plays on: small, in the corner under the credit. */
+.play-message[data-note='true'] {
+  inset: 2.25rem auto auto 0.5rem;
+  flex-direction: row;
+  max-width: calc(100% - 1rem);
+  gap: 0.5rem;
+  padding: 0.3rem 0.4rem 0.3rem 0.75rem;
+  border-radius: 0.6rem;
+  background: rgb(8 8 8 / 0.6);
+  text-align: left;
+  backdrop-filter: blur(6px);
+}
+
+.play-message[data-note='true'] .play-words {
+  font-size: 0.6875rem;
+  font-weight: 400;
+}
+
+.play-message[data-note='true'] a {
+  display: none;
+}
+
+.play-message[data-note='true'] .play-action {
+  height: 1.5rem;
+  padding-inline: 0.5rem;
+  border: 0;
+  font-size: 0.6875rem;
+}
