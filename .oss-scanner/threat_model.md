@@ -128,6 +128,25 @@
   alone and never written (`configs.rs`, `opened`). No listing returns a kept key. Sealing keeps the key from a
   reader of the file and its copies; it is no defense against whoever controls the server, which receives every key
   a run is sent and serves the page that opens them.
+- Moody's control plane (`moody/control`, a FastAPI app on Modal, routes and rules in `moody/STUDIO.md`) has one
+  public site of its own beside its API: the play site (`play` in `app.py`, `playsite.py`), which serves to anyone
+  the files of each shared Unreal project's live web build at `/<share>/<path>`, from the workspace Volume mounted
+  read-only. Its principal is anyone holding a link's id (22 URL-safe characters, checked before any lookup; the
+  lookups are cached and counted per client address). It may reach exactly the folder
+  `users/<owner>/web/<project>/<build id>/` of a project that shares its link and has a live build, nothing of
+  another owner's or of the owner's other files: the folder must be its own path with no symbolic link in it, a
+  file's path is canonicalized and must start with that folder, dotfiles and directories are never served, and only
+  GET and HEAD are answered. Every shared Unreal game is served from that one origin, apart from the API and the
+  site, and a game is its owner's own code: one game's script can read and write whatever any other game keeps in
+  the browser on that origin, including the Cache Storage another game's service worker serves its files from, which
+  can put one owner's code into another game's page for a player who opened both. A service worker cannot be
+  registered over another game's folder: its script's path bounds its scope, and the site never sends
+  `Service-Worker-Allowed`. Nothing of Moody's (no credential, no cookie) lives on that origin. An origin per link
+  would close this, and needs a wildcard domain. The site keeps each link's answer for 20 seconds in its own
+  containers, so it stops serving a stopped link within that time. The owner's routes beside it, `GET /v1/projects/{id}/web` and
+  `POST /v1/projects/{id}/web/publish` (a publish runs the project's own machine command in a job, never in the
+  request, and calls a build live only once that job sees it on the workspace Volume), and `POST`/`DELETE /v1/projects/{id}/game/share`, answer the project's owner alone; `GET
+  /v1/play/{share}` gives anyone with a link the project's name and the play site's address of its build.
 - Local input: other accounts on the same host, through sockets and directories under `/tmp` and
   `$XDG_RUNTIME_DIR` (interposers, CUPS, X11, Wayland, PulseAudio, D-Bus), and through a file-manager directory they
   can write (planted names, FIFOs, set-ID files). `selkies session` keeps the session bus and the system bus it
@@ -203,7 +222,8 @@
   authentication on; memory corruption in the C interposers that a remote or other local user controls.
 - High: escalation between roles (viewer or slot token to input, files or the clipboard; any token to the master
   token's powers); one message or packet from an unauthenticated or viewer peer that blocks a tokio worker or a task
-  every client depends on for seconds or more, repeatably; a cross-origin page that injects input or reads the stream or a token.
+  every client depends on for seconds or more, repeatably; a cross-origin page that injects input or reads the stream or a token;
+  Moody's play site serving a file outside a shared build's folder.
 - Medium: another local account reaching the session through shared sockets or directories; resource exhaustion
   that needs an authenticated session or is bounded; secrets in logs at INFO or above; mutable unverified fetches in
   release builds.

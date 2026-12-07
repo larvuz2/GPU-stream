@@ -103,6 +103,7 @@ import {
   type Version,
 } from './transcript';
 import { connected, type Account, type Epic, type GitHub, type Projects } from './useAccount';
+import type { WebLinkCalls } from './ShareGame';
 import { useBrowserEngines } from './useBrowserEngine';
 import { useGameEngine, type GameView } from './useGameEngine';
 import { useAttachments } from './useAttachments';
@@ -222,6 +223,17 @@ export function Workspace(props: WorkspaceProps) {
     },
   });
   const game = useGameEngine(project, client, data.events);
+  const projectId = project.id;
+  // One object for the project, so the Share that reads it starts no new read on every render.
+  const webLink = useMemo<WebLinkCalls>(
+    () => ({
+      read: () => connected(client).getWeb(projectId),
+      publish: () => connected(client).publishWeb(projectId),
+      share: () => connected(client).shareGame(projectId),
+      stop: () => connected(client).stopSharingGame(projectId),
+    }),
+    [client, projectId],
+  );
   const gameRef = useRef<GameView | null>(null);
   useEffect(() => {
     gameRef.current = game;
@@ -645,6 +657,7 @@ export function Workspace(props: WorkspaceProps) {
           }}
           onShowVersion={showInConversation}
           game={game}
+          webLink={webLink}
           away={props.paneCollapsed && !focus}
         />
 

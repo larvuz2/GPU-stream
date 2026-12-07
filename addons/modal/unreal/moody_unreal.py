@@ -880,21 +880,24 @@ def playtest(
     return {"level": editor_world().get_path_name(), "seconds": seconds, "rate": rate, "blueprints_with_errors": failing}
 
 
-def keep() -> dict:
+def keep(end_play: bool = True) -> dict:
     """Save every change the editor holds unsaved, and say which project and level are open.
 
     Run as the session ends (`selkies-modal-keep`), so that the next session
-    reopens the project on the same level with nothing lost (`unreal/autostart`).
-    A level that was never saved has no file to go to, and saving it under one
-    would ask where, so it is saved under `/Game/Moody/Kept` with the time in
-    its name, and that is the level the next session opens. The editor saves
-    nothing while a play session runs, so one that is running is asked to end
-    and the answer says so (`playing`); the caller asks again once it has.
+    reopens the project on the same level with nothing lost (`unreal/autostart`),
+    and before a web publish (`web_publish.py`). A level that was never saved
+    has no file to go to, and saving it under one would ask where, so it is
+    saved under `/Game/Moody/Kept` with the time in its name, and that is the
+    level the next session opens. The editor saves nothing while a play session
+    runs, so the answer says one runs (`playing`, with the `project`); with
+    `end_play` it is also asked to end, and the caller asks again once it has,
+    while a publish leaves the person's play session running.
     """
     level_editor = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     if level_editor.is_in_play_in_editor():
-        level_editor.editor_request_end_play()
-        return {"playing": True}
+        if end_play:
+            level_editor.editor_request_end_play()
+        return {"playing": True, "project": unreal.Paths.convert_relative_path_to_full(unreal.Paths.get_project_file_path())}
     world = editor_world()
     level = world.get_path_name().split(".", 1)[0]
     if not level.startswith("/Game/"):

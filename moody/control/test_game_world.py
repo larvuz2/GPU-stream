@@ -501,7 +501,7 @@ def test_the_play_route_serves_exactly_the_name_and_the_signed_game_to_anyone_an
     quest, share = shared_game(studio)
     logged = len(store.tables["project_events"])
     played = client.get(f"/v1/play/{share}").json()
-    assert set(played) == {"name", "game", "now"} and played["name"] == quest["name"]
+    assert set(played) == {"name", "game", "web", "now"} and played["name"] == quest["name"] and played["web"] is None
     (file,) = played["game"]["files"]
     assert set(file) == {"name", "url"} and file["url"].startswith("http")
     assert played["game"]["world"]["things"][-1]["image"] == file["name"]
@@ -532,10 +532,10 @@ def test_the_play_route_refuses_unknown_stopped_and_malformed_links_and_a_projec
         client.get(f"/v1/play/{'B' * 22}")
         client.get(f"/v1/play/{share}")
     assert len(reads) == 6, "a shared link is read once in its cache's time; an unknown one each time, and never kept"
-    assert set(studio.sessions._played) == {share}
+    assert set(studio.sessions._played.kept) == {share}
 
-    store.tables["projects"][quest["id"]]["format"] = "Unreal Engine game"
-    studio.sessions._played.clear()
+    store.tables["projects"][quest["id"]].update(discipline="media", format="Film & TV")
+    studio.sessions._played.kept.clear()
     assert client.get(f"/v1/play/{share}").status_code == 404, "a project whose kind plays no game is never served"
 
 
@@ -550,7 +550,7 @@ def test_the_play_route_signs_only_files_the_manifest_names_in_the_projects_own_
     forged["character"] = {"name": "X", "stage": "image", "image": {"name": "theirs.png", "path": secret["path"]}, "model": None,
                            "facing": 0, "started": 1.0, "finished": 2.0, "failed": None}
     studio.sessions.add_event(quest["id"], None, "game", forged)
-    studio.sessions._played.clear()
+    studio.sessions._played.kept.clear()
     played = client.get(f"/v1/play/{share}").json()["game"]
     urls = {file["name"]: file["url"] for file in played["files"]}
     assert urls["theirs.png"] is None and urls["up.png"] is None and urls[current["files"][0]["name"]].startswith("http")
@@ -592,7 +592,7 @@ def test_a_flood_of_made_up_links_is_bounded_per_client_and_never_pushes_a_share
     answers = [client.get(f"/v1/play/{secrets.token_urlsafe(16)}").status_code for _ in range(100)]
     most = service_module.PLAY_LOOKUPS_PER_MINUTE
     assert len(reads) <= most and answers.count(429) >= 100 - most, "one client's reads of the database are bounded"
-    assert set(studio.sessions._played) == {share}, "no refusal is kept, so none evicts the shared link"
+    assert set(studio.sessions._played.kept) == {share}, "no refusal is kept, so none evicts the shared link"
     assert client.get(f"/v1/play/{share}").status_code == 200, "the shared link still plays from its kept answer"
 
 

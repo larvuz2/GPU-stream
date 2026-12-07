@@ -897,12 +897,61 @@ export interface GameShare {
   url: string;
 }
 
-/** What a share link answers anyone who opens it: the game's name and its manifest, links signed. */
+/** What a share link of a Three.js game answers anyone who opens it: the game's name and its manifest, links signed. */
 export interface PlayedGame {
+  /** Tells it from a {@link PlayedWeb}. */
+  kind: 'game';
   /** The game's name. */
   name: string;
   /** The game as it is now. */
   game: GameManifest;
+  /** The control plane's time as it answered, in epoch seconds. */
+  now: number;
+}
+
+/** What a share link of an Unreal project answers anyone who opens it: its name and where its page is. */
+export interface PlayedWeb {
+  /** Tells it from a {@link PlayedGame}. */
+  kind: 'web';
+  /** The project's name. */
+  name: string;
+  /** The `https:` address of the page that plays it, or `null` until a publish of it is live. */
+  web: string | null;
+  /** The control plane's time as it answered, in epoch seconds. */
+  now: number;
+}
+
+/** Where a publish of an Unreal project for the browser stands: under way, done, or stopped by an error. */
+export const WEB_BUILD_STATES = ['building', 'live', 'failed'] as const;
+
+/** One state of a publish for the browser. */
+export type WebBuildState = (typeof WEB_BUILD_STATES)[number];
+
+/**
+ * An Unreal project's publish for the browser, as the control plane keeps it (`projects.web_build`).
+ *
+ * While a new publish is under way or after one failed, `id` still names the last one that went
+ * live, and the link keeps playing that one.
+ */
+export interface WebBuild {
+  /** Where the newest publish stands. */
+  state: WebBuildState;
+  /** The publish the link plays now, or `null` before the first one is live. */
+  id: string | null;
+  /** When the publish the link plays went live, as an ISO 8601 timestamp, or `null`. */
+  at: string | null;
+  /** When the publish under way, or the last one tried, started, as an ISO 8601 timestamp, or `null`. */
+  started: string | null;
+  /** Why the newest publish failed, in a sentence a person can act on, or `null`. */
+  error: string | null;
+}
+
+/** What an Unreal project's link route answers (`GET /v1/projects/{id}/web`). */
+export interface WebRead {
+  /** The share link's identifier, or `null` while the project is not shared. */
+  share: string | null;
+  /** Its publish for the browser, or `null` before the first one was started. */
+  build: WebBuild | null;
   /** The control plane's time as it answered, in epoch seconds. */
   now: number;
 }
@@ -1544,10 +1593,22 @@ export interface ControlPlane {
   browserReadFile(projectId: string, app: string, name: string): Promise<ArrayBuffer | null>;
   /** Reads a project's Three.js game: its manifest, with links signed anew, and the control plane's clock. */
   getGame(projectId: string): Promise<GameRead>;
-  /** Makes a link that plays the project's game for anyone, or answers the one there is. */
+  /**
+   * Makes a link that plays the project's game for anyone, or answers the one there is. An Unreal
+   * project's link plays its newest publish for the browser.
+   */
   shareGame(projectId: string): Promise<GameShare>;
-  /** Stops the project's game's link, which then plays nothing; sharing again makes a new one. */
+  /** Stops the project's link, a game's or an Unreal project's, which then plays nothing; sharing again makes a new one. */
   stopSharingGame(projectId: string): Promise<void>;
+  /** Reads where an Unreal project's publish for the browser and its link stand. */
+  getWeb(projectId: string): Promise<WebRead>;
+  /**
+   * Starts publishing an Unreal project for the browser, on its running machine, and answers as
+   * {@link ControlPlane.getWeb} does; one already under way is left to run.
+   *
+   * @throws ApiError 409 with a sentence to show where the machine is not running.
+   */
+  publishWeb(projectId: string): Promise<WebRead>;
 }
 
 /** The status an {@link ApiError} carries when no response arrived at all. */
@@ -1793,11 +1854,74 @@ const isGameAnswer: Guard<{ game: GameReport | null; now: number; share?: string
 const isGameShare: Guard<GameShare> = (value): value is GameShare =>
   isRecord(value) && isString(value.share) && isWebUrl(value.url);
 
-/** Checks a value into what a share link answers, its manifest still as sent. */
-const isPlayAnswer: Guard<{ name: string; game: GameReport; now: number }> = (
+/** What a share link answers, a Three.js game's manifest still as sent: `game` is `null` for an Unreal project. */
+interface PlayAnswer {
+  name: string;
+  game: GameReport | null;
+  web?: string | null;
+  now: number;
+}
+
+/** Checks a value into a {@link PlayAnswer}. */
+const isPlayAnswer: Guard<PlayAnswer> = (value): value is PlayAnswer =>
+  isRecord(value) &&
+  isString(value.name) &&
+  nullable(isGameReport)(value.game) &&
+  optional(isNullableString)(value.web) &&
+  isNumber(value.now);
+
+/**
+ * Whether a string is an `https:` address, the only kind the play page sends its visitor on to.
+ *
+ * @param value The candidate.
+ * @returns Whether it parses as an address under `https:`.
+ */
+function isHttpsUrl(value: string): boolean {
+  return URL.canParse(value) && new URL(value).protocol === 'https:';
+}
+
+/** An Unreal project's publish for the browser as it is sent: what it may leave out is read as `null`. */
+interface WebBuildReport {
+  state: WebBuildState;
+  id: string | null;
+  at?: string | null;
+  started?: string | null;
+  error?: string | null;
+}
+
+/** Checks a value into a {@link WebBuildReport}. */
+const isWebBuildReport: Guard<WebBuildReport> = (value): value is WebBuildReport =>
+  isRecord(value) &&
+  oneOf(WEB_BUILD_STATES)(value.state) &&
+  isNullableString(value.id) &&
+  optional(isNullableString)(value.at) &&
+  optional(isNullableString)(value.started) &&
+  optional(isNullableString)(value.error);
+
+/** Checks a value into the link route's answer, its publish still as sent. */
+const isWebAnswer: Guard<{ share: string | null; build: WebBuildReport | null; now: number }> = (
   value,
-): value is { name: string; game: GameReport; now: number } =>
-  isRecord(value) && isString(value.name) && isGameReport(value.game) && isNumber(value.now);
+): value is { share: string | null; build: WebBuildReport | null; now: number } =>
+  isRecord(value) && isNullableString(value.share) && nullable(isWebBuildReport)(value.build) && isNumber(value.now);
+
+/**
+ * Reads the link route's answer.
+ *
+ * @param body The response's body.
+ * @returns The answer, with what a publish left out read as `null`.
+ * @throws ApiError Where the body is not the route's answer.
+ */
+function toWebRead(body: unknown): WebRead {
+  const { share, build, now } = expect(body, isWebAnswer);
+  return {
+    share,
+    build:
+      build === null
+        ? null
+        : { state: build.state, id: build.id, at: build.at ?? null, started: build.started ?? null, error: build.error ?? null },
+    now,
+  };
+}
 
 /** What a share link's identifier may be: what the control plane mints, and nothing a path could be bent by. */
 const SHARE_ID = /^[A-Za-z0-9_-]{8,128}$/;
@@ -1823,12 +1947,14 @@ export function isShareId(share: string): boolean {
  * @param baseUrl The control plane's base URL.
  * @param share The link's identifier.
  * @returns The game, or `null` for a link that is unknown or no longer shared. A game never
- *   changed comes as a manifest at revision 0, which plays the base world.
+ *   changed comes as a manifest at revision 0, which plays the base world. An Unreal project comes
+ *   as the address of its page, which only an `https:` address is taken as, and `null` while
+ *   none is live.
  * @throws ApiError Where the control plane could not be reached or answered with anything else:
  *   {@link TOO_MANY_REQUESTS} where this address read too many links in a short while, which is not
  *   a dead link.
  */
-export async function readPlayedGame(baseUrl: string, share: string): Promise<PlayedGame | null> {
+export async function readPlayedGame(baseUrl: string, share: string): Promise<PlayedGame | PlayedWeb | null> {
   if (!isShareId(share)) {
     return null;
   }
@@ -1849,7 +1975,11 @@ export async function readPlayedGame(baseUrl: string, share: string): Promise<Pl
     throw new ApiError(response.status, refusalText(payload) ?? `The request failed with status ${response.status}.`);
   }
   const answer = expect(payload, isPlayAnswer);
-  return { name: answer.name, game: toGame(answer.game), now: answer.now };
+  if (answer.game !== null) {
+    return { kind: 'game', name: answer.name, game: toGame(answer.game), now: answer.now };
+  }
+  const web = answer.web ?? null;
+  return { kind: 'web', name: answer.name, web: web !== null && isHttpsUrl(web) ? web : null, now: answer.now };
 }
 
 /** Checks a value into an {@link ApiKey}. */
@@ -2936,5 +3066,7 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     stopSharingGame: async (projectId) => {
       await request('DELETE', projectPath(projectId, '/game/share'));
     },
+    getWeb: async (projectId) => toWebRead(await request('GET', projectPath(projectId, '/web'))),
+    publishWeb: async (projectId) => toWebRead(await request('POST', projectPath(projectId, '/web/publish'))),
   };
 }

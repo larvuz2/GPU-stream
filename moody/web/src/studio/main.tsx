@@ -42,7 +42,9 @@
  * starts an engine, `?demo=limit` that film further on, where a long job has stopped at the
  * spend the account allows a turn, `?demo=uninvited` an account outside the invite list of a
  * deployment open by invitation, and `?demo=still-there` and `?demo=time-limit` the film's
- * machine about to stop unused or to restart at its limit, which the Screen says in a quiet line.
+ * machine about to stop unused or to restart at its limit, which the Screen says in a quiet line;
+ * `?demo=web-live`, `?demo=web-updating`, `?demo=web-publishing`, and `?demo=web-failed` open the
+ * Unreal game's Share in each state of its link.
  *
  * GitHub's callback returns here with `?github=` and what happened (`connected`, `installed` for
  * the GitHub App installed on more repositories, `requested` for an installation an organization's

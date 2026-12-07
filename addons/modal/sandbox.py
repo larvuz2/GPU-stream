@@ -166,6 +166,34 @@ V2_GO_SHA256 = "9849f4e04ee35303714e34fbc3ac8ab44ea3e448a95aa182f91e3b9b79c710ec
 # that publishes Linux packages; its Debian package and the SHA-256 its GitHub release lists for it
 DESKTOP_PLUS_VERSION = "3.6.12.0"
 DESKTOP_PLUS_SHA256 = "91ac51e9f338ea4a6d8aa41ddbf547d7437eabc8bb8750955a9a10b8f8a23d87"
+# emscripten's SDK, which Unreal's web platform packages a project with (`unreal/web_publish.py`): the one release
+# the editor accepts, which must equal `MainVersion` in /opt/unreal/Engine/Platforms/Wasm/Config/Wasm_SDK.json (its
+# Min and Max allow no other); the commit of github.com/emscripten-core/emsdk that release's tag names; and where a
+# session has it, as `WASM_EMSDK_ROOT`, which the engine reads first
+EMSDK_VERSION = "6.0.10"
+EMSDK_COMMIT = "a2b92777574c2feda07994cd4f1079a3dfc151f8"
+EMSDK_ROOT = "/opt/emsdk"
+# The archives emsdk unpacks for that release on Linux x86-64, which it downloads unchecked: each by the name emsdk
+# keeps it under, where it is published (emsdk's manifest and `emscripten-releases-tags.json` at `EMSDK_COMMIT`), and
+# its SHA-256, taken from the file itself as the pin was written since the publisher lists none
+EMSDK_STORE = "https://storage.googleapis.com/webassembly/emscripten-releases-builds"
+EMSDK_RELEASE = "666337b525e673e769121856d175f6f52b8ead64"
+EMSDK_ARCHIVES = (
+    (
+        "node-v24.19.0-linux-x64.tar.xz",
+        f"{EMSDK_STORE}/deps/node-v24.19.0-linux-x64.tar.xz",
+        "14b342e71204f811bde6153be8e04b62aef63c236fef92b55f9c83154b409647",
+    ),
+    (
+        f"{EMSDK_RELEASE}-wasm-binaries.tar.xz",
+        f"{EMSDK_STORE}/linux/{EMSDK_RELEASE}/wasm-binaries.tar.xz",
+        "a51dd2829bdf725d268974728e032533b106ea01cb482a62288ec12627a7abbe",
+    ),
+)
+# Where the image keeps the Brotli siblings compressed as it is built, which a publish takes by the SHA-1 their names
+# give, as `SELKIES_MODAL_UNREAL_BROTLI`; and the editor's prebuilt web game, the one file compressed there
+WEB_BROTLI_ROOT = "/opt/unreal-web/brotli"
+WEB_GAME = "Engine/Binaries/Wasm/UnrealGame-Wasm-Shipping.wasm"
 # Epic's development images, and where the editor is in them and in a session
 UNREAL_ENGINE_IMAGE = "ghcr.io/epicgames/unreal-engine"
 UNREAL_ENGINE_SOURCE = "/home/ue4/UnrealEngine"
@@ -413,7 +441,10 @@ def session_image(app: str = "blender") -> modal.Image:
     (`craft/project.sh`); FilmCraft and SoundCraft each add the client of their
     control channel (`filmcraft/control.sh`, `soundcraft/control.sh`). Unreal's
     is the desktop its editor runs beside, without the editor
-    (`unreal_desktop`); `unreal_image` is the same desktop with the editor.
+    (`unreal_desktop`), or over the editor and the SDK that packages its
+    projects for the browser where the workspace keeps Epic's download
+    (`editor_layer`, `emscripten_layer`); `unreal_image` is the same desktop
+    with the editor of Epic's development image.
     The Cut Room's has no application at all (`cutroom_image`), and neither
     has HyperFrames', the one image whose main part follows its upstream
     instead of a pin (`hyperframes_image`); both keep versions with v2
@@ -421,7 +452,7 @@ def session_image(app: str = "blender") -> modal.Image:
     """
     if app == "unreal":
         archive = unreal_editor_archive()
-        base = editor_layer(archive) if archive else modal.Image.from_registry(BASE_IMAGE)
+        base = emscripten_layer(editor_layer(archive)) if archive else modal.Image.from_registry(BASE_IMAGE)
         return with_session(unreal_desktop(base), app)
     if app == "cutroom":
         return with_session(cutroom_image(), app)
@@ -882,6 +913,7 @@ def unreal_desktop(image: modal.Image) -> modal.Image:
         .add_local_file(unreal / "moody_unreal.py", f"{SHARE}/unreal/moody_unreal.py", copy=True)
         .add_local_file(unreal / "unreal_tool.py", "/usr/local/bin/selkies-modal-unreal-tool", copy=True)
         .add_local_file(unreal / "fetch.py", f"{SHARE}/unreal/fetch.py", copy=True)
+        .add_local_file(unreal / "web_publish.py", f"{SHARE}/unreal/web_publish.py", copy=True)
         # Beside it, for the Git environment it shares with the clone at start
         .add_local_file(unreal / "clone.py", f"{SHARE}/unreal/clone.py", copy=True)
         # Epic's Unreal MCP in the open editor, for the agent's commands (unreal/mcp.py)
@@ -945,6 +977,49 @@ def editor_layer(archive: str, folder: str = UNREAL_EDITOR_FOLDER) -> modal.Imag
             f"sh {SHARE}/unreal/unpack.sh /mnt/unreal/{archive} {UNREAL_ROOT}",
             volumes={"/mnt/unreal": volume.with_mount_options(sub_path=f"/{folder}", read_only=True)},
         )
+    )
+
+
+def emscripten_layer(image: modal.Image) -> modal.Image:
+    """`image` with what packages a project for the browser: emscripten's SDK at `EMSDK_VERSION`, and Brotli's encoder.
+
+    Unreal's web platform links and packages every project with emscripten, a
+    content-only one included, and takes that release alone
+    (`unreal/emscripten.sh` checks out emsdk at its tag, checked against
+    `EMSDK_COMMIT`, and installs it in `EMSDK_ROOT` from `EMSDK_ARCHIVES`,
+    each checked against its SHA-256; `WASM_EMSDK_ROOT` names the folder to
+    the engine). Brotli's command writes the `.br` siblings of a
+    published site that the engine's own packaging would compress again on
+    every publish (`unreal/web_publish.py`). It is the layer right above the
+    editor's, since it changes when the editor does and seldom otherwise: the
+    editor's layer stays cached under it, and the desktop's layers over it,
+    which change often, never download it again.
+
+    The editor's prebuilt web game (`WEB_GAME`, 145 MB) is the same bytes in
+    every Blueprint-only project, and its sibling took 447 s to compress beside
+    an open editor, so it is compressed here once per editor, in
+    `WEB_BROTLI_ROOT` under its SHA-1, at the quality and window
+    `web_publish.py` writes its own siblings with (`BROTLI_QUALITY`,
+    `BROTLI_WINDOW`: the engine's for a shipping build), read from it here.
+    """
+    import importlib.util
+
+    web_publish = sys.modules.get("web_publish")
+    if web_publish is None:
+        spec = importlib.util.spec_from_file_location("web_publish", HERE / "unreal" / "web_publish.py")
+        assert spec is not None and spec.loader is not None
+        web_publish = sys.modules["web_publish"] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(web_publish)
+    game = f"{UNREAL_ROOT}/{WEB_GAME}"
+    return image.add_local_file(HERE / "unreal" / "emscripten.sh", f"{SHARE}/unreal/emscripten.sh", copy=True).dockerfile_commands(
+        "RUN selkies-privileged-files run sh -c 'apt-get update && apt-get install --no-install-recommends -y brotli && "
+        "apt-get clean && rm -rf /var/lib/apt/lists/*'",
+        f"RUN sh {SHARE}/unreal/emscripten.sh {EMSDK_VERSION} {EMSDK_COMMIT} {EMSDK_ROOT} "
+        + " ".join(part for archive in EMSDK_ARCHIVES for part in archive),
+        f"ENV WASM_EMSDK_ROOT={EMSDK_ROOT}",
+        f'RUN mkdir -p {WEB_BROTLI_ROOT} && brotli --quality={web_publish.BROTLI_QUALITY} --lgwin={web_publish.BROTLI_WINDOW} '
+        f'--output={WEB_BROTLI_ROOT}/"$(sha1sum {game} | cut -c1-40)".br {game}',
+        f"ENV SELKIES_MODAL_UNREAL_BROTLI={WEB_BROTLI_ROOT}",
     )
 
 

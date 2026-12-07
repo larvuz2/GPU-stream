@@ -47,6 +47,7 @@
  * that a project links at most eight repositories, none twice in any letter
  * case, the first kept as its one repository whichever column a writer sets,
  * that a shared game's link is one id of its shape that no two projects hold,
+ * that an Unreal project's web build is a record in one of its states whose build ids never name a path,
  * and that the keys a browser holds reach no row and no function. The migrations also
  * apply to a database with no Storage at all, as the first did, moving to the
  * GitHub App drops the OAuth App's grants a database already held, and moving
@@ -653,6 +654,19 @@ check("a link is shared", (await refused("update projects set game_share=$1 wher
 check("no two projects share one link", /duplicate key/.test(await refused("update projects set game_share=$1 where id=$2", [link, pb.id]) ?? ""));
 check("stopping it leaves no link, as every unshared project has none", (await refused("update projects set game_share=null where id=$1", [pa.id])) === null
   && (await one("select count(*)::int n from projects where game_share is not null")).n === 0);
+// An Unreal project's web build: none until published, a record of its states, and a build id that names no other folder.
+const live = { state: "live", id: "20261206-181500", at: "2026-12-06T18:18:32Z", started: "2026-12-06T18:15:00Z", seconds: 212.4, bytes: 310123456 };
+check("a project starts with nothing published", (await one("select web_build from projects where id=$1", [pa.id])).web_build === null);
+check("a publish's record is kept as it is written", (await refused("update projects set web_build=$1 where id=$2", [live, pa.id])) === null
+  && (await one("select web_build->>'id' id from projects where id=$1", [pa.id])).id === live.id
+  && (await refused("update projects set web_build=$1 where id=$2", [{ ...live, state: "failed", error: "It did not build." }, pa.id])) === null);
+check("a record is in one of its three states", /check/.test(await refused("update projects set web_build=$1 where id=$2", [{ ...live, state: "done" }, pa.id]) ?? "")
+  && /check/.test(await refused("update projects set web_build='[]' where id=$1", [pa.id]) ?? ""));
+check("a build id is a time of its shape, and never a path", /check/.test(await refused("update projects set web_build=$1 where id=$2", [{ ...live, id: "../../other" }, pa.id]) ?? "")
+  && /check/.test(await refused("update projects set web_build=$1 where id=$2", [{ ...live, previous: "../../other" }, pa.id]) ?? "")
+  && (await refused("update projects set web_build=$1 where id=$2", [{ ...live, previous: "20261206-170000" }, pa.id])) === null
+  && (await refused("update projects set web_build=$1 where id=$2", [{ ...live, state: "building", id: null }, pa.id])) === null);
+await db.exec(`update projects set web_build=null where id='${pa.id}'`);
 check("one Epic connection per user", /duplicate key/.test(await refused(`insert into epic_connections (user_id,login,token_encrypted) values ('${A}','x','y')`) ?? ""));
 const pc = await one("insert into projects (user_id,name,discipline) values ($1,'Gone','media') returning *", [A]);
 const ec = await one("select * from moody_request_session($1,'blender','cpu','auto',1,5,$2)", [A, pc.id]);

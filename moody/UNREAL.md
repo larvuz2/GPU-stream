@@ -333,6 +333,82 @@ against stand-ins for it.
   Ridge (`/app/?demo`), shows the flow up to that question, and opening from
   there switches the screen to the Unreal view.
 
+## The game on the web
+
+An Unreal project gets a link anyone plays in a browser with no machine
+running, and the link follows the project as it changes.
+
+- **A publish.** The project's running Unreal machine packages the project for
+  the browser (`selkies-modal-unreal-tool web-publish --project-id <id>
+  [--if-changed] [--keep <build id>]...`, which prints one JSON object on its
+  last line) into
+  `web/<project id>/<build id>/` of the owner's directory of the workspace
+  Volume, a build's id being the UTC time of its publish (`YYYYMMDD-HHMMSS`).
+  The control plane runs it in a job of its own (`publish_job`,
+  `Sessions.publish_web`), bounded at 45 minutes, and keeps how it stands in
+  `projects.web_build` (migration `20261211000000_web_build.sql`): `building`
+  while it runs, `live` with the build, when it went live, how long it took,
+  and its size, or `failed` with the sentence the person reads. While a
+  publish runs or after one failed, `id` still names the last good build, and
+  the link plays it. A second publish while one is under way (and younger
+  than 45 minutes) starts nothing. The first build that goes live makes the
+  project's link (`projects.game_share`, the id a Three.js game's link has).
+- **On the machine.** `web-publish` (`addons/modal/unreal/web_publish.py`
+  says how) saves the editor's unsaved work without closing it, leaving a
+  play session running, and packages the project with Epic's
+  `RunUAT.sh BuildCookRun -platform=Wasm -clientconfig=Shipping` beside the
+  open editor, against a Zen storage server reachable on 127.0.0.1 (one is
+  started where none answers, since the editor's own reaches for [::1]). The
+  engine's `check_stage.py` must pass before the site is copied into the
+  workspace under a dotted name and renamed to its build id, so a build's
+  folder is whole whenever it exists; the two newest builds are kept. The
+  stage, the archive, and `Wasm-Debug` stay on the machine's own disk; the
+  cook's output stays in the project's `Saved/Cooked` (45 files), and the
+  Zen server's data, which is the incremental cook's state and the derived
+  data together, is copied to the workspace's `.cache/zen` after each
+  successful publish and brought back on a machine that has none, so a
+  republish cooks only what changed on any machine. A first publish of the
+  Third Person template added 315 files to the workspace (the 55-file site,
+  Zen's copy, and the editor's `Saved`); a republish adds about 15. The
+  `.br` siblings the page downloads are written by the publish, not the
+  engine, which compresses every file again on every package: a file whose
+  bytes an earlier build of any of the owner's projects already compressed
+  takes that build's sibling, and the prebuilt game's is compressed once in
+  the image. On a T4 machine with the editor open, the template's first
+  publish took 302 s, a republish after placing one actor 74 s (cook 45 s,
+  the engine's check 27 s), and `--if-changed` with nothing changed 0.3 s.
+  `--if-changed` compares a digest of the place, size, and time written of
+  every file in the project's `Content`, `Config`, `Platforms`, `Plugins`,
+  and `Source`, and its `.uproject`, with the one kept beside the newest
+  build (`<build id>.sources`), so a deleted or renamed asset is a change.
+  The machine keeps its two newest builds and every build `--keep` names:
+  the control plane names `web_build.id` and `web_build.previous`, since a
+  build it recorded as failed is not the one the link plays. One publish
+  runs at a time per machine, bounded at 40 minutes for every step, and
+  counts as use of the machine. Every Unreal image with Epic's download carries
+  emscripten at the one release the engine takes (`EMSDK_VERSION` in
+  `addons/modal/sandbox.py`, `emscripten_layer`) and Brotli's encoder.
+- **Who starts one.** The Share control (`POST /v1/projects/{pid}/web/publish`,
+  202, read back with `GET /v1/projects/{pid}/web`); the agent's
+  `unreal_publish`, which waits for it and answers with the link, the time,
+  and the size, or why it failed; and the end of every agent turn of a
+  project already published whose machine runs, with `--if-changed`, which
+  answers in about a second where nothing changed. That last is what keeps
+  the link in sync; a failure to start it never fails the turn.
+- **The link.** `https://<site>/play/<id>` asks `GET /v1/play/{id}`, whose
+  `web` names the play site's `<play site>/<id>/` once a build is live. The
+  play site (`play` in `moody/control/app.py`, `moody/control/playsite.py`)
+  serves the live build's folder under the link's id from the Volume, mounted
+  read-only, with the headers Epic's hosting rules ask for (cross-origin
+  isolation on the page and its scripts, byte ranges, the `.br` beside a
+  file). It is an origin of its own, apart from the API and the site: what it
+  serves is each owner's own page and script. Stopping the share makes the
+  play route stop answering for the link at once in the container that
+  stopped it, and the public site stop serving it within 20 seconds
+  (`PLAY_CACHE_SECONDS`). While the newest build is not visible to the site
+  yet, it serves the one before (`web_build.previous`), which the machine
+  never deletes while the control plane names it (`--keep`).
+
 ## What is open
 
 - The editor streams (2026-11-30): on a T4, 5.9 Preview 2 opened Epic's blank

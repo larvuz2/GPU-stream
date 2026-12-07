@@ -177,6 +177,7 @@ import logging
 import math
 import re
 import secrets
+import shlex
 import threading
 import time
 import unicodedata
@@ -281,11 +282,31 @@ PLAY_PATH = "/play/"
 # container: requests for a link that plays cost the database one read per link per this many seconds per container
 PLAY_CACHE_SECONDS = 20.0
 PLAY_CACHE_LINKS = 512
+# How long a link's expired answer is still given while one caller reads it afresh, so a link costs one read at a time
+PLAY_REFRESH_SECONDS = 5.0
 # How many reads of the database one client address may cause through the play route a minute, in each container:
 # a link that plays no game is never kept, so made-up ids are bounded by this rather than by the cache
 PLAY_LOOKUPS_PER_MINUTE = 30
 # What a link that plays no game is answered with, whatever the reason: no one learns whether it ever did
 GAME_UNSHARED = "This game is no longer shared."
+# Where an Unreal project's published builds lie in its owner's directory of the workspace Volume, which is the
+# machine's workspace: `web/<project id>/<build id>/`, a build's id being the UTC time of its publish (`publish_web`)
+WEB_FOLDER = "web"
+WEB_BUILD = re.compile(r"[0-9]{8}-[0-9]{6}")
+# The machine's command that publishes the project to the web (addons/modal/unreal/unreal_tool.py), which answers
+# with one JSON object on its last line
+WEB_PUBLISH = "selkies-modal-unreal-tool web-publish"
+# How long a publish may run on the machine before it is cut off; a publish still marked under way after this long
+# lost its worker, so another may start
+PUBLISH_SECONDS = 45 * 60
+# What a publish is refused with while the project has no running Unreal machine to build on
+START_TO_PUBLISH = "Start Unreal Engine to publish."
+# How long a publish waits for its new build to reach other containers' view of the workspace Volume (measured at
+# 2.4 to 8.1 seconds after the machine wrote it, whatever the machine does), how often it looks meanwhile, and what
+# the person reads where it never does
+BUILD_ARRIVAL_SECONDS = 60.0
+BUILD_LOOK_SECONDS = 1.0
+BUILD_NOT_ARRIVED = "The published game did not reach the site. Try again."
 # What the person reads of a character's build that was stopped, or whose turn ended without finishing it
 BUILD_STOPPED = "The 3D model was stopped before it was ready."
 # What an app's `tab` says of one that runs in the project's page in the game frame
@@ -448,6 +469,66 @@ class Tally:
             self.counts[account] = (used + 1, until)
 
 
+class SharedLinks:
+    """What each shared link answered lately in this container, by its id, and the database reads a client may cause.
+
+    A shared link is read by anyone, signed in or not, so what a flood costs
+    is bounded in each container, and only there: Modal runs as many
+    containers as the load needs. An id not shaped as one (`GAME_SHARE`) is
+    never looked up. A link that answers is answered from this container's
+    copy for `PLAY_CACHE_SECONDS`, for at most `PLAY_CACHE_LINKS` links, so
+    requests for real links cost one read a link in that time. A refusal is
+    never kept, so made-up ids cannot push real links out; each read of the
+    database is counted against the asking client's address instead
+    (`lookups`), which is the address the caller sees, a proxy's where one
+    is in front. Once a kept answer expires, the first caller past it reads
+    the link afresh and the others are given the expired answer for up to
+    `PLAY_REFRESH_SECONDS` meanwhile, so a page loading many files at once,
+    or players behind one address, cost one read rather than a read each
+    and are not refused for it. A lock keeps the threads that answer
+    requests from losing an answer.
+    """
+
+    def __init__(self, lookups: Tally) -> None:
+        self.lookups = lookups
+        # Each link's answer, with when it stops being reused
+        self.kept: dict[str, tuple[float, Any]] = {}
+        self.lock = threading.Lock()
+
+    def answer(self, share: str, client: str, read: Callable[[str], Any]) -> Any:
+        """What a link answers, kept or read now with `read`, or nothing for a link that answers nothing.
+
+        Raises:
+            Refused: 429 for a client past its reads this minute.
+        """
+        if not GAME_SHARE.fullmatch(share):
+            return None
+        now = time.monotonic()
+        with self.lock:
+            kept = self.kept.get(share)
+            if kept is not None and kept[0] > now:
+                return kept[1]
+            if kept is not None:
+                self.kept[share] = (now + PLAY_REFRESH_SECONDS, kept[1])
+        self.lookups.take(client)
+        found = read(share)
+        if found is None:
+            self.forget(share)
+            return None
+        with self.lock:
+            if share not in self.kept and len(self.kept) >= PLAY_CACHE_LINKS:
+                self.kept = {key: held for key, held in self.kept.items() if held[0] > now}
+                while len(self.kept) >= PLAY_CACHE_LINKS:
+                    self.kept.pop(next(iter(self.kept)))
+            self.kept[share] = (now + PLAY_CACHE_SECONDS, found)
+        return found
+
+    def forget(self, share: str) -> None:
+        """Drop a link's kept answer, so this container reads it afresh at its next request."""
+        with self.lock:
+            self.kept.pop(share, None)
+
+
 @dataclass
 class Admitted:
     """A request to a connected service the relay has checked and counted (`Sessions.connector_admit`).
@@ -582,6 +663,8 @@ class Config:
     workspace_command_seconds: int = 1800
     # The API's own address, where it differs from the one a request arrives at
     api_url: str = ""
+    # The public site that serves shared Unreal games (`playsite.py`), an origin apart from the API and the site's
+    play_url: str = ""
     # The largest copy of a file the agent's `preview` puts in the conversation; a larger one is refused
     preview_limit_bytes: int = 50 * MEGABYTE
     # A file over this, or in a format browsers do not play, is shown as a lighter copy the engine encodes
@@ -743,6 +826,15 @@ class Catalog:
         kinds = self.disciplines.get(project["discipline"], {}).get("kinds", {})
         app = kinds.get(project["format"], {}).get("app")
         return app if app in self.game_apps else None
+
+    def unreal_project(self, project: dict[str, Any]) -> bool:
+        """Whether a project is an Unreal project: its discipline works in Unreal Engine and its kind plays no game in the tab.
+
+        Such a project's game runs on its Unreal machine, and is played by
+        others through what it publishes to the web (`Sessions.publish_web`).
+        """
+        engines = self.disciplines.get(project["discipline"], {}).get("engines", [])
+        return "unreal" in engines and self.game_app(project) is None
 
 
 class Store:
@@ -1037,6 +1129,9 @@ class Jobs(Protocol):
     def thumbnails(self, project_id: str) -> None:
         """Have `Sessions.make_thumbnails` run for this project."""
 
+    def publish(self, project_id: str, if_changed: bool, claimed: str | None) -> None:
+        """Have `Sessions.publish_web` run for this project, on the publish `claimed` names where one is claimed already."""
+
 
 def spending_item(*names: str) -> str:
     """The margin item a call to an outside service is charged under, by the words that name what it makes.
@@ -1143,6 +1238,48 @@ def is_id(value: str) -> bool:
 def now() -> str:
     """The time, as the database writes it."""
     return datetime.now(timezone.utc).isoformat()
+
+
+def utc_stamp() -> str:
+    """The time to the second in UTC, as a web build's record states it (`2026-12-06T18:18:32Z`)."""
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def publish_answer(status: int, output: str) -> dict[str, Any]:
+    """What the machine's publish (`WEB_PUBLISH`) answered, checked: `{ok, changed, build, seconds, bytes}` or `{ok, error}`.
+
+    The command prints one JSON object on its last line of standard output,
+    and what Modal hands back is that output followed by the command's
+    standard error, so the last line that reads as such an object is its
+    answer. No answer at all (a command that could not run, or one cut off
+    at `PUBLISH_SECONDS`, which `status` then explains) and an answer that
+    names no build of `WEB_BUILD`'s shape are failures, each in a sentence
+    the person can act on; the machine's own sentence is kept, cut to a
+    length a page shows.
+    """
+    found: dict[str, Any] | None = None
+    for line in reversed(output.splitlines()):
+        try:
+            read = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(read, dict) and isinstance(read.get("ok"), bool):
+            found = read
+            break
+    if found is None:
+        log.info("the publish command ended with status %s and no answer", status)
+        return {"ok": False, "error": "Publishing did not finish on the machine. Try again."}
+    if not found["ok"]:
+        return {"ok": False, "error": str(found.get("error") or "").strip()[:300] or "Publishing failed on the machine. Try again."}
+    build = found.get("build")
+    if not isinstance(build, str) or not WEB_BUILD.fullmatch(build):
+        return {"ok": False, "error": "The machine's publish named no build. Try again."}
+    seconds, size = found.get("seconds"), found.get("bytes")
+    return {
+        "ok": True, "changed": found.get("changed") is not False, "build": build,
+        "seconds": float(seconds) if isinstance(seconds, (int, float)) and not isinstance(seconds, bool) else None,
+        "bytes": size if isinstance(size, int) and not isinstance(size, bool) else None,
+    }
 
 
 def normal_tag(value: str | None) -> str | None:
@@ -1294,6 +1431,7 @@ class Sessions:
         models: Models | None = None,
         stripe: billing.Stripe | None = None,
         key_check: Callable[[str], bool] = key_accepted,
+        sees_build: Callable[[str], bool] | None = None,
     ) -> None:
         self.config = config
         self.catalog = catalog
@@ -1311,6 +1449,10 @@ class Sessions:
         self.models = models or Models(catalog.data, config)
         # Whether Anthropic accepts a key a person brings (`provider_anthropic.key_accepted`, or a test's stand-in)
         self.key_check = key_check
+        # Whether a build's folder (from the Volume's top) shows its page in this container's view of the workspace
+        # Volume, reloading that view first: the publish job's, which mounts the Volume (`app.py`), or a test's
+        # stand-in; without it, a publish goes live as the machine answers (`publish_web`)
+        self.sees_build = sees_build
         # Access tokens seen in the last minute, so a polling page costs the auth server one call a minute
         self._seen: dict[str, tuple[float, User]] = {}
         # Until when the margins last read hold, and each item's percent (`margins`)
@@ -1318,11 +1460,11 @@ class Sessions:
         # Each account's settles from Stripe in the last minute (`sync`), and keys tried in the last hour (`set_own_key`)
         self.syncs = Tally(SYNCS_PER_MINUTE, 60, "Too many requests. Try again in a minute.")
         self.key_tries = Tally(KEY_TRIES_PER_HOUR, 3600, "Too many tries. Try again in an hour.")
-        # Each shared game's answer lately given, by its link's id, with when it stops being reused (`played`), and
-        # each client address's reads of the database through the play route this minute
-        self._played: dict[str, tuple[float, dict[str, Any]]] = {}
-        self._played_lock = threading.Lock()
+        # Each client address's reads of the database through a shared link this minute, and each link's answer
+        # lately given: what the play route answers (`played`), and the build folder the play site serves (`shared_web`)
         self.play_lookups = Tally(PLAY_LOOKUPS_PER_MINUTE, 60, "Too many requests. Try again in a minute.")
+        self._played = SharedLinks(self.play_lookups)
+        self._served = SharedLinks(self.play_lookups)
 
     # Who is asking
 
@@ -3150,29 +3292,45 @@ class Sessions:
     def share_game(self, user: User, project_id: str) -> dict[str, str]:
         """The link anyone plays the project's game by, made if it has none: `{share, url}`.
 
-        The id is `GAME_SHARE_BYTES` random bytes (`secrets`), so a link is
-        found only by being given. It is kept on the project
-        (`projects.game_share`), and a second share returns the same link: it
-        is written only where none is, so two shares at once agree on one.
+        A Three.js game plays from its manifest (`played`), an Unreal project
+        from the build it last published to the web (`shared_web`); one link
+        id serves both (`share_id`).
 
         Raises:
-            Refused: 404 for a project that is not the user's, 409 for one whose kind plays no game.
+            Refused: 404 for a project that is not the user's, 409 for one whose kind plays no game and that is
+                no Unreal project.
         """
         project = self.owned_project(user, project_id)
-        if not self.catalog.game_app(project):
-            raise Refused(409, "Only a project whose kind plays a game can be shared to play.")
+        if not self.catalog.game_app(project) and not self.catalog.unreal_project(project):
+            raise Refused(409, "Only a game can be shared to play: a Three.js game, or an Unreal project.")
+        share = self.share_id(project)
+        return {"share": share, "url": self.play_link(share)}
+
+    def share_id(self, project: dict[str, Any]) -> str:
+        """The id of the project's shared link, made and kept on the project (`projects.game_share`) if it has none.
+
+        The id is `GAME_SHARE_BYTES` random bytes (`secrets`), so a link is
+        found only by being given. It is written only where none is, so two
+        callers at once agree on one.
+        """
         share = project.get("game_share")
         if not share:
             made = secrets.token_urlsafe(GAME_SHARE_BYTES)
             written = self.store.update("projects", {"game_share": made}, id=f"eq.{project['id']}", game_share="is.null")
-            share = made if written else self.owned_project(user, project_id).get("game_share") or made
-        return {"share": share, "url": f"{self.config.site_url.rstrip('/')}{PLAY_PATH}{share}"}
+            share = made if written else (self.store.rows("projects", id=f"eq.{project['id']}") or [{}])[0].get("game_share") or made
+        return share
+
+    def play_link(self, share: str) -> str:
+        """The site's page a shared link plays on, which the person hands out: `<site>/play/<id>`."""
+        return f"{self.config.site_url.rstrip('/')}{PLAY_PATH}{share}"
 
     def stop_sharing_game(self, user: User, project_id: str) -> None:
-        """Stop the project's game link: it answers as unknown from now on, and sharing again makes a new one.
+        """Stop the project's link: it answers as unknown from now on, and sharing again makes a new one.
 
-        This container forgets the link's answer at once; another keeps its
-        own for `PLAY_CACHE_SECONDS` at most.
+        This container forgets the play route's answer at once; another
+        container of the API, and the play site, which runs in containers of
+        its own, keep theirs for `PLAY_CACHE_SECONDS` at most, so the play site
+        stops serving the link within that many seconds.
 
         Raises:
             Refused: 404 for a project that is not the user's.
@@ -3181,64 +3339,316 @@ class Sessions:
         share = project.get("game_share")
         if share:
             self.store.update("projects", {"game_share": None}, id=f"eq.{project['id']}")
-            with self._played_lock:
-                self._played.pop(share, None)
+            self._played.forget(share)
 
     def played(self, share: str, client: str = "") -> dict[str, Any]:
-        """A shared game for anyone with its link, signed in or not: `{name, game, now}`, and nothing else of the project.
+        """A shared game for anyone with its link, signed in or not: `{name, game, web, now}`, and nothing else of the project.
 
-        This is the one read of a project's content that takes no
-        credential, so it gives exactly the project's name and its game as
-        its page plays it (`game_read`): the manifest, its files under links
-        signed for this reading, and only the files the manifest names
-        within the project's own folder of the bucket (`shown_events`). A
-        game never changed yet is the new game's manifest (`game.EMPTY`),
-        which plays the stand-in in the base world. It writes nothing.
-
-        What a flood costs is bounded in each container, and only there:
-        Modal runs as many containers as the load needs. An id not shaped as
-        one is never looked up. A link that plays is answered from this
-        container's copy for `PLAY_CACHE_SECONDS`, for at most
-        `PLAY_CACHE_LINKS` links, so requests for real links cost one read a
-        link in that time. A refusal is never kept, so made-up ids cannot
-        push real links out; each read of the database is counted against
-        the asking client's address instead (`PLAY_LOOKUPS_PER_MINUTE`,
-        `Tally`), which is the address the API sees, a proxy's where one is
-        in front.
+        This is the one read of a project's content through the API that
+        takes no credential, so it gives exactly the project's name and how
+        its game plays: a Three.js game as its page plays it (`game_read`),
+        the manifest, its files under links signed for this reading, and only
+        the files the manifest names within the project's own folder of the
+        bucket (`shown_events`), with `web` null; an Unreal project's `web`,
+        the play site's address of its published build, null until a build is
+        live, with `game` null. A game never changed yet is the new game's
+        manifest (`game.EMPTY`), which plays the stand-in in the base world.
+        It writes nothing, and its answers and reads are bounded as every
+        shared link's are (`SharedLinks`).
 
         Raises:
             Refused: 404, `GAME_UNSHARED`, for an id no project shares, one whose sharing stopped, and a project
-                whose kind plays no game; 429 for a client past its reads this minute.
+                whose kind plays no game and that is no Unreal project; 429 for a client past its reads this minute.
         """
-        if not GAME_SHARE.fullmatch(share):
-            raise Refused(404, GAME_UNSHARED)
-        now = time.monotonic()
-        with self._played_lock:
-            kept = self._played.get(share)
-        if kept is not None and kept[0] > now:
-            return {**kept[1], "now": time.time()}
-        self.play_lookups.take(client)
-        answer = self.shared_game(share)
+        answer = self._played.answer(share, client, self.shared_game)
         if answer is None:
-            with self._played_lock:
-                self._played.pop(share, None)
             raise Refused(404, GAME_UNSHARED)
-        with self._played_lock:
-            if share not in self._played and len(self._played) >= PLAY_CACHE_LINKS:
-                self._played = {key: held for key, held in self._played.items() if held[0] > now}
-                while len(self._played) >= PLAY_CACHE_LINKS:
-                    self._played.pop(next(iter(self._played)))
-            self._played[share] = (now + PLAY_CACHE_SECONDS, answer)
         return {**answer, "now": time.time()}
 
     def shared_game(self, share: str) -> dict[str, Any] | None:
-        """What a link plays, read now: the project's name and its game, or nothing where no game is shared under it."""
+        """What a link plays, read now: the project's name and its game or its web build, or nothing where none is shared under it."""
         import game  # game imports this module, so it is read once both are loaded
 
         found = self.store.rows("projects", game_share=f"eq.{share}", limit="1")
-        if not found or not self.catalog.game_app(found[0]):
+        if not found:
             return None
-        return {"name": found[0]["name"], "game": self.game_read(found[0]) or dict(game.EMPTY)}
+        if self.catalog.game_app(found[0]):
+            return {"name": found[0]["name"], "game": self.game_read(found[0]) or dict(game.EMPTY), "web": None}
+        if self.catalog.unreal_project(found[0]):
+            live = self.web_folder(found[0]) is not None and self.config.play_url
+            return {"name": found[0]["name"], "game": None, "web": f"{self.config.play_url.rstrip('/')}/{share}/" if live else None}
+        return None
+
+    # An Unreal project's game on the web: published from its machine, served by the play site
+
+    def web(self, user: User, project_id: str) -> dict[str, Any]:
+        """An Unreal project's web build as its Share control reads it: `{share, url, build, now}`.
+
+        Raises:
+            Refused: 404 for a project that is not the user's, 409 for one that is no Unreal project.
+        """
+        project = self.owned_project(user, project_id)
+        self.unreal_only(project)
+        return self.web_answer(project)
+
+    def web_answer(self, project: dict[str, Any]) -> dict[str, Any]:
+        """A project's link and web build as they stand: its link's id and page, or nothing, its `web_build`, and the server's clock.
+
+        `now`, in epoch seconds, lets the page count the minutes since a
+        publish started or went live against the clock that stamped them.
+        """
+        share = project.get("game_share")
+        return {"share": share, "url": self.play_link(share) if share else None, "build": project.get("web_build"), "now": time.time()}
+
+    def unreal_only(self, project: dict[str, Any]) -> None:
+        """Refuse a project that is no Unreal project (`Catalog.unreal_project`).
+
+        Raises:
+            Refused: 409 for any other project.
+        """
+        if not self.catalog.unreal_project(project):
+            raise Refused(409, "Only an Unreal project is published to the web.")
+
+    def publish_machine(self, project: dict[str, Any]) -> dict[str, Any]:
+        """The project's running Unreal machine a publish builds on, the newest where it has several.
+
+        Raises:
+            Refused: 409, `START_TO_PUBLISH`, where none runs.
+        """
+        running = self.store.rows(
+            "sessions", project_id=f"eq.{project['id']}", app="eq.unreal", status="eq.running", order="created_at.desc", limit="1"
+        )
+        if not running:
+            raise Refused(409, START_TO_PUBLISH)
+        return running[0]
+
+    def claim_publish(self, project: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+        """Mark a publish of the project under way, unless one is: its `web_build` after, and whether this call marked it.
+
+        A publish under way and younger than `PUBLISH_SECONDS` keeps the mark,
+        and the caller gets the record as it is. The mark keeps what the link
+        plays (`id`, `at`, `seconds`, `bytes`) and stamps `started`, which
+        names this publish from here on: the write is made only where the
+        record still holds the `started` read before it, so of two callers at
+        once one marks it and the other finds the mark.
+        """
+        held = project.get("web_build")
+        if held and held.get("state") == "building" and not self.publish_stale(held):
+            return held, False
+        record = {
+            "id": None, "previous": None, "at": None, "seconds": None, "bytes": None, **(held or {}), "state": "building",
+            "started": utc_stamp(),
+        }
+        record.pop("error", None)
+        unchanged = {"web_build->>started": f"eq.{held['started']}"} if held and held.get("started") else {"web_build": "is.null"}
+        if self.store.update("projects", {"web_build": record}, id=f"eq.{project['id']}", **unchanged):
+            return record, True
+        rows = self.store.rows("projects", id=f"eq.{project['id']}")
+        return (rows[0].get("web_build") or record) if rows else record, False
+
+    @staticmethod
+    def publish_stale(record: dict[str, Any]) -> bool:
+        """Whether a publish marked under way started more than `PUBLISH_SECONDS` ago, so its worker is gone."""
+        try:
+            started = datetime.fromisoformat(record["started"])
+        except (KeyError, TypeError, ValueError):
+            return True
+        return (datetime.now(timezone.utc) - started).total_seconds() > PUBLISH_SECONDS
+
+    def request_publish(self, user: User, project_id: str) -> dict[str, Any]:
+        """Start publishing the user's Unreal project to the web, and answer as `web` does with the publish under way.
+
+        The publish runs in a job of its own (`Jobs.publish`, `publish_web`),
+        never in the request. One already under way is answered as it stands
+        and starts nothing. A job that could not be handed off leaves the
+        publish failed, so the link's state never claims a publish nobody runs.
+
+        Raises:
+            Refused: 404 for a project that is not the user's, 409 for one that is no Unreal project or has no
+                running Unreal machine (`START_TO_PUBLISH`), 502 where the job could not start.
+        """
+        project = self.owned_project(user, project_id)
+        self.unreal_only(project)
+        self.publish_machine(project)
+        record, claimed = self.claim_publish(project)
+        if claimed:
+            try:
+                self.jobs.publish(project["id"], False, record["started"])
+            except Exception as error:
+                log.warning("the publish of project %s could not start: %s", project["id"], error)
+                self.end_publish(project["id"], record["started"], {**record, "state": "failed", "error": "Publishing could not start. Try again."})
+                raise Refused(502, "Publishing could not start. Try again.") from error
+        return self.web_answer({**project, "web_build": record})
+
+    def sync_web(self, project_id: str) -> bool:
+        """Publish an Unreal project again where it changed, once it was published and its machine runs; whether a job was started.
+
+        The end of each agent turn calls this, which is what keeps a shared
+        link playing the project as it is: the job asks the machine to build
+        only where the project changed since its last build (`publish_web`
+        with `if_changed`). A project whose owner stopped sharing it is left
+        alone: a sync never shares it again.
+        """
+        rows = self.store.rows("projects", id=f"eq.{project_id}")
+        if not rows or not self.catalog.unreal_project(rows[0]) or not rows[0].get("web_build") or not rows[0].get("game_share"):
+            return False
+        try:
+            self.publish_machine(rows[0])
+        except Refused:
+            return False
+        self.jobs.publish(project_id, True, None)
+        return True
+
+    def publish_web(self, project_id: str, if_changed: bool = False, claimed: str | None = None) -> dict[str, Any]:
+        """Publish an Unreal project to the web from its running machine, and answer as `web` does once it is done.
+
+        The machine builds the project for the browser and keeps the build in
+        the owner's directory of the workspace Volume, under
+        `web/<project id>/<build id>/` (`WEB_PUBLISH`, bounded by
+        `PUBLISH_SECONDS`), from where the play site serves it. A publish is
+        marked under way first (`claim_publish`), unless a caller marked it
+        already and names it by its `started` (`claimed`), in which case only
+        that publish runs, and only while it is still the project's. While it
+        runs, the link keeps playing the last good build, and the machine is
+        told not to delete it or the one before (`--keep`): this record, not
+        the machine, says which builds the link serves. The machine's answer
+        is written as the project's `web_build`: `live` with the new build
+        once its page shows in this container's view of the Volume
+        (`build_arrived`), else failed with `BUILD_NOT_ARRIVED`,
+        the one it replaces kept as `previous`, and the project's link made
+        where it has none (`share_id`), unless this is a sync (`if_changed`),
+        which never shares a project its owner stopped sharing; or `failed`
+        with the sentence the person reads, the last good build kept; and with
+        `if_changed`, a project unchanged since its last build is left live
+        on it, nothing built and nothing waited on, under the `started` of this publish, so a
+        caller that joined it sees it end. Only the publish that still holds the
+        mark writes its end, so one that ran past its bound and was replaced
+        changes nothing; a publish marked by a caller whose machine stopped
+        before the job ran ends failed with the refusal's sentence.
+
+        Raises:
+            Refused: 404 for no such project, 409 for one that is no Unreal project or has no running Unreal
+                machine (`START_TO_PUBLISH`).
+        """
+        rows = self.store.rows("projects", id=f"eq.{project_id}")
+        if not rows:
+            raise Refused(404, "No such project.")
+        project = rows[0]
+        self.unreal_only(project)
+        before = project.get("web_build")
+        if claimed is None:
+            machine = self.publish_machine(project)
+            record, mine = self.claim_publish(project)
+            if not mine:
+                return self.web_answer({**project, "web_build": record})
+        elif before and before.get("state") == "building" and before.get("started") == claimed:
+            record = before
+            try:
+                machine = self.publish_machine(project)
+            except Refused as refused:
+                self.end_publish(project_id, claimed, {**record, "state": "failed", "error": refused.message})
+                raise
+        else:
+            return self.web_answer(project)
+        (log.debug if if_changed else log.info)("publish of project %s to the web started on %s", project_id, machine["id"])
+        served = [build for build in ((before or {}).get("id"), (before or {}).get("previous")) if isinstance(build, str) and WEB_BUILD.fullmatch(build)]
+        command = f"{WEB_PUBLISH} --project-id {project_id}" + "".join(f" --keep {shlex.quote(build)}" for build in served) + (
+            " --if-changed" if if_changed else ""
+        )
+        try:
+            status, output = self.launcher.exec(machine["sandbox_id"], command, PUBLISH_SECONDS)
+        except Exception as error:
+            log.warning("the publish of project %s could not reach its machine: %s", project_id, error)
+            status, output = -1, ""
+        answer = publish_answer(status, output)
+        if answer["ok"] and answer["changed"] and not self.build_arrived({**project, "web_build": {"id": answer["build"]}}):
+            log.info("project %s's build %s did not reach the play site's view of the Volume", project_id, answer["build"])
+            answer = {"ok": False, "error": BUILD_NOT_ARRIVED}
+        if answer["ok"] and not answer["changed"]:
+            log.debug("project %s is unchanged since its web build %s", project_id, answer["build"])
+            kept = before if claimed is None and before else record
+            ended = {**record, **kept, "state": "live", "id": answer["build"], "started": record["started"]}
+            ended.pop("error", None)
+        elif answer["ok"]:
+            ended = {
+                "state": "live", "id": answer["build"], "at": utc_stamp(), "started": record["started"],
+                "seconds": answer["seconds"], "bytes": answer["bytes"],
+                "previous": record.get("previous") if record.get("id") == answer["build"] else record.get("id"),
+            }
+            log.info(
+                "project %s is live on the web as build %s: built in %.0f s, %s bytes",
+                project_id, answer["build"], answer["seconds"] or 0, answer["bytes"],
+            )
+        else:
+            ended = {**record, "state": "failed", "error": answer["error"]}
+            log.info("the publish of project %s to the web failed: %s", project_id, answer["error"])
+            if output:
+                log.debug("the publish of project %s ended with: %s", project_id, output[-2000:])
+        if self.end_publish(project_id, record["started"], ended) and ended["state"] == "live" and not if_changed:
+            self.share_id(project)
+        rows = self.store.rows("projects", id=f"eq.{project_id}")
+        return self.web_answer(rows[0] if rows else project)
+
+    def build_arrived(self, project: dict[str, Any]) -> bool:
+        """Whether the build a project's record names reached other containers' view of the Volume within `BUILD_ARRIVAL_SECONDS`.
+
+        A file a running machine writes shows in other containers' view of
+        the workspace Volume seconds later, and the machine cannot hasten it,
+        so a new build is called live only once its page shows here
+        (`sees_build`), looked for every `BUILD_LOOK_SECONDS` until the bound.
+        """
+        folder = self.web_folder(project)
+        if self.sees_build is None or folder is None:
+            return folder is not None
+        deadline = time.monotonic() + BUILD_ARRIVAL_SECONDS
+        while not self.sees_build(folder):
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(BUILD_LOOK_SECONDS)
+        return True
+
+    def end_publish(self, project_id: str, started: str, ended: dict[str, Any]) -> bool:
+        """Write how the publish that started at `started` ended, only while it still holds the project's mark; whether it did."""
+        written = self.store.update("projects", {"web_build": ended}, id=f"eq.{project_id}", **{"web_build->>started": f"eq.{started}"})
+        if not written:
+            log.debug("the publish of project %s that started %s was replaced, so its end is not written", project_id, started)
+        return bool(written)
+
+    def web_folder(self, project: dict[str, Any], field: str = "id") -> str | None:
+        """The folder of the workspace Volume that holds one of the project's builds, from the Volume's top, or nothing.
+
+        The build is the one the link plays (`id`), or the one live before it
+        (`previous`). Every part of the path is checked for its shape before
+        it is joined, so it names the owner's own directory and nothing else.
+        """
+        build = (project.get("web_build") or {}).get(field)
+        if not isinstance(build, str) or not WEB_BUILD.fullmatch(build) or not is_id(str(project["user_id"])) or not is_id(str(project["id"])):
+            return None
+        return f"users/{project['user_id']}/{WEB_FOLDER}/{project['id']}/{build}"
+
+    def shared_web(self, share: str, client: str = "") -> tuple[str, str | None] | None:
+        """The folders the play site serves a shared link from: its live build's, and the one live before it or nothing.
+
+        The site serves the live build where its container sees it, and the
+        one before it while a new build has not reached its view of the
+        Volume yet (`playsite.Reloading`), so a new build never takes the link
+        down; the machine keeps exactly those two. Nothing for an id no
+        project shares, one whose sharing stopped, a project that is no
+        Unreal project, and one with no live build yet. It is bounded as every
+        shared link is (`SharedLinks`).
+
+        Raises:
+            Refused: 429 for a client past its reads this minute.
+        """
+        return self._served.answer(share, client, self.web_folders_of)
+
+    def web_folders_of(self, share: str) -> tuple[str, str | None] | None:
+        """The folders of a shared link's live build and the one before it, read now (`web_folder`)."""
+        found = self.store.rows("projects", game_share=f"eq.{share}", limit="1")
+        if not found or not self.catalog.unreal_project(found[0]):
+            return None
+        current = self.web_folder(found[0])
+        return (current, self.web_folder(found[0], "previous")) if current else None
 
     @staticmethod
     def settled_game(manifest: dict[str, Any], alive: bool) -> dict[str, Any]:

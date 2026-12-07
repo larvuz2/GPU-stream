@@ -18,7 +18,8 @@ through the attachments route; the answer to an approval the agent waits on;
 and what the project's agent can use: its connectors, subagents, and skills), the
 page's side of an engine that runs in the person's browser (what it is, the
 requests of the agent it claims and answers, and its files), a Three.js
-game's manifest, the GitHub connection, the Epic connection, the person's own Anthropic key, and the
+game's manifest and its link, an Unreal project's web build (what it last
+published, and a publish to start), the GitHub connection, the Epic connection, the person's own Anthropic key, and the
 loops and models a person may run their agent on. Billing is a plan's checkout
 or a top-up's, a plan's change and the customer portal (both pages of Stripe's
 portal), and the sync the page calls on its way back from Stripe
@@ -854,9 +855,19 @@ def create_app(
         service().stop_sharing_game(who, project_id)
         return Response(status_code=204)
 
+    @app.get("/v1/projects/{project_id}/web")
+    def web(project_id: str, who: Who) -> dict[str, Any]:
+        """An Unreal project's link and web build, and the server's clock (`Sessions.web`)."""
+        return service().web(who, project_id)
+
+    @app.post("/v1/projects/{project_id}/web/publish", status_code=202)
+    def publish_web(project_id: str, who: Who) -> dict[str, Any]:
+        """Start publishing an Unreal project to the web, answered as `web` is with the publish under way (`Sessions.request_publish`)."""
+        return service().request_publish(who, project_id)
+
     @app.get("/v1/play/{share}")
     def play(share: str, request: Request) -> JSONResponse:
-        """A shared game, for anyone with its link: `{name, game, now}` and nothing else (`Sessions.played`).
+        """A shared game, for anyone with its link: `{name, game, web, now}` and nothing else (`Sessions.played`).
 
         It takes no credential. Its links are signed for this reading, so it
         is never stored by a browser or a cache, and no search engine indexes

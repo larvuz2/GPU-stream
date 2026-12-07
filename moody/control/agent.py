@@ -362,6 +362,7 @@ from service import (
     OUT_OF_CREDITS_CALL,
     PLAN_STATUSES,
     PREVIEWS,
+    PUBLISH_SECONDS,
     SIGNED_URL_SECONDS,
     STARTABLE,
     STREAMS,
@@ -423,6 +424,9 @@ UNREAL_MCP_READ_WAIT_SECONDS = 30
 UNREAL_MCP_CALL_WAIT_SECONDS = 150
 # How long reading what an Unreal machine's editor is doing may take, past any wait it was asked for
 EDITOR_STATUS_SECONDS = 30
+# How often unreal_publish reads how the publish it waits on stands, and how long past the publish's own bound it waits
+PUBLISH_POLL_SECONDS = 5.0
+PUBLISH_GRACE_SECONDS = 120
 # How long the editor's view of its level may take: an idle editor renders it in a few seconds, and one that takes
 # longer is busy on its game thread (building textures, a long script), so waiting more only holds the call
 VIEW_SECONDS = 15
@@ -1999,6 +2003,17 @@ TOOLS = [
         ["action"],
         activity="processing",
     ),
+    tool(
+        "unreal_publish",
+        "Publish this Unreal project to the web, from its running Unreal engine, so anyone plays it in a browser by "
+        "a link with no machine running. Call it when the person asks for a link to their game or to play it in a "
+        "browser. It takes minutes the first time, less after, and answers with the link, how long it took, and the "
+        "size, or why it failed. Once a project is published, Moody publishes it again by itself after each of your "
+        "turns that changed it, so the link always plays the project as it is.",
+        {},
+        [],
+        activity="processing",
+    ),
 ]
 TOOL_NAMES = [definition["name"] for definition in TOOLS]
 SPECS = {definition["name"]: definition for definition in TOOLS}
@@ -2912,12 +2927,26 @@ class Agent:
         finally:
             turn.done.set()
             following = self.store.rpc("moody_next_turn", p_project=project_id, p_turn=turn_id)
+        if self.sessions.catalog.unreal_project(rows[0]):
+            self.sync_web(project_id)
         if following:
             try:
                 self.sessions.run_turn(project_id, following)
             except Refused:
                 # The next turn ended with what the person reads; this turn's job has nothing left to do
                 traceback.print_exc()
+
+    def sync_web(self, project_id: str) -> None:
+        """Have a published Unreal project published again where this turn changed it (`Sessions.sync_web`).
+
+        It runs once the turn has ended, so the turn's end never waits on it,
+        and a failure to start the job is logged and never fails the turn: the
+        link goes on playing the build it had.
+        """
+        try:
+            self.sessions.sync_web(project_id)
+        except Exception:
+            log.warning("the web build of project %s could not be synced after its turn", project_id, exc_info=True)
 
     # The turn
 
@@ -3840,6 +3869,7 @@ class Agent:
             + (f" in {arguments['path']}" if arguments.get("path") else ""),
             "unreal_projects": "Looking for Unreal projects in the engine",
             "unreal_open": f"Opening {PurePosixPath(arguments.get('path', '')).stem or 'the project'} in Unreal",
+            "unreal_publish": "Publishing the game to the web",
             "unreal_mcp": (
                 f"Asking the Unreal Editor: {str(arguments.get('tool') or '').rsplit('.', 1)[-1] or 'a tool'}"
                 if arguments.get("action") == "call"
@@ -7593,6 +7623,45 @@ class Agent:
             return Result(json.dumps(answer), f"{found['name']} is open in Unreal")
         phase = (editor or {}).get("phase")
         return Result(json.dumps(answer), f"{found['name']} is opening in Unreal" + (f": {phase}" if phase else ""))
+
+    def tool_unreal_publish(self, turn: Turn) -> Result:
+        """Publish the project to the web from its running Unreal machine, and answer once the publish has ended.
+
+        The publish runs in a job of its own (`Sessions.request_publish`),
+        which goes on whatever happens to the turn; this call reads how it
+        stands every `PUBLISH_POLL_SECONDS` until it ends, the turn is
+        stopped, or its bound (`PUBLISH_SECONDS`) and a grace have passed,
+        never waiting blind. A publish already under way is waited on rather
+        than started twice. What it answers is the link and how long the
+        build took and weighs, or the machine's sentence of why it failed,
+        or that it is still under way.
+
+        Raises:
+            Refused: 409 for a project that is no Unreal project or has no running Unreal engine.
+        """
+        answer = self.sessions.request_publish(turn.user, turn.project_id)
+        started = answer["build"]["started"]
+        deadline = time.monotonic() + PUBLISH_SECONDS + PUBLISH_GRACE_SECONDS
+        build = answer["build"]
+        while build.get("state") == "building" and build.get("started") == started and time.monotonic() < deadline:
+            if turn.stopped.wait(PUBLISH_POLL_SECONDS):
+                break
+            answer = self.sessions.web(turn.user, turn.project_id)
+            build = answer["build"] or {}
+        if build.get("state") == "live" and build.get("started") == started:
+            whole = round(build["seconds"]) if build.get("seconds") is not None else None
+            took = f"{whole // 60} min {whole % 60} s" if whole is not None else "an unknown time"
+            size = readable_size(build["bytes"]) if build.get("bytes") is not None else "an unknown size"
+            told = {"url": answer["url"], "build": build["id"], "took": took, "size": size}
+            return Result(json.dumps(told), f"Published to the web in {took}, {size}")
+        if build.get("state") == "failed" and build.get("started") == started:
+            return Result(json.dumps({"error": build.get("error")}), "The web publish failed", ok=False)
+        still = {
+            "publishing": True,
+            "note": "The publish goes on on its own; the person's Share control shows when it is live, at the same link.",
+            "url": answer["url"],
+        }
+        return Result(json.dumps(still), "Still publishing to the web")
 
     def editor_state(self, sandbox_id: str, wait: float = 0) -> dict[str, Any] | None:
         """What an Unreal machine says its editor is doing (`selkies-modal-unreal-mcp status`), waiting `wait` seconds for it to answer.
