@@ -20,6 +20,12 @@
  * game that could not be read or reached offers to try again. A game never changed plays the base
  * world from its revision 0.
  *
+ * A link to an Unreal project leads on to the page that plays it, on the site that serves the
+ * project's publish for the browser (`location.replace`, so the back button skips this page): that
+ * page has to be the top-level one, which a frame here could never be. Only an `https:` address is
+ * followed, and a project with nothing published yet says so. The policy below governs what this
+ * page loads and frames, not where it navigates, so the move needs nothing of it.
+ *
  * The page frames the control plane's origin alone and connects to nothing but the site, the
  * control plane, and the storage the game's files are signed at: its own policy, filled in at
  * build time (`play/index.html`, `vite.config.ts`), narrows the site's, so a game whose script
@@ -28,13 +34,16 @@
  * @module
  */
 import './play.css';
-import { ApiError, readPlayedGame, TOO_MANY_REQUESTS, type GameManifest, type PlayedGame } from '../lib/api';
+import { ApiError, readPlayedGame, TOO_MANY_REQUESTS, type GameManifest, type PlayedGame, type PlayedWeb } from '../lib/api';
 import { apiUrl, gameFrameUrl } from '../lib/env';
 import { GameHost } from '../games/host';
 import { shareOf } from '../games/hostLink';
 
 /** What a link that plays nothing says. */
 const GONE = 'This game is no longer shared.';
+
+/** What a link to an Unreal project with nothing published yet says. */
+const UNPUBLISHED = 'This game is not published yet.';
 
 /** What a page refused for reading too many links at once says. */
 const BUSY = 'Too many games were opened from here at once. Try again in a minute.';
@@ -110,7 +119,7 @@ async function open(parts: PageParts): Promise<void> {
     return;
   }
   const base = apiUrl;
-  let played: PlayedGame | null;
+  let played: PlayedGame | PlayedWeb | null;
   try {
     played = await readPlayedGame(base, share);
   } catch (failure) {
@@ -137,10 +146,22 @@ async function open(parts: PageParts): Promise<void> {
     say(parts, GONE, null);
     return;
   }
+  if (played.kind === 'web') {
+    if (played.web !== null) {
+      window.location.replace(played.web);
+      return;
+    }
+    document.title = played.name;
+    say(parts, UNPUBLISHED, null);
+    return;
+  }
   document.title = played.name;
   parts.name.textContent = played.name;
   parts.corner.hidden = false;
-  play(parts, gameFrameUrl, played, share, async () => (await readPlayedGame(base, share).catch(() => null))?.game ?? null);
+  play(parts, gameFrameUrl, played, share, async () => {
+    const read = await readPlayedGame(base, share).catch(() => null);
+    return read?.kind === 'game' ? read.game : null;
+  });
 }
 
 /**

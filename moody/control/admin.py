@@ -156,6 +156,7 @@ CONNECTORS: dict[str, str] = {
     "filmcraft": "engine:filmcraft",
     "unreal_projects": "engine:unreal",
     "unreal_open": "engine:unreal",
+    "unreal_publish": "engine:unreal",
 }
 # How each connector that is not an engine's app is named on the page
 CONNECTOR_NAMES = {

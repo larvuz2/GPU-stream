@@ -1,6 +1,6 @@
 ---
 name: unreal
-description: Work on an Unreal Engine project, from a GitHub repository a whole team shares or from a template. Bring a developer's game into a cloud Unreal engine step by step (start the engine, which clones the linked repository, report what the project is, open it in the editor, switch the view to Unreal), answer what is in it (maps, animations, textures, meshes, materials, blueprints, sounds, effects, UI, data) from the repository with unreal_assets, and leave the team's branches and files as they are. Show the project with Moody's Unreal tools on its machine: a catalog of its characters and props, a turntable, an animation sheet, a shot of a character with a camera move, a level flythrough, a 4K still, mood variants, a playtest, a health report, files of the library brought in as assets, and an asset of another branch fetched with what it references; every shot a quick glimpse first, rendered in full only when the person says so. Inspect and edit anything in the open editor (actors, assets, materials, Blueprints, sequence keys, logs) with Epic's Unreal MCP (unreal_mcp), and show the result with Moody's tools. Use for Games, Architecture, and Experiences projects, and whenever someone asks about an Unreal project or wants to work in Unreal Engine.
+description: Work on an Unreal Engine project, from a GitHub repository a whole team shares or from a template. Bring a developer's game into a cloud Unreal engine step by step (start the engine, which clones the linked repository, report what the project is, open it in the editor, switch the view to Unreal), answer what is in it (maps, animations, textures, meshes, materials, blueprints, sounds, effects, UI, data) from the repository with unreal_assets, and leave the team's branches and files as they are. Show the project with Moody's Unreal tools on its machine: a catalog of its characters and props, a turntable, an animation sheet, a shot of a character with a camera move, a level flythrough, a 4K still, mood variants, a playtest, a health report, files of the library brought in as assets, and an asset of another branch fetched with what it references; every shot a quick glimpse first, rendered in full only when the person says so. Inspect and edit anything in the open editor (actors, assets, materials, Blueprints, sequence keys, logs) with Epic's Unreal MCP (unreal_mcp), and show the result with Moody's tools. Publish the game as a link anyone plays in a browser (unreal_publish). Use for Games, Architecture, and Experiences projects, and whenever someone asks about an Unreal project or wants to work in Unreal Engine.
 operator_tools: unreal_projects, unreal_assets, unreal_open, unreal_mcp
 ---
 
@@ -101,7 +101,9 @@ counts, from one `unreal_mcp` `toolsets` call with no engine_id.
    engine: the question needs none, and the engine costs credits while the person decides.
 2. With `engine_exec`, list the engine's `Templates/` folder, copy the Blueprint template
    (`TP_ThirdPersonBP` and the like) into the project's folder as `<Name>/`, and rename its
-   `.uproject` to `<Name>.uproject`. Use the C++ template only when they ask for C++. No
+   `.uproject` to `<Name>.uproject`. The engine's templates are read-only, and so is the copy,
+   so the editor could not save its map: make it writable with `chmod -R u+w <Name>` right
+   after the copy. Use the C++ template only when they ask for C++. No
    `Templates/` folder means the machine has no editor yet: say so plainly.
 3. Write Unreal's `.gitignore` (`Binaries/`, `DerivedDataCache/`, `Intermediate/`, `Saved/`) and
    a `.gitattributes` that stores `*.uasset` and `*.umap` with Git LFS beside it, then
@@ -326,6 +328,32 @@ picture is owed as soon as there is anything to see, never at the end (the studi
 - How much to show is your judgment: one view of a model, a turn of it, a frame of a level. One
   preview per step, with what it shows in the caption.
 
+## The game in a browser
+
+When the person asks for a link to their game, to share it, or to play it in a browser, call
+`unreal_publish`. It packages the open project on its running engine (saving the editor's
+changes first) and answers with the link, how long it took, and the size, or the reason it
+failed in one sentence: pass that sentence on and fix what it names. The first publish takes
+several minutes; later ones are shorter. Once published, Moody publishes again by itself after
+each of your turns that changed the project, so the link always plays it as it is: never call
+it again just to update the link.
+
+What the browser does not carry over (Epic's web platform is a preview):
+
+- No Nanite: meshes draw their fallback mesh, so a Nanite-only mesh needs a fallback that looks
+  right. No virtual shadow maps (cascaded shadows instead) and no hardware ray tracing.
+- The page picks a mobile renderer; the desktop renderer with Lumen is experimental and never
+  picked by itself, so lighting that relies on Lumen looks different.
+- Chrome and Edge on a desktop are the supported browsers; Safari on a Mac works; phones and
+  tablets get a warning first by default.
+
+To keep it light: fewer and smaller textures, simpler materials, one small starting level, and
+no plugins the game does not use: a player downloads the game before it starts. A
+project's web settings (page title, phone policy, renderer tiers, compression) are in its
+`Platforms/Wasm/Config/WasmEngine.ini`. For deeper work, Epic's own guides and agent skills for
+the web are on the machine, to read in place: `/opt/unreal/Engine/Platforms/Wasm/Docs` and
+`/opt/unreal/Engine/Platforms/Wasm/Skills`.
+
 ## Not possible yet
 
 Say so plainly when one of these comes up; never present it as done or work around it quietly.
@@ -333,8 +361,9 @@ Say so plainly when one of these comes up; never present it as done or work arou
 - An Unreal engine may not start on this deployment yet: a start that fails with "cannot build
   Unreal Engine's image yet" means exactly that. Keep answering from the repository.
 - Beyond building and rendering sequences with Python in the open editor (above), do not change
-  the team's levels, settings, or assets, build lighting, or package the game: say what would be
-  done and let the person do it, or ask them first.
+  the team's levels, settings, or assets, or build lighting: say what would be done and let the
+  person do it, or ask them first. Packaging for the web is `unreal_publish` (above); packaging
+  for Windows, consoles, or phones stays with the team.
 - From the repository you know names and paths only: not exact classes, references between
   assets, sizes, or what is inside a `.uasset` or `.umap`. Git LFS content is not fetched.
 - You do not review other people's pull requests, and you open or merge your own only when the

@@ -16,6 +16,7 @@
     selkies-modal-unreal-tool health
     selkies-modal-unreal-tool fetch ASSET --branch BRANCH [--overwrite] [--look] [--seconds S]
     selkies-modal-unreal-tool keep [--quit]
+    selkies-modal-unreal-tool web-publish --project-id ID [--if-changed] [--keep BUILD]...
 
 Each runs its part inside the editor (`moody_unreal.py`, through the editor's
 Remote Control API, `editor.py`) and finishes here: a glimpse rendered and
@@ -59,13 +60,18 @@ line of JSON: what it made and where.
   a file under `/Game/Moody/Kept`, and the open project and level named, which
   is what a session does as it ends so the next one reopens them
   (`selkies-modal-keep`); `--quit` has the editor quit after.
+- `web-publish`: the session's project packaged for the browser and put in
+  the workspace as `web/<project id>/<build id>/`, the site Moody's public
+  link serves; `--if-changed` answers at once where nothing changed since
+  the build in place (`web_publish.py` says how, and what it answers).
 
-Every tool but `keep` first waits for an editor that is still opening, up to
+Every tool but `keep` and `web-publish` first waits for an editor that is still opening, up to
 `EDITOR_WAIT_SECONDS`, saying on standard error what it is doing (building,
 starting, about to reopen; `readiness.py`), so a tool run just after a project
 opens does its work rather than failing. Where no editor is open or opening it
 ends at once, saying how to open one. `keep` runs as a session ends, where
-waiting would only hold up the end.
+waiting would only hold up the end, and `web-publish` publishes the files as
+last saved where no editor answers.
 
 Exit status: 0 done, 1 the editor did not do it (not open, or the tool
 refused, in the editor's words), and the render statuses of `render.py`.
@@ -83,6 +89,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import IO
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = ["/usr/local/share/selkies-modal/unreal", "/usr/local/share/selkies-modal", str(HERE), str(HERE.parent)]
@@ -92,6 +99,7 @@ from render import render_sequence  # noqa: E402
 from render_kit import contact_sheet, encode, fail, renders, side_by_side  # noqa: E402
 import project_index  # noqa: E402
 import readiness  # noqa: E402
+import web_publish  # noqa: E402
 
 RESULT_PREFIX = "MOODY_TOOL "
 # What Unreal's importers do not read, and what each is made into first
@@ -111,24 +119,33 @@ LOG_ERROR = re.compile(r"(Error|error):.*(Shader|shader|Material|material|Bluepr
 LOG_ERRORS_MOST = 40
 
 
-def tool(which: str, /, **arguments: object) -> dict:
+def ask(which: str, /, **arguments: object) -> dict:
     """Run one of `moody_unreal.TOOLS` in the editor and return its answer.
 
     Raises:
-        SystemExit: 1 where the editor did not run it or the tool refused.
+        EditorError: the editor did not run it, or the tool refused, in the editor's words.
     """
     command = f"import moody_unreal\nmoody_unreal.run_json({which!r}, {json.dumps(arguments)!r})\n"
-    try:
-        ran = run(command)
-    except EditorError as error:
-        fail(1, str(error))
+    ran = run(command)
     for line in ran.lines:
         if line.startswith(RESULT_PREFIX):
             answer = json.loads(line[len(RESULT_PREFIX):])
             if "error" in answer:
-                fail(1, f"The Unreal Editor did not run {which}: {answer['error']}")
+                raise EditorError(f"The Unreal Editor did not run {which}: {answer['error']}")
             return answer
-    fail(1, f"The Unreal Editor did not run {which}: {ran.traceback.splitlines()[-1] if ran.traceback else 'it said nothing'}")
+    raise EditorError(f"The Unreal Editor did not run {which}: {ran.traceback.splitlines()[-1] if ran.traceback else 'it said nothing'}")
+
+
+def tool(which: str, /, **arguments: object) -> dict:
+    """`ask`, ending the command with why where the editor did not run the tool.
+
+    Raises:
+        SystemExit: 1 where the editor did not run it or the tool refused.
+    """
+    try:
+        return ask(which, **arguments)
+    except EditorError as error:
+        fail(1, str(error))
 
 
 def converted(files: list[str]) -> tuple[list[str], list[dict]]:
@@ -346,6 +363,55 @@ def kept(quit_after: bool) -> dict:
     return answer
 
 
+def saved_for_publish(log: IO[str]) -> Path | None:
+    """Save the editor's unsaved work for a web publish and return its open `.uproject`, `None` where no editor answers.
+
+    A play session running in the editor is left running, and what was last saved is published.
+
+    Raises:
+        web_publish.Refused: the editor answered but did not save.
+    """
+    if not answers(web_publish.EDITOR_ANSWER_SECONDS):
+        log.write("== no editor answers; publishing the files as last saved\n")
+        return None
+    try:
+        answer = ask("keep", end_play=False)
+    except EditorError as error:
+        log.write(f"== the editor did not save: {error}\n")
+        raise web_publish.Refused("The Unreal Editor did not save the project's changes; save them in the editor, then publish again.") from None
+    log.write("== the editor is playing; publishing the files as last saved\n" if answer.get("playing") else "== the editor saved its work\n")
+    return Path(answer["project"])
+
+
+def web_published(project_id: str, if_changed: bool, keep: list[str]) -> int:
+    """Run `web-publish` and print its one line of JSON; 2, with no JSON, where the project id or a kept build id is not one.
+
+    `keep` names the builds no prune deletes, the ones the control plane serves (`web_publish.prune`).
+    """
+    if not web_publish.PROJECT_ID.fullmatch(project_id):
+        print(f"{project_id!r} is not a Moody project id", file=sys.stderr)
+        return 2
+    wrong = [build for build in keep if not web_publish.BUILD_ID.fullmatch(build)]
+    if wrong:
+        print(f"{wrong[0]!r} is not a build id", file=sys.stderr)
+        return 2
+    workspace = Path(os.environ.get("SELKIES_MODAL_WORKSPACE", str(Path.home() / "workspace")))
+    machine = web_publish.Machine(
+        workspace=workspace,
+        engine=web_publish.ENGINE,
+        local=web_publish.local_root(),
+        save=saved_for_publish,
+        storage=lambda log, deadline: web_publish.zen_storage(web_publish.ENGINE, workspace, log, deadline),
+    )
+    try:
+        outcome = web_publish.publish(project_id, if_changed, machine, frozenset(keep))
+    except Exception as error:  # every failure is answered as JSON, the control plane's one way to read it
+        outcome = web_publish.Outcome({"ok": False, "error": "Publishing stopped on an unexpected error; try again.", "detail": f"{type(error).__name__}: {error}"[:300]})
+    sys.stdout.flush()
+    print(outcome.line(), flush=True)
+    return 0
+
+
 def built_and_glimpsed(answer: dict, name: str) -> dict:
     """Render a sequence a tool built as a glimpse, and report both."""
     report = render_sequence(answer["sequence"], "glimpse", name)
@@ -411,7 +477,13 @@ def main() -> int:
     get.add_argument("--overwrite", action="store_true")
     get.add_argument("--look", action="store_true", help="leave out Blueprints, sounds, and animation sequences")
     get.add_argument("--seconds", type=float, help="stop cleanly after this long, keeping what was fetched")
+    publish = commands.add_parser("web-publish")
+    publish.add_argument("--project-id", required=True)
+    publish.add_argument("--if-changed", action="store_true", help="answer at once where nothing changed since the build in place")
+    publish.add_argument("--keep", action="append", default=[], metavar="BUILD", help="a build no prune deletes; repeatable")
     options = parser.parse_args()
+    if options.command == "web-publish":
+        return web_published(options.project_id, options.if_changed, options.keep)
     if options.command != "keep":
         editor_ready()
 

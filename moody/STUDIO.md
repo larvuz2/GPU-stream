@@ -362,12 +362,15 @@ GET    /v1/artifact-frame                  the same document, for an artifact's 
 GET    /v1/game-frame                      the document a Three.js game runs in, with a policy that lets it reach
                                            no network; no credential, the same for everyone, cached for five
                                            minutes as the card's
-GET    /v1/play/{share}                    {name, game: GameManifest, now}: a shared Three.js game, exactly these
-                                           keys, its files signed for this reading; a game never changed yet is
-                                           the new game's manifest (rev 0). No credential. 404 "This game is no
+GET    /v1/play/{share}                    {name, game: GameManifest | null, web: string | null, now}: a shared
+                                           game, exactly these keys. A Three.js game's `game` has its files
+                                           signed for this reading, a game never changed yet being the new
+                                           game's manifest (rev 0), and `web` null; an Unreal project's `web` is
+                                           the play site's `<play site>/<share>/` once a build is live, null
+                                           before, and `game` null. No credential. 404 "This game is no
                                            longer shared." for an id not shaped as one, unknown, stopped, or a
-                                           project whose kind plays no game; 429 for a client past its reads of
-                                           the database this minute. Writes nothing;
+                                           project whose kind plays no game and that is no Unreal project; 429
+                                           for a client past its reads of the database this minute. Writes nothing;
                                            `Cache-Control: no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy:
                                            no-referrer`. "Contract: a Three.js game" has its rules
 GET    /v1/projects                        {projects: [Project]}, most recently updated first
@@ -425,9 +428,28 @@ GET    /v1/projects/{pid}/game             {game: GameManifest | null, now, shar
                                            null for a project whose kind plays no game, or before the game's
                                            first change. 404 for a project that is not the person's
 POST   /v1/projects/{pid}/game/share       {share, url}: the link anyone plays the game by, `url` the site's
-                                           `/play/{share}`; the existing one while it is shared. Owner only
-                                           (404 otherwise), 409 for a project whose kind plays no game
-DELETE /v1/projects/{pid}/game/share       204: the link stops playing; sharing again makes a new id
+                                           `/play/{share}`; the existing one while it is shared. A Three.js
+                                           game or an Unreal project; owner only (404 otherwise), 409 for any
+                                           other project
+DELETE /v1/projects/{pid}/game/share       204: the link stops playing; the play site stops serving it within 20
+                                           s (its own cache); sharing again makes a new id
+GET    /v1/projects/{pid}/web              {share, url, build: WebBuild | null, now}: an Unreal project's link
+                                           (`url` the site's `/play/{share}`, both null until it has one) and
+                                           what it last published (`projects.web_build`: {state: building |
+                                           live | failed, id, previous, at, started, seconds, bytes, error?},
+                                           `id` the build the link plays, `previous` the one live before it). 404 for a project that is not the person's,
+                                           409 for one that is no Unreal project
+POST   /v1/projects/{pid}/web/publish      202 {share, url, build, now}, as `GET .../web` with the publish under
+                                           way: the project's running Unreal machine builds it for the browser
+                                           in a job of its own (`publish_job`), minutes the first time; one
+                                           already under way is answered as it stands and starts nothing. A new
+                                           build goes live only once the job sees its `index.html` on the
+                                           workspace Volume, within 60 seconds, else the publish ends failed
+                                           with "The published game did not reach the site. Try again." and the
+                                           last good build stays. The
+                                           link is made when the first build goes live. 409 "Start Unreal Engine
+                                           to publish." with no running Unreal engine, 409 for a project that is
+                                           no Unreal project, 502 where the job could not start
 GET    /v1/projects/{pid}/library          {sections: [string], assets: [Asset]}
 POST   /v1/projects/{pid}/library          {section, name, tag?, description?, metadata?} -> {asset}
 POST   /v1/projects/{pid}/library/{aid}/media   multipart file -> {asset}
@@ -1734,7 +1756,32 @@ names such an app; no kind's name is written in the page's code.
   and key tries are counted), past which it answers 429. These bounds are
   per container: Modal runs as many as the load needs, so they slow a
   flood rather than cap it. It writes nothing: no event, no row, no
-  charge. Its answer is `no-store`, `noindex`, and `no-referrer`.
+  charge. Its answer is `no-store`, `noindex`, and `no-referrer`. For an
+  Unreal project it reaches the project's name and the play site's address
+  of its live build, nothing more.
+- **Entry point: the play site (threat model).** The `play` function
+  (`moody/control/playsite.py`) serves, to anyone, the files of each shared
+  Unreal project's live build at `/<share>/<path>`, from the workspace
+  Volume mounted read-only. A link's id is checked for its shape before the
+  lookup, which is cached and counted per client as the play route's is;
+  the build's folder is `users/<owner>/web/<project>/<build id>`, every part
+  of it checked for its shape (the database's check keeps the build id a
+  time, never a path), and must be its own path with no symbolic link in it,
+  so a link an owner planted on the way does not lead into another owner's
+  directory. A file's path is canonicalized and must start with that folder,
+  so no `..`, dotfile, or link out of the build is served; a directory is
+  never listed, and only GET and HEAD are answered. The site keeps its own
+  answer of each link for 20 s, so it stops serving a stopped link within
+  that time. Every shared Unreal game is served from this one origin, apart
+  from the API and the site: a game is its owner's own code, and one game's
+  script can read and write whatever any other game keeps in the browser
+  there, including the Cache Storage another game's service worker serves
+  its files from, which can put one owner's code into another game's page
+  for a player who opened both. A service worker cannot be registered over
+  another game's folder: its script's path bounds its scope and the site
+  never sends `Service-Worker-Allowed`. Nothing of Moody's lives on that
+  origin (no credential, no cookie). An origin per link would close this,
+  and needs a wildcard domain.
 - **Who is told of it.** Only a project whose kind plays the game lists
   `threejs` among its engines, and its turn's state says how to look at the
   game; a Games project of any other kind is told nothing of it.

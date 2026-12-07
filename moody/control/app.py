@@ -8,7 +8,12 @@ Its functions share one image. `api` serves the web API and the MCP endpoint
 work a request hands off (a Sandbox's start and stop, and the small pictures of a
 project's library files that have none, `Sessions.make_thumbnails`), each in a
 container of its own so a request never holds one, and `agent_turn` runs one
-turn of a project's agent (`agent.py`), which can take minutes. `reconcile`
+turn of a project's agent (`agent.py`), which can take minutes. `publish_job`
+publishes an Unreal project to the web from its running machine
+(`Sessions.publish_web`), which takes minutes the first time, and `play` is the
+public site that serves what was published (`playsite.py`): an origin of its
+own, with the workspace Volume mounted read-only, whose address the API
+learns as it learns its own (`own_address`). `reconcile`
 runs once a minute and is the service's upkeep (`Sessions.reconcile`). `check`
 is for an operator: it starts and stops one session the way the service does.
 
@@ -59,6 +64,7 @@ builds its own from the two, with the test modules beside the code.
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 from typing import Any, Callable, TypeVar
 
@@ -97,6 +103,7 @@ MODULES = (
     "relay.py",
     "github_client.py",
     "unreal.py",
+    "playsite.py",
     # Data the tools read beside the code: every tool of the Unreal Editor's MCP (`agent.unreal_mcp_catalog`)
     "unreal_mcp_catalog.json",
 )
@@ -107,23 +114,45 @@ AGENT_TURN_CPUS = 1.0
 AGENT_TURN_MEMORY_MB = 2048
 # How long the API's container outlives its last request, so a page that comes back finds one running
 API_IDLE_SECONDS = 1200
+# How long a publish's job may run: past the bound its command has on the machine (`service.PUBLISH_SECONDS`, 45
+# minutes) and the wait for its build to show (`service.BUILD_ARRIVAL_SECONDS`), so the job writes how it ended
+PUBLISH_JOB_SECONDS = 3000
+# Where the play site and the publish job mount the workspace Volume, read-only
+PLAY_ROOT = "/workspace"
 
 T = TypeVar("T")
 
 app = modal.App("moody-control")
 
 
-def own_address() -> str:
-    """The address the API answers at, as Modal published it, where `MOODY_API_URL` does not name it.
+def own_address(function: str = "api") -> str:
+    """The address one of this app's web functions answers at, as Modal published it: the API by default.
 
-    A machine reaches the connector relay there (`relay.environment`), and a
-    start runs in a job, with no request whose address it could take instead.
+    A machine reaches the connector relay at the API's, where
+    `MOODY_API_URL` does not name it (`relay.environment`), and a start runs
+    in a job, with no request whose address it could take instead. The play
+    route names the play site's (`play`), where `MOODY_PLAY_URL` does not.
     """
     try:
-        return modal.Function.from_name("moody-control", "api").get_web_url() or ""
-    except Exception:  # no deployment to ask, as in a local run: the relay is not offered
+        return modal.Function.from_name("moody-control", function).get_web_url() or ""
+    except Exception:  # no deployment to ask, as in a local run: the relay is not offered, nor is the play site
         return ""
+
+
+def workspace_volume() -> str:
+    """The name of the workspace Volume the sessions mount, as the launcher defines it (`VOLUME_NAME`).
+
+    The launcher sits beside this file in the tree, where the app is
+    deployed from, and at `/root/launcher` in the image (`carried`).
+    """
+    sys.path[:0] = [str(REPO / "addons" / "modal"), "/root/launcher"]
+    from sandbox import VOLUME_NAME
+
+    return VOLUME_NAME
+
+
 secret = modal.Secret.from_name("moody")
+workspace = modal.Volume.from_name(workspace_volume())
 packages = (
     modal.Image.debian_slim(python_version="3.12")
     .apt_install("ffmpeg", "poppler-utils")
@@ -230,6 +259,7 @@ def config() -> Any:
         workspace_start_seconds=float(os.environ.get("MOODY_WORKSPACE_START_SECONDS", "300")),
         workspace_command_seconds=int(os.environ.get("MOODY_WORKSPACE_COMMAND_SECONDS", "1800")),
         api_url=(os.environ.get("MOODY_API_URL", "") or own_address()).rstrip("/"),
+        play_url=(os.environ.get("MOODY_PLAY_URL", "") or own_address("play")).rstrip("/"),
         preview_limit_bytes=megabytes("MOODY_PREVIEW_MAX_MB", 50),
         preview_original_bytes=megabytes("MOODY_PREVIEW_ORIGINAL_MAX_MB", 8),
         preview_files=int(os.environ.get("MOODY_PREVIEW_MAX_FILES", "12")),
@@ -258,9 +288,12 @@ class ModalJobs:
     def thumbnails(self, project_id: str) -> None:
         thumbnail_job.spawn(project_id)
 
+    def publish(self, project_id: str, if_changed: bool, claimed: str | None) -> None:
+        publish_job.spawn(project_id, if_changed, claimed)
 
-def sessions() -> Any:
-    """The service, or nothing while no Supabase project is configured."""
+
+def sessions(sees_build: Callable[[str], bool] | None = None) -> Any:
+    """The service, or nothing while no Supabase project is configured; `sees_build` where the function mounts the Volume."""
     from launcher import ModalLauncher
     from service import WORKSPACE, Catalog, Sessions, Store
 
@@ -271,7 +304,7 @@ def sessions() -> Any:
     catalog = Catalog(Path("/root/catalog.json"))
     # The agent's workspace runs on another app's machine, the one its catalog entry names
     launcher = ModalLauncher(site_url=settings.site_url, runs_as={WORKSPACE: catalog.workspace["image"]})
-    return Sessions(settings, catalog, store, launcher, ModalJobs())
+    return Sessions(settings, catalog, store, launcher, ModalJobs(), sees_build=sees_build)
 
 
 @app.function(image=image, secrets=[secret], timeout=600)
@@ -300,6 +333,42 @@ def agent_turn(project_id: str, turn_id: str) -> None:
     from agent import Agent
 
     Agent.for_deployment(sessions()).run(project_id, turn_id)
+
+
+def build_shows(folder: str) -> bool:
+    """Whether a build's page shows in this container's view of the workspace Volume, reloaded first.
+
+    A reload that fails (the Volume refuses one while a file of it is open)
+    leaves the view as it was, and the caller looks again later.
+    """
+    from playsite import INDEX
+
+    try:
+        workspace.reload()
+    except Exception as error:
+        print(f"publish_job: the workspace Volume could not be reloaded: {error}")
+    return (Path(PLAY_ROOT) / folder / INDEX).is_file()
+
+
+@app.function(
+    image=image, secrets=[secret], timeout=PUBLISH_JOB_SECONDS,
+    volumes={PLAY_ROOT: workspace.with_mount_options(read_only=True)},
+)
+def publish_job(project_id: str, if_changed: bool = False, claimed: str | None = None) -> None:
+    """Publish an Unreal project to the web from its running machine (`Sessions.publish_web`).
+
+    It mounts the workspace Volume read-only, as `play` does, so a new
+    build is called live only once it shows in a container's view of the
+    Volume (`build_shows`). A refusal (no machine running any more, a
+    project that is no Unreal project) leaves nothing to publish, and is
+    logged rather than raised.
+    """
+    from service import Refused
+
+    try:
+        sessions(build_shows).publish_web(project_id, if_changed, claimed)
+    except Refused as refused:
+        print(f"publish_job: {project_id}: {refused.message}")
 
 
 @app.function(image=image, secrets=[secret], schedule=modal.Period(minutes=1), timeout=300)
@@ -355,6 +424,21 @@ def api() -> Any:
     from service import Catalog
 
     return create_app(sessions(), config(), Catalog(Path("/root/catalog.json")))
+
+
+@app.function(
+    image=image, secrets=[secret], volumes={PLAY_ROOT: workspace.with_mount_options(read_only=True)},
+    scaledown_window=API_IDLE_SECONDS,
+)
+@modal.concurrent(max_inputs=100)
+@modal.asgi_app()
+def play() -> Any:
+    """The play site: every shared Unreal game's published build, from the workspace Volume (`playsite.py`)."""
+    from playsite import Reloading, create_site
+
+    service = sessions()
+    root = Path(PLAY_ROOT)
+    return create_site(root, Reloading(root, service.shared_web, workspace.reload))
 
 
 @app.local_entrypoint()

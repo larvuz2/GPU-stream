@@ -179,6 +179,8 @@ BOB = User(id="00000000-0000-0000-0000-00000000000b", email="bob@example.test")
 TOKENS = {"alice-token": ALICE, "bob-token": BOB}
 SECRET = "test-secret-key"
 SITE = "https://site.example.test"
+# The play site's address, where shared Unreal games' builds are served
+PLAY = "https://play.example.test"
 # The GitHub App's client and the Epic OAuth App's, with their secrets, and the GitHub App's name in its pages' address
 APP_CLIENT, EPIC_CLIENT = "gh-app-client", "epic-client"
 SECRETS = {APP_CLIENT: "gh-app-secret", EPIC_CLIENT: "epic-secret", "": ""}
@@ -192,7 +194,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "projects": {
         "format": "", "pinned": False, "library_sections": [], "plan": [], "github_repo": None, "github_repos": [], "github_branch": None,
         "turn_id": None, "turn_seen_at": None, "stop_requested": False, "agent_session": None, "permissions": {}, "game_share": None,
-        "attention": None,
+        "attention": None, "web_build": None,
     },
     "assets": {"tag": None, "description": "", "metadata": {}, "media": []},
     "project_events": {"data": {}, "turn_id": None},
@@ -578,7 +580,7 @@ class FakeStore:
             if arrow:
                 # A field of a JSON column as text, which is how the Data API spells `data->>request`
                 assert operator == "eq", f"no such filter: {column}={condition}"
-                rows = [r for r in rows if text(r[field].get(key)) == value]
+                rows = [r for r in rows if text((r.get(field) or {}).get(key)) == value]
             elif operator == "eq":
                 rows = [r for r in rows if text(r.get(column)) == value]
             elif operator == "neq":
@@ -842,6 +844,9 @@ class InlineJobs:
 
     def thumbnails(self, project_id: str) -> None:
         self.sessions.make_thumbnails(project_id)
+
+    def publish(self, project_id: str, if_changed: bool, claimed: str | None) -> None:
+        self.sessions.publish_web(project_id, if_changed, claimed)
 
 
 class FakeGitHub:
@@ -1232,7 +1237,7 @@ def reply(*blocks: dict[str, Any], stop: str | None = None) -> Reply:
 def config(**changes: Any) -> Config:
     values: dict[str, Any] = {
         "supabase_url": "https://project.example.test", "supabase_key": "service-key", "stripe_key": "",
-        "stripe_webhook_secret": "", "site_url": SITE, "capacity": 10,
+        "stripe_webhook_secret": "", "site_url": SITE, "play_url": PLAY, "capacity": 10,
         "tiers": frozenset({"cpu", "t4"}), "pin_regions": False, "approval_seconds": 5,
     }
     return Config(**{**values, **changes})

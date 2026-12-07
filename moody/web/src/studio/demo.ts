@@ -80,7 +80,10 @@
  * (each page before the end answers slowly, and every third poll fails as a dropped request does),
  * beside a game whose agent waits on the person and a score with a finished turn they have not seen.
  * `slow` is the film on an account whose payments take a few seconds to reach it after a checkout
- * (`demoBilling.ts`).
+ * (`demoBilling.ts`). `web-live`, `web-updating`, `web-publishing`, and `web-failed` open the
+ * Unreal game's Share on a live link, that link with an update under way, its first publish under
+ * way, and a live link whose update failed; otherwise it has nothing published, and a publish
+ * goes live in seconds, or is refused as the control plane refuses one while its machine is off.
  *
  * A running engine's clock is the control plane's: it stops {@link MACHINE_IDLE} after its last
  * use, which `keepEngine` makes now, and restarts at {@link MACHINE_LIMIT}. Reading the clock is
@@ -147,6 +150,8 @@ import {
   type TurnId,
   type TurnLimits,
   type UnrealProject,
+  type WebBuild,
+  type WebRead,
 } from '../lib/api';
 import {
   AGENT_LOOP_SETTING,
@@ -362,6 +367,75 @@ function demoStreams(app: string): EngineStream[] | undefined {
 
 /** The demo game's engine. */
 const GAME_ENGINE = 'demo-engine-2';
+
+/** How long a publish of an Unreal project for the browser takes in the demo, where it takes minutes on a machine. */
+const WEB_PUBLISH_TIME = 20 * SECOND;
+
+/** The identifier of every link the demo makes for an Unreal project, which plays nothing anywhere. */
+const DEMO_WEB_SHARE = 'demoEmberRidgeLink0001';
+
+/** An Unreal project's link for the browser, as the demo keeps it. */
+interface DemoWeb {
+  /** The link's identifier, or `null` while it is not shared. */
+  share: string | null;
+  /** Its publish for the browser, or `null` before the first one. */
+  build: WebBuild | null;
+  /** When the publish under way goes live, in milliseconds since the epoch, or `null` for none under way. */
+  due: number | null;
+}
+
+/**
+ * Names a publish after when it went live, as the machine does: `YYYYMMDD-HHMMSS` in UTC.
+ *
+ * @param at The moment, in milliseconds since the epoch.
+ * @returns The name.
+ */
+function webBuildId(at: number): string {
+  return new Date(at).toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
+}
+
+/**
+ * The demo game's link for the browser as a scene opens on it: nothing published, but for
+ * `web-live` (a live link), `web-updating` (that link with an update under way), `web-publishing`
+ * (the first publish under way), and `web-failed` (a live link whose update failed).
+ *
+ * @param scene The demo's scene.
+ * @param opened When the page opened, in milliseconds since the epoch.
+ * @returns The link, or `null` for nothing published.
+ */
+function demoWeb(scene: string | null, opened: number): DemoWeb | null {
+  const at = opened - 42 * MINUTE;
+  const live: WebBuild = {
+    state: 'live',
+    id: webBuildId(at),
+    at: new Date(at).toISOString(),
+    started: new Date(at - 4 * MINUTE).toISOString(),
+    error: null,
+  };
+  const since = new Date(opened - 3 * MINUTE).toISOString();
+  const due = opened + WEB_PUBLISH_TIME;
+  switch (scene) {
+    case 'web-live':
+      return { share: DEMO_WEB_SHARE, build: live, due: null };
+    case 'web-updating':
+      return { share: DEMO_WEB_SHARE, build: { ...live, state: 'building', started: since }, due };
+    case 'web-publishing':
+      return { share: null, build: { state: 'building', id: null, at: null, started: since, error: null }, due };
+    case 'web-failed':
+      return {
+        share: DEMO_WEB_SHARE,
+        build: {
+          ...live,
+          state: 'failed',
+          started: since,
+          error: 'The project has errors that stop it from opening. Ask the agent to fix them, then try again.',
+        },
+        due: null,
+      };
+    default:
+      return null;
+  }
+}
 
 /** The Unreal project the demo game's engine finds once the developer has cloned the game. */
 const EMBER_RIDGE: UnrealProject = {
@@ -2459,6 +2533,37 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
     return { events, running, cursor: events.at(-1)?.id ?? null, first: events[0]?.id ?? null, more: false };
   }
 
+  /**
+   * Each Unreal project's link for the browser, by project. A publish under way goes live when it
+   * is due, {@link WEB_PUBLISH_TIME} after it started here, settled as the link is next read.
+   */
+  const webs = new Map<string, DemoWeb>();
+  const openedWeb = demoWeb(scene, opened);
+  if (openedWeb !== null) {
+    webs.set('demo-game', openedWeb);
+  }
+
+  /**
+   * Reads a project's link for the browser, as the control plane's route answers it.
+   *
+   * @param projectId The project.
+   * @returns The link, its publish, and the clock.
+   */
+  function readWeb(projectId: string): WebRead {
+    const now = Date.now();
+    let web = webs.get(projectId) ?? { share: null, build: null, due: null };
+    const { build, due } = web;
+    if (build !== null && due !== null && now >= due) {
+      web = {
+        share: web.share ?? DEMO_WEB_SHARE,
+        build: { ...build, state: 'live', id: webBuildId(now), at: new Date(now).toISOString(), error: null },
+        due: null,
+      };
+      webs.set(projectId, web);
+    }
+    return { share: web.share, build: web.build, now: now / 1000 };
+  }
+
   /** Answers after a moment, as a request over the network would. */
   /** The files apps in the person's tab stored with their projects, by project, app, and name. */
   const browserFiles = new Map<string, Blob>();
@@ -2968,11 +3073,56 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
     // A Three.js game plays in the demo as anywhere, with its stand-in figure: the demo makes no
     // character. Its read says nothing of a share link, so the Screen offers no Share: a link
     // the demo made would lead nowhere.
+    // An Unreal project's link is the one exception: it is made by publishing the project, which
+    // the demo plays out in a few seconds, so its states can be seen; the link plays nothing.
     getGame: () => soon(() => ({ game: null, now: Date.now() / 1000 }), 100),
-    shareGame: () =>
+    shareGame: (projectId) =>
       soon(() => {
-        throw new ApiError(NOT_CONFIGURED, 'Sharing a game takes an account.');
+        const web = webs.get(projectId);
+        if (web?.build?.id == null) {
+          throw new ApiError(NOT_CONFIGURED, 'Sharing a game takes an account.');
+        }
+        webs.set(projectId, { ...web, share: DEMO_WEB_SHARE });
+        return { share: DEMO_WEB_SHARE, url: new URL(`/play/${DEMO_WEB_SHARE}`, window.location.origin).href };
       }),
-    stopSharingGame: () => soon(() => undefined),
+    stopSharingGame: (projectId) =>
+      soon(() => {
+        const web = webs.get(projectId);
+        if (web !== undefined) {
+          webs.set(projectId, { ...web, share: null });
+        }
+      }),
+    getWeb: (projectId) => (legacy ? missing() : soon(() => readWeb(projectId), 200)),
+    publishWeb: (projectId) =>
+      legacy
+        ? missing()
+        : soon(() => {
+            find(projectId);
+            const now = Date.now();
+            const running = simulations.some(
+              (simulation) =>
+                simulation.project === projectId &&
+                simulation.app === 'unreal' &&
+                snapshot(simulation, now).status === 'running',
+            );
+            if (!running) {
+              throw new ApiError(409, 'Start Unreal Engine to publish.');
+            }
+            const current = readWeb(projectId);
+            if (current.build?.state !== 'building') {
+              webs.set(projectId, {
+                share: current.share,
+                build: {
+                  state: 'building',
+                  id: current.build?.id ?? null,
+                  at: current.build?.at ?? null,
+                  started: new Date(now).toISOString(),
+                  error: null,
+                },
+                due: now + WEB_PUBLISH_TIME,
+              });
+            }
+            return readWeb(projectId);
+          }, 400),
   };
 }
