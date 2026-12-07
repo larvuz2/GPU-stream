@@ -168,7 +168,26 @@
   peer-controlled sizes in pixelflux and pcmflux; the interposers' C code; file upload and download confinement.
 - In scope but lower: the web client (origin checks on `postMessage`, token handling), CI workflows and release
   scripts, and what the images download at build time outside a signed apt repository: the desktop image takes the
-  proot-apps release and the FerrisPad package checked against the digests GitHub records for them.
+  proot-apps release and the FerrisPad package checked against the digests GitHub records for them. The Cut Room
+  image (`cutroom_image` in `addons/modal/sandbox.py`) takes its speech models and face detector from Hugging Face at
+  pinned revisions, every file (weights, the files beside them, and the license) checked against a SHA-256 pinned in
+  `sandbox.py` (`cutroom/install.sh`, `fetch`), and the motion styles' assets in a layer of their own
+  (`with_motion_assets`, `addons/modal/cutroom/motion-assets.sh`): font files and their licenses from google/fonts at
+  one commit, Natural Earth's GeoJSON layers and license at its `v5.1.2` tag, and Lucide's `lucide-static` npm
+  tarball, every file checked at build against a SHA-256 pinned in `sandbox.py` before it is used, and a step fails
+  the build on any other bytes. The tarball gives up only its SVG icons and license, extracted without its owners;
+  the GeoJSON is read as JSON by the map style's converter (`motionkit/naturalearth.py`, the standard library and
+  NumPy alone) into arrays and an index, in the same step, and is not kept in the image. `cutroom motion`, which draws
+  with them, opens no route or socket and fetches nothing: it reads the scene folder it is given, the files that
+  scene names, and those assets, and writes into the scene folder, as the session's user. Every path a scene names
+  and every file the tools write is resolved with its links followed and refused unless it lies inside the project
+  folder (`CUTROOM_HOME`, else the working directory; `confined` in `motionkit/spec.py`), so a scene that came from
+  elsewhere reads and writes nothing outside that folder. A file is written to a temporary file beside its target and
+  then moved over it (`written`), so a link at the target is replaced, never written through. The files it draws from
+  are the session's project folder (the person's pictures and voices, which are decoded by Pillow and FFmpeg as the
+  rest of the Cut Room decodes them); FFmpeg and FFprobe open a voice, music, or sound only in a plain media format
+  (`-format_whitelist`, `MEDIA_FORMATS` in `motionkit/sound.py`), so a playlist or a list naming other files is
+  refused, and `render` checks the scene first and writes nothing while it has a problem.
 - In scope but lower, too: the `selkies-desktop` shell (`crates/selkies-desktop`), its own process the server
   starts under `--desktop`, whose control socket sits in the session's `$XDG_RUNTIME_DIR` and whose file manager
   decodes images and scans directories under the session user's home; it is kept out of the stream's process for

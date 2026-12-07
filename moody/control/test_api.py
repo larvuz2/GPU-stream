@@ -7485,6 +7485,26 @@ def test_the_story_and_review_agents_read_the_storytelling_skill_wherever_storie
     assert "## Their story is theirs" in guide.body and "## The story check" in guide.body
 
 
+def test_the_motion_skill_is_read_beside_the_cut_room_links_every_style_and_names_only_tools_the_agent_has():
+    skills = read_skills(skills_directory())
+    chosen = {discipline: {skill.name for skill in skills_for(skills, CATALOG, discipline)} for discipline in CATALOG.disciplines}
+    assert [discipline for discipline, names in chosen.items() if "motion" in names] == ["media", "animation"]
+    assert all("cutroom" in chosen[discipline] for discipline in ("media", "animation")), "its commands are the Cut Room's"
+    assert "Motion graphics" in CATALOG.disciplines["animation"]["formats"], "the format its description opens it for"
+    motion = next(skill for skill in skills if skill.name == "motion")
+    styles = ("map", "words", "board", "sketch", "chart", "theater", "shadow")
+    linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", motion.body))
+    assert linked == {"references/pipeline.md", *(f"references/{style}.md" for style in styles)}
+    references = sorted((motion.directory / "references").glob("*.md"))
+    assert {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
+    text = "\n".join([motion.body, *(path.read_text() for path in references)])
+    named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal)_[a-z_]+|ask_user|update_plan|show_ui|preview)[`(]", text))
+    assert {"engine_start", "engine_exec", "engine_import", "generate_audio", "library_keep", "preview"} <= named
+    assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
+    routed = {name: next(skill for skill in skills if skill.name == name).body for name in ("video", "cutroom")}
+    assert all("`motion` skill" in body for body in routed.values()), "the video and Cut Room skills send motion graphics here"
+
+
 def test_the_environment_lists_what_a_projects_agent_can_use(studio):
     client = studio.client
     film, game = new_project(client), new_project(client, name="Ember Ridge", discipline="games", format="Unreal Engine game")

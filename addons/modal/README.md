@@ -1467,6 +1467,17 @@ clips that takes an editor's notes one command each (`cutroom edit`), master a
 voice, mute swearing, check a finished cut, and fit one to a size
 (`moody/skills/cutroom` has every command as it was run).
 
+`cutroom motion` draws a motion-graphics video in code (the `motionkit`
+package of the scripts): one world in one of seven styles, a camera across
+it, and every piece cued on a word of the voice (`moody/skills/motion` has the
+recipe). What it draws with is a layer of its own over v2 and under the
+scripts (`with_motion_assets`, `cutroom/motion-assets.sh`), each part checked
+against its SHA-256 and listed by `cutroom versions`: five font families from
+google/fonts at the commit Archivo Black is taken at, Lucide's 2,404 line
+icons, and Natural Earth's map layers, which the map style's own converter
+turns into the 10 MB of arrays and names it reads as the image is built,
+leaving the 88 MB of GeoJSON out of the image. Together they add about 13 MB.
+
 A cut is made small and quick first, beside where the full render goes
 (`<name>-glimpse.mp4`): `cut --glimpse` and `explainer --glimpse` at half
 size, from the quickest encoder, with no listening for swears, and `edit NAME

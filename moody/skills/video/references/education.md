@@ -67,7 +67,7 @@ became, `{"tag", "name", "kind"}`, or null) and `link` (their words, or empty).
 |---|---|
 | `recording` | Go on with the file or the link. A link is fetched by the engine where its skill says it can; where it cannot, ask for the file. Ask in the same turn for a note of what each part shows, if they have one: a sentence a clip is enough, and the script is written from it. |
 | `notes` | Ask them to paste the notes, then ask whether there is footage to go with them. |
-| `topic` | Ask for it in one line, and offer three videos it could be, each one idea with a title. The pictures are then recorded by them, or generated (the `movie` skill), or composed as type and diagrams. |
+| `topic` | Ask for it in one line, and offer three videos it could be, each one idea with a title. The pictures are then recorded by them, or generated (the `movie` skill), or drawn as an animated explainer with no footage (the `motion` skill: a whiteboard sketch, a chart story, a map story). |
 
 ## What to learn, in order
 
@@ -89,7 +89,8 @@ and file names.
 ## Rules that hold unless the person changes them
 
 These came from a person who makes these videos, as corrections to work they were shown. Start
-from them, and replace any of them with the rule your person gives.
+from them, and replace any of them with the rule your person gives. An animated explainer drawn
+with the `motion` skill keeps that skill's rules instead: vertical, and as long as its story.
 
 - **Horizontal first.** The video is made at 1920 by 1080 and approved. Only then is the
   vertical version made, and both are delivered.
@@ -211,4 +212,6 @@ differ in what they are good at: the Cut Room cuts existing footage with FFmpeg,
 a recording fitted to a narration needs; HyperFrames composes a video from HTML, CSS, and
 animation with footage as one of its layers, which is what an explainer of type, diagrams, and
 motion needs. Where the engine the state names is the poor fit for what they asked, say so in a
-line, name the setting (Settings, Video editing), and do the job with it.
+line, name the setting (Settings, Video editing), and do the job with it. An animated explainer
+in one of the `motion` skill's styles is drawn on the Cut Room whichever engine the state names
+(the `video` skill, "A video edited by code").

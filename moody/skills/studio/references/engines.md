@@ -58,7 +58,8 @@ one, except on the Cut Room, whose scripts carry theirs (`cutroom NAME`). An app
 own: Blender's scripts run in Blender (`blender_python`), not in `python3`.
 
 Your workspace runs the Cut Room's image, so the `cutroom` commands (map, cut, narrate, master,
-measure, and check video; `cutroom` alone lists them) run there as well, paths relative to the
+measure, and check video, and draw a motion-graphics video with `cutroom motion`, whose recipe is
+the `motion` skill's; `cutroom` alone lists them) run there as well, paths relative to the
 project folder. A person's own `cut.py` or `narrate.py` is most likely an earlier version of one
 of them: use the command where it does the same, and their copy only for what it lacks, saying so
 (the skill's "Your workspace").

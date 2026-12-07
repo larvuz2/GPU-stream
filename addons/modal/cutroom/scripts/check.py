@@ -29,7 +29,7 @@
 """Check a finished cut before it goes anywhere: one PASS or FAIL per check, and a status of 1 on any FAIL.
 
     cutroom check CLIP.mp4 [--size 1080x1920] [--fps 30] [--rules rules.md] [--caption "post text"]
-        [--lang en] [--lufs -17:-13] [--ass CAPTIONS.ass] [--allow-profanity]
+        [--lang en] [--lufs -17:-13] [--ass CAPTIONS.ass] [--allow-profanity] [--any-length]
 
 What is checked:
 
@@ -37,7 +37,9 @@ What is checked:
   frames a second (`--fps` for a cut at another rate, such as an edit that
   keeps its footage's 24; a number, or the fraction an edit prints, such as
   `30000/1001`), and that there is sound;
-- the length, 7 to 60 s unless the rules file says otherwise;
+- the length, 7 to 60 s unless the rules file says otherwise, or any
+  length with `--any-length`, for a video as long as its story (a motion
+  video lasts as long as its voice);
 - the integrated loudness, within `--lufs`: the cutters aim at -14 LUFS, and
   a single pass of `loudnorm` lands within about a unit of it;
 - that no swear is heard, by two speech models each listening on two
@@ -221,6 +223,11 @@ def main() -> None:
     ap.add_argument(
         "--allow-profanity", action="store_true", help="skip the clean-language checks"
     )
+    ap.add_argument(
+        "--any-length",
+        action="store_true",
+        help="accept any length (the rules file's limits still apply where it gives them)",
+    )
     a = ap.parse_args()
     clip = Path(a.clip)
     results: list[tuple[str, bool, str]] = []
@@ -249,10 +256,13 @@ def main() -> None:
     fps = fps_of(video.get("r_frame_rate", "0/1")) if video else 0
     add(f"fps about {a.fps:g}", abs(fps - a.fps) <= 1, f"{fps:.2f}")
     add("has audio", audio is not None)
-    span = f"duration {rules['min']:g}-{rules['max']:g}s" + (
-        "" if have_rules else " (default)"
-    )
-    add(span, rules["min"] <= length <= rules["max"], f"{length:.1f}s")
+    if a.any_length and not have_rules:
+        add("duration (any length)", length > 0, f"{length:.1f}s")
+    else:
+        span = f"duration {rules['min']:g}-{rules['max']:g}s" + (
+            "" if have_rules else " (default)"
+        )
+        add(span, rules["min"] <= length <= rules["max"], f"{length:.1f}s")
     if audio is not None:
         low, high = a.lufs
         lufs = loudness(clip)

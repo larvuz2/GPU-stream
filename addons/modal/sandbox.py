@@ -72,6 +72,7 @@ import base64
 import json
 import os
 import re
+import shlex
 import sys
 import time
 import urllib.request
@@ -126,20 +127,79 @@ CRAFT_RELEASES = {
 CUTROOM_INTER_VERSION = "4.1"
 CUTROOM_INTER_SHA256 = "9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e"
 # Archivo Black as github.com/google/fonts has it at one commit (ofl/archivoblack), with the SHA-256 of
-# ArchivoBlack-Regular.ttf and of the license beside it; SIL Open Font License 1.1
+# ArchivoBlack-Regular.ttf and of the license beside it; SIL Open Font License 1.1. The motion styles' fonts are
+# taken at the same commit (`CUTROOM_MOTION_FONTS`)
 CUTROOM_ARCHIVO_BLACK_COMMIT = "6ebe737e44fd64ee736bbc6feed6136a6dbfd222"
 CUTROOM_ARCHIVO_BLACK_SHA256 = "dd9a89a019b4849f66ab75455fe7bdf931311042cbb0f0f97acc061539703180"
 CUTROOM_ARCHIVO_BLACK_LICENSE_SHA256 = "3173acd82f8c6159b5b1037b539fcbd4edff68e65c2ea8b9412b5a5ca97b08ff"
 # The speech models the scripts load, huggingface.co/Systran/faster-whisper-<name>: the revision and the
-# SHA-256 of its weights (model.bin); MIT
+# SHA-256 of each file faster-whisper reads from it, the weights (model.bin) and the files beside them; MIT
+_WHISPER_TOKENIZER_SHA256 = "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab"
+_WHISPER_VOCABULARY_SHA256 = "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"
 CUTROOM_WHISPER = {
-    "small": ("536b0662742c02347bc0e980a01041f333bce120", "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671"),
-    "medium": ("08e178d48790749d25932bbc082711ddcfdfbc4f", "9b45e1009dcc4ab601eff815b61d80e60ce3fd8c74c1a14f4a282258286b51ae"),
+    "small": (
+        "536b0662742c02347bc0e980a01041f333bce120",
+        {
+            "model.bin": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671",
+            "config.json": "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828",
+            "tokenizer.json": _WHISPER_TOKENIZER_SHA256,
+            "vocabulary.txt": _WHISPER_VOCABULARY_SHA256,
+        },
+    ),
+    "medium": (
+        "08e178d48790749d25932bbc082711ddcfdfbc4f",
+        {
+            "model.bin": "9b45e1009dcc4ab601eff815b61d80e60ce3fd8c74c1a14f4a282258286b51ae",
+            "config.json": "3622a2ddc41ec0e0fd4e68c13c6830f03b90c38d89aaad184de02c8c642cf807",
+            "tokenizer.json": _WHISPER_TOKENIZER_SHA256,
+            "vocabulary.txt": _WHISPER_VOCABULARY_SHA256,
+        },
+    ),
 }
 # The face detector the webcam finder runs, huggingface.co/opencv/face_detection_yunet: the revision and the
-# SHA-256 of face_detection_yunet_2023mar.onnx; MIT
+# SHA-256 of face_detection_yunet_2023mar.onnx and of the license beside it; MIT
 CUTROOM_YUNET_REVISION = "3cc26e7f1014a5ee5d74a42acee58bafc9d0a310"
 CUTROOM_YUNET_SHA256 = "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"
+CUTROOM_YUNET_LICENSE_SHA256 = "c83b8120c50ccbd4c4f96edf53141bdd566ebb8f8e9227e415326aa1b1aba958"
+# What the motion styles draw with (`with_motion_assets`, `cutroom/motion-assets.sh`). Their fonts as
+# github.com/google/fonts has them at `CUTROOM_ARCHIVO_BLACK_COMMIT`: each file by its path under ofl/, whose folder
+# is its family's in the image too, with its SHA-256, and each family's license beside it; SIL Open Font License 1.1
+CUTROOM_MOTION_FONTS = {
+    "imfellenglish/IMFeENrm28P.ttf": "fe9705bbde51af802719246d4608d08d37bde956ab99d9a590da996a5221a24c",
+    "imfellenglish/IMFeENit28P.ttf": "47cd75dce54b1f2e0831359d22d5e688f519d68ae45706b664fd310fd0e3ccf7",
+    "imfellenglish/OFL.txt": "2a3ca501fc4d5efcad9798531e3e06962b1e20c60e464f6cbd6c17630112c773",
+    "caveat/Caveat[wght].ttf": "0bdb6b660482d31531b3945849fba5916b3ef8695da7024a9e6b9ee3c4157988",
+    "caveat/OFL.txt": "1f9d81d094273d82f3898a1ee8b598a717d050ecbf5ff7bede105b704880157b",
+    "caveatbrush/CaveatBrush-Regular.ttf": "e565bd7bffd895ca64f8d1cb77c816b9b38d9c010246386a07c9648592f6f282",
+    "caveatbrush/OFL.txt": "21b54eb0d7513524798a00dfbaf99a02c003a0012a728cc5f0e02d24c50482fb",
+    "courierprime/CourierPrime-Regular.ttf": "72f793376f8e2841656bf21d77a5de010f2929bd6956a22ee848ad0c7eb978af",
+    "courierprime/CourierPrime-Bold.ttf": "ff1f38786c849d1c41fa8e447960abdb2bd75fdfb0cfcdeb524fad65a5af3638",
+    "courierprime/OFL.txt": "9a755af092b494944c99f471be6fddd19b006a448fefdc4717e4ee0aa09a97b0",
+    "bebasneue/BebasNeue-Regular.ttf": "08e4623805102d819f58601e46e345648846075e363b2ceb23313c2d1c83ec73",
+    "bebasneue/OFL.txt": "72082f6cb4d04be2ecf7cc7d9e1e7d73787f0af8a5a278a47cade70c16b78341",
+}
+# Lucide's line icons, the npm package lucide-static: the SHA-256 of its tarball, and how many icons it holds; ISC
+CUTROOM_LUCIDE_VERSION = "1.76.0"
+CUTROOM_LUCIDE_SHA256 = "9f8829afe37dc13c381c6e7eeeae21a1d639781cd51a4994b2944d7f24e6b1c2"
+CUTROOM_LUCIDE_ICONS = 2404
+# Natural Earth at its release tag of github.com/nvkelso/natural-earth-vector: the SHA-256 of the release's
+# LICENSE.md and of each GeoJSON layer the map style is converted from, by its name under geojson/; public domain
+CUTROOM_NATURAL_EARTH_VERSION = "5.1.2"
+CUTROOM_NATURAL_EARTH_LICENSE_SHA256 = "2631b5b39b6d1acc56de75235109b5af2dbb4b0ac5a127b6f06185977247fd4b"
+CUTROOM_NATURAL_EARTH = {
+    "ne_50m_land": "e874b27a51d146452be360cafb3cc50c86001074a67d534113e6534682f9826b",
+    "ne_10m_land": "1ac90796408bc6ad6911d69448485d3c4dbf2190370080368a09976e1c9f7416",
+    "ne_50m_admin_0_countries": "3e458fc036ad0a66411f2c1e6cac49c5d7bfb81cb1123bc513b22511a2b7fdeb",
+    "ne_10m_admin_0_countries": "239eec57ac17f100a11e2536cffc56752c318b50ae765b0918ff7aab4ce8f255",
+    "ne_10m_admin_1_states_provinces": "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5",
+    "ne_50m_lakes": "d350b75978b26fe839b797c2c529b2fb8f47fb3983c03f4964e36d5df9378a52",
+    "ne_10m_lakes": "2d036f53dedec578001c5c30c2959ee7d4eebc1306900fa4367c49929ec8f2d9",
+    "ne_50m_rivers_lake_centerlines": "f286e0ce978fde999ca2d7a78c764be08542e19b63cded52b05c12d5173ccc51",
+    "ne_10m_rivers_lake_centerlines": "bb854a900ecbd3b408df46d5e16e3e0f974ba55993f9d8b5c26e855273c0905a",
+    "ne_50m_geography_marine_polys": "6fe58083e0cc5c7fad9e396970e28a8580bbd8770cfa4d1d7b5a34423e912f97",
+    "ne_10m_geography_regions_points": "25821b530966e62756faebf53699f12bf73550f8228aa4bbdf3e4132dd7cf806",
+    "ne_10m_populated_places_simple": "fd3fa867a320cbd5c5b6bb5bc550afeec2939fb2cef688e508007282a55ac42f",
+}
 # The HyperFrames session's parts that are pinned (`hyperframes_image`, `hyperframes/install.sh`): Node.js's
 # Linux build with the hash nodejs.org's SHASUMS256.txt lists for it, and Chrome for Testing, which the live
 # preview opens in, with the SHA-256 of its chrome-linux64.zip
@@ -611,16 +671,19 @@ def cutroom_image() -> modal.Image:
       (`with_v2`), with the browser that page opens in: Chrome for Testing
       at HyperFrames' pin, shown as HyperFrames shows its preview
       (`hyperframes/kiosk.sh`).
+    - **The motion styles' assets** (`with_motion_assets`): the fonts, line
+      icons, and map data `cutroom motion` draws with, pinned and checked as
+      the tools are.
 
     The session's screen is a terminal on the log of those commands
     (`cutroom/autostart`), until the versions page is put over it. The layers
     are ordered by how often they change: the tools (`cutroom_tools`), v2,
-    then the small files and the scripts, so a changed script rebuilds a
-    layer of kilobytes.
+    the motion assets, then the small files and the scripts, so a changed
+    script rebuilds a layer of kilobytes.
     """
     cutroom = HERE / "cutroom"
     return (
-        with_v2(cutroom_tools())
+        with_motion_assets(with_v2(cutroom_tools()))
         .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)
         .add_local_file(cutroom / "autostart", "/etc/xdg/openbox/autostart", copy=True)
         .add_local_file(cutroom / "run.sh", "/usr/local/bin/cutroom", copy=True)
@@ -660,14 +723,67 @@ def cutroom_tools() -> modal.Image:
         .dockerfile_commands(
             f"RUN {install} python {SHARE}/cutroom/python.lock",
             cutroom_fonts(),
-            *(f"RUN {install} whisper {name} {revision} {sha256}" for name, (revision, sha256) in CUTROOM_WHISPER.items()),
-            f"RUN {install} yunet {CUTROOM_YUNET_REVISION} {CUTROOM_YUNET_SHA256}",
+            *(
+                f"RUN {install} whisper {name} {revision} " + " ".join(f"{file}={sha256}" for file, sha256 in files.items())
+                for name, (revision, files) in CUTROOM_WHISPER.items()
+            ),
+            f"RUN {install} yunet {CUTROOM_YUNET_REVISION} {CUTROOM_YUNET_SHA256} {CUTROOM_YUNET_LICENSE_SHA256}",
             f"RUN {install} verify",
         )
         .add_local_file(HERE / "hyperframes" / "install.sh", f"{SHARE}/hyperframes/install.sh", copy=True)
         .dockerfile_commands(
             f"RUN selkies-privileged-files run {chrome} packages",
             f"RUN {chrome} chrome {HYPERFRAMES_CHROME_VERSION} {HYPERFRAMES_CHROME_SHA256}",
+        )
+    )
+
+
+def with_motion_assets(image: modal.Image) -> modal.Image:
+    """`image`, the Cut Room's tools and v2, with what its motion styles draw with: fonts, line icons, and map data.
+
+    `cutroom motion` draws every style in code (the motionkit package of the
+    scripts), and these are the parts it draws with, each where motionkit
+    reads it when `MOTIONKIT_FONTS` and `MOTIONKIT_DATA` are unset, and each
+    pinned and checked as the tools are (`cutroom/motion-assets.sh` documents
+    every step):
+
+    - **Fonts,** `CUTROOM_MOTION_FONTS`: IM Fell English, Caveat, Caveat
+      Brush, Courier Prime, and Bebas Neue, from github.com/google/fonts at
+      the commit Archivo Black is taken at, each family with its license, in
+      `/usr/share/fonts/truetype/<family>`.
+    - **Icons,** Lucide's line icons at `CUTROOM_LUCIDE_VERSION`, the SVGs
+      and their license, in `CUTROOM_ROOT/motion/icons`.
+    - **Map data,** Natural Earth's GeoJSON layers at
+      `CUTROOM_NATURAL_EARTH_VERSION`, converted as the image is built by
+      the map style's own converter, `motionkit/naturalearth.py`, into the
+      compact files it reads, in `CUTROOM_ROOT/motion/naturalearth`. The
+      GeoJSON is removed in the step that converts it, so the image never
+      carries its 88 MB.
+
+    They are layers of their own over v2 and under the small files, so a pin
+    moved here rebuilds neither the tools nor v2. The converter is added
+    beside the map step, ahead of the scripts it belongs to, so a change to
+    it rebuilds that step and the check after it, and the fonts and icons
+    stay cached under them. The check fails the build unless fontconfig finds
+    every family in its folder, every icon is there, and every layer the
+    converter makes loads through the reader the map style uses, with
+    features in it.
+    """
+    cutroom = HERE / "cutroom"
+    install = f"sh {SHARE}/cutroom/motion-assets.sh"
+    converter = f"{SHARE}/cutroom/naturalearth.py"
+    fonts = " ".join(shlex.quote(f"{path}={sha256}") for path, sha256 in CUTROOM_MOTION_FONTS.items())
+    layers = " ".join(f"{layer}={sha256}" for layer, sha256 in CUTROOM_NATURAL_EARTH.items())
+    return (
+        image.add_local_file(cutroom / "motion-assets.sh", f"{SHARE}/cutroom/motion-assets.sh", copy=True)
+        .dockerfile_commands(
+            f"RUN {install} fonts {CUTROOM_ARCHIVO_BLACK_COMMIT} {fonts}",
+            f"RUN {install} icons {CUTROOM_LUCIDE_VERSION} {CUTROOM_LUCIDE_SHA256}",
+        )
+        .add_local_file(cutroom / "scripts" / "motionkit" / "naturalearth.py", converter, copy=True)
+        .dockerfile_commands(
+            f"RUN {install} map {CUTROOM_NATURAL_EARTH_VERSION} {CUTROOM_NATURAL_EARTH_LICENSE_SHA256} {converter} {layers}",
+            f"RUN {install} verify {CUTROOM_LUCIDE_ICONS} {converter}",
         )
     )
 

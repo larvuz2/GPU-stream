@@ -32,11 +32,11 @@ in one sentence what kind of video it is and point to the card.
 | Kind | What it is | Starts from | Reference |
 |---|---|---|---|
 | Film & TV | A story told in scenes: a short film, a pilot, an episode, a trailer | The `movie` skill: story, look, library, tests, and shots, all generated; then the edit in the Cut Room | [references/film-tv.md](references/film-tv.md) |
-| Social Media | Short clips made to stop a scroll: highlights, reactions, posts for a page | Footage edited by code: moments, hooks, voice, captions, the cut, the check, and what each post teaches | [references/social-media.md](references/social-media.md) |
+| Social Media | Short clips made to stop a scroll: highlights, reactions, posts for a page | Footage edited by code: moments, hooks, voice, captions, the cut, the check, and what each post teaches; a post with no footage can be drawn by the `motion` skill | [references/social-media.md](references/social-media.md) |
 | Vertical Shows | A serial drama in vertical episodes of a minute or two, each ending on a cliffhanger | The `movie` skill, framed 9:16 and built an episode at a time | [references/vertical-shows.md](references/vertical-shows.md) |
 | Commercials | An ad for a product, a brand, or an event, at a length fixed to the second | The `movie` skill, with the product and the brand first | [references/commercials.md](references/commercials.md) |
 | Music Videos | Pictures cut to one track | The track first, brought or generated; then the `movie` skill's look, library, and shots, cut to it | [references/music-videos.md](references/music-videos.md) |
-| Education | An explainer, a tutorial, a dev diary: one idea, shown and narrated | Footage edited by code, horizontal first, with narration that says what the footage shows | [references/education.md](references/education.md) |
+| Education | An explainer, a tutorial, a dev diary: one idea, shown and narrated | Footage edited by code, horizontal first, with narration that says what the footage shows; an animated explainer with no footage, the `motion` skill | [references/education.md](references/education.md) |
 | Other | Anything the six above do not name | Two questions, then the nearest of the six | [references/other.md](references/other.md) |
 
 A format this table does not list is read as Other.
@@ -101,12 +101,17 @@ crops, captions, and lays voice and music with FFmpeg, and it keeps an edit of s
 (generated shots among them) that takes the person's notes one command at a time. HyperFrames
 composes a video from HTML, CSS, and animation, with footage as one of its layers, which suits
 titles, diagrams, and motion design. Where the job is a poor fit for the engine the state
-names (a long recording to mine for moments with HyperFrames, an animated explainer with no
-footage in the Cut Room), tell the person so in a line, say that Settings, under Video editing,
-changes it, and do the job with the engine the state names.
+names (a long recording to mine for moments with HyperFrames), tell the person so in a line,
+say that Settings, under Video editing, changes it, and do the job with the engine the state
+names.
 
 The takes of a film, an episode, a commercial, or a music video are no part of that choice:
-the `movie` skill has them cut in the Cut Room whichever engine the state names.
+the `movie` skill has them cut in the Cut Room whichever engine the state names. Nor is a
+motion-graphics video (an animated explainer, a story told in animation, a map story, kinetic
+type, a whiteboard explainer, data in motion): the `motion` skill draws it in one of its seven
+styles on the Cut Room whichever engine the state names. Read it from any kind where the person
+asks for one. Where HyperFrames is the person's setting and they want a look of their own
+rather than one of the seven styles, compose it there.
 
 ## Cost and time
 

@@ -574,13 +574,40 @@ edits/<name>-glimpse.mp4     the glimpse
 edits/<name>.mp4             the full render
 ```
 
+## Drawing
+
+### `motion`: a motion-graphics video drawn in code
+
+```text
+cutroom motion styles
+cutroom motion kinds STYLE
+cutroom motion new STYLE --name NAME [--horizontal] [--from TIMING.json] [--force]
+cutroom motion time motion/NAME --voice FILE --script FILE.txt [--lang en] [--words WORDS.json]
+cutroom motion check motion/NAME
+cutroom motion stills motion/NAME [--count 12 | --at F,F,...] [--glimpse]
+cutroom motion render motion/NAME [--glimpse] [--workers N]
+cutroom motion piece PICTURE --look halftone|paper|silhouette --out FILE.png
+cutroom motion preview STYLE [--horizontal] [--at F,F,...] --out FILE.jpg
+cutroom motion icons QUERY [--limit 8]
+```
+
+One world drawn in one of seven styles (`map`, `words`, `board`, `sketch`, `chart`, `theater`,
+`shadow`), a camera that moves across it, and every piece cued on a word of the voice, all from
+the scene file `motion/NAME/scene.json`. `time` writes the voice's words with their frames,
+`check` prints the scene's problems a line each, `stills` draws a labeled sheet of frames, and
+`render` writes `motion/NAME/NAME.mp4` with the voice and the sound mixed, printing its
+estimated minutes first (`--glimpse` writes `motion/NAME/NAME-glimpse.mp4` at half size).
+`icons` lists the line icons whose names match a word, for the `sketch` style. The `motion`
+skill has the recipe, the styles, and the scene file; open it before the first of these
+commands.
+
 ## Checking
 
 ### `check`: the final check
 
 ```text
 cutroom check CLIP.mp4 [--size 1080x1920] [--fps 30] [--caption "post text"] [--lang en]
-    [--rules rules.md] [--lufs -17:-13] [--ass CAPTIONS.ass] [--allow-profanity]
+    [--rules rules.md] [--lufs -17:-13] [--ass CAPTIONS.ass] [--allow-profanity] [--any-length]
 ```
 
 ```text
@@ -599,11 +626,12 @@ RESULT: PASS
 Status 1 on any FAIL. `--size 1920x1080` for a horizontal cut. `--fps 24` for a cut at another
 rate than 30, which an `edit` of 24-frame footage is; it reads a fraction as an edit prints
 one (`--fps 30000/1001`). A cut shorter than 7 s or longer than 60, as an edit often is, fails
-on its length unless `--rules` names a file that says otherwise. `--caption` is the words of the
-post, which are read for swears and for what the rules ask. `--ass` names the captions where
-they are not beside the clip under its own name (a `reveal`'s output: the `.ass` of the video
-it was laid over). `--rules` is a text file with any of these lines, for a platform's or a
-campaign's terms:
+on its length unless `--rules` names a file that says otherwise; `--any-length` passes any
+length where no rules file is given, for a video as long as its story (a `motion` video is as long
+as its voice). `--caption` is the words of the post, which are read for swears and for what the
+rules ask. `--ass` names the captions where they are not beside the clip under its own name (a
+`reveal`'s output: the `.ass` of the video it was laid over). `--rules` is a text file with any
+of these lines, for a platform's or a campaign's terms:
 
 ```text
 min_seconds: 15
