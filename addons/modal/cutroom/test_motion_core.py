@@ -718,6 +718,20 @@ def test_new_drafts_a_whole_words_scene_from_a_timing(project: Path):
     assert again.returncode != 0 and "--force" in again.stderr
 
 
+def test_a_new_scene_plays_the_voice_its_timing_was_heard_from_whatever_its_name(project: Path):
+    said = {**timing.fake_timing(TEXT), "voice": "narration.mp3"}
+    (project / "timing.json").write_text(json.dumps(said), encoding="utf-8")
+    done = subprocess.run([sys.executable, str(MOTION), "new", "words", "--name", "harbor", "--from", "timing.json"], capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+    assert json.loads((project / "motion" / "harbor" / "scene.json").read_text(encoding="utf-8"))["voice"] == "../../narration.mp3"
+    folder = project / "motion" / "board"
+    folder.mkdir(parents=True)
+    (folder / "timing.json").write_text(json.dumps({**said, "voice": "take2.m4a"}), encoding="utf-8")
+    done = subprocess.run([sys.executable, str(MOTION), "new", "board", "--name", "board"], capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+    assert json.loads((folder / "scene.json").read_text(encoding="utf-8"))["voice"] == "take2.m4a", "a skeleton takes the voice of the timing beside it"
+
+
 def test_numbers_print_rounded_half_up_with_separators_sign_prefix_and_suffix():
     assert core.format_number(1234567) == "1,234,567"
     assert core.format_number(8.09, 2) == "8.09"
