@@ -190,6 +190,23 @@ def test_every_cast_option_draws_and_changes_the_puppet():
     assert any(fig.color(m) != dressed.color(m) for m in colors), "outfit colors reach the paper"
 
 
+def test_a_lit_lamp_and_fire_glow_in_the_shadow_look_where_no_card_stands_behind_them():
+    lit_moods = [m for m, md in sn.MOODS.items() if md.lit]
+    dark_moods = [m for m, md in sn.MOODS.items() if not md.lit]
+    assert lit_moods and dark_moods, "some moods light lamps and some do not"
+    for name, material in (("lamp", "lamp"), ("fire", "flame")):
+        cuts = sn.prop_cuts(name, 3, 200.0, 400.0, PX)
+        cx, cy = next(c for c in cuts if c.material == material).points.mean(axis=0)
+        for mood in lit_moods + dark_moods:
+            tone = sn.shadow_tone(mood, "ground")
+            piece = sc.paint_silhouette(cuts, tone, lit=sn.shadow_lit(mood, "ground"))
+            assert piece is not None
+            px = piece.rgba[int(cy) - piece.y, int(cx) - piece.x]
+            assert px[3] > 200, f"the {name}'s {material} is part of the shape at {mood}"
+            shines = np.abs(px[:3].astype(int) - np.array(tone)).max() > 60
+            assert shines == (mood in lit_moods), f"the {name}'s {material} {'shines' if mood in lit_moods else 'is dark'} at {mood}"
+
+
 def test_a_color_given_to_an_extra_reaches_its_paper_and_one_without_keeps_its_own():
     for extra in ch.EXTRAS:
         plain = ch.figure("x", {"kind": "person", "extras": [extra]})
