@@ -122,7 +122,7 @@ def cmd_kinds(a: argparse.Namespace) -> None:
 
 
 def cmd_new(a: argparse.Namespace) -> None:
-    """Write a new scene: the style's draft from a timing, or its skeleton."""
+    """Write a new scene: the style's draft from a timing, or its skeleton, with the voice that timing was heard from."""
     style = style_or_exit(a.style)
     size = (1920, 1080) if a.horizontal else (1080, 1920)
     folder = confined(MOTION / a.name)
@@ -148,6 +148,10 @@ def cmd_new(a: argparse.Namespace) -> None:
         if style.skeleton is not None:
             scene.update(style.skeleton(size))
     scene["style"] = style.name
+    said = confined(a.source) if a.source else folder / "timing.json"
+    heard_from = json.loads(said.read_text(encoding="utf-8")).get("voice") if said.exists() else None
+    if isinstance(heard_from, str):
+        scene["voice"] = os.path.relpath(confined(heard_from, said.parent), folder)
     target = write_json(target, scene)
     print(target)
     print(f"{len(scene.get('elements', []))} elements, {len(scene.get('beats', []))} beats; next: cutroom motion check {folder}")

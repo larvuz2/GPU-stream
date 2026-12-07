@@ -124,7 +124,8 @@ engine_exec(engine_id, "cutroom motion kinds map")
 ```
 
 `new` writes `motion/NAME/scene.json`, a skeleton at 1080 by 1920 (`--horizontal` for 1920 by
-1080) that already points at `voice.wav` and `timing.json` beside it. `kinds` prints every kind
+1080) that already points at `timing.json` beside it and the voice that timing was heard from
+(`voice.wav` where there is no timing yet). `kinds` prints every kind
 of piece the style takes, with its fields. For `words`, `cutroom motion new words --name NAME
 --from motion/NAME/timing.json` writes a whole first draft from the timing, which you then edit.
 
