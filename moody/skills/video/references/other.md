@@ -60,9 +60,11 @@ enough to start.
 | Set a mood (a loop, a visualizer, a title sequence, an art piece) | Music Videos, when there is a track: their pictures cut to it | Music Videos with a track; without one, Film & TV's look and shots, with no script |
 | Mark an occasion (a wedding, a birthday, a year in review) | Music Videos' order of work: the track first, then their footage and photos cut to it in the Cut Room | The same, with generated pictures only where they ask for them |
 
-Words and numbers (a talk, a deck, a set of figures) become a video composed of type, diagrams,
-and motion. That is edited by code, in the engine the turn's state names for it: the `video`
-skill says which engine suits it and what to tell the person where theirs does not.
+Words and numbers (a talk, a deck, a set of figures) become a motion-graphics video, drawn in
+code by the `motion` skill: a chart story for figures, bold words for a talk, a whiteboard sketch
+for an idea. The same skill tells a story with no footage and no generated pictures, on a paper
+stage or as a shadow play. Where the person wants a look of their own composed as HTML instead,
+the `video` skill says which engine makes it.
 
 A mix borrows the workflow of its largest part, and brings the rest in as that workflow's
 material.

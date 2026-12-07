@@ -170,7 +170,8 @@ would choose settles them in one answer.
 
 4. **The kind.** The project's format was chosen when it was made. Read its row in the table
    below; do not ask it again. An Animation project's short is read as a short film and its
-   series as episodes.
+   series as episodes; its motion graphics are the `motion` skill's, drawn in code with no
+   shots.
 5. **Length.** Offer the shortest length that tells this story, and say how many shots it is
    and about what they cost (the table below, and [Cost and time](#cost-and-time)).
 6. **Audience and platform.** Decide them where the story and the kind make them plain, and say

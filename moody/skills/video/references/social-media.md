@@ -38,8 +38,8 @@ Short videos for a feed: made to stop a scroll in the first three seconds and to
 the end. The default way to make one is by code: the footage is mapped, its best moments are
 found, and each becomes a vertical clip with a hook, a voice, and captions, cut and checked by
 commands in the engine the turn's state names for a video edited by code. This is a starting
-point. A post that is better made another way (generated shots, a motion piece with no footage)
-is made that way, and you say so.
+point. A post that is better made another way (generated shots, a motion piece with no footage,
+which the `motion` skill draws by its own rules) is made that way, and you say so.
 
 [first-seconds.md](first-seconds.md) has the evidence for how a clip opens and the rules for its
 hook. Read it before you pick a moment or write a hook.
@@ -77,7 +77,7 @@ entry the file became, `{"tag", "name", "kind"}`, or null) and `link` (their wor
 | `footage`, with a file | Go on: the footage is in the library under the tag the card gave. |
 | `footage`, with a link | Whether the engine can fetch a link, and from where, is in its skill; where it cannot, ask for the file. A file the upload refuses as too large comes as a link. |
 | `footage`, with neither | Ask for the file or the link, in one line. |
-| `nothing` | Ask what the post should show, with three concepts of your own to react to, in the `storytelling` skill's concept form: a format viewers know, the one thing in it they cannot predict, the question it opens, its retell line. Then the material is made first: generated shots (the `movie` skill, at 9:16 and a few seconds each), or a recording they make and bring. |
+| `nothing` | Ask what the post should show, with three concepts of your own to react to, in the `storytelling` skill's concept form: a format viewers know, the one thing in it they cannot predict, the question it opens, its retell line. Then the material is made first: generated shots (the `movie` skill, at 9:16 and a few seconds each), or a recording they make and bring; or, with no material at all, a motion-graphics video drawn in code (the `motion` skill). |
 
 | `goal` | What it changes |
 |---|---|
@@ -323,4 +323,6 @@ differ in what they are good at: the Cut Room cuts existing footage with FFmpeg,
 a clip mined from a recording needs; HyperFrames composes a video from HTML, CSS, and animation
 with footage as one of its layers, which is what a post of type and motion needs. Where the
 engine the state names is the poor fit for what they asked, say so in a line, name the setting
-(Settings, Video editing), and do the job with it.
+(Settings, Video editing), and do the job with it. A post in one of the `motion` skill's styles
+is drawn on the Cut Room whichever engine the state names (the `video` skill, "A video edited by
+code").

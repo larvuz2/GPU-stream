@@ -1,6 +1,6 @@
 ---
 name: cutroom
-description: Edit video by code in the Cut Room, an engine with no application to click. Map footage (a frame for every second, scene cuts, a transcript with word times), find the moments in it, cut vertical clips with captions and a hook, cut explainers under a narration with subtitles, a headline, and music, horizontal and for a phone, keep an edit of several clips and take a director's notes on it (handles, a second more, a flip, a swap, a shot replaced or made again), lay and master voices, mute swearing, check the result, and fit it to a size, all with commands, each cut shown as a small quick glimpse before it is made in full. The same commands run on your own workspace, and it says when an edit is done there and when the Cut Room is started. Use it whenever a turn's state says a video edited by code is made in the Cut Room, which is the default for Social Media and Education videos; for the edit of a film, an episode, a commercial, or a music video made with the movie skill, whatever that state says; and whenever footage or generated shots have to be cut, assembled, changed on the person's notes, captioned, voiced, or measured without a timeline.
+description: Edit video by code in the Cut Room, an engine with no application to click. Map footage (a frame for every second, scene cuts, a transcript with word times), find the moments in it, cut vertical clips with captions and a hook, cut explainers under a narration with subtitles, a headline, and music, horizontal and for a phone, keep an edit of several clips and take a director's notes on it (handles, a second more, a flip, a swap, a shot replaced or made again), lay and master voices, mute swearing, check the result, and fit it to a size, all with commands, each cut shown as a small quick glimpse before it is made in full; it also draws motion-graphics videos in code (`cutroom motion`, whose recipe is the motion skill's). The same commands run on your own workspace, and it says when an edit is done there and when the Cut Room is started. Use it whenever a turn's state says a video edited by code is made in the Cut Room, which is the default for Social Media and Education videos; for the edit of a film, an episode, a commercial, or a music video made with the movie skill, whatever that state says; and whenever footage or generated shots have to be cut, assembled, changed on the person's notes, captioned, voiced, or measured without a timeline.
 ---
 
 <!--
@@ -76,6 +76,8 @@ Answer what it can do from here, without starting an engine; the sections below 
   any size, frame rate, or color standard sit together in one edit.
 - **Shows a glimpse first**: every cut is made small and quick, shown, and made in full only when
   the person says it is right.
+- **Draws motion-graphics videos** with no footage, in seven styles, every piece landing on the
+  word of the voice that names it (`cutroom motion`): the `motion` skill has the recipe.
 - **Where and cost:** a machine on `cpu`, its minutes only; nothing in it costs anything else. Your workspace
   has the same commands ([Your workspace or the Cut Room](#your-workspace-or-the-cut-room)).
 - **Not here:** YouTube addresses are refused from the engine, nothing speaks in it (generate each line with
@@ -98,8 +100,10 @@ Not here: which kind of video to make, the hook's wording, the script, and the w
 post are the `video` skill's. A film's story, look, library, and shots are the `movie` skill's.
 A grade, picture laid over picture, a mix on tracks, and a timeline the person cuts on by hand
 are FilmCraft's (`filmcraft`). Music and sound made from nothing are `generate_audio`'s or
-SoundCraft's. A video composed from type and animation with no footage is HyperFrames'
-(`hyperframes`), where the person has switched it on.
+SoundCraft's. A motion-graphics video drawn in code (an animated explainer, a map story, a story
+told with paper puppets) is made here with `cutroom motion`, by the `motion` skill: open it
+before the first `cutroom motion` command. A video composed from HTML and animation is
+HyperFrames' (`hyperframes`), where the person has switched it on.
 
 ## The loop
 
