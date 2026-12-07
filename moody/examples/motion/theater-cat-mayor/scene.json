@@ -1,0 +1,714 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 4,
+ "tail": 1.3,
+ "music": null,
+ "sounds": "synth",
+ "style": "theater",
+ "cast": {
+  "granny": {
+   "kind": "person",
+   "age": "elder",
+   "build": "slim",
+   "skin": 1,
+   "hair": {
+    "style": "bun",
+    "color": "white"
+   },
+   "outfit": {
+    "top": "dress",
+    "colors": [
+     "deep-blue",
+     "cream"
+    ]
+   },
+   "extras": [
+    "glasses",
+    "cane",
+    {
+     "name": "scarf",
+     "color": "rose"
+    }
+   ]
+  },
+  "kid": {
+   "kind": "person",
+   "age": "child",
+   "skin": 4,
+   "hair": {
+    "style": "curly",
+    "color": "charcoal"
+   },
+   "outfit": {
+    "top": "shirt",
+    "colors": [
+     "sky",
+     "umber"
+    ]
+   }
+  },
+  "trapper": {
+   "kind": "person",
+   "age": "adult",
+   "build": "broad",
+   "skin": 3,
+   "hair": {
+    "style": "short",
+    "color": "umber"
+   },
+   "outfit": {
+    "top": "coat",
+    "colors": [
+     "terracotta",
+     "charcoal"
+    ]
+   },
+   "extras": [
+    "beard",
+    {
+     "name": "hat",
+     "color": "moss"
+    }
+   ]
+  },
+  "stubbs": {
+   "kind": "cat",
+   "color": "ochre",
+   "size": 1.6
+  }
+ },
+ "camera": [
+  {
+   "at": "start",
+   "view": {
+    "at": "far-left+0.02",
+    "zoom": 1.0
+   }
+  },
+  {
+   "at": {
+    "word": "alaska"
+   },
+   "view": {
+    "at": "far-left+0.02",
+    "zoom": 1.03
+   },
+   "dur": 90
+  },
+  {
+   "at": {
+    "word": "so",
+    "off": -6
+   },
+   "view": {
+    "at": "far-left+0.02",
+    "zoom": 1.0
+   },
+   "dur": 24
+  },
+  {
+   "at": {
+    "word": "his",
+    "off": -4
+   },
+   "view": {
+    "at": "far-left+0.17",
+    "zoom": 2.2
+   },
+   "dur": 22
+  },
+  {
+   "at": {
+    "word": "for",
+    "nth": 1
+   },
+   "view": {
+    "at": "far-left+0.02",
+    "zoom": 1.0
+   },
+   "dur": 34
+  },
+  {
+   "at": {
+    "word": "honorary",
+    "off": -6
+   },
+   "view": {
+    "at": "far-left+0.25",
+    "zoom": 1.2
+   },
+   "dur": 24
+  },
+  {
+   "at": {
+    "word": "keeping"
+   },
+   "view": {
+    "at": "left",
+    "zoom": 1.0
+   },
+   "dur": 1
+  },
+  {
+   "at": {
+    "word": "he",
+    "nth": 1
+   },
+   "view": {
+    "at": "left+0.04",
+    "zoom": 1.1
+   },
+   "dur": 45
+  }
+ ],
+ "beats": [
+  {
+   "at": "start",
+   "title": "Talkeetna"
+  },
+  {
+   "at": {
+    "word": "story"
+   },
+   "title": "No one for mayor"
+  },
+  {
+   "at": {
+    "word": "so"
+   },
+   "title": "A cat"
+  },
+  {
+   "at": {
+    "word": "stubbs",
+    "off": -6
+   },
+   "title": "Stubbs"
+  },
+  {
+   "at": {
+    "word": "for",
+    "nth": 1
+   },
+   "title": "Twenty years"
+  },
+  {
+   "at": {
+    "word": "keeping"
+   },
+   "title": "The store"
+  },
+  {
+   "at": {
+    "word": "he",
+    "nth": 1
+   },
+   "title": "Never raised taxes"
+  }
+ ],
+ "elements": [
+  {
+   "id": "village",
+   "kind": "scene",
+   "at": "start",
+   "until": {
+    "word": "keeping"
+   },
+   "setting": "mountains",
+   "time": "day",
+   "seed": 5,
+   "transition": "cut"
+  },
+  {
+   "id": "store",
+   "kind": "scene",
+   "at": {
+    "word": "keeping"
+   },
+   "until": "end",
+   "setting": "room",
+   "time": "day",
+   "seed": 8,
+   "transition": "page",
+   "dur": 20
+  },
+  {
+   "id": "c1",
+   "kind": "caption",
+   "at": "start",
+   "arrive": "none",
+   "until": {
+    "word": "story",
+    "off": -3
+   },
+   "text": "Talkeetna, Alaska"
+  },
+  {
+   "id": "c2",
+   "kind": "caption",
+   "at": {
+    "word": "story"
+   },
+   "until": {
+    "word": "so",
+    "off": -3
+   },
+   "text": "The story goes, the town didn't like anyone running for mayor."
+  },
+  {
+   "id": "c3",
+   "kind": "caption",
+   "at": {
+    "word": "so"
+   },
+   "until": {
+    "word": "stubbs",
+    "off": -9
+   },
+   "text": "So they chose a cat."
+  },
+  {
+   "id": "c4",
+   "kind": "caption",
+   "at": {
+    "word": "stubbs",
+    "off": -6
+   },
+   "until": {
+    "word": "twenty",
+    "off": -2
+   },
+   "text": "His name was Stubbs."
+  },
+  {
+   "id": "c5",
+   "kind": "caption",
+   "at": {
+    "word": "twenty",
+    "off": 2
+   },
+   "until": {
+    "word": "keeping",
+    "off": -2
+   },
+   "text": "For twenty years, he was the honorary mayor..."
+  },
+  {
+   "id": "c6",
+   "kind": "caption",
+   "at": {
+    "word": "hours",
+    "off": 4
+   },
+   "until": {
+    "word": "he",
+    "nth": 1,
+    "off": -3
+   },
+   "text": "...keeping office hours at the general store."
+  },
+  {
+   "id": "c7",
+   "kind": "caption",
+   "at": {
+    "word": "he",
+    "nth": 1
+   },
+   "until": "end",
+   "italic": true,
+   "text": "He never raised taxes once."
+  },
+  {
+   "id": "cabin",
+   "kind": "prop",
+   "prop": "house",
+   "at": "start",
+   "arrive": "none",
+   "until": {
+    "word": "keeping"
+   },
+   "place": "far-left-1.04",
+   "scale": 0.8,
+   "color": "cream",
+   "seed": 2
+  },
+  {
+   "id": "granny1",
+   "kind": "actor",
+   "who": "granny",
+   "at": "start",
+   "until": {
+    "word": "keeping"
+   },
+   "place": "far-left-0.81",
+   "face": "right",
+   "actions": [
+    {
+     "at": {
+      "word": "didn't"
+     },
+     "expression": "angry"
+    },
+    {
+     "at": {
+      "word": "chose"
+     },
+     "expression": "surprised"
+    },
+    {
+     "at": {
+      "word": "cat"
+     },
+     "do": "wave"
+    },
+    {
+     "at": {
+      "word": "cat",
+      "off": 2
+     },
+     "expression": "happy"
+    },
+    {
+     "at": {
+      "word": "his"
+     },
+     "do": "stand"
+    }
+   ]
+  },
+  {
+   "id": "kid1",
+   "kind": "actor",
+   "who": "kid",
+   "at": "start",
+   "until": {
+    "word": "keeping"
+   },
+   "place": "far-left-0.42",
+   "face": "right",
+   "actions": [
+    {
+     "at": {
+      "word": "alaska"
+     },
+     "do": "wave"
+    },
+    {
+     "at": {
+      "word": "town"
+     },
+     "do": "stand"
+    },
+    {
+     "at": {
+      "word": "like"
+     },
+     "expression": "sad"
+    },
+    {
+     "at": {
+      "word": "cat"
+     },
+     "do": "point",
+     "aim": 20
+    },
+    {
+     "at": {
+      "word": "cat",
+      "off": 2
+     },
+     "expression": "happy"
+    },
+    {
+     "at": {
+      "word": "his"
+     },
+     "do": "stand"
+    },
+    {
+     "at": {
+      "word": "mayor",
+      "nth": 1
+     },
+     "do": "jump"
+    }
+   ]
+  },
+  {
+   "id": "trapper1",
+   "kind": "actor",
+   "who": "trapper",
+   "at": "start",
+   "until": {
+    "word": "keeping"
+   },
+   "place": "far-left+0.81",
+   "face": "left",
+   "actions": [
+    {
+     "at": {
+      "word": "didn't"
+     },
+     "do": "talk"
+    },
+    {
+     "at": {
+      "word": "anyone"
+     },
+     "expression": "angry"
+    },
+    {
+     "at": {
+      "word": "so"
+     },
+     "do": "stand"
+    },
+    {
+     "at": {
+      "word": "chose"
+     },
+     "do": "point",
+     "aim": -12
+    },
+    {
+     "at": {
+      "word": "cat"
+     },
+     "expression": "happy"
+    },
+    {
+     "at": {
+      "word": "his"
+     },
+     "do": "stand"
+    },
+    {
+     "at": {
+      "word": "mayor",
+      "nth": 1
+     },
+     "do": "wave"
+    }
+   ]
+  },
+  {
+   "id": "stubbs1",
+   "kind": "actor",
+   "who": "stubbs",
+   "at": "start",
+   "until": {
+    "word": "keeping"
+   },
+   "place": "far-left+1.6",
+   "face": "left",
+   "actions": [
+    {
+     "at": {
+      "word": "running"
+     },
+     "do": "walk",
+     "to": "far-left+0.33"
+    },
+    {
+     "at": {
+      "word": "stubbs"
+     },
+     "do": "wave"
+    },
+    {
+     "at": {
+      "word": "stubbs",
+      "off": 2
+     },
+     "expression": "happy"
+    },
+    {
+     "at": {
+      "word": "years"
+     },
+     "do": "sit"
+    }
+   ]
+  },
+  {
+   "id": "snow",
+   "kind": "weather",
+   "type": "snow",
+   "density": 0.6,
+   "at": {
+    "word": "twenty"
+   },
+   "until": {
+    "word": "keeping"
+   }
+  },
+  {
+   "id": "crown1",
+   "kind": "prop",
+   "prop": "crown",
+   "layer": 1,
+   "at": {
+    "word": "mayor",
+    "nth": 1
+   },
+   "until": {
+    "word": "keeping"
+   },
+   "place": "far-left+0.33",
+   "dx": -0.3,
+   "dy": 0.49,
+   "scale": 0.26
+  },
+  {
+   "id": "granny2",
+   "kind": "actor",
+   "who": "granny",
+   "at": {
+    "word": "keeping"
+   },
+   "until": "end",
+   "place": "left-0.61",
+   "face": "right",
+   "actions": [
+    {
+     "at": {
+      "word": "hours"
+     },
+     "do": "talk"
+    },
+    {
+     "at": {
+      "word": "never"
+     },
+     "do": "stand"
+    },
+    {
+     "at": {
+      "word": "never"
+     },
+     "expression": "happy"
+    }
+   ]
+  },
+  {
+   "id": "trapper2",
+   "kind": "actor",
+   "who": "trapper",
+   "at": {
+    "word": "keeping"
+   },
+   "until": "end",
+   "place": "left+0.67",
+   "face": "left",
+   "actions": [
+    {
+     "at": {
+      "word": "general"
+     },
+     "expression": "happy"
+    },
+    {
+     "at": {
+      "word": "taxes"
+     },
+     "do": "wave"
+    }
+   ]
+  },
+  {
+   "id": "desk",
+   "kind": "prop",
+   "prop": "table",
+   "at": {
+    "word": "keeping"
+   },
+   "arrive": "none",
+   "until": "end",
+   "place": "left+0.11"
+  },
+  {
+   "id": "ledger",
+   "kind": "prop",
+   "prop": "book",
+   "at": {
+    "word": "keeping"
+   },
+   "arrive": "none",
+   "until": "end",
+   "place": "left+0.24",
+   "dy": 0.43,
+   "scale": 0.35,
+   "color": "terracotta"
+  },
+  {
+   "id": "mug",
+   "kind": "prop",
+   "prop": "cup",
+   "at": {
+    "word": "keeping"
+   },
+   "arrive": "none",
+   "until": "end",
+   "place": "left+0.36",
+   "dy": 0.43,
+   "scale": 0.4
+  },
+  {
+   "id": "stubbs2",
+   "kind": "actor",
+   "who": "stubbs",
+   "at": {
+    "word": "keeping"
+   },
+   "until": "end",
+   "place": "left+0.19",
+   "face": "left",
+   "actions": [
+    {
+     "at": "start",
+     "do": "sit"
+    },
+    {
+     "at": {
+      "word": "never"
+     },
+     "expression": "happy"
+    }
+   ]
+  },
+  {
+   "id": "crown2",
+   "kind": "prop",
+   "prop": "crown",
+   "layer": 1,
+   "at": {
+    "word": "keeping"
+   },
+   "arrive": "none",
+   "until": "end",
+   "place": "left+0.19",
+   "dx": -0.3,
+   "dy": 0.49,
+   "scale": 0.26
+  },
+  {
+   "id": "sign",
+   "kind": "tag",
+   "at": {
+    "word": "general"
+   },
+   "until": "end",
+   "place": [
+    1361,
+    600
+   ],
+   "text": "GENERAL STORE",
+   "size": 54,
+   "paper": "deep-blue",
+   "color": "white"
+  }
+ ]
+}

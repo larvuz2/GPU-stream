@@ -1,0 +1,335 @@
+{
+ "size": "1080x1920",
+ "fps": 30,
+ "voice": "voice.wav",
+ "timing": "timing.json",
+ "voice_start": 4,
+ "tail": 1.3,
+ "music": null,
+ "sounds": "synth",
+ "style": "chart",
+ "world": {
+  "panels": [
+   "question",
+   "deadliest",
+   "malaria"
+  ],
+  "columns": 3
+ },
+ "cast": {},
+ "camera": [
+  {
+   "at": "start",
+   "view": "question"
+  },
+  {
+   "at": {
+    "word": "year",
+    "edge": "end",
+    "off": -2
+   },
+   "view": "deadliest",
+   "dur": 16,
+   "ease": "smoother"
+  },
+  {
+   "at": {
+    "word": "kills",
+    "nth": 1,
+    "off": -4
+   },
+   "view": "malaria",
+   "dur": 18,
+   "ease": "smoother"
+  }
+ ],
+ "beats": [
+  {
+   "at": "start",
+   "title": "The question"
+  },
+  {
+   "at": {
+    "word": "sharks",
+    "off": -4
+   },
+   "title": "Sharks"
+  },
+  {
+   "at": {
+    "word": "snakes",
+    "off": -4
+   },
+   "title": "Snakes"
+  },
+  {
+   "at": {
+    "word": "but",
+    "off": -2
+   },
+   "title": "The deadliest"
+  },
+  {
+   "at": {
+    "word": "mosquito",
+    "off": -4
+   },
+   "title": "The mosquito"
+  },
+  {
+   "at": {
+    "word": "kills",
+    "nth": 1,
+    "off": -4
+   },
+   "title": "Malaria"
+  }
+ ],
+ "elements": [
+  {
+   "id": "q-kicker",
+   "kind": "text",
+   "at": {
+    "word": "animal"
+   },
+   "until": "end",
+   "place": [
+    1992,
+    2429
+   ],
+   "anchor": [
+    0,
+    0
+   ],
+   "fixed": false,
+   "font": "type-bold",
+   "size": 36,
+   "color": "accent",
+   "text": "THE QUESTION"
+  },
+  {
+   "id": "q1",
+   "kind": "text",
+   "at": "start",
+   "until": "end",
+   "place": [
+    1992,
+    2489
+   ],
+   "anchor": [
+    0,
+    0
+   ],
+   "fixed": false,
+   "arrive": "none",
+   "sound": null,
+   "font": "heavy",
+   "size": 124,
+   "color": "ink",
+   "text": "Which animal"
+  },
+  {
+   "id": "q2",
+   "kind": "text",
+   "at": "start",
+   "until": "end",
+   "place": [
+    1992,
+    2620
+   ],
+   "anchor": [
+    0,
+    0
+   ],
+   "fixed": false,
+   "arrive": "none",
+   "sound": null,
+   "font": "heavy",
+   "size": 124,
+   "color": "ink",
+   "text": "kills the"
+  },
+  {
+   "id": "q3",
+   "kind": "text",
+   "at": "start",
+   "until": "end",
+   "place": [
+    1992,
+    2751
+   ],
+   "anchor": [
+    0,
+    0
+   ],
+   "fixed": false,
+   "arrive": "none",
+   "sound": null,
+   "font": "heavy",
+   "size": 124,
+   "color": "accent",
+   "text": "most people"
+  },
+  {
+   "id": "q4",
+   "kind": "text",
+   "at": "start",
+   "until": "end",
+   "place": [
+    1992,
+    2882
+   ],
+   "anchor": [
+    0,
+    0
+   ],
+   "fixed": false,
+   "arrive": "none",
+   "sound": null,
+   "font": "heavy",
+   "size": 124,
+   "color": "ink",
+   "text": "each year?"
+  },
+  {
+   "id": "q-line",
+   "kind": "ink",
+   "shape": "underline",
+   "at": {
+    "word": "each"
+   },
+   "until": "end",
+   "points": [
+    [
+     1992,
+     3011
+    ],
+    [
+     2732,
+     3011
+    ]
+   ],
+   "color": "accent",
+   "weight": 14,
+   "dur": 10
+  },
+  {
+   "id": "deaths",
+   "kind": "bars",
+   "at": {
+    "word": "year",
+    "edge": "end"
+   },
+   "until": "end",
+   "place": "deadliest",
+   "kicker": "Worldwide",
+   "title": "People killed\nin a year",
+   "highlight": "Mosquitoes (malaria)",
+   "grow": 28,
+   "source": "International Shark Attack File 2025; WHO snakebite fact sheet (est. 81,000\u2013138,000); WHO World Malaria Report 2025",
+   "data": [
+    {
+     "label": "Sharks",
+     "value": 12,
+     "at": {
+      "word": "sharks"
+     }
+    },
+    {
+     "label": "Snakes (estimate)",
+     "value": 100000,
+     "at": {
+      "word": "snakes"
+     }
+    },
+    {
+     "label": "Mosquitoes (malaria)",
+     "value": 610000,
+     "at": {
+      "word": "mosquito"
+     }
+    }
+   ]
+  },
+  {
+   "id": "sliver",
+   "kind": "note",
+   "at": {
+    "word": "dozen"
+   },
+   "until": "end",
+   "place": [
+    3605,
+    2664
+   ],
+   "text": "its bar is too small to see",
+   "size": 60,
+   "color": "soft",
+   "per_letter": 0.8
+  },
+  {
+   "id": "tease",
+   "kind": "note",
+   "at": {
+    "word": "the",
+    "nth": 1
+   },
+   "until": {
+    "word": "the",
+    "nth": 2,
+    "off": -4
+   },
+   "leave": "fade",
+   "place": [
+    3432,
+    3076
+   ],
+   "text": "the deadliest?",
+   "size": 72
+  },
+  {
+   "id": "rice",
+   "kind": "note",
+   "at": {
+    "word": "weighs"
+   },
+   "until": {
+    "word": "the",
+    "nth": 2,
+    "off": -4
+   },
+   "leave": "fade",
+   "place": [
+    3571,
+    3146
+   ],
+   "text": "weighs less than a grain of rice",
+   "size": 58,
+   "color": "soft",
+   "per_letter": 0.9
+  },
+  {
+   "id": "malaria",
+   "kind": "number",
+   "at": {
+    "word": "kills",
+    "nth": 1
+   },
+   "start": {
+    "word": "six"
+   },
+   "end": {
+    "word": "people",
+    "nth": 1,
+    "edge": "end"
+   },
+   "until": "end",
+   "place": "malaria",
+   "kicker": "Carried by mosquitoes",
+   "title": "Malaria alone",
+   "value": 610000,
+   "label": "people killed in 2024",
+   "source": "WHO World Malaria Report 2025"
+  }
+ ]
+}
