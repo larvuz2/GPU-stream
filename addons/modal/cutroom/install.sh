@@ -9,8 +9,8 @@
 #     install.sh packages
 #     install.sh python LOCK
 #     install.sh fonts INTER_VERSION INTER_SHA256 ARCHIVO_COMMIT ARCHIVO_SHA256 ARCHIVO_LICENSE_SHA256
-#     install.sh whisper NAME REVISION MODEL_SHA256
-#     install.sh yunet REVISION SHA256
+#     install.sh whisper NAME REVISION FILE=SHA256...
+#     install.sh yunet REVISION SHA256 LICENSE_SHA256
 #     install.sh verify
 #
 # Every version and checksum is the launcher's (the `CUTROOM_` constants of
@@ -32,9 +32,11 @@
 # - `whisper`: one CTranslate2 conversion of OpenAI's Whisper from
 #   huggingface.co/Systran/faster-whisper-NAME at REVISION, into
 #   /opt/cutroom/models/faster-whisper-NAME, where the scripts load it from, so
-#   no session fetches a model. The weights are checked against MODEL_SHA256.
+#   no session fetches a model. Each FILE (the weights and the files beside
+#   them) is checked against its SHA256.
 # - `yunet`: the face detector the webcam finder runs, from
-#   huggingface.co/opencv/face_detection_yunet at REVISION.
+#   huggingface.co/opencv/face_detection_yunet at REVISION, and its license,
+#   each checked against its SHA-256.
 # - `verify`: fails the build unless FFmpeg has every filter and encoder the
 #   scripts call, fontconfig finds both families, the packages import, and a
 #   speech model loads from the image.
@@ -109,23 +111,23 @@ PY
   whisper)
     name="$2"
     revision="$3"
-    model_sha256="$4"
+    shift 3
     target="${MODELS}/faster-whisper-${name}"
     url="https://huggingface.co/Systran/faster-whisper-${name}/resolve/${revision}"
     mkdir -p "${target}"
-    for file in config.json tokenizer.json vocabulary.txt; do
-      curl -fsSL --retry 3 -o "${target}/${file}" "${url}/${file}"
+    for pin in "$@"; do
+      fetch "${url}/${pin%%=*}" "${target}/${pin%%=*}" "${pin#*=}"
     done
-    fetch "${url}/model.bin" "${target}/model.bin" "${model_sha256}"
-    record "speech model faster-whisper-${name} (MIT): ${url} model.bin sha256 ${model_sha256}, in ${target}"
+    record "speech model faster-whisper-${name} (MIT): ${url}, each file by sha256 ($*), in ${target}"
     ;;
   yunet)
     revision="$2"
     sha256="$3"
+    license_sha256="$4"
     url="https://huggingface.co/opencv/face_detection_yunet/resolve/${revision}"
     mkdir -p "${MODELS}"
     fetch "${url}/face_detection_yunet_2023mar.onnx" "${MODELS}/face_detection_yunet_2023mar.onnx" "${sha256}"
-    curl -fsSL --retry 3 -o "${MODELS}/face_detection_yunet.LICENSE" "${url}/LICENSE"
+    fetch "${url}/LICENSE" "${MODELS}/face_detection_yunet.LICENSE" "${license_sha256}"
     record "face detector YuNet (MIT): ${url}/face_detection_yunet_2023mar.onnx sha256 ${sha256}, in ${MODELS}"
     ;;
   verify)

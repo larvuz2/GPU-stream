@@ -131,15 +131,34 @@ CUTROOM_ARCHIVO_BLACK_COMMIT = "6ebe737e44fd64ee736bbc6feed6136a6dbfd222"
 CUTROOM_ARCHIVO_BLACK_SHA256 = "dd9a89a019b4849f66ab75455fe7bdf931311042cbb0f0f97acc061539703180"
 CUTROOM_ARCHIVO_BLACK_LICENSE_SHA256 = "3173acd82f8c6159b5b1037b539fcbd4edff68e65c2ea8b9412b5a5ca97b08ff"
 # The speech models the scripts load, huggingface.co/Systran/faster-whisper-<name>: the revision and the
-# SHA-256 of its weights (model.bin); MIT
+# SHA-256 of each file faster-whisper reads from it, the weights (model.bin) and the files beside them; MIT
+_WHISPER_TOKENIZER_SHA256 = "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab"
+_WHISPER_VOCABULARY_SHA256 = "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"
 CUTROOM_WHISPER = {
-    "small": ("536b0662742c02347bc0e980a01041f333bce120", "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671"),
-    "medium": ("08e178d48790749d25932bbc082711ddcfdfbc4f", "9b45e1009dcc4ab601eff815b61d80e60ce3fd8c74c1a14f4a282258286b51ae"),
+    "small": (
+        "536b0662742c02347bc0e980a01041f333bce120",
+        {
+            "model.bin": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671",
+            "config.json": "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828",
+            "tokenizer.json": _WHISPER_TOKENIZER_SHA256,
+            "vocabulary.txt": _WHISPER_VOCABULARY_SHA256,
+        },
+    ),
+    "medium": (
+        "08e178d48790749d25932bbc082711ddcfdfbc4f",
+        {
+            "model.bin": "9b45e1009dcc4ab601eff815b61d80e60ce3fd8c74c1a14f4a282258286b51ae",
+            "config.json": "3622a2ddc41ec0e0fd4e68c13c6830f03b90c38d89aaad184de02c8c642cf807",
+            "tokenizer.json": _WHISPER_TOKENIZER_SHA256,
+            "vocabulary.txt": _WHISPER_VOCABULARY_SHA256,
+        },
+    ),
 }
 # The face detector the webcam finder runs, huggingface.co/opencv/face_detection_yunet: the revision and the
-# SHA-256 of face_detection_yunet_2023mar.onnx; MIT
+# SHA-256 of face_detection_yunet_2023mar.onnx and of the license beside it; MIT
 CUTROOM_YUNET_REVISION = "3cc26e7f1014a5ee5d74a42acee58bafc9d0a310"
 CUTROOM_YUNET_SHA256 = "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"
+CUTROOM_YUNET_LICENSE_SHA256 = "c83b8120c50ccbd4c4f96edf53141bdd566ebb8f8e9227e415326aa1b1aba958"
 # The HyperFrames session's parts that are pinned (`hyperframes_image`, `hyperframes/install.sh`): Node.js's
 # Linux build with the hash nodejs.org's SHASUMS256.txt lists for it, and Chrome for Testing, which the live
 # preview opens in, with the SHA-256 of its chrome-linux64.zip
@@ -660,8 +679,11 @@ def cutroom_tools() -> modal.Image:
         .dockerfile_commands(
             f"RUN {install} python {SHARE}/cutroom/python.lock",
             cutroom_fonts(),
-            *(f"RUN {install} whisper {name} {revision} {sha256}" for name, (revision, sha256) in CUTROOM_WHISPER.items()),
-            f"RUN {install} yunet {CUTROOM_YUNET_REVISION} {CUTROOM_YUNET_SHA256}",
+            *(
+                f"RUN {install} whisper {name} {revision} " + " ".join(f"{file}={sha256}" for file, sha256 in files.items())
+                for name, (revision, files) in CUTROOM_WHISPER.items()
+            ),
+            f"RUN {install} yunet {CUTROOM_YUNET_REVISION} {CUTROOM_YUNET_SHA256} {CUTROOM_YUNET_LICENSE_SHA256}",
             f"RUN {install} verify",
         )
         .add_local_file(HERE / "hyperframes" / "install.sh", f"{SHARE}/hyperframes/install.sh", copy=True)
