@@ -147,6 +147,19 @@
   `POST /v1/projects/{id}/web/publish` (a publish runs the project's own machine command in a job, never in the
   request, and calls a build live only once that job sees it on the workspace Volume), and `POST`/`DELETE /v1/projects/{id}/game/share`, answer the project's owner alone; `GET
   /v1/play/{share}` gives anyone with a link the project's name and the play site's address of its build.
+- Moody's socials (`moody/control/socials.py`, `Sessions.connect_discord_webhook` and the routes under
+  `/v1/socials`): a person's Discord channels, each one webhook whose address is the whole credential to post there.
+  Its principal is the account that connected it, alone: every route reads the row by id and owner, and another
+  account's social is a 404. The address is kept only sealed under `MOODY_SECRET_KEY` (its own purpose, so no other
+  sealed credential opens it), is never in an answer to the page or the agent, and never reaches a machine. A
+  pasted address is taken only where it matches a Discord webhook's shape and is rebuilt on the constant
+  `https://discord.com/api/v10/webhooks/` from its id and token, so the control plane never requests an address a
+  person wrote. Discord's callback (`GET /v1/socials/discord/callback`) carries no credential of the person's: its
+  `state` is HMAC-signed for the `discord` flow, names the account and a page that must lie under the site's own
+  address, and expires in ten minutes, and a state signed for another flow is refused before any code is exchanged.
+  The access token the exchange returns (scopes `webhook.incoming` and `guilds`) is used once, to read the picked
+  server's name from the person's list of servers, and is never kept. The project's agent posts through a social (`social_post`) only with the person's approval or their standing
+  "always" for that project, with mentions never resolved, and from the main agent alone, never a subagent.
 - Local input: other accounts on the same host, through sockets and directories under `/tmp` and
   `$XDG_RUNTIME_DIR` (interposers, CUPS, X11, Wayland, PulseAudio, D-Bus), and through a file-manager directory they
   can write (planted names, FIFOs, set-ID files). `selkies session` keeps the session bus and the system bus it

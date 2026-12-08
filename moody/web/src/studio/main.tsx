@@ -44,12 +44,15 @@
  * deployment open by invitation, and `?demo=still-there` and `?demo=time-limit` the film's
  * machine about to stop unused or to restart at its limit, which the Screen says in a quiet line;
  * `?demo=web-live`, `?demo=web-updating`, `?demo=web-publishing`, and `?demo=web-failed` open the
- * Unreal game's Share in each state of its link.
+ * Unreal game's Share in each state of its link, and `?demo=webhook-only` a server that connects
+ * Discord by a pasted webhook alone.
  *
  * GitHub's callback returns here with `?github=` and what happened (`connected`, `installed` for
  * the GitHub App installed on more repositories, `requested` for an installation an organization's
- * owners were asked for, or `failed`), and the Epic connection's with `?epic=connected` or
- * `?epic=failed`; each is read once and dropped from the address.
+ * owners were asked for, or `failed`), the Epic connection's with `?epic=connected` or
+ * `?epic=failed`, and Discord's with `?social=connected&social_id=` and the social it made, or
+ * `?social=failed`; each is read once and dropped from the address. The demo takes a return from
+ * Discord too, and holds the social it names, so the round trip can be shown without Discord.
  * @module
  */
 import { StrictMode, type ReactNode } from 'react';
@@ -69,6 +72,7 @@ import {
 } from '../lib/supabase';
 import { clearDraftFromAddress, draftFromAddress, keepDraft, takeKeptDraft } from './deeplink';
 import type { EpicReturn, GitHubReturn } from './EnvironmentPanel';
+import type { SocialReturn } from './SocialsPanel';
 import {
   forgetLastKnown,
   holdLastKnown,
@@ -78,7 +82,7 @@ import {
   type Owner,
 } from './lastKnown';
 import { Studio, StudioShell } from './Studio';
-import { EPIC_RESULT_PARAMETER, GITHUB_RESULT_PARAMETER } from './useAccount';
+import { EPIC_RESULT_PARAMETER, GITHUB_RESULT_PARAMETER, SOCIAL_ID_PARAMETER, SOCIAL_RESULT_PARAMETER } from './useAccount';
 
 /** The query parameter that asks for the demo. */
 const DEMO_PARAMETER = 'demo';
@@ -130,6 +134,22 @@ function takeEpicReturn(parameters: URLSearchParams): EpicReturn {
     return null;
   }
   return value === 'connected' ? 'connected' : 'failed';
+}
+
+/**
+ * Reads, and drops from the address, the outcome of a return from Discord's page.
+ *
+ * @param parameters The page's query parameters.
+ * @returns The outcome, or `null` when the page was not opened by that callback. A return that
+ *   says it connected but names no social is taken as a failure, since there is nothing to show.
+ */
+function takeSocialReturn(parameters: URLSearchParams): SocialReturn {
+  const value = takeReturn(parameters, SOCIAL_RESULT_PARAMETER);
+  const id = takeReturn(parameters, SOCIAL_ID_PARAMETER);
+  if (value === null) {
+    return null;
+  }
+  return value === 'connected' && id !== null && id !== '' ? { outcome: 'connected', id } : { outcome: 'failed' };
 }
 
 /**
@@ -187,15 +207,17 @@ async function boot(show: (page: ReactNode) => void): Promise<void> {
       import('./demo'),
       import('./DemoScreen'),
     ]);
+    const socialReturned = takeSocialReturn(parameters);
     show(
       <Studio
-        client={createDemoControlPlane(parameters.get(DEMO_PARAMETER))}
+        client={createDemoControlPlane(parameters.get(DEMO_PARAMETER), socialReturned)}
         email={DEMO_EMAIL}
         demo
         draft={linked}
         onDraftDone={clearDraftFromAddress}
         githubReturned={takeGitHubReturn(parameters)}
         epicReturned={takeEpicReturn(parameters)}
+        socialReturned={socialReturned}
         standIn={DemoScreen}
         onSignOut={() => {
           window.location.assign('/');
@@ -208,6 +230,7 @@ async function boot(show: (page: ReactNode) => void): Promise<void> {
   const kept = takeKeptDraft();
   const githubReturned = takeGitHubReturn(parameters);
   const epicReturned = takeEpicReturn(parameters);
+  const socialReturned = takeSocialReturn(parameters);
   /**
    * The studio of an account.
    *
@@ -227,6 +250,7 @@ async function boot(show: (page: ReactNode) => void): Promise<void> {
       onDraftDone={clearDraftFromAddress}
       githubReturned={githubReturned}
       epicReturned={epicReturned}
+      socialReturned={socialReturned}
       onSignOut={signOut}
       keeping={client === null ? undefined : { owner, restored }}
     />

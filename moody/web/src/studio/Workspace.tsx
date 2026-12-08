@@ -7,8 +7,9 @@
 /**
  * The open project: its header, conversation, and composer in the center, and in the right column
  * the Screen, then Environment (engines, repositories, and what the agent works with) right under
- * it, then the Subagents while one works, then the Latest (the newest version of the
- * piece, once the session has shown one) and the Library, which starts folded.
+ * it, then Socials (where the person's agents post, the same in every project:
+ * `SocialsPanel.tsx`), then the Subagents while one works, then the Latest (the newest version of
+ * the piece, once the session has shown one) and the Library, which starts folded.
  *
  * It renders three regions of the studio's grid (`studio.css`) and is keyed by the project, so
  * opening another project starts its data afresh. Each region knows how to lead to the others: a
@@ -87,6 +88,7 @@ import { LibraryBody } from './LibraryPanel';
 import { WorkingBody } from './WorkingPanel';
 import { describeError } from './messages';
 import { Panel } from './Panel';
+import { SocialsPanel, type SocialReturn } from './SocialsPanel';
 import { DisciplineIcon } from '../components/DisciplineIcon';
 import { disciplineName, normalizeTag } from './present';
 import { describeAnswer } from './ui/answer';
@@ -102,7 +104,7 @@ import {
   type Reveal,
   type Version,
 } from './transcript';
-import { connected, type Account, type Epic, type GitHub, type Projects } from './useAccount';
+import { connected, type Account, type Epic, type GitHub, type Projects, type Socials } from './useAccount';
 import type { WebLinkCalls } from './ShareGame';
 import { useBrowserEngines } from './useBrowserEngine';
 import { useGameEngine, type GameView } from './useGameEngine';
@@ -110,7 +112,7 @@ import { useAttachments } from './useAttachments';
 import { useProject } from './useProject';
 
 /** A module of the right column, by the id it folds under. */
-type Module = 'screen' | 'working' | 'latest' | 'environment' | 'library';
+type Module = 'screen' | 'working' | 'latest' | 'environment' | 'socials' | 'library';
 
 /** A picture of an engine, as the person or the agent put it on screen. */
 interface Picked {
@@ -140,6 +142,12 @@ interface WorkspaceProps {
   epic: Epic;
   /** The outcome of a return from connecting Epic, shown once. */
   epicReturned: EpicReturn;
+  /** The places the person's agents post to, the account's, which every project shows. */
+  socials: Socials;
+  /** The outcome of a return from Discord's page, until the Socials panel takes it. */
+  socialReturned: SocialReturn;
+  /** Called once the Socials panel has taken that return, so no other project shows it again. */
+  onSocialReturnTaken: () => void;
   /** Whether focus mode is on. */
   focus: boolean;
   /** Turns focus mode on or off. */
@@ -271,6 +279,7 @@ export function Workspace(props: WorkspaceProps) {
   // What the Screen's player takes: a document is a version of the work, though nothing plays it.
   const played = useMemo(() => shown.filter((version) => version.media.kind !== 'file'), [shown]);
   const environmentRef = useRef<HTMLDivElement>(null);
+  const socialsRef = useRef<HTMLDivElement>(null);
   const libraryRef = useRef<HTMLDivElement>(null);
   const firstTaken = useRef(false);
 
@@ -733,6 +742,19 @@ export function Workspace(props: WorkspaceProps) {
                 />
               </div>
             </Panel>
+          </div>
+          <div ref={socialsRef}>
+            <SocialsPanel
+              socials={props.socials}
+              health={account.health}
+              open={unfolded('socials')}
+              onToggle={toggle('socials')}
+              returned={props.socialReturned}
+              onReturnTaken={props.onSocialReturnTaken}
+              onReveal={() => {
+                reveal('socials', socialsRef);
+              }}
+            />
           </div>
           {working.length === 0 ? null : (
             <Panel

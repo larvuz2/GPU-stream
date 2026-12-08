@@ -84,6 +84,17 @@
  * Unreal game's Share on a live link, that link with an update under way, its first publish under
  * way, and a live link whose update failed; otherwise it has nothing published, and a publish
  * goes live in seconds, or is refused as the control plane refuses one while its machine is off.
+ * `webhook-only` is the film on a server without a Discord application, which connects Discord by
+ * a pasted webhook alone.
+ *
+ * The account starts with no socials, and its server connects Discord both ways but offline and in
+ * `legacy`. A pasted webhook is checked as the control plane checks one, short of asking Discord:
+ * an address that is not a Discord webhook's is refused, and so is a webhook connected already or
+ * one past {@link MAX_SOCIALS}; it is named after Discord's first webhook where the person named
+ * none. Discord's own page cannot be shown without Discord, so the demo goes straight back to the
+ * page as Discord's callback would, and a return that names a social
+ * (`?demo&social=connected&social_id=`) opens with that social connected through Discord's page,
+ * named after the server picked there.
  *
  * A running engine's clock is the control plane's: it stops {@link MACHINE_IDLE} after its last
  * use, which `keepEngine` makes now, and restarts at {@link MACHINE_LIMIT}. Reading the clock is
@@ -120,7 +131,9 @@ import {
   ApiError,
   DESKTOP_STREAM,
   MAX_REPOS,
+  MAX_SOCIALS,
   NETWORK_ERROR,
+  SOCIAL_NAME_LIMIT,
   type AgentModel,
   type AgentModels,
   type ApiKey,
@@ -143,6 +156,8 @@ import {
   type Session,
   type SettingValue,
   type SkillInfo,
+  type Social,
+  type SocialWay,
   type MessagePriority,
   type SentMessage,
   type StudioEvent,
@@ -181,6 +196,7 @@ import {
 } from './demoKit';
 import { demoBilling, demoRate, demoRates, demoTurnCredits } from './demoBilling';
 import { asksWorld, chosenKind, kindCard, openingTurn, worldTurn } from './demoOpenings';
+import type { SocialReturn } from './SocialsPanel';
 import {
   FILM_DISCIPLINES,
   MOVIE_AGENTS,
@@ -1911,12 +1927,35 @@ function filmOpening(turn: TurnId, at: (seconds: number) => number): Scheduled[]
 }
 
 /**
+ * A Discord webhook's address, as the control plane takes one: on Discord's API under any of its
+ * hosts, naming the webhook and its token. The first group is the webhook's identifier.
+ */
+const DISCORD_WEBHOOK = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api(?:\/v\d+)?\/webhooks\/(\d+)\/[\w-]+\/?$/;
+
+/**
+ * Where a channel of the demo's Discord server opens, as the control plane gives it.
+ *
+ * @param channel A number told apart from every other channel's.
+ * @returns The channel's page in Discord.
+ */
+function demoChannel(channel: number): string {
+  return `https://discord.com/channels/1182736455012345678/11827364550${String(channel).padStart(8, '0')}`;
+}
+
+/** The name Discord gives the first webhook made in a channel, which the person can change there. */
+const DISCORD_FIRST_WEBHOOK = 'Captain Hook';
+/** The server the person picks on Discord's page in the demo, which names the social it makes. */
+const DISCORD_SERVER = 'Short Film Club';
+
+/**
  * Builds a control plane that answers from memory.
  *
  * @param scene The state to open in, as the page's `demo` parameter gave it.
+ * @param discordReturn What the page's address says Discord's page came back with: a social it
+ *   names is connected as the demo opens, as Discord's callback would have connected it.
  * @returns The control plane.
  */
-export function createDemoControlPlane(scene: string | null): ControlPlane {
+export function createDemoControlPlane(scene: string | null, discordReturn: SocialReturn = null): ControlPlane {
   const opened = Date.now();
   const legacy = scene === 'legacy';
   const offline = scene === 'offline';
@@ -2018,6 +2057,27 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
   let epic: EpicStatus = offline
     ? { configured: false, connected: false, login: null, linked: null, detail: null }
     : demoEpic;
+  /** The ways the demo's server connects Discord: none offline or before the studio, and no Discord application in `webhook-only`. */
+  const discordWays: SocialWay[] =
+    offline || legacy ? [] : scene === 'webhook-only' ? ['webhook'] : ['webhook', 'oauth'];
+  /** The webhook each connected social posts through, by the social's identifier, which the page never sees. */
+  const webhooks = new Map<string, string>();
+  let socials: Social[] = [];
+  if (discordReturn?.outcome === 'connected') {
+    webhooks.set(discordReturn.id, `${discordReturn.id}-webhook`);
+    socials = [
+      {
+        id: discordReturn.id,
+        network: 'discord',
+        name: DISCORD_SERVER,
+        via: 'oauth',
+        server: DISCORD_SERVER,
+        url: demoChannel(1),
+        connected_at: new Date(opened).toISOString(),
+        last_posted_at: null,
+      },
+    ];
+  }
   let keys: ApiKey[] = [
     {
       id: 'demo-key-1',
@@ -2113,6 +2173,7 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
     rates: demoRates(),
     tiers: catalog.tiers.slice(0, Math.max(1, catalog.tiers.length - 1)).map((tier) => tier.id),
     media_limit_bytes: DEMO_MEDIA_LIMIT_BYTES,
+    socials: discordWays.length === 0 ? {} : { discord: discordWays },
   };
 
   /**
@@ -2132,6 +2193,32 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
 
   /** Refuses a studio route the way a control plane from before the studio does. */
   const missing = (): Promise<never> => Promise.reject(new ApiError(404, 'Not Found'));
+
+  /**
+   * Finds one of the account's socials.
+   *
+   * @param id The social's identifier.
+   * @returns The social.
+   * @throws ApiError With status 404 for one the account does not have.
+   */
+  function findSocial(id: string): Social {
+    const social = socials.find((candidate) => candidate.id === id);
+    if (social === undefined) {
+      throw new ApiError(404, 'No such social.');
+    }
+    return social;
+  }
+
+  /**
+   * Keeps a social as it now is, in its place among the account's.
+   *
+   * @param social The social.
+   * @returns The same social.
+   */
+  function keepSocial(social: Social): Social {
+    socials = socials.map((candidate) => (candidate.id === social.id ? social : candidate));
+    return social;
+  }
 
   /**
    * Finds a project.
@@ -2564,9 +2651,9 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
     return { share: web.share, build: web.build, now: now / 1000 };
   }
 
-  /** Answers after a moment, as a request over the network would. */
   /** The files apps in the person's tab stored with their projects, by project, app, and name. */
   const browserFiles = new Map<string, Blob>();
+  /** Answers after a moment, as a request over the network would. */
   const soon = <T>(value: () => T, delay = 250): Promise<T> =>
     new Promise((resolve, reject) => {
       window.setTimeout(() => {
@@ -3056,6 +3143,91 @@ export function createDemoControlPlane(scene: string | null): ControlPlane {
     disconnectEpic: () =>
       soon(() => {
         epic = { ...epic, connected: false, login: null, linked: null, detail: null };
+      }),
+    socials: () => (legacy ? missing() : soon(() => socials, 300)),
+    connectDiscordWebhook: (url, given) =>
+      legacy
+        ? missing()
+        : soon(() => {
+            if (discordWays.length === 0) {
+              throw new ApiError(NOT_CONFIGURED, 'Socials are not switched on yet.');
+            }
+            const webhook = DISCORD_WEBHOOK.exec(url.trim())?.[1];
+            if (webhook === undefined) {
+              throw new ApiError(
+                400,
+                'That is not a Discord webhook’s address. In Discord, open the channel’s settings, then Integrations, Webhooks, and Copy Webhook URL.',
+              );
+            }
+            const name = (given ?? '').split(/\s+/).filter(Boolean).join(' ');
+            if (name.length > SOCIAL_NAME_LIMIT) {
+              throw new ApiError(400, `Name it in at most ${String(SOCIAL_NAME_LIMIT)} characters.`);
+            }
+            const same = socials.find((social) => webhooks.get(social.id) === webhook);
+            if (same !== undefined) {
+              throw new ApiError(409, `This channel’s webhook is connected already, as ${same.name}.`);
+            }
+            if (socials.length >= MAX_SOCIALS) {
+              throw new ApiError(409, `An account connects up to ${String(MAX_SOCIALS)} socials. Disconnect one first.`);
+            }
+            counter += 1;
+            const social: Social = {
+              id: `demo-social-${String(counter)}`,
+              network: 'discord',
+              name: name === '' ? DISCORD_FIRST_WEBHOOK : name,
+              via: 'webhook',
+              server: null,
+              url: demoChannel(counter),
+              connected_at: new Date().toISOString(),
+              last_posted_at: null,
+            };
+            webhooks.set(social.id, webhook);
+            socials = [...socials, social];
+            return social;
+          }, 700),
+    connectDiscord: (returnTo) =>
+      legacy
+        ? missing()
+        : soon(() => {
+            if (!discordWays.includes('oauth')) {
+              throw new ApiError(
+                NOT_CONFIGURED,
+                'Connecting through Discord’s page is not switched on here. Paste a webhook’s address instead.',
+              );
+            }
+            if (socials.length >= MAX_SOCIALS) {
+              throw new ApiError(409, `An account connects up to ${String(MAX_SOCIALS)} socials. Disconnect one first.`);
+            }
+            // Discord's page is not the demo's to show: the person comes straight back as its callback sends them.
+            counter += 1;
+            const back = new URL(returnTo);
+            back.searchParams.set('social', 'connected');
+            back.searchParams.set('social_id', `demo-social-${String(counter)}`);
+            return back.href;
+          }),
+    renameSocial: (id, given) =>
+      soon(() => {
+        const social = findSocial(id);
+        const name = given.split(/\s+/).filter(Boolean).join(' ');
+        if (name === '') {
+          throw new ApiError(400, 'Give it a name.');
+        }
+        if (name.length > SOCIAL_NAME_LIMIT) {
+          throw new ApiError(400, `Name it in at most ${String(SOCIAL_NAME_LIMIT)} characters.`);
+        }
+        return keepSocial({ ...social, name });
+      }),
+    testSocial: (id) =>
+      soon(() => {
+        const social = keepSocial({ ...findSocial(id), last_posted_at: new Date().toISOString() });
+        counter += 1;
+        return { social, url: social.url === null ? null : `${social.url}/11827364555${String(counter).padStart(8, '0')}` };
+      }, 800),
+    disconnectSocial: (id) =>
+      soon(() => {
+        findSocial(id);
+        webhooks.delete(id);
+        socials = socials.filter((social) => social.id !== id);
       }),
     // An app in the person's tab is the real one in the demo too: only what it stores with the
     // project is kept here, in memory, and every request the demo's agent makes is this page's.

@@ -265,6 +265,19 @@ class Connect(BaseModel):
     return_to: str
 
 
+class DiscordWebhook(BaseModel):
+    """What connecting a Discord channel by a webhook takes: the webhook's address, and a name for it if the person gave one."""
+
+    url: str
+    name: str | None = None
+
+
+class SocialChanges(BaseModel):
+    """What renaming a social takes."""
+
+    name: str
+
+
 class LinkRepo(BaseModel):
     """What `POST /v1/projects/{pid}/github` takes: a repository to add, and, for the main one, the branch an engine clones."""
 
@@ -514,6 +527,8 @@ def create_app(
             "github": config.github and config.supabase,
             "epic": config.epic and config.supabase,
             "generation": config.generation,
+            # The ways each social network can be connected here, by network; none where socials are off
+            "socials": config.social_ways,
             "outside_tools": config.outside_tools,
             "supabase": config.supabase,
             "billing": config.billing,
@@ -968,6 +983,38 @@ def create_app(
     @app.delete("/v1/epic")
     def epic_disconnect(who: Who) -> dict[str, Any]:
         return service().epic_disconnect(who)
+
+    # Socials: the places every project's agent posts to (`socials.py`)
+
+    @app.get("/v1/socials")
+    def list_socials(who: Who) -> dict[str, Any]:
+        return {"socials": service().socials(who)}
+
+    @app.post("/v1/socials/discord/webhook")
+    def connect_discord_webhook(body: DiscordWebhook, who: Who) -> dict[str, Any]:
+        return {"social": service().connect_discord_webhook(who, body.url, body.name)}
+
+    @app.post("/v1/socials/discord/connect")
+    def discord_connect(body: Connect, request: Request, who: Who) -> dict[str, str]:
+        return {"url": service().discord_connect(who, body.return_to, str(request.base_url))}
+
+    @app.get("/v1/socials/discord/callback")
+    def discord_callback(request: Request, state: str = "", code: str = "", error: str = "") -> Response:
+        destination = service().discord_callback(code, state, error, str(request.base_url))
+        return RedirectResponse(destination, status_code=303)
+
+    @app.patch("/v1/socials/{social_id}")
+    def rename_social(social_id: str, body: SocialChanges, who: Who) -> dict[str, Any]:
+        return {"social": service().rename_social(who, social_id, body.name)}
+
+    @app.post("/v1/socials/{social_id}/test")
+    def test_social(social_id: str, who: Who) -> dict[str, Any]:
+        return service().test_social(who, social_id)
+
+    @app.delete("/v1/socials/{social_id}", status_code=204)
+    def disconnect_social(social_id: str, who: Who) -> Response:
+        service().disconnect_social(who, social_id)
+        return Response(status_code=204)
 
     # The operator's admin page, only where the deployment sets its password (`admin.py`)
 
