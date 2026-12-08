@@ -87,11 +87,15 @@ in the docblocks of [`control/agent.py`](control/agent.py),
    `GITHUB_APP_CLIENT_SECRET`, and `GITHUB_APP_SLUG`.
 4. A GitHub OAuth App, for "Connect Epic": `EPIC_GITHUB_CLIENT_ID` and
    `EPIC_GITHUB_CLIENT_SECRET`.
-5. The deploy, whose address is both apps' callback (`<api>/v1/github/callback`,
-   `<api>/v1/epic/callback`) and `MOODY_API_URL`.
-6. Stripe, to take payments: `STRIPE_SECRET_KEY`, and a webhook endpoint at
+5. A Discord application, for "Continue on Discord" in the Socials panel:
+   `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET`. Optional: without it a
+   person connects a channel by pasting a webhook's address.
+6. The deploy, whose address is the apps' callback (`<api>/v1/github/callback`,
+   `<api>/v1/epic/callback`, `<api>/v1/socials/discord/callback`) and
+   `MOODY_API_URL`.
+7. Stripe, to take payments: `STRIPE_SECRET_KEY`, and a webhook endpoint at
    `<api>/v1/billing/webhook` whose signing secret is `STRIPE_WEBHOOK_SECRET`.
-7. Netlify: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and
+8. Netlify: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and
    `VITE_MOODY_API_URL`.
 
 The order matters only in that the site needs the control plane's address and
@@ -188,6 +192,7 @@ and set:
 | `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` | The client ID and a client secret of the GitHub App users connect their accounts through (below) |
 | `GITHUB_APP_SLUG` | That app's name in its address, `https://github.com/apps/<slug>`, where "Don't see your repository?" sends a user to install it |
 | `EPIC_GITHUB_CLIENT_ID`, `EPIC_GITHUB_CLIENT_SECRET` | The client ID and a client secret of the OAuth App that reads packages, through which a user's own copy of Unreal Engine is pulled (below) |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | The client ID and secret of the Discord application through which a person picks a channel for their socials on Discord's own page (below); without them a channel is connected by its webhook's address. Socials need `MOODY_SECRET_KEY`, which seals each channel's webhook |
 | `MOODY_SECRET_KEY` | A long random string (`python -c 'import secrets; print(secrets.token_urlsafe(48))'`) that signs GitHub's `state` and encrypts the tokens GitHub grants and the Anthropic keys people bring (`STUDIO.md`). Changing it disconnects every GitHub and Epic connection, which their users connect again, and drops every person's own Anthropic key, whose turns run on Moody's key until they add it again. Without it, nobody can bring their own key |
 | `MOODY_INVITE_ONLY` | `true` to serve only the accounts the database's `invites` names (above); unset, anyone who signs in gets an account |
 | `MOODY_TEAM_EMAILS` | The accounts, by email and comma-separated, that may start apps of status `team` (Nuke) |
@@ -280,6 +285,16 @@ authorization; nothing on the app sets it. An OAuth App an earlier deployment
 used for `GITHUB_CLIENT_ID` asked for `repo` too: make a new one for Epic, and
 delete the old one (its page, Advanced, Delete application) with any
 `moody-ghcr-<user id>` Secret it left in Modal.
+
+**Discord.** The Socials panel connects a Discord channel to post to on
+Discord's own page where the deployment has a Discord application. In the
+[Developer Portal](https://discord.com/developers/applications), New
+Application, named as people should see it on Discord's page (its name is the
+webhook's in the channel); under OAuth2, add the redirect
+`<api>/v1/socials/discord/callback`, copy the Client ID to `DISCORD_CLIENT_ID`,
+and reset the secret for `DISCORD_CLIENT_SECRET`. It needs no bot and no
+review: it asks for the `webhook.incoming` scope alone, which lets it post to
+the one channel the person picks and nothing else of their account.
 
 **Unreal Engine.** The catalog offers it as `byol`: anyone may start it, and
 the editor comes once their own Epic account is linked, which the control plane

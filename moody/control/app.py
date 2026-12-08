@@ -76,6 +76,7 @@ REPO = HERE.parent.parent
 DEFINITIONS = ("skills", "agents")
 MODULES = (
     "service.py",
+    "socials.py",
     "billing.py",
     "api.py",
     "admin.py",
@@ -249,6 +250,8 @@ def config() -> Any:
         github_app_slug=os.environ.get("GITHUB_APP_SLUG", ""),
         epic_client_id=os.environ.get("EPIC_GITHUB_CLIENT_ID", ""),
         epic_client_secret=os.environ.get("EPIC_GITHUB_CLIENT_SECRET", ""),
+        discord_client_id=os.environ.get("DISCORD_CLIENT_ID", ""),
+        discord_client_secret=os.environ.get("DISCORD_CLIENT_SECRET", ""),
         secret_key=os.environ.get("MOODY_SECRET_KEY", ""),
         team_emails=frozenset(
             email.strip().lower() for email in os.environ.get("MOODY_TEAM_EMAILS", "").split(",") if email.strip()

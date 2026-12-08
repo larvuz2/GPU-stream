@@ -48,6 +48,7 @@
  * case, the first kept as its one repository whichever column a writer sets,
  * that a shared game's link is one id of its shape that no two projects hold,
  * that an Unreal project's web build is a record in one of its states whose build ids never name a path,
+ * that a social is its account's, one per webhook and network there is, and named,
  * and that the keys a browser holds reach no row and no function. The migrations also
  * apply to a database with no Storage at all, as the first did, moving to the
  * GitHub App drops the OAuth App's grants a database already held, and moving
@@ -729,6 +730,17 @@ check("the migrations apply where there is no Storage", await (async () => {
   }
 })());
 
+// A social is the account's, one per webhook and network there is, and named.
+const social = "insert into social_accounts (user_id, network, name, via, external_id, credential_encrypted) values ($1,$2,$3,$4,$5,'gAAAA-hook')";
+check("an account connects a Discord channel by its webhook", (await refused(social, [A, "discord", "#renders", "webhook", "111"])) === null);
+check("the same webhook is connected once per account",
+  /duplicate key/.test(await refused(social, [A, "discord", "#again", "oauth", "111"]) ?? ""));
+check("another account may connect the same webhook", (await refused(social, [B, "discord", "#renders", "webhook", "111"])) === null);
+check("a social is of a network there is", /check constraint/.test(await refused(social, [A, "myspace", "#x", "webhook", "222"]) ?? ""));
+check("a social has a name of at most 80 characters", /check constraint/.test(await refused(social, [A, "discord", "", "webhook", "333"]) ?? "")
+  && /check constraint/.test(await refused(social, [A, "discord", "x".repeat(81), "webhook", "333"]) ?? ""));
+check("a social is connected one of two ways", /check constraint/.test(await refused(social, [A, "discord", "#x", "bot", "444"]) ?? ""));
+
 // What a browser's keys can reach: nothing, and the sealed Anthropic key least of all.
 await db.exec(`update profiles set anthropic_key_encrypted = 'gAAAA-own', anthropic_key_hint = 'wxyz' where id='${A}'`);
 check("no policy opens a profile to anyone, so its owner's browser does not read the sealed key either",
@@ -743,7 +755,7 @@ for (const role of ["anon", "authenticated"]) {
   check(`${role} sees no session rows`, (await one("select count(*)::int n from sessions")).n === 0);
   check(`${role} sees no api key rows`, (await one("select count(*)::int n from api_keys")).n === 0);
   for (const table of ["projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "invites",
-    "connector_usage", "connector_daily", "connector_resources", "margins", "credit_ledger", "fal_prices"]) {
+    "connector_usage", "connector_daily", "connector_resources", "margins", "credit_ledger", "fal_prices", "social_accounts"]) {
     check(`${role} sees no ${table} rows`, (await one(`select count(*)::int n from ${table}`)).n === 0);
   }
   check(`${role} cannot start a turn`, /permission denied/.test(await refused("select moody_begin_turn($1,$2,'x',120)", [pa.id, A]) ?? "")
