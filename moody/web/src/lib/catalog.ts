@@ -276,6 +276,21 @@ export interface MarginItem {
   percent: number;
 }
 
+/**
+ * A network a person's agents can post to, as the Socials panel offers it.
+ *
+ * Which ways a deployment can connect it are the control plane's to say (`Health.socials`); the
+ * catalog says only which networks there are, in the order they are offered, and which are open yet.
+ */
+export interface SocialNetwork {
+  /** The identifier a social names its network by, and its mark's (`studio/SocialMarks.tsx`). */
+  id: string;
+  /** The network's name. */
+  name: string;
+  /** `available` for a network that can be connected, `soon` for one that is only announced. */
+  status: string;
+}
+
 /** One of the values a setting of kind `choice` offers. */
 export interface SettingOption {
   /** The value the control plane keeps. */
@@ -434,6 +449,8 @@ export interface Catalog {
   plans: Plan[];
   /** What is charged at cost plus a margin, with each default margin. */
   margins: MarginItem[];
+  /** The networks the Socials panel offers, in the order it offers them. */
+  socials: SocialNetwork[];
   /**
    * Pixel icons by name, each twelve rows of twelve cells written as `0` and `1`. A discipline's
    * kinds name theirs here, and the control plane puts the rows on the card that asks the kind.
@@ -574,6 +591,16 @@ export function minutesOn(credits: number, hourCredits: number): number {
  */
 export function findApp(id: string): CatalogApp | undefined {
   return catalog.apps.find((app) => app.id === id);
+}
+
+/**
+ * Looks a social network up by its identifier.
+ *
+ * @param id The network's identifier, as a social names it.
+ * @returns The network, or `undefined` for one the catalog does not list.
+ */
+export function findSocialNetwork(id: string): SocialNetwork | undefined {
+  return catalog.socials.find((network) => network.id === id);
 }
 
 /**

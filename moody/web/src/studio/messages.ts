@@ -8,11 +8,12 @@
  * How the studio words what the control plane reports: a failed request, and why an engine
  * ended.
  *
- * The statuses with a meaning of their own are introduced as what they are (404 a route this
- * control plane does not serve yet, 409 a limit, 503 a feature not configured), the last two
- * followed by the control plane's own explanation of which limit or feature. A 402, out of
- * credits, is the control plane's own sentence alone, since it says whether a plan or a top-up is
- * the way on; anything else is shown in its words alone too.
+ * A failure is shown in the control plane's own words, since its sentence already says what
+ * happened and the way on: a 402 whether a plan or a top-up, a 409 which limit or state stood in
+ * the way, a 503 which feature this deployment has not switched on. A label in front of it would
+ * misname most of them, as a 409 covers a duplicate and an expired connection as well as a limit.
+ * Only the web framework's bare 404, a route this control plane does not serve yet, is put in the
+ * studio's words.
  * @module
  */
 import { ApiError, NOT_FOUND, PAYMENT_REQUIRED } from '../lib/api';
@@ -23,9 +24,6 @@ export const OUT_OF_CREDITS = PAYMENT_REQUIRED;
 
 /** The status of an account the control plane does not serve: one outside its invite list. */
 export const NOT_SERVED = 403;
-
-/** The status of a request that ran into a limit, or a plan that is not in the state it needs. */
-const LIMIT_REACHED = 409;
 
 /** The status of a feature the control plane has not been configured for. */
 export const NOT_CONFIGURED = 503;
@@ -40,20 +38,11 @@ export function describeError(error: unknown): string {
   if (!(error instanceof ApiError)) {
     return 'Something went wrong. Try again in a moment.';
   }
-  switch (error.status) {
-    case OUT_OF_CREDITS:
-      // The control plane's sentence names the way forward for this account (a plan, or a top-up).
-      return error.message;
-    case NOT_FOUND:
-      // The web framework's own answer to a route it does not serve, as opposed to a record it lacks.
-      return error.message === 'Not Found' ? 'This server does not offer that yet.' : error.message;
-    case LIMIT_REACHED:
-      return `You have reached a limit: ${error.message}`;
-    case NOT_CONFIGURED:
-      return `Not switched on yet: ${error.message}`;
-    default:
-      return error.message;
+  // The web framework's own answer to a route it does not serve, as opposed to a record it lacks.
+  if (error.status === NOT_FOUND && error.message === 'Not Found') {
+    return 'This server does not offer that yet.';
   }
+  return error.message;
 }
 
 /**

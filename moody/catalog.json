@@ -1396,6 +1396,17 @@
       "percent": 30
     }
   ],
+  "socials": [
+    { "id": "discord", "name": "Discord", "status": "available" },
+    { "id": "youtube", "name": "YouTube", "status": "soon" },
+    { "id": "tiktok", "name": "TikTok", "status": "soon" },
+    { "id": "instagram", "name": "Instagram", "status": "soon" },
+    { "id": "x", "name": "X", "status": "soon" },
+    { "id": "linkedin", "name": "LinkedIn", "status": "soon" },
+    { "id": "facebook", "name": "Facebook", "status": "soon" },
+    { "id": "threads", "name": "Threads", "status": "soon" },
+    { "id": "bluesky", "name": "Bluesky", "status": "soon" }
+  ],
   "icons": {
     "film": [
       "110110110110",

@@ -199,6 +199,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "assets": {"tag": None, "description": "", "metadata": {}, "media": []},
     "project_events": {"data": {}, "turn_id": None},
     "agent_transcripts": {"subpath": "", "uuid": None},
+    "social_accounts": {"channel_id": "", "guild_id": "", "last_posted_at": None},
     "github_connections": {
         "avatar_url": "", "scope": "", "github_id": None, "name": "", "refresh_token_encrypted": None,
         "token_expires_at": None, "refresh_expires_at": None,
@@ -241,7 +242,7 @@ class FakeStore:
                 table: {}
                 for table in (
                     "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections",
-                    "credit_ledger", "margins", "fal_prices",
+                    "credit_ledger", "margins", "fal_prices", "social_accounts",
                 )
             },
         }
@@ -1392,7 +1393,7 @@ def test_health_is_open_and_says_what_is_configured(world):
     assert client.get("/v1/health").json() == {
         "ok": True, "agent": False, "github": False, "epic": False, "generation": False, "supabase": True,
         "billing": False, "tiers": ["cpu", "t4"], "rates": {"cpu": 49, "t4": 194}, "media_limit_bytes": MEDIA_LIMIT_BYTES,
-        "outside_tools": False,
+        "outside_tools": False, "socials": {},
     }
 
 
@@ -2459,9 +2460,10 @@ def test_health_says_which_integrations_are_configured(studio, world):
     assert studio.client.get("/v1/health").json() == {
         "ok": True, "agent": True, "github": True, "epic": True, "generation": True, "supabase": True, "billing": False,
         "tiers": ["cpu", "t4"], "rates": {"cpu": 49, "t4": 194}, "media_limit_bytes": MEDIA_LIMIT_BYTES, "outside_tools": False,
+        "socials": {"discord": ["webhook"]},
     }
     bare = world[0].get("/v1/health").json()
-    assert (bare["agent"], bare["github"], bare["epic"], bare["generation"]) == (False, False, False, False)
+    assert (bare["agent"], bare["github"], bare["epic"], bare["generation"], bare["socials"]) == (False, False, False, False, {})
 
 
 def test_a_project_is_made_listed_read_changed_and_deleted(studio):
@@ -5606,7 +5608,7 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
     assert all(definition["activity"] in known for definition in TOOLS) and all(built_in.activity in known for built_in in BUILT_INS.values())
     assert {name for name, definition in SPECS.items() if definition["approval"] == "ask"} == {
         "engine_start", "generate_video", "fal_run", "game_character", "game_prop", "treg_call", "connector_call", "github_pr",
-        "github_merge"}, (
+        "github_merge", "social_post"}, (
         "the costly and open-ended runs ask, and so does what the repository's team sees; an image, a sound, a "
         "treg call under its ceiling, and a read of a connected service run at once (costs_nothing)")
     assert {name for name, definition in SPECS.items() if definition["read_only"]} == {
@@ -5614,7 +5616,7 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
         "unreal_assets", "unreal_projects", "fal_models", "fal_model", "treg_search", "treg_tool", "connectors"}
     assert [name for name, definition in SPECS.items() if definition["main_only"]] == [
         "ask_user", "game_character", "game_set", "game_world", "game_prop", "game_script", "show_ui", "artifact", "github_pr",
-        "github_merge"]
+        "github_merge", "social_post"]
     fewer = tmp_path / "catalog.json"
     fewer.write_text(json.dumps({**CATALOG.data, "activities": [a for a in CATALOG.data["activities"] if a["id"] != "creating"]}))
     with pytest.raises(ValueError, match="generate_image"):

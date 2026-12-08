@@ -343,19 +343,67 @@ token. Without the link the engine still starts, as the desktop the editor
 would stream beside, and the studio shows the steps that link GitHub to Epic
 with the "Connect Epic" button.
 
+## Socials
+
+A person connects the places their work is posted to once, and every project's
+agent can post there: a render a routine made every morning goes to the
+team's Discord channel without anyone carrying it. A social belongs to the
+account, as GitHub does, so each project's Socials panel lists the same ones.
+The networks the panel offers are `catalog.json`'s `socials`, each
+`available` or `soon`; the ways this deployment can connect each are the
+health's `socials`, which is empty where it cannot keep a credential (no
+`MOODY_SECRET_KEY`).
+
+Discord is the first, and needs no service between Moody and it: a Discord
+webhook posts a message with files to one channel, and its address is the
+whole credential. A person connects a channel one of two ways:
+
+- **Through Discord's page** (`oauth`), where the deployment has a Discord
+  application (`DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, its redirect
+  `<api>/v1/socials/discord/callback`): the control plane sends the person to
+  Discord's authorization with the `webhook.incoming` scope alone and a signed
+  `state`, Discord has them pick a server and a channel, and the code it
+  returns is traded for the webhook Discord made there. Nothing else of the
+  person's Discord account is asked for or kept.
+- **By pasting a webhook's address** (`webhook`), which needs no application
+  and works on every deployment: in Discord, the channel's settings,
+  Integrations, Webhooks, New Webhook, Copy Webhook URL (it takes the Manage
+  Webhooks permission). The control plane accepts only a Discord webhook's
+  address, rewrites it onto `https://discord.com/api/webhooks/`, and asks
+  Discord for it before keeping it, so a mistyped one is refused at once.
+
+The address is sealed under `MOODY_SECRET_KEY` (purpose `social credential`)
+and never leaves the control plane: not to the page, which sees a social's
+name and where it opens, and not to a machine. Disconnecting forgets it, and
+deletes on Discord a webhook Moody made through Discord's page; one the person
+pasted stays in the channel's settings, where they made it.
+
+The agent posts with `social_post`: a message of up to 2,000 characters and up
+to ten files, from the library by tag or from the project's folder on an engine
+or its workspace, read whole up to 100 MiB in all (Discord itself takes 20 MiB a
+file on a server without boosts, more on a boosted one, and says so where a post
+is larger). A post is seen
+by everyone in the channel, in the person's name, so the person approves each
+one, unless they answered "always" for the project, which is what a routine
+that posts runs on. The project's state lists the connected socials by id and
+name each turn. Discord answers a post with the message, whose link the tool
+returns.
+
 ## Contract: the control plane's API
 
 Every route takes the Supabase access token (`Authorization: Bearer`), as the
-existing routes do, except GitHub's callback, which GitHub's redirect reaches
-with a signed `state` instead, and the play route (`GET /v1/play/{share}`),
+existing routes do, except GitHub's and Discord's callbacks, which their
+redirects reach with a signed `state` instead, and the play route (`GET /v1/play/{share}`),
 which anyone with a shared game's link reaches without one, and answers JSON. Refusals are
 `{"detail": "..."}`, with the same text under `error` for the first pages, and
 the status that says why.
 
 ```text
-GET    /v1/health                          {ok, agent, github, epic, generation, media_limit_bytes, rates}: which
-                                           integrations are configured, the largest file the library takes,
-                                           and each machine tier's price in credits an hour, by tier
+GET    /v1/health                          {ok, agent, github, epic, generation, socials, media_limit_bytes, rates}:
+                                           which integrations are configured, the ways each social network can
+                                           be connected here (`{"discord": ["webhook", "oauth"]}`, `{}` for none),
+                                           the largest file the library takes, and each machine tier's price in
+                                           credits an hour, by tier
 GET    /v1/card-frame                      the document an `html` card's frame is opened on, with the policy that
                                            confines the card; no credential, the same for everyone
 GET    /v1/artifact-frame                  the same document, for an artifact's page, with the card's policy
@@ -478,6 +526,23 @@ GET    /v1/epic                            {configured, connected, login?, linke
 POST   /v1/epic/connect                    {return_to} -> {url}: the Epic OAuth App's authorization page
 GET    /v1/epic/callback                   GitHub returns here; redirects to return_to?epic=connected|failed
 DELETE /v1/epic                            disconnects -> the same as GET /v1/epic
+GET    /v1/socials                         {socials: [Social]}: the person's connected socials, oldest first
+POST   /v1/socials/discord/webhook         {url, name?} -> {social}: connects the Discord channel of a webhook the
+                                           person made; 400 for an address that is not a Discord webhook's, 404
+                                           where Discord does not know it, 409 where it is connected already or
+                                           the account has MAX_SOCIALS (20), 502 where Discord did not answer, 503
+                                           where socials are off
+POST   /v1/socials/discord/connect         {return_to} -> {url}: Discord's page where the person picks a server
+                                           and a channel; 503 without a Discord application, 400 for a return_to
+                                           off the site
+GET    /v1/socials/discord/callback        Discord returns here; redirects to return_to?social=connected&
+                                           social_id=<id>, or social=failed
+PATCH  /v1/socials/{id}                    {name} -> {social}: renames it; 400 for an empty name or one over 80
+                                           characters, 404 for no such social of the person's
+POST   /v1/socials/{id}/test               -> {social, url}: posts one line saying the channel is connected, and
+                                           the message's link; 404 as above, 409 where Discord no longer takes
+                                           the webhook (deleted in the channel), 502 where it did not answer
+DELETE /v1/socials/{id}                    -> 204; forgets it, and deletes a webhook Moody made on Discord
 ```
 
 ```text
@@ -1014,6 +1079,10 @@ PATCH  /v1/me                              {turn_budget_usd?: number | null, tur
 
 ```text
 Project      also {permissions: {tool: "always"}}
+Social       {id, network: "discord", name, via: "webhook" | "oauth", url: string | null, connected_at,
+              last_posted_at: string | null}: a place the person's agents post to. `name` is the
+              person's for it, else the webhook's in Discord; `url` opens the channel in Discord,
+              `null` where Discord did not say its server. The credential is never in it
 Connector    {id, name, kind: "generation" | "repository" | "search" | "license" | "mcp",
               state: "connected" | "available" | "off", detail}: a service the project's agent can
               use, or could once the person connects it. The ids are `fal`, `github`, `web`, and,

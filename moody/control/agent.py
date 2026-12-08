@@ -251,6 +251,16 @@ repository it saves to, and its pull request, its checks, and its merge are
 each read from that one repository and nothing kept across them, so a head
 commit the person agreed to in one repository can only merge that
 repository's pull request.
+
+The agent posts work to the person's socials (`tool_social_post`, `socials.py`):
+a Discord channel they connected once for their whole account, which the
+project's state lists by id and name each turn. A post is seen by everyone in
+the channel, in the person's name, so it waits for the person's approval as a
+pull request does, unless they answered "always" for the project, which is what
+a routine that posts each day runs on; only the agent itself, which can ask the
+person, may post. Its files come from the library or the project's folder as a
+connector call's do (`treg_uploads`), read whole up to what one post carries
+(`socials.UPLOAD_MOST_BYTES`).
 """
 
 from __future__ import annotations
@@ -385,6 +395,7 @@ from service import (
     spending_item,
 )
 import relay
+import socials
 from transcript import Transcript
 from treg import SEARCH_LISTED as TREG_LISTED, SEARCH_MOST as TREG_MOST, NotFetched, TooLarge as TregTooLarge, Treg, TregRefused, urls_in
 from treg import Upload as TregUpload, forwardable as treg_forwardable, media_type_of
@@ -1897,6 +1908,42 @@ TOOLS = [
         activity="processing", approval="ask", main_only=True,
     ),
     tool(
+        "social_post",
+        "Post to one of the person's socials (a Discord channel they connected), as the project's state lists them: a "
+        "message, with files from the library or the project's folder (a render, a cut, a still). Everyone in that "
+        "channel sees it, in the person's name, so post only what the person asked to be posted, or what a routine they "
+        "set up posts; they approve each post unless they allowed it always. A post holds "
+        f"{socials.TEXT_MOST:,} characters and {socials.FILES_MOST} files. Discord takes 20 MiB a file on a server "
+        "without boosts and refuses more: export a lighter cut (H.264 MP4, 720p) of a longer video rather than the "
+        "master. Returns the post's link. With none connected, tell the person to connect one with the + of the "
+        "Socials panel.",
+        {
+            "social": {"type": "string", "description": "The social's id, as the project's state lists it."},
+            "text": {
+                "type": "string",
+                "description": f"The message, up to {socials.TEXT_MOST:,} characters, as Discord's Markdown. Mentions "
+                "(@everyone, a person, a role) are shown as text and notify nobody.",
+            },
+            "files": {
+                "type": "array",
+                "description": "Files the post carries, in the order to show them: a library entry by its tag (its "
+                "newest media, or the one name says), or a file on a running engine or your workspace by a path in the "
+                "project's folder.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "tag": {"type": "string", "description": "A library entry's tag, like @teaser."},
+                        "name": {"type": "string", "description": "With tag: which of the entry's media, by file name."},
+                        "engine_id": ENGINE_OR_WORKSPACE,
+                        "path": {"type": "string", "description": "With engine_id: the file, in the project's folder."},
+                    },
+                },
+            },
+        },
+        ["social"],
+        activity="processing", approval="ask", main_only=True,
+    ),
+    tool(
         "github_read",
         "Read a text file of a linked GitHub repository, or list a folder ('' for the top).",
         {
@@ -3278,6 +3325,7 @@ class Agent:
                 f"Name: {project['name']}",
                 f"Kind: {project['format'] or 'not chosen yet'}",
                 f"GitHub: {linked}",
+                self.socials_state(turn),
                 f"Generation: {'available' if self.generator else 'not configured on this deployment'}",
                 f"Outside tools (treg): {'available' if self.treg else 'not configured on this deployment'}",
                 *self.ready_state(project),
@@ -3591,12 +3639,13 @@ class Agent:
         the repository's whole team, so those two always ask. An engine started in
         their own browser tab runs on their computer and is billed nothing,
         and asking before each one would only stand between the person and
-        the cheaper way to work. A generation or a fal run whose model is
+        the cheaper way to work. A post to a social is seen in their name, so
+        it always asks too. A generation or a fal run whose model is
         neither a preset nor an endpoint id never reaches fal (`is_endpoint`):
         the tool refuses it with fal's closest, without the person being asked
         about a call that cannot run.
         """
-        if name in ("github_pr", "github_merge"):
+        if name in ("github_pr", "github_merge", "social_post"):
             return False
         if name == "engine_start":
             return arguments.get("tier") == browser.TIER
@@ -3632,6 +3681,10 @@ class Agent:
             return "From the agent's branch into the default branch; people watching the repository are notified."
         if name == "github_merge":
             return "Into the default branch, which the whole team works from. A merge is undone with a revert."
+        if name == "social_post":
+            count = len(arguments.get("files") or [])
+            carried = f" with {count} file{'s' if count != 1 else ''}" if count else ""
+            return f"A post{carried} everyone in the channel sees, in your name."
         return ""
 
     def treg_spend_detail(self, arguments: dict[str, Any]) -> str:
@@ -3813,6 +3866,7 @@ class Agent:
         model = arguments.get("model")
         on = f" on {model}" if isinstance(model, str) and model not in (*IMAGE_MODELS, *VIDEO_MODELS) else ""
         linked = turn.project["github_repos"]
+        posted_to = self.social_title(turn, str(arguments.get("social") or "")) if name == "social_post" else ""
         repo = str(arguments.get("repo") or (linked[0] if len(linked) > 1 else ""))
         hub = f"in {repo}" if repo else "on GitHub"
         return {
@@ -3863,6 +3917,7 @@ class Agent:
             "github_pr": f"Opening a pull request {hub}",
             "github_checks": f"Checking the pull request {hub}",
             "github_merge": f"Merging the pull request {hub}",
+            "social_post": f"Posting to {posted_to}",
             "github_read": f"Reading {arguments.get('path', '') or 'the repository'} from "
             f"{'the agent' if arguments.get('ref') == 'agent' else 'the default'} branch {hub}",
             "unreal_assets": f"Listing the Unreal project's {arguments.get('kind') or 'assets'}"
@@ -5395,21 +5450,23 @@ class Agent:
             summary += f", {credits_said(credits)}" + (" reserved" if called.reserved and called.pending else "")
         return Result(text[:OUTPUT_LIMIT], summary, media=media)
 
-    def treg_uploads(self, turn: Turn, files: list[dict[str, Any]]) -> list[TregUpload]:
-        """The files a treg call uploads, read whole, each from a library entry or a file on a running engine.
+    def treg_uploads(
+        self, turn: Turn, files: list[dict[str, Any]], most: int | None = None
+    ) -> list[TregUpload]:
+        """The files a call uploads, read whole, each from a library entry or a file on a running engine.
 
         A library entry gives its newest media, or the one `name` says; an
         engine gives a file of the project's folder, asked after as
         `library_keep` asks (`file_on_engine`). Neither is read past what one
-        call may upload in all (`treg.UPLOAD_MOST_BYTES`), so a file too large
-        is refused before its bytes move.
+        call may upload in all, `most` (`treg.UPLOAD_MOST_BYTES` for a treg or
+        connector call), so a file too large is refused before its bytes move.
 
         Raises:
             Refused: 400 for a file that names no field, or neither a tag nor an engine and a path, or an entry
                 without that media; 413 for files over what one call uploads; and as `assets_by_tags`,
                 `engine_sandbox`, `folder_path`, and `file_on_engine` do.
         """
-        most = treg_module.UPLOAD_MOST_BYTES
+        most = treg_module.UPLOAD_MOST_BYTES if most is None else most
         uploads: list[TregUpload] = []
         for given in files:
             field = str(given.get("field") or "").strip()
@@ -7481,6 +7538,54 @@ class Agent:
             ),
             f"Merged pull request #{pull['number']} into {pull['base']['ref']} of {repo}",
         )
+
+    # Socials
+
+    def socials_state(self, turn: Turn) -> str:
+        """The project state's line of the person's socials: each by id, network, and name, or how one is connected."""
+        if not self.sessions.config.social_ways:
+            return "Socials: not configured on this deployment"
+        connected = self.sessions.socials(turn.user)
+        if not connected:
+            return "Socials: none connected; the person connects one with the + of the Socials panel"
+        listed = "; ".join(f"{one['id']} ({one['network'].title()}: {one['name']})" for one in connected)
+        return f"Socials, which social_post posts to: {listed}"
+
+    def social_title(self, turn: Turn, social_id: str) -> str:
+        """What a post's title calls its social: its name and network, or "a social" for an id that is none of theirs."""
+        try:
+            row = self.sessions.social_row(turn.user.id, social_id)
+        except Refused:
+            return "a social"
+        return f"{row['name']} on {row['network'].title()}"
+
+    def tool_social_post(
+        self, turn: Turn, social: str, text: str = "", files: list[dict[str, Any]] | None = None
+    ) -> Result:
+        """Post to one of the person's socials, with files from the library or the project's folder (`Sessions.post_social`).
+
+        The social is read afresh, so one the person disconnected during the
+        turn is not posted to, and the post is checked against what Discord
+        takes (`Sessions.check_post`) before any file is read.
+
+        Raises:
+            Refused: 404 for an id that is none of the person's socials, naming those that are; and as
+                `check_post`, `treg_uploads`, and `post_social` do.
+        """
+        try:
+            row = self.sessions.social_row(turn.user.id, social)
+        except Refused as missing:
+            connected = ", ".join(f"{one['id']} ({one['name']})" for one in self.sessions.socials(turn.user))
+            raise Refused(404, f"No social of the person's has the id {social}; connected: {connected or 'none'}.") from missing
+        given = files or []
+        self.sessions.check_post(text, len(given))
+        named = [{**one, "field": f"files[{index}]"} for index, one in enumerate(given)]
+        uploads = self.treg_uploads(turn, named, socials.UPLOAD_MOST_BYTES)
+        posted, url = self.sessions.post_social(
+            row, text, [socials.Upload(one.name, one.data, one.media_type) for one in uploads]
+        )
+        said = {"posted_to": posted["name"], "network": posted["network"], "url": url, "files": [one.name for one in uploads]}
+        return Result(json.dumps(said), f"Posted to {posted['name']}")
 
     # Unreal Engine
 

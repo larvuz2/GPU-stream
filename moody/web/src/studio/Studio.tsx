@@ -8,7 +8,7 @@
  * The studio (`/app/`): the three-pane workspace where a person and the agent make a project.
  *
  * The sidebar lists the projects; the center holds the open project's conversation; the right
- * column holds the Screen over the Environment, Plan, and Library panels. The sidebar and the
+ * column holds the Screen over the Environment, Socials, Plan, and Library panels. The sidebar and the
  * right column fold away, the right column is as wide as the person drags it, and focus mode puts
  * the screen above the conversation and folds the sidebar for as long as it lasts. These are the
  * viewer's own preferences and are remembered in this browser.
@@ -57,6 +57,7 @@ import { engineInAddress } from '../lib/engineHost';
 import { midSentence } from '../lib/format';
 import { isBoolean, isNumber } from '../lib/narrow';
 import type { EpicReturn, GitHubReturn } from './EnvironmentPanel';
+import type { SocialReturn } from './SocialsPanel';
 import { Celebration } from './billing/Celebration';
 import { CreditsDialog } from './billing/CreditsDialog';
 import { CreditsWayContext, wayFor, type CreditsOffer, type CreditsWay } from './billing/credits';
@@ -72,7 +73,7 @@ import { AGENT, BILLING, CONNECTIONS, PROFILE, targetInAddress, writeTabToAddres
 import { Sidebar } from './Sidebar';
 import type { StreamStandIn } from './Stage';
 import { Uninvited } from './Uninvited';
-import { connected, useAccount, useAgentChoices, useEpic, useGitHub, useProjects } from './useAccount';
+import { connected, useAccount, useAgentChoices, useEpic, useGitHub, useProjects, useSocials } from './useAccount';
 import { SidebarButton, Workspace } from './Workspace';
 
 /** The query parameter that names the open project. */
@@ -112,6 +113,8 @@ interface StudioProps {
   githubReturned: GitHubReturn;
   /** The outcome of a return from connecting Epic, shown once. */
   epicReturned: EpicReturn;
+  /** The outcome of a return from Discord's page, shown once by the Socials panel of the project open then. */
+  socialReturned: SocialReturn;
   /** Drawn instead of the stream, where there is none to show. */
   standIn?: StreamStandIn;
   /** Whose screen is kept between visits and what the last one left, or absent where none is, as in the demo. */
@@ -142,6 +145,7 @@ export function Studio({
   onDraftDone,
   githubReturned,
   epicReturned,
+  socialReturned,
   standIn,
   keeping,
 }: StudioProps) {
@@ -150,6 +154,9 @@ export function Studio({
   const projects = useProjects(client, restored?.projects ?? null);
   const github = useGitHub(client);
   const epic = useEpic(client);
+  const socials = useSocials(client);
+  // Held here rather than in a project, so that switching projects does not show the return again.
+  const [socialReturn, setSocialReturn] = useState(socialReturned);
   const agent = useAgentChoices(client, restored?.offer ?? null);
   const narrow = useMediaQuery(NARROW);
 
@@ -289,6 +296,10 @@ export function Studio({
     setFirstMessage(null);
   }, []);
 
+  const takeSocialReturn = useCallback(() => {
+    setSocialReturn(null);
+  }, []);
+
   if (account.refused !== null) {
     return <Uninvited message={account.refused} onRetry={account.refreshMe} onSignOut={onSignOut} />;
   }
@@ -365,6 +376,9 @@ export function Studio({
               githubReturned={githubReturned}
               epic={epic}
               epicReturned={epicReturned}
+              socials={socials}
+              socialReturned={socialReturn}
+              onSocialReturnTaken={takeSocialReturn}
               focus={focus}
               onFocus={setFocusWanted}
               narrow={narrow}
