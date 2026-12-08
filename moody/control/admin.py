@@ -136,6 +136,7 @@ CONNECTORS: dict[str, str] = {
     "web_fetch": "web",
     **{name: "treg" for name in ("treg_search", "treg_tool", "treg_call")},
     **{name: "connectors" for name in ("connectors", "connector_call")},
+    "social_post": "socials",
     **{
         name: ENGINES
         for name in (
