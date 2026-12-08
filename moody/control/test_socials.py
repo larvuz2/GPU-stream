@@ -43,7 +43,8 @@ TOKEN = "T" * 68
 class FakeDiscord:
     """Discord's API, as far as a social reaches it: webhooks by id and token, the authorization's codes, and posts.
 
-    A code is good once and makes a webhook in the channel it names (`codes`).
+    A code is good once and makes a webhook in the channel it names (`codes`),
+    and the access token that comes with it lists the servers the code names.
     A post is kept with its words and files (`posts`); `refusing` answers the
     next request to a webhook with that status and body instead, once.
     Every request is kept (`requests`), so a test can say none was made.
@@ -56,6 +57,9 @@ class FakeDiscord:
         self.deleted: list[str] = []
         self.requests: list[httpx.Request] = []
         self.refusing: tuple[int, dict[str, Any]] | None = None
+        # The servers each access token's person is in, by id and name, and whether that list is refused
+        self.servers: dict[str, list[tuple[str, str]]] = {}
+        self.refusing_guilds = False
         self.serial = itertools.count(900000000000000001)
 
     def add(self, name: str = "Captain Hook", channel: str = "222222222222222222", guild: str = "333333333333333333") -> str:
@@ -70,6 +74,8 @@ class FakeDiscord:
         path = request.url.path
         if path == "/api/v10/oauth2/token":
             return self.exchange(request)
+        if path == "/api/v10/users/@me/guilds":
+            return self.guilds(request)
         prefix = "/api/v10/webhooks/"
         assert path.startswith(prefix), path
         hook_id, _, token = path[len(prefix):].partition("/")
@@ -103,9 +109,18 @@ class FakeDiscord:
             return httpx.Response(400, json={"error": "invalid_grant"})
         url = self.add(picked["name"], picked["channel"], picked["guild"])
         hook = self.webhooks[url.split("/")[-2]]
+        token = f"access-{form['code'][0]}"
+        self.servers[token] = picked.get("servers", [])
         return httpx.Response(
-            200, json={"access_token": "a", "token_type": "Bearer", "scope": socials.SCOPE, "webhook": {**hook, "url": url}}
+            200, json={"access_token": token, "token_type": "Bearer", "scope": socials.SCOPE, "webhook": {**hook, "url": url}}
         )
+
+    def guilds(self, request: httpx.Request) -> httpx.Response:
+        """The servers the person who authorized is in, for the access token that came with their webhook."""
+        token = request.headers.get("authorization", "").removeprefix("Bearer ")
+        if self.refusing_guilds or token not in self.servers:
+            return httpx.Response(401, json={"message": "401: Unauthorized", "code": 0})
+        return httpx.Response(200, json=[{"id": guild, "name": name} for guild, name in self.servers[token]])
 
     @staticmethod
     def read_post(request: httpx.Request) -> tuple[dict[str, Any], list[tuple[str, bytes]]]:
@@ -174,7 +189,7 @@ def test_a_pasted_webhook_is_checked_with_discord_then_kept_sealed_and_listed_wi
     assert kept == {
         "id": kept["id"], "network": "discord", "name": "#daily renders", "via": "webhook",
         "url": "https://discord.com/channels/333333333333333333/222222222222222222",
-        "connected_at": kept["connected_at"], "last_posted_at": None,
+        "server": None, "connected_at": kept["connected_at"], "last_posted_at": None,
     }
     assert [str(request.url) for request in discord.requests] == [f"https://discord.com/api/v10/webhooks/{hook_id}/{TOKEN}"], (
         "the address is rebuilt on Discord's API, never requested as pasted"
@@ -227,10 +242,11 @@ def test_discords_page_connects_the_channel_the_person_picks_and_returns_them_to
     page = urlsplit(started.json()["url"])
     asked = parse_qs(page.query)
     assert (page.scheme, page.netloc, page.path) == ("https", "discord.com", "/oauth2/authorize")
-    assert asked["scope"] == ["webhook.incoming"] and asked["client_id"] == [DISCORD_CLIENT] and asked["response_type"] == ["code"]
+    assert asked["scope"] == ["webhook.incoming guilds"] and asked["client_id"] == [DISCORD_CLIENT] and asked["response_type"] == ["code"]
     assert asked["redirect_uri"] == ["http://testserver/v1/socials/discord/callback"]
 
-    discord.codes["picked"] = {"name": "Moody", "channel": "444444444444444444", "guild": "555555555555555555"}
+    servers = [("111111111111111111", "Elsewhere"), ("555555555555555555", "  Gus's   Studio ")]
+    discord.codes["picked"] = {"name": "Moody", "channel": "444444444444444444", "guild": "555555555555555555", "servers": servers}
     back = connected_on_discord(social, "picked")
     assert back.status_code == 303
     landed = urlsplit(back.headers["location"])
@@ -238,11 +254,20 @@ def test_discords_page_connects_the_channel_the_person_picks_and_returns_them_to
     assert f"{landed.scheme}://{landed.netloc}{landed.path}" == f"{SITE}/app/" and returned["p"] == ["1"]
     assert returned["social"] == ["connected"]
     (kept,) = social.client.get("/v1/socials", headers=auth("alice-token")).json()["socials"]
-    assert kept["id"] == returned["social_id"][0] and kept["via"] == "oauth" and kept["name"] == "Moody"
+    assert kept["id"] == returned["social_id"][0] and kept["via"] == "oauth"
+    assert kept["name"] == "Gus's Studio" and kept["server"] == "Gus's Studio", "named after its server, not the application"
     assert kept["url"] == "https://discord.com/channels/555555555555555555/444444444444444444"
+    renamed = social.client.patch(f"/v1/socials/{kept['id']}", headers=auth("alice-token"), json={"name": "#daily-renders"})
+    assert renamed.json()["social"]["server"] == "Gus's Studio", "a name the person gives keeps the server it posts in"
 
     used = connected_on_discord(social, "picked")
     assert parse_qs(urlsplit(used.headers["location"]).query)["social"] == ["failed"], "a code is good once"
+
+    discord.refusing_guilds = True
+    discord.codes["unlisted"] = {"name": "Moody", "channel": "666666666666666666", "guild": "555555555555555555"}
+    assert parse_qs(urlsplit(connected_on_discord(social, "unlisted").headers["location"]).query)["social"] == ["connected"]
+    unnamed = social.client.get("/v1/socials", headers=auth("alice-token")).json()["socials"][-1]
+    assert unnamed["name"] == "Moody" and unnamed["server"] is None, "a server Discord would not name still connects"
 
 
 def test_a_return_from_discord_that_moody_did_not_send_is_refused_and_a_declined_one_fails(social):

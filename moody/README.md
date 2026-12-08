@@ -293,8 +293,9 @@ Application, named as people should see it on Discord's page (its name is the
 webhook's in the channel); under OAuth2, add the redirect
 `<api>/v1/socials/discord/callback`, copy the Client ID to `DISCORD_CLIENT_ID`,
 and reset the secret for `DISCORD_CLIENT_SECRET`. It needs no bot and no
-review: it asks for the `webhook.incoming` scope alone, which lets it post to
-the one channel the person picks and nothing else of their account.
+review: it asks for the `webhook.incoming` scope, which lets it post to the one
+channel the person picks, and `guilds`, which reads the name of the server that
+channel is in once to name the social, and nothing else of their account.
 
 **Unreal Engine.** The catalog offers it as `byol`: anyone may start it, and
 the editor comes once their own Epic account is linked, which the control plane

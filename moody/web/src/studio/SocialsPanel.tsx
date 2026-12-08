@@ -326,7 +326,9 @@ function SocialRow({ social, onOpen, onTest, onDisconnect }: SocialRowProps) {
         <button
           type="button"
           className="env-main"
-          title={`${social.name} · ${network}`}
+          title={
+            social.server ? `Posts to the channel you picked in ${social.server} on ${network}` : `${social.name} · ${network}`
+          }
           onClick={(event) => {
             onOpen(event.currentTarget);
           }}

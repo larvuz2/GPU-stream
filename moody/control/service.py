@@ -5178,6 +5178,8 @@ class Sessions:
             "network": row["network"],
             "name": row["name"],
             "via": row["via"],
+            # The server its channel is in, where Discord's page named it
+            "server": row.get("guild_name") or None,
             "url": socials.channel_url(row["guild_id"], row["channel_id"]),
             "connected_at": row["created_at"],
             "last_posted_at": row.get("last_posted_at"),
@@ -5229,6 +5231,9 @@ class Sessions:
     def keep_social(self, user_id: str, webhook: Webhook, via: str, name: str) -> dict[str, Any]:
         """Keep a webhook as one of an account's socials, its address sealed, and return its row.
 
+        It is called what the person named it, else after the server its
+        channel is in where Discord's page said, else after the webhook.
+
         Raises:
             Refused: 409 where the account has this webhook connected already, or `MAX_SOCIALS` socials.
         """
@@ -5244,11 +5249,12 @@ class Sessions:
                 {
                     "user_id": user_id,
                     "network": socials.DISCORD,
-                    "name": name or " ".join(webhook.name.split())[: socials.NAME_MOST] or "Discord",
+                    "name": name or " ".join((webhook.server or webhook.name).split())[: socials.NAME_MOST] or "Discord",
                     "via": via,
                     "external_id": webhook.id,
                     "channel_id": webhook.channel_id,
                     "guild_id": webhook.guild_id,
+                    "guild_name": webhook.server,
                     "credential_encrypted": seal(self.config.secret_key, webhook.url, socials.CREDENTIAL),
                 },
             )

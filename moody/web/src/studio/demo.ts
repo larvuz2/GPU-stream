@@ -93,7 +93,8 @@
  * one past {@link MAX_SOCIALS}; it is named after Discord's first webhook where the person named
  * none. Discord's own page cannot be shown without Discord, so the demo goes straight back to the
  * page as Discord's callback would, and a return that names a social
- * (`?demo&social=connected&social_id=`) opens with that social connected through Discord's page.
+ * (`?demo&social=connected&social_id=`) opens with that social connected through Discord's page,
+ * named after the server picked there.
  *
  * A running engine's clock is the control plane's: it stops {@link MACHINE_IDLE} after its last
  * use, which `keepEngine` makes now, and restarts at {@link MACHINE_LIMIT}. Reading the clock is
@@ -170,7 +171,6 @@ import {
 import {
   AGENT_LOOP_SETTING,
   AGENT_MODEL_SETTING,
-  brand,
   catalog,
   defaultSections,
   featuredModel,
@@ -1944,6 +1944,8 @@ function demoChannel(channel: number): string {
 
 /** The name Discord gives the first webhook made in a channel, which the person can change there. */
 const DISCORD_FIRST_WEBHOOK = 'Captain Hook';
+/** The server the person picks on Discord's page in the demo, which names the social it makes. */
+const DISCORD_SERVER = 'Short Film Club';
 
 /**
  * Builds a control plane that answers from memory.
@@ -2067,8 +2069,9 @@ export function createDemoControlPlane(scene: string | null, discordReturn: Soci
       {
         id: discordReturn.id,
         network: 'discord',
-        name: brand,
+        name: DISCORD_SERVER,
         via: 'oauth',
+        server: DISCORD_SERVER,
         url: demoChannel(1),
         connected_at: new Date(opened).toISOString(),
         last_posted_at: null,
@@ -3173,6 +3176,7 @@ export function createDemoControlPlane(scene: string | null, discordReturn: Soci
               network: 'discord',
               name: name === '' ? DISCORD_FIRST_WEBHOOK : name,
               via: 'webhook',
+              server: null,
               url: demoChannel(counter),
               connected_at: new Date().toISOString(),
               last_posted_at: null,

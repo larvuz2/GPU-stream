@@ -361,10 +361,14 @@ whole credential. A person connects a channel one of two ways:
 - **Through Discord's page** (`oauth`), where the deployment has a Discord
   application (`DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, its redirect
   `<api>/v1/socials/discord/callback`): the control plane sends the person to
-  Discord's authorization with the `webhook.incoming` scope alone and a signed
-  `state`, Discord has them pick a server and a channel, and the code it
-  returns is traded for the webhook Discord made there. Nothing else of the
-  person's Discord account is asked for or kept.
+  Discord's authorization with the `webhook.incoming` and `guilds` scopes and a
+  signed `state`, Discord has them pick a server and a channel, and the code it
+  returns is traded for the webhook Discord made there. The access token that
+  comes with it reads the picked server's name once, from the person's list of
+  servers, which names the social (Discord names the webhook after the
+  application, and names a channel to an app only through a bot in its server);
+  nothing else of the person's Discord account is asked for, and the token is
+  not kept.
 - **By pasting a webhook's address** (`webhook`), which needs no application
   and works on every deployment: in Discord, the channel's settings,
   Integrations, Webhooks, New Webhook, Copy Webhook URL (it takes the Manage
@@ -1079,10 +1083,12 @@ PATCH  /v1/me                              {turn_budget_usd?: number | null, tur
 
 ```text
 Project      also {permissions: {tool: "always"}}
-Social       {id, network: "discord", name, via: "webhook" | "oauth", url: string | null, connected_at,
-              last_posted_at: string | null}: a place the person's agents post to. `name` is the
-              person's for it, else the webhook's in Discord; `url` opens the channel in Discord,
-              `null` where Discord did not say its server. The credential is never in it
+Social       {id, network: "discord", name, via: "webhook" | "oauth", server: string | null,
+              url: string | null, connected_at, last_posted_at: string | null}: a place the
+              person's agents post to. `name` is the person's for it, else its server's, else the
+              webhook's in Discord; `server` names the server its channel is in where Discord's page
+              did, `null` for a pasted webhook; `url` opens the channel in Discord, `null` where
+              Discord did not say its server. The credential is never in it
 Connector    {id, name, kind: "generation" | "repository" | "search" | "license" | "mcp",
               state: "connected" | "available" | "off", detail}: a service the project's agent can
               use, or could once the person connects it. The ids are `fal`, `github`, `web`, and,
