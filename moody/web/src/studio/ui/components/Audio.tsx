@@ -19,6 +19,10 @@
  * does not allow the read), the player still works over a flat line: the picture of the sound
  * is an aid, and the sound itself never waits on it.
  *
+ * The file is read, and played, from an address kept live (`useLiveSource` in `freshAddress.ts`):
+ * one about to lapse is signed afresh, at the latest as the pointer or keyboard focus reaches the
+ * player, so a card read hours ago plays as one just read.
+ *
  * A card plays one sound at a time: every player joins the card's set of sounds
  * (`context.ts`), and starting one pauses the others, so two takes are compared by ear without
  * reaching for a second button.
@@ -26,6 +30,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
+import { useLiveSource } from '../../freshAddress';
 import { useCard } from '../context';
 import { text } from '../tree';
 import type { ViewProps } from '../view';
@@ -107,6 +112,8 @@ export function Sound({ url, name, titled = true }: SoundProps) {
   const [time, setTime] = useState(0);
   const [length, setLength] = useState(0);
   const [failed, setFailed] = useState(false);
+  const live = useLiveSource(url);
+  const source = live.src;
 
   // The card knows its sounds, so that it plays one at a time.
   const sounds = card.sounds;
@@ -122,10 +129,13 @@ export function Sound({ url, name, titled = true }: SoundProps) {
   }, [sounds, failed]);
 
   useEffect(() => {
+    if (source === undefined) {
+      return;
+    }
     const leaving = new AbortController();
     void (async () => {
       try {
-        const bytes = await (await fetch(url, { signal: leaving.signal })).arrayBuffer();
+        const bytes = await (await fetch(source, { signal: leaving.signal })).arrayBuffer();
         const decoded = await new OfflineAudioContext(1, 1, 44_100).decodeAudioData(bytes);
         if (!leaving.signal.aborted) {
           setPeaks(peaksOf(decoded));
@@ -138,27 +148,40 @@ export function Sound({ url, name, titled = true }: SoundProps) {
     return () => {
       leaving.abort();
     };
-  }, [url]);
+  }, [source]);
 
   if (failed) {
     return <Missing name={name} />;
   }
   const played = length > 0 ? time / length : 0;
   return (
-    <div className="ui-audio">
+    <div
+      className="ui-audio"
+      onPointerEnter={() => {
+        live.warm(element.current);
+      }}
+      onFocus={() => {
+        live.warm(element.current);
+      }}
+    >
       <audio
         ref={element}
-        src={url}
+        src={source}
         preload="metadata"
         onLoadedMetadata={(event) => {
-          if (Number.isFinite(event.currentTarget.duration)) {
-            setLength(event.currentTarget.duration);
+          const audio = event.currentTarget;
+          if (Number.isFinite(audio.duration)) {
+            setLength(audio.duration);
           }
+          live.resume(audio)?.catch(() => {
+            setPlaying(false);
+          });
         }}
         onTimeUpdate={(event) => {
           setTime(event.currentTarget.currentTime);
         }}
         onPlay={(event) => {
+          live.renewIfLapsing(event.currentTarget);
           setPlaying(true);
           for (const other of sounds) {
             if (other !== event.currentTarget) {
@@ -166,11 +189,16 @@ export function Sound({ url, name, titled = true }: SoundProps) {
             }
           }
         }}
+        onWaiting={(event) => {
+          live.renewIfLapsing(event.currentTarget);
+        }}
         onPause={() => {
           setPlaying(false);
         }}
         onError={() => {
-          setFailed(true);
+          if (!live.renewing()) {
+            setFailed(true);
+          }
         }}
       />
       <button

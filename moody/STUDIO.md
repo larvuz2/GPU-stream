@@ -629,7 +629,11 @@ event's asset, a preview's items, a card's `media`) is signed for the reading of
 the log that returned it, and reading the log again gives a fresh one. A link
 a person follows, to download a file or open it in a tab, is asked for as it
 is followed (`POST /v1/projects/{pid}/links` with the link the page holds), so
-a page left open past the hour never sends its tab to a dead one. A file's
+a page left open past the hour never sends its tab to a dead one. A video or a
+sound the page plays asks the same route for a link it holds within five
+minutes of lapsing: as it is drawn, as the pointer or keyboard focus reaches
+its player, and when play starts or waits for data, so play pressed in a
+conversation open for hours starts as it does in one just read. A file's
 `thumb_url` is its small picture, made when the file arrives and stored beside
 it, and signed in the same reading. A file stored before it had one gets it
 the first time its project's library is read: that reading asks a job to make

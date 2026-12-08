@@ -23,6 +23,7 @@ import { FileText, ImageOff, Music } from 'lucide-react';
 import type { Media } from '../lib/api';
 import { cx } from '../lib/cx';
 import { FileLink } from './FileLink';
+import { LiveAudio } from './LiveAudio';
 import { videoAddress } from './present';
 import { VideoPlayer } from './VideoPlayer';
 
@@ -98,7 +99,7 @@ export function MediaView({ media, label, className, cover = false, onPlayer, as
             <span className="min-w-0 flex-1 truncate">{name}</span>
             {aside}
           </span>
-          <audio ref={onPlayer} src={media.url} controls preload="metadata" className="w-full" onError={fail} />
+          <LiveAudio ref={onPlayer} src={media.url} controls preload="metadata" className="w-full" onError={fail} />
         </div>
       );
     case 'file':

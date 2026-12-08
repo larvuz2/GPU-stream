@@ -23,6 +23,7 @@ import { useId, useState } from 'react';
 import { ExternalLink, FileText, ImageOff } from 'lucide-react';
 import { Dialog } from '../../components/Dialog';
 import type { Embed } from '../markdown';
+import { LiveAudio } from '../LiveAudio';
 import { videoAddress } from '../present';
 import { VideoPlayer } from '../VideoPlayer';
 
@@ -137,7 +138,7 @@ function OtherFile({ item }: FileProps) {
       return (
         <div className="rich-audio">
           <span className="rich-file-name">{item.label}</span>
-          <audio src={item.url} controls preload="metadata" aria-label={item.label} onError={fail} />
+          <LiveAudio src={item.url} controls preload="metadata" aria-label={item.label} onError={fail} />
         </div>
       );
     default:

@@ -46,6 +46,7 @@ import { cx } from '../lib/cx';
 import { clock, shortDateTime, tagText } from '../lib/format';
 import { AssetThumb, MediaThumb } from './AssetThumb';
 import { FileLink } from './FileLink';
+import { useLiveSource } from './freshAddress';
 import { entrySound, filePicture } from './kinds';
 import { MediaView } from './MediaView';
 import { ErrorNotice, Notice } from './Notice';
@@ -563,7 +564,9 @@ interface SoundRowProps {
  * The `audio` element reads nothing before play is pressed (`preload="none"`), so a library of
  * dozens of sounds costs nothing to draw, and its length shows once playing has read it. An
  * address that fails asks for the log to be read again; a new address resets the element, and
- * the same one is loaded afresh on the next press, so pressing play again tries once more.
+ * the same one is loaded afresh on the next press, so pressing play again tries once more. One
+ * about to lapse is signed afresh as the pointer or keyboard focus reaches the row, or as play is
+ * pressed (`useLiveSource`), and plays from that.
  *
  * @param props The component's props.
  * @returns The row.
@@ -574,6 +577,7 @@ function SoundRow({ media, name, tag, openLabel, onOpen, onPlay, onStale }: Soun
   const [time, setTime] = useState(0);
   const [length, setLength] = useState(0);
   const [failed, setFailed] = useState<string | null>(null);
+  const live = useLiveSource(media.url);
 
   /** Plays the sound, or pauses it. */
   function toggle(): void {
@@ -593,7 +597,15 @@ function SoundRow({ media, name, tag, openLabel, onOpen, onPlay, onStale }: Soun
   }
 
   return (
-    <div className="relative flex min-h-9 items-center gap-2.5 py-1">
+    <div
+      className="relative flex min-h-9 items-center gap-2.5 py-1"
+      onPointerEnter={() => {
+        live.warm(element.current);
+      }}
+      onFocus={() => {
+        live.warm(element.current);
+      }}
+    >
       <button
         type="button"
         className="grid size-7 flex-none place-items-center rounded-full bg-white/[0.07] text-fg transition-colors hover:bg-white/[0.13]"
@@ -627,20 +639,28 @@ function SoundRow({ media, name, tag, openLabel, onOpen, onPlay, onStale }: Soun
       ) : null}
       <audio
         ref={element}
-        src={media.url}
+        src={live.src}
         preload="none"
         onPlay={(event) => {
+          live.renewIfLapsing(event.currentTarget);
           setPlaying(true);
           setFailed(null);
           onPlay(event.currentTarget);
+        }}
+        onWaiting={(event) => {
+          live.renewIfLapsing(event.currentTarget);
         }}
         onPause={() => {
           setPlaying(false);
         }}
         onLoadedMetadata={(event) => {
-          if (Number.isFinite(event.currentTarget.duration)) {
-            setLength(event.currentTarget.duration);
+          const audio = event.currentTarget;
+          if (Number.isFinite(audio.duration)) {
+            setLength(audio.duration);
           }
+          live.resume(audio)?.catch(() => {
+            setPlaying(false);
+          });
         }}
         onTimeUpdate={(event) => {
           setTime(event.currentTarget.currentTime);
@@ -649,6 +669,9 @@ function SoundRow({ media, name, tag, openLabel, onOpen, onPlay, onStale }: Soun
           setTime(0);
         }}
         onError={() => {
+          if (live.renewing()) {
+            return;
+          }
           setPlaying(false);
           setFailed(media.url);
           onStale();

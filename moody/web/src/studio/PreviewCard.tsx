@@ -42,6 +42,7 @@ import type { PreviewItem } from '../lib/api';
 import { cx } from '../lib/cx';
 import type { Picture } from './calls';
 import { FileLink, SaveLink } from './FileLink';
+import { LiveAudio } from './LiveAudio';
 import { videoAddress } from './present';
 import { VideoPlayer } from './VideoPlayer';
 
@@ -384,7 +385,7 @@ function PreviewSound({ file, save }: PreviewFileProps) {
         {file.seconds === undefined ? null : <span className="mono text-xs text-faint">{clock(file.seconds)}</span>}
         {save ? <SaveLink media={file} /> : null}
       </span>
-      <audio
+      <LiveAudio
         src={near ? file.url : undefined}
         controls
         preload="metadata"

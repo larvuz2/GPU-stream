@@ -564,7 +564,9 @@ def paint_silhouette(
 
     `lit` maps the materials a style lights to their colors (a window at
     dusk, a punched eye showing the sky; a material lit with None is cut
-    out). `rim` is `(color, angle, width)`: a line of light along the edge
+    out). A lit cut shows its color wherever it lies, over the card or
+    standing clear of it, as a lamp's glass between its post and its cap
+    or a fire's flame above its logs does. `rim` is `(color, angle, width)`: a line of light along the edge
     facing `angle` degrees (0 is the right, 90 is up). `glow` is `(color,
     radius, strength)`: a soft halo around the outline. Silhouettes have no
     texture, as cut card held against a lamp has none.
@@ -601,11 +603,12 @@ def paint_silhouette(
     rgb[:] = np.array(tone, np.float32)
     for material, m in lit_masks.items():
         color = lit[material]
-        mf = m.astype(np.float32) * (1.0 / 255.0) * a
+        mf = m.astype(np.float32) * (1.0 / 255.0)
         if color is None:
             a = a * (1 - mf)
         else:
             rgb += (np.array(color, np.float32) - rgb) * mf[..., None]
+            a = np.maximum(a, mf)
     if rim is not None:
         color, angle, width = rim
         ddx = int(round(math.cos(math.radians(angle)) * width))
