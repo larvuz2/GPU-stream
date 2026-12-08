@@ -48,7 +48,8 @@
  * case, the first kept as its one repository whichever column a writer sets,
  * that a shared game's link is one id of its shape that no two projects hold,
  * that an Unreal project's web build is a record in one of its states whose build ids never name a path,
- * that a social is its account's, one per webhook and network there is, and named,
+ * that a social is its account's, one per webhook and network there is, and named, its server unnamed unless Discord
+ * named it,
  * and that the keys a browser holds reach no row and no function. The migrations also
  * apply to a database with no Storage at all, as the first did, moving to the
  * GitHub App drops the OAuth App's grants a database already held, and moving
@@ -740,6 +741,11 @@ check("a social is of a network there is", /check constraint/.test(await refused
 check("a social has a name of at most 80 characters", /check constraint/.test(await refused(social, [A, "discord", "", "webhook", "333"]) ?? "")
   && /check constraint/.test(await refused(social, [A, "discord", "x".repeat(81), "webhook", "333"]) ?? ""));
 check("a social is connected one of two ways", /check constraint/.test(await refused(social, [A, "discord", "#x", "bot", "444"]) ?? ""));
+const server = "insert into social_accounts (user_id, network, name, via, external_id, credential_encrypted, guild_name) values ($1,'discord','#x','oauth',$2,'gAAAA-hook',$3)";
+check("a social's server is unnamed unless Discord's page named it, in at most 100 characters",
+  (await one("select guild_name from social_accounts where user_id = $1 and external_id = '111'", [A])).guild_name === ""
+  && (await refused(server, [A, "555", "x".repeat(100)])) === null
+  && /check constraint/.test(await refused(server, [A, "556", "x".repeat(101)]) ?? ""));
 
 // What a browser's keys can reach: nothing, and the sealed Anthropic key least of all.
 await db.exec(`update profiles set anthropic_key_encrypted = 'gAAAA-own', anthropic_key_hint = 'wxyz' where id='${A}'`);

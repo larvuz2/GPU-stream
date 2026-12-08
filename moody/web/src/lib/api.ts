@@ -1338,10 +1338,15 @@ export interface Social {
   id: string;
   /** Its network, by the catalog's identifier (`socials` in `catalog.json`), such as `discord`. */
   network: string;
-  /** The person's name for it, else the webhook's name in Discord. */
+  /** The person's name for it, else its server's name, else the webhook's name in Discord. */
   name: string;
   /** How it was connected. */
   via: SocialWay;
+  /**
+   * The server its channel is in, where Discord's page named it; `null` for a pasted webhook, and
+   * absent from a control plane that did not read it yet.
+   */
+  server?: string | null;
   /** The page that opens the channel in Discord, or `null` where Discord did not say its server. */
   url: string | null;
   /** When it was connected, as an ISO 8601 timestamp. */
@@ -2612,6 +2617,7 @@ const isSocial: Guard<Social> = (value): value is Social =>
   isString(value.network) &&
   isString(value.name) &&
   oneOf(SOCIAL_WAYS)(value.via) &&
+  optional(isNullableString)(value.server) &&
   nullable(isWebUrl)(value.url) &&
   isString(value.connected_at) &&
   isNullableString(value.last_posted_at);

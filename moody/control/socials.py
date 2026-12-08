@@ -11,10 +11,13 @@ A person connects one of two ways (`Sessions.social_ways`):
 
 - **Through Discord's page** (`authorize_url`, `Discord.exchange`), where the
   deployment has a Discord application: the authorization asks for the
-  `webhook.incoming` scope alone, Discord has the person pick a server and a
-  channel, and the code it returns is traded for the webhook Discord made
-  there. The access token that comes with it reaches nothing else and is not
-  kept. The `state` is signed and read as GitHub's is (`github_client.sign_state`
+  `webhook.incoming` and `guilds` scopes, Discord has the person pick a server
+  and a channel, and the code it returns is traded for the webhook Discord
+  made there. The access token that comes with it is used once, to read the
+  name of the server the channel is in from the person's list of servers
+  (`guilds`), which names the social, since Discord names the webhook after
+  the application and tells an app a channel's name only through a bot in the
+  server; it is not kept. The `state` is signed and read as GitHub's is (`github_client.sign_state`
   under the flow `discord`), which names the person and the page to return to.
 - **By pasting a webhook's address**, which needs no application: only a
   Discord webhook's address is taken (`webhook_address`), on any of Discord's
@@ -42,7 +45,7 @@ from __future__ import annotations
 import json
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, NamedTuple
 from urllib.parse import urlencode
 
@@ -60,7 +63,9 @@ TOKEN_URL = f"{API_URL}/oauth2/token"
 # Where every webhook is reached, whichever host or API version its address was pasted with
 WEBHOOKS_URL = f"{API_URL}/webhooks/"
 CHANNELS_URL = "https://discord.com/channels/"
-SCOPE = "webhook.incoming"
+SCOPE = "webhook.incoming guilds"
+# The person's servers, which the authorization's access token reads once for the name of the one they picked
+GUILDS_URL = f"{API_URL}/users/@me/guilds"
 # The flow a Discord authorization's state is signed for, and the purpose a social's credential is sealed under
 FLOW = "discord"
 CREDENTIAL = "social credential"
@@ -76,6 +81,8 @@ FILES_MOST = 10
 UPLOAD_MOST_BYTES = 100 * 1024 * 1024
 # The longest name a person gives a social, as the database takes it
 NAME_MOST = 80
+# The longest name Discord gives a server
+SERVER_NAME_MOST = 100
 # How long one request to Discord may take: a post's files go up in it
 REQUEST_SECONDS = 120.0
 # The longest wait Discord may name for a post to be retried once rather than refused
@@ -101,6 +108,8 @@ class Webhook:
     channel_id: str
     # The server the channel is in; empty where Discord did not say
     guild_id: str
+    # That server's name, read where the person authorized on Discord's page; empty for a pasted webhook
+    server: str = ""
 
     @property
     def url(self) -> str:
@@ -192,7 +201,29 @@ class Discord:
         )
         if response.is_error:
             raise _refusal(response)
-        return _webhook(response.json().get("webhook"))
+        granted = response.json()
+        webhook = _webhook(granted.get("webhook"))
+        return replace(webhook, server=self.server_name(str(granted.get("access_token") or ""), webhook.guild_id))
+
+    def server_name(self, access_token: str, guild_id: str) -> str:
+        """The name of the server a webhook was made in, from the list of servers of the person who authorized it.
+
+        A person is in at most 200 servers, which is one page of the list.
+        The name only labels the social, so where Discord does not give it
+        (a refusal, no answer, a server missing from the list) it is empty and
+        the channel connects all the same.
+        """
+        if not (access_token and guild_id):
+            return ""
+        try:
+            response = self.http.get(GUILDS_URL, params={"limit": 200}, headers={"Authorization": f"Bearer {access_token}"})
+            servers = response.json() if response.is_success else []
+        except (httpx.HTTPError, ValueError):
+            return ""
+        for server in servers if isinstance(servers, list) else []:
+            if isinstance(server, dict) and server.get("id") == guild_id and isinstance(server.get("name"), str):
+                return " ".join(server["name"].split())[:SERVER_NAME_MOST]
+        return ""
 
     def webhook(self, webhook_id: str, token: str) -> Webhook:
         """A webhook as Discord describes it, by its id and token, which is how a pasted one is checked.

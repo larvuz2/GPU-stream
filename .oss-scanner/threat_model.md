@@ -157,7 +157,8 @@
   person wrote. Discord's callback (`GET /v1/socials/discord/callback`) carries no credential of the person's: its
   `state` is HMAC-signed for the `discord` flow, names the account and a page that must lie under the site's own
   address, and expires in ten minutes, and a state signed for another flow is refused before any code is exchanged.
-  The project's agent posts through a social (`social_post`) only with the person's approval or their standing
+  The access token the exchange returns (scopes `webhook.incoming` and `guilds`) is used once, to read the picked
+  server's name from the person's list of servers, and is never kept. The project's agent posts through a social (`social_post`) only with the person's approval or their standing
   "always" for that project, with mentions never resolved, and from the main agent alone, never a subagent.
 - Local input: other accounts on the same host, through sockets and directories under `/tmp` and
   `$XDG_RUNTIME_DIR` (interposers, CUPS, X11, Wayland, PulseAudio, D-Bus), and through a file-manager directory they
