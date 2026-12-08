@@ -25,6 +25,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import socials
+from agent import SPECS, TOOL_NAMES
 from api import create_app
 from github_client import sign_state, unseal
 from service import MAX_SOCIALS, Sessions
@@ -342,7 +343,7 @@ def test_the_agent_posts_a_library_file_to_the_social_the_projects_state_lists(s
     model.script(reply(say("Posting it."), posted), reply(say("Posted.")))
     message(client, film["id"], "Post the teaser to Discord")
     _, state = said(model.requests[0])
-    assert f"Socials, which social_post posts to: {social_id} (Discord: #renders)" in state
+    assert f"Socials, which social_post posts to only when the person asks for a post (files to send or show them go to preview): {social_id} (Discord: #renders)" in state
     result = tool_results(model.requests[-1])[posted["id"]]
     assert not result.get("is_error"), result
     (post,) = discord.posts
@@ -351,6 +352,14 @@ def test_the_agent_posts_a_library_file_to_the_social_the_projects_state_lists(s
     assert said_back["posted_to"] == "#renders" and said_back["url"].endswith(f"/{post['id']}") and said_back["files"] == ["teaser.mp4"]
     started = next(e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start")
     assert started["title"] == "Posting to #renders on Discord"
+
+
+def test_the_agent_is_told_to_post_only_when_asked_and_to_show_files_it_is_asked_to_send_in_the_conversation():
+    told = " ".join(SPECS["social_post"]["description"].split())
+    assert "post only when the person asks for a post there in this conversation" in told
+    assert "Being asked to send, show, or give the person files means this conversation: show them with `preview`, never post them" in told
+    assert "The approval a post waits for is not a way to ask" in told, "an approval card is no question about whether to post"
+    assert "preview" in TOOL_NAMES
 
 
 def test_a_post_waits_for_the_person_and_one_they_decline_is_never_sent(social):

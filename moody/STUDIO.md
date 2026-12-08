@@ -389,8 +389,10 @@ file on a server without boosts, more on a boosted one, and says so where a post
 is larger). A post is seen
 by everyone in the channel, in the person's name, so the person approves each
 one, unless they answered "always" for the project, which is what a routine
-that posts runs on. The project's state lists the connected socials by id and
-name each turn. Discord answers a post with the message, whose link the tool
+that posts runs on. That approval is no way of asking: the agent posts only
+when the person asks for a post (or a routine they set up says to), and files
+the person asks to be sent or shown go to the conversation (`preview`). The
+project's state lists the connected socials by id and name each turn. Discord answers a post with the message, whose link the tool
 returns.
 
 ## Contract: the control plane's API
