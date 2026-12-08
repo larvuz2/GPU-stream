@@ -32,13 +32,15 @@
  * Comparing puts an earlier or later version beside the one on screen. The second player has no
  * controls and no sound: at each reading of the first one's clock it is set to play, pause, and
  * stand where the first does, at the same time on the clock, which is the same moment of the
- * piece only up to the first cut that differs.
+ * piece only up to the first cut that differs. It plays from an address kept live as the first
+ * player's does (`useLiveSource` in `freshAddress.ts`), renewed as the pointer reaches the view.
  * @module
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Download, MessageSquare } from 'lucide-react';
 import { shortDateTime } from '../lib/format';
 import { FileLink } from './FileLink';
+import { useLiveSource } from './freshAddress';
 import { MediaView } from './MediaView';
 import { tracksEnd, tracksOf, type Block, type Lane, type LaneId, type Tracked } from './tracks';
 import type { Version } from './transcript';
@@ -201,6 +203,7 @@ export function VersionsScreen({ versions, onShow }: VersionsScreenProps) {
       ? undefined
       : versions.find((version) => version.key === against && version.key !== shown.key && version.media.kind === 'video');
   const otherKey = other?.key ?? null;
+  const beside = useLiveSource(other?.media.url);
   // The second player of a comparison follows each reading of the first one's clock.
   useEffect(() => {
     const follower = secondRef.current;
@@ -246,6 +249,9 @@ export function VersionsScreen({ versions, onShow }: VersionsScreenProps) {
         className="versions-view"
         data-kind={shown.media.kind}
         data-compare={other !== undefined}
+        onPointerEnter={() => {
+          beside.warm(secondRef.current);
+        }}
         style={{
           '--versions-shape': Math.min(16 / 9, Math.max(1, shown.aspect ?? 16 / 9)) * (other === undefined ? 1 : 2),
         }}
@@ -255,10 +261,19 @@ export function VersionsScreen({ versions, onShow }: VersionsScreenProps) {
             <video
               key={other.key}
               ref={secondRef}
-              src={other.media.url}
+              src={beside.src}
               muted
               playsInline
               preload="metadata"
+              onPlay={(event) => {
+                beside.renewIfLapsing(event.currentTarget);
+              }}
+              onWaiting={(event) => {
+                beside.renewIfLapsing(event.currentTarget);
+              }}
+              onLoadedMetadata={(event) => {
+                void beside.resume(event.currentTarget)?.catch(() => undefined);
+              }}
               aria-label={`${nameOf(other)}, playing beside ${nameOf(shown)} with no sound`}
             />
             <figcaption>{nameOf(other)}</figcaption>

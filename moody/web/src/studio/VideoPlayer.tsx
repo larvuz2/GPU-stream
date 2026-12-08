@@ -42,12 +42,19 @@
  * (`webkitEnterFullscreen`, declared in `video-env.d.ts`), and where neither is offered there is
  * no button. Nothing autoplays, a video starts with its sound on, and there is no loading
  * animation while it buffers.
+ *
+ * The file plays from an address kept live ({@link useLiveSource}): one about to lapse is signed
+ * afresh before the element is given it, as the pointer or keyboard focus reaches the player, and
+ * when a play starts or waits for data on one, so a press of play on a conversation open for hours
+ * plays as it does on one just read. While the fresh address loads, the controls stay as the press
+ * left them.
  * @module
  */
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { Maximize, Minimize, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { clock } from '../lib/format';
 import { cx } from '../lib/cx';
+import { useLiveSource } from './freshAddress';
 import './video-player.css';
 
 /** How long the bar stays up after the pointer last moved or the picture was tapped, in milliseconds. */
@@ -123,6 +130,7 @@ export function VideoPlayer({
   const [onBar, setOnBar] = useState(false);
   const [scrubbing, setScrubbing] = useState(false);
   const [full, setFull] = useState(false);
+  const live = useLiveSource(src);
 
   const attach = useCallback(
     (video: HTMLVideoElement | null): void => {
@@ -245,6 +253,9 @@ export function VideoPlayer({
           wake();
         }
       }}
+      onPointerEnter={() => {
+        live.warm(element.current);
+      }}
       onPointerLeave={(event: PointerEvent) => {
         if (event.pointerType !== 'touch') {
           setWokeAt(0);
@@ -253,6 +264,7 @@ export function VideoPlayer({
       }}
       onKeyDown={wake}
       onFocus={(event) => {
+        live.warm(element.current);
         if (event.target.matches(':focus-visible')) {
           wake();
         }
@@ -260,7 +272,7 @@ export function VideoPlayer({
     >
       <video
         ref={attach}
-        src={src}
+        src={live.src}
         poster={poster}
         loop={loop}
         playsInline
@@ -269,9 +281,19 @@ export function VideoPlayer({
         className={cx('video-player-picture', pictureClassName)}
         style={pictureStyle}
         onClick={pressPicture}
-        onPlay={() => {
+        onPlay={(event) => {
+          live.renewIfLapsing(event.currentTarget);
           setStarted(true);
           setPaused(false);
+        }}
+        onWaiting={(event) => {
+          live.renewIfLapsing(event.currentTarget);
+        }}
+        onLoadedMetadata={(event) => {
+          const video = event.currentTarget;
+          live.resume(video)?.catch(() => {
+            setPaused(video.paused);
+          });
         }}
         onPause={() => {
           setPaused(true);
@@ -280,6 +302,9 @@ export function VideoPlayer({
           setPaused(true);
         }}
         onEmptied={() => {
+          if (live.renewing()) {
+            return;
+          }
           setStarted(false);
           setPaused(true);
           setTime(0);
@@ -295,7 +320,11 @@ export function VideoPlayer({
           const seconds = event.currentTarget.duration;
           setLength(Number.isFinite(seconds) ? seconds : 0);
         }}
-        onError={onError}
+        onError={() => {
+          if (!live.renewing()) {
+            onError?.();
+          }
+        }}
       />
       {children}
       {started ? null : badge}
