@@ -3112,6 +3112,18 @@
     border-color: var(--color-line-strong);
     background: var(--color-ink-700);
   }
+
+  /* A choice that is not offered yet, such as a social network to come: dimmed, and still under the pointer. */
+  .discipline-card:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .discipline-card:disabled:hover {
+    border-color: var(--color-line);
+    background: rgb(255 255 255 / 0.025);
+    box-shadow: none;
+  }
 }
 
 @keyframes revealed {

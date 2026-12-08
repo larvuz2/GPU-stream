@@ -1,0 +1,725 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/**
+ * The dialog that connects a social, one step at a time: the networks, the chosen network's way
+ * in, and the social it connected.
+ *
+ * The networks are the catalog's (`socials` in `catalog.json`), in its order, each a tile with its
+ * mark and name, drawn as the new-project dialog draws its disciplines (`.discipline-card`). One the
+ * catalog only announces is dimmed, cannot be chosen, and says "Soon"; so does one this server
+ * reports no way to connect, which says it is not here yet. Discord is the one network with a step
+ * so far.
+ *
+ * Discord's step offers what the server can do (`Health.socials`). Where it has a Discord
+ * application (`oauth`), one button sends the person to Discord's own page, where they pick a server
+ * and a channel and Moody gets to post there and nowhere else; a quiet "Paste a webhook instead"
+ * unfolds the manual steps under it. Without one, the manual steps are the step: three numbered
+ * lines that lead to a channel's webhook in Discord, the field its address is pasted into, and an
+ * optional name. What the control plane refuses shows under the fields. Discord's page comes back to
+ * the studio, which opens this dialog again on what it came to (`SocialsPanel.tsx`): the social
+ * connected, or Discord's step with a line saying it did not connect.
+ *
+ * The last step says the social is connected and where the agents post, with its name to change
+ * (saved as the field is left, or on Enter, or on Done), a test that posts a line to the channel,
+ * and Done. Pressing a social's row in the panel opens the dialog there too.
+ *
+ * Each step puts the focus on its main control as it shows: the first network, Discord's button or
+ * the webhook's field, and Done, which is also what a social no longer among the person's offers. The dialog is drawn at the end of the page rather than inside the
+ * panel, so it shows whatever the right column is doing: folded away, or behind the conversation on
+ * a narrow screen.
+ * @module
+ */
+import { useEffect, useId, useRef, useState, type RefObject, type SubmitEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { ArrowLeft, Check, ChevronDown, Send } from 'lucide-react';
+import { Dialog } from '../components/Dialog';
+import { ApiError, SOCIAL_NAME_LIMIT, type Health, type Social, type SocialTest, type SocialWay } from '../lib/api';
+import { brand, catalog, findSocialNetwork, type SocialNetwork } from '../lib/catalog';
+import { cx } from '../lib/cx';
+import { ErrorNotice, Notice } from './Notice';
+import { SocialMark } from './SocialMarks';
+import type { Socials } from './useAccount';
+
+/** The network whose step this dialog has. */
+const DISCORD = 'discord';
+
+/** Where the dialog opens, and the step it shows. */
+export type ConnectStart =
+  /** The networks to choose from. */
+  | { step: 'networks' }
+  /** Discord's way in, saying where it was left that the last attempt did not connect. */
+  | { step: 'discord'; failed: boolean }
+  /** A social connected, by its identifier. */
+  | { step: 'connected'; id: string };
+
+/** Props of {@link ConnectSocialDialog}. */
+interface ConnectSocialDialogProps {
+  /** Where the dialog opens, or `null` while it is closed. */
+  start: ConnectStart | null;
+  /** Closes it. */
+  onClose: () => void;
+  /** The person's socials, which a step connects to and reads. */
+  socials: Socials;
+  /** What the control plane can do, or `null` until it answers, when only the manual steps are offered. */
+  health: Health | null;
+}
+
+/**
+ * Renders the dialog at the end of the page.
+ *
+ * @param props The component's props.
+ * @returns The dialog, in a portal.
+ */
+export function ConnectSocialDialog({ start, onClose, socials, health }: ConnectSocialDialogProps) {
+  const titleId = useId();
+  return createPortal(
+    <Dialog open={start !== null} onClose={onClose} labelledBy={titleId}>
+      {start === null ? null : (
+        <Steps titleId={titleId} start={start} socials={socials} health={health} onDone={onClose} />
+      )}
+    </Dialog>,
+    document.body,
+  );
+}
+
+/**
+ * Puts the focus on a control once the dialog has settled: the dialog focuses its own first control
+ * as it opens, after the step's content has mounted.
+ *
+ * @param target The control.
+ * @param when Whether to, for a step that takes the focus only in some of its forms.
+ */
+function useFirstFocus(target: RefObject<HTMLElement | null>, when = true): void {
+  useEffect(() => {
+    if (!when) {
+      return;
+    }
+    const frame = window.requestAnimationFrame(() => {
+      target.current?.focus();
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+    };
+  }, [target, when]);
+}
+
+/**
+ * The ways this server connects a network.
+ *
+ * @param health What the control plane can do, or `null` until it answers.
+ * @param network The network's identifier.
+ * @returns The ways, none where the server reports none, or `null` while that is unknown.
+ */
+function waysOf(health: Health | null, network: string): readonly SocialWay[] | null {
+  if (health === null) {
+    return null;
+  }
+  const ways = Object.hasOwn(health.socials, network) ? health.socials[network] : undefined;
+  return ways ?? [];
+}
+
+/** Props of {@link Steps}. */
+interface StepsProps {
+  /** The `id` the dialog is titled by, which each step's heading takes. */
+  titleId: string;
+  /** The step the dialog opened on. */
+  start: ConnectStart;
+  /** The person's socials. */
+  socials: Socials;
+  /** What the control plane can do. */
+  health: Health | null;
+  /** Closes the dialog. */
+  onDone: () => void;
+}
+
+/**
+ * Renders the step the dialog is on, from the one it opened on.
+ *
+ * @param props The component's props.
+ * @returns The step.
+ */
+function Steps({ titleId, start, socials, health, onDone }: StepsProps) {
+  const [step, setStep] = useState<ConnectStart>(start);
+  if (step.step === 'networks') {
+    return (
+      <Networks
+        titleId={titleId}
+        health={health}
+        onPick={() => {
+          setStep({ step: 'discord', failed: false });
+        }}
+      />
+    );
+  }
+  if (step.step === 'discord') {
+    return (
+      <DiscordStep
+        titleId={titleId}
+        ways={waysOf(health, DISCORD)}
+        failed={step.failed}
+        socials={socials}
+        onBack={() => {
+          setStep({ step: 'networks' });
+        }}
+        onConnected={(social) => {
+          setStep({ step: 'connected', id: social.id });
+        }}
+      />
+    );
+  }
+  const social = socials.list.find((one) => one.id === step.id);
+  if (social === undefined) {
+    return <Missing titleId={titleId} loading={socials.availability === 'loading'} onDone={onDone} />;
+  }
+  return <Connected titleId={titleId} social={social} socials={socials} onDone={onDone} />;
+}
+
+/**
+ * Whether a network can be chosen here: one the catalog offers, that this dialog has a step for, and
+ * that the server connects some way, or may, while its health is unknown.
+ *
+ * @param network The network.
+ * @param health What the control plane can do.
+ * @returns Whether its tile can be chosen.
+ */
+function connectable(network: SocialNetwork, health: Health | null): boolean {
+  const ways = waysOf(health, network.id);
+  return network.status === 'available' && network.id === DISCORD && (ways === null || ways.length > 0);
+}
+
+/** Props of {@link Networks}. */
+interface NetworksProps {
+  /** The `id` the heading takes. */
+  titleId: string;
+  /** What the control plane can do. */
+  health: Health | null;
+  /** Goes on to Discord's step. */
+  onPick: () => void;
+}
+
+/**
+ * Renders the networks as a grid of tiles.
+ *
+ * @param props The component's props.
+ * @returns The step.
+ */
+function Networks({ titleId, health, onPick }: NetworksProps) {
+  const first = useRef<HTMLButtonElement>(null);
+  useFirstFocus(first);
+  const firstHere = catalog.socials.find((network) => connectable(network, health))?.id;
+  return (
+    <div>
+      <h2 id={titleId} className="display pr-10 text-[1.6rem]">
+        Connect a social
+      </h2>
+      <p className="lede mt-1.5 text-sm">Where your agents and routines post what they make.</p>
+      <ul className="mt-5 grid grid-cols-3 gap-2">
+        {catalog.socials.map((network) => {
+          const here = connectable(network, health);
+          return (
+            <li key={network.id}>
+              <button
+                ref={network.id === firstHere ? first : undefined}
+                type="button"
+                className="discipline-card h-full w-full items-center justify-center px-2 py-3 text-center"
+                data-featured={here}
+                disabled={!here}
+                onClick={onPick}
+              >
+                <SocialMark
+                  network={network.id}
+                  name={network.name}
+                  className={cx('size-6', here ? 'text-fg' : 'text-muted')}
+                />
+                <span className="text-[0.8125rem] font-semibold tracking-tight">{network.name}</span>
+                {here ? null : (
+                  <span className="text-[0.6875rem] text-faint">
+                    {network.status === 'available' ? 'Not here yet' : 'Soon'}
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** Props of {@link DiscordStep}. */
+interface DiscordStepProps {
+  /** The `id` the heading takes. */
+  titleId: string;
+  /** The ways this server connects Discord, or `null` while unknown. */
+  ways: readonly SocialWay[] | null;
+  /** Whether the last attempt through Discord's page did not connect. */
+  failed: boolean;
+  /** The person's socials. */
+  socials: Socials;
+  /** Goes back to the networks. */
+  onBack: () => void;
+  /** Goes on to the social connected. */
+  onConnected: (social: Social) => void;
+}
+
+/**
+ * Renders Discord's way in: its own page where the server has a Discord application, with the
+ * manual steps a press away, else the manual steps.
+ *
+ * @param props The component's props.
+ * @returns The step.
+ */
+function DiscordStep({ titleId, ways, failed, socials, onBack, onConnected }: DiscordStepProps) {
+  const oauth = ways?.includes('oauth') === true;
+  const [manual, setManual] = useState(!oauth);
+  const [going, setGoing] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const manualId = useId();
+  const onward = useRef<HTMLButtonElement>(null);
+  useFirstFocus(onward, oauth);
+
+  /** Leaves for Discord's page, which comes back to the studio; stays here with the refusal where it cannot. */
+  async function go(): Promise<void> {
+    setGoing(true);
+    setError(null);
+    try {
+      await socials.connectDiscord();
+    } catch (failure) {
+      setError(failure);
+      setGoing(false);
+    }
+  }
+
+  return (
+    <div>
+      <button type="button" className="btn btn-quiet btn-sm -ml-3 h-8 px-3 text-muted" onClick={onBack}>
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        All networks
+      </button>
+      <h2 id={titleId} className="display mt-2 flex items-center gap-2.5 pr-10 text-[1.6rem]">
+        <span className="icon-tile size-9 rounded-xl">
+          <SocialMark network={DISCORD} name="Discord" className="size-5" />
+        </span>
+        Connect Discord
+      </h2>
+      {failed ? (
+        <div className="mt-4">
+          <Notice tone="warn">Discord did not connect a channel. Try again, or paste a webhook instead.</Notice>
+        </div>
+      ) : null}
+      {oauth ? (
+        <>
+          <button
+            ref={onward}
+            type="button"
+            className="btn btn-primary mt-5 w-full"
+            disabled={going}
+            onClick={() => {
+              void go();
+            }}
+          >
+            {going ? (
+              <span className="spinner" aria-hidden="true" />
+            ) : (
+              <SocialMark network={DISCORD} name="Discord" className="size-5" />
+            )}
+            Continue on Discord
+          </button>
+          <p className="mt-2.5 text-xs leading-relaxed text-faint">
+            Discord lets you pick a server and a channel. {brand} only gets to post there.
+          </p>
+          {error === null ? null : (
+            <div className="mt-3">
+              <ErrorNotice error={error} />
+            </div>
+          )}
+          <button
+            type="button"
+            className="btn btn-quiet btn-sm mt-4 -ml-3 h-8 px-3 text-muted"
+            aria-expanded={manual}
+            aria-controls={manual ? manualId : undefined}
+            onClick={() => {
+              setManual(!manual);
+            }}
+          >
+            Paste a webhook instead
+            <ChevronDown className={cx('size-4 transition-transform', !manual && '-rotate-90')} aria-hidden="true" />
+          </button>
+        </>
+      ) : null}
+      {manual ? <WebhookForm id={manualId} takesFocus={!oauth} socials={socials} onConnected={onConnected} /> : null}
+    </div>
+  );
+}
+
+/** Props of {@link Quoted}. */
+interface QuotedProps {
+  /** The control's name, as Discord shows it. */
+  children: string;
+}
+
+/**
+ * Renders the name of a control in Discord's own interface, as the steps quote it.
+ *
+ * @param props The component's props.
+ * @returns The name, in the ink of the text a person looks for.
+ */
+function Quoted({ children }: QuotedProps) {
+  return <span className="text-fg">{children}</span>;
+}
+
+/** Props of {@link WebhookForm}. */
+interface WebhookFormProps {
+  /** The form's `id`, which the button that unfolds it controls. */
+  id: string;
+  /** Whether its address field takes the focus as it shows, where it is the step. */
+  takesFocus: boolean;
+  /** The person's socials. */
+  socials: Socials;
+  /** Goes on to the social connected. */
+  onConnected: (social: Social) => void;
+}
+
+/**
+ * Renders the manual steps that connect a Discord channel: where its webhook is made, the field its
+ * address goes in, and an optional name.
+ *
+ * The address is the control plane's to check: it takes only a Discord webhook's, and asks Discord
+ * for it before keeping it, so the field is sent as typed and a refusal says what was wrong.
+ *
+ * @param props The component's props.
+ * @returns The form.
+ */
+function WebhookForm({ id, takesFocus, socials, onConnected }: WebhookFormProps) {
+  const urlId = useId();
+  const nameId = useId();
+  const [url, setUrl] = useState('');
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const urlField = useRef<HTMLInputElement>(null);
+  useFirstFocus(urlField, takesFocus);
+  // A refusal of the address itself (not a Discord webhook's, unknown to Discord, connected already)
+  const refused = error instanceof ApiError && error.status >= 400 && error.status < 500;
+
+  /**
+   * Connects the channel of the webhook pasted.
+   *
+   * @param event The form's submission.
+   */
+  async function submit(event: SubmitEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    if (busy || url.trim() === '') {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const given = name.trim();
+    try {
+      onConnected(await socials.connectWebhook(url.trim(), given === '' ? undefined : given));
+    } catch (failure) {
+      setError(failure);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form
+      id={id}
+      noValidate
+      onSubmit={(event) => {
+        void submit(event);
+      }}
+    >
+      <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-muted marker:text-faint">
+        <li>
+          In Discord, open the channel&rsquo;s settings (the gear beside its name), then <Quoted>Integrations</Quoted>,
+          then <Quoted>Webhooks</Quoted>.
+        </li>
+        <li>
+          <Quoted>New Webhook</Quoted>, then <Quoted>Copy Webhook URL</Quoted> (it takes the Manage Webhooks
+          permission).
+        </li>
+        <li>Paste it here.</li>
+      </ol>
+      <label htmlFor={urlId} className="mt-5 block text-sm font-semibold text-muted">
+        Webhook URL
+      </label>
+      <input
+        ref={urlField}
+        id={urlId}
+        type="url"
+        inputMode="url"
+        className="field mt-2 font-mono text-sm"
+        placeholder="https://discord.com/api/webhooks/…"
+        autoComplete="off"
+        spellCheck={false}
+        data-1p-ignore
+        data-lpignore="true"
+        aria-invalid={refused}
+        disabled={busy}
+        value={url}
+        onChange={(event) => {
+          setUrl(event.target.value);
+          setError(null);
+        }}
+      />
+      <label htmlFor={nameId} className="mt-4 block text-sm font-semibold text-muted">
+        Name <span className="font-normal text-faint">(optional)</span>
+      </label>
+      <input
+        id={nameId}
+        className="field mt-2"
+        placeholder="#daily-renders"
+        maxLength={SOCIAL_NAME_LIMIT}
+        autoComplete="off"
+        disabled={busy}
+        value={name}
+        onChange={(event) => {
+          setName(event.target.value);
+        }}
+      />
+      {error === null ? null : (
+        <div className="mt-4">
+          <ErrorNotice error={error} />
+        </div>
+      )}
+      <div className="mt-6 flex justify-end">
+        <button type="submit" className="btn btn-primary" disabled={busy || url.trim() === ''}>
+          {busy ? <span className="spinner" aria-hidden="true" /> : null}
+          Connect
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** Props of {@link Connected}. */
+interface ConnectedProps {
+  /** The `id` the heading takes. */
+  titleId: string;
+  /** The social. */
+  social: Social;
+  /** The person's socials, which rename and test it. */
+  socials: Socials;
+  /** Closes the dialog. */
+  onDone: () => void;
+}
+
+/**
+ * Renders a social connected: where the agents post, its name to change, its test, and Done.
+ *
+ * A name is saved once, however it is left: a press on Done while the field's own save is on its
+ * way waits for that save rather than sending a second. An empty name is not one, and puts the
+ * name back.
+ *
+ * @param props The component's props.
+ * @returns The step.
+ */
+function Connected({ titleId, social, socials, onDone }: ConnectedProps) {
+  const nameId = useId();
+  const helpId = useId();
+  const [name, setName] = useState(social.name);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [sent, setSent] = useState<SocialTest | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const inFlight = useRef<Promise<boolean> | null>(null);
+  const done = useRef<HTMLButtonElement>(null);
+  useFirstFocus(done);
+  const network = findSocialNetwork(social.network)?.name ?? social.network;
+
+  /**
+   * Saves the name where it changed.
+   *
+   * @returns Whether the name stands saved, which a refusal leaves it not.
+   */
+  function save(): Promise<boolean> {
+    if (inFlight.current !== null) {
+      return inFlight.current;
+    }
+    const next = name.trim();
+    if (next === '') {
+      setName(social.name);
+      return Promise.resolve(true);
+    }
+    if (next === social.name) {
+      return Promise.resolve(true);
+    }
+    const run = (async (): Promise<boolean> => {
+      setSaving(true);
+      setError(null);
+      try {
+        setName((await socials.rename(social.id, next)).name);
+        setSaved(true);
+        return true;
+      } catch (failure) {
+        setError(failure);
+        return false;
+      } finally {
+        setSaving(false);
+        inFlight.current = null;
+      }
+    })();
+    inFlight.current = run;
+    return run;
+  }
+
+  /** Posts the test line. */
+  async function test(): Promise<void> {
+    setTesting(true);
+    setError(null);
+    setSent(null);
+    try {
+      setSent(await socials.test(social.id));
+    } catch (failure) {
+      setError(failure);
+    } finally {
+      setTesting(false);
+    }
+  }
+
+  /** Closes the dialog once the name is saved. */
+  async function finish(): Promise<void> {
+    if (await save()) {
+      onDone();
+    }
+  }
+
+  return (
+    <div>
+      <h2 id={titleId} className="display flex items-center gap-2.5 pr-10 text-[1.6rem]">
+        <span className="icon-tile size-9 rounded-xl">
+          <Check className="size-5 text-ok" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 break-words">Posting to {social.name}</span>
+      </h2>
+      <p className="lede mt-2 text-sm">
+        Your agents can post to this {network} channel now. They ask before each post, unless you always allow it.
+      </p>
+      <form
+        className="mt-5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+      >
+        <label htmlFor={nameId} className="text-sm font-semibold text-muted">
+          Name
+        </label>
+        <input
+          id={nameId}
+          className="field mt-2"
+          maxLength={SOCIAL_NAME_LIMIT}
+          autoComplete="off"
+          aria-describedby={helpId}
+          value={name}
+          onChange={(event) => {
+            setName(event.target.value);
+            setSaved(false);
+          }}
+          onBlur={() => {
+            void save();
+          }}
+        />
+        <p id={helpId} role="status" className="mt-1.5 flex items-center gap-1.5 text-xs text-faint">
+          {saved ? (
+            <>
+              <Check className="size-3.5 text-ok" aria-hidden="true" />
+              Saved.
+            </>
+          ) : (
+            'What your agents call it.'
+          )}
+        </p>
+      </form>
+      {error === null ? null : (
+        <div className="mt-4">
+          <ErrorNotice error={error} />
+        </div>
+      )}
+      <div className="mt-6 flex items-center justify-between gap-3">
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm"
+          disabled={testing}
+          onClick={() => {
+            void test();
+          }}
+        >
+          {testing ? <span className="spinner size-3.5" aria-hidden="true" /> : <Send className="size-4" aria-hidden="true" />}
+          Send a test
+        </button>
+        <button
+          ref={done}
+          type="button"
+          className="btn btn-primary"
+          disabled={saving}
+          onClick={() => {
+            void finish();
+          }}
+        >
+          Done
+        </button>
+      </div>
+      <div role="status">
+        {sent === null ? null : (
+          <p className="mt-3 flex flex-wrap items-center gap-x-1.5 text-xs text-faint">
+            <Check className="size-3.5 text-ok" aria-hidden="true" />
+            A line went to {social.name}.
+            {sent.url === null ? null : (
+              <a className="text-muted underline hover:text-fg" href={sent.url} target="_blank" rel="noopener noreferrer">
+                See it in {network}
+              </a>
+            )}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Props of {@link Missing}. */
+interface MissingProps {
+  /** The `id` the heading takes. */
+  titleId: string;
+  /** Whether the socials are still being read, when the one asked for may yet be among them. */
+  loading: boolean;
+  /** Closes the dialog. */
+  onDone: () => void;
+}
+
+/**
+ * Renders the last step for a social that is not among the person's: one still being read, or one
+ * gone since, as one disconnected in another tab.
+ *
+ * @param props The component's props.
+ * @returns The step.
+ */
+function Missing({ titleId, loading, onDone }: MissingProps) {
+  const done = useRef<HTMLButtonElement>(null);
+  useFirstFocus(done, !loading);
+  return (
+    <div aria-busy={loading}>
+      <h2 id={titleId} className="display flex items-center gap-2.5 pr-10 text-[1.6rem]">
+        {loading ? <span className="spinner" aria-hidden="true" /> : null}
+        {loading ? 'Connecting' : 'Not connected'}
+      </h2>
+      {loading ? null : (
+        <>
+          <p className="lede mt-2 text-sm">That social is not among yours any more.</p>
+          <div className="mt-6 flex justify-end">
+            <button ref={done} type="button" className="btn btn-primary" onClick={onDone}>
+              Done
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

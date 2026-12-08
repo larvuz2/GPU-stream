@@ -6,7 +6,7 @@
 
 /**
  * What is folded away in a project's right column: its modules (the Screen, Subagents,
- * Latest, the Library, Environment) and the sections inside Environment.
+ * Latest, the Library, Environment, Socials) and the sections inside Environment.
  *
  * What is kept is the set of parts folded away, and every other part is open. A project with
  * nothing kept starts with the Library folded (`FOLDED_FIRST`), since it is the longest part

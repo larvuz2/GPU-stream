@@ -19,7 +19,8 @@
  * checked it, so a response of the wrong shape is an error here and never a broken render later.
  *
  * The studio's routes and shapes are the contract in `moody/STUDIO.md`: projects, their engines
- * (sessions with a `project_id`), the agent's event log, the library, GitHub, and Epic. The event log is
+ * (sessions with a `project_id`), the agent's event log, the library, GitHub, Epic, and the socials
+ * the person's agents post to, which belong to the account rather than a project. The event log is
  * read in pages after a cursor; an event whose kind or data this page does not know is skipped,
  * but still moves the cursor past it, so a newer control plane adds kinds without stalling an
  * older page.
@@ -312,6 +313,12 @@ export interface Health {
   tiers: string[] | null;
   /** The largest file the library takes, in bytes, or `null` from a control plane that does not say. */
   media_limit_bytes: number | null;
+  /**
+   * The ways each social network can be connected here, by the catalog's network identifier, such as
+   * `{ discord: ['webhook', 'oauth'] }`. It is empty where the control plane cannot keep a social's
+   * credential, and from one that does not report it, which has no socials either.
+   */
+  socials: Readonly<Record<string, readonly SocialWay[]>>;
 }
 
 /** What a checkout sells: a plan, or a top-up for an account that has one. */
@@ -1310,6 +1317,53 @@ export interface RepoLink {
 /** The most repositories a project links. */
 export const MAX_REPOS = 8;
 
+/**
+ * The ways a social network can be connected: by a webhook the person made and pasted, or through
+ * the network's own page, where they pick the place and the network makes the webhook.
+ */
+const SOCIAL_WAYS = ['webhook', 'oauth'] as const;
+
+/** One way a social network can be connected. */
+export type SocialWay = (typeof SOCIAL_WAYS)[number];
+
+/**
+ * A place the person's agents post to, such as one Discord channel.
+ *
+ * It belongs to the account, as GitHub does, so every project's agent reaches the same ones. Its
+ * credential never leaves the control plane: the page sees what the social is called and where it
+ * opens.
+ */
+export interface Social {
+  /** Its identifier. */
+  id: string;
+  /** Its network, by the catalog's identifier (`socials` in `catalog.json`), such as `discord`. */
+  network: string;
+  /** The person's name for it, else the webhook's name in Discord. */
+  name: string;
+  /** How it was connected. */
+  via: SocialWay;
+  /** The page that opens the channel in Discord, or `null` where Discord did not say its server. */
+  url: string | null;
+  /** When it was connected, as an ISO 8601 timestamp. */
+  connected_at: string;
+  /** When an agent last posted to it, as an ISO 8601 timestamp, or `null` before the first post. */
+  last_posted_at: string | null;
+}
+
+/** What a test post came to. */
+export interface SocialTest {
+  /** The social, as it stands after the post. */
+  social: Social;
+  /** The test message's page in Discord, or `null` where Discord did not say the channel's server. */
+  url: string | null;
+}
+
+/** The most socials an account connects. */
+export const MAX_SOCIALS = 20;
+
+/** The longest name a social takes, in characters. */
+export const SOCIAL_NAME_LIMIT = 80;
+
 /** What a connector is for. */
 const CONNECTOR_KINDS = ['generation', 'repository', 'search', 'tools', 'license', 'mcp'] as const;
 
@@ -1572,6 +1626,30 @@ export interface ControlPlane {
   connectEpic(returnTo: string): Promise<string>;
   /** Disconnects Epic. */
   disconnectEpic(): Promise<void>;
+  /** Lists the person's socials, oldest first. */
+  socials(): Promise<Social[]>;
+  /**
+   * Connects the Discord channel of a webhook the person made, under `name` where they gave one,
+   * else the webhook's own. Rejects with 400 for an address that is not a Discord webhook's, 404
+   * where Discord does not know it, 409 where it is connected already or the account has
+   * {@link MAX_SOCIALS}, 502 where Discord did not answer, and 503 where socials are off.
+   */
+  connectDiscordWebhook(url: string, name?: string): Promise<Social>;
+  /**
+   * Returns Discord's page where the person picks a server and a channel, which comes back to
+   * `returnTo` with `?social=connected&social_id=` and the new social's identifier, or
+   * `?social=failed`. Rejects with 503 where the control plane has no Discord application.
+   */
+  connectDiscord(returnTo: string): Promise<string>;
+  /** Renames a social; rejects with 400 for an empty name or one over {@link SOCIAL_NAME_LIMIT} characters. */
+  renameSocial(id: string, name: string): Promise<Social>;
+  /**
+   * Posts one line to a social saying it is connected. Rejects with 409 where Discord no longer
+   * takes its webhook (deleted in the channel), and 502 where Discord did not answer.
+   */
+  testSocial(id: string): Promise<SocialTest>;
+  /** Disconnects a social, deleting on Discord a webhook that Discord's page made for it. */
+  disconnectSocial(id: string): Promise<void>;
   /** Tells the control plane, and through it the agent, what became of an app in the person's tab. */
   browserState(projectId: string, app: string, state: BrowserState, error?: string): Promise<void>;
   /**
@@ -2019,7 +2097,13 @@ interface HealthReport {
   tiers?: string[] | null;
   /** Credits an hour by tier. */
   rates?: Record<string, number> | null;
+  /** The ways each social network can be connected, by network, ways this page does not know among them. */
+  socials?: Record<string, unknown[]> | null;
 }
+
+/** Checks a value into the ways each social network can be connected, each a list of anything yet. */
+const isSocialOffer: Guard<Record<string, unknown[]>> = (value): value is Record<string, unknown[]> =>
+  isRecord(value) && Object.values(value).every((ways) => Array.isArray(ways));
 
 /** Checks a value into a {@link HealthReport}. */
 export const isHealthReport: Guard<HealthReport> = (value): value is HealthReport =>
@@ -2032,10 +2116,15 @@ export const isHealthReport: Guard<HealthReport> = (value): value is HealthRepor
   optional(isNullableBoolean)(value.billing) &&
   optional(isNullableStrings)(value.tiers) &&
   optional(nullable(isRates))(value.rates) &&
-  optional(isNullableNumber)(value.media_limit_bytes);
+  optional(isNullableNumber)(value.media_limit_bytes) &&
+  optional(nullable(isSocialOffer))(value.socials);
 
 /**
- * Reads a health report, a field it does not report as unknown.
+ * Reads a health report, a field it does not report as unknown, and a social network's ways as
+ * none where it reports none.
+ *
+ * A way of connecting a network this page does not know is left out, so a newer control plane adds
+ * one without the page offering what it cannot do.
  *
  * @param report The report.
  * @returns The control plane's health.
@@ -2051,6 +2140,9 @@ export function toHealth(report: HealthReport): Health {
     tiers: report.tiers ?? null,
     rates: report.rates ?? null,
     media_limit_bytes: report.media_limit_bytes ?? null,
+    socials: Object.fromEntries(
+      Object.entries(report.socials ?? {}).map(([network, ways]) => [network, ways.filter(oneOf(SOCIAL_WAYS))]),
+    ),
   };
 }
 
@@ -2513,6 +2605,38 @@ const isGitHubRepo: Guard<GitHubRepo> = (value): value is GitHubRepo =>
   isWebUrl(value.html_url) &&
   isString(value.updated_at);
 
+/** Checks a value into a {@link Social}. */
+const isSocial: Guard<Social> = (value): value is Social =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.network) &&
+  isString(value.name) &&
+  oneOf(SOCIAL_WAYS)(value.via) &&
+  nullable(isWebUrl)(value.url) &&
+  isString(value.connected_at) &&
+  isNullableString(value.last_posted_at);
+
+/** Checks a value into a {@link SocialTest}. */
+const isSocialTest: Guard<SocialTest> = (value): value is SocialTest =>
+  isRecord(value) && isSocial(value.social) && nullable(isWebUrl)(value.url);
+
+/**
+ * Reads the person's socials.
+ *
+ * A social connected a way this page does not know is left out, as a connector of an unknown kind
+ * is, so a newer control plane adds one without emptying the panel of an older page.
+ *
+ * @param body The response body.
+ * @returns The socials, oldest first.
+ * @throws ApiError With status 502 when the body is not a list of socials.
+ */
+function parseSocials(body: unknown): Social[] {
+  if (!isRecord(body) || !Array.isArray(body.socials)) {
+    throw new ApiError(502, 'The control plane sent a response this page does not understand.');
+  }
+  return body.socials.filter(isSocial);
+}
+
 /** Checks a value into a {@link Connector}. */
 const isConnector: Guard<Connector> = (value): value is Connector =>
   isRecord(value) &&
@@ -2854,6 +2978,15 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
   const assetPath = (projectId: string, assetId: string, rest = ''): string =>
     projectPath(projectId, `/library/${encodeURIComponent(assetId)}${rest}`);
 
+  /**
+   * Builds the path of a social's route.
+   *
+   * @param id The social.
+   * @param rest What follows the social's own path, with its leading slash.
+   * @returns The path.
+   */
+  const socialPath = (id: string, rest = ''): string => `/v1/socials/${encodeURIComponent(id)}${rest}`;
+
   return {
     health: async () => toHealth(expect(await request('GET', '/v1/health', undefined, false), isHealthReport)),
     me: async () => expect(await request('GET', '/v1/me'), isMe),
@@ -3014,6 +3147,23 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
       field(await request('POST', '/v1/epic/connect', { return_to: returnTo }), 'url', isWebUrl),
     disconnectEpic: async () => {
       await request('DELETE', '/v1/epic');
+    },
+    socials: async () => parseSocials(await request('GET', '/v1/socials')),
+    connectDiscordWebhook: async (url, name) =>
+      field(
+        await request('POST', '/v1/socials/discord/webhook', name === undefined ? { url } : { url, name }),
+        'social',
+        isSocial,
+      ),
+    connectDiscord: async (returnTo) =>
+      field(await request('POST', '/v1/socials/discord/connect', { return_to: returnTo }), 'url', isWebUrl),
+    renameSocial: async (id, name) => field(await request('PATCH', socialPath(id), { name }), 'social', isSocial),
+    testSocial: async (id) => {
+      const answer = expect(await request('POST', socialPath(id, '/test')), isSocialTest);
+      return { social: answer.social, url: answer.url };
+    },
+    disconnectSocial: async (id) => {
+      await request('DELETE', socialPath(id));
     },
     browserState: async (projectId, app, state, error) => {
       await request(
