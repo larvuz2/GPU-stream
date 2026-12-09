@@ -165,6 +165,27 @@
   The access token the exchange returns (scopes `webhook.incoming` and `guilds`) is used once, to read the picked
   server's name from the person's list of servers, and is never kept. The project's agent posts through a social (`social_post`) only with the person's approval or their standing
   "always" for that project, with mentions never resolved, and from the main agent alone, never a subagent.
+- Moody's Instagram, TikTok, and YouTube socials (`moody/control/uploadpost.py`, `Sessions.upload_post_connect`,
+  `Sessions.sync_socials`, and the routes `POST /v1/projects/{id}/socials/{network}/connect` and
+  `POST /v1/projects/{id}/socials/sync`): reached through Upload-Post (`api.upload-post.com`, an outbound service) with
+  the deployment's one API key (`UPLOAD_POST_API_KEY`), a credential that reaches every profile of the deployment's
+  Upload-Post account and so every project's connected accounts. It lives only in the control plane's environment and
+  goes only to Upload-Post's own constant host: never to the page, the agent, or a machine. A project's accounts live
+  on one Upload-Post profile named from the project's id (`moody-<project id>`); every request names the profile from
+  the id of a project the caller owns (the connect and sync routes load the project as the caller's first, and a
+  post or disconnect reads the social by id, project, and owner and names its project's profile), never from anything
+  the page or the model writes, so a project reaches its own profile alone and a person cannot connect, read, post
+  to, or disconnect another project's accounts. Those rows hold no credential (`credential_encrypted` is empty;
+  the platforms' sign-ins stay on Upload-Post). The connect route returns Upload-Post's hosted page for one network
+  and that profile, a link good for 48 hours that lets whoever holds it connect accounts to that profile, so it is
+  handed only to the project's owner (its token is a JWT Upload-Post signs, whose readable payload names the
+  profile and the email of the deployment's Upload-Post account, which a person who connects can therefore read);
+  its return address is `return_to` checked as a page of the site, with
+  `social=returned&network=<network>` added, and carries nothing the control plane trusts on return: the page then
+  calls sync, which reads the profile from Upload-Post. Disconnecting a social disconnects its platform from the
+  project's profile, and deleting a project deletes its profile (both best effort). A post through these networks is
+  public on the platform, so the agent's `social_post` takes the same approval as a Discord post and the panel's test
+  post is refused for them.
 - Local input: other accounts on the same host, through sockets and directories under `/tmp` and
   `$XDG_RUNTIME_DIR` (interposers, CUPS, X11, Wayland, PulseAudio, D-Bus), and through a file-manager directory they
   can write (planted names, FIFOs, set-ID files). `selkies session` keeps the session bus and the system bus it

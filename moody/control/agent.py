@@ -252,9 +252,10 @@ each read from that one repository and nothing kept across them, so a head
 commit the person agreed to in one repository can only merge that
 repository's pull request.
 
-The agent posts work to the project's socials (`tool_social_post`, `socials.py`):
-a Discord channel the person connected in this project, which the project's
-state lists by id and name each turn; a social connected in another of their
+The agent posts work to the project's socials (`tool_social_post`, `socials.py`,
+`uploadpost.py`): a Discord channel, or an Instagram, TikTok, or YouTube
+account, the person connected in this project, which the project's state lists
+by id, network, and name each turn; a social connected in another of their
 projects is never listed, named, or posted to here. A post is seen by everyone in
 the channel, in the person's name, so it waits for the person's approval as a
 pull request does, unless they answered "always" for the project, which is what
@@ -265,7 +266,8 @@ and that files the person asks to be sent or shown go to the conversation
 (`preview`), because a post the person did not ask for reaches everyone in the
 channel the moment they answer "always" once. Its files come from the library or the project's folder as a
 connector call's do (`treg_uploads`), read whole up to what one post carries
-(`socials.UPLOAD_MOST_BYTES`).
+(`socials.UPLOAD_MOST_BYTES` for Discord, `uploadpost.UPLOAD_MOST_BYTES` for
+the others, whose files are checked by name first).
 """
 
 from __future__ import annotations
@@ -401,6 +403,7 @@ from service import (
 )
 import relay
 import socials
+import uploadpost
 from transcript import Transcript
 from treg import SEARCH_LISTED as TREG_LISTED, SEARCH_MOST as TREG_MOST, NotFetched, TooLarge as TregTooLarge, Treg, TregRefused, urls_in
 from treg import Upload as TregUpload, forwardable as treg_forwardable, media_type_of
@@ -410,6 +413,8 @@ import unreal
 
 # Where a charge that failed, or a balance that could not be read, is told, at WARNING
 log = logging.getLogger(__name__)
+# The networks a social may be of, by the names a person knows them by
+NETWORK_TITLES = {socials.DISCORD: "Discord", **uploadpost.TITLES}
 HEARTBEAT_SECONDS = 20
 ENGINE_START_SECONDS = 300
 ENGINE_POLL_SECONDS = 3
@@ -1914,23 +1919,31 @@ TOOLS = [
     ),
     tool(
         "social_post",
-        "Post to one of this project's socials (a Discord channel connected in it), as the project's state lists them: a "
-        "message, with files from the library or the project's folder (a render, a cut, a still). Everyone in that "
-        "channel sees it, in the person's name, so post only when the person asks for a post there in this "
+        "Post to one of this project's socials (a Discord channel, or an Instagram, TikTok, or YouTube account connected "
+        "in it), as the project's state lists them: words, with files from the library or the project's folder (a "
+        "render, a cut, a still). Everyone there sees it, in the person's name, so post only when the person asks for "
+        "a post there in this "
         "conversation (naming Discord, the channel, or posting), or a routine they set up says to. Being asked to send, "
         "show, or give the person files means this conversation: show them with `preview`, never post them. The "
         "approval a post waits for is not a way to ask: where a request might mean either, show the files here and ask "
-        "in words whether to post them too, then post only after they say yes. A post holds "
-        f"{socials.TEXT_MOST:,} characters and {socials.FILES_MOST} files. Discord takes 20 MiB a file on a server "
-        "without boosts and refuses more: export a lighter cut (H.264 MP4, 720p) of a longer video rather than the "
-        "master. Returns the post's link. With none connected, tell the person to connect one in this project with the + "
-        "of the Socials panel.",
+        "in words whether to post them too, then post only after they say yes. Discord: up to "
+        f"{socials.TEXT_MOST:,} characters and {socials.FILES_MOST} files, 20 MiB a file on a server without boosts, so "
+        "export a lighter cut (H.264 MP4, 720p) of a longer video. YouTube: one video and a title. Instagram and TikTok: "
+        "one video, or images (JPG or WebP; Instagram PNG too). text is the caption there, and files go up to "
+        f"{uploadpost.UPLOAD_MOST_BYTES // (1024 * 1024)} MB in all. Returns the post's link, or that it is still "
+        "publishing. With none connected, tell the person to connect one in this project with the + of the Socials panel.",
         {
             "social": {"type": "string", "description": "The social's id, as the project's state lists it."},
             "text": {
                 "type": "string",
-                "description": f"The message, up to {socials.TEXT_MOST:,} characters, as Discord's Markdown. Mentions "
-                "(@everyone, a person, a role) are shown as text and notify nobody.",
+                "description": f"The message, up to {socials.TEXT_MOST:,} characters, as Discord's Markdown (mentions "
+                "notify nobody); the caption or description elsewhere.",
+            },
+            "title": {"type": "string", "description": "YouTube's title, up to 100 characters; required there."},
+            "privacy": {
+                "type": "string",
+                "enum": list(uploadpost.PRIVACIES),
+                "description": "YouTube and TikTok: public (the default), unlisted (YouTube), or private.",
             },
             "files": {
                 "type": "array",
@@ -3692,7 +3705,10 @@ class Agent:
         if name == "social_post":
             count = len(arguments.get("files") or [])
             carried = f" with {count} file{'s' if count != 1 else ''}" if count else ""
-            return f"A post{carried} everyone in the channel sees, in your name."
+            privacy = arguments.get("privacy")
+            if privacy in ("unlisted", "private"):
+                return f"{'An' if privacy == 'unlisted' else 'A'} {privacy} post{carried}, in your name."
+            return f"A post{carried} everyone there sees, in your name."
         return ""
 
     def treg_spend_detail(self, arguments: dict[str, Any]) -> str:
@@ -7556,7 +7572,10 @@ class Agent:
         connected = self.project_socials(turn)
         if not connected:
             return "Socials: none connected; the person connects one with the + of the Socials panel"
-        listed = "; ".join(f"{one['id']} ({one['network'].title()}: {one['name']})" for one in connected)
+        listed = "; ".join(
+            f"{one['id']} ({NETWORK_TITLES[one['network']]}: {one['name']}{', needs reconnecting' if one['needs_reconnect'] else ''})"
+            for one in connected
+        )
         when = "only when the person asks for a post (files to send or show them go to preview)"
         return f"Socials, which social_post posts to {when}: {listed}"
 
@@ -7566,22 +7585,32 @@ class Agent:
         return [self.sessions.social_view(row) for row in rows]
 
     def social_title(self, turn: Turn, social_id: str) -> str:
-        """What a post's title calls its social: its name and network, or "a social" for an id that is none of the project's."""
+        """What a post's title calls its social: its handle or name and its network, or "a social" for an id that is none of the project's."""
         try:
             row = self.sessions.social_row(turn.user.id, turn.project["id"], social_id)
         except Refused:
             return "a social"
-        return f"{row['name']} on {row['network'].title()}"
+        handle = (row.get("handle") or "").removeprefix("@")
+        return f"{'@' + handle if handle else row['name']} on {NETWORK_TITLES[row['network']]}"
 
     def tool_social_post(
-        self, turn: Turn, social: str, text: str = "", files: list[dict[str, Any]] | None = None
+        self,
+        turn: Turn,
+        social: str,
+        text: str = "",
+        files: list[dict[str, Any]] | None = None,
+        title: str = "",
+        privacy: str = "public",
     ) -> Result:
-        """Post to one of the project's socials, with files from the library or the project's folder (`Sessions.post_social`).
+        """Post to one of the project's socials, with files from the library or the project's folder.
 
         The social is read afresh, and only among the turn's project's, so one
         the person disconnected during the turn, or one connected in another
-        of their projects, is not posted to; the post is checked against what
-        Discord takes (`Sessions.check_post`) before any file is read.
+        of their projects, is not posted to. A Discord post is checked against
+        what Discord takes (`Sessions.check_post`) before any file is read and
+        goes through its webhook (`Sessions.post_social`); an Instagram,
+        TikTok, or YouTube post through the project's Upload-Post profile
+        (`social_post_upload_post`).
 
         Raises:
             Refused: 404 for an id that is none of the project's socials, naming those that are; and as
@@ -7593,6 +7622,8 @@ class Agent:
             connected = ", ".join(f"{one['id']} ({one['name']})" for one in self.project_socials(turn))
             raise Refused(404, f"No social of this project has the id {social}; connected: {connected or 'none'}.") from missing
         given = files or []
+        if row["via"] == uploadpost.VIA:
+            return self.social_post_upload_post(turn, row, text, given, title, privacy)
         self.sessions.check_post(text, len(given))
         named = [{**one, "field": f"files[{index}]"} for index, one in enumerate(given)]
         uploads = self.treg_uploads(turn, named, socials.UPLOAD_MOST_BYTES)
@@ -7601,6 +7632,58 @@ class Agent:
         )
         said = {"posted_to": posted["name"], "network": posted["network"], "url": url, "files": [one.name for one in uploads]}
         return Result(json.dumps(said), f"Posted to {posted['name']}")
+
+    def social_post_upload_post(
+        self, turn: Turn, row: dict[str, Any], text: str, given: list[dict[str, Any]], title: str, privacy: str
+    ) -> Result:
+        """Post to an Instagram, TikTok, or YouTube social through the project's Upload-Post profile.
+
+        A social that needs reconnecting, and files the network does not take
+        by their names (`Sessions.check_upload_post`), are refused before any
+        file is read; the files are then read whole up to
+        `uploadpost.UPLOAD_MOST_BYTES`. A post Upload-Post is still publishing
+        when the tool stops waiting is reported as accepted, with its request
+        id, which is no failure.
+
+        Raises:
+            Refused: as `Sessions.check_upload_post`, `Sessions.post_upload_post`, `social_file_name`, and
+                `treg_uploads` do.
+        """
+        network = row["network"]
+        self.sessions.check_upload_post(row, [self.social_file_name(turn, one) for one in given], text, title, privacy)
+        named = [{**one, "field": f"files[{index}]"} for index, one in enumerate(given)]
+        uploads = self.treg_uploads(turn, named, uploadpost.UPLOAD_MOST_BYTES)
+        posted, published = self.sessions.post_upload_post(
+            row, text, title, privacy, [uploadpost.Upload(one.name, one.data, one.media_type) for one in uploads]
+        )
+        said: dict[str, Any] = {"posted_to": posted["name"], "network": network, "url": published.url,
+                                "files": [one.name for one in uploads]}
+        where = f"{posted['name']} on {NETWORK_TITLES[network]}"
+        if published.pending:
+            said |= {"status": "publishing", "request_id": published.request_id,
+                     "note": f"{NETWORK_TITLES[network]} accepted the post and is still publishing it; it appears there once done."}
+            return Result(json.dumps(said), f"Sent to {where}, still publishing")
+        return Result(json.dumps(said), f"Posted to {where}")
+
+    def social_file_name(self, turn: Turn, given: dict[str, Any]) -> str:
+        """The name of a file a post names, without reading it: a library entry's media's, or the path's last part.
+
+        Raises:
+            Refused: 400 for a file that names neither a tag nor an engine and a path, or an entry without that
+                media; and as `assets_by_tags` does.
+        """
+        if given.get("tag"):
+            (row,) = self.sessions.assets_by_tags(turn.project, [str(given["tag"])])
+            wanted = str(given.get("name") or "").strip()
+            media = row["media"]
+            item = next((m for m in media if m["name"] == wanted), None) if wanted else (media[0] if media else None)
+            if item is None:
+                names = ", ".join(m["name"] for m in media) or "none"
+                raise Refused(400, f"{row['tag']} has no media{f' named {wanted}' if wanted else ''}; its media: {names}.")
+            return str(item["name"])
+        if given.get("engine_id") and given.get("path"):
+            return PurePosixPath(str(given["path"])).name
+        raise Refused(400, "Each file needs a library tag, or an engine_id and a path on it.")
 
     # Unreal Engine
 

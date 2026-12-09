@@ -1398,9 +1398,9 @@
   ],
   "socials": [
     { "id": "discord", "name": "Discord", "status": "available" },
-    { "id": "youtube", "name": "YouTube", "status": "soon" },
-    { "id": "tiktok", "name": "TikTok", "status": "soon" },
-    { "id": "instagram", "name": "Instagram", "status": "soon" },
+    { "id": "youtube", "name": "YouTube", "status": "available" },
+    { "id": "tiktok", "name": "TikTok", "status": "available" },
+    { "id": "instagram", "name": "Instagram", "status": "available" },
     { "id": "x", "name": "X", "status": "soon" },
     { "id": "linkedin", "name": "LinkedIn", "status": "soon" },
     { "id": "facebook", "name": "Facebook", "status": "soon" },

@@ -374,7 +374,7 @@ function ArrivalNote({ arrival, socials, onDismiss }: ArrivalNoteProps) {
   } else {
     note = (
       <Notice tone="info" action={dismiss}>
-        <span className="text-sm">{name} wasn&rsquo;t connected. Try again?</span>
+        <span className="text-sm">{name} wasn’t connected. Try again?</span>
         <div className="mt-2">
           <button
             type="button"
