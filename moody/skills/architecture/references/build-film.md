@@ -20,7 +20,7 @@ skill's `references/archviz.md` (4.6 by 4.0 m, a door, two windows, a flat roof,
 At the end, once the views and the materials are approved: the film ends on the hero view the
 person chose, in the materials they chose. It suits a presentation's opening, a post, or a
 client who wants to see how it goes together. It is never a step the work waits on: offer it in
-a line with its minutes and credits.
+a line with its minutes.
 
 ## What makes it work
 
@@ -76,12 +76,12 @@ These are blueprint's rules, each kept by the script or by you:
    wrong in the numbers at the top and run step 2 again: it starts from `house.blend` each time.
 4. **The sound.** `generate_audio` makes a few takes of a short sound for each stage, named for
    the material (a dull stone knock, a hollow wood tap, a glass tick, a thin metal tink, a soft
-   thud of earth), one swell for the reveal, and, where wanted, a music track; each costs cents.
+   thud of earth), one swell for the reveal, and, where wanted, a music track.
    Bring them to the engine (`engine_import`), set their paths in `scripts/film_sound.py`
    (below), and run it: `blender -b --factory-startup --python-exit-code 1 --python
    scripts/film_sound.py 2>&1 | grep "^SOUND\|rror:"`.
 5. **The frames, as a job**, on a GPU tier: `render.py -- --camera Build --frames 1 469 --percent
-   50 --samples 32 --device OPTIX`, as the `blender` skill starts any long render. Quote it
+   50 --samples 32 --device OPTIX`, as the `blender` skill starts any long render. Time it
    first from one frame rendered alone (`--frame 300`) on the engine you have: the whole film is
    that time 469 times over. A job that stops renders only the frames still missing.
 6. **Join them** and show the film with a `version` ("Build film v1"):
@@ -723,4 +723,4 @@ the mix at -1 dB.
   are the `blender` skill's block entourage.
 - **Not yet run on an engine.** The scripts ran on Blender 5.2.4 with the engines' scripts
   around them, outside the engines; the first run there is the contact sheet on `cpu`, and its
-  times are the ones to quote.
+  times are the ones to say.

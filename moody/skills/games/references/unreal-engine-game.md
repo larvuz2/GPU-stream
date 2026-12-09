@@ -26,4 +26,4 @@ One line ("An Unreal game. Where does it start?"), then:
 
 It answers `{"start": "repository"}` or `"template"`. A repository is the `unreal` skill's
 "Bringing in their game"; the project links it in the Environment panel first. A template is its
-"A new project". Either starts a machine, priced by the minute: say so before you start it.
+"A new project". Either starts a machine: say so before you start it.

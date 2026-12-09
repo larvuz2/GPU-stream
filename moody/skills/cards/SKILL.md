@@ -280,10 +280,10 @@ A whole card, small enough to read:
   names are yours; a model, a value, or a step they named is already answered.
 - **A chart is one series doing one job.** Two numbers are a sentence, not a chart.
 
-## Cost and time
+## Time
 
-A card costs no credits. What it shows may: candidates you generate cost what generation costs,
-and a file an engine wrote needs that engine running when you call `show_ui` (the file is copied
+A card shows at once. What it shows may take longer: candidates are generated first, and a file
+an engine wrote needs that engine running when you call `show_ui` (the file is copied
 into the conversation then, so the engine can stop afterwards). A card's definition stays in the
 conversation, so keep it to what the decision needs.
 

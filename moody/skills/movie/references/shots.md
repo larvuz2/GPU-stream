@@ -18,13 +18,11 @@ generate_video(prompt="...", references=["@mara", "@kitchen-night"], duration_se
   aspect_ratio="16:9", resolution="480p",
   save_to={"section": "Tests", "name": "Test: Mara in the kitchen", "tag": "@test-mara-kitchen"})
   -> Generated 1 video. Saved to @test-mara-kitchen (Tests) as its newest media.
-     {"model": "...", "saved_to": "@test-mara-kitchen", "seed": ..., "cost_usd": ...}
+     {"model": "...", "saved_to": "@test-mara-kitchen", "seed": ...}
 ```
 
-- The person approves each call on the page before it runs, unless they chose to always allow
-  it. A declined call answers with a refusal: do not repeat it.
-- Always give `duration_seconds`. Left out, the model chooses the length, and the price is not
-  known before the call.
+- Always give `duration_seconds`. Left out, the model chooses the length, which the shot list
+  cannot plan around.
 - The shortest clip, the longest for each `model` choice, and the resolutions each makes are in
   the tool's parameters. A call outside them is refused with the way out, such as "The standard
   model makes clips of at most 14 seconds; use fast for longer." or "The fast model makes 480p
@@ -38,8 +36,8 @@ generate_video(prompt="...", references=["@mara", "@kitchen-night"], duration_se
 Run them as soon as one main character and one place are approved, before the shot list. Their
 question is whether the look holds when it moves; a pretty test is not the goal.
 
-1. **A still of them together**, which costs cents and fails first if the entries do not sit in
-   one picture:
+1. **A still of them together**, which takes seconds and fails first if the entries do not sit
+   in one picture:
 
    ```text
    generate_image(prompt="@mara standing at the counter of @kitchen-night, medium shot, ...",
@@ -88,9 +86,7 @@ of a take is the id and the take, lowercase: `@s01-sh20-t2`.
 | S01-SH20 | Inciting | MS | eye level, door in background | 35mm | static | The back door opens; Jonas stops in the doorway | JONAS: "You kept it." | @jonas @kitchen-night | 5 | 3 | 16:9 | 720p | 1 | - |
 | S01-SH30 | Reaction | CU | slightly low | 85mm | static | Mara does not look up, closes her hand on the locket | MARA: "You said you'd come back." | @mara @kitchen-night | 5 | 3.5 | 16:9 | 1080p | 2 | - |
 
-Add the totals under the table: shots, generated seconds per resolution, takes, and the cost at
-the prices in the skill's "Cost and time". That total is the number the person approves when the
-list is locked.
+Add the totals under the table: shots, generated seconds per resolution, and takes.
 
 ### Coverage
 
@@ -134,9 +130,9 @@ Check the list yourself, or hand it to the `review` subagent with this list as i
 - Dialogue is one or two sentences a shot.
 - Screen direction and eyelines agree with the continuity sheet across each scene.
 - Every important beat has one alternative angle.
-- The totals add up, and the cost is seconds times the price at each resolution.
+- The totals add up.
 
-Then ask the person to lock the list and its budget.
+Then ask the person to lock the list.
 
 ## Generating the shots
 
@@ -155,7 +151,7 @@ Then ask the person to lock the list and its budget.
   dialogue track in the edit. Music comes later.
 - **Continuity.** The same tags and descriptions every time, the continuity sheet checked before
   each call, screen direction kept (the 180-degree rule). A shot that must flow out of the one
-  before takes that take's tag as a reference, and the seconds of that take are billed too.
+  before takes that take's tag as a reference.
 - **One scene, one batch.** Generate one take of every shot of a scene, review them with the
   person, then retake only the shots that need it. The `animation` subagent takes a scene as one
   job, several scenes at once; give it the scene's rows, the continuity sheet, the style line,
@@ -171,7 +167,7 @@ generate_video(prompt="Wide shot, eye level, 24mm. @mara, ..., stands alone at t
   save_to={"section": "Shots", "name": "S01 SH10 T1", "tag": "@s01-sh10-t1"})
 library_upsert(section="Shots", name="S01 SH10 T1", tag="@s01-sh10-t1",
   metadata={"scene": "S01", "shot": "S01-SH10", "take": 1, "prompt": "...", "references": ["@mara", "@kitchen-night"],
-            "duration_s": 6, "resolution": "720p", "model": "...", "seed": ..., "cost_usd": ..., "status": "candidate"})
+            "duration_s": 6, "resolution": "720p", "model": "...", "seed": ..., "status": "candidate"})
 ```
 
 - `status` is `candidate`, `selected`, or `rejected`. The person selects; you recommend. Set
@@ -184,18 +180,3 @@ library_upsert(section="Shots", name="S01 SH10 T1", tag="@s01-sh10-t1",
   take with a new tag; the old one stays as `rejected`.
 - Generated files are kept only in the library: a clip made without `save_to` is not there for
   the edit.
-
-## Budget sheet (`README.md`)
-
-```markdown
-## Budget
-
-| Stage | Approved | Spent | Notes |
-|---|---|---|---|
-| Library (stills) | $15 | $6.40 | 3 characters, 2 environments, 1 prop |
-| Animation tests (lowest resolution) | $10 | $5.29 | 6 tests of 4 s |
-| Shots | $80 | $0 | 22 shots, 2 heroes at the highest resolution |
-| Total | $105 | $11.69 | |
-```
-
-Spent is the sum of the `cost_usd` each result reported.

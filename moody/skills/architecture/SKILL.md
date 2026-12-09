@@ -1,6 +1,6 @@
 ---
 name: architecture
-description: Start and steer an Architecture project by its kind. Open it before your first reply in an Architecture project. The project's format is its kind (Building, Interior, or Product), and each kind opens with one card of its own and follows the same order of work: the brief first, the idea shown as generated pictures before any engine runs, the sizes agreed in numbers, then the drawing in CADCraft, the model, light, and renders in Blender, a presentation board in PhotoCraft, and a walkable scene in Unreal Engine where the person wants one. It holds what each kind means, the rule for the first turn, which skill owns each stage, how to prompt and price the pictures, what a generated picture can and cannot promise about a design, how a picture made from a render or a drawing keeps the design, how a plan picture or a sketch is read into meters before anything is drawn from it, how the look is pinned by pictures of the views the renders are then matched against, and the film of the design building itself on the person's plan.
+description: Start and steer an Architecture project by its kind. Open it before your first reply in an Architecture project. The project's format is its kind (Building, Interior, or Product), and each kind opens with one card of its own and follows the same order of work: the brief first, the idea shown as generated pictures before any engine runs, the sizes agreed in numbers, then the drawing in CADCraft, the model, light, and renders in Blender, a presentation board in PhotoCraft, and a walkable scene in Unreal Engine where the person wants one. It holds what each kind means, the rule for the first turn, which skill owns each stage, how to prompt the pictures, what a generated picture can and cannot promise about a design, how a picture made from a render or a drawing keeps the design, how a plan picture or a sketch is read into meters before anything is drawn from it, how the look is pinned by pictures of the views the renders are then matched against, and the film of the design building itself on the person's plan.
 disciplines: architecture
 ---
 
@@ -137,8 +137,8 @@ the stage that cannot be done without it.
 ## Pictures before engines
 
 The fastest way to find what someone wants is to show them three things that are not it. Before
-any drawing, show the idea as generated pictures. They cost cents and take seconds, where an
-engine costs by the minute.
+any drawing, show the idea as generated pictures. They take seconds, where an engine takes
+minutes to start and to work.
 
 - **A direction is an idea about the design**, not a rendering style: its form, its main
   material, how it meets its site or its room, how light enters. Three directions differ in
@@ -207,7 +207,7 @@ calls; read it before the first such picture. For a building:
 - **The render is the first reference**, kept in the library from the engine (`library_keep`),
   on an edit endpoint: the model the person named, else the default model, which takes
   references. Use the renders that exist; a new render to help the model (a closer view, another
-  angle) is proposed in a line with its minutes and credits, not made.
+  angle) is proposed in a line with its minutes, not made.
 - **The prompt starts with what stays, as the render shows it**: the same camera position,
   height, lens, and framing; the walls, the roof, and the number of floors; each door and window
   by its place, its kind, and its size; the materials. Read the sizes from the model or the
@@ -237,25 +237,19 @@ give the frames the person may present a `version` ("Exterior v1"), so the newes
 hand beside the conversation. Only a render a picture is made from goes into the library, since
 references are library tags.
 
-## Cost and time
+## Time
 
-Nothing in an opening costs anything: cards, questions, and words are free.
+An opening is cards, questions, and words, and answers at once.
 
-- **Pictures.** These are fal's list prices, read on its model pages on 2026-11-25: $0.15 an
-  image with the default model, and $0.03 to $0.04 with `model: "cheap"`, plus $0.012 for each
-  reference image. Every result carries fal's own estimate (`cost_usd`); where it differs, quote
-  from it. Any other model's price is in `fal_models` and `fal_model`: quote it before the first
-  run. Three directions are about ten cents. Say what you are about to make and what it
-  costs in the line before you make it, agree a budget for pictures on the kind's size card,
-  and keep a running total. 1 credit is $0.01 where the studio bills in credits.
-- **Engines** cost credits by the minute, by tier; your instructions list the tiers. Drafting in
-  CADCraft runs on the tier without a GPU. For Blender, its skill says which tier a step needs
-  and how long it takes. Say the tier, its price a minute, and your estimate before each
-  `engine_start`, and stop an engine when its stage is done.
-- **The build film** is 469 frames at 24 a second on the defaults: quote it from one frame
+- **Pictures** take seconds, and three directions arrive together. Say what you are about to make
+  in the line before you make it.
+- **Engines.** Drafting in CADCraft runs on the tier without a GPU. For Blender, its skill says
+  which tier a step needs and how long it takes. Say the engine and about how long its stage
+  takes before each `engine_start`, and stop an engine when its stage is done.
+- **The build film** is 469 frames at 24 a second on the defaults: time it from one frame
   rendered alone on the engine you have, as [references/build-film.md](references/build-film.md)
-  says, with its sounds at a few cents each.
-- Each reference says where its kind first spends and where its first engine starts.
+  says.
+- Each reference says where its kind first generates and where its first engine starts.
 
 ## What is not possible yet
 

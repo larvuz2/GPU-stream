@@ -1,6 +1,6 @@
 ---
 name: filmcraft
-description: Cut, color, mix, title, caption, and export moving picture in FilmCraft, a non-linear editor driven through its command channel. Read it when a cut needs what a timeline does (a grade or a look, shots matched to each other, picture laid over picture, a mix on tracks, a ProRes master), when the person asks to edit by hand or to open the editor, and before any call to a FilmCraft engine. A film's takes are cut together in the Cut Room (the movie and cutroom skills) unless the work needs its shots apart on a timeline. It holds the edit's stages from assembly to delivery, the commands with their units and traps, how to show a cut or a grade in the conversation, what the engine costs, and its hand-offs to sound and stills. Writing, the library, tests, and generating shots are the movie skill and need no engine.
+description: Cut, color, mix, title, caption, and export moving picture in FilmCraft, a non-linear editor driven through its command channel. Read it when a cut needs what a timeline does (a grade or a look, shots matched to each other, picture laid over picture, a mix on tracks, a ProRes master), when the person asks to edit by hand or to open the editor, and before any call to a FilmCraft engine. A film's takes are cut together in the Cut Room (the movie and cutroom skills) unless the work needs its shots apart on a timeline. It holds the edit's stages from assembly to delivery, the commands with their units and traps, how to show a cut or a grade in the conversation, where the engine runs, and its hand-offs to sound and stills. Writing, the library, tests, and generating shots are the movie skill and need no engine.
 ---
 
 <!--
@@ -28,7 +28,7 @@ Answer what it can do from here, without starting an engine; the sections below 
 
 - **Edits** moving picture through its command channel: assembly, cut, color, mix, titles and captions, and
   export, from the selected takes to delivery.
-- **Where and cost:** the person's browser tab at no cost, or a machine by tier.
+- **Where:** the person's browser tab, or a machine by tier.
 - **Not here:** speech to text is off in its release builds (captions come from the script), nothing is
   generated inside it (a new shot is a generation), and a machine delivers H.264 or ProRes only (no AV1, no
   H.265).
@@ -59,7 +59,7 @@ engines' work on the same project folder: see [Hand-offs](#hand-offs).
 ## The loop: propose, decide, execute
 
 1. **Propose.** Two to four options, your recommendation first, each
-   with one line of why. Say what it costs in engine time when it is more than a few minutes.
+   with one line of why. Say how long it takes when it is more than a few minutes.
 2. **Ask.** `ask_user(question, options, recommended)` ends your turn. `recommended` is the
    option you would choose, in its own words: the page marks it, so no option's text says it is
    recommended. One decision per question; the last
@@ -82,12 +82,11 @@ Color, Titles and captions, Delivery.
 
 ## The edit in FilmCraft
 
-1. **Engine.** Reuse a running FilmCraft the turn's state lists. Otherwise say the tier, its
-   price a minute, and your estimate, and call `engine_start("filmcraft", tier)`; the person
-   approves the start (the `studio` skill has the rule). Pick the tier from the list in your
+1. **Engine.** Reuse a running FilmCraft the turn's state lists. Otherwise call
+   `engine_start("filmcraft", tier)` (the `studio` skill has the rule). Pick the tier from the list in your
    instructions: one with a GPU for a full edit with grading and exports; the one without suits
    a light assembly, though exports run slower. While the person is there and watching, the
-   tier `browser` runs it in their own tab at no cost
+   tier `browser` runs it in their own tab
    ([Where FilmCraft runs](#where-filmcraft-runs)). Then `engine_screenshot` to see it is up.
 2. **Media.** `engine_import(engine_id, tags)` copies the selected takes, music, and stills into
    the project folder and returns their paths; import them with `file.import {paths, bin}`.
@@ -198,8 +197,7 @@ screen long enough to read twice.
 
 On a cloud machine, or in the person's own browser tab: `engine_start("filmcraft", "browser")`,
 whose engine is `browser:filmcraft`. The same tools and the same commands drive both. The tab
-costs the person nothing and needs no approval, so start there whenever they are in the
-conversation: it is the place to look around, assemble, and rough-cut with them directing. Go to
+needs no machine, so start there whenever they are in the conversation: it is the place to look around, assemble, and rough-cut with them directing. Go to
 a machine only for what the tab cannot do, and say why before you do.
 
 **In the browser** (measured on FilmCraft 0.20.1):
@@ -223,8 +221,7 @@ a machine only for what the tab cannot do, and say why before you do.
 **From the browser to a machine**, when the cut needs what the tab cannot do:
 
 1. `file.save` in the browser engine.
-2. Start FilmCraft on a machine (`engine_start("filmcraft", tier)`: say the price, the person
-   approves).
+2. Start FilmCraft on a machine (`engine_start("filmcraft", tier)`).
 3. `engine_send(from_engine_id="browser:filmcraft", to_engine_id=<the machine's engine>)`, with
    no path. It puts the saved project and the library media it uses in
    `<project folder>/browser/filmcraft/`, the media under `files/`, and answers with each path
@@ -240,11 +237,10 @@ a machine only for what the tab cannot do, and say why before you do.
 Nothing goes back into the tab this way: what the machine made is shown with `preview` and kept
 in the project folder.
 
-## Cost and time
+## Time
 
-The engine costs credits every minute it runs, by its tier; your instructions list the tiers and
-their prices. Say the tier, the price a minute, and your estimate before you start it. In the
-person's browser it costs nothing.
+A machine runs every minute until it is stopped, on its tier; your instructions list the tiers.
+Say about how long the work takes before you start it. In the person's browser no machine runs.
 
 - Start the engine when there is something to cut, and stop it (`engine_stop(engine_id)`, after
   `file.save`) when the person goes away to decide or the stage's work is done. A new engine

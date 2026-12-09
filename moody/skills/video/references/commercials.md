@@ -73,8 +73,6 @@ It answers `{"subject": "product"}`, `"brand"`, or `"event"`.
    An idea or a script the person brought is theirs: make it as they have it, and offer the
    steps only as suggestions.
 6. **The look**, shown as three style frames with the product in them.
-7. **The budget**, with the script: say what the ad costs at its length, and ask for the
-   budget with the script's approval.
 
 ## Where it differs from a film
 
@@ -106,13 +104,12 @@ The concept, the script with the exact wording of every spoken line and every wo
 whether the generated product matches the real one, the voice, the music, the end card, the cut
 at its exact length, and each cutdown.
 
-## Cost
+## Retakes
 
-An ad is few seconds, so its cost is in retakes: a product has to match, and a take that gets it
-wrong is paid for again. Settle the product as stills first, test it in motion at the lowest
+An ad is few seconds, so its time goes into retakes: a product has to match, and a take that
+gets it wrong is made again. Settle the product as stills first, test it in motion at the lowest
 resolution, and keep the highest resolution for the shots that show it close. A 30-second ad is
-about 40 generated seconds with handles: $19 at the 720p price before retakes (the `movie`
-skill's "Cost and time" has the prices).
+about 40 generated seconds with handles.
 
 ## What is not possible yet
 

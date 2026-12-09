@@ -6025,7 +6025,7 @@ class Sessions:
         headers: dict[str, str],
         body: bytes,
         asked_usd: str | float | None = None,
-        most_usd: float = relay.UNASKED_USD,
+        most_usd: float = relay.CALL_USD,
     ) -> Admitted:
         """Check one request to a connected service against the relay's rules, count it, and make what goes out.
 
@@ -6035,9 +6035,9 @@ class Sessions:
         its limit, a made thing the request names is the account's to use, and
         the call fits the machine's limits and the account's daily ones, which
         `moody_connector_reserve` counts it against. A service that takes a
-        ceiling is sent the least of what was asked, `most_usd` (what a
-        machine spends unasked, or what the person approved for the agent),
-        and what the limits leave. treg's `home` is answered here.
+        ceiling is sent the least of what was asked, `most_usd` (what one
+        call from a machine may spend, or the most the agent's own call
+        says), and what the limits leave. treg's `home` is answered here.
 
         Raises:
             Refused: 404 for a connector this deployment does not have, or a made thing another account owns; 403 for

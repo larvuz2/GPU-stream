@@ -275,7 +275,7 @@ It writes `renders/product-turntable-glimpse.mp4`, a flipbook where the time bud
 reach every frame (`every`); name the objects of `PRODUCT`, or their collection. The full turn is
 the same command with `--final`, as a job, at the file's 1600 by 1200: on a 4-core machine with
 no GPU the glimpse estimated 222 minutes for 4 s at 128 samples and 46 for 3 s at `--samples
-32`, so quote `final_render_minutes` before you start it. A product that is the same all the
+32`, so say `final_render_minutes` before you start it. A product that is the same all the
 way round, as this vase is, shows nothing by turning: say so, and offer the three views
 instead, or turn something with a handle, a label, or a face.
 

@@ -62,7 +62,7 @@ flowchart LR
 - ` ```chart ` draws one series from JSON:
 
   ```chart
-  {"kind": "bar", "label": "Credits by engine", "unit": "", "data": [
+  {"kind": "bar", "label": "Minutes by engine", "unit": "", "data": [
     {"label": "Unreal", "value": 540}, {"label": "Blender", "value": 180}
   ]}
   ```

@@ -211,8 +211,7 @@ same but she looks up" are yours to carry out and cut in.
 2. **Generate the take** as the `movie` skill's shots are generated (`generate_video` with the
    entry's prompt changed by what the person asked, the same references, and `save_to` the same
    entry, so the new take is its newest). Ask for a second longer than the clip plays, so the
-   new clip has handles. Say the price in the line before the call: the person approves each
-   generation on the page, and that approval is the question.
+   new clip has handles.
 3. **Bring it in and cut it in**:
 
    ```text

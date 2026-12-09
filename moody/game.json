@@ -95,8 +95,6 @@
   "scripts": { "limits": { "count": 12, "bytes": 65536 } },
   "character": {
     "endpoint": "speridlabs/idol/max/turbo",
-    "units": { "unit": 1.25 },
-    "units_note": "What fal bills one build of this input, by the unit its price names, as real builds were billed; the approval quotes the build at this.",
     "image": "image_url",
     "input": { "image_type": "synthetic", "rig": true, "animations": ["idle", "walk", "run", "jump"] },
     "model": ["rigged_character_glb", "game_glb"],
@@ -105,8 +103,6 @@
   },
   "prop": {
     "endpoint": "meshy/t2/image-to-3d",
-    "units": { "generation": 0.75 },
-    "units_note": "What fal bills one build of this input, by the unit its price names, as a real build was billed (43 s, a textured 4,132-triangle model of 2 MB); the approval quotes the build at this.",
     "image": "image_url",
     "input": { "should_texture": true },
     "model": ["model_glb"],

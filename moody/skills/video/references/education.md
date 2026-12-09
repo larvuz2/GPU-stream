@@ -113,7 +113,7 @@ with the `motion` skill keeps that skill's rules instead: vertical, and as long 
 
 | Step | What happens | Who | The person decides |
 |---|---|---|---|
-| 1. Bring it in | Start the engine the state names, the first engine of the project, when there is a recording to map. `engine_import` copies it in | You | The start, on the page's approval |
+| 1. Bring it in | Start the engine the state names, the first engine of the project, when there is a recording to map. `engine_import` copies it in | You | Nothing |
 | 2. Map it | A frame for every second with its time, the cuts, and whether anyone speaks | The engine's operator | Nothing |
 | 3. Outline | The idea as four to eight parts: what is shown (which seconds of the recording, at what speed) and the one sentence said over it | You | The outline |
 | 4. Script and voice | The narration written, generated, and mastered before the cut, because the voice sets the video's length and the footage is fitted to it | You write; `sound` generates; the operator masters | The voice, by ear |
@@ -186,12 +186,11 @@ the video ends with. Write it in the language of the place it posts.
 The idea, the outline, the voice, the opening of a series, the horizontal cut by ear, the
 vertical version after it, cloning a voice, and every post.
 
-## Cost
+## Time
 
-Engine time, from the first mapping to the last check, at the tier the engine's skill names.
-The narration, the music, and any generated picture for the series' name cost by the result,
-and each result says what it cost; a series pays for its opening, its music, and its art once.
-Stop the engine when a video is shown and the person is listening.
+Engine time, from the first mapping to the last check, at the tier the engine's skill names. A
+series makes its opening, its music, and its art once. Stop the engine when a video is shown and
+the person is listening.
 
 ## What is not possible yet
 

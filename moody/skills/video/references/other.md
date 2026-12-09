@@ -77,7 +77,7 @@ Say in two lines what you take the video to be and how you will make it ("A thre
 of the launch night, cut from your footage to one track."), and ask whether that
 is it: "Yes, like that", "Closer to something else", recommending the first. Then read the
 reference of the kind you borrowed from and go on from the step after its opening card: its
-order of what to learn, its pipeline, its decisions, and its costs are now this project's.
+order of what to learn, its pipeline, and its decisions are now this project's.
 
 One more thing is always open for these videos, and is asked once, when the plan is said back:
 how long it runs and what screen it is for. Offer the length and the frame you would choose.
@@ -87,16 +87,16 @@ how long it runs and what screen it is for. Offer the length and the frame you w
 What the video is, which is settled by the second answer and their yes to your two lines, and
 after that the decisions of the kind it borrowed from.
 
-## Cost
+## Time
 
-Nothing until the first generation or the first engine, as in the kind it borrowed from. A
-video cut from their own footage spends engine time only.
+Nothing runs until the first generation or the first engine, as in the kind it borrowed from. A
+video cut from their own footage takes engine time only.
 
 ## What is not possible yet
 
 - **Footage is cut, not read for meaning.** You see a recording as frames and a transcript.
-  Finding the story in hours of footage is slow and costs engine time: ask the person which
-  parts matter before you map everything.
+  Finding the story in hours of footage is slow: ask the person which parts matter before you
+  map everything.
 - **A photo is animated in one of two ways.** In the edit it stays itself: the Cut Room frames
   it, and a move across it is made in FilmCraft. As the reference of a generated shot it comes
   alive, and is redrawn:

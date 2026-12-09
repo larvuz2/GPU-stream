@@ -34,9 +34,30 @@ the agent makes per call:
   is not spoken. Each call makes one file, so several takes are several
   calls (`audio_arguments`, one per take).
 
+- Presets that are endpoints of fal's catalog (`CatalogPreset`,
+  `IMAGE_PRESETS`, `VIDEO_PRESETS`), run on the same path as any endpoint
+  id (`endpoint_input`, below), with only what Moody sets beyond the
+  endpoint's own defaults kept here: `storyboard`, Google's Nano Banana 3
+  (`google/nano-banana-3`, its `/edit` with references), at 2K where its
+  own default is 1K; `cinematic`, Alibaba's Happy Wan reference-to-video
+  (`alibaba/happy-wan/reference-to-video`): takes of 2 to 45 seconds from up
+  to 50 reference images, 10 reference videos, and 10 reference sounds (a
+  cast's voices), at 720p where its own default is the dearest 1080p, with
+  its own sound track unless `audio` is false.
+
 Every image and video model names its references in the prompt by position,
-`@Image1`, `@Image2`, `@Video1`, in the order their URLs are given
-(`video_arguments`, `image_arguments`).
+in the order their URLs are given: `@Image1`, `@Image2`, `@Video1`
+(`REFERENCE_NAMES`), or in the form an endpoint's own documentation writes
+them, which its preset's entry holds (`CatalogPreset.names`, `names_for`):
+Happy Wan's schema addresses `Image 1`, `Video 1`, and `Audio 1`, and the
+storyboard's names them the same way, plain words being what a model reads
+where its documentation names no form.
+
+The limits a schema states (the most references of a kind, a length's
+bounds) are held by the schema (`endpoint_input`, `checked`); those only
+its documentation states (how long each reference video or sound may be, and
+all of them together, and how large) are a preset's (`CatalogPreset.limits`,
+`reference_refusal`), each refused in a sentence before anything is spent.
 
 What a generation cost is fal's to say. Its pricing API gives each model's
 price per unit (`Fal.prices`), and the answer to a request's result names the
@@ -52,7 +73,14 @@ it once per client would stall calls made at once. What a person is told
 before a call is an estimate (`Fal.cost`): the price times the units a call
 will make (images, seconds of video or of sound, thousands of characters
 spoken), or fal's own per-call estimate where the unit is not one a call
-counts.
+counts. A unit that is $1 exactly is a bare unit of cost, not a count of
+anything made (`Price.counts_dollars`): Nano Banana 3 is priced so, and a
+2K image is billed 0.085 of those units and a 1K one 0.056, so its estimate
+is fal's from past calls, and a quote never takes its price for an image's.
+Happy Wan bills the seconds of its reference videos beside the
+seconds it makes, both at the output's resolution, so its estimate counts
+both, weighted by its published price at that resolution
+(`CatalogPreset.billed_seconds`).
 
 Polling asks the caller whether to go on (`alive`), so a turn that is stopped
 cancels what it queued rather than paying for it to finish.
@@ -90,6 +118,7 @@ file larger than the caller keeps is not fetched whole (`Fal.download`).
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import mimetypes
 import re
@@ -154,6 +183,8 @@ ASPECT_FIELDS = ("aspect_ratio", "image_size")
 DURATION_FIELDS = ("duration", "duration_seconds", "seconds", "length", "duration_ms", "music_length_ms")
 INSTRUMENTAL_FIELDS = ("force_instrumental", "instrumental", "make_instrumental", "is_instrumental")
 STYLE_FIELDS = ("style_instructions", "style", "instructions")
+# The switch for a video's own sound track, which is a switch where it is not a file
+SOUND_TRACK_FIELDS = ("audio", "generate_audio", "with_audio", "enable_audio")
 ROLES = {
     "count": COUNT_FIELDS,
     "aspect_ratio": ASPECT_FIELDS,
@@ -163,6 +194,7 @@ ROLES = {
     "instrumental": INSTRUMENTAL_FIELDS,
     "voice": ("voice",),
     "style": STYLE_FIELDS,
+    "audio": SOUND_TRACK_FIELDS,
 }
 # The switch by which an endpoint hands its files back inline rather than by URL; where it is a switch, it is off
 SYNC_FIELD = "sync_mode"
@@ -190,8 +222,12 @@ VIDEO_MODELS = {
     "draft": "bytedance/seedance-2.5/reference-to-video",
 }
 VIDEO_RESOLUTIONS = {"standard": ("480p", "720p", "1080p"), "fast": ("480p", "720p"), "draft": ("480p",)}
-# The longest clip each video model makes, in seconds (its schema on fal lists 4 up to this)
+# The shortest and the longest clip each video model makes, in seconds (its schema on fal lists 4 up to this)
+VIDEO_SHORTEST = 4
 VIDEO_LONGEST = {"standard": 14, "fast": 30, "draft": 14}
+# The resolutions the best image model makes, and the one it makes where none is asked for
+IMAGE_RESOLUTIONS = ("1K", "2K", "4K")
+IMAGE_RESOLUTION = "2K"
 VIDEO_REFERENCES = 30
 # Seedance bills a video by tokens, computed at this frame rate whatever the output's
 VIDEO_TOKEN_FPS = 24
@@ -300,6 +336,16 @@ class Price:
     usd: float
     unit: str
 
+    def counts_dollars(self) -> bool:
+        """Whether the unit is a bare unit of cost: a `unit` at exactly $1, so the units fal bills a call are its dollars.
+
+        fal prices a model it bills by tokens, or by anything else a call
+        uses, this way (Nano Banana 3: $1 a unit, a 2K image billed 0.085
+        units); the units are then no count of what a call makes, so an
+        image is never one of them.
+        """
+        return self.unit == "unit" and self.usd == 1
+
     def __str__(self) -> str:
         return f"${self.usd:.6f}".rstrip("0").rstrip(".") + f" per {self.unit}"
 
@@ -370,10 +416,20 @@ class Schema:
         references = {kind: field.name for kind in ("image", "video", "audio") if (field := self.reference(kind))}
         if references:
             found["references"] = references
-        for role, names in ROLES.items():
-            if (field := self.first(names)) is not None:
+        for role in ROLES:
+            if (field := self.role(role)) is not None:
                 found[role] = field.name
         return found
+
+    def role(self, role: str) -> Field | None:
+        """The field that takes one of the generation tools' arguments (`ROLES`): the first of its names the endpoint has.
+
+        A video's sound track is a switch, so a field of its names that takes
+        a file (an `audio` reference) is not its field.
+        """
+        if role == "audio":
+            return next((field for name in ROLES[role] if (field := self.fields.get(name)) and field.kind == "boolean"), None)
+        return self.first(ROLES[role])
 
     def problems(self, arguments: dict[str, Any]) -> list[str]:
         """What keeps an input from the endpoint, by its schema: the fields it does not have, then what jsonschema refuses.
@@ -403,6 +459,165 @@ class Made:
     url: str
     kind: str
     pixels: int | None = None
+
+
+# How a prompt names a reference where its model's entry names no other form, by its kind and its place among its kind
+REFERENCE_NAMES = "@{kind}{place}"
+# A reference named in plain words, as Happy Wan's schema addresses them: `Image 1`, `Video 1`, `Audio 1`
+SPELLED_NAMES = "{kind} {place}"
+MEGABYTE = 1024 * 1024
+# What a reference of each kind is called in a refusal
+REFERENCE_NOUNS = {"image": "picture", "video": "clip", "audio": "sound"}
+
+
+@dataclass(frozen=True)
+class ReferenceLimit:
+    """What each reference of a kind may be where only an endpoint's documentation says it, not its schema.
+
+    Each runs from `shortest` to `longest` seconds, all of the kind together
+    at most `total`, and each file is at most `largest_bytes`.
+    """
+
+    shortest: float
+    longest: float
+    total: float
+    largest_bytes: int
+
+
+@dataclass(frozen=True)
+class CatalogPreset:
+    """A preset that is an endpoint of fal's catalog, run as any endpoint id is (`endpoint_input`), with Moody's own settings.
+
+    `plain` runs without references and `referenced` with them (one id where
+    the endpoint takes both). `defaults` are the tool's arguments, by role
+    (`ROLES`), that the preset sets where a call leaves them out, where the
+    endpoint's own default is not the one wanted. `names` is the form the
+    prompt names its references in (`names_for`); `limits` what each
+    reference video or sound may be beyond what the schema holds
+    (`reference_refusal`); `second_prices` the published price a second
+    at each resolution, for an endpoint that bills the seconds of its
+    reference videos beside those it makes (`billed_seconds`); and `pace`
+    how long fal takes to make a video of it, where that was measured: the
+    seconds before anything comes, and those each second made adds at 480p
+    (`wait_seconds`).
+    """
+
+    plain: str
+    referenced: str
+    defaults: dict[str, Any]
+    names: str = REFERENCE_NAMES
+    limits: dict[str, ReferenceLimit] = dataclasses.field(default_factory=dict)
+    second_prices: dict[str, float] | None = None
+    pace: tuple[float, float] | None = None
+
+    def endpoint(self, referenced: bool) -> str:
+        """The endpoint a call runs: the one that takes references where it is given any."""
+        return self.referenced if referenced else self.plain
+
+    def billed_seconds(self, seconds: float, reference_seconds: float, resolution: str, price: Price | None) -> float:
+        """The seconds fal bills a call: those it makes and, where the preset bills them, its reference videos', at the output's resolution.
+
+        fal's pricing API gives one price a second for an endpoint whose
+        published price differs by resolution, so the seconds are weighted by
+        the published price at the output's resolution over the published
+        price nearest fal's, whichever resolution fal's quotes: that is 1 at
+        the resolution fal prices, 2 at the one published at twice it. A
+        price fal gives in another unit, or none, leaves the seconds as they
+        are.
+        """
+        if self.second_prices is None:
+            return seconds
+        total = seconds + reference_seconds
+        if price is None or price.unit != "second" or price.usd <= 0 or resolution not in self.second_prices:
+            return total
+        quoted = min(self.second_prices.values(), key=lambda usd: abs(math.log(usd / price.usd)))
+        return total * self.second_prices[resolution] / quoted
+
+    def wait_seconds(self, seconds: float, resolution: str, shortest: float, longest: float) -> float:
+        """How long a call that makes `seconds` of video at `resolution` is waited for: `TAKE_WAIT_MARGIN` times its pace, within bounds.
+
+        The pace (`pace`) is a start and the seconds each second made adds
+        at 480p; a higher resolution's seconds are taken to cost its pixels
+        over 480p's, (720 / 480)² at 720p, which bounds what one measured
+        720p take showed rather than measuring it. A preset with no pace, or
+        a call whose wait comes out shorter, is waited `shortest`; no call
+        is waited past `longest`.
+        """
+        if self.pace is None:
+            return shortest
+        start, each = self.pace
+        lines = resolution.lower().removesuffix("p")
+        scale = max(1.0, (int(lines) / 480) ** 2) if lines.isdigit() else 1.0
+        return min(longest, max(shortest, TAKE_WAIT_MARGIN * (start + each * seconds * scale)))
+
+
+HAPPY_WAN = "alibaba/happy-wan/reference-to-video"
+# How long Happy Wan takes on fal, from submit to result, as measured at 480p: 187 to 265 s for 2 s takes, 221 s for
+# 4 s, and 420 to 466 s for 18 s; a 2 s take at 720p took 246 s. Every one is within 240 s and 15 s a second made
+HAPPY_WAN_PACE = (240.0, 15.0)
+# How many times its measured pace a call is waited for, so a busy queue or a slower run is not canceled
+TAKE_WAIT_MARGIN = 2.0
+# Presets that are endpoints of fal's catalog, by what they make, beside the presets built here (`IMAGE_MODELS`, `VIDEO_MODELS`)
+IMAGE_PRESETS = {
+    "storyboard": CatalogPreset("google/nano-banana-3", "google/nano-banana-3/edit", {"resolution": IMAGE_RESOLUTION}, SPELLED_NAMES),
+}
+VIDEO_PRESETS = {
+    "cinematic": CatalogPreset(
+        HAPPY_WAN,
+        HAPPY_WAN,
+        {"resolution": "720p"},
+        SPELLED_NAMES,
+        {"video": ReferenceLimit(2, 45, 45, 100 * MEGABYTE), "audio": ReferenceLimit(2, 45, 45, 15 * MEGABYTE)},
+        {"480p": 0.05, "720p": 0.10, "1080p": 0.20},
+        HAPPY_WAN_PACE,
+    ),
+}
+
+
+def names_for(endpoint: str) -> str:
+    """The form a prompt names an endpoint's references in: its preset's (`CatalogPreset.names`), else `REFERENCE_NAMES`."""
+    presets = (*IMAGE_PRESETS.values(), *VIDEO_PRESETS.values())
+    return next((preset.names for preset in presets if endpoint in (preset.plain, preset.referenced)), REFERENCE_NAMES)
+
+
+def reference_name(names: str, kind: str, place: int) -> str:
+    """A reference's name in a prompt, in a form (`names_for`), by its kind and its place among its kind from 1: `Image 1`."""
+    return names.format(kind=kind.capitalize(), place=place)
+
+
+def reference_refusal(preset: CatalogPreset, model: str, given: Iterable[tuple[str, str, float | None, int | None]]) -> str | None:
+    """Why a preset does not take these references, in one sentence, or nothing where it takes them.
+
+    `given` is each reference's tag, kind, length in seconds where it is
+    known, and size in bytes where it is known. Each of a kind the preset
+    limits (`CatalogPreset.limits`) is held to its size and its length, and
+    all of them to their length together; a length not known is fal's to
+    check.
+    """
+    listed = list(given)
+    for kind, limit in preset.limits.items():
+        noun = REFERENCE_NOUNS[kind]
+        known = 0.0
+        for tag, of, seconds, size in listed:
+            if of != kind:
+                continue
+            if size is not None and size > limit.largest_bytes:
+                return (
+                    f"{tag}'s {noun} is {size / MEGABYTE:.0f} MB, and the {model} model takes a {noun} of at most "
+                    f"{limit.largest_bytes // MEGABYTE} MB: use a shorter or smaller one."
+                )
+            if seconds is not None and not limit.shortest <= seconds <= limit.longest:
+                return (
+                    f"{tag}'s {noun} runs {seconds:g} second{'s' if seconds != 1 else ''}, and the {model} model takes a "
+                    f"{noun} of {limit.shortest:g} to {limit.longest:g} seconds."
+                )
+            known += seconds or 0.0
+        if known > limit.total:
+            return (
+                f"The {noun}s given run {known:g} seconds together, and the {model} model takes at most {limit.total:g}: "
+                "leave one out or use shorter ones."
+            )
+    return None
 
 
 class Generator(Protocol):
@@ -436,14 +651,18 @@ class Generator(Protocol):
 
 
 def image_arguments(
-    choice: str, prompt: str, urls: list[str], aspect_ratio: str, count: int
+    choice: str, prompt: str, urls: list[str], aspect_ratio: str, count: int, resolution: str = IMAGE_RESOLUTION
 ) -> tuple[str, dict[str, Any]]:
-    """The model and the input of an image generation, its references given as URLs."""
+    """The model and the input of an image generation, its references given as URLs.
+
+    `resolution` is the best model's (`IMAGE_RESOLUTIONS`); the cheap one
+    takes a size class in its place.
+    """
     plain, edit = IMAGE_MODELS[choice]
     if choice == "cheap":
         arguments: dict[str, Any] = {"prompt": prompt, "num_images": count, "image_size": SEEDREAM_SIZES[aspect_ratio]}
     else:
-        arguments = {"prompt": prompt, "num_images": count, "aspect_ratio": aspect_ratio, "resolution": "2K"}
+        arguments = {"prompt": prompt, "num_images": count, "aspect_ratio": aspect_ratio, "resolution": resolution}
     arguments["output_format"] = "png"
     if urls:
         arguments["image_urls"] = urls
@@ -457,8 +676,13 @@ def video_arguments(
     duration_seconds: int | None,
     aspect_ratio: str,
     resolution: str,
+    audio: bool | None = None,
 ) -> tuple[str, dict[str, Any]]:
-    """The model and the input of a video generation, its references given as URLs by kind."""
+    """The model and the input of a video generation, its references given as URLs by kind.
+
+    `audio` turns Seedance's own sound track on or off; left out, it is the
+    model's to choose.
+    """
     arguments: dict[str, Any] = {
         "prompt": prompt,
         "duration": str(duration_seconds) if duration_seconds else "auto",
@@ -467,6 +691,8 @@ def video_arguments(
     }
     if choice == "draft":
         arguments["draft"] = True
+    if audio is not None:
+        arguments["generate_audio"] = audio
     for kind, given in urls.items():
         if given:
             arguments[f"{kind}_urls"] = given
@@ -942,8 +1168,8 @@ def placed(schema: Schema, role: str, value: Any) -> tuple[str, Any] | None:
     Raises:
         Unfit: the endpoint has no field for it, or its field does not take the value.
     """
-    field = schema.first(ROLES[role])
-    spoken = "length" if role == "duration_seconds" else role.replace("_", " ")
+    field = schema.role(role)
+    spoken = {"duration_seconds": "length", "audio": "switch for a sound track of its own"}.get(role, role.replace("_", " "))
     if role == "count":
         if field is None:
             if value == 1:
@@ -959,6 +1185,12 @@ def placed(schema: Schema, role: str, value: Any) -> tuple[str, Any] | None:
             value = SEEDREAM_SIZES.get(value, value)
     elif role == "duration_seconds" and field is not None:
         seconds = value * 1000 if field.name.endswith("_ms") else value
+        scale = 1000 if field.name.endswith("_ms") else 1
+        least, most = field.summary.get("min"), field.summary.get("max")
+        if (isinstance(least, (int, float)) and seconds < least) or (isinstance(most, (int, float)) and seconds > most):
+            bounds = " to ".join(f"{bound / scale:g}" for bound in (least, most) if isinstance(bound, (int, float)))
+            said = f"from {bounds}" if least is not None and most is not None else f"of at {'most' if most is not None else 'least'} {bounds}"
+            raise Unfit(f"{schema.endpoint} makes a length {said} seconds; {value:g} is not.")
         whole = int(seconds) if float(seconds).is_integer() else seconds
         if field.choices is not None:
             value = next((choice for choice in field.choices if str(choice) == str(whole)), str(whole))
@@ -967,6 +1199,8 @@ def placed(schema: Schema, role: str, value: Any) -> tuple[str, Any] | None:
     elif role == "resolution" and field is not None and field.choices is not None:
         value = next((choice for choice in field.choices if str(choice).lower() == str(value).lower()), value)
     elif role == "instrumental":
+        if not value:
+            return None
         value = True
     if field is None:
         raise Unfit(f"{schema.endpoint} takes no {spoken}: leave it out, or give its own field for it in input.")
@@ -982,22 +1216,25 @@ def endpoint_input(
 
     The prompt goes to the prompt field (`Schema.prompt`), and the references
     of each kind, in their order, to the field that takes files of that kind
-    (`Schema.reference`): a list, or one file where it takes one. Each of
-    `given` the call set (`ROLES`: `count`, `aspect_ratio`,
-    `duration_seconds`, `resolution`, `lyrics`, `instrumental`, `voice`,
-    `style`) goes to the first field of its role the endpoint has, as that
-    field's type and among its choices (`placed`): a count of one, and an
-    `auto` aspect ratio, are left to the endpoint where it has no field for
-    them or its field does not take `auto`; an aspect ratio goes to an
+    (`Schema.reference`): a list, as many as its schema takes, or one file
+    where it takes one. Each of `given` the call set (`ROLES`: `count`,
+    `aspect_ratio`, `duration_seconds`, `resolution`, `lyrics`,
+    `instrumental`, `voice`, `style`, `audio`) goes to the first field of its
+    role the endpoint has (`Schema.role`), as that field's type and among its
+    choices (`placed`): a count of one, an `auto` aspect ratio, and an
+    instrumental that is false are left to the endpoint where it has no field
+    for them or its field does not take `auto`; an aspect ratio goes to an
     `image_size` as the size class nearest it (`SEEDREAM_SIZES`); seconds go
-    to a field in milliseconds (`_ms`) as milliseconds; and a resolution
+    to a field in milliseconds (`_ms`) as milliseconds, refused in a sentence
+    past the field's bounds; and a resolution
     matches its choice whatever its case. `extra` is the call's own `input`,
     sent over the rest as given, and the whole is held to the schema
     (`checked`).
 
     Raises:
         Unfit: an argument the endpoint has no field for, a value its field does not take, several
-            references for a field that takes one, or an input `checked` refuses.
+            references for a field that takes one or more than its field takes, or an input `checked`
+            refuses.
     """
     prompt_field = schema.prompt()
     if prompt_field is None:
@@ -1014,9 +1251,12 @@ def endpoint_input(
                 f"{schema.endpoint} takes one {kind}, in {field.name}, and {len(sent)} were given: give one, or run it "
                 "with fal_run, which places files field by field."
             )
+        most = field.summary.get("max_items")
+        if isinstance(most, int) and len(sent) > most:
+            raise Unfit(f"{schema.endpoint} takes at most {most} {kind} references, and {len(sent)} were given: leave some out.")
         arguments[field.name] = sent if field.many else sent[0]
     for role, value in given.items():
-        if value is None or value is False:
+        if value is None:
             continue
         found = placed(schema, role, value)
         if found is not None:
@@ -1250,7 +1490,9 @@ class Fal:
         `units` counts what the call made, or will make, by unit name, in the
         singular fal's price names (`image`, `unit` for a model priced per
         output, `1000 token` for a video priced in tokens); a model priced in
-        another unit is estimated by fal from past calls. It is what a person
+        another unit, or in a bare unit of cost (`Price.counts_dollars`), whose
+        units no count here can stand for, is estimated by fal from past
+        calls. It is what a person
         is told before a call, and what a finished call is charged only where
         fal did not say what it billed (`call_cost`); an estimate fal does not
         give is left out, and so is one of nothing or less, which is what fal's
@@ -1260,7 +1502,7 @@ class Fal:
         price = self.price(model)
         if price is None:
             return None
-        if price.unit in units:
+        if price.unit in units and not price.counts_dollars():
             return round(price.usd * units[price.unit], 4)
         try:
             response = self.http.post(

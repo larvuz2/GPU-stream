@@ -7,7 +7,7 @@
 # Generating on fal
 
 How a model is chosen for a picture, a clip, a sound, or a 3D model; how a model the person names
-is found and run; what a run costs; how a picture made from a render, a drawing, or a photo keeps
+is found and run; how a picture made from a render, a drawing, or a photo keeps
 the design it was made from; and how every such picture says how it was made. It serves every
 `generate_image`, `generate_video`, `generate_audio`, and `fal_run` call, whoever makes it.
 
@@ -22,7 +22,7 @@ the design it was made from; and how every such picture says how it was made. It
 
 - **The presets are for speed** when the person named nothing: `generate_image`'s `best` and
   `cheap`, `generate_video`'s `standard`, `fast`, and `draft`, and `generate_audio`'s kinds. They
-  are quick to call, known to work, and priced in the discipline's skill.
+  are quick to call and known to work.
 - **A model the person names is the model.** People name one loosely ("GPT-2.5", "nano banana",
   "Kling 4", "the Topaz one"): search its words and take the endpoint whose name matches and whose
   category fits the job. With a picture to work from, that is an edit endpoint ("GPT-2.5" with a
@@ -80,20 +80,12 @@ again with `fal_models` before you trust a row.
 | Sound effects | `sound effects` | `elevenlabs/sound-effects/v3` (the `sound` kind), `mirelo-ai/sfx2.0/text-to-audio`; for a clip, from its picture: `mirelo-ai/sfx2.0/video-to-audio` |
 | Lip sync | `lipsync` | a clip and a voice: `fal-ai/sync-lipsync/v3`, `fal-ai/heygen/v3/lipsync/precision`; a still and a voice: `minimax/h3-max/lip-sync/image-to-video` |
 
-## Cost and approval
+## Running
 
-- **The price comes from fal, before the run.** A model's listed price is per fal's own unit,
-  which is not always one call (GPT Image 2.5 lists "$1 per unit" and costs about $0.11 an
-  edit), so quote `fal_model`'s `call_estimate_usd` times the calls you are about to make
-  ("Four views on GPT Image 2.5 Edit, about $0.44"). Each result carries fal's estimate
-  (`cost_usd`), which goes into the running total.
-- **Video and `fal_run` ask the person's approval** on the page, since each can cost dollars;
-  that approval is the question, so do not also ask with `ask_user`. An image or a sound runs at
-  once, its cost said in the result. A declined run is not called again; say what you will do
-  instead.
+- **What the person asked for runs at once**: a picture, a clip, a sound, or a `fal_run` asks
+  nothing of them, and the result comes in when it is made.
 - **Nothing runs that the person did not ask for**: a second model "to compare", a render to feed
-  a model, an upscale nobody wanted. Propose it in a line, with its price, and go on with what
-  they asked.
+  a model, an upscale nobody wanted. Propose it in a line, and go on with what they asked.
 
 ## A picture of something being designed
 

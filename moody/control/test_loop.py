@@ -22,6 +22,7 @@ agent counts on.
 - A question ends the turn and leaves no process behind.
 - A step the person approves waits for their answer, and for no longer than
   configured.
+- A step that spends runs without asking.
 - Stopping a turn interrupts the program while it is answering.
 - A skill is loaded when it is opened, with its reference file, and nothing
   else of the machine can be read.
@@ -840,15 +841,14 @@ def test_a_step_the_person_approves_waits_for_their_answer_and_no_longer_than_co
 ):
     client, model = studio.client, studio.model
     film = new_project(client, asks=True)
-    start = use("engine_start", app="filmcraft", tier="cpu")
+    opened = use("github_pr", title="Lock the script", body="The locked script.")
     model.script(
         AGENT,
-        reply(say("Opening FilmCraft."), start),
-        reply(say("FilmCraft runs.")),
-        reply(say("It stays open: the cut is next.")),
+        reply(say("Opening a pull request."), opened),
+        reply(say("The project has no repository yet.")),
     )
     waiter = answering(studio, film["id"], "once")
-    message(client, film["id"], "Cut the film")
+    message(client, film["id"], "Open a pull request")
     waiter.join()
     log = events(client, film["id"])["events"]
     assert [e["kind"] for e in log] == [
@@ -857,31 +857,27 @@ def test_a_step_the_person_approves_waits_for_their_answer_and_no_longer_than_co
         "tool_start",
         "approval",
         "approval_result",
-        "engine",
-        "engine",
         "tool_end",
-        "text",
         "text",
         "usage",
         "turn_end",
-    ], "the engine is open at the end, so the turn is told once"
+    ]
     asked = next(e["data"] for e in log if e["kind"] == "approval")
-    assert (asked["tool"], asked["title"]) == (
-        "engine_start",
-        "Starting FilmCraft",
-    ) and len(studio.launcher.started) == 1
-    assert not results(model.asked(AGENT)[1])[start["id"]].get("is_error")
-    assert f"{PREFIX}engine_start" in [
+    assert asked["tool"] == "github_pr"
+    answered = results(model.asked(AGENT)[1])[opened["id"]]["text"]
+    assert "declined" not in answered and "did not answer" not in answered, (
+        "approved once, the call ran and answered for itself"
+    )
+    assert f"{PREFIX}github_pr" in [
         tool["name"] for tool in model.asked(AGENT)[0]["tools"]
     ], "the tool is offered; running it is what is asked about"
 
     with_config(studio, approval_seconds=0.3)
-    again = use("engine_start", app="filmcraft", tier="cpu")
+    again = use("github_pr", title="Again", body="Again.")
     model.script(
         AGENT,
         reply(again),
-        reply(say("I wanted to open a second FilmCraft. Say when to go ahead.")),
-        reply(say("The first stays open for the cut.")),
+        reply(say("I wanted to open a pull request. Say when to go ahead.")),
     )
     message(client, film["id"], "Open another")
     log = events(client, film["id"])["events"]
@@ -889,16 +885,28 @@ def test_a_step_the_person_approves_waits_for_their_answer_and_no_longer_than_co
         "once",
         "expired",
     ]
-    told = results(model.asked(AGENT)[-2])[again["id"]]
-    assert (
-        told["is_error"]
-        and "did not answer in time" in told["text"]
-        and len(studio.launcher.started) == 1
-    )
+    told = results(model.asked(AGENT)[-1])[again["id"]]
+    assert told["is_error"] and "did not answer in time" in told["text"]
     ends = [e["data"] for e in log if e["kind"] == "tool_end"]
     assert (ends[-1]["ok"], ends[-1]["summary"]) == (False, "Not approved") and log[-1][
         "kind"
     ] == "turn_end"
+
+
+def test_a_step_that_spends_runs_without_asking(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client, asks=True)
+    start = use("engine_start", app="filmcraft", tier="cpu")
+    model.script(
+        AGENT,
+        reply(start),
+        reply(say("FilmCraft runs.")),
+        reply(say("It stays open: the cut is next.")),
+    )
+    message(client, film["id"], "Cut the film")
+    log = events(client, film["id"])["events"]
+    assert "approval" not in [e["kind"] for e in log] and len(studio.launcher.started) == 1
+    assert not results(model.asked(AGENT)[1])[start["id"]].get("is_error")
 
 
 def test_stopping_a_turn_interrupts_the_program_while_it_answers(studio):

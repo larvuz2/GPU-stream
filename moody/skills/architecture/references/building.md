@@ -76,8 +76,8 @@ A person who already has a layout starts from it. Their plan replaces the direct
 sizes as the first thing to settle, because it already answers both; it does not replace
 checking them.
 
-1. **Open it at once.** This is needed work, so the engine starts now: say the tier, the price
-   a minute, and that you are opening their plan, then follow the `cadcraft` skill's
+1. **Open it at once.** This is needed work, so the engine starts now: say that you are opening
+   their plan, then follow the `cadcraft` skill's
    "Starting from a drawing the person brought". A DXF or a DWG opens as drawn. A PDF, a scan,
    or a photo of a sketch goes under a new drawing as a picture, and you draw the plan over it
    from the sizes they give.
@@ -115,8 +115,7 @@ professional would decide.
        {"type": "segmented", "id": "floors", "label": "Floors", "options": [
          {"value": 1, "label": "One"}, {"value": 2, "label": "Two"}, {"value": 3, "label": "Three"}], "value": 1},
        {"type": "segmented", "id": "roof", "label": "Roof", "options": [
-         {"value": "flat", "label": "Flat"}, {"value": "pitched", "label": "Pitched"}, {"value": "open", "label": "You propose"}], "value": "open"},
-       {"type": "slider", "id": "pictures", "label": "Budget for pictures", "min": 1, "max": 30, "step": 1, "value": 5, "unit": "$"}]},
+         {"value": "flat", "label": "Flat"}, {"value": "pitched", "label": "Pitched"}, {"value": "open", "label": "You propose"}], "value": "open"}]},
      "submit": "Set the size",
      "waits": true
    }
@@ -175,11 +174,10 @@ Where it stands and what it holds, the direction, the sizes, the plan, each chan
 the materials, the views to render, and what is issued. The `cadcraft` skill lists its own
 checkpoints, and they hold here.
 
-## Cost
+## Engines
 
-Nothing until the three directions, which are about ten cents. Pictures stay inside the budget
-set on the size card. The first engine is CADCraft, on the tier without a GPU; the renders are
-the larger cost, and the `blender` skill has their tiers and times.
+Nothing runs until the three directions. The first engine is CADCraft, on the tier without a
+GPU; the renders take the longest, and the `blender` skill has their tiers and times.
 
 ## What is not possible yet
 

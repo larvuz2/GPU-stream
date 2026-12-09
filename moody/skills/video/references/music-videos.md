@@ -75,7 +75,7 @@ Then:
 1. **The words, for a sung song.** Write them yourself, sized to the length, from what the song
    is about, and show them in your message. Ask "Sing these?" with "Sing these", "Change the
    words", "Make it instrumental", recommending the first. Lyrics are approved before they are
-   paid for.
+   sung.
 2. **Three versions that differ in one named way** (the arrangement, the tempo, or the voice),
    each generated into an entry of its own so the card can play each and the pick has a tag:
 
@@ -89,7 +89,7 @@ Then:
    give it the brief from the card word for word, the approved lyrics, the three tags, and the
    one way the versions should differ.
 3. **The pick, by ear**, on a card whose tiles play. Write under each what makes it different,
-   as you asked for it. The card keeps its button, so listening to each costs nothing:
+   as you asked for it. The card keeps its button, so each can be heard before the pick:
 
    ```json
    {
@@ -133,14 +133,14 @@ three voices.
 2. **The look**, shown as three style frames (`art-direction`), as for a film.
 3. **The part to film first.** Do not plan the whole song before anything exists. Ask which 20
    to 30 seconds matter most (the chorus, usually), make that part end to end, and let it set
-   the look, the pace, and the price of the rest. For a track they brought, ask where that part
+   the look and the pace of the rest. For a track they brought, ask where that part
    starts, in minutes and seconds; for one you generated, propose it from the lyrics.
 4. **The library**, for what that part shows: the performer or the characters, the places.
 5. **Tests in motion**, then the shot plan for that part: one row per shot with its start in
    the song, its length, and what the music does there. Cuts land where the music changes, and
    a faster song takes shorter shots.
 6. **The shots**, then the cut.
-7. **The rest of the song**, part by part, each with its budget.
+7. **The rest of the song**, part by part.
 
 ## The default pipeline
 
@@ -156,18 +156,16 @@ three voices.
 ## The person's decisions
 
 The track, the lyrics, the idea, the look, whose face performs and that they agreed to it, the
-first part's cut, the budget for the rest, and the final cut.
+first part's cut, and the final cut.
 
-## Cost
+## Time
 
-- **The song.** Each version is one generation, and its result says what it cost; this skill
-  states no price. Before the first, say that three versions are three generations and that each
-  shows its price as it is made. From then on, quote from what the first one cost.
-- **The pictures** cost by the second of the track they cover, and that is most of the money: a
-  3-minute song is 180 seconds of shots, $85 at the 720p price before handles and retakes, and
-  $54 with `model: "fast"` (the `movie` skill's "Cost and time" has the prices). This is why the
-  first part comes first: 30 seconds proves the video for a sixth of that.
-- **The edit** is engine time, from the first cut on.
+- **The song.** Each version is one generation, made in a minute or two; three versions are made
+  at once.
+- **The pictures** take time by the second of the track they cover, and that is most of the
+  work: a 3-minute song is 180 seconds of shots. This is why the first part comes first: 30
+  seconds proves the video in a sixth of the time.
+- **The edit** runs on an engine, from the first cut on.
 
 ## What is not possible yet
 

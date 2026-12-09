@@ -6,7 +6,11 @@
 A real `generation.Fal` is handed it as its transport (`ScriptedFal.transport`),
 so what is tested is the client's own reading of fal's answers, through the
 requests it makes of fal. The catalog (`ENDPOINTS`) holds GPT Image 2.5's
-Flare text-to-image and edit, its Sunburst edit, Tripo's text-to-3D and
+Flare text-to-image and edit, its Sunburst edit, the two endpoints of catalog
+presets (`HAPPY_WAN`, cinematic's, and `STORYBOARD` with its edit, each with
+the inputs its real schema has that a call here can set, their limits, and
+their descriptions; the storyboard's priced as fal prices it, $1 a bare unit
+of cost, its edit billed the 0.0846 units a real 2K grid was), Tripo's text-to-3D and
 image-to-3D, the character service a Three.js game builds with (`IDOL`,
 answering in the shape a real call of it answered, with its links and its
 timings made up), and the service its props are built with (`PROP`, the same,
@@ -33,7 +37,9 @@ character service's does: priced by the unit with no estimate from past
 calls, and billed 1.25 units a build, as real builds were), and `refusing` makes the queue refuse one, echoing the request's
 key as a careless server might. As on fal, the answer to a submit names its
 request (`x-fal-request-id`) and bills nothing, and the request's addresses
-name the endpoint's owner and app without its subpath.
+name the endpoint's owner and app without its subpath. A file on fal's
+storage holds its own name, or what `files` gives for its ending (real media,
+whose length is read when it is kept).
 """
 
 from __future__ import annotations
@@ -64,6 +70,9 @@ MESH = "someone/mesh-maker"
 QUICK = "someone/quick-picture"
 IDOL = "speridlabs/idol/max/turbo"
 PROP = "meshy/t2/image-to-3d"
+HAPPY_WAN = "alibaba/happy-wan/reference-to-video"
+STORYBOARD = "google/nano-banana-3"
+STORYBOARD_EDIT = "google/nano-banana-3/edit"
 SIZE_CLASSES = ["square_hd", "square", "portrait_4_3", "portrait_16_9", "landscape_4_3", "landscape_16_9"]
 FILE = {
     "type": "object",
@@ -76,6 +85,19 @@ IMAGE_SIZE = {"type": "object", "title": "ImageSize", "properties": {"width": {"
 PROMPT = {"type": "string", "minLength": 1, "maxLength": 32000, "description": "The prompt for image generation."}
 SYNC = {"type": "boolean", "default": False, "description": "If true, the media is returned as a data URI."}
 IMAGES = {"type": "array", "items": {"$ref": "#/components/schemas/ImageFile"}, "description": "The generated images."}
+NANO_BANANA_3_INPUTS = {
+    "prompt": {"type": "string", "minLength": 3, "maxLength": 50000, "description": "The prompt for image editing."},
+    "num_images": {"type": "integer", "minimum": 1, "maximum": 4, "default": 1, "description": "The number of images to generate."},
+    "aspect_ratio": {
+        "anyOf": [{"type": "string", "enum": ["auto", "21:9", "16:9", "3:2", "4:3", "5:4", "1:1", "4:5", "3:4", "2:3", "9:16", "4:1", "1:4", "8:1", "1:8"]},
+                  {"type": "null"}],
+        "default": "auto",
+    },
+    "output_format": {"type": "string", "enum": ["jpeg", "png", "webp"], "default": "png"},
+    "sync_mode": SYNC,
+    "resolution": {"type": "string", "enum": ["1K", "2K", "4K", "8K"], "default": "1K", "description": "The resolution of the image to generate."},
+}
+REFERENCE_URLS = {"type": "array", "items": {"type": "string"}}
 GPT_INPUTS = {
     "prompt": PROMPT,
     "num_images": {"type": "integer", "minimum": 1, "maximum": 10, "default": 1, "description": "Number of images to generate"},
@@ -212,6 +234,41 @@ ENDPOINTS: dict[str, dict[str, Any]] = {
             },
         ),
     },
+    HAPPY_WAN: {
+        "entry": ("Happy Wan Reference to Video", "image-to-video", "Generate a video from reference images, videos, and audio.", "active"),
+        "price": (0.10, "seconds"), "estimate": 0.5,
+        "schema": (
+            {
+                "prompt": {"type": "string", "pattern": "\\S", "minLength": 1, "maxLength": 25000,
+                           "description": "How to use the reference media. Address items in list order, for example 'the subject in Image 1 walks past Video 1'."},
+                "reference_image_urls": {**REFERENCE_URLS, "maxItems": 50, "description": "Up to 50 reference image URLs. Image 1 is the first URL."},
+                "reference_video_urls": {**REFERENCE_URLS, "maxItems": 10, "description": "Up to 10 reference video URLs totaling at most 45 seconds."},
+                "reference_audio_urls": {**REFERENCE_URLS, "maxItems": 10, "description": "Up to 10 reference audio URLs (wav or mp3), each 2-45 seconds."},
+                "resolution": {"type": "string", "enum": ["480p", "720p", "1080p"], "default": "1080p"},
+                "aspect_ratio": {"type": "string", "enum": ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"], "default": "adaptive"},
+                "duration": {"anyOf": [{"type": "integer", "minimum": 2, "maximum": 45}, {"type": "null"}], "default": 5},
+                "audio": {"type": "boolean", "default": True, "description": "Include an audio track on the output video."},
+                "enable_safety_checker": {"type": "boolean", "default": True},
+            },
+            ["prompt"],
+            {"video": {"$ref": "#/components/schemas/File"}, "duration": {"type": "number"}},
+        ),
+    },
+    STORYBOARD: {
+        "entry": ("Nano Banana 3", "text-to-image", "Google's image model.", "active"),
+        "price": (1.0, "units"), "estimate": 0.16,
+        "schema": (NANO_BANANA_3_INPUTS, ["prompt"], {"images": IMAGES, "description": {"type": "string"}}),
+    },
+    STORYBOARD_EDIT: {
+        "entry": ("Nano Banana 3 Edit", "image-to-image", "Edits reference images with text instructions.", "active"),
+        "price": (1.0, "units"), "estimate": 0.18, "billed": "0.0846",
+        "schema": (
+            {**NANO_BANANA_3_INPUTS, "image_urls": {**REFERENCE_URLS, "description": "The URLs of the images to use for image-to-image generation."},
+             "mask_url": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "video_url": {"anyOf": [{"type": "string"}, {"type": "null"}]}},
+            ["prompt"],
+            {"images": IMAGES, "description": {"type": "string"}},
+        ),
+    },
     VIDEO: {
         "entry": ("Kling 4 Text to Video", "text-to-video", "A clip with sound from words.", "active"),
         "price": (0.07, "seconds"), "estimate": 0.35,
@@ -258,7 +315,10 @@ ENDPOINTS: dict[str, dict[str, Any]] = {
     },
 }
 # Prices of the presets, which run here as on fal without being in this catalog
-PRESET_PRICES = {"fal-ai/nano-banana-pro": (0.15, "images"), "fal-ai/nano-banana-pro/edit": (0.15, "images"), "minimax/music-3": (0.002, "seconds")}
+PRESET_PRICES = {
+    "fal-ai/nano-banana-pro": (0.15, "images"), "fal-ai/nano-banana-pro/edit": (0.15, "images"), "minimax/music-3": (0.002, "seconds"),
+    "google/gemini-3.8-flash-tts": (0.03, "1000 characters"),
+}
 
 
 class ScriptedFal:
@@ -274,6 +334,7 @@ class ScriptedFal:
         self.throttled: list[str] = []
         self.billing: dict[str, str] = {}
         self.results: dict[str, tuple[dict[str, Any], dict[str, str]]] = {}
+        self.files: dict[str, bytes] = {}
         self.ids = itertools.count(1)
         self.transport = httpx.MockTransport(self.handle)
 
@@ -303,7 +364,9 @@ class ScriptedFal:
         if url.host == "v3.fal.media":
             name = url.path.rsplit("/", 1)[-1]
             types = {".png": "image/png", ".glb": "model/gltf-binary", ".mp4": "video/mp4", ".mp3": "audio/mpeg"}
-            return httpx.Response(200, content=f"file:{name}".encode(), headers={"content-type": types.get(name[name.rfind("."):], "application/octet-stream")})
+            ending = name[name.rfind("."):]
+            content = self.files.get(ending, f"file:{name}".encode())
+            return httpx.Response(200, content=content, headers={"content-type": types.get(ending, "application/octet-stream")})
         return httpx.Response(404, json={"error": {"type": "not_found"}})
 
     @staticmethod
@@ -393,6 +456,8 @@ class ScriptedFal:
             return prop_answer(ran)
         if endpoint == VIDEO:
             return {"video": {"url": f"{FILES}/clip-{ran}.mp4", "content_type": "video/mp4"}}
+        if endpoint == HAPPY_WAN:
+            return {"video": {"url": f"{FILES}/take-{ran}.mp4", "content_type": "video/mp4"}, "duration": float(body.get("duration") or 5)}
         if "num_images" in body:
             return {"images": [{"url": f"{FILES}/picture-{ran}-{n}.png", "content_type": "image/png", "width": 1024, "height": 1024}
                                for n in range(body["num_images"])], "seed": ran}

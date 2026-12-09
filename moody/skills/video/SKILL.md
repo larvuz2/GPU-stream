@@ -41,6 +41,10 @@ in one sentence what kind of video it is and point to the card.
 
 A format this table does not list is read as Other.
 
+Where the person asks for the cinematic process, a short drama or mini episode, or a story
+acted in long takes with dialogue, open the `cinematic` skill in place of `movie`; otherwise
+`movie` stays the path for every kind that starts from it.
+
 ## The first turn
 
 1. **The kind is known.** Do not ask it again, and do not ask whether they are sure.
@@ -68,7 +72,7 @@ this way:
 - **Choose what to make from the platform's numbers.** Before you pitch topics for a channel, a
   moment of someone's video, or the questions an explainer answers, read what is rising on the
   topic, a channel's uploads, a video's transcript, and what viewers ask:
-  [references/radar.md](references/radar.md) has each as a treg call, with its price.
+  [references/radar.md](references/radar.md) has each as a treg call.
 - **A default is a starting point.** Each kind's workflow is what usually fits. Where the
   person's material or wish calls for something else (a social clip made of generated shots, a
   film cut from real footage, a commercial that is one unbroken take), take what fits, and say
@@ -113,13 +117,12 @@ the video, on the Cut Room whichever engine the state names. Read it from any ki
 person asks for one. Where HyperFrames is the person's setting and they ask for a video composed
 as HTML, compose it there.
 
-## Cost and time
+## Time
 
-Nothing in an opening costs anything: cards, questions, and words are free. From there, a kind
-spends as its workflow does. Generated pictures, video, and sound are priced by what they make,
-and the `movie` skill has the prices and the rule for quoting them. An engine is priced by the
-minute it runs, and the `studio` skill has when one starts and stops. Each reference says where
-its workflow first spends and where its first engine starts.
+An opening is cards, questions, and words, and answers at once. From there, a kind takes the
+time its workflow does: generated pictures take seconds to minutes and video minutes (the
+`movie` skill's "Time"), and the `studio` skill has when an engine starts and stops. Each
+reference says where its workflow first generates and where its first engine starts.
 
 ## What is not possible yet
 

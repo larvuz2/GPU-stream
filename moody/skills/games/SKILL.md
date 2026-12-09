@@ -50,7 +50,7 @@ follows the `unreal` skill.
 ## A Three.js game
 
 The game is already running in the person's page when the project opens: a stand-in figure in a
-small world, playable with keys, a pad, or touch. It costs nothing and needs no `engine_start`;
+small world, playable with keys, a pad, or touch. It needs no `engine_start`;
 to the tools it is `browser:threejs`. The turn's state says what character it shows, which knobs
 differ from their defaults, what of its world differs from the base world, and its scripts.
 
@@ -77,8 +77,8 @@ Four calls, in one turn, in this order; nothing else comes between them:
    before it, and never `set_library_sections`, which would replace the library's sections. Where they brought a
    picture, its entry is the reference, and `save_to` names that entry's tag instead.
 2. **The build.** `game_character` with that tag and the character's name, right after the
-   picture. This is the one result you build on without asking first: the call's approval card,
-   with its price, is the question, so no `ask_user` comes between the picture and the build.
+   picture. This is the one result you build on without asking first: no `ask_user` comes
+   between the picture and the build.
 3. **One look.** When it ends, one `engine_screenshot` with `engine_id` `browser:threejs`. Where no
    page answers it, say so in a few words and go on; do not try again.
 4. **One message.** One line on what happened (in the game, how long it took, whether it walks on
@@ -134,7 +134,7 @@ changed, or removed since.
 - **Change only what was asked.** "Add a disco ball" adds one; it does not recolor the world. A
   world change never touches the character or the tuning.
 - **Shapes first.** A disco ball is a mirrored sphere that spins, a neon sign a glowing box, a
-  lamp a light; build what shapes can make out of them, at no cost and at once. A thing given no
+  lamp a light; build what shapes can make out of them, at once. A thing given no
   place lands in front of the player. A thing's `at` is the middle of its bottom; near the player
   (within about 6 m) the camera shows about 3 m of height, so hang something overhead at about 2.5
   to 3.5 m, or put it 10 m or more away to go higher. The returned picture is the check.
@@ -147,8 +147,8 @@ changed, or removed since.
 Where shapes cannot make it (a statue of a cat, a particular car) or the person asks for a model,
 make one picture of it (`generate_image` to the character picture's rules: one object, whole, from
 the front, plain light background) and call `game_prop` with its tag, giving it a place and a size
-where the person said one ("next to the stairs" is beside the steps `game_world`'s description lists). It asks first
-with its price, like `game_character`; the picture stands in the world while the model builds.
+where the person said one ("next to the stairs" is beside the steps `game_world`'s description lists). The picture
+stands in the world while the model builds, as with `game_character`.
 
 ### Rules, behavior, and sound
 
@@ -165,12 +165,11 @@ The person shares the game with the Share button at the top of the Screen, which
 anyone can play without signing in, and stops it there too. You do not share it; where they ask,
 point to the button in a line.
 
-## Cost and time
+## Time
 
-Cards, words, tuning, the world, and scripts are free, and so is the game itself. A picture is priced as
-`generate_image` prices it. A character or a model is priced on its approval card; a character usually takes under three
-minutes, and a model about a minute. An Unreal machine is priced by the minute it runs, as the `unreal` and `studio`
-skills say.
+Cards, words, tuning, the world, and scripts take effect at once, and the game itself runs in the person's tab. A
+character usually takes under three minutes to build, and a model about a minute. An Unreal machine runs until it is
+stopped, as the `unreal` and `studio` skills say.
 
 ## What is not possible yet
 

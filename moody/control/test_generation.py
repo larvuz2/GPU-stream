@@ -12,7 +12,9 @@ the schema refuses is refused; that references find an endpoint's sibling
 that takes them; that a result's files are found wherever it puts them; and
 that a price is waited for as fal asks, kept for when fal does not answer,
 and what a finished call is charged; that a download is bounded and fal's key
-never comes back in a message. The
+never comes back in a message; and that the presets that are endpoints of the
+catalog name references as their endpoints document, hold references to the
+limits only the documentation states, and count what fal bills. The
 tools that use this are tested through the agent in `test_api.py`.
 """
 
@@ -22,8 +24,13 @@ import pytest
 
 import generation
 from generation import (
+    IMAGE_PRESETS,
+    MEGABYTE,
+    REFERENCE_NAMES,
+    VIDEO_PRESETS,
     CatalogUnreachable,
     Fal,
+    Price,
     TooLarge,
     Unfit,
     call_cost,
@@ -31,11 +38,15 @@ from generation import (
     fal_url,
     fitted,
     is_endpoint,
+    names_for,
     output_files,
+    reference_name,
+    reference_refusal,
     runnable,
 )
 from scripted_fal import (
-    EDIT, FILES, IMAGE_TO_3D, MESH, MUSIC, REALTIME, RETIRED, SUNBURST, TEXT_TO_3D, TEXT_TO_IMAGE, TRAINER, VIDEO, ScriptedFal,
+    EDIT, FILES, HAPPY_WAN, IMAGE_TO_3D, MESH, MUSIC, REALTIME, RETIRED, STORYBOARD, STORYBOARD_EDIT, SUNBURST, TEXT_TO_3D,
+    TEXT_TO_IMAGE, TRAINER, VIDEO, ScriptedFal,
 )
 
 KEY = "fal-key-that-never-shows"
@@ -224,8 +235,11 @@ def test_each_argument_lands_in_the_field_that_takes_it_and_an_input_the_schema_
         endpoint_input(client.schema(VIDEO), "p", {}, {"resolution": "480p"}, None)
     with pytest.raises(Unfit, match="takes no image references"):
         endpoint_input(client.schema(TEXT_TO_IMAGE), "p", {"image": urls}, {}, None)
-    with pytest.raises(Unfit, match="<url>"):
+    with pytest.raises(Unfit, match=r"^openai/gpt-image-2.5/flare/edit takes at most 16 image references, and 18 were given: leave some out\.$"):
         endpoint_input(edit, "p", {"image": urls * 9}, {}, None)
+    with pytest.raises(Unfit, match="<url>") as refused:
+        endpoint_input(edit, "p", {}, {}, {"image_urls": urls * 9})
+    assert "token=" not in str(refused.value), "a reference's signed link is never repeated to the model"
 
 
 def test_references_run_on_the_sibling_that_takes_them_and_an_endpoint_that_cannot_run_is_refused_with_its_closest(fal):
@@ -283,3 +297,68 @@ def test_a_download_is_bounded_and_the_key_never_comes_back_in_a_message(fal):
     with pytest.raises(RuntimeError) as refused:
         client.run(EDIT, {"prompt": "p"}, lambda: True, 60)
     assert KEY not in str(refused.value) and "Key [key]" in str(refused.value)
+
+
+def test_a_cinematic_takes_arguments_land_in_happy_wans_fields_with_its_sound_track_a_switch_and_its_counts_held(fal):
+    client, _ = fal
+    wan = client.schema(HAPPY_WAN)
+    assert wan.roles() == {"prompt": "prompt", "references": {"image": "reference_image_urls", "video": "reference_video_urls",
+                           "audio": "reference_audio_urls"}, "aspect_ratio": "aspect_ratio", "duration_seconds": "duration",
+                           "resolution": "resolution", "audio": "audio"}, "the sound track is the switch, not the voices"
+    urls = {kind: [f"https://storage.example.test/{kind}-{n}?token=t" for n in range(2)] for kind in ("image", "video", "audio")}
+    given = {"duration_seconds": 45, "aspect_ratio": "auto", "resolution": "720p", "audio": False}
+    sent = endpoint_input(wan, "Image 1 speaks in Audio 1.", urls, given, None)
+    assert sent == {"prompt": "Image 1 speaks in Audio 1.", "reference_image_urls": urls["image"], "reference_video_urls": urls["video"],
+                    "reference_audio_urls": urls["audio"], "duration": 45, "resolution": "720p", "audio": False}, (
+        "auto is left to the endpoint's adaptive, and a sound track turned off is sent off")
+    with pytest.raises(Unfit, match=rf"^{HAPPY_WAN} takes at most 10 video references, and 11 were given: leave some out\.$"):
+        endpoint_input(wan, "p", {"video": urls["video"][:1] * 11}, {}, None)
+    with pytest.raises(Unfit, match=rf"^{HAPPY_WAN} makes a length from 2 to 45 seconds; 46 is not\.$"):
+        endpoint_input(wan, "p", {}, {"duration_seconds": 46}, None)
+    with pytest.raises(Unfit, match=f"^{VIDEO} takes no switch for a sound track of its own"):
+        endpoint_input(client.schema(VIDEO), "p", {}, {"audio": True}, None)
+
+
+def test_references_are_named_in_the_form_each_presets_endpoint_documents_and_by_place_elsewhere():
+    assert names_for(HAPPY_WAN) == names_for(STORYBOARD_EDIT) == names_for(STORYBOARD) != REFERENCE_NAMES
+    assert [reference_name(names_for(HAPPY_WAN), kind, 1) for kind in ("image", "video", "audio")] == ["Image 1", "Video 1", "Audio 1"]
+    assert reference_name(names_for(EDIT), "image", 2) == "@Image2", "an endpoint no preset names keeps the place form"
+    assert (IMAGE_PRESETS["storyboard"].endpoint(True), IMAGE_PRESETS["storyboard"].endpoint(False)) == (STORYBOARD_EDIT, STORYBOARD)
+
+
+def test_a_cinematic_take_bills_its_reference_videos_at_the_outputs_resolution_whichever_resolution_fals_price_quotes():
+    cinematic = VIDEO_PRESETS["cinematic"]
+    at_720 = Price(0.10, "second")
+    assert cinematic.billed_seconds(10, 0, "720p", at_720) == 10
+    assert cinematic.billed_seconds(10, 5, "720p", at_720) == 15, "reference video is billed as seconds made"
+    assert cinematic.billed_seconds(10, 5, "1080p", at_720) == 30 and cinematic.billed_seconds(10, 5, "480p", at_720) == 7.5
+    assert cinematic.billed_seconds(10, 5, "1080p", Price(0.20, "second")) == 15, "fal's price is 1080p's: no weight there"
+    assert cinematic.billed_seconds(10, 5, "720p", Price(0.06, "megapixel")) == 15, "a price in another unit is not weighed"
+    assert IMAGE_PRESETS["storyboard"].billed_seconds(10, 5, "2K", at_720) == 10, "a preset that bills no reference keeps its seconds"
+
+
+def test_a_cinematic_take_is_waited_for_longer_than_every_measured_take_took_and_more_for_more_seconds_or_pixels():
+    cinematic = VIDEO_PRESETS["cinematic"]
+    measured = [(2, "480p", 265), (4, "480p", 221), (18, "480p", 466), (2, "720p", 246)]
+    for seconds, resolution, took in measured:
+        assert cinematic.wait_seconds(seconds, resolution, 0, 1e9) > took, (seconds, resolution)
+    assert cinematic.wait_seconds(45, "480p", 0, 1e9) > cinematic.wait_seconds(18, "480p", 0, 1e9)
+    assert cinematic.wait_seconds(45, "720p", 0, 1e9) > cinematic.wait_seconds(45, "480p", 0, 1e9)
+    assert cinematic.wait_seconds(2, "480p", 1200, 2700) == 1200 and cinematic.wait_seconds(45, "1080p", 1200, 2700) == 2700, "within bounds"
+    assert IMAGE_PRESETS["storyboard"].wait_seconds(45, "2K", 300, 2700) == 300, "a preset with no measured pace waits the floor"
+
+
+def test_a_reference_past_what_cinematic_documents_is_refused_in_one_sentence_and_one_of_unknown_length_is_left_to_fal():
+    cinematic = VIDEO_PRESETS["cinematic"]
+    voice, clip = ("@mara-voice", "audio"), ("@pier", "video")
+    assert reference_refusal(cinematic, "cinematic", [(*voice, 12.0, 300_000), (*clip, None, None), ("@mara", "image", None, 9_000)]) is None
+    refusals = [
+        ([(*voice, 1.5, 100)], "@mara-voice's sound runs 1.5 seconds, and the cinematic model takes a sound of 2 to 45 seconds."),
+        ([(*clip, 50.0, 100)], "@pier's clip runs 50 seconds, and the cinematic model takes a clip of 2 to 45 seconds."),
+        ([(*voice, 30.0, 100), ("@leo-voice", "audio", 20.0, 100)],
+         "The sounds given run 50 seconds together, and the cinematic model takes at most 45: leave one out or use shorter ones."),
+        ([(*voice, 10.0, 20 * MEGABYTE)], "@mara-voice's sound is 20 MB, and the cinematic model takes a sound of at most 15 MB: use a shorter or smaller one."),
+    ]
+    for given, said in refusals:
+        refused = reference_refusal(cinematic, "cinematic", given)
+        assert refused == said and refused.count(". ") == 0, refused

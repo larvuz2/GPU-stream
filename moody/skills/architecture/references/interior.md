@@ -95,8 +95,6 @@ Each is one turn. Skip what they already said.
 5. **The layout, in numbers**: what goes where, with the clearances that decide it (the passage
    behind a chair, the door's swing, the distance from sofa to screen). Ask "Is this the layout
    to draw?" and recommend yours. This is the checkpoint before the first engine.
-6. **The budget for pictures**, where it is still open: say what you have spent, and ask once
-   how far to go.
 
 Then close the brief as the skill's stages go: written back in six lines or fewer, the plan
 set, the brief saved.
@@ -119,10 +117,9 @@ hour first.
 What the room is for, its measurements, the look, the palette, the layout, each piece that is
 bought or built, the views to render, and what is issued.
 
-## Cost
+## Engines
 
-Nothing until the three looks, about ten cents; the palette's entries at the default model are
-$0.15 each. The first engine is CADCraft, on the tier without a GPU, unless they brought a
+Nothing runs until the three looks. The first engine is CADCraft, on the tier without a GPU, unless they brought a
 drawing to open.
 
 ## What is not possible yet

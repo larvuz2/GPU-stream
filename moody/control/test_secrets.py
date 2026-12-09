@@ -27,7 +27,7 @@ import relay
 from github_client import unseal
 from launcher import ModalLauncher
 from test_api import (
-    ALICE, BOB, SECRET, FakeModal, FakeSandboxModule, auth, events, message, new_project, reply, say, studio, tool_results, use,
+    ALICE, BOB, SECRET, FakeModal, FakeSandboxModule, answering, auth, events, message, new_project, reply, say, studio, tool_results, use,
 )
 
 # The backend a test runs on, which pytest finds by name in this module
@@ -224,10 +224,15 @@ def test_a_request_that_is_not_a_read_waits_for_the_person_and_names_the_secrets
     model.script(reply(use("http_request", url="https://api.notion.test/v1/search")), reply(say("Read.")))
     message(client, film["id"], "Read it")
     assert [e for e in events(client, film["id"])["events"] if e["kind"] == "approval"] == [], "a read is not asked about"
-    detail = web.agent.approval_detail("http_request", {"url": "https://api.notion.test/v1/pages", "method": "POST",
-                                                          "headers": {"Authorization": "Bearer {{secret:NOTION_TOKEN}}"}})
-    assert detail == "To api.notion.test, with your secret NOTION_TOKEN."
-    assert not web.agent.costs_nothing("http_request", {"method": "POST"}) and web.agent.costs_nothing("http_request", {})
+    write = use("http_request", url="https://api.notion.test/v1/pages", method="POST",
+                headers={"Authorization": "Bearer {{secret:NOTION_TOKEN}}"})
+    model.script(reply(write), reply(say("Then I will not.")))
+    waiter = answering(web, film["id"], "deny")
+    message(client, film["id"], "Write it")
+    waiter.join()
+    (asked,) = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "approval"]
+    assert (asked["tool"], asked["detail"]) == ("http_request", "To api.notion.test, with your secret NOTION_TOKEN.")
+    assert not any(request.method == "POST" for request in web.web.requests), "declined, so nothing was sent"
 
 
 def test_redaction_takes_out_a_value_and_its_json_escaped_form_and_the_longest_first():

@@ -32,7 +32,7 @@ Answer what it can do from here, without starting an engine; the sections below 
   cut-outs, and composites of generated images with photographs, laid out with hierarchy and type that reads.
 - **How:** nothing destroyed (smart objects, masks, adjustment layers, named groups); a layered master first,
   then a flat copy per destination.
-- **Where and cost:** a machine on `cpu`, 1 credit a minute; a GPU tier buys nothing.
+- **Where:** a machine on `cpu`; a GPU tier is no faster.
 - **Not here:** no placing a file as a layer in one step, no linked files, no press-ready CMYK (one built-in
   profile), no print PDF with marks, no AVIF or HEIC.
 
@@ -70,8 +70,7 @@ a generated picture becomes a finished one.
 
 - Locking the brief: what it is for, its size, its words.
 - Choosing a direction, from two or three that differ in idea, not in detail.
-- Any spend: a `generate_image` batch, with its cost, and starting an engine, with its price a
-  minute and your estimate.
+- A `generate_image` batch: what it shows and how many.
 - Changing a person: reshaping a face or a body, removing a permanent feature, changing skin.
   Ask what they want kept. Never do it unasked.
 - Using a picture you did not make and they did not supply, and using a real person's likeness
@@ -115,7 +114,7 @@ margins, layer structure and names, the working file's format, and export format
 1. **Brief.** The answers above, written back in five lines. Checkpoint.
 2. **Engine.** Reuse a running PhotoCraft the turn's state lists. Otherwise
    `engine_start("photocraft", "cpu")`: PhotoCraft draws and composites on the CPU on every tier,
-   so a GPU tier buys nothing (see [Cost and time](#cost-and-time)). Then
+   so a GPU tier is no faster (see [Time](#time)). Then
    `engine_show(engine_id)`.
 3. **Pictures in.** `engine_import(engine_id, tags)` copies library media to
    `library/<tag>/`; a frame from the film or a render arrives in `handoff/` (see
@@ -195,9 +194,9 @@ retouching.md. The rules that decide most jobs:
 - **Honesty.** Say what a generated picture got wrong, what is soft because it was enlarged,
   and what you could not do. Never present an unfinished edge as finished.
 
-## Cost and time
+## Time
 
-- **The engine.** `cpu` tier, 1 credit a minute ($0.60 an hour). PhotoCraft renders on the CPU
+- **The engine.** `cpu` tier. PhotoCraft renders on the CPU
   on every tier here, and a T4 measured no faster, so do not start a GPU tier for it. More cores
   shorten the heavy steps: a tier with more CPU is worth it only for long sessions on
   poster-sized documents.
@@ -205,10 +204,9 @@ retouching.md. The rules that decide most jobs:
   a small edit answers in about 0.4 s; scaling the key art takes 5 to 7 s; a filter on a
   full-canvas layer 2 to 5 s; a save 3 to 11 s depending on format; the whole verified poster
   recipe, 34 calls, 67 s. A poster with the person deciding at each checkpoint is 20 to 40
-  minutes of engine time, so quote "about 30 credits".
-- **Generated pictures.** `generate_image` costs what the tool reports (a few cents to about
-  fifteen cents an image by model); quote the count and the total before each batch. Look
-  development with `model: "cheap"`, finals with the default.
+  minutes of engine time.
+- **Generated pictures.** Say the count before each batch. Look development with
+  `model: "cheap"`, finals with the default.
 - **Do not hold the engine open through long thinking.** Agree the brief and generate the
   pictures before `engine_start`; stop the engine while the person is away deciding, after
   saving. It comes back to the same document.

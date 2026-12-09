@@ -25,7 +25,7 @@ answers into the library (section Brief) as you go.
 | Who else does this, and whose identity do you admire (in any field)? | You design into the gap: if every competitor is a blue circle, do not be one | (open; ask for names or links) |
 | Where will it be seen first, and smallest? | A favicon, a stitched cap, and a truck side each rule things out | App icon, Website, Sign, Packaging, Clothing, Print, Social |
 | Is anything fixed? A color, a typeface, a symbol people already know | Constraints save rounds | (open) |
-| What do you need to walk away with? | Scope and cost | Logo only; Logo, colors, type; Full identity sheet; Icon set; Pattern |
+| What do you need to walk away with? | Scope | Logo only; Logo, colors, type; Full identity sheet; Icon set; Pattern |
 
 Then read the brief back in five lines: who it is for, the one idea the mark should carry, the
 feel in three words, the hardest use, and the deliverables. Have it confirmed before you draw.
