@@ -7,6 +7,11 @@
 /**
  * The landing page: its sections in the order a visitor is convinced in, and the sign-in dialog.
  *
+ * The build prerenders it into `index.html` and the browser hydrates that markup (`main.tsx`), so
+ * it renders from its data (`site/data.ts`) and nothing about the browser: the directory its guides
+ * section and footer list, and the build's year. What only the browser knows, the fragment and the
+ * visitor's sign-in, is read once the markup is matched (`lib/hash.ts`, `lib/useAuth.ts`).
+ *
  * Every way into the product leads to the hero's prompt box (`#create`) or straight to a new
  * project in the app (`studio.ts`, `newProjectUrl`), which has a signed-out visitor sign up there.
  * The dialog is for those who come back: it is opened by the URL fragment (`lib/hash.ts`), so the
@@ -20,9 +25,12 @@ import { AuthDialog, type AuthMode } from '../components/AuthDialog';
 import { replaceHash, useHash } from '../lib/hash';
 import { DASHBOARD_PATH } from '../lib/supabase';
 import { useAuth } from '../lib/useAuth';
+import type { SiteData } from '../site/data';
+import { siteLinks } from '../site/links';
 import { Disciplines } from './Disciplines';
 import { Engines } from './Engines';
 import { Examples } from './Examples';
+import { Explore } from './Explore';
 import { Faq } from './Faq';
 import { FinalCta, Footer } from './Footer';
 import { GitHub } from './GitHub';
@@ -48,15 +56,23 @@ function authModeOf(hash: string): AuthMode | null {
   return hash === AUTH_HASHES['sign-in'] ? 'sign-in' : null;
 }
 
+/** Props of {@link Landing}. */
+interface LandingProps {
+  /** The page's data: the directory and the build's year. */
+  site: SiteData;
+}
+
 /**
  * Renders the landing page.
  *
+ * @param props The component's props.
  * @returns The page.
  */
-export function Landing() {
+export function Landing({ site }: LandingProps) {
   const requested = authModeOf(useHash());
   const auth = useAuth();
   const signedIn = auth.status === 'signed-in';
+  const links = siteLinks({ landing: true, promptBox: true, slugs: new Set(site.directory.map((link) => link.slug)) });
 
   useEffect(() => {
     if (requested !== null && signedIn) {
@@ -73,7 +89,7 @@ export function Landing() {
       >
         Skip to content
       </a>
-      <Nav signedIn={signedIn} />
+      <Nav signedIn={signedIn} links={links} />
       <main id="main">
         <Hero />
         <Disciplines />
@@ -83,10 +99,11 @@ export function Landing() {
         <GitHub />
         <Examples />
         <Pricing />
+        <Explore directory={site.directory} />
         <Faq />
-        <FinalCta />
+        <FinalCta links={links} />
       </main>
-      <Footer />
+      <Footer links={links} directory={site.directory} year={site.year} />
       <AuthDialog
         mode={signedIn ? null : requested}
         onClose={() => {

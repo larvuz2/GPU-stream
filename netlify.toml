@@ -21,11 +21,14 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# Both pages are files (dist/index.html and dist/app/index.html), so / and /app/ are real paths and
-# need no rewrite. A shared game's link is /play/<id>, which no file is: every such path is answered
-# with the play page (dist/play/index.html), which reads the id from its own address; a file that
-# does exist under /play/ is served as it is, since a rewrite without force never shadows one. Any
-# other path is a 404.
+# Every page is a file: the landing page and the content pages are written as complete HTML at
+# build time (dist/index.html and dist/<slug>/index.html, by moody/web/scripts/prerender.ts), and the
+# studio is dist/app/index.html, so each address is a real path and needs no rewrite. A shared
+# game's link is /play/<id>, which no file is: every such path is answered with the play page
+# (dist/play/index.html), which reads the id from its own address; a file that does exist under
+# /play/ is served as it is, since a rewrite without force never shadows one. Any other path is a
+# 404, answered with the site's 404 page (dist/404.html), which Netlify serves for a missing path
+# without a rule here.
 [[redirects]]
   from = "/play/*"
   to = "/play/index.html"

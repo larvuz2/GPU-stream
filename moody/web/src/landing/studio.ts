@@ -32,9 +32,9 @@ import { DASHBOARD_PATH } from '../lib/supabase';
 
 /**
  * The fragment every "start creating" link on the page points at: the hero's prompt box, which
- * takes the focus.
+ * takes the focus. It is the site's, defined where the other pages' links are (`site/links.ts`).
  */
-export const CREATE_HASH = '#create';
+export { CREATE_HASH } from '../site/links';
 
 /** Joins names into prose: "FilmCraft and Blender", "A, B, and C". */
 export const listFormat = new Intl.ListFormat('en-US', { type: 'conjunction' });

@@ -23,7 +23,7 @@ export default defineConfig([
   // A rule holds everywhere it applies: no comment turns one off or reconfigures it, so a finding
   // is fixed in the code.
   { linterOptions: { noInlineConfig: true } },
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'dist-ssr']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [js.configs.recommended, tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked],

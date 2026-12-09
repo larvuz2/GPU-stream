@@ -8,7 +8,7 @@ user works in, and this directory is everything around it.
 
 | Part | What it is | Where it runs |
 | --- | --- | --- |
-| [`web/`](web) | The site: the landing page, sign-up, and the studio: a user's projects, the agent, and the engines it opens | Netlify, built from this repository (`netlify.toml`) |
+| [`web/`](web) | The site: the landing page and the content pages, written as static HTML at build time, sign-up, and the studio: a user's projects, the agent, and the engines it opens | Netlify, built from this repository (`netlify.toml`) |
 | [`control/`](control) | The control plane: the API the site calls, the MCP endpoint an agent calls, the Studio's projects and their agent, and the upkeep that meters and monitors sessions | Modal (`modal deploy`) |
 | [`supabase/`](supabase) | Accounts, credits, sessions, API keys, projects, their libraries and conversations, and GitHub connections | A Supabase project |
 | [`catalog.json`](catalog.json) | The disciplines, apps, machine tiers, regions, prices, and the name | Read by the site and the control plane alike |

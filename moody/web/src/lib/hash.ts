@@ -11,6 +11,10 @@
  * to action is a plain link and the dashboard can send a signed-out visitor straight to the
  * dialog. Closing it has to drop the fragment without adding a history entry, and
  * `history.replaceState` fires no `hashchange`, so this module tells its subscribers itself.
+ *
+ * A page prerendered at build time has no address to read, so the server renders, and the browser
+ * hydrates, as if there were no fragment; React renders again with the real one once the markup
+ * is matched, which is when a fragment opens the dialog or focuses the prompt box.
  * @module
  */
 import { useSyncExternalStore } from 'react';
@@ -36,10 +40,11 @@ function subscribe(listener: () => void): () => void {
 /**
  * Reads the URL fragment and re-renders when it changes.
  *
- * @returns The fragment with its leading `#`, or an empty string when there is none.
+ * @returns The fragment with its leading `#`, or an empty string when there is none, as it is on
+ *   the server and while the browser hydrates its markup.
  */
 export function useHash(): string {
-  return useSyncExternalStore(subscribe, () => window.location.hash);
+  return useSyncExternalStore(subscribe, () => window.location.hash, () => '');
 }
 
 /**
