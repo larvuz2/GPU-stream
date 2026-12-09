@@ -242,7 +242,22 @@
   are the session's project folder (the person's pictures and voices, which are decoded by Pillow and FFmpeg as the
   rest of the Cut Room decodes them); FFmpeg and FFprobe open a voice, music, or sound only in a plain media format
   (`-format_whitelist`, `MEDIA_FORMATS` in `motionkit/sound.py`), so a playlist or a list naming other files is
-  refused, and `render` checks the scene first and writes nothing while it has a problem.
+  refused, and `render` checks the scene first and writes nothing while it has a problem. A project's own styles are
+`motion/styles/NAME.json` with an optional `NAME.py` beside it (`motionkit/project.py`). The Python file is code, run
+in the Cut Room process as the session's user, by every motion command that loads that style: `new`, `check`,
+`stills`, `render` and its workers, `preview`, `kinds`, `directions`, and `style show`. A project that carries
+`motion/styles/x.py` is therefore not pure data, and a project folder from elsewhere (an uploaded archive) runs its
+style code on the first such command; the motion skill tells the agent to read every style `.py` it did not write
+before running one there. `cutroom motion styles` lists project styles from their JSON alone and imports none of
+their Python, so a project can be looked at first. The code adds no principal beyond the session user, who already
+has a shell. A style file is run only where it really lies in the project's `motion/styles/` folder: its canonical
+path, links followed, must have that folder as its parent (`_own_file`), so a link there to a `.py` elsewhere in the
+project or outside it is refused, and its name is a plain one (`NAME_PATTERN`) that is never a built-in style's.
+Every font or picture a style names passes `confined` as a scene's paths do, and a background picture is checked to
+be a picture before it is used. `style from` reads only the pictures it is given, confined the same way and refused
+above Pillow's decompression-bomb bound, and writes only the style's JSON. A render's workers start in the scripts
+folder with the project named by `CUTROOM_HOME`, so the project folder is never on their import path and a module a
+project carries (a `numpy.py`) is never imported in place of a library.
 - In scope but lower, too: the `selkies-desktop` shell (`crates/selkies-desktop`), its own process the server
   starts under `--desktop`, whose control socket sits in the session's `$XDG_RUNTIME_DIR` and whose file manager
   decodes images and scans directories under the session user's home; it is kept out of the stream's process for

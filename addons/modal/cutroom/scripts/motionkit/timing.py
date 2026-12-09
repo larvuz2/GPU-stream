@@ -27,7 +27,9 @@ script's words spread over them by syllables: rougher, but every word still
 lands near when it is said.
 
 `fake_timing` makes up a timing for a text at a speaking pace, which is how a
-style's demo runs without a voice.
+style's demo runs without a voice and how a scene is drafted before its voice
+is recorded (`cutroom motion time FOLDER --script S`, with `--seconds N` to
+spread the script over a target length).
 
 The result, `timing.json`, lists every script word as `{"w", "s", "e"}`
 (the word as written, its start and end seconds) and `heard` where the model
@@ -68,8 +70,24 @@ def syllables(word: str) -> int:
     return max(1, n)
 
 
-def fake_timing(text: str, *, start: float = 0.3, pace: float = 4.6, comma: float = 0.2, stop: float = 0.42) -> dict[str, Any]:
-    """A made-up timing for a text: `pace` syllables a second, pauses at commas and full stops; how demos run without a voice."""
+def fake_timing(text: str, *, start: float = 0.3, pace: float = 4.6, comma: float = 0.2, stop: float = 0.42, seconds: float | None = None) -> dict[str, Any]:
+    """A made-up timing for a text: `pace` syllables a second, pauses at commas and full stops; how demos run without a voice.
+
+    `seconds` drafts to a target length instead: the text is timed at the
+    pace and then every time after `start` is stretched or squeezed so its
+    last word ends at `seconds`, keeping the rhythm of commas and stops; a
+    scene timed so stays that long once its `tail` is added.
+    """
+    if seconds is not None:
+        natural = fake_timing(text, start=start, pace=pace, comma=comma, stop=stop)
+        words = natural["words"]
+        last = float(words[-1]["e"]) if words else start
+        k = max(0.0, seconds - start) / max(0.01, last - start)
+        for w in words:
+            w["s"] = round(start + (w["s"] - start) * k, 3)
+            w["e"] = round(start + (w["e"] - start) * k, 3)
+        natural["duration"] = round(float(seconds), 3)
+        return natural
     t = start
     words = []
     for token in tokens(text):
@@ -221,8 +239,14 @@ def make_timing(
     words_file: str | Path | None = None,
     model: str = "medium",
     log: Callable[[str], Any] = print,
+    seconds: float | None = None,
 ) -> dict[str, Any]:
-    """The timing of a voice: heard and aligned to the script, else spread over its speech, else (no voice) made up from the script."""
+    """The timing of a voice: heard and aligned to the script, else spread over its speech, else (no voice) made up from the script.
+
+    `seconds` applies only to made-up timing (`fake_timing`): the script is
+    spread so its last word ends then, a draft to a target length before the
+    voice exists.
+    """
     script_tokens = tokens(script) if script else []
     voice = confined(voice) if voice is not None else None
     refused = not_media(voice) if voice is not None else None
@@ -252,7 +276,7 @@ def make_timing(
         words = spread(script_tokens, spans)
         source = "silence"
     elif script_tokens:
-        return fake_timing(script or "")
+        return fake_timing(script or "", seconds=seconds)
     else:
         raise ValueError("no words: give a script, or a voice the speech model can hear")
     if heard and voice is not None:

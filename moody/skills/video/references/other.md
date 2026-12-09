@@ -61,10 +61,12 @@ enough to start.
 | Mark an occasion (a wedding, a birthday, a year in review) | Music Videos' order of work: the track first, then their footage and photos cut to it in the Cut Room | The same, with generated pictures only where they ask for them |
 
 Words and numbers (a talk, a deck, a set of figures) become a motion-graphics video, drawn in
-code by the `motion` skill: a chart story for figures, bold words for a talk, a whiteboard sketch
-for an idea. The same skill tells a story with no footage and no generated pictures, on a paper
-stage or as a shadow play. Where the person wants a look of their own composed as HTML instead,
-the `video` skill says which engine makes it.
+code by the `motion` skill in a style made for it: from pictures the person likes, from a look
+they describe, or from two or three directions drawn for them to choose. A ready-made style is
+the quick start where one fits: a chart story for figures, bold words for a talk, a whiteboard
+sketch for an idea. The same skill tells a story with no footage, on a paper stage, as a shadow
+play, or in a look of the person's own. Where the person wants the video composed as HTML
+instead, the `video` skill says which engine makes it.
 
 A mix borrows the workflow of its largest part, and brings the rest in as that workflow's
 material.

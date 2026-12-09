@@ -1468,7 +1468,7 @@ voice, mute swearing, check a finished cut, and fit one to a size
 (`moody/skills/cutroom` has every command as it was run).
 
 `cutroom motion` draws a motion-graphics video in code (the `motionkit`
-package of the scripts): one world in one of seven styles, a camera across
+package of the scripts): one world in a ready-made style or one made for the project, a camera across
 it, and every piece cued on a word of the voice (`moody/skills/motion` has the
 recipe). What it draws with is a layer of its own over v2 and under the
 scripts (`with_motion_assets`, `cutroom/motion-assets.sh`), each part checked

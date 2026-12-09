@@ -47,6 +47,14 @@ case "$1" in
   Caveat*) folder=caveat ;;
   "Courier Prime"*) folder=courierprime ;;
   "Bebas Neue"*) folder=bebasneue ;;
+  Nunito*) folder=nunito ;;
+  Fraunces*) folder=fraunces ;;
+  Poppins*) folder=poppins ;;
+  Arvo*) folder=arvo ;;
+  "Barlow Condensed"*) folder=barlowcondensed ;;
+  "DM Serif Display"*) folder=dmserifdisplay ;;
+  "Press Start 2P"*) folder=pressstart2p ;;
+  "IBM Plex Mono"*) folder=ibmplexmono ;;
 esac
 printf ':file=%s/usr/share/fonts/truetype/%s/font.ttf\\n' "${DESTDIR}" "${folder}"
 """
@@ -149,7 +157,7 @@ def test_every_motion_pin_is_a_sha256_and_every_font_family_carries_its_license_
     families = {path.split("/")[0] for path in fonts}
     assert {f"{family}/OFL.txt" for family in families} <= set(fonts), "the license goes beside every family's fonts"
     assert all(any(path.startswith(f"{family}/") and path.endswith(".ttf") for path in fonts) for family in families)
-    checked = set(re.findall(r'\|([a-z]+)"', SCRIPT.read_text()))
+    checked = set(re.findall(r'\|([a-z0-9]+)"', SCRIPT.read_text()))
     assert checked == families, "the build's check looks for every family it installs, and for no other"
 
 

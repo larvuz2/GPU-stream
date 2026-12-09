@@ -38,6 +38,23 @@ default), its boil, its own angle and scale, and its leaving; `Ctx.lay`
 lays a piece at a point given in the element's own coordinates, so a card's
 lines turn and settle with its sheet. Ink takes the same transform for its
 paths, or screen paths directly (`Ctx.ink`).
+
+The arrivals are the same for every kind (`ARRIVE_FRAMES`): besides the
+slap, pop, fade, slide, draw, and type, an element may `grow` from
+small without overshoot, slide in `from-left`, `from-right`, or `from-above`
+(`SLIDE_FROM`), or `wipe` on left to right, which `Ctx.put` does by cutting
+the piece rather than moving it.
+
+A kind asks for a face by use (`Ctx.font`): `title`, `label`, `note`, or
+`body` (`core.FONT_USES`), which the style maps to a face, so one kind takes
+a project style's own font files without knowing them. A scene's `font` may
+name a use, a face, or a file the style registered.
+
+The shared kinds that let a style be data alone are `shape` (outlines from
+rectangles, ellipses, polygons, or SVG path data, filled and stroked, drawn
+on), `picture` (a project picture fitted to a box, masked, bordered, and
+duotoned), and `backdrop` (a full-frame field on a cue, built by
+`field_of`, which a project style's `background` uses too).
 """
 
 from __future__ import annotations
@@ -50,7 +67,7 @@ from typing import Any, Callable, NamedTuple, Sequence
 import numpy as np
 
 from . import camera as cam
-from . import core
+from . import core, looks
 from .core import Box, Color, View
 
 
@@ -77,7 +94,8 @@ class KindInfo:
     """What the renderer and the checks know of a kind besides its draw function.
 
     - `arrive`: the default arrival (`slap`, `pop`, `slide`, `fade`,
-      `draw`, `type`, `none`); an element's own `arrive` overrides it.
+      `draw`, `type`, `grow`, `from-left`, `from-right`, `from-above`,
+      `wipe`, `none`); an element's own `arrive` overrides it.
     - `sound`: the foley event its arrival makes, or `None`.
     - `fixed`: whether it keeps its size on screen at any zoom (text that
       must read wherever the camera is) or scales with the world.
@@ -99,6 +117,23 @@ class KindInfo:
     - `busy(el, scene)`: `(start, end)` frame spans in which it moves, for
       the check that no stretch is still; the arrival and nested cues by
       default.
+    - `inks(el)`: the color roles its letters are drawn in straight over
+      whatever is behind them, which `check` measures in the drawn frame
+      against what surrounds the text (`render.text_contrast`); a kind
+      whose box is not tight on its letters (a card, a map label) leaves it
+      out, since the measure would read the card.
+    - `moves`: whether it moves by itself every frame it is on screen
+      (falling rain, a flicker, a spinner), so the check that no stretch is
+      still counts all of it as moving.
+    - `fills(el)`: `(letters, fill)` role pairs for letters on a fill of its
+      own (a plate, a tag), which the scene checks in the palette.
+    - `looks`: whether its pieces take the element's `shadow`, `glow`, and
+      `misprint` (`looks.around`), as every shared kind's do; a style's own
+      kind opts in, since its fields may already mean something else.
+    - `leave`: the default leaving (`cut`, `fade`, `pop`, `slide`); an
+      element's own `leave` overrides it. The shared kinds fade their text
+      and ink out and pop their pieces and shapes away rather than vanish;
+      a style's own kinds cut unless they say otherwise.
     """
 
     arrive: str = "slap"
@@ -112,10 +147,30 @@ class KindInfo:
     events: Callable[[Element, Any], list[SoundEvent]] | None = None
     impulses: Callable[[Element, Any], list[Impulse]] | None = None
     busy: Callable[[Element, Any], list[tuple[int, int]]] | None = None
+    moves: bool = False
+    inks: Callable[[Element], list[str]] | None = None
+    fills: Callable[[Element], list[tuple[str, str]]] | None = None
+    leave: str = "cut"
+    looks: bool = False
 
 
 DEFAULT_INFO = KindInfo()
-ARRIVE_FRAMES = {"slap": 4, "pop": 6, "slide": 8, "fade": 4, "none": 0, "draw": 12, "type": 12}
+ARRIVE_FRAMES = {
+    "slap": 4,
+    "pop": 6,
+    "slide": 8,
+    "fade": 4,
+    "none": 0,
+    "draw": 12,
+    "type": 12,
+    "grow": 8,
+    "from-left": 8,
+    "from-right": 8,
+    "from-above": 8,
+    "wipe": 8,
+}
+# Where each slide-in starts, as fractions of the frame's width and height
+SLIDE_FROM = {"from-left": (-0.12, 0.0), "from-right": (0.12, 0.0), "from-above": (0.0, -0.12)}
 LEAVE_FRAMES = {"cut": 0, "pop": 4, "fade": 4, "slide": 8}
 
 
@@ -123,6 +178,9 @@ def kind(**info: Any) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """Mark a draw function as an element kind, with its `KindInfo` fields."""
 
     def wrap(fn: Callable[..., Any]) -> Callable[..., Any]:
+        # `cutroom motion kinds` prints a silent kind's sound as "none", so a kind may be declared that way too
+        if info.get("sound") == "none":
+            info["sound"] = None
         fn.kind_info = KindInfo(**info)  # type: ignore[attr-defined]
         return fn
 
@@ -164,7 +222,7 @@ class Element:
         self.info = info_of(draw)
         self.scene = scene
         self.arrive = str(data.get("arrive", self.info.arrive))
-        self.leave = str(data.get("leave", "cut"))
+        self.leave = str(data.get("leave", self.info.leave))
         self.layer = int(data.get("layer", self.info.layer))
         self.hooks: dict[str, list] = {}
         self.failures: list[str] = []
@@ -228,10 +286,19 @@ class Ctx:
     """One frame being drawn, as a draw function sees it.
 
     Attributes: `canvas` (float32 `H x W x 3`), `f` (the frame), `ft` (the
-    frame motion is drawn from: on twos where the style is), `size`, `W`,
-    `H`, `view` and `zoom` (the camera now), `safe` (the safe area's `Box`),
-    `vertical`, `scene`, `style`, `palette`, `world`, `cache` (pieces kept
-    between frames), and `variant` (this frame's ink jitter, 0 to 2).
+    frame motion is drawn from: on twos where the style is), `fps`, `t` (the
+    frame in seconds), `size`, `W`, `H`, `view` and `zoom` (the camera now),
+    `safe` (the safe area's `Box`), `vertical`, `scene`, `style`, `palette`,
+    `world`, `cache` (pieces kept between frames), and `variant` (this
+    frame's ink jitter, 0 to 2).
+
+    For a kind that animates by itself: `age(el)` is the motion frames since
+    it arrived, `progress(el)` the fraction of its time on screen from 0 to
+    1, and `rng(el, ...)` a random generator seeded by the element and any
+    keys, the same in every process and on every run, so frame 40 of a
+    render is frame 40 of a still. Draw the moving part every frame from
+    these (a raindrop's height is its start plus its speed times `t`) and
+    make what does not move once, through `piece`.
     """
 
     def __init__(self, scene: Any, canvas: np.ndarray, f: int, view: View, cache: core.PieceCache, marks: list | None = None):
@@ -242,6 +309,8 @@ class Ctx:
         self.canvas = canvas
         self.f = int(f)
         self.ft = core.on_twos(self.f) if self.style.twos else self.f
+        self.fps = scene.fps
+        self.t = self.f / scene.fps
         self.size = scene.size
         self.W, self.H = scene.size
         self.view = view
@@ -270,6 +339,14 @@ class Ctx:
         """Motion frames since an element arrived."""
         return self.ft - el.at
 
+    def progress(self, el: Element) -> float:
+        """How far through its time on screen an element is, 0 when it arrives to 1 at its `until`."""
+        return core.clamp01((self.ft - el.at) / max(1, el.until - el.at))
+
+    def rng(self, el: Element, *keys: Any) -> np.random.Generator:
+        """A random generator seeded by the element and any keys: the same numbers in every process and every run."""
+        return core.rng(el.seed, el.id, *keys)
+
     def place(self, place: Any) -> tuple[float, float]:
         """A place as world pixels: an element's id means that element's place."""
         return self.scene.place(place)
@@ -294,6 +371,15 @@ class Ctx:
         s = float(el.get("scale", 1.0))
         return s if el.fixed else s * self.zoom
 
+    def type_size(self, el: Element, default: float) -> int:
+        """The px an element's type is set at: its `size` (else `default`) times the style's `type_scale`."""
+        return int(float(el.get("size", default)) * self.style.type_scale)
+
+    def font(self, el: Element, use: str) -> str:
+        """The font role an element is set in: its `font` (a role, or a use the style sets: `title`, `label`, `note`, `body`), else the style's face for `use`."""
+        name = str(el.get("font", use))
+        return self.style.font_role(name) if name in core.FONT_USES else name
+
     # ---- pieces
 
     def piece(self, key: Any, make: Callable[[], Any]) -> Any:
@@ -306,11 +392,16 @@ class Ctx:
             self.marks.append((el.id, box, text))
 
     def arrival(self, el: Element, arrive: str | None = None, age: float | None = None) -> tuple[float, float, float, float]:
-        """An arrival's `(scale, opacity, dx, dy)` at an age (motion frames since `at` by default)."""
+        """An arrival's `(scale, opacity, dx, dy)` at an age (motion frames since `at` by default), under the element's `arrive_ease` or the style's `ease` where one is set."""
         mode = arrive or el.arrive
         a = self.age(el) if age is None else age
         if a < 0:
             return 0.0, 0.0, 0.0, 0.0
+        ease = el.get("arrive_ease") or self.style.ease
+        if ease:
+            shaped = looks.eased_arrival(mode, a, str(ease), ARRIVE_FRAMES.get(mode, 4), self.size)
+            if shaped is not None:
+                return shaped
         if mode == "slap":
             return core.slap(a), 1.0, 0.0, 0.0
         if mode == "pop":
@@ -320,6 +411,13 @@ class Ctx:
         if mode == "slide":
             t = core.ease_out(a / 8)
             return 1.0, 1.0, 0.0, (1 - t) * self.H * 0.12
+        if mode == "grow":
+            t = core.ease_out(a / 8)
+            return 0.2 + 0.8 * t, core.clamp01((a + 1) / 3), 0.0, 0.0
+        if mode in SLIDE_FROM:
+            fx, fy = SLIDE_FROM[mode]
+            left = 1 - core.ease_out(a / 8)
+            return 1.0, core.clamp01((a + 1) / 3), left * fx * self.W, left * fy * self.H
         return 1.0, 1.0, 0.0, 0.0
 
     def leaving(self, el: Element) -> tuple[float, float, float]:
@@ -347,13 +445,18 @@ class Ctx:
         scale: float = 1.0,
         boil: bool = True,
     ) -> Transform:
-        """An element's transform this frame at a screen point: arrival, boil, its own `angle` and `scale`, and its leaving."""
+        """An element's transform this frame at a screen point: arrival, boil, its `idle` move, its own `angle` and `scale`, and its leaving."""
         s_in, o_in, dx, dy = self.arrival(el, arrive, age)
         s_out, o_out, dy_out = self.leaving(el)
         bx = by = ba = 0.0
         if boil:
             amp, turn = self.style.boil
             bx, by, ba = core.boil(el.seed, self.ft, amp, turn)
+        idle = el.get("idle")
+        if idle:
+            ix, iy, ia, iscale = looks.idle_motion(idle, el.seed, self.ft / self.fps)
+            grow = self.zoom if not el.fixed else 1.0
+            bx, by, ba, scale = bx + ix * grow, by + iy * grow, ba + ia, scale * iscale
         return Transform(
             x + dx + bx,
             y + dy + by + dy_out,
@@ -376,10 +479,21 @@ class Ctx:
         el: Element | None = None,
         text: bool = False,
     ) -> Box | None:
-        """Lay a piece with its anchor at `at` in the transform's coordinates; marks it for `check` when `text`."""
+        """Lay a piece with its anchor at `at` in the transform's coordinates; marks it for `check` when `text`.
+
+        For a kind that takes the looks (`KindInfo.looks`), the element's
+        `shadow`, `glow`, and `misprint` (`looks.around`) are laid under the
+        piece first, each made once for the piece it follows.
+        """
         if piece is None or tf.scale <= 0 or tf.opacity <= 0:
             return None
         x, y = tf.point(*at)
+        if el is not None and el.info.looks and (el.get("glow") or el.get("misprint") or (el.get("shadow") and el.kind not in looks.BAKED_SHADOW)):
+            key = ("around", el.id, piece.shape, int(piece[..., 3].sum(dtype=np.int64)))
+            h, w = piece.shape[:2]
+            for layer, m, blend in self.piece(key, lambda: looks.around(el, piece, self.palette)):
+                shifted = ((anchor[0] * w + m) / (w + 2 * m), (anchor[1] * h + m) / (h + 2 * m))
+                core.composite(self.canvas, layer, x, y, angle=tf.angle + angle, scale=tf.scale * scale, opacity=tf.opacity * opacity, anchor=shifted, mode=blend)
         box = core.composite(
             self.canvas,
             piece,
@@ -412,7 +526,14 @@ class Ctx:
         boil: bool = True,
         text: bool | None = None,
     ) -> Box | None:
-        """Lay one piece for an element at a screen point with its whole transform: the common case."""
+        """Lay one piece for an element at a screen point with its whole transform: the common case.
+
+        A `wipe` arrival shows the piece from its left edge to a growing
+        fraction of its width (`wiped`); every other arrival is the
+        transform's.
+        """
+        if (arrive or el.arrive) == "wipe" and piece is not None:
+            piece = wiped(piece, self.reveal(el, ARRIVE_FRAMES["wipe"], age))
         tf = self.transform(el, x, y, arrive=arrive, age=age, angle=angle, scale=scale, boil=boil)
         is_text = el.info.text if text is None else text
         return self.lay(piece, tf, anchor=anchor, opacity=opacity, mode=mode, el=el, text=is_text)
@@ -482,6 +603,17 @@ class Ctx:
         return self.piece(("prop", el.id, name, size), make)
 
 
+def wiped(piece: np.ndarray, shown: float) -> np.ndarray | None:
+    """A piece shown from its left edge to the fraction `shown` of its width (eased); nothing before it starts, the piece itself once whole."""
+    if shown <= 0:
+        return None
+    if shown >= 1:
+        return piece
+    out = piece.copy()
+    out[:, max(1, int(piece.shape[1] * core.ease_out(shown))) :, 3] = 0
+    return out
+
+
 def load_piece(path: str | Path) -> np.ndarray:
     """A PNG (or any picture) as a straight-alpha RGBA piece."""
     from PIL import Image
@@ -542,12 +674,12 @@ def hooked(el: Element, what: str, run: Callable[[], Sequence[Any]]) -> list[Any
 
 
 def events_of(el: Element, scene: Any) -> list[SoundEvent]:
-    """An element's sound events: its kind's own, or its arrival's sound; `"sound"` in the element overrides the name, `null` silences it."""
+    """An element's sound events: its kind's own, or its arrival's sound; `"sound"` in the element overrides the name, `null` or `"none"` silences it."""
     return hooked(el, "sound events", lambda: _events(el, scene))
 
 
 def _events(el: Element, scene: Any) -> list[SoundEvent]:
-    if "sound" in el.data and el.data["sound"] is None:
+    if "sound" in el.data and el.data["sound"] in (None, "none"):
         return []
     if el.info.events is not None:
         events = el.info.events(el, scene)
@@ -590,6 +722,8 @@ def _busy(el: Element, scene: Any) -> list[tuple[int, int]]:
     if el.info.busy is not None:
         return el.info.busy(el, scene)
     spans = [(el.at, el.at + max(2, arrive_frames(el)))]
+    if el.info.moves or el.get("idle"):
+        spans.append((el.at, el.until))
     if el.until < scene.frames:
         spans.append((el.until, el.until + max(2, el.leave_frames)))
     for c in nested_cues({k: v for k, v in el.data.items() if k not in ("at", "until")}, (*CUE_KEYS, *el.info.cues)):
@@ -606,7 +740,7 @@ def _busy(el: Element, scene: Any) -> list[tuple[int, int]]:
 
 def _card_layout(ctx: Ctx, el: Element) -> dict:
     """A card's size and the place of everything on it, from its line count and the frame."""
-    title_role = el.get("font", ctx.style.font_role("title"))
+    title_role = ctx.font(el, "title")
     lines = [ln if isinstance(ln, dict) else {"text": str(ln)} for ln in el.get("lines", [])]
     texts = [str(ln.get("text", "")) for ln in lines] or [""]
     width = float(el.get("width", min(ctx.safe.w * 0.9, 860) if ctx.vertical else min(ctx.W * 0.42, 820)))
@@ -674,7 +808,7 @@ def _kept_inside(ctx: Ctx, tf: Transform, piece: np.ndarray, rest: float) -> Tra
     return tf._replace(scale=max(rest, min(tf.scale, room)))
 
 
-@kind(arrive="slap", sound="slap", text=True, required=("lines",), layer=5, events=_card_events)
+@kind(arrive="slap", sound="slap", text=True, required=("lines",), layer=5, events=_card_events, leave="fade", looks=True)
 def card(ctx: Ctx, el: Element) -> None:
     """A title card: a sheet of paper with a few large lines, a small tag above them, and a handwritten note below.
 
@@ -682,7 +816,8 @@ def card(ctx: Ctx, el: Element) -> None:
     - `lines`: a list; each is a string, or `{"text", "at"}` to appear on its own cue (typed on).
     - `tag`: a small label on the card's corner, such as "PART 2".
     - `note`: `{"text", "at"}`, a marker note under the lines, in the accent.
-    - `width`: px (the frame decides by default); `font`: a font role for the lines.
+    - `width`: px (the frame decides by default); `font`: a font role, or a
+      use the style sets a face for (`title`, `label`, `note`, `body`).
     - `paper`, `color`: roles for the sheet and the lines (`sheet`, `on-sheet`).
     - `screen`: `[x, y]` fractions to move it; by default it sits in the top
       left of a horizontal frame and the upper safe area of a vertical one,
@@ -759,7 +894,7 @@ def _tag_piece(text: str, role: str, size: int, ink: Color, paper: Color, seed: 
     return core.with_shadow(out, offset=(2, 4), blur=4, strength=0.28)
 
 
-@kind(arrive="slap", sound="slap", text=True, required=("text",))
+@kind(arrive="slap", sound="slap", text=True, required=("text",), leave="fade", looks=True)
 def tag(ctx: Ctx, el: Element) -> None:
     """A small paper tag of typed text, slapped on, its text typed after it lands.
 
@@ -768,8 +903,8 @@ def tag(ctx: Ctx, el: Element) -> None:
     Example: `{"id": "y1", "kind": "tag", "at": {"word": "1492"}, "until": "end", "place": "pin1", "dy": 60, "text": "LISBON 1492"}`
     """
     text = str(el.get("text", ""))
-    size = int(el.get("size", 34))
-    role = el.get("font", ctx.style.font_role("label"))
+    size = ctx.type_size(el, 34)
+    role = ctx.font(el, "label")
     paper = ctx.color(el.get("paper", "sheet"), "paper")
     ink = ctx.color(el.get("color", "on-sheet"))
     shown = core.typed(text, ctx.age(el) - 3, 0.7)
@@ -784,18 +919,18 @@ def tag(ctx: Ctx, el: Element) -> None:
     ctx.put(el, piece, x, y, angle=core.signed(el.seed, "tilt") * 3)
 
 
-@kind(arrive="type", sound="marker", text=True, required=("text",))
+@kind(arrive="type", sound="marker", text=True, required=("text",), leave="fade", looks=True)
 def note(ctx: Ctx, el: Element) -> None:
     """A handwritten marker note, written on letter by letter.
 
     Fields: `text` (`\\n` breaks a line); `size` (px, 64); `color` (role,
-    `accent`); `width` (px to wrap at); `font` (role, the style's note face);
+    `accent`); `width` (px to wrap at); `font` (a role or a use, the style's note face);
     `per_letter` (frames, 1.2); `place`/`screen`, `dx`, `dy`, `angle`.
     Example: `{"id": "n1", "kind": "note", "at": {"word": "never"}, "until": {"word": "then"}, "place": [820, 400], "text": "never again!"}`
     """
     text = str(el.get("text", ""))
-    size = int(el.get("size", 64))
-    role = el.get("font", ctx.style.font_role("note"))
+    size = ctx.type_size(el, 64)
+    role = ctx.font(el, "note")
     color = ctx.color(el.get("color", "accent"))
     if el.get("width"):
         text = "\n".join(core.wrap(text, role, size, float(el.get("width"))))
@@ -806,37 +941,63 @@ def note(ctx: Ctx, el: Element) -> None:
     ctx.put(el, piece, x, y, arrive="none", angle=float(el.get("tilt", -2.0)))
 
 
-@kind(arrive="type", sound="type", text=True, required=("text",))
-def text(ctx: Ctx, el: Element) -> None:
-    """Typed text, letter by letter, in any font role.
+def _text_inks(el: Element) -> list[str]:
+    """A text element's letters lie straight on the frame unless it has a plate."""
+    return [] if el.get("plate") else [str(el.get("color", "ink"))]
 
-    Fields: `text` (`\\n` breaks a line); `font` (role, the style's body
-    face); `size` (px, 48); `color` (role, `ink`); `width` (px to wrap at);
+
+def _text_fills(el: Element) -> list[tuple[str, str]]:
+    """A text element's letters on its plate, where it has one."""
+    return [(str(el.get("color", "ink")), str(el["plate"]))] if el.get("plate") else []
+
+
+@kind(arrive="type", sound="type", text=True, required=("text",), inks=_text_inks, fills=_text_fills, leave="fade", looks=True)
+def text(ctx: Ctx, el: Element) -> None:
+    """Typed text, letter by letter, in any font role, on a plate where one is asked for.
+
+    Fields: `text` (`\\n` breaks a line); `font` (a role, or a use the style
+    sets a face for: `title`, `label`, `note`, `body`; the style's body face); `size` (px, 48); `color` (role, `ink`); `width` (px to wrap at);
     `align` (`left`, `center`, `right`); `anchor` (`[ax, ay]`, 0.5 each);
-    `per_letter` (frames, 1); `place`/`screen`, `dx`, `dy`, `angle`.
+    `tracking` (px between letters, 0); `leading` (line spacing, 1.15);
+    `upper` (true sets it in capitals); `plate` (a role: a solid plate
+    behind the text), `pad` (px round the text on the plate, 0.4 of
+    `size`), `radius` (px of the plate's corners, 0); `per_letter` (frames,
+    1); `place`/`screen`, `dx`, `dy`, `angle`.
     Example: `{"id": "q", "kind": "text", "at": {"word": "said"}, "until": "end", "screen": [0.5, 0.6], "text": "Nothing is lost.", "size": 56}`
     """
     body = str(el.get("text", ""))
-    size = int(el.get("size", 48))
-    role = el.get("font", ctx.style.font_role("body"))
+    if el.get("upper"):
+        body = body.upper()
+    size = ctx.type_size(el, 48)
+    role = ctx.font(el, "body")
     color = ctx.color(el.get("color", "ink"))
     align = str(el.get("align", "left"))
+    tracking = float(el.get("tracking", 0.0))
+    leading = float(el.get("leading", 1.15))
     if el.get("width"):
         body = "\n".join(core.wrap(body, role, size, float(el.get("width"))))
     shown = core.typed(body, ctx.age(el), float(el.get("per_letter", 1.0))) if el.arrive == "type" else body
     anchor = tuple(el.get("anchor", (0.5, 0.5)))
-    full = ctx.piece(("text-full", el.id), lambda: core.text_piece(body, role, size, color, align=align))
+    plate = el.get("plate")
+
+    def on_plate(piece: np.ndarray) -> np.ndarray:
+        if not plate:
+            return piece
+        pad = int(el.get("pad", size * 0.4))
+        return core.over(plate_piece(piece.shape[1] + 2 * pad, piece.shape[0] + 2 * pad, ctx.color(plate), float(el.get("radius", 0))), piece, pad, pad)
+
+    full = ctx.piece(("text-full", el.id), lambda: on_plate(core.text_piece(body, role, size, color, align=align, leading=leading, tracking=tracking)))
     if shown == body:
         piece = full
     else:
-        piece = ctx.piece(("text", el.id, len(shown)), lambda: _typed_piece(shown, body, role, size, color, align))
+        piece = ctx.piece(("text", el.id, len(shown)), lambda: on_plate(_typed_piece(shown, body, role, size, color, align, leading, tracking)))
     x, y = ctx.screen(el)
     ctx.put(el, piece, x, y, arrive="none" if el.arrive == "type" else None, anchor=anchor)
 
 
-def _typed_piece(shown: str, body: str, role: str, size: int, color: Color, align: str, leading: float = 1.15) -> np.ndarray:
+def _typed_piece(shown: str, body: str, role: str, size: int, color: Color, align: str, leading: float = 1.15, tracking: float = 0.0) -> np.ndarray:
     """The typed part of a text, drawn on a piece the size of the whole text so it stays put as it grows."""
-    full = core.text_piece(body, role, size, color, align=align, leading=leading)
+    full = core.text_piece(body, role, size, color, align=align, leading=leading, tracking=tracking)
     part_lines = shown.split("\n")
     body_lines = body.split("\n")
     padded = [part_lines[i] if i < len(part_lines) else "" for i in range(len(body_lines))]
@@ -846,16 +1007,16 @@ def _typed_piece(shown: str, body: str, role: str, size: int, color: Color, alig
         f = core.font(role, size)
         ascent, descent = f.getmetrics()
         step = size * leading
-        widths = [core.text_width(line, role, size) for line in body_lines]
+        widths = [core.text_width(line, role, size, tracking) for line in body_lines]
         for i, line in enumerate(padded):
             x0 = 2 + {"center": (max(widths) - widths[i]) / 2, "right": max(widths) - widths[i]}.get(align, 0)
-            x1 = x0 + core.text_width(line, role, size)
+            x1 = x0 + core.text_width(line, role, size, tracking)
             y0 = int(2 + i * step)
             mask[y0 : int(y0 + ascent + descent + 1), int(x0) : int(math.ceil(x1))] = 1
         out = full.copy()
         out[..., 3] = (out[..., 3] * mask).astype(np.uint8)
         return out
-    part = core.text_piece(padded, role, size, color, align=align, leading=leading)
+    part = core.text_piece(padded, role, size, color, align=align, leading=leading, tracking=tracking)
     out = np.zeros_like(full)
     h, w = min(part.shape[0], full.shape[0]), min(part.shape[1], full.shape[1])
     out[:h, :w] = part[:h, :w]
@@ -868,7 +1029,7 @@ def _letters_events(el: Element, scene: Any) -> list[SoundEvent]:
     return [SoundEvent("pop", el.at + int(i * every), 0, 0.8) for i in range(count)]
 
 
-@kind(arrive="slap", sound="pop", text=True, required=("text",), events=_letters_events)
+@kind(arrive="slap", sound="pop", text=True, required=("text",), events=_letters_events, leave="fade", looks=True)
 def letters(ctx: Ctx, el: Element) -> None:
     """Cut-out letters, each on its own scrap of paper in its own face, slapped down one every few frames: big numbers and names.
 
@@ -880,7 +1041,7 @@ def letters(ctx: Ctx, el: Element) -> None:
     Example: `{"id": "big13", "kind": "letters", "at": {"word": "thirteen", "off": -2}, "until": {"word": "long"}, "screen": [0.5, 0.42], "text": "13", "size": 220}`
     """
     body = str(el.get("text", ""))
-    size = int(el.get("size", 120))
+    size = ctx.type_size(el, 120)
     every = float(el.get("every", 3))
     ink = ctx.color(el.get("color", "on-sheet"))
     paper = ctx.color(el.get("paper", "sheet"), "paper")
@@ -914,7 +1075,7 @@ def letters(ctx: Ctx, el: Element) -> None:
         ctx.lay(p, base, (cx, cy), angle=a, scale=core.slap(age), el=el, text=True)
 
 
-@kind(arrive="slap", sound="slap", fixed=False)
+@kind(arrive="slap", sound="slap", fixed=False, leave="pop", looks=True)
 def piece(ctx: Ctx, el: Element) -> None:
     """A picture: a built-in prop of the style, or a PNG made by `cutroom motion piece`.
 
@@ -943,7 +1104,7 @@ def _mover_events(el: Element, scene: Any) -> list[SoundEvent]:
     return [SoundEvent("slap", el.at), SoundEvent("whoosh", el.at, max(4, end - el.at), 0.8)]
 
 
-@kind(arrive="slap", sound="whoosh", fixed=False, events=_mover_events)
+@kind(arrive="slap", sound="whoosh", fixed=False, events=_mover_events, leave="pop", looks=True)
 def mover(ctx: Ctx, el: Element) -> None:
     """A piece that rides a path: it lands at the start on `at` and travels to arrive on `end`.
 
@@ -1010,7 +1171,7 @@ def ink_shape(ctx: Ctx, el: Element) -> tuple[list[np.ndarray], float]:
     return [pts if pts is not None else np.array([[cx - w / 2, cy], [cx + w / 2, cy]])], weight
 
 
-@kind(arrive="draw", sound="marker", fixed=False, events=_ink_events)
+@kind(arrive="draw", sound="marker", fixed=False, events=_ink_events, leave="fade", looks=True)
 def ink(ctx: Ctx, el: Element) -> None:
     """Ink drawn on along its path at a constant weight on screen: lines, circles, arrows, marks.
 
@@ -1020,7 +1181,8 @@ def ink(ctx: Ctx, el: Element) -> None:
     px; `dashed` (true, or `[on, off]` px); `color` (role, `accent` for
     marks and `ink` for lines); `weight` (px on screen, 7); `dur` (frames to
     draw, 12); `head` (an arrow's head, px); `smooth` (false keeps a path's
-    corners); `leave` (`fade`, `slide`, `pop`, as every kind takes).
+    corners); `wobble` (the hand's jitter, 1; 0 draws a clean vector line);
+    `leave` (`fade`, `slide`, `pop`, as every kind takes).
     Example: `{"id": "c1", "kind": "ink", "shape": "circle", "at": {"word": "here"}, "until": "end", "place": "Lisbon", "r": 90}`
     """
     paths, weight = ink_shape(ctx, el)
@@ -1039,10 +1201,10 @@ def ink(ctx: Ctx, el: Element) -> None:
         middle = np.concatenate(paths).mean(axis=0)
         paths = [(np.asarray(p, float) - middle) * s_out + middle + (0.0, dy_out) for p in paths]
     opacity = (0.85 if shape == "highlight" else 1.0) * o_out
-    ctx.ink(el, paths, color, weight * s_out, reveal=reveal, dashed=tuple(dashed) if dashed else None, mode=mode, opacity=opacity)
+    ctx.ink(el, paths, color, weight * s_out, reveal=reveal, dashed=tuple(dashed) if dashed else None, mode=mode, opacity=opacity, wobble=float(el.get("wobble", 1.0)))
 
 
-@kind(arrive="draw", sound="marker", fixed=False)
+@kind(arrive="draw", sound="marker", fixed=False, leave="fade", looks=True)
 def paint(ctx: Ctx, el: Element) -> None:
     """A rough block of paint, swept on left to right and multiplied over what is under it.
 
@@ -1066,7 +1228,7 @@ def paint(ctx: Ctx, el: Element) -> None:
     ctx.put(el, shown, x, y, arrive="none", mode="multiply", text=False)
 
 
-@kind(arrive="slap", sound="slap", fixed=False)
+@kind(arrive="slap", sound="slap", fixed=False, leave="pop", looks=True)
 def sheet(ctx: Ctx, el: Element) -> None:
     """A plain sheet of paper, for anything to sit on.
 
@@ -1082,6 +1244,310 @@ def sheet(ctx: Ctx, el: Element) -> None:
     ctx.put(el, img, x, y, text=False)
 
 
+# ---------------------------------------------------------------- flat shapes, pictures, and fields
+
+SHAPES = ("rect", "circle", "ellipse", "polygon", "path")
+# Shapes are rasterized at this many sub-pixels a pixel (OpenCV's `shift`) for smooth edges
+SUBPIXEL = 4
+
+
+def shape_outlines(shape: str, w: float, h: float, *, radius: float = 0.0, points: Any = None, d: Any = None, viewbox: Any = None) -> list[np.ndarray]:
+    """A shape's outlines as polylines in its own `w` by `h` box, px from the box's top-left corner.
+
+    `rect` rounds its corners by `radius`; `circle` and `ellipse` fill the
+    box; `polygon` takes `points` in the box's px and closes them; `path` reads SVG path data
+    `d` (`svgpath.parse_path`) and scales its `viewbox` (`[w, h]`, the box
+    by default) to the box. Raises `ValueError` with a sentence on anything
+    else.
+    """
+    from . import svgpath
+
+    step = max(1.0, min(w, h) / 160)
+    if shape == "rect":
+        strokes = [svgpath.rect(0, 0, w, h, radius or 0.0, None, step).points]
+    elif shape in ("circle", "ellipse"):
+        strokes = [svgpath.ellipse(w / 2, h / 2, w / 2, h / 2, step).points]
+    elif shape == "polygon":
+        if not isinstance(points, list) or len(points) < 3:
+            raise ValueError("a polygon needs `points`, three [x, y] or more in px of its box")
+        corners = [(float(x), float(y)) for x, y in points]
+        strokes = [[*corners, corners[0]]]
+    elif shape == "path":
+        if not isinstance(d, str) or not d.strip():
+            raise ValueError("a path needs `d`, SVG path data such as \"M0 0 L100 0 L50 80 Z\"")
+        vw, vh = (float(v) for v in (viewbox or (w, h)))
+        strokes = [[(x * w / vw, y * h / vh) for x, y in stroke.points] for stroke in svgpath.parse_path(d, step * min(vw / w, vh / h))]
+    else:
+        raise ValueError(f"unknown shape {shape!r}; the shapes are {', '.join(SHAPES)}")
+    return [np.asarray(points_, np.float64) for points_ in strokes if len(points_) >= 2]
+
+
+def shape_piece(
+    outlines: Sequence[np.ndarray],
+    w: float,
+    h: float,
+    fill: Color | None,
+    stroke: Color | None,
+    weight: float,
+    reveal: float = 1.0,
+    *,
+    room: int = 2,
+    fill_mask: Callable[[np.ndarray], np.ndarray] | None = None,
+) -> np.ndarray:
+    """A flat shape as a piece: its outlines filled and stroked, antialiased, with room for half the stroke round it.
+
+    `reveal` below 1 draws that fraction of the outline's length (the
+    stroke drawing on) and no fill; at 1 the fill and the whole stroke.
+    `room` is the px kept clear round the box besides the stroke (more for
+    an edge `looks.edged` pushes out); `fill_mask` reworks the fill's mask
+    (a printed or crayoned fill, `looks.textured_fill`).
+    """
+    import cv2
+
+    margin = (int(math.ceil(weight / 2)) if stroke is not None else 0) + room
+    width, height = int(math.ceil(w)) + 2 * margin, int(math.ceil(h)) + 2 * margin
+    shifted = [np.round((o + margin) * SUBPIXEL).astype(np.int32) for o in outlines]
+    out = np.zeros((height, width, 4), np.uint8)
+    if fill is not None and reveal >= 1:
+        mask = np.zeros((height, width), np.uint8)
+        cv2.fillPoly(mask, shifted, 255, cv2.LINE_AA, int(math.log2(SUBPIXEL)))
+        out = core.rgba(fill_mask(mask) if fill_mask is not None else mask, fill)
+    if stroke is not None and weight > 0:
+        lines = [o + margin for o in outlines]
+        if reveal < 1:
+            total = sum(core.path_length(o) for o in lines)
+            budget, shown = total * core.clamp01(reveal), []
+            for o in lines:
+                length = core.path_length(o)
+                if budget <= 0:
+                    break
+                shown.append(core.cut_path(o, budget / length) if length > budget else o)
+                budget -= length
+            lines = shown
+        mask = np.zeros((height, width), np.uint8)
+        thick = max(1, int(round(weight)))
+        for o in lines:
+            if len(o) >= 2:
+                cv2.polylines(mask, [np.round(o * SUBPIXEL).astype(np.int32)], False, 255, thick, cv2.LINE_AA, int(math.log2(SUBPIXEL)))
+        out = core.over(out, core.rgba(mask, stroke))
+    return out
+
+
+def plate_piece(w: float, h: float, color: Color, radius: float = 0.0) -> np.ndarray:
+    """A solid plate of one color, its corners rounded by `radius`: what text sits on, a flat panel."""
+    w, h = max(2.0, w), max(2.0, h)
+    return shape_piece(shape_outlines("rect", w - 4, h - 4, radius=radius), w - 4, h - 4, color, None, 0)
+
+
+def _shadowed(piece: np.ndarray, shadow: Any) -> np.ndarray:
+    """A piece over a soft drop shadow where `shadow` asks for one: true, or its strength from 0 to 1."""
+    if not shadow:
+        return piece
+    strength = 0.3 if shadow is True else float(shadow)
+    return core.with_shadow(piece, offset=(0, 8), blur=14, strength=strength)
+
+
+def _cut_shape(ctx: Ctx, el: Element, outlines: Sequence[np.ndarray], fill: Color | None, stroke: Color | None, weight: float, shown: float, drawing: int) -> np.ndarray:
+    """A shape drawn with the looks it asks for: a hand-cut or torn edge, a torn paper rim of the `torn` role under it, and a printed or crayoned fill."""
+    w, h = float(el.get("w", 300)), float(el.get("h", 200))
+    wobble, rough = float(el.get("wobble", 0) or 0), float(el.get("rough", 0) or 0)
+    room = int(math.ceil(looks.edge_margin(el)))
+    seed = (el.seed, drawing)
+    cut = looks.edged(outlines, seed, wobble=wobble, rough=rough) if wobble or rough else list(outlines)
+    texture = el.get("texture")
+    fill_mask = (lambda mask: looks.textured_fill(mask, str(texture), el.seed)) if texture else None
+    piece = shape_piece(cut, w, h, fill, stroke, weight, shown, room=room, fill_mask=fill_mask)
+    torn = el.get("torn")
+    if torn and shown >= 1:
+        rim_rough = max(rough, 2.0) * 1.6
+        rim = looks.edged(outlines, (seed, "torn"), wobble=wobble, rough=rim_rough, grow=max(rough, 2.0) * 0.9)
+        under = shape_piece(rim, w, h, ctx.color(torn), None, 0, room=room + (int(math.ceil(weight / 2)) if stroke is not None else 0))
+        piece = core.over(under, piece)
+    return piece
+
+
+@kind(arrive="pop", sound="pop", fixed=False, leave="pop", looks=True)
+def shape(ctx: Ctx, el: Element) -> None:
+    """A flat shape, filled, outlined, or both: a rectangle with rounded corners, a circle or an ellipse, a polygon, or any SVG path.
+
+    Fields: `shape` (`rect`, `circle`, `ellipse`, `polygon`, `path`;
+    `rect`); `w`, `h` (px, 300 by 200); `radius` (a rect's corners, px, 0);
+    `points` (a polygon's corners, `[[x, y], ...]` px in its `w` by `h`
+    box); `d` (SVG path data) and `viewbox` (`[w, h]` of the path's own
+    coordinates, the box by default); `fill` (role, `accent`; `null` for
+    none); `stroke` (role, none); `weight` (stroke px, 6); `shadow` (true,
+    or a strength 0 to 1); `dur` (frames the outline takes to draw with
+    `arrive: "draw"`, 12, the fill landing after it); `place`/`screen`,
+    `dx`, `dy`, `angle`, `scale`; the looks (`looks`): `wobble` (px of a
+    hand-cut edge), `rough` (px of a torn or cut-paper edge), `torn` (role
+    of a torn paper rim under it), `redraw` (false keeps one drawing of the
+    edge on twos), `texture` (`halftone` or `crayon` fill), `glow`,
+    `misprint`, `idle`, `arrive_ease`.
+    Example: `{"id": "panel", "kind": "shape", "at": "start", "until": "end", "screen": [0.5, 0.45], "shape": "rect", "w": 760, "h": 420, "radius": 36, "fill": "sheet", "shadow": true}`
+    """
+    w, h = float(el.get("w", 300)), float(el.get("h", 200))
+    fill_role = el.get("fill", "accent")
+    fill = ctx.color(fill_role) if fill_role is not None else None
+    stroke = ctx.color(el.get("stroke")) if el.get("stroke") else None
+    weight = float(el.get("weight", 6))
+    outlines = ctx.piece(
+        ("shape-outline", el.id),
+        lambda: shape_outlines(str(el.get("shape", "rect")), w, h, radius=float(el.get("radius", 0)), points=el.get("points"), d=el.get("d"), viewbox=el.get("viewbox")),
+    )
+    dur = float(el.get("dur", ARRIVE_FRAMES["draw"]))
+    step = min(int(dur), int(ctx.reveal(el, dur) * dur)) if el.arrive == "draw" else int(dur)
+    if step <= 0:
+        return
+    shown = step / dur if el.arrive == "draw" else 1.0
+    if el.get("wobble") or el.get("rough") or el.get("torn") or el.get("texture"):
+        drawing = looks.edge_drawing(el, ctx.style, ctx.f)
+        piece = ctx.piece(("shape", el.id, step, drawing), lambda: _shadowed(_cut_shape(ctx, el, outlines, fill, stroke, weight, shown, drawing), el.get("shadow") if shown >= 1 else False))
+    else:
+        piece = ctx.piece(("shape", el.id, step), lambda: _shadowed(shape_piece(outlines, w, h, fill, stroke, weight, shown), el.get("shadow") if shown >= 1 else False))
+    x, y = ctx.screen(el)
+    ctx.put(el, piece, x, y, arrive="none" if el.arrive == "draw" else None, text=False)
+
+
+def fitted(img: np.ndarray, w: int, h: int, fit: str = "cover", focus: Sequence[float] = (0.5, 0.5)) -> np.ndarray:
+    """A picture made exactly `w` by `h`: scaled to cover the box and cropped about `focus` (`cover`), or scaled to fit inside it (`contain`, the rest clear)."""
+    import cv2
+
+    ih, iw = img.shape[:2]
+    k = max(w / iw, h / ih) if fit == "cover" else min(w / iw, h / ih)
+    sw, sh = max(1, int(round(iw * k))), max(1, int(round(ih * k)))
+    scaled = cv2.resize(img, (sw, sh), interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC)
+    if scaled.shape[2] == 3:
+        scaled = np.dstack([scaled, np.full((sh, sw), 255, np.uint8)])
+    out = np.zeros((h, w, scaled.shape[2]), np.uint8)
+    fx, fy = (core.clamp01(float(v)) for v in focus)
+    x0 = int(round((sw - w) * fx)) if sw > w else -((w - sw) // 2)
+    y0 = int(round((sh - h) * fy)) if sh > h else -((h - sh) // 2)
+    src = scaled[max(0, y0) : max(0, y0) + min(h, sh), max(0, x0) : max(0, x0) + min(w, sw)]
+    out[max(0, -y0) : max(0, -y0) + src.shape[0], max(0, -x0) : max(0, -x0) + src.shape[1]] = src
+    return out
+
+
+@kind(arrive="pop", sound="pop", fixed=False, leave="pop", looks=True)
+def picture(ctx: Ctx, el: Element) -> None:
+    """A picture in a box: cropped to fill it or fitted inside, masked to a rectangle, a rounded rectangle, or a circle, with an optional border and shadow.
+
+    Fields: `file` (a picture beside the scene, any format Pillow reads) or
+    `prop`; `w`, `h` (px of the box; one alone keeps the picture's aspect;
+    neither, its own size); `fit` (`cover` crops to fill the box, `contain`
+    fits inside it; `cover`); `focus` (`[fx, fy]`, the crop's center, 0.5
+    each); `mask` (`rect`, `rounded`, `circle`; `rect`); `radius` (px of a
+    `rounded` mask, 24); `border` (role) and `border_weight` (px, 6);
+    `duotone` (`[dark, light]`: two roles its shadows and highlights are
+    printed in); `shadow` (true, or a strength 0 to 1); `place`/`screen`,
+    `dx`, `dy`, `angle`, `scale`.
+    Example: `{"id": "face", "kind": "picture", "at": {"word": "meet"}, "until": "end", "screen": [0.5, 0.4], "file": "maya.jpg", "w": 520, "h": 520, "mask": "circle", "border": "accent"}`
+    """
+
+    def make() -> np.ndarray | None:
+        img = ctx.prop(el)
+        if img is None:
+            return None
+        ih, iw = img.shape[:2]
+        w, h = el.get("w"), el.get("h")
+        bw = int(w) if w else int(round(iw * float(h) / ih)) if h else iw
+        bh = int(h) if h else int(round(ih * float(w) / iw)) if w else ih
+        out = fitted(img, bw, bh, str(el.get("fit", "cover")), el.get("focus", (0.5, 0.5)))
+        if el.get("duotone"):
+            dark, light = (np.array(ctx.color(role), np.float32) for role in el.get("duotone"))
+            gray = core.gray_of(out)[..., None] / 255
+            out[..., :3] = np.clip(dark + (light - dark) * gray + 0.5, 0, 255).astype(np.uint8)
+        mask_kind = str(el.get("mask", "rect"))
+        # A masked picture's outline sits 2 px in, where `shape_piece` lays a stroke-less shape in a piece of the box's size
+        inset = 0 if mask_kind == "rect" else 2
+        ow, oh = bw - 2 * inset, bh - 2 * inset
+        outline = shape_outlines("ellipse" if mask_kind == "circle" else "rect", ow, oh, radius=float(el.get("radius", 24)) if mask_kind == "rounded" else 0.0)
+        if inset:
+            mask = shape_piece(outline, ow, oh, (255.0, 255.0, 255.0), None, 0)[..., 3]
+            out[..., 3] = (out[..., 3].astype(np.uint16) * mask[:bh, :bw] // 255).astype(np.uint8)
+        if el.get("border"):
+            ring = shape_piece(outline, ow, oh, None, ctx.color(el.get("border")), float(el.get("border_weight", 6)))
+            out = core.over(core.pad(out, (ring.shape[0] - out.shape[0]) // 2), ring)
+        return _shadowed(out, el.get("shadow"))
+
+    piece_ = ctx.piece(("picture", el.id), make)
+    x, y = ctx.screen(el)
+    ctx.put(el, piece_, x, y, text=False)
+
+
+def field_of(spec: Any, palette: core.Palette, size: Sequence[int], picture: Callable[[str], np.ndarray] | None = None) -> np.ndarray:
+    """A frame-sized field, `float32` `H x W x 3`, from what a style's `background` or a `backdrop` element gives.
+
+    `spec` is a role (`"paper"`), or a dict: `color` (a role), `gradient`
+    (roles, first to last along `angle` degrees, 90 running top to bottom)
+    or `picture`/`file` (read through `picture`, which confines its path,
+    and laid by `fit`, `cover` or `contain`, over the `color`), then
+    `tint` (a role laid over it by `tint_amount`, 0.4), `glow` (a role the
+    center lightens toward), and `vignette` (0 to 1, how much the corners
+    darken). A gradient is dithered by a fixed pattern, the same every frame
+    and worker, so it does not band.
+    """
+    w, h = int(size[0]), int(size[1])
+    spec = {"color": spec} if isinstance(spec, str) else dict(spec or {})
+    base = np.empty((h, w, 3), np.float32)
+    base[:] = palette.get(spec.get("color"), "paper")
+    if spec.get("gradient"):
+        stops = [np.array(palette.get(role, "paper"), np.float32) for role in spec["gradient"]]
+        a = math.radians(float(spec.get("angle", 90)))
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        t = (xx - w / 2) * math.cos(a) + (yy - h / 2) * math.sin(a)
+        reach = abs(w / 2 * math.cos(a)) + abs(h / 2 * math.sin(a))
+        t = np.clip((t / max(1.0, reach) + 1) / 2, 0, 1) * (len(stops) - 1)
+        low = np.minimum(t.astype(np.int32), len(stops) - 2) if len(stops) > 1 else np.zeros_like(t, np.int32)
+        frac = (t - low)[..., None]
+        table = np.stack(stops)
+        base = table[low] * (1 - frac) + table[np.minimum(low + 1, len(stops) - 1)] * frac
+        base += core.rng("gradient", w, h).uniform(-0.5, 0.5, (h, w, 1)).astype(np.float32)
+    name = spec.get("picture") or spec.get("file")
+    if name and picture is not None:
+        img = fitted(picture(str(name)), w, h, str(spec.get("fit", "cover")))
+        alpha = img[..., 3:4].astype(np.float32) / 255
+        base = base * (1 - alpha) + img[..., :3].astype(np.float32) * alpha
+    if spec.get("tint"):
+        k = float(spec.get("tint_amount", 0.4))
+        base = base * (1 - k) + np.array(palette.get(spec["tint"]), np.float32) * k
+    glow, vignette = spec.get("glow"), float(spec.get("vignette", 0))
+    if glow or vignette > 0:
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        d = np.sqrt(((xx - w / 2) / (w / 2)) ** 2 + ((yy - h / 2) / (h / 2)) ** 2) / math.sqrt(2)
+        if glow:
+            k = (1 - np.clip(d * 1.25, 0, 1) ** 1.4)[..., None]
+            base = base + (np.array(palette.get(glow), np.float32) - base) * k
+        if vignette > 0:
+            base = base * (1 - vignette * np.clip(d, 0, 1) ** 1.8)[..., None]
+    return np.ascontiguousarray(base, np.float32)
+
+
+@kind(arrive="fade", sound=None, fixed=True, layer=-100, places=())
+def backdrop(ctx: Ctx, el: Element) -> None:
+    """A field over the whole frame, under every other element, fixed on screen: a color, a gradient, or a picture; how a background changes on a cue.
+
+    Fields: `color` (role, `paper`); `gradient` (roles, first to last) and
+    `angle` (degrees, 90 runs top to bottom); `file` (a picture beside the
+    scene) and `fit` (`cover`, `contain`); `tint` (role) and `tint_amount`
+    (0.4); `glow` (a role the center lightens toward); `vignette` (0 to 1).
+    It arrives with a fade by default (`arrive`), and `leave: "fade"` hands
+    back to what is under it.
+    Example: `{"id": "night", "kind": "backdrop", "at": {"word": "night"}, "until": "end", "gradient": ["ink", "accent"], "angle": 90}`
+    """
+    image = ctx.piece(
+        ("backdrop", el.id, ctx.size),
+        lambda: field_of(el.data, ctx.palette, ctx.size, lambda name: load_piece(ctx.scene.path(name))),
+    )
+    _, o_in, _, _ = ctx.arrival(el)
+    _, o_out, _ = ctx.leaving(el)
+    opacity = o_in * o_out * float(el.get("opacity", 1.0))
+    if opacity >= 0.999:
+        np.copyto(ctx.canvas, image)
+    elif opacity > 0.003:
+        ctx.canvas *= 1 - opacity
+        ctx.canvas += image * opacity
+
+
 SHARED: dict[str, Callable[..., Any]] = {
     "card": card,
     "tag": tag,
@@ -1093,6 +1559,9 @@ SHARED: dict[str, Callable[..., Any]] = {
     "ink": ink,
     "paint": paint,
     "sheet": sheet,
+    "shape": shape,
+    "picture": picture,
+    "backdrop": backdrop,
 }
 
 

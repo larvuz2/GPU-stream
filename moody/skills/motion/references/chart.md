@@ -9,7 +9,7 @@
 Numbers that build on the words that name them. Every chart sits on one large page of warm
 paper, the camera moving from chart to chart as the story goes on and pulling back at the end
 to show the whole page. Bars grow, lines draw along, rings sweep in, and big numbers count up,
-each on its own word, with the slightly restless, hand-laid feel of the other styles: drawn on
+each on its own word, with the slightly restless, hand-laid feel of the paper styles: drawn on
 twos, a light boil, ink revealed along its path, paper grain. Every chart names its source.
 
 ## What it is for

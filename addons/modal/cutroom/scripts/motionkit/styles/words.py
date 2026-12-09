@@ -133,7 +133,11 @@ class Placed(NamedTuple):
 
 
 def parse(text: str, case: str = "upper") -> list[Token]:
-    """A phrase's words: `*a b*` emphasizes, `|` breaks a line; capitals unless `case` is `keep`."""
+    """A phrase's words: `*a b*` emphasizes, `|` breaks a line; capitals unless `case` is `keep`.
+
+    Punctuation outside a mark stays with its word and the mark is still
+    read (`*shifts*.` is an emphasized `SHIFTS.`), so no asterisk is drawn.
+    """
     out: list[Token] = []
     em = False
     brk = False
@@ -141,10 +145,11 @@ def parse(text: str, case: str = "upper") -> list[Token]:
         if raw == "|":
             brk = True
             continue
-        word = raw
-        starts, ends = word.startswith("*"), word.endswith("*") and len(word) > 1
-        word = word.strip("*")
-        if not word:
+        # Punctuation may stand outside the marks ("*shifts*.", "(*really*)"); the marks are found inside it
+        lead, star_in, body, star_out, trail = re.fullmatch(r"([^\w*]*)(\*?)(.*?)(\*?)([^\w*]*)", raw, re.S).groups()
+        starts, ends = bool(star_in), bool(star_out) and bool(body or star_in)
+        word = lead + body.strip("*") + trail
+        if not word.strip():
             continue
         this_em = em or starts
         if starts and not ends:
@@ -343,9 +348,9 @@ def layout(
     return placed
 
 
-def _label_height(size: float) -> float:
-    """A label's height at a size, its padding included."""
-    return cap_ratio("display") * size + 2 * int(size * 0.16) + size * 0.18
+def _label_height(size: float, role: str) -> float:
+    """A label's height at a size in a font role, its padding included."""
+    return cap_ratio(role) * size + 2 * int(size * 0.16) + size * 0.18
 
 
 def label_room(ctx: Ctx, el: Element) -> float:
@@ -358,7 +363,7 @@ def label_room(ctx: Ctx, el: Element) -> float:
             continue
         if other.at < el.until and el.at < other.until:
             size = float(other.get("size", 46))
-            room = max(room, _label_height(size) + size * 0.7)
+            room = max(room, _label_height(size, ctx.font(other, "label")) + size * 0.7)
     return room
 
 
@@ -366,8 +371,11 @@ def text_box(ctx: Ctx, el: Element) -> Box:
     """The box a block of words lays out in: the safe area drawn toward the frame's center by `ROOM`, below any label shown with it.
 
     `box` (fractions of the frame) replaces the safe area, clipped to it.
+    Where the camera drifts further than the margin absorbs
+    (`core.breath_split`), the safe area is taken in by the rest first.
     """
-    safe = ctx.safe
+    _, (in_x, in_y) = core.breath_split(ctx.scene.camera.breath(ctx.size), ctx.size)
+    safe = Box(ctx.safe.x0 + in_x, ctx.safe.y0 + in_y, ctx.safe.x1 - in_x, ctx.safe.y1 - in_y) if in_x or in_y else ctx.safe
     if el.get("box"):
         fx0, fy0, fx1, fy1 = (float(v) for v in el.get("box"))
         base = Box(max(safe.x0, fx0 * ctx.W), max(safe.y0, fy0 * ctx.H), min(safe.x1, fx1 * ctx.W), min(safe.y1, fy1 * ctx.H))
@@ -602,7 +610,7 @@ def draw_words(ctx: Ctx, el: Element, placed: Sequence[Placed], frames: Sequence
 def _phrase_layout(ctx: Ctx, el: Element) -> list[Placed]:
     toks = phrase_tokens(el)
     mode = str(el.get("layout", "fill"))
-    role = str(el.get("font", "display" if mode == "stack" else "heavy"))
+    role = ctx.font(el, "label" if mode == "stack" else "title")
     align = str(el.get("align", "block" if mode == "stack" else "center"))
     box = text_box(ctx, el)
     pos = el.get("pos", 0.5)
@@ -651,7 +659,13 @@ def _phrase_busy(el: Element, scene: Any) -> list[tuple[int, int]]:
     return [(f, f + 6) for f in frames] + ([(el.until, el.until + 4)] if el.until < scene.frames else [])
 
 
-@kind(arrive="pop", sound="whoosh", fixed=False, text=True, required=("text",), events=_phrase_events, impulses=_phrase_impulses, busy=_phrase_busy)
+def _phrase_inks(el: Element) -> list[str]:
+    """A phrase's letters, and its emphasized words where emphasis shows as their color."""
+    emphasized = "*" in str(el.get("text", "")) and el.get("mark", "color") == "color"
+    return [str(el.get("color", "ink"))] + ([str(el.get("em_color", "accent"))] if emphasized else [])
+
+
+@kind(arrive="pop", sound="whoosh", fixed=False, text=True, required=("text",), events=_phrase_events, impulses=_phrase_impulses, busy=_phrase_busy, inks=_phrase_inks)
 def phrase(ctx: Ctx, el: Element) -> None:
     """A few words laid out to fill the safe area, each landing on the frame it is said.
 
@@ -666,11 +680,14 @@ def phrase(ctx: Ctx, el: Element) -> None:
       `strike` (a line through it).
     - `arrive`: each word's arrival: `pop` (default), `rise`, `drop`, `slam`,
       `type`, `none`; `em_arrive` for emphasized words (`slam`).
-    - `font` (`heavy`; `display` for a stack), `align` (`center`, `left`,
+    - `font` (the style's `title` face; its `label` face for a stack), `align` (`center`, `left`,
       `right`, or `block`: lines flush left, the block centered; `block` for
       a stack), `case` (`upper` or `keep`), `size` (the largest px allowed),
-      `pos` (`top`, `middle`, `bottom`, or 0 to 1 of the box), `box` (`[x0,
-      y0, x1, y1]` fractions of the frame instead of the safe area).
+      `pos` (`top`, `middle`, `bottom`, or 0 to 1 of the box; `middle`, the
+      default, centers the block in the safe area, which in a vertical frame
+      sits above the frame's center, clear of the captions below), `box`
+      (`[x0, y0, x1, y1]` fractions of the frame instead of the safe area;
+      with `pos`, the way to put a block anywhere).
     - `color`, `em_color`: roles (`ink`, `accent`).
     - `punch` (true or a zoom such as 1.08) and `shake` (true or px): on
       each emphasized word.
@@ -710,7 +727,7 @@ def _quote_parts(ctx: Ctx, el: Element, placed: Sequence[Placed]) -> None:
     s_out, o_out, dy_out = ctx.leaving(el)
     if el.get("quote"):
         size = int(max(p.size for p in placed) * 1.6)
-        mark = ctx.piece(("quote", el.id, size), lambda: core.text_piece("“", "heavy", size, ctx.color("accent")))
+        mark = ctx.piece(("quote", el.id, size), lambda: core.text_piece("“", ctx.font(el, "title"), size, ctx.color("accent")))
         x = left if str(el.get("align", "center")) in ("left", "block") else middle
         sc, op, _ = word_motion("slam", ctx.f - el.at, size)
         sx, sy = ctx.to_screen((x, top - size * 0.08 + dy_out))
@@ -721,7 +738,7 @@ def _quote_parts(ctx: Ctx, el: Element, placed: Sequence[Placed]) -> None:
         cite = "— " + str(el.get("cite")).upper()
         age = ctx.f - last - 8
         if age >= 0:
-            piece = ctx.piece(("cite", el.id, size), lambda: core.text_piece(cite, "display", size, ctx.color("muted", "ink"), tracking=size * 0.06))
+            piece = ctx.piece(("cite", el.id, size), lambda: core.text_piece(cite, ctx.style.font_role("label"), size, ctx.color("muted", "ink"), tracking=size * 0.06))
             sc, op, dy = word_motion("rise", age, size)
             sx, sy = ctx.to_screen((middle, bottom + size * 1.4 + dy + dy_out))
             box = core.composite(ctx.canvas, piece, sx, sy, scale=ctx.zoom * s_out, opacity=op * o_out)
@@ -750,15 +767,15 @@ def _slam_layout(ctx: Ctx, el: Element) -> list[Placed]:
     toks = [Token(t.text, False, t.brk) for t in parse(str(el.get("text", "")), str(el.get("case", "upper")))]
     box = text_box(ctx, el)
     largest = float(el.get("size", 330 if ctx.vertical else 260))
-    return fitted(toks, str(el.get("font", "heavy")), box, str(el.get("layout", "fill")), "center", largest, 0.5, readable=False)
+    return fitted(toks, ctx.font(el, "title"), box, str(el.get("layout", "fill")), "center", largest, 0.5, readable=False)
 
 
-@kind(arrive="slam", sound="slap", fixed=False, text=True, required=("text",), events=_slam_events, impulses=_slam_impulses)
+@kind(arrive="slam", sound="slap", fixed=False, text=True, required=("text",), events=_slam_events, impulses=_slam_impulses, inks=lambda el: [str(el.get("color", "accent"))])
 def slam(ctx: Ctx, el: Element) -> None:
     """A short line hitting the screen as wide as it will go, with a shake and a flash of the accent: the hook, the turn, the punchline.
 
     Fields: `text` (`|` breaks a line); `color` (role, `accent`); `font`
-    (`heavy`); `size` (the largest px allowed); `layout` (`fill` or `stack`);
+    (the style's `title` face); `size` (the largest px allowed); `layout` (`fill` or `stack`);
     `shake` (px, 14; false for none); `punch` (a zoom, 1.05; false for none);
     `flash` (false for none); `stagger` (frames between words, 0: all at once).
     Example: `{"id": "s1", "kind": "slam", "at": {"word": "never", "off": -2}, "until": {"word": "you"}, "text": "IT NEVER|COMES."}`
@@ -786,12 +803,13 @@ def _typed_layout(ctx: Ctx, el: Element) -> tuple[list[Placed], list[int]]:
     return placed, frames
 
 
-@kind(arrive="type", sound="type", fixed=False, text=True, required=("text",))
+@kind(arrive="type", sound="type", fixed=False, text=True, required=("text",), inks=lambda el: [str(el.get("color", "ink"))])
 def typed(ctx: Ctx, el: Element) -> None:
     """A line typed as it is said, in the typewriter face, a caret blinking at its end.
 
     Each word types on from the frame it is spoken, a letter a frame.
-    Fields: `text`; `font` (`type-bold`); `size` (the largest px allowed,
+    Fields: `text`; `font` (`type-bold`, a typewriter whatever the style's
+    `fonts` say, since the line is typed); `size` (the largest px allowed,
     100 vertical, 120 horizontal); `color` (role, `ink`); `align` (`block`:
     flush left, centered as a block; `left`, `center`); `case` (`keep` or `upper`);
     `pos`; `box`; `caret` (false for none).
@@ -859,7 +877,7 @@ def counter(ctx: Ctx, el: Element) -> None:
     frames after `at` by default); `decimals` (0); `prefix` ("$") and
     `suffix` ("%", "M"); `label` (words under it) and `label_at` (their
     cue, the landing by default); `color` (role, `accent`); `font`
-    (`display`); `size` (the largest px allowed); `punch` (a zoom on the
+    (the style's `label` face); `size` (the largest px allowed); `punch` (a zoom on the
     landing, 1.06; false for none).
     Example: `{"id": "c1", "kind": "counter", "at": {"word": "ninety"}, "end": {"word": "percent"}, "until": {"word": "so"}, "to": 90, "suffix": "%", "label": "of success is showing up"}`
     """
@@ -867,7 +885,7 @@ def counter(ctx: Ctx, el: Element) -> None:
     value_to, value_from = float(el.get("to")), float(el.get("from", 0))
     decimals = int(el.get("decimals", 0))
     prefix, suffix = str(el.get("prefix", "")), str(el.get("suffix", ""))
-    role = str(el.get("font", "display"))
+    role = ctx.font(el, "label")
     box = text_box(ctx, el)
     widest = _number_text(value_to, decimals, prefix, suffix)
 
@@ -911,17 +929,18 @@ def counter(ctx: Ctx, el: Element) -> None:
         age = ctx.f - label_frame
         if age >= 0:
             lab_box = Box(box.x0, cy + cap / 2 + size * 0.12, box.x1, box.y1)
-            placed = ctx.piece(("counter-label", el.id, ctx.size), lambda: fitted(parse(str(el.get("label"))), "heavy", lab_box, "fill", "center", min(110, size * 0.24), 0.0))
+            placed = ctx.piece(("counter-label", el.id, ctx.size), lambda: fitted(parse(str(el.get("label"))), ctx.style.font_role("title"), lab_box, "fill", "center", min(110, size * 0.24), 0.0))
             frames = [label_frame + 2 * i for i in range(len(placed))]
             draw_words(ctx, el, placed, frames, color=ctx.color("ink"), em_color=color, arrive="rise", em_arrive="rise", mark="color")
 
 
-@kind(arrive="slap", sound="slap", fixed=False, text=True, required=("text",))
+@kind(arrive="slap", sound="slap", fixed=False, text=True, required=("text",), fills=lambda el: [(str(el.get("ink", "paper")), str(el.get("color", "accent")))])
 def label(ctx: Ctx, el: Element) -> None:
     """A small accent tag in tracked capitals: "HOT TAKE", "PART 2", a name over a quote.
 
     Fields: `text`; `size` (px, 46); `color` (role of the tag, `accent`);
-    `ink` (role of its letters, `paper`); `place`/`screen` (above the
+    `ink` (role of its letters, `paper`); `font` (the style's `label`
+    face); `place`/`screen` (above the
     middle of the safe area by default), `dx`, `dy`, `angle`.
     Example: `{"id": "l1", "kind": "label", "at": "start", "until": {"word": "truth"}, "text": "HOT TAKE"}`
     """
@@ -930,14 +949,16 @@ def label(ctx: Ctx, el: Element) -> None:
     fill = ctx.color(el.get("color", "accent"))
     letters_ = ctx.color(el.get("ink", "paper"))
 
+    role = ctx.font(el, "label")
+
     def make() -> np.ndarray:
-        tp = core.text_piece(body, "display", size, letters_, tracking=size * 0.08)
+        tp = core.text_piece(body, role, size, letters_, tracking=size * 0.08)
         padx, pady = int(size * 0.42), int(size * 0.16)
-        h = int(cap_ratio("display") * size + 2 * pady + size * 0.18)
+        h = int(cap_ratio(role) * size + 2 * pady + size * 0.18)
         w = tp.shape[1] + 2 * padx
         block = core.rgba(np.full((h, w), 255, np.uint8), fill)
-        ascent, _ = core.line_metrics("display", size)
-        top = int(pady + size * 0.09 + cap_ratio("display") * size - ascent - 2)
+        ascent, _ = core.line_metrics(role, size)
+        top = int(pady + size * 0.09 + cap_ratio(role) * size - ascent - 2)
         return core.over(block, tp, padx, top)
 
     piece_ = ctx.piece(("label", el.id), make)

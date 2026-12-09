@@ -137,6 +137,10 @@ class Camera:
             sy += self.drift * 200 * math.cos(2 * math.pi * f / (period * 1.61))
         return View(cx - sx / zoom, cy - sy / zoom, zoom)
 
+    def breath(self, size: Sequence[int]) -> tuple[float, float]:
+        """How far the drift can carry an edge of the frame, in screen px across and down: its zoom on the half frame plus its sway."""
+        return self.drift * (size[0] / 2 + 300), self.drift * (size[1] / 2 + 200)
+
     def punch(self, f: float) -> float:
         """The zoom factor the punches give at frame `f`: in over four frames, held, out over the last six."""
         factor = 1.0

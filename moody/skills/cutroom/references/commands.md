@@ -589,17 +589,25 @@ cutroom motion render motion/NAME [--glimpse] [--workers N]
 cutroom motion piece PICTURE --look halftone|paper|silhouette --out FILE.png
 cutroom motion preview STYLE [--horizontal] [--at F,F,...] --out FILE.jpg
 cutroom motion icons QUERY [--limit 8]
+cutroom motion style new NAME [--base STYLE] [--code] [--force]
+cutroom motion style from PICTURE [PICTURE ...] --name NAME [--base STYLE] [--force]
+cutroom motion style show NAME
+cutroom motion directions motion/NAME --styles A,B,C [--at F,F,...] [--count 4] [--out DIR]
 ```
 
-One world drawn in one of seven styles (`map`, `words`, `board`, `sketch`, `chart`, `theater`,
-`shadow`), a camera that moves across it, and every piece cued on a word of the voice, all from
-the scene file `motion/NAME/scene.json`. `time` writes the voice's words with their frames,
+One world drawn in a style, a camera that moves across it, and every piece cued on a word of
+the voice, all from the scene file `motion/NAME/scene.json`. A style is a built-in (`map`,
+`words`, `board`, `sketch`, `chart`, `theater`, `shadow`) or the project's own, kept in
+`motion/styles/NAME.json` with an optional `NAME.py` beside it: `style new` writes one to fill
+in, `style from` measures a first one from reference pictures, and `style show` prints how it
+resolves. `directions` draws one scene's frames in several styles, one row a style, into
+`motion/NAME/directions/directions.jpg`, so a look can be chosen before the voice exists. `time` writes the voice's words with their frames,
 `check` prints the scene's problems a line each, `stills` draws a labeled sheet of frames, and
 `render` writes `motion/NAME/NAME.mp4` with the voice and the sound mixed, printing its
 estimated minutes first (`--glimpse` writes `motion/NAME/NAME-glimpse.mp4` at half size).
 `icons` lists the line icons whose names match a word, for the `sketch` style. The `motion`
-skill has the recipe, the styles, and the scene file; open it before the first of these
-commands.
+skill has the recipe, the styles, and the scene file, and its `references/styles.md` how to make
+a style; open it before the first of these commands.
 
 ## Checking
 

@@ -1,6 +1,6 @@
 ---
 name: motion
-description: Make a motion-graphics video from an idea, a script, or a voice-over, drawn entirely in code in the Cut Room in one of seven styles - a map story, bold kinetic words, an evidence board, a whiteboard sketch, a chart story, a paper theater, or a shadow play - with every piece landing on the word that names it. Open it whenever a person wants a motion-graphics video, an animated explainer, or a story told in animation from an idea, a script, or a voice-over (a map story, kinetic type, a whiteboard explainer, data in motion, a fable or a history told with paper puppets or shadows), and before your first reply in an Animation project whose format is Motion graphics. It holds which style fits which idea, the rule that a video is vertical unless the person asks for horizontal and as long as its story, the plan the person approves before anything is drawn, the commands (`cutroom motion`), and where each style's own reference is.
+description: Make a motion-graphics video from an idea, a script, or a voice-over, drawn in code in the Cut Room in any style - one made for that video from the person's own pictures (a screenshot, a frame they like, a brand sheet, their artwork) or their words, or chosen from two or three directions drawn as frames - with every piece landing on the word that names it. Seven ready-made styles (a map story, bold kinetic words, an evidence board, a whiteboard sketch, a chart story, a paper theater, a shadow play) are the quickest start when one fits. Open it whenever a person wants a motion-graphics video, an animated explainer, or a story told in animation from an idea, a script, or a voice-over (a map story, kinetic type, a whiteboard explainer, data in motion, a fable or a history told with paper puppets or shadows, or any look of their own), and before your first reply in an Animation project whose format is Motion graphics. It holds how a style is found and shown before work starts, the rule that a video is vertical unless the person asks for horizontal and as long as its story, the plan the person approves before anything is drawn, the commands (`cutroom motion`), and where the guides to making a style and to each ready-made style are.
 disciplines: media, animation
 ---
 
@@ -12,26 +12,64 @@ disciplines: media, animation
 
 # Motion graphics
 
-A motion video here is one drawn world (a map, a corkboard, a whiteboard, a chart page, a
-paper stage) and one camera that moves across it, with every piece arriving on the spoken word
-that names it. Everything is drawn in code by `cutroom motion` on the Cut Room's machine: no
-picture has to be generated, and nothing is filmed. The voice sets the timing, so the voice
-comes first and the drawing is fitted to it.
+A motion video here is one drawn world (a map, a corkboard, a page of type, a paper stage, or
+anything else the story asks for) and one camera that moves across it, with every piece arriving
+on the spoken word that names it. Everything is drawn in code by `cutroom motion` on the Cut
+Room's machine, in a style made for this video, and nothing is filmed. The voice sets the
+timing, so the voice comes first and the drawing is fitted to it.
 
 ## When this applies
 
 The person wants an animated explainer, a story told in animation, a map story, words that move
-with a voice, a whiteboard explainer, numbers that build into charts, or a mystery laid out on
-a board, from an idea, a script, or a voice-over they recorded. In a Media project the `video`
-skill sends you here from the kind; in an Animation project whose format is Motion graphics you
-start here.
+with a voice, a whiteboard explainer, numbers that build into charts, a mystery laid out on a
+board, or a look of their own, from an idea, a script, or a voice-over they recorded. In a Media
+project the `video` skill sends you here from the kind; in an Animation project whose format is
+Motion graphics you start here.
 
 Not here: a film or a show made of generated shots is the `movie` skill's; footage that is cut,
 captioned, and narrated is the `cutroom` skill's; a video composed as HTML and animation is
 `hyperframes`' where the person turned it on. The story's craft (the hook, the beats, the end)
 is the `storytelling` skill's: read it before you write a script.
 
-## The styles
+## The style
+
+Each video gets a style designed for it, from one of three places:
+
+- **What the person said**: "like an old newspaper", "calm, lots of white space", "neon".
+- **Pictures they gave**: a screenshot, a frame of something they like, a brand sheet, their
+  own artwork. Look at each before anything else; `cutroom motion style from` measures its
+  colors, light or dark field, grain, and edges into a first style.
+- **Your proposal**, from what the story is made of and who it is for.
+
+**Show it, do not ask it in words.** Draw two or three directions as a few frames of the
+person's own opening beat (`cutroom motion directions`, no voice needed) and show them on one
+`pick` card, each option its sheet. Say in the message beside the card which you recommend and
+why. Where they gave a reference, one direction follows it closely and its note says so; the
+others are your own takes. Directions may differ in layout too, not only in look: give each its
+own scene folder and draw them onto one sheet. One round of changes to the chosen direction is normal ("warmer",
+"less busy", "the type from B with the colors of A"): draw it again and show it once more.
+
+A new style is a file of the project, `motion/styles/NAME.json`, and is made in this order:
+
+1. **Say the look in words first**: the field, the colors by role (the field, the ink, the
+   accent, the cards), the type, the texture, how pieces arrive, how the camera moves.
+2. **Make it as data**, starting from a reference (`style from`), a fresh file (`style new`),
+   or one of the ready-made styles below as its base.
+3. **Add code only for what data cannot say**: a new kind of piece, a world, an overlay, in a
+   Python file beside it. Wobbly or torn edges, print textures, shadows, glow, easing, stagger,
+   and idle motion are data. A style's Python file runs on every motion command that loads the
+   style: read in full any one you did not write (from an uploaded archive or a shared project)
+   before running a motion command in that project.
+4. **Check it on stills before anyone sees it**: every word readable at phone size, the accent
+   clear against the field, nothing lost in the texture.
+
+[references/styles.md](references/styles.md) has the fields, what a style file may do, and a
+worked example. Read it before you make your first style.
+
+### Ready-made styles
+
+Seven styles are built in. Each is the quickest start when it fits as it is, and any of them can
+be the base of a new style that changes its colors, type, or texture.
 
 | Style | What it looks like | Best for |
 |---|---|---|
@@ -43,23 +81,21 @@ is the `storytelling` skill's: read it before you write a script.
 | `theater`, Paper Theater | A cut-paper stage with layered scenery and jointed paper puppets | Any story: fables, histories, anecdotes, brand stories |
 | `shadow`, Shadow Play | The same stage and puppets as silhouettes against a glowing sky | Any story, above all myths, drama, and quiet moments |
 
-Pick by what the idea is made of, and recommend one with its reason:
+A place or a journey fits `map`, numbers `chart`, a how or a why `sketch`, something said
+`words`, clues and connections `board`, a story with people or animals `theater`, and a myth or
+a quiet story `shadow`. Each has its own guide, with its look, the order of beats that works,
+its kinds with examples, and its pitfalls: [map](references/map.md), [words](references/words.md),
+[board](references/board.md), [sketch](references/sketch.md), [chart](references/chart.md),
+[theater](references/theater.md), [shadow](references/shadow.md). Read it before you write a
+scene in that style or on its base.
 
-- **A place or a journey** is `map`. **Numbers** are `chart`. **A how or a why** is `sketch`.
-- **Something said** (a quote, a voice clip, an opinion) is `words`.
-- **Clues and connections** are `board`.
-- **A story with people or animals in it** is `theater`; `shadow` when it is a myth, a drama, or
-  a quiet, sad, or eerie story.
-- **Unsure:** an explainer is `sketch`, a story is `theater`.
+### Generated pictures as material
 
-The person may want to see before they choose: `cutroom motion preview STYLE --out
-previews/motion-STYLE.jpg` draws a style's own demo as a sheet of stills, with no voice needed.
-Show two or three as a `pick` card whose options carry their sheets, your pick recommended.
-
-Before you write a scene, read the chosen style's reference: [map](references/map.md),
-[words](references/words.md), [board](references/board.md), [sketch](references/sketch.md),
-[chart](references/chart.md), [theater](references/theater.md), [shadow](references/shadow.md).
-Each has its look, the order of beats that works, its kinds with examples, and its pitfalls.
+Drawing in code is the default: it costs nothing and is exact. A texture, a backdrop, or a
+cut-out character can also be generated with `generate_image` and brought in as a piece, where
+the look needs one (a painted sky, a paper grain, a character in the person's own art style).
+Say what each costs and get a yes before you make it; the pipeline's
+[Pictures](references/pipeline.md#pictures) has how each is brought in.
 
 ## Rules that hold unless the person changes them
 
@@ -67,47 +103,59 @@ Each has its look, the order of beats that works, its kinds with examples, and i
   names a place it plays that is wide (a talk, a website, a long video channel).
 - **No length limit.** The video is as long as its story and its voice: never pad it and never
   cut the story to fit a number. Say how long it will run once the voice exists.
-- **The voice first.** Its words set every cue. Nothing is drawn before the voice is final.
-- **Every fact on screen is true and checked.** In `map`, `chart`, and `board`, every date,
-  number, place, and name is handed to `research` before it is voiced, and a chart carries its
-  source.
-- **No real person's face and no brand's logo is drawn.** A person is a puppet, a silhouette,
-  or a name.
+- **The voice first.** Its words set every cue. Nothing is drawn in full before the voice is
+  final; the directions are a few frames, drawn before it.
+- **Every fact on screen is true and checked.** Every date, number, place, and name is handed to
+  `research` before it is voiced, and a chart carries its source.
+- **No real person's face is drawn or generated.** A person is a puppet, a silhouette, or a
+  name.
+- **No brand's logo, unless it is the person's own brand and they supplied the file.** Then it
+  is used as they gave it, never redrawn or generated.
+- **A reference sets a direction, not a copy.** From another product's or artist's work you
+  take the palette, the mood, and the feel of the type; the result is the person's own style.
+  Never rebuild someone else's look exactly.
 - **The person's story stays theirs.** Their script or voice-over is used as it is; a change to
   what it says is a suggestion, made only on their yes.
 
 ## The loop
 
-1. **The idea and the style**, in one turn: what the video says in a line, the style you
-   recommend and why, vertical unless they asked otherwise.
+1. **The idea**, in one turn: what the video says in a line, vertical unless they asked
+   otherwise, and an invitation to share any picture of a look they like.
 2. **The script**, one short sentence a beat, its first sentence the hook. Show it; they approve
    or change it. Skip this where they brought a script or a voice-over.
-3. **The voice**: three voices reading the first line, on a card whose tiles play; or their own
+3. **The style**: two or three directions of the opening beat on one card, your recommendation
+   beside it; one round of changes on the one they choose.
+4. **The voice**: three voices reading the first line, on a card whose tiles play; or their own
    recording. Generated speech costs credits: say so before you make it.
-4. **The plan, in one card**: the beat table (what is said, what is shown, where the camera
-   is), one OK. Nothing is drawn before it.
-5. **Stills**, then a **glimpse**, then the **full render** on their yes, each shown.
-6. **The finished video**: checked, shown with a `version`, and its contact sheet beside it.
+5. **The plan, in one card**: the beat table (what is said, what is shown, where the camera
+   is), one OK. Nothing is drawn in full before it.
+6. **Stills**, then a **glimpse**, then the **full render** on their yes, each shown.
+7. **The finished video**: checked, shown with a `version`, and its contact sheet beside it.
 
 [references/pipeline.md](references/pipeline.md) has every step as commands. Read it before your
 first command.
 
-Checkpoints, always asked first: the style, the script, the voice and its cost, the plan, the
-full render (they have seen the glimpse and heard its minutes), and any change to a version
-they approved.
+Checkpoints, always asked first: the style direction, the script, the voice and its cost, any
+generated picture and its cost, the plan, the full render (they have seen the glimpse and heard
+its minutes), and any change to a version they approved.
 
 ## Cost and time
 
 The work runs on the Cut Room, `engine_start("cutroom", "cpu")`, at the `cpu` tier's price a
-minute. Drawing and rendering cost nothing else. A generated voice and generated music are
-priced by `generate_audio` per result: quote them first. `render` stops on any problem `check`
-finds, else prints its estimated minutes before it starts; say them, and run a render over three
-minutes as a job. Stop the engine when the person is watching a version and has nothing for you
-yet.
+minute. Drawing, the directions, and rendering cost nothing else. Generated pictures are priced
+by `generate_image`, and a generated voice and music by `generate_audio`, per result: quote them
+first. `render` stops on any problem `check` finds, else prints its estimated minutes before it
+starts; say them, and run a render over three minutes as a job. Stop the engine when the person
+is watching a version and has nothing for you yet.
 
 ## What is not possible yet
 
 - **One style a video.** A scene has one style and one world.
+- **A style as data changes how things look, not what they are.** Colors, type, texture, edges,
+  shadows and glow, the field, and how pieces arrive and idle are data; a new kind of piece or a new world is code in the
+  style's Python file, and takes longer. Say so before you promise one.
+- **A measured reference is a start.** `style from` reads colors, the field, grain, and edges;
+  you choose the type, the layout, and the motion by looking at the picture.
 - **No lip sync to a real face.** A puppet's mouth moves on the voice's words; a real face is
   never drawn.
 - **You do not see motion or hear sound.** You read stills and contact sheets; the person
@@ -119,6 +167,8 @@ yet.
 
 ## Show your work
 
+- The directions on one `pick` card, each option its sheet, with your recommendation in the
+  message beside it. Look at every sheet yourself first.
 - The stills sheet with `look: true` as a step: `preview(engine_id, path="motion/NAME/stills.jpg",
   caption=..., look=true, step=true)`. Look at it yourself before the person sees anything moving.
 - The glimpse with no `version`, said to be small and quick.

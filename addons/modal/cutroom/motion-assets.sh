@@ -121,7 +121,10 @@ case "${1-}" in
     converter="$3"
     for match in "IM FELL English:style=Regular|imfellenglish" "IM FELL English:style=Italic|imfellenglish" \
       "Caveat|caveat" "Caveat Brush|caveatbrush" "Courier Prime:style=Regular|courierprime" \
-      "Courier Prime:style=Bold|courierprime" "Bebas Neue|bebasneue"; do
+      "Courier Prime:style=Bold|courierprime" "Bebas Neue|bebasneue" "Nunito|nunito" "Fraunces|fraunces" \
+      "Poppins:style=Medium|poppins" "Poppins:style=Bold|poppins" "Arvo:style=Bold|arvo" \
+      "Barlow Condensed:style=Bold|barlowcondensed" "DM Serif Display|dmserifdisplay" "Press Start 2P|pressstart2p" \
+      "IBM Plex Mono:style=SemiBold|ibmplexmono"; do
       family="${match%|*}"
       folder="${FONTS}/${match#*|}/"
       fc-match "${family}" file | grep -qF "${folder}" || {

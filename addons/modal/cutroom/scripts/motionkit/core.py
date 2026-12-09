@@ -151,6 +151,24 @@ def safe_margin(size: Sequence[int]) -> float:
     return SAFE_MARGIN * min(size[0], size[1])
 
 
+BREATH_SHARE = 1 / 3
+"""How much of the safe margin a drifting camera's breath may cross at its widest; fitted text keeps clear of the rest."""
+
+
+def breath_split(breath: Sequence[float], size: Sequence[int]) -> tuple[tuple[float, float], tuple[float, float]]:
+    """How a drifting camera's breath (`Camera.breath`, px across and down) is shared between the margin and the layout.
+
+    Up to `BREATH_SHARE` of the margin may be crossed at the widest breath, so
+    the check allows that much; text fitted to the safe area is laid that
+    much further in for what is left, so a style's own fitted phrase never
+    trips the check its drift would otherwise trip. Returns `(crossed,
+    inset)`, each `(across, down)`.
+    """
+    share = safe_margin(size) * BREATH_SHARE
+    crossed = (min(breath[0], share), min(breath[1], share))
+    return crossed, (breath[0] - crossed[0], breath[1] - crossed[1])
+
+
 def safe_box(size: Sequence[int]) -> Box:
     """Where text and key pieces may sit: `safe_margin` from every edge, and out of a vertical frame's top tenth and bottom fifth."""
     w, h = size
@@ -177,6 +195,52 @@ def hex_rgb(value: str | Sequence[float]) -> Color:
 def mix(a: Color, b: Color, t: float) -> Color:
     """The color a fraction `t` of the way from `a` to `b`."""
     return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t)
+
+
+def luminance(color: Color) -> float:
+    """A color's relative luminance (WCAG 2), 0 for black to 1 for white."""
+    channels = [c / 255 for c in color]
+    lin = [
+        c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels
+    ]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def contrast(a: Color, b: Color) -> float:
+    """The contrast ratio of two colors (WCAG 2), 1 to 21; text wants 4.5 or more."""
+    la, lb = sorted((luminance(a), luminance(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+# The most pixels a picture the motion tools read may have: Pillow's own bound for a decompression bomb
+PICTURE_MAX_PIXELS = 89_478_485
+
+
+def picture_problem(path: str | Path, smallest: int = 1) -> str | None:
+    """Why a file is no picture the motion tools can read, in a sentence; nothing where it is one.
+
+    Reads only the header (Pillow's `open` and `verify`), so a picture of
+    any size is judged without decoding it: one Pillow cannot identify, one
+    above `PICTURE_MAX_PIXELS`, and one narrower or shorter than `smallest`
+    px each give their sentence instead of a traceback later.
+    """
+    import warnings
+
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            with Image.open(path) as img:
+                w, h = img.size
+                img.verify()
+    except (Image.DecompressionBombError, Image.DecompressionBombWarning):
+        return f"{path} has more pixels than the {PICTURE_MAX_PIXELS / 1e6:.0f} megapixels a picture here may have"
+    except Exception as e:  # Pillow raises many kinds for a file it cannot read
+        return f"{path} is not a picture Pillow can read ({type(e).__name__})"
+    if w * h > PICTURE_MAX_PIXELS:
+        return f"{path} is {w}x{h}, more than the {PICTURE_MAX_PIXELS / 1e6:.0f} megapixels a picture here may have"
+    if min(w, h) < smallest:
+        return f"{path} is {w}x{h}; a picture here is at least {smallest} px a side"
+    return None
 
 
 class Palette:
@@ -231,6 +295,8 @@ class Palette:
 
 # ---------------------------------------------------------------- fonts
 
+# What a style sets a face for (`Style.font_role`); an element's `font` may name one of these instead of a role
+FONT_USES = ("title", "label", "note", "body")
 FONT_FILES = {
     "serif": "imfellenglish/IMFeENrm28P.ttf",
     "serif-italic": "imfellenglish/IMFeENit28P.ttf",
@@ -240,12 +306,46 @@ FONT_FILES = {
     "type-bold": "courierprime/CourierPrime-Bold.ttf",
     "display": "bebasneue/BebasNeue-Regular.ttf",
     "heavy": "archivo-black/ArchivoBlack-Regular.ttf",
+    "rounded": "nunito/Nunito[wght].ttf",
+    "soft-serif": "fraunces/Fraunces[SOFT,WONK,opsz,wght].ttf",
+    "geometric": "poppins/Poppins-Medium.ttf",
+    "geometric-bold": "poppins/Poppins-Bold.ttf",
+    "slab": "arvo/Arvo-Bold.ttf",
+    "condensed": "barlowcondensed/BarlowCondensed-Bold.ttf",
+    "elegant": "dmserifdisplay/DMSerifDisplay-Regular.ttf",
+    "pixel": "pressstart2p/PressStart2P-Regular.ttf",
+    "mono": "ibmplexmono/IBMPlexMono-SemiBold.ttf",
+}
+# The instance a variable face is drawn at, by axis name: Nunito at a friendly extra-bold, Fraunces as the soft,
+# wonky black of a 1970s display serif; a role not named here draws its file's default instance
+FONT_AXES: dict[str, dict[str, float]] = {
+    "rounded": {"Weight": 850},
+    "soft-serif": {"Optical Size": 72, "Weight": 900, "Softness": 100, "Wonky": 1},
 }
 FALLBACK_FONTS = (
     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
 )
 _warned_fonts: set[str] = set()
+_font_files: dict[str, str] = {}
+FONT_SUFFIXES = (".ttf", ".otf", ".ttc")
+
+
+def register_font(path: str | Path) -> str:
+    """Make a font file usable wherever a font role is: the role is the file's path, which a project style's loader has confined to the workspace.
+
+    Only a registered file is read as a face, so a scene naming any other
+    path as a `font` gets the unknown-role error, never a file from outside
+    the workspace. Returns the role.
+    """
+    role = str(path)
+    if Path(role).suffix.lower() not in FONT_SUFFIXES or not Path(role).is_file():
+        raise ValueError(f"{path}: not a font file (.ttf, .otf, or .ttc)")
+    if _font_files.get(role) != role:
+        _font_files[role] = role
+        font_path.cache_clear()
+        font.cache_clear()
+    return role
 
 
 def font_dirs() -> list[Path]:
@@ -265,6 +365,8 @@ def font_path(role: str) -> str:
     in DejaVu instead, saying so once on stderr, so nothing fails for want
     of a face; the image always carries the real ones.
     """
+    if role in _font_files:
+        return _font_files[role]
     if role not in FONT_FILES:
         raise KeyError(f"unknown font role {role!r}; the roles are {', '.join(FONT_FILES)}")
     for folder in font_dirs():
@@ -292,7 +394,16 @@ def font(role: str, size: int) -> ImageFont.FreeTypeFont:
     size = max(4, int(round(size)))
     if not path:
         return ImageFont.load_default(size)
-    return ImageFont.truetype(path, size)
+    face = ImageFont.truetype(path, size)
+    axes = FONT_AXES.get(role)
+    if axes:
+        try:
+            names = [a["name"].decode() if isinstance(a["name"], bytes) else str(a["name"]) for a in face.get_variation_axes()]
+            face.set_variation_by_axes([axes.get(n, a["default"]) for n, a in zip(names, face.get_variation_axes())])
+        except OSError:
+            # The DejaVu stand-in of a machine without the motion fonts is not a variable face
+            pass
+    return face
 
 
 # ---------------------------------------------------------------- seeded randomness
@@ -448,6 +559,7 @@ class Grain:
     ):
         self.size = (int(size[0]), int(size[1]))
         self.dark = dark
+        self.none = amount <= 0 and specks <= 0
         w, h = self.size
         r = rng("grain", seed, w, h)
 
@@ -493,7 +605,9 @@ class Grain:
                 self.adds.append(np.zeros((1, 1), np.float32))
 
     def apply(self, canvas: np.ndarray, f: int) -> None:
-        """Lay the grain and frame `f`'s speck layer over a canvas of this size, in place."""
+        """Lay the grain and frame `f`'s speck layer over a canvas of this size, in place; nothing where the grain is none."""
+        if self.none:
+            return
         v = (f // SPECK_EVERY) % INK_VARIANTS
         if self.dark:
             np.add(canvas, self.adds[v][..., None], out=canvas)
@@ -568,7 +682,7 @@ def _blend_band(roi: np.ndarray, layer: np.ndarray, opacity: float, mode: str) -
     if mode == "multiply":
         roi *= 1.0 - a + rgb * (opacity / 255.0)
     elif mode == "screen":
-        roi += (255.0 - roi) * rgb * (opacity / 255.0) / 255.0
+        roi += (255.0 - roi) * rgb * (opacity / 255.0)
     else:
         roi *= 1.0 - a
         roi += rgb * opacity
@@ -1475,8 +1589,12 @@ class World:
     plain field the size of the frame in the `background` color; a style
     subclasses it (or uses `camera.PictureWorld`, a picture with a mip
     pyramid) and overrides `draw`, and `to_world` where its places have
-    names (a map's countries).
+    names (a map's countries). A world whose `draw` moves by itself every
+    frame (rain on a window, a scrolling grid) sets `moves`, and the check
+    that no stretch is still then counts the whole video as moving.
     """
+
+    moves: bool = False
 
     def __init__(
         self,
@@ -1608,6 +1726,17 @@ class Style:
     - `problems(scene)`: the style's own checks of a scene, one sentence
       each, which `check` lists with the engine's (a board's string across
       typed words, a whiteboard's words over a drawing); none by default.
+    - `defaults`: kind name to the fields laid under every element of that
+      kind (`{"text": {"arrive": "fade", "font": "display"}}`); a project
+      style's `kinds` sets them, and an element's own fields win.
+    - `texture`: frame textures over every frame, `{name: strength}`
+      (`looks.FrameTextures`: `fiber`, `halftone`, `scanlines`, `bloom`).
+    - `ease`: the easing every arrival takes (`looks.eased`: `snappy`,
+      `soft`, `bouncy`, `linear`); None keeps each arrival's own curve.
+    - `stagger`: frames between elements that arrive on the same frame.
+    - `type_scale`: how much larger the shared text kinds set their type
+      than their `size` says (`Ctx.type_size`), so bigger type is one
+      change in the style.
     """
 
     name: str
@@ -1627,6 +1756,11 @@ class Style:
     drift: float = 0.0
     overlay: Callable[[Any, np.ndarray, int], None] | None = None
     problems: Callable[[Any], list[str]] | None = None
+    defaults: dict[str, dict[str, Any]] = field(default_factory=dict)
+    texture: dict[str, float] = field(default_factory=dict)
+    ease: str | None = None
+    stagger: int = 0
+    type_scale: float = 1.0
 
     def font_role(self, use: str) -> str:
         """The font role this style sets for a use (`title`, `label`, `note`, `body`), else the shared default."""

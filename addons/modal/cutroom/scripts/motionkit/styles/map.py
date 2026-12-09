@@ -1338,9 +1338,9 @@ def demo() -> tuple[dict, dict]:
         ],
         "beats": [{"at": "start", "title": "Hook"}, {"at": w("crossing"), "title": "Pull out"}, {"at": w("november"), "title": "Zoom in"}, {"at": w("bay"), "title": "Payoff"}],
         "elements": [
-            {"id": "title", "kind": "card", "at": "start", "until": w("plymouth"), "screen": [0.5, 0.3], "tag": "1620", "lines": ["The Mayflower", "sails west"]},
+            {"id": "title", "kind": "card", "at": "start", "until": w("plymouth"), "leave": "cut", "screen": [0.5, 0.3], "tag": "1620", "lines": ["The Mayflower", "sails west"]},
             {"id": "home", "kind": "pin", "at": w("plymouth"), "until": "end", "place": PLYMOUTH_UK, "text": "Plymouth"},
-            {"id": "souls", "kind": "letters", "at": w("102"), "until": w("crossing", -2), "screen": [0.5, 0.62], "text": "102", "size": 150},
+            {"id": "souls", "kind": "letters", "at": w("102"), "until": w("crossing", -2), "leave": "cut", "screen": [0.5, 0.62], "text": "102", "size": 150},
             {
                 "id": "voyage",
                 "kind": "route",
@@ -1355,8 +1355,8 @@ def demo() -> tuple[dict, dict]:
                 "tag": "Sept 1620",
                 "tag_at": 0.42,
             },
-            {"id": "days", "kind": "letters", "at": w("66"), "until": w("born", -2), "screen": [0.5, 0.52], "text": "66 DAYS", "size": 120, "accent": [0, 1]},
-            {"id": "baby", "kind": "note", "at": w("oceanus", -2), "until": w("november", -6), "screen": [0.5, 0.52], "text": "Oceanus!", "size": 104},
+            {"id": "days", "kind": "letters", "at": w("66"), "until": w("born", -2), "leave": "cut", "screen": [0.5, 0.52], "text": "66 DAYS", "size": 120, "accent": [0, 1]},
+            {"id": "baby", "kind": "note", "at": w("oceanus", -2), "until": w("november", -6), "leave": "cut", "screen": [0.5, 0.52], "text": "Oceanus!", "size": 104},
             {"id": "harbor", "kind": "pin", "at": w("anchored"), "until": w("bay"), "leave": "fade", "place": ANCHORAGE, "text": "Provincetown Harbor", "text_size": 40},
             {"id": "colony", "kind": "mark", "at": w("settled"), "until": "end", "place": PLYMOUTH_MA, "text": "Plymouth 1620"},
             {"id": "ma", "kind": "region", "at": w("massachusetts", -2), "until": "end", "area": "Massachusetts", "from": "west", "dur": 22},

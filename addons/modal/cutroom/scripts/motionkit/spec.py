@@ -49,6 +49,13 @@ A kind's hooks (its sound events, camera impulses, and busy spans) are run
 once an element and guarded: one that fails is a problem at its element
 (`Scene.hook_problems`), never a traceback in the checks or the render.
 
+A style's defaults for a kind (`Style.defaults`, a project style's
+`"kinds"`) are laid under each element of that kind before anything is
+checked, so the element's own fields win and a default is checked as if the
+scene had written it. A camera key takes only `CAMERA_KEYS`, and type on a
+plate must read on it (`PLATE_CONTRAST`); either is a problem at its field
+rather than a key that silently does nothing or a word nobody can read.
+
 A kind says which of its fields are places (`KindInfo.places`): each is read
 through the world here, so an unknown place is reported at its field; a
 field that is not a place for that kind (a counter's `to` is its value) is
@@ -68,7 +75,7 @@ from pathlib import Path
 from typing import Any, Callable, Sequence
 
 from . import camera as cam
-from . import core
+from . import core, looks
 from .elements import CUE_KEYS, Element, busy_of, events_of, impulses_of, info_of, is_cue, kinds_for
 
 DEFAULTS: dict[str, Any] = {
@@ -86,8 +93,12 @@ DEFAULTS: dict[str, Any] = {
     "beats": [],
     "elements": [],
 }
-COLOR_KEYS = ("color", "paper", "fill", "stroke", "background")
+COLOR_KEYS = ("color", "paper", "fill", "stroke", "background", "plate", "border", "tint")
+# The contrast type on a plate needs to read (WCAG 2's ratio for large type, which motion type always is)
+PLATE_CONTRAST = 3.0
 MOVE_FRAMES = 30
+# What a camera key may say; any other key is a problem rather than silently doing nothing
+CAMERA_KEYS = ("at", "view", "dur", "ease", "arc", "punch", "shake")
 ROOT_VARIABLE = "CUTROOM_HOME"
 MAX_FPS = 60
 # A day: no voice runs longer, and it keeps a frame count finite
@@ -257,7 +268,7 @@ class Scene:
         folder: str | Path | None = None,
         strict: bool = True,
     ):
-        from .styles import get_style
+        from .styles import builtin_styles, get_style
 
         self.problems: list[str] = []
         self.data = {**copy.deepcopy(DEFAULTS), **copy.deepcopy(data)}
@@ -271,7 +282,7 @@ class Scene:
                 style = get_style(str(self.data.get("style", "")))
             except KeyError as e:
                 self.problems.append(f"style: {e.args[0]}")
-                style = get_style("words")
+                style = builtin_styles()["words"]
         self.style = style
         try:
             self.size = core.parse_size(self.data["size"])
@@ -332,6 +343,9 @@ class Scene:
         if isinstance(sounds, dict):
             named.append(("sounds.folder", sounds.get("folder")))
         for i, el in enumerate(self.data.get("elements") or []):
+            if isinstance(el, dict):
+                # What a style's kind defaults lay under the element is checked as if the scene had written it
+                el = {**self.style.defaults.get(str(el.get("kind")), {}), **el}
             if isinstance(el, dict) and el.get("file"):
                 named.append((f"{where(f'elements[{i}]', el)}.file", el.get("file")))
         for field, name in named:
@@ -428,6 +442,9 @@ class Scene:
             if kind_name not in self.kinds:
                 self.problems.append(f"{here}.kind: unknown kind {kind_name!r}; the {self.style.name} style takes {', '.join(sorted(self.kinds))}")
                 continue
+            laid = self.style.defaults.get(kind_name)
+            if laid:
+                data = {**laid, **data}
             if self._bad_numbers(data, here):
                 continue
             draw = self.kinds[kind_name]
@@ -455,9 +472,42 @@ class Scene:
             for key in info.cues:
                 if key in data and data[key] is not None and not is_cue(data[key]):
                     self._try_cue(data[key], f"{here}.{key}")
+            self._check_looks(data, here)
             out.append(Element(data, i, at, until, draw, self))
+            self._check_fills(out[-1], here)
+        stagger = self._number("stagger", self.style.stagger, 0, MAX_FPS * 10, whole=True)
+        if stagger:
+            moving = [el for el in out if el.layer > -100]
+            for el, at in zip(moving, looks.staggered([el.at for el in moving], [el.until for el in moving], stagger)):
+                el.at = at
         out.sort(key=lambda e: (e.layer, e.index))
         return out
+
+    def _check_looks(self, data: dict, here: str) -> None:
+        """The look fields an element sets (`looks`) read as they should: one sentence each where they do not."""
+        for key in ("wobble", "rough"):
+            value = data.get(key)
+            if value is not None and value is not False and (isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 80):
+                self.problems.append(f"{here}.{key}: px from 0 to 80")
+        texture = data.get("texture")
+        if texture is not None and data.get("kind") == "shape" and texture not in looks.FILL_TEXTURES:
+            self.problems.append(f"{here}.texture: {texture!r} is not a fill; the fills are {', '.join(looks.FILL_TEXTURES)}")
+        ease = data.get("arrive_ease")
+        if ease is not None and ease not in looks.EASE_NAMES:
+            self.problems.append(f"{here}.arrive_ease: {ease!r}; the easings are {', '.join(looks.EASE_NAMES)}")
+        if data.get("idle"):
+            try:
+                looks.idle_spec(data["idle"])
+            except (ValueError, TypeError) as e:
+                self.problems.append(f"{here}.idle: {e}")
+        palette = self.style.palette
+        for key in ("glow", "misprint", "torn"):
+            value = data.get(key)
+            role = value.get("color") if isinstance(value, dict) else value
+            if key == "torn" and data.get("kind") != "shape":
+                continue
+            if isinstance(role, str) and role not in palette and role != "on-sheet":
+                self.problems.append(f"{here}.{key}: {role!r} is not a color role of the {self.style.name} palette ({', '.join(palette.roles)})")
 
     def _bad_numbers(self, data: dict, here: str) -> bool:
         """Report each number of an element's that is read outside its draw (`ELEMENT_NUMBERS`) and is not one; whether any was not.
@@ -504,11 +554,35 @@ class Scene:
             return 0 if not until else self.frames
 
     def _check_colors(self, data: dict, here: str) -> None:
+        """Every color an element names is a role of the style's palette."""
         palette = self.style.palette
         for key in COLOR_KEYS:
             value = data.get(key)
-            if isinstance(value, str) and value not in palette:
+            # `on-sheet` falls back to `ink` in every palette (`core.Palette`), so a scene of shared kinds names it under any style
+            if isinstance(value, str) and value not in palette and value != "on-sheet":
                 self.problems.append(f"{here}.{key}: {value!r} is not a color role of the {self.style.name} palette ({', '.join(palette.roles)})")
+        for key in ("gradient", "duotone"):
+            roles = data.get(key)
+            for j, value in enumerate(roles if isinstance(roles, list) else []):
+                if not isinstance(value, str) or (value not in palette and value != "on-sheet"):
+                    self.problems.append(f"{here}.{key}[{j}]: {value!r} is not a color role of the {self.style.name} palette ({', '.join(palette.roles)})")
+
+    def _check_fills(self, el: Element, here: str) -> None:
+        """Letters on a fill of their element's own (a plate, a tag; `KindInfo.fills`) read on it in the palette (`PLATE_CONTRAST`)."""
+        palette = self.style.palette
+        try:
+            pairs = el.info.fills(el) if el.info.fills is not None else []
+        except Exception:  # a kind's own declaration; one that cannot be read leaves nothing to check
+            pairs = []
+        for letters, fill in pairs:
+            if not all(r in palette or r == "on-sheet" for r in (letters, fill)):
+                continue
+            ratio = core.contrast(palette.get(letters), palette.get(fill))
+            if ratio < PLATE_CONTRAST:
+                self.problems.append(
+                    f"{here}: {letters} type on {fill} reads at {ratio:.1f}:1 in the {self.style.name} palette; "
+                    f"it wants {PLATE_CONTRAST:g}:1 or more (on-sheet is the type color for a sheet plate)"
+                )
 
     def _check_nested(self, data: Any, here: str, keys: Sequence[str] = CUE_KEYS, top: bool = True) -> None:
         """Every cue under one of `keys` resolves (a card line's `at`, a mover's `end`, a kind's declared cue fields); the element's own `at` and `until` are resolved already.
@@ -592,7 +666,11 @@ class Scene:
     def world(self) -> core.World:
         """The style's world for this scene, made on first use."""
         if self._world is None:
-            self._world = self.style.world(self.data, self.size)
+            try:
+                self._world = self.style.world(self.data, self.size)
+            except Exception as e:  # a style's world is its own code or data; a failure is a problem, never a traceback in check
+                self.problems.append(f"world: the {self.style.name} style could not build its world: {type(e).__name__}: {e}")
+                self._world = core.PlainWorld(self.size, self.style.palette.get("paper"))
         return self._world
 
     @property
@@ -627,6 +705,9 @@ class Scene:
             if not isinstance(key, dict):
                 self.problems.append(f"{path}: not an object")
                 continue
+            unknown = [k for k in key if k not in CAMERA_KEYS and not str(k).startswith("_")]
+            if unknown:
+                self.problems.append(f"{path}: not a camera key: {', '.join(map(repr, unknown))}; a key takes {', '.join(CAMERA_KEYS)} (a zoom goes in `view`)")
             f = self._try_cue(key.get("at", "start"), f"{path}.at")
             dur = self._key_number(key, path, "dur", 0 if f == 0 and "view" in key and i == 0 else MOVE_FRAMES, 0, MAX_SECONDS * MAX_FPS)
             arc = self._key_number(key, path, "arc", 0.0, 0, 1)

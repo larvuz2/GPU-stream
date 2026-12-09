@@ -354,7 +354,7 @@ def problems(scene: Any) -> list[str]:
     kit = kit_of(scene)
     for el in scene.elements:
         name = el.data.get("sound")
-        if isinstance(name, str) and name not in NAMES and kit.find(name) is None:
+        if isinstance(name, str) and name != "none" and name not in NAMES and kit.find(name) is None:
             out.append(f"{where(f'elements[{el.index}]', el.data)}.sound: {name!r} is no sound: one of {', '.join(NAMES)}, or a file of that name in the `sounds` folder")
     music, _ = music_of(scene)
     if music is not None and not music.exists():

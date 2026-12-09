@@ -177,6 +177,23 @@ CUTROOM_MOTION_FONTS = {
     "courierprime/OFL.txt": "9a755af092b494944c99f471be6fddd19b006a448fefdc4717e4ee0aa09a97b0",
     "bebasneue/BebasNeue-Regular.ttf": "08e4623805102d819f58601e46e345648846075e363b2ceb23313c2d1c83ec73",
     "bebasneue/OFL.txt": "72082f6cb4d04be2ecf7cc7d9e1e7d73787f0af8a5a278a47cade70c16b78341",
+    "nunito/Nunito[wght].ttf": "bb55a5ca5c2042335b3991af27c4d0705d0ef41cac6164ac737fd8f2a1e85207",
+    "nunito/OFL.txt": "580df76c95a1ec5ab878ceb25bb3d85c6a076804e9c970c8c6972aea775fdf65",
+    "fraunces/Fraunces[SOFT,WONK,opsz,wght].ttf": "177ff6c0f14e5550a3c624247cd1189611d4eb65d000b14944c63d967958abbb",
+    "fraunces/OFL.txt": "bdf4c22802eaf804f998195871c6b8938aac2ac14b2d78a8bd66a6f1eced833b",
+    "poppins/Poppins-Medium.ttf": "90373e7d838d32468438fc3e152dca0bdb12edcab99ea639f158790b1ba1fd05",
+    "poppins/Poppins-Bold.ttf": "983676516167748b74de6f4771fb384c664fd913acb8b471122ecacf5da5ea6c",
+    "poppins/OFL.txt": "6be04893d770899a015649c7aa3b582f871b272f8747a92b78b17c3e5c8b2573",
+    "arvo/Arvo-Bold.ttf": "6239b2edee762db0ab99343137c9ba15ae81fc843da2e76a0a395781748cc21f",
+    "arvo/OFL.txt": "359671bf16c00cae69cb66d041296b2adc7a4becd73a463cb8c5e101d97c7986",
+    "barlowcondensed/BarlowCondensed-Bold.ttf": "e476562ec9c1e16cf16475895b511f08c804f438cc9a9f80a44ea50a0eeb5b65",
+    "barlowcondensed/OFL.txt": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f",
+    "dmserifdisplay/DMSerifDisplay-Regular.ttf": "8cc3643535edf039aa5d95440a8542735e9197e4f4b8d9303e980fefbf5ab616",
+    "dmserifdisplay/OFL.txt": "a3e5cdd67d4571dd0a24fcc968de0efde7ae97ef752daf0906e4767619dd7231",
+    "pressstart2p/PressStart2P-Regular.ttf": "034c77f1f05ec89421e4a63f0e3a4ca1ecf852cc6d2bf611f126f275728e017d",
+    "pressstart2p/OFL.txt": "705960c3281a5765ecc0b59bd4ed7ca59eed165748076bc2fc3e8fdbfeb944b0",
+    "ibmplexmono/IBMPlexMono-SemiBold.ttf": "d3c38e55c78f5b0f28009fddba4834ec503278936a5986032424c9bd2d23aa46",
+    "ibmplexmono/OFL.txt": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da",
 }
 # Lucide's line icons, the npm package lucide-static: the SHA-256 of its tarball, and how many icons it holds; ISC
 CUTROOM_LUCIDE_VERSION = "1.76.0"
@@ -748,7 +765,10 @@ def with_motion_assets(image: modal.Image) -> modal.Image:
     every step):
 
     - **Fonts,** `CUTROOM_MOTION_FONTS`: IM Fell English, Caveat, Caveat
-      Brush, Courier Prime, and Bebas Neue, from github.com/google/fonts at
+      Brush, Courier Prime, Bebas Neue, Nunito, Fraunces, Poppins, Arvo,
+      Barlow Condensed, DM Serif Display, Press Start 2P, and IBM Plex Mono
+      (a face for each look a style may want, `FONT_FILES` in
+      `motionkit/core.py`), from github.com/google/fonts at
       the commit Archivo Black is taken at, each family with its license, in
       `/usr/share/fonts/truetype/<family>`.
     - **Icons,** Lucide's line icons at `CUTROOM_LUCIDE_VERSION`, the SVGs
