@@ -5,13 +5,17 @@
  */
 
 /**
- * The end of the landing page: the last call to action, which sends the visitor back to the
- * prompt box, and the footer, which carries the notice that the product names on the page are their
- * owners' and that the art is illustrative.
+ * The end of every page: the last call to action, which sends the visitor back to a prompt box,
+ * and the footer, which links the site and carries the notice that the product names on the page
+ * are their owners' and that the art is illustrative.
  *
  * The call to action is where the wordmark falls into place: its pixels drop in under gravity and
- * bounce to rest each time the block is scrolled to (`lib/moody.ts`, Gravity). The footer closes on
- * the wordmark at the width of the page, as a static drawing.
+ * bounce to rest each time the block is scrolled to (`lib/moody.ts`, Gravity). The footer's first
+ * column is the landing page's sections and the pages about Moody itself (pricing, about); a column
+ * per cluster then links every content page the directory lists (`site/data.ts`), so each page links
+ * every other from the static markup. It closes on the wordmark at the width of the page, as a
+ * static drawing. The copyright year is the build's, read from the page's data, so the markup the
+ * server wrote and the one the browser renders agree in every year.
  * @module
  */
 import { ArrowRight } from 'lucide-react';
@@ -19,17 +23,25 @@ import { Brand } from '../components/Brand';
 import { MoodyMotion } from '../components/Moody';
 import { brand, catalog } from '../lib/catalog';
 import { ANIMATION, GRID_COLS, GRID_ROWS, RAW, type View } from '../lib/moody';
-import { CREATE_HASH } from './studio';
+import { clusterGroups, type PageLink } from '../site/data';
+import { pagePath, sectionHref, type SiteLinks } from '../site/links';
 
 /** The call to action's view of the wordmark: its width, and the height its pixels fall through. */
 const DROP_VIEW: View = { cx: 0, cy: -3, cols: GRID_COLS + 4, rows: 16 };
 
+/** Props of {@link FinalCta}. */
+interface FinalCtaProps {
+  /** Where the page's links point. */
+  links: SiteLinks;
+}
+
 /**
  * Renders the closing call to action.
  *
+ * @param props The component's props.
  * @returns The section.
  */
-export function FinalCta() {
+export function FinalCta({ links }: FinalCtaProps) {
   return (
     <section className="section" aria-labelledby="cta-title">
       <div className="shell">
@@ -48,11 +60,11 @@ export function FinalCta() {
             credits are on us.
           </p>
           <div className="relative mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <a href={CREATE_HASH} className="btn btn-primary btn-lg w-full sm:w-auto">
+            <a href={links.create} className="btn btn-primary btn-lg w-full sm:w-auto">
               Start creating
               <ArrowRight className="size-4" aria-hidden="true" />
             </a>
-            <a href="#pricing" className="btn btn-ghost btn-lg w-full sm:w-auto">
+            <a href={links.pricing} className="btn btn-ghost btn-lg w-full sm:w-auto">
               See pricing
             </a>
           </div>
@@ -62,56 +74,99 @@ export function FinalCta() {
   );
 }
 
-/** The year the copyright line carries, read once when the page loads. */
-const YEAR = new Date().getFullYear();
+/** A link of the footer. */
+interface FooterLink {
+  /** Where it goes. */
+  href: string;
+  /** What it says. */
+  label: string;
+}
 
-/** The footer's links, in reading order. */
-const FOOTER_LINKS = [
-  { href: '#disciplines', label: 'Disciplines' },
-  { href: '#how', label: 'How it works' },
-  { href: '#workspace', label: 'Workspace' },
-  { href: '#engines', label: 'Engines' },
-  { href: '#pricing', label: 'Pricing' },
-  { href: '#faq', label: 'FAQ' },
-  { href: '#signin', label: 'Sign in' },
-] as const;
+/**
+ * The footer's first column: the landing page's sections, and the pages about Moody itself.
+ *
+ * @param links Where the page's links point.
+ * @returns The links, in reading order.
+ */
+function moodyLinks(links: SiteLinks): FooterLink[] {
+  const section = (hash: string, label: string): FooterLink => ({ href: sectionHref(links, hash), label });
+  return [
+    section('#disciplines', 'Disciplines'),
+    section('#how', 'How it works'),
+    section('#workspace', 'Workspace'),
+    section('#engines', 'Engines'),
+    { href: links.pricing, label: 'Pricing' },
+    section('#faq', 'FAQ'),
+    ...(links.about === null ? [] : [{ href: links.about, label: 'About' }]),
+    section('#signin', 'Sign in'),
+  ];
+}
+
+/** The slugs the first column links, which the cluster columns leave out. */
+const MOODY_PAGES: ReadonlySet<string> = new Set(['pricing', 'about']);
+
+/** Props of {@link Footer}. */
+interface FooterProps {
+  /** Where the page's links point. */
+  links: SiteLinks;
+  /** Every content page. */
+  directory: readonly PageLink[];
+  /** The year the copyright line names: the build's. */
+  year: number;
+}
 
 /**
  * Renders the footer.
  *
+ * @param props The component's props.
  * @returns The footer.
  */
-export function Footer() {
+export function Footer({ links, directory, year }: FooterProps) {
+  const columns = [
+    { id: 'moody', title: brand, links: moodyLinks(links) },
+    ...clusterGroups(directory.filter((link) => !MOODY_PAGES.has(link.slug))).map(({ cluster, links: pages }) => ({
+      id: cluster.id,
+      title: cluster.label,
+      links: pages.map((page) => ({ href: pagePath(page.slug), label: page.label })),
+    })),
+  ];
   return (
     <footer className="relative border-t border-line">
       <div className="shell pt-12">
-        <div className="flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
+        <div className="grid gap-10 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12">
           <div>
-            <Brand href="#top" />
+            <Brand href={links.home} />
             <p className="eyebrow mt-2 flex text-fg">
               <span className="dot dot-live" aria-hidden="true" />
               Made for the endlessly curious.
             </p>
           </div>
-          <nav aria-label="Footer">
-            <ul className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-muted">
-              {FOOTER_LINKS.map((link) => (
-                <li key={link.href}>
-                  <a href={link.href} className="rounded transition-colors hover:text-fg">
-                    {link.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 xl:grid-cols-4">
+            {columns.map((column) => (
+              <div key={column.id}>
+                <h2 id={`footer-${column.id}`} className="text-xs font-semibold tracking-[0.14em] text-faint uppercase">
+                  {column.title}
+                </h2>
+                <ul aria-labelledby={`footer-${column.id}`} className="mt-3 grid gap-2.5 text-sm text-muted">
+                  {column.links.map((link) => (
+                    <li key={link.href}>
+                      <a href={link.href} className="rounded transition-colors hover:text-fg">
+                        {link.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </nav>
         </div>
-        <div className="mt-10 grid gap-3 border-t border-line pt-8 text-xs leading-relaxed text-faint">
+        <div className="mt-12 grid gap-3 border-t border-line pt-8 text-xs leading-relaxed text-faint">
           <p>
             Product names on this page are trademarks of their owners, and {brand} is not affiliated with them. The
             artwork is illustrative, made for this page, and is not anyone&apos;s project.
           </p>
           <p>
-            © {YEAR} {brand}
+            © {year} {brand}
           </p>
         </div>
         <svg

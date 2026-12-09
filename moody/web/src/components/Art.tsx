@@ -13,12 +13,34 @@
  * the pointer of a `bloom` ancestor (`styles.css`). A logo that fails gives way to the app's name
  * in text. Art is concept imagery, not a picture of the product, so it carries an empty `alt`;
  * a logo is content and says whose it is.
+ *
+ * On a prerendered page art can finish, or fail, while the page's script is still on its way, and
+ * the browser fires `load` and `error` once, before React has attached its handlers. So art also
+ * settles itself as it mounts ({@link settled}).
  * @module
  */
 import { useState } from 'react';
 import type { CatalogApp } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { appLogo } from '../lib/media';
+
+/**
+ * Whether an image that finished before it was mounted shows a picture: the browser decodes it
+ * again only to say so, and refuses a broken one.
+ *
+ * @param image The mounted image.
+ * @returns `true` once a finished image decodes, `false` for a broken one, and `null` for one
+ *   still loading, whose own `load` or `error` event will come.
+ */
+async function settled(image: HTMLImageElement): Promise<boolean | null> {
+  if (!image.complete) {
+    return null;
+  }
+  return image.decode().then(
+    () => true,
+    () => false,
+  );
+}
 
 /** Props of {@link ArtImage}. */
 interface ArtImageProps {
@@ -47,8 +69,23 @@ export function ArtImage({ src, width, height, priority = false, className, onMi
   if (state === 'missing') {
     return null;
   }
+  const missing = (): void => {
+    setState('missing');
+    onMissing?.();
+  };
   return (
     <img
+      ref={(image) => {
+        if (image !== null && state === 'pending') {
+          void settled(image).then((shown) => {
+            if (shown === true) {
+              setState('loaded');
+            } else if (shown === false) {
+              missing();
+            }
+          });
+        }
+      }}
       src={src}
       alt=""
       width={width}
@@ -61,10 +98,7 @@ export function ArtImage({ src, width, height, priority = false, className, onMi
       onLoad={() => {
         setState('loaded');
       }}
-      onError={() => {
-        setState('missing');
-        onMissing?.();
-      }}
+      onError={missing}
     />
   );
 }
