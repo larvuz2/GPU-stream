@@ -16,7 +16,10 @@ what it stands in for, so the stand-in never ships unannounced. The full
 render then splits the frames into one contiguous range per worker.
 Each worker is a process of its own (`python -m motionkit.render`, started
 by path rather than by `multiprocessing`, so a render runs the same from the
-command, a test, or a notebook) that loads the scene from its folder, draws
+command, a test, or a notebook, and started in the scripts folder with the
+project named by `CUTROOM_HOME`, so the project folder is never on its
+import path and a `numpy.py` a project carries is never imported) that
+loads the scene from its folder, draws
 its range, reports its count in a small file, and pipes raw frames to its
 own FFmpeg, which encodes them as one H.264 segment (libx264, yuv420p). The
 segments are joined without re-encoding (the concat demuxer) and the sound
@@ -35,6 +38,13 @@ draws the same scene), plus a piece cache filled to its budget and its
 encoder (x264 takes about 200 bytes a pixel at 1080x1920: 343 MB with one
 thread, 476 MB with its default). The parent lets its world go before they
 start (`Scene.drop_world`); the sound and the camera need none.
+
+`directions` draws one scene's frames under several styles, a sheet a style
+and one sheet of them all, without a voice: the timing is the scene's own,
+else a script beside it made up into one, else its cue words in order
+(`made_up_timing`). A style is drawn without the elements whose kind it
+lacks and says which; one that cannot draw the scene at all is skipped with
+its reason, so one bad candidate never costs the rest.
 
 A worker that fails ends the render at once (`wait_for`): the rest are
 stopped, not waited for. The render's cleanup (stop the workers, remove the
@@ -63,6 +73,7 @@ from __future__ import annotations
 import gc
 import math
 import os
+import re
 import resource
 import shutil
 import signal
@@ -80,10 +91,10 @@ from common import GLIMPSE_ENCODER, glimpse_of
 from PIL import Image, ImageDraw
 
 from . import camera as cam
-from . import core
+from . import core, looks
 from .core import View
-from .elements import Ctx, Element, busy_of
-from .spec import Scene, SpecError, confined, load, problems_of, reported, where, written
+from .elements import Ctx, Element, busy_of, kinds_for
+from .spec import ROOT_VARIABLE, Scene, SpecError, confined, load, problems_of, project_root, reported, where, written
 
 STILL_GAP = 1.5
 TILE_WIDTH_VERTICAL = 360
@@ -105,6 +116,7 @@ class Renderer:
         self.canvas = np.zeros((scene.H, scene.W, 3), np.float32)
         self.cache = core.PieceCache(cache_bytes)
         self.grain = scene.style.make_grain(scene.size)
+        self.textures = looks.FrameTextures(scene.style.texture, scene.size) if scene.style.texture else None
 
     def frame(self, f: int, marks: list | None = None) -> np.ndarray:
         """Frame `f` as `uint8` RGB, `H x W x 3`; `marks` collects what each element covered, for the checks."""
@@ -124,6 +136,8 @@ class Renderer:
                 scene.style.overlay(ctx, canvas, f)
             except Exception as e:
                 raise RenderError(f"the {scene.style.name} overlay at frame {f}: {type(e).__name__}: {e}") from e
+        if self.textures is not None:
+            self.textures.apply(canvas)
         self.grain.apply(canvas, f)
         np.clip(canvas, 0, 255, out=canvas)
         return canvas.astype(np.uint8)
@@ -176,20 +190,39 @@ def pick_frames(scene: Scene, count: int = 12) -> list[int]:
 
     A frame just before an element leaves shows everything it builds (every
     word of a phrase, every letter, a drawn line whole), which is what a
-    sheet is read for; frames spread evenly fill in the moves between.
+    sheet is read for; frames spread evenly fill in the moves between. The
+    first element to arrive and the last are always among them, so a scene
+    of many elements never loses its opening to the spacing, and a frame
+    with nothing on it but the field (a backdrop counts as field) is never
+    picked while one with something on it is there to pick.
     """
-    whole = sorted({max(0, min(scene.end, max(el.at + 8, min(el.until, scene.frames) - 4))) for el in scene.elements})
-    if len(whole) >= count:
-        return sorted({whole[round(i * (len(whole) - 1) / max(1, count - 1))] for i in range(count)})
-    picks = set(whole)
+    count = max(1, count)
+    shown = [el for el in scene.elements if el.layer > -100] or list(scene.elements)
+
+    def whole(el: Element) -> int:
+        return max(0, min(scene.end, max(el.at + 8, min(el.until, scene.frames) - 4)))
+
+    def busy(f: int) -> bool:
+        return any(el.visible(f) for el in shown)
+
+    candidates = sorted({whole(el) for el in shown})
+    candidates = [f for f in candidates if busy(f)] or candidates
+    ends = [whole(min(shown, key=lambda el: (el.at, el.index))), whole(max(shown, key=lambda el: (el.at, el.index)))] if shown else []
+    must = sorted({f for f in ends if f in candidates})[:count]
+    rest = [f for f in candidates if f not in must]
+    room = count - len(must)
+    if len(rest) >= room:
+        spread = {rest[round(i * (len(rest) - 1) / max(1, room - 1))] for i in range(room)} if room > 0 else set()
+        return sorted(set(must) | spread)
+    picks = set(candidates)
     k = 0
     while len(picks) < count and k < count * 4:
         k += 1
-        candidates = [round((i + 0.5) * scene.end / (count - len(whole) + k)) for i in range(count - len(whole) + k)]
-        for c in candidates:
+        n = count - len(candidates) + k
+        for c in (round((i + 0.5) * scene.end / n) for i in range(n)):
             if len(picks) >= count:
                 break
-            if all(abs(c - p) > scene.fps * 0.4 for p in picks):
+            if all(abs(c - p) > scene.fps * 0.4 for p in picks) and (busy(c) or not shown):
                 picks.add(c)
     return sorted(picks)
 
@@ -221,17 +254,223 @@ def preview(style: Any, out: str | Path, *, horizontal: bool = False, frames: Se
     return stills(scene, out, frames, count, title)
 
 
+def made_up_timing(folder: Path, data: dict) -> dict:
+    """A scene's timing where it has none: `script.txt` beside it made up into one, else its cue words in the order they first land.
+
+    The cue words are each said as often as the scene's `nth` asks (`nth`
+    2 needs the word three times), so every cue resolves.
+    """
+    from .timing import fake_timing
+
+    script = folder / "script.txt"
+    if script.is_file():
+        return fake_timing(confined(script).read_text(encoding="utf-8"))
+    counts: dict[str, int] = {}
+    order: list[str] = []
+
+    def visit(value: Any) -> None:
+        if isinstance(value, dict):
+            if isinstance(value.get("word"), str):
+                word = value["word"]
+                nth = value.get("nth", 0)
+                times = int(nth) + 1 if isinstance(nth, int) and 0 <= nth < 50 else 1
+                if word not in counts:
+                    order.append(word)
+                counts[word] = max(counts.get(word, 0), times)
+            for v in value.values():
+                visit(v)
+        elif isinstance(value, list):
+            for v in value:
+                visit(v)
+
+    visit(data.get("camera", []))
+    visit(data.get("elements", []))
+    words = order + [word for word in order for _ in range(counts[word] - 1)]
+    return fake_timing(" ".join(words) + ".")
+
+
+SHARED_ROLES = ("paper", "ink", "accent", "sheet", "on-sheet")
+# The most frames a direction's row holds: a sheet of more is too small to read
+MAX_DIRECTION_FRAMES = 12
+
+
+def stand_in_roles(roles: Sequence[str], own: Any, style: Any) -> dict[str, str]:
+    """For each color role a candidate style lacks, the shared role it is drawn as: the one nearest it in the scene's own style.
+
+    A scene written for one style names that style's roles (`cream`,
+    `glow`); under another style each is drawn as whichever of the shared
+    roles (`SHARED_ROLES`) its color sat closest to in the scene's own
+    palette, so a light role stays light and an accent stays the accent,
+    rather than every unknown role turning to ink. Without the scene's own
+    style to compare against, a role is drawn as `ink`.
+    """
+    out = {}
+    for role in roles:
+        if own is not None and role in own.palette:
+            color = np.array(own.palette[role], np.float32)
+            out[role] = min(SHARED_ROLES, key=lambda r: float(np.sum((np.array(own.palette.get(r), np.float32) - color) ** 2)))
+        else:
+            out[role] = "ink"
+    return out
+
+
+def letterboxed(img: np.ndarray, shape: Sequence[int]) -> np.ndarray:
+    """A frame fitted inside a tile of another frame's shape, centered on the sheet's gray, so scenes of two sizes share a sheet."""
+    if img.shape == tuple(shape):
+        return img
+    h, w = int(shape[0]), int(shape[1])
+    k = min(w / img.shape[1], h / img.shape[0])
+    fit = cv2.resize(img, (max(1, round(img.shape[1] * k)), max(1, round(img.shape[0] * k))), interpolation=cv2.INTER_AREA)
+    out = np.full((h, w, 3), 34, np.uint8)
+    y, x = (h - fit.shape[0]) // 2, (w - fit.shape[1]) // 2
+    out[y : y + fit.shape[0], x : x + fit.shape[1]] = fit
+    return out
+
+
+def _direction_source(folder: Path) -> tuple[dict, dict]:
+    """A scene folder's scene data and its timing, made up where it has none; `SpecError` with a sentence where either does not read."""
+    from .spec import read_json
+
+    scene_file = folder / "scene.json"
+    if not scene_file.is_file():
+        raise SpecError([f"{scene_file}: no scene file; make one with `cutroom motion new STYLE --name NAME`"])
+    data = read_json(scene_file)
+    if not isinstance(data, dict):
+        raise SpecError([f"{scene_file}: not an object; a scene is {{\"style\": ..., \"elements\": [...]}}"])
+    name = data.get("timing") or "timing.json"
+    if not isinstance(name, str):
+        raise SpecError([f"{scene_file}: timing: {name!r} is not a file name, such as \"timing.json\""])
+    timing_file = confined(name, folder)
+    return data, read_json(timing_file) if timing_file.is_file() else made_up_timing(folder, data)
+
+
+def directions(
+    folders: str | Path | Sequence[str | Path],
+    style_names: Sequence[str] | None = None,
+    out: str | Path | None = None,
+    frames: Sequence[int] | None = None,
+    count: int = 4,
+    log: Any = print,
+) -> list[Path]:
+    """Candidate looks side by side: a row a direction on one combined sheet, and a sheet of each row beside it.
+
+    Two forms. One scene and several styles draws that scene's frames in
+    each style (the scene's own `style` set aside), so the directions differ
+    in palette, type, texture, and motion; several scene folders draw each
+    in its own style (or in each of `style_names`, where given), so they can
+    differ in composition too. With no `timing.json` a scene's timing is
+    made up (`made_up_timing`), so no voice is needed. The rows of one scene
+    draw the same frames: the ones asked for, else `count` picked from its
+    first row (`pick_frames`); each scene of several picks its own. A row of
+    several scenes is named `SCENE-STYLE`, or the scene's name alone where
+    the style has the same one.
+
+    Where a style lacks a kind the scene uses, those elements are left out
+    and the row's line in the log says which; a color role it lacks is drawn
+    as the nearest shared role (`stand_in_roles`) and said too. A style that
+    does not load, or cannot draw the scene at all (a map with no region, a
+    draw that raises), is said and skipped, so one candidate never stops the
+    others. The combined sheet is named for its rows
+    (`directions-words-board.jpg`), so a later round never overwrites the
+    sheet a choice was made from. Returns the sheets written, the combined
+    one last; `SpecError` where nothing could be drawn or an argument is out
+    of range.
+    """
+    import dataclasses
+    import hashlib
+
+    from .spec import COLOR_KEYS, Timing
+    from .styles import get_style
+
+    many = [folders] if isinstance(folders, (str, Path)) else list(folders)
+    if not many:
+        raise SpecError(["directions needs a scene folder"])
+    if not 1 <= count <= MAX_DIRECTION_FRAMES:
+        raise SpecError([f"--count {count}: a direction shows 1 to {MAX_DIRECTION_FRAMES} frames"])
+    if len(many) == 1 and not style_names:
+        raise SpecError(["--styles names the styles to draw one scene in, such as --styles words,board (or give several scene folders)"])
+    scenes = [confined(f) for f in many]
+    sources = [_direction_source(f) for f in scenes]
+    target = confined(out) if out else (scenes[0] / "directions" if len(scenes) == 1 else scenes[0].parent / "directions")
+    sheets: list[Path] = []
+    drawn: list[tuple[str, list[np.ndarray], list[str]]] = []
+    for folder, (data, timing) in zip(scenes, sources):
+        own_name = data.get("style")
+        try:
+            own = get_style(str(own_name)) if isinstance(own_name, str) else None
+        except KeyError:
+            own = None
+        names = list(style_names) if style_names else [str(own_name)]
+        picks = list(frames) if frames else None
+        for name in names:
+            row = name if len(scenes) == 1 or folder.name == name else f"{folder.name}-{name}"
+            try:
+                style = get_style(name)
+            except KeyError as e:
+                log(f"{row}: the style does not load, skipped: {str(e.args[0]).strip().splitlines()[-1]}")
+                continue
+            raw = [d for d in data.get("elements", []) if isinstance(d, dict)] if isinstance(data.get("elements"), list) else []
+            elements_ = [{**style.defaults.get(str(d.get("kind")), {}), **d} for d in raw]
+            kinds = kinds_for(style)
+            lacking = sorted({str(d.get("kind")) for d in elements_ if d.get("kind") not in kinds})
+            named = [d.get(key) for d in elements_ for key in COLOR_KEYS] + [r for d in elements_ for key in ("gradient", "duotone") if isinstance(d.get(key), list) for r in d[key]]
+            missing = sorted({r for r in named if isinstance(r, str) and r not in style.palette and r != "on-sheet"})
+            stand_ins = stand_in_roles(missing, own, style)
+            if stand_ins:
+                style = dataclasses.replace(style, palette=style.palette.extend(**{r: style.palette.hex(s) if s in style.palette else style.palette.hex("ink") for r, s in stand_ins.items()}))
+            notes = [f"lacks the kinds {', '.join(lacking)} (left out)"] if lacking else []
+            notes += [f"lacks the color roles {', '.join(f'{r} (drawn as {s})' for r, s in stand_ins.items())}"] if stand_ins else []
+            try:
+                scene = Scene({**data, "style": style.name}, Timing(timing), style=style, folder=folder, strict=False)
+                chosen = picks if picks is not None else pick_frames(scene, count)
+                renderer = Renderer(scene)
+                images = [renderer.frame(max(0, min(scene.end, f))) for f in chosen]
+            except Exception as e:  # a candidate style is code of its own; one that fails is skipped with its reason
+                reason = e.args[0] if isinstance(e, KeyError) and e.args else e
+                log(f"{row}: cannot draw this scene, skipped: {type(e).__name__}: {reason}")
+                continue
+            picks = chosen
+            log(f"{row}: {'; '.join(notes) if notes else 'draws every element'}")
+            title = f"{style.title} ({style.name})  {folder.name}  {scene.W}x{scene.H}"
+            sheets.append(contact_sheet(images, [frame_label(scene, f) for f in chosen], target / f"{row}.jpg", columns=len(images), title=title))
+            drawn.append((row, images, [f"{row}  f{f}" for f in chosen]))
+    if not drawn:
+        raise SpecError(["no direction could be drawn; see the lines above"])
+    rows = [row for row, _, _ in drawn]
+    columns = max(len(images) for _, images, _ in drawn)
+    shape = drawn[0][1][0].shape
+    tiles: list[np.ndarray] = []
+    labels: list[str] = []
+    for _, images, names in drawn:
+        tiles += [letterboxed(img, shape) for img in images] + [np.full(shape, 34, np.uint8)] * (columns - len(images))
+        labels += names + [""] * (columns - len(images))
+    vertical = tiles[0].shape[0] > tiles[0].shape[1]
+    width = (TILE_WIDTH_VERTICAL if vertical else TILE_WIDTH_HORIZONTAL) * 2 // 3
+    name = "directions-" + "-".join(rows)
+    if len(name) > 96:
+        name = name[:80] + "-" + hashlib.sha1(name.encode()).hexdigest()[:8]
+    title = f"{scenes[0].name}: {', '.join(rows)}" if len(scenes) == 1 else ", ".join(rows)
+    sheets.append(contact_sheet(tiles, labels, target / f"{name}.jpg", columns=columns, tile_width=width, title=title))
+    return sheets
+
+
 # ---------------------------------------------------------------- checks
 
 
-def unsafe_reason(box: core.Box, size: Sequence[int]) -> str | None:
-    """What is wrong with where text sits, or nothing: off the frame, inside the margin (`core.safe_margin`), or in a vertical frame's unsafe bands."""
+def unsafe_reason(box: core.Box, size: Sequence[int], give: Sequence[float] = (0.0, 0.0)) -> str | None:
+    """What is wrong with where text sits, or nothing: off the frame, inside the margin (`core.safe_margin`), or in a vertical frame's unsafe bands.
+
+    `give` is how far into the margin text may come, across and down: the
+    part of a drifting camera's breath the margin absorbs
+    (`core.breath_split`). Leaving the frame is never given.
+    """
     w, h = size
     slack = 2
     if box.x0 < -slack or box.y0 < -slack or box.x1 > w + slack or box.y1 > h + slack:
         return f"runs off the frame (x {box.x0:.0f} to {box.x1:.0f}, y {box.y0:.0f} to {box.y1:.0f} of {w}x{h})"
     safe = core.safe_box(size)
     margin = core.safe_margin(size)
+    safe = core.Box(safe.x0 - give[0], safe.y0 - give[1], safe.x1 + give[0], safe.y1 + give[1])
     if box.x0 < safe.x0 - slack or box.x1 > safe.x1 + slack:
         return f"comes within {margin:.0f} px of a side (x {box.x0:.0f} to {box.x1:.0f}, keep within {safe.x0:.0f} to {safe.x1:.0f})"
     vertical = core.is_vertical(size)
@@ -248,6 +487,8 @@ def unsafe_reason(box: core.Box, size: Sequence[int]) -> str | None:
 
 def still_stretches(scene: Scene, gap: float = STILL_GAP) -> list[tuple[int, int]]:
     """Stretches of more than `gap` seconds in which nothing arrives, leaves, or moves, as `(first, last)` frames."""
+    if getattr(scene.world, "moves", False):
+        return []
     spans: list[tuple[int, int]] = []
     for el in scene.elements:
         spans.extend(busy_of(el, scene))
@@ -265,8 +506,38 @@ def still_stretches(scene: Scene, gap: float = STILL_GAP) -> list[tuple[int, int
     return out
 
 
+def folded(problems: Sequence[str], least: int = 3) -> list[str]:
+    """Problems with one line for each sentence that repeats across elements or frames, saying how many more there are.
+
+    Two problems are the same where they differ only in which element they
+    name (`elements[3] (id "rain3")`, or a quoted id); `least` of them
+    or more become the first, with "(and N more like it)", so 150 copies of
+    one mistake read as one line.
+    """
+    pattern = re.compile(r'elements\[\d+\](?: \(id "[^"]*"\))?|"[^"]*"')
+    groups: dict[str, list[str]] = {}
+    for p in problems:
+        groups.setdefault(pattern.sub("#", p), []).append(p)
+    out = []
+    for p in problems:
+        same = groups.get(pattern.sub("#", p))
+        if same is None:
+            continue
+        if len(same) >= least:
+            out.append(f"{same[0]} (and {len(same) - 1} more like it)")
+            groups.pop(pattern.sub("#", p))
+        else:
+            out.append(p)
+    return out
+
+
 def check(folder: str | Path) -> list[str]:
-    """Every problem with a scene folder, one sentence each; an empty list when it is ready to render."""
+    """Every problem with a scene folder, one sentence each, a sentence that repeats folded into one (`folded`); an empty list when it is ready to render."""
+    return folded(_check(folder))
+
+
+def _check(folder: str | Path) -> list[str]:
+    """Every problem with a scene folder, one sentence each."""
     from . import sound
 
     try:
@@ -384,6 +655,50 @@ def in_view(box: core.Box, size: Sequence[int], slack: float = 2) -> bool:
     return box.x1 > slack and box.y1 > slack and box.x0 < w - slack and box.y0 < h - slack
 
 
+def inks_of(scene: Scene, element_id: str) -> list[core.Color]:
+    """The colors an element's letters are drawn in straight over the frame (`KindInfo.inks`), for the contrast check."""
+    el = scene.element(element_id)
+    if el is None or el.info.inks is None:
+        return []
+    try:
+        roles = el.info.inks(el)
+    except Exception:  # a kind's own declaration; one that cannot be read leaves nothing to check
+        return []
+    palette = scene.style.palette
+    return [palette.get(r) for r in roles if isinstance(r, str) and (r in palette or r == "on-sheet")]
+
+
+# The contrast measured text needs on what is behind it: WCAG 2's 3:1 for large type, less the slack of reading
+# "behind" as the median of a ring that a vignette, a gradient, or a neighbor shifts by a few tenths
+TEXT_CONTRAST = 2.5
+
+
+def text_contrast(img: np.ndarray, box: core.Box, colors: Sequence[core.Color]) -> float | None:
+    """How well letters of the given colors read in a drawn frame: the lowest contrast of any of them on what is just around their box.
+
+    What lies behind text is read from a ring a few pixels outside its box
+    (the field, a backdrop, a picture, a gradient), as its median color, so
+    a light word on a light backdrop is caught however the frame got there.
+    A box mostly off the frame, or no colors, gives nothing.
+    """
+    if not colors:
+        return None
+    h, w = img.shape[:2]
+    pad = max(4, int(round(min(box.x1 - box.x0, box.y1 - box.y0) * 0.15)))
+    x0, y0, x1, y1 = (int(round(v)) for v in (box.x0, box.y0, box.x1, box.y1))
+    ox0, oy0, ox1, oy1 = max(0, x0 - pad), max(0, y0 - pad), min(w, x1 + pad), min(h, y1 + pad)
+    ix0, iy0, ix1, iy1 = max(ox0, x0), max(oy0, y0), min(ox1, x1), min(oy1, y1)
+    if ix1 - ix0 < 4 or iy1 - iy0 < 4:
+        return None
+    ring_mask = np.ones((oy1 - oy0, ox1 - ox0), bool)
+    ring_mask[iy0 - oy0 : iy1 - oy0, ix0 - ox0 : ix1 - ox0] = False
+    ring = img[oy0:oy1, ox0:ox1][ring_mask]
+    if len(ring) < 16:
+        return None
+    behind = tuple(float(v) for v in np.median(ring, axis=0))
+    return min(core.contrast(color, behind) for color in colors)
+
+
 def text_problems(scene: Scene) -> list[str]:
     """Text that leaves the frame or the safe area where the camera rests: whole at its first rest, and never cut at a later one.
 
@@ -404,14 +719,16 @@ def text_problems(scene: Scene) -> list[str]:
     renderer = Renderer(scene)
     stretches = rests(scene)
     drawn: dict[int, dict[str, core.Box]] = {}
+    reads: dict[int, dict[str, float]] = {}
     problems: list[str] = []
 
     def text_at(f: int) -> dict[str, core.Box]:
-        """What each element's text covers at frame `f`, drawing the frame the first time it is asked for."""
+        """What each element's text covers at frame `f`, drawing the frame the first time it is asked for, and how well each reads there."""
         if f not in drawn:
             marks: list = []
+            img = None
             try:
-                renderer.frame(f, marks)
+                img = renderer.frame(f, marks)
             except Exception as e:
                 problems.append(f"frame {f}: {e}")
                 marks = []
@@ -420,8 +737,10 @@ def text_problems(scene: Scene) -> list[str]:
                 if is_text:
                     boxes[element_id] = box.union(boxes.get(element_id))
             drawn[f] = boxes
+            reads[f] = {i: text_contrast(img, b, inks_of(scene, i)) for i, b in boxes.items()} if img is not None else {}
         return drawn[f]
 
+    give, _ = core.breath_split(scene.camera.breath(scene.size), scene.size)
     measured: dict[str, int] = {}
     for el in sorted((el for el in scene.elements if el.info.text), key=lambda e: e.at):
         f = checked_frame(scene, el, stretches)
@@ -435,16 +754,22 @@ def text_problems(scene: Scene) -> list[str]:
     for element_id, first in sorted(measured.items(), key=lambda item: item[1]):
         el = scene.element(element_id)
         box, view = drawn[first][element_id], scene.camera.at(first)
-        reason = unsafe_reason(box, scene.size)
+        reason = unsafe_reason(box, scene.size, give)
         if reason:
             problems.append(f'frame {first} ({scene.seconds(first):.1f} s): the text of "{element_id}" {reason}')
+        ratio = reads[first].get(element_id)
+        if ratio is not None and ratio < TEXT_CONTRAST:
+            problems.append(
+                f'frame {first} ({scene.seconds(first):.1f} s): the text of "{element_id}" reads at {ratio:.1f}:1 on what is behind it; '
+                f"it wants {TEXT_CONTRAST:g}:1 or more (another color role, a plate, or a shadow); type under 3:1 is hard to read on a phone"
+            )
         cut = []
         for f in rest_frames(scene, el, stretches):
             seen = projected(scene, el, box, view, scene.camera.at(f))
-            if f <= first or not in_view(seen, scene.size) or not unsafe_reason(seen, scene.size):
+            if f <= first or not in_view(seen, scene.size) or not unsafe_reason(seen, scene.size, give):
                 continue
             real = text_at(f).get(element_id)
-            reason = unsafe_reason(real, scene.size) if real is not None and in_view(real, scene.size) else None
+            reason = unsafe_reason(real, scene.size, give) if real is not None and in_view(real, scene.size) else None
             if reason:
                 cut.append((f, reason))
         if cut:
@@ -631,7 +956,9 @@ def _ended(signum: int, _frame: Any) -> None:
 def render(folder: str | Path, *, glimpse: bool = False, workers: int | None = None, out: str | Path | None = None, log: Any = print) -> Path:
     """Render a scene folder to `NAME.mp4` beside it (`NAME-glimpse.mp4` for a glimpse), with its voice and sound.
 
-    `workers` asks for that many workers; `worker_count` may run fewer.
+    `workers` asks for that many workers; `worker_count` may run fewer. It
+    logs its estimated minutes first, and a glimpse the full render's too,
+    so the person can be told what the full video will take.
     Before anything starts or is written, a target leading outside the
     project folder is refused (`OutsideProject`), and so is a scene with
     any problem `check` finds (`SpecError` with them all): a style draws a
@@ -653,11 +980,18 @@ def render(folder: str | Path, *, glimpse: bool = False, workers: int | None = N
     gc.collect()
     w, h = glimpse_size(scene.size) if glimpse else scene.size
     # ru_maxrss is in KiB on Linux
-    need = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024 + CACHE_BYTES + ENCODER_BYTES_PER_PIXEL * w * h
-    workers = worker_count(workers, scene.frames, need)
-    work = scene.frames / (2 if glimpse else 1)
-    minutes = (work * per / workers + scene.frames / scene.fps * 0.05 + 5) / 60
-    log(f"estimate: about {max(0.1, minutes):.1f} min ({scene.frames} frames, {per * 1000:.0f} ms a frame, {workers} workers)")
+    held = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024 + CACHE_BYTES
+    asked = workers
+    workers = worker_count(asked, scene.frames, held + ENCODER_BYTES_PER_PIXEL * w * h)
+
+    def minutes(share: float, count: int) -> float:
+        """The minutes a render drawing `share` of the frames' work on `count` workers takes, the mix and the encode's tail included."""
+        return max(0.1, (scene.frames * share * per / count + scene.frames / scene.fps * 0.05 + 5) / 60)
+
+    log(f"estimate: about {minutes(0.5 if glimpse else 1.0, workers):.1f} min ({scene.frames} frames, {per * 1000:.0f} ms a frame, {workers} workers)")
+    if glimpse:
+        full = worker_count(asked, scene.frames, held + ENCODER_BYTES_PER_PIXEL * scene.W * scene.H)
+        log(f"the full render: about {minutes(1.0, full):.1f} min")
     tmp = Path(tempfile.mkdtemp(prefix=f".render-{os.getpid()}-", dir=folder))
     procs: list[subprocess.Popen[bytes]] = []
     main = threading.current_thread() is threading.main_thread()
@@ -666,14 +1000,17 @@ def render(folder: str | Path, *, glimpse: bool = False, workers: int | None = N
         env = dict(os.environ)
         here = str(Path(__file__).resolve().parent.parent)
         env["PYTHONPATH"] = os.pathsep.join([here, *filter(None, [env.get("PYTHONPATH")])])
+        env[ROOT_VARIABLE] = str(project_root())
+        tmp = tmp.resolve()
         segments = []
         counts = []
         for i, (first, last) in enumerate(ranges(scene.frames, workers)):
             seg = tmp / f"seg{i:03d}.mp4"
             segments.append(seg)
             counts.append(tmp / f"seg{i:03d}.count")
-            args = [str(folder), str(first), str(last), str(seg), "glimpse" if glimpse else "full", str(counts[-1]), str(os.getpid())]
-            procs.append(subprocess.Popen([sys.executable, "-m", "motionkit.render", *args], env=env))
+            args = [str(confined(folder)), str(first), str(last), str(seg), "glimpse" if glimpse else "full", str(counts[-1]), str(os.getpid())]
+            # Started in the scripts folder, never the project's, so a module the project carries cannot stand in for one it imports
+            procs.append(subprocess.Popen([sys.executable, "-m", "motionkit.render", *args], env=env, cwd=here))
         audio = tmp / "mix.wav"
         try:
             sound.mix(scene, audio, log)

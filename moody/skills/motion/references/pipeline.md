@@ -10,25 +10,29 @@ Every step on the Cut Room, as the commands you run. Each line is one
 `engine_exec(engine_id, "...")`; `cutroom` commands run in the project folder, so every path is
 relative to it. `cutroom motion --help` prints the command's own manual on the machine, which is
 the truth where this file and the machine differ. NAME is the video's short name, letters,
-digits, and dashes (`lisbon-1497`); everything it needs lives in `motion/NAME/`.
+digits, and dashes (`lisbon-1497`); everything it needs lives in `motion/NAME/`, and the
+project's own styles in `motion/styles/`.
 
 ## 1. Start the engine
 
 ```text
 engine_start("cutroom", "cpu")
 engine_exec(engine_id, "cutroom motion styles")
-engine_exec(engine_id, "cd \"$(selkies-modal-project)\" && mkdir -p motion/NAME")
+engine_exec(engine_id, "cd \"$(selkies-modal-project)\" && mkdir -p motion/NAME motion/styles")
 ```
+
+`styles` lists the ready-made styles and the project's own, marked `(project)`; a project style
+that fails to load is listed with its error.
 
 ## 2. The words
 
 What the person brought decides where you start.
 
-**An idea.** Write the script yourself, or hand the `story` agent the idea, the style, and who it
-is for. One short sentence a beat, said the way one person tells another; the first sentence is
-the hook (the `storytelling` skill). Where the style shows facts (`map`, `chart`, `board`), hand
-`research` every date, number, place, and name with the sentence it is in, and use only what
-comes back with a source; keep the sources, since a chart shows them. Show the script and get a
+**An idea.** Write the script yourself, or hand the `story` agent the idea, the feel the person
+wants, and who it is for. One short sentence a beat, said the way one person tells another; the first sentence is
+the hook (the `storytelling` skill). Where the video shows facts, hand `research` every date,
+number, place, and name with the sentence it is in, and use only what comes back with a source;
+keep the sources, since a chart shows them. Show the script and get a
 yes before any voice is made.
 
 **A script.** Use it as it is. Offer a change to what it says once, as a suggestion.
@@ -49,7 +53,107 @@ Write the script, exactly as spoken, into the scene folder:
 engine_exec(engine_id, "cd \"$(selkies-modal-project)\" && cat > motion/NAME/script.txt <<'TXT'\nIn 1497 four ships left Lisbon.\n...\nTXT")
 ```
 
-## 3. The voice
+## 3. The style
+
+Two or three directions, drawn as a few frames of the person's own opening beat, shown before
+any voice is made. [styles.md](styles.md) has every field of a style file and what its Python
+file may do.
+
+**Their pictures first.** A picture the person attached is a library entry: look at it with
+`library_look`, then bring it in.
+
+```text
+engine_import(engine_id, ["@ref"])                               -> library/ref/01-<name>.png
+engine_exec(engine_id, "cutroom motion style from library/ref/01-<name>.png --name ref-look")
+```
+
+`style from` takes one picture or several and writes `motion/styles/ref-look.json`: the colors by
+role, a light or dark field, the grain, hard or soft edges, and a guessed weight of type. It
+prints what it measured and what it could not: the fonts, the layout, and the motion are yours
+to set by looking at the picture. `--base STYLE` starts it from a ready-made style's kinds and
+world.
+
+**A style of your own**, from words:
+
+```text
+engine_exec(engine_id, "cutroom motion style new calm-paper --base sketch")
+engine_exec(engine_id, "cd \"$(selkies-modal-project)\" && cat > motion/styles/calm-paper.json <<'JSON'\n{...}\nJSON")
+engine_exec(engine_id, "cutroom motion style show calm-paper")
+```
+
+`style new` writes the file with every field filled in and a note on each (`_palette`, `_fonts`,
+`_looks`, and the rest); edit it to the look you described in words. `--code` also writes
+`motion/styles/NAME.py` with one example kind, for what data cannot say. `style show` prints the
+style as it resolves: its base, its colors, its fonts, its texture, and its kinds. A style's name
+is lowercase letters, digits, dashes, and underscores, never a ready-made style's name. A
+ready-made style needs no file: name it as it is.
+
+A `motion/styles/NAME.py` is code, and it runs on every motion command that loads its style
+(`styles` alone reads only the JSON). One you did not write, from an uploaded archive or a
+project someone shared, you read in full before running any motion command in that project.
+
+**The opening beat**, as a scene of its own, in kinds every candidate has (`text`, `shape`,
+`picture`, `backdrop`, `ink`, and the rest that `kinds` marks shared):
+
+```text
+engine_exec(engine_id, "cutroom motion new ref-look --name NAME")
+engine_exec(engine_id, "cutroom motion kinds ref-look")
+```
+
+Write the first beat into `motion/NAME/scene.json`, cued on the words of `script.txt`. This scene
+grows into the whole video later, so write it as you mean to keep it.
+
+**Draw the directions**:
+
+```text
+engine_exec(engine_id, "cutroom motion directions motion/NAME --styles ref-look,calm-paper,words --count 4")
+```
+
+No voice is needed: the timing is made up from `script.txt`; `cutroom motion time motion/NAME
+--script motion/NAME/script.txt --seconds 20` spreads it over the length the person asked for
+first. It writes one sheet a style, `motion/NAME/directions/ref-look.jpg` and so on, and all of
+them in one named by its rows, `directions-ref-look-calm-paper-words.jpg`, so drawing one style
+again never overwrites the sheet they chose from.
+
+Directions that should differ in layout as well as look are scenes of their own: write each
+beat into its own folder, named for its style (`motion/page`, `motion/poster`, each with that
+`"style"`), and `cutroom motion directions motion/page motion/poster motion/collage` puts them
+on one sheet, `motion/directions/directions-page-poster-collage.jpg`, a row a scene, with each
+row's own sheet beside it (`motion/directions/page.jpg`). A scene in a folder named otherwise
+names its row `FOLDER-STYLE`. Where
+a style lacks a kind the scene uses, it draws the rest and prints which kinds it lacks: rewrite
+those pieces in shared kinds, or drop that candidate. A color the scene names that a style lacks
+is drawn in a fallback and printed too: name the shared roles (`paper`, `ink`, `accent`,
+`sheet`, `on-sheet`) in this scene.
+
+Look at every sheet yourself before the person does: can every word be read at phone size, does
+the accent stand out from the field, is anything lost in the texture? Fix the style and draw it
+again until each one holds. Then show them on one card, and say beside it in the message which
+you recommend and why:
+
+```json
+{
+  "title": "Which direction?",
+  "components": {"type": "stack", "children": [
+    {"type": "pick", "id": "style", "columns": 3, "options": [
+      {"value": "ref-look", "label": "Your screenshot", "image": "a", "note": "Follows your picture closely"},
+      {"value": "calm-paper", "label": "Calm paper", "image": "b", "note": "Soft paper, hand-drawn lines"},
+      {"value": "words", "label": "Bold words", "image": "c", "note": "Big type on a dark field"}]},
+    {"type": "field", "id": "notes", "label": "Anything to change?", "lines": 2}]},
+  "submit": "Use this look",
+  "waits": true,
+  "media": [{"name": "a", "engine_id": "ENGINE", "path": "motion/NAME/directions/ref-look.jpg"},
+            {"name": "b", "engine_id": "ENGINE", "path": "motion/NAME/directions/calm-paper.jpg"},
+            {"name": "c", "engine_id": "ENGINE", "path": "motion/NAME/directions/words.jpg"}]
+}
+```
+
+Set the scene's `"style"` to the one they chose. A note ("warmer", "less busy", "the type from
+B with the colors of A") goes into that style's file, and the one style is drawn again with
+`directions --styles NAME` and shown once more. A ready-made style they want changed becomes a
+project style with it as its `base`.
+
+## 4. The voice
 
 Skip to the mastering where the person brought a voice-over.
 
@@ -82,7 +186,7 @@ engine_exec(engine_id, "cutroom vo_master library/voiceover/01-<name>.<ext> moti
 
 The first line for a voice you laid, the second for the person's own.
 
-## 4. The timing
+## 5. The timing
 
 ```text
 engine_exec(engine_id, "cutroom motion time motion/NAME --voice motion/NAME/voice.wav --script motion/NAME/script.txt --lang en")
@@ -92,9 +196,10 @@ Writes `motion/NAME/timing.json`: every word of the script with the frame it is 
 by the speech model and matched to the script, so a misheard word still has its frame. The
 video's length is the voice's, plus a short tail: say it to the person now.
 
-## 5. The plan, for one OK
+## 6. The plan, for one OK
 
-Read the style's reference, then plan the beats against the timing: what each sentence shows,
+Read the style's guide (a ready-made style's reference, or the base's where a project style has
+one), then plan the beats against the timing: what each sentence shows,
 the word each piece lands on, and where the camera is. Show it in one card and wait for the yes.
 The table is the plan; the person reads it, not the scene file.
 
@@ -116,25 +221,27 @@ The table is the plan; the person reads it, not the scene file.
 A change they ask for goes into the table and the card is shown again; once they say yes, keep
 the table in the project's plan.
 
-## 6. The scene
+## 7. The scene
+
+The scene the directions were drawn from is the start: `motion/NAME/scene.json`, at 1080 by 1920
+(`new` takes `--horizontal` for 1920 by 1080, so give it there when the video is wide), already
+pointing at `timing.json` beside it and at the voice, which `time` filled in.
 
 ```text
-engine_exec(engine_id, "cutroom motion new map --name NAME")
-engine_exec(engine_id, "cutroom motion kinds map")
+engine_exec(engine_id, "cutroom motion kinds STYLE")
 ```
 
-`new` writes `motion/NAME/scene.json`, a skeleton at 1080 by 1920 (`--horizontal` for 1920 by
-1080) that already points at `timing.json` beside it and the voice that timing was heard from
-(`voice.wav` where there is no timing yet). `kinds` prints every kind
-of piece the style takes, with its fields. For `words`, `cutroom motion new words --name NAME
---from motion/NAME/timing.json` writes a whole first draft from the timing, which you then edit.
+`kinds` prints every kind of piece the chosen style takes, with its fields, its own first and
+the shared ones after. For `words`, `cutroom motion new words --name NAME --from
+motion/NAME/timing.json --force` replaces the scene with a whole first draft from the timing,
+which you then edit.
 
 Write the scene from the plan: every row of the table becomes its beat, its camera key, and its
 pieces, each with an `at` and an `until` cued on a word (`{"word": "lisbon", "off": -2}`).
-Write the file the way the script was written (`cat > motion/NAME/scene.json <<'JSON'`). The
-style's reference has its kinds with examples.
+Write the file the way the script was written (`cat > motion/NAME/scene.json <<'JSON'`). A
+ready-made style's reference has its kinds with examples; `kinds` has every field.
 
-## 7. Check and look
+## 8. Check and look
 
 ```text
 engine_exec(engine_id, "cutroom motion check motion/NAME")
@@ -147,15 +254,16 @@ have, a piece with no end or one that does not draw, a number that is not one or
 bounds (a frame is at most 3840 px a side, at most 60 frames a second), a sound that is neither
 a built-in sound nor a file of the scene's sound folder, a voice or music that is not a plain
 audio file, text closer than the safe margin to any edge (in both shapes) or in a vertical
-frame's unsafe top and bottom, a stretch where nothing moves. Fix each and run it again until it
-prints none.
+frame's unsafe top and bottom, type that reads under 2.5:1 on what is drawn behind it (aim for
+3:1), a stretch where nothing moves. A problem repeated across many pieces is one line with a
+count. Fix each and run it again until it prints none.
 
 `stills` draws frames across the video into one labeled sheet (frame, time, beat);
 `--at 120,240` draws the frames you name. Look at it yourself: can every word be read at phone
 size, is anything cut off, is each piece where its beat says? Fix the scene and draw the stills
 again before anything moves.
 
-## 8. The glimpse, then the video
+## 9. The glimpse, then the video
 
 ```text
 engine_exec(engine_id, "cutroom motion render motion/NAME --glimpse")
@@ -166,7 +274,8 @@ Half size, quick, with the voice and the sound. `render` runs `check` first and,
 finds a problem, prints them as `check` does and stops before writing anything. Show it with
 `preview` and no `version`, say in a line that it is a glimpse, small and quick, and ask: "Do
 you like it? Shall I render it in full? It takes about N minutes", N being what `render`
-printed for the full video. On a note, change the scene, check, and glimpse again.
+printed on its `the full render: about N min` line. On a note, change the scene, check, and
+glimpse again.
 
 On their yes, the full render. `render` prints its estimated minutes first, with as many
 workers as the machine's CPUs and free memory allow; anything over three minutes runs as a job:
@@ -178,7 +287,7 @@ engine_exec(engine_id, "selkies-modal-job wait NAME")
 
 It writes `motion/NAME/NAME.mp4`, with the voice and the sound mixed.
 
-## 9. Check the video and deliver it
+## 10. Check the video and deliver it
 
 ```text
 engine_exec(engine_id, "cutroom sheet motion/NAME/NAME.mp4 --every 2 --out sheets/NAME")
@@ -209,14 +318,32 @@ folder, `"music": "music.mp3"`, or `{"file": "music.mp3", "gain": 0.16}` to set 
 with `generate_audio(kind="music", instrumental=true, ...)` once the length is known, bring it
 in with `engine_import`, and copy it into `motion/NAME/`.
 
-## A picture as a piece
+## Pictures
 
-No style needs a picture, but a picture the person brings, or one generated elsewhere in the
-project, can become one:
+Drawing in code is the default: it costs nothing and is exact. A picture can still join a
+scene: one the person brings, or a texture, a backdrop, or a cut-out character generated for
+the look. Generate one only after saying what it costs and hearing yes:
+
+```text
+generate_image(prompt="<the texture or the character, in the style's words>", aspect_ratio="9:16", save_to={"section": "Pictures", "name": "NAME sky", "tag": "@NAME-sky"})
+engine_import(engine_id, ["@NAME-sky"])                          -> library/NAME-sky/01-<name>.png
+engine_exec(engine_id, "cd \"$(selkies-modal-project)\" && cp library/NAME-sky/01-<name>.png motion/NAME/sky.png")
+```
+
+A picture a scene uses lives in its folder, and its fields name it from there:
+
+- **As it is**: the `picture` kind, with `fit`, a crop's `focus`, and a `mask` (`kinds` has
+  every field).
+- **Behind everything**: the `backdrop` kind, or the style's own `background` (styles.md).
+- **As a cut-out character or prop**: ask for it on a flat pure green background, or magenta
+  when the art is green, and cut it out with `cutroom key motion/NAME/fox-green.png
+  motion/NAME/fox.png`; then lay it as a `picture`.
+- **As a made thing**: `piece` turns a picture into a printed cut-out (`--look halftone`), a flat
+  paper cut (`paper`), or a shadow (`silhouette`):
 
 ```text
 engine_exec(engine_id, "cutroom motion piece library/harbor/01-harbor.jpg --look halftone --out motion/NAME/harbor.png")
 ```
 
-`--look halftone` is a printed cut-out, `paper` a flat paper cut, `silhouette` a shadow for
-`shadow`. Never a real person's face or a brand's logo.
+Never a real person's face. Never a brand's logo, unless it is the person's own brand and they
+supplied the file: then it goes in as they gave it, never redrawn or generated.

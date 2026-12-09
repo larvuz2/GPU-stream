@@ -81,8 +81,8 @@ all of it generated with no engine running. `moody/skills/cutroom` is the
 edit, by the Cut Room's commands, and the point at which the first engine
 starts; `moody/skills/filmcraft` is what a timeline adds to it, mapped to
 FilmCraft's commands. `moody/skills/motion` is a motion-graphics video drawn
-in code on the Cut Room from an idea, a script, or a voice-over, in one of
-seven styles, with the plan the person approves before anything is drawn. How a production runs across engines and subagents is a
+in code on the Cut Room from an idea, a script, or a voice-over, in a style
+made for the video or one of seven ready-made ones, with the plan the person approves before anything is drawn. How a production runs across engines and subagents is a
 skill of its own, offered to every project (`moody/skills/studio`), as is how
 to answer with an interactive card (`moody/skills/cards`).
 `moody/skills/README.md` is the guide to writing another, and
@@ -1463,7 +1463,7 @@ project's `Game`) is shown and named as it is, and only plays no game.
   `preview`. It is the default way a Social Media or an Education video is
   made, and where a film's shots are cut together; a default, which the agent
   leaves when the work or the person calls for something else. It also draws
-  motion-graphics videos with no footage (`cutroom motion`: seven styles, one
+  motion-graphics videos with no footage (`cutroom motion`: any style, one
   drawn world and a camera across it, every piece cued on a word of the voice),
   by the motion skill, whichever engine edits videos by code. The agent's own
   workspace runs the same image, so every `cutroom` command is on it too: the

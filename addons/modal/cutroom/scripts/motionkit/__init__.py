@@ -15,7 +15,11 @@ The modules, each with its mechanism in its own docstring:
 - `sound`: foley synthesized at element events, mixed under the voice.
 - `render`: single frames, contact sheets, checks, and the full render.
 - `pictures`: any picture made a cut-out piece.
-- `styles`: one module per style, found by looking.
+- `styles`: one module per built-in style, found by looking, and the
+  lookup that falls through to the project's own.
+- `project`: a project's own styles, `motion/styles/NAME.json` with an
+  optional `NAME.py`, loaded over a base or the shared kinds.
+- `reference`: a first style measured from reference pictures.
 
 `cutroom motion` (`scripts/motion.py`) is the command over all of it.
 """

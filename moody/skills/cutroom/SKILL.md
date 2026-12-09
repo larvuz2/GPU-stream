@@ -76,8 +76,8 @@ Answer what it can do from here, without starting an engine; the sections below 
   any size, frame rate, or color standard sit together in one edit.
 - **Shows a glimpse first**: every cut is made small and quick, shown, and made in full only when
   the person says it is right.
-- **Draws motion-graphics videos** with no footage, in seven styles, every piece landing on the
-  word of the voice that names it (`cutroom motion`): the `motion` skill has the recipe.
+- **Draws motion-graphics videos** with no footage, in a style made for the video, every piece
+  landing on the word of the voice that names it (`cutroom motion`): the `motion` skill has the recipe.
 - **Where and cost:** a machine on `cpu`, its minutes only; nothing in it costs anything else. Your workspace
   has the same commands ([Your workspace or the Cut Room](#your-workspace-or-the-cut-room)).
 - **Not here:** YouTube addresses are refused from the engine, nothing speaks in it (generate each line with

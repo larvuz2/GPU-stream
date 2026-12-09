@@ -1,7 +1,7 @@
 # Motion examples
 
-One short vertical video for each of the seven motion styles, made with the Cut Room's `cutroom motion`
-command (`moody/skills/motion`). The rendered videos are in `moody/web/public/media/motion/`, at 720x1280
+One short vertical video for each of the seven ready-made motion styles, made with the Cut Room's
+`cutroom motion` command (`moody/skills/motion`), which also draws in styles made for a project. The rendered videos are in `moody/web/public/media/motion/`, at 720x1280
 for the web, each with a poster (`NAME-poster.webp`); this folder keeps what each was made from:
 
 - `script.txt`: what the voice says.

@@ -108,10 +108,10 @@ names.
 The takes of a film, an episode, a commercial, or a music video are no part of that choice:
 the `movie` skill has them cut in the Cut Room whichever engine the state names. Nor is a
 motion-graphics video (an animated explainer, a story told in animation, a map story, kinetic
-type, a whiteboard explainer, data in motion): the `motion` skill draws it in one of its seven
-styles on the Cut Room whichever engine the state names. Read it from any kind where the person
-asks for one. Where HyperFrames is the person's setting and they want a look of their own
-rather than one of the seven styles, compose it there.
+type, a whiteboard explainer, data in motion): the `motion` skill draws it, in a style made for
+the video, on the Cut Room whichever engine the state names. Read it from any kind where the
+person asks for one. Where HyperFrames is the person's setting and they ask for a video composed
+as HTML, compose it there.
 
 ## Cost and time
 
