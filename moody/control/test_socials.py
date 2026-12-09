@@ -221,7 +221,7 @@ def test_a_pasted_webhook_is_checked_with_discord_then_kept_sealed_and_listed_wi
     assert kept == {
         "id": kept["id"], "network": "discord", "name": "#daily renders", "via": "webhook",
         "url": "https://discord.com/channels/333333333333333333/222222222222222222",
-        "server": None, "connected_at": kept["connected_at"], "last_posted_at": None,
+        "server": None, "handle": None, "needs_reconnect": False, "connected_at": kept["connected_at"], "last_posted_at": None,
     }
     assert [str(request.url) for request in discord.requests] == [f"https://discord.com/api/v10/webhooks/{hook_id}/{TOKEN}"], (
         "the address is rebuilt on Discord's API, never requested as pasted"
@@ -513,7 +513,7 @@ def test_a_post_waits_for_the_person_and_one_they_decline_is_never_sent(social):
     waiter.join()
     asked = next(e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "approval")
     assert asked["title"] == "Posting to #renders on Discord"
-    assert asked["detail"] == "A post with 2 files everyone in the channel sees, in your name."
+    assert asked["detail"] == "A post with 2 files everyone there sees, in your name."
     assert discord.posts == [] and tool_results(model.requests[-1])[posted["id"]]["is_error"]
 
 

@@ -50,7 +50,8 @@
  * that an Unreal project's web build is a record in one of its states whose build ids never name a path,
  * that a social is its project's, one per webhook and network there is, and named, its server unnamed unless Discord
  * named it, and goes with its project, and that one connected before it was its project's moves to its account's most
- * recently updated project, or goes where the account has none,
+ * recently updated project, or goes where the account has none, that a project holds one Instagram, TikTok, and
+ * YouTube account each, through Upload-Post and with no credential, where a Discord social holds its webhook,
  * and that the keys a browser holds reach no row and no function. The migrations also
  * apply to a database with no Storage at all, as the first did, moving to the
  * GitHub App drops the OAuth App's grants a database already held, and moving
@@ -767,6 +768,22 @@ await db.query("delete from projects where id = $1", [pa2.id]);
 check("a project's socials go with it, and no other project's",
   (await one("select count(*)::int n from social_accounts where project_id = $1", [pa2.id])).n === 0
   && (await one("select count(*)::int n from social_accounts where project_id = $1", [pa.id])).n === 2);
+const uploadPost = "insert into social_accounts (user_id, project_id, network, name, via, external_id, credential_encrypted, handle) values ($1,$2,$3,$4,$5,$6,$7,$8)";
+check("a project connects an Instagram, a TikTok, and a YouTube account through Upload-Post, holding no credential",
+  (await refused(uploadPost, [A, pa.id, "instagram", "Mara", "upload-post", "17841400000", "", "mara.films"])) === null
+  && (await refused(uploadPost, [A, pa.id, "tiktok", "Mara", "upload-post", "tt-1", "", ""])) === null
+  && (await refused(uploadPost, [A, pa.id, "youtube", "Mara", "upload-post", "UC123", "", ""])) === null
+  && (await one("select needs_reconnect from social_accounts where project_id = $1 and network = 'instagram'", [pa.id])).needs_reconnect === false);
+check("a project has one account of each network Upload-Post connects",
+  /duplicate key/.test(await refused(uploadPost, [A, pa.id, "instagram", "Other", "upload-post", "17841400001", "", ""]) ?? ""));
+check("an Upload-Post social holds no credential, and a Discord one holds its webhook",
+  /check constraint/.test(await refused(uploadPost, [A, pb.id, "tiktok", "x", "upload-post", "tt-2", "gAAAA-hook", ""]) ?? "")
+  && /check constraint/.test(await refused(uploadPost, [A, pb.id, "discord", "x", "webhook", "777", "", ""]) ?? ""));
+check("Discord is connected by a webhook and the others through Upload-Post alone",
+  /check constraint/.test(await refused(uploadPost, [A, pb.id, "discord", "x", "upload-post", "778", "", ""]) ?? "")
+  && /check constraint/.test(await refused(uploadPost, [A, pb.id, "youtube", "x", "oauth", "UC9", "gAAAA-hook", ""]) ?? ""));
+check("a handle has at most 100 characters",
+  /check constraint/.test(await refused(uploadPost, [A, pb.id, "youtube", "x", "upload-post", "UC8", "", "x".repeat(101)]) ?? ""));
 
 // What a browser's keys can reach: nothing, and the sealed Anthropic key least of all.
 await db.exec(`update profiles set anthropic_key_encrypted = 'gAAAA-own', anthropic_key_hint = 'wxyz' where id='${A}'`);

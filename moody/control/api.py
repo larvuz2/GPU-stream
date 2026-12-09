@@ -984,8 +984,9 @@ def create_app(
     def epic_disconnect(who: Who) -> dict[str, Any]:
         return service().epic_disconnect(who)
 
-    # Socials: the places a project's agent posts to, each connected in that project alone (`socials.py`). Discord's
-    # callback is one address for every project, as Discord's application registers it; its state names the project
+    # Socials: the places a project's agent posts to, each connected in that project alone (`socials.py`,
+    # `uploadpost.py`). Discord's callback is one address for every project, as Discord's application registers it;
+    # its state names the project. Upload-Post's page returns the person to the page they left, which then syncs
 
     @app.get("/v1/projects/{project_id}/socials")
     def list_socials(project_id: str, who: Who) -> dict[str, Any]:
@@ -995,9 +996,15 @@ def create_app(
     def connect_discord_webhook(project_id: str, body: DiscordWebhook, who: Who) -> dict[str, Any]:
         return {"social": service().connect_discord_webhook(who, project_id, body.url, body.name)}
 
-    @app.post("/v1/projects/{project_id}/socials/discord/connect")
-    def discord_connect(project_id: str, body: Connect, request: Request, who: Who) -> dict[str, str]:
-        return {"url": service().discord_connect(who, project_id, body.return_to, str(request.base_url))}
+    @app.post("/v1/projects/{project_id}/socials/sync")
+    def sync_socials(project_id: str, who: Who) -> dict[str, Any]:
+        return {"socials": service().sync_socials(who, project_id)}
+
+    @app.post("/v1/projects/{project_id}/socials/{network}/connect")
+    def social_connect(project_id: str, network: str, body: Connect, request: Request, who: Who) -> dict[str, str]:
+        if network == "discord":
+            return {"url": service().discord_connect(who, project_id, body.return_to, str(request.base_url))}
+        return {"url": service().upload_post_connect(who, project_id, network, body.return_to)}
 
     @app.get("/v1/socials/discord/callback")
     def discord_callback(request: Request, state: str = "", code: str = "", error: str = "") -> Response:

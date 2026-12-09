@@ -39,7 +39,7 @@ holds its worker for that long and no other.
 
 Everything the deployment is configured with is the environment of the Modal
 Secret `moody`, read once per container (`config`). The Supabase secret key,
-the Anthropic, OpenRouter, and fal keys, the GitHub App's and the Epic OAuth App's client
+the Anthropic, OpenRouter, fal, and Upload-Post keys, the GitHub App's and the Epic OAuth App's client
 secrets, the secret that seals GitHub's tokens and a person's own Anthropic key, and the operator's admin password (`MOODY_ADMIN_PASSWORD`,
 without which the admin routes are off, `admin.py`) live only there; Modal's own credentials are the function's identity,
 so this app starts Sandboxes without holding a Modal token.
@@ -77,6 +77,7 @@ DEFINITIONS = ("skills", "agents")
 MODULES = (
     "service.py",
     "socials.py",
+    "uploadpost.py",
     "billing.py",
     "api.py",
     "admin.py",
@@ -252,6 +253,7 @@ def config() -> Any:
         epic_client_secret=os.environ.get("EPIC_GITHUB_CLIENT_SECRET", ""),
         discord_client_id=os.environ.get("DISCORD_CLIENT_ID", ""),
         discord_client_secret=os.environ.get("DISCORD_CLIENT_SECRET", ""),
+        upload_post_key=os.environ.get("UPLOAD_POST_API_KEY", ""),
         secret_key=os.environ.get("MOODY_SECRET_KEY", ""),
         team_emails=frozenset(
             email.strip().lower() for email in os.environ.get("MOODY_TEAM_EMAILS", "").split(",") if email.strip()

@@ -44,22 +44,25 @@
  * deployment open by invitation, and `?demo=still-there` and `?demo=time-limit` the film's
  * machine about to stop unused or to restart at its limit, which the Screen says in a quiet line;
  * `?demo=web-live`, `?demo=web-updating`, `?demo=web-publishing`, and `?demo=web-failed` open the
- * Unreal game's Share in each state of its link, and `?demo=webhook-only` a server that connects
- * Discord by a pasted webhook alone.
+ * Unreal game's Share in each state of its link, `?demo=webhook-only` a server that connects
+ * Discord by a pasted webhook alone, `?demo=sign-in-unfinished` a hosted network's sign-in page that
+ * nobody finishes, and `?demo=reconnect` an Instagram account its network stopped taking posts from.
  *
  * GitHub's callback returns here with `?github=` and what happened (`connected`, `installed` for
  * the GitHub App installed on more repositories, `requested` for an installation an organization's
  * owners were asked for, or `failed`), the Epic connection's with `?epic=connected` or
- * `?epic=failed`, and Discord's with `?social=connected&social_id=` and the social it made, or
- * `?social=failed`; each is read once and dropped from the address. The demo takes a return from
- * Discord too, and holds the social it names, so the round trip can be shown without Discord.
+ * `?epic=failed`, Discord's with `?social=connected&social_id=` and the social it made, or
+ * `?social=failed`, and a hosted sign-in page's (Instagram, TikTok, YouTube) with
+ * `?social=returned&network=` and the network; each is read once and dropped from the address. The
+ * demo takes those returns too, holding the social Discord's names and connecting an account of the
+ * network a hosted page's names, so each round trip can be shown without the network.
  * @module
  */
 import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../styles.css';
 import './studio.css';
-import { createControlPlane, type ControlPlane } from '../lib/api';
+import { createControlPlane, isHostedNetwork, type ControlPlane } from '../lib/api';
 import { apiUrl } from '../lib/env';
 import type { Session as AuthSession } from '@supabase/supabase-js';
 import {
@@ -87,6 +90,7 @@ import {
   GITHUB_RESULT_PARAMETER,
   PROJECT_PARAMETER,
   SOCIAL_ID_PARAMETER,
+  SOCIAL_NETWORK_PARAMETER,
   SOCIAL_RESULT_PARAMETER,
 } from './useAccount';
 
@@ -143,17 +147,25 @@ function takeEpicReturn(parameters: URLSearchParams): EpicReturn {
 }
 
 /**
- * Reads, and drops from the address, the outcome of a return from Discord's page.
+ * Reads, and drops from the address, the outcome of a return from Discord's page or a hosted
+ * sign-in page.
  *
  * @param parameters The page's query parameters.
- * @returns The outcome, or `null` when the page was not opened by that callback. A return that
- *   says it connected but names no social is taken as a failure, since there is nothing to show.
+ * @returns The outcome, or `null` when the page was not opened by either. A return that says it
+ *   connected but names no social is taken as a failure, since there is nothing to show; a return
+ *   from a hosted sign-in page says only which network it came back from, what was connected
+ *   there being the control plane's to read, and one naming a network this page does not connect
+ *   that way is not taken.
  */
 function takeSocialReturn(parameters: URLSearchParams): SocialReturn {
   const value = takeReturn(parameters, SOCIAL_RESULT_PARAMETER);
   const id = takeReturn(parameters, SOCIAL_ID_PARAMETER);
+  const network = takeReturn(parameters, SOCIAL_NETWORK_PARAMETER);
   if (value === null) {
     return null;
+  }
+  if (value === 'returned') {
+    return isHostedNetwork(network) ? { outcome: 'returned', network } : null;
   }
   return value === 'connected' && id !== null && id !== '' ? { outcome: 'connected', id } : { outcome: 'failed' };
 }
