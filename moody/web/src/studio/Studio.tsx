@@ -110,7 +110,7 @@ interface StudioProps {
   githubReturned: GitHubReturn;
   /** The outcome of a return from connecting Epic, shown once. */
   epicReturned: EpicReturn;
-  /** The outcome of a return from Discord's page, shown once by the Socials panel of the project open then. */
+  /** The outcome of a return from Discord's page or a hosted sign-in page, shown once by the Socials panel of the project open then. */
   socialReturned: SocialReturn;
   /** Drawn instead of the stream, where there is none to show. */
   standIn?: StreamStandIn;

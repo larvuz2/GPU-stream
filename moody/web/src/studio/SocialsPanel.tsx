@@ -11,11 +11,14 @@
  * project shows its own, or "Connect socials" until one is connected there.
  *
  * Every social is a quiet row, as Environment's are (`.env-line` in `studio.css`): the network's
- * mark and the social's name, which opens it in the connect dialog, where it is renamed. At the
- * row's end, where the pointer or the keyboard is, are its send a test, which posts a line to the
- * channel and then shows a check for a moment, its open in Discord where the control plane knows
- * the channel's page, and its disconnect, which asks first on a line under the row, as a
- * repository's unlink does; Escape there keeps it. Once a social is gone the focus moves to the row
+ * mark and the social's name, which opens it in the connect dialog, where it is renamed, and which
+ * says on hover where it posts (the channel's server on Discord, "Posts to @handle on Instagram" for
+ * an account). At the row's end, where the pointer or the keyboard is, are its send a test (a
+ * Discord channel's alone: it posts a line to the channel and then shows a check for a moment),
+ * its open on the network where the control plane knows the page, and its disconnect, which asks
+ * first on a line under the row, as a repository's unlink does; Escape there keeps it. An account
+ * the network stopped taking posts from (`needs_reconnect`) shows "Reconnect" at all times, which
+ * opens the network's step of the dialog again. Once a social is gone the focus moves to the row
  * that took its place, else the one before, else the panel's way to connect one.
  *
  * With none connected the panel is one row, "Connect socials", as Environment's "Add engine" is;
@@ -26,23 +29,54 @@
  * studio's backend, as the GitHub section does.
  *
  * A return from Discord's page (`?social=` in the address) opens the dialog on what it came to as
- * the panel first draws: the social connected, or the failure. The studio holds that return until
- * the panel has taken it, so another project opened after does not show it again; taking it shows
- * the right column and unfolds the panel, so the new row is in view once the dialog closes.
+ * the panel first draws: the social connected, or the failure. A return from a hosted sign-in page
+ * (`?social=returned&network=`) opens no dialog: the panel says it is checking, finishes the return
+ * (`finishReturn` in `useSocials.ts`) once the list is read, and then lights the account connected
+ * with a line under the list ("Instagram connected: @handle. …"), or says the network was not
+ * connected with a way to try again, which a failed sync says too: the person is never left
+ * with a refusal they cannot act on. The studio holds either return until the panel has taken
+ * it, so another project opened after does not show it again; taking it shows the right column
+ * and unfolds the panel, so the new row is in view.
  * @module
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowUpRight, Check, Plus, Send, X } from 'lucide-react';
-import { MAX_SOCIALS, type Health, type Social } from '../lib/api';
+import { MAX_SOCIALS, isHostedNetwork, type HostedNetwork, type Health, type Social } from '../lib/api';
 import { brand, findSocialNetwork } from '../lib/catalog';
 import { ConnectSocialDialog, type ConnectStart } from './ConnectSocial';
-import { ErrorNotice } from './Notice';
+import { ErrorNotice, Notice } from './Notice';
 import { Panel } from './Panel';
 import { SocialMark } from './SocialMarks';
-import type { Socials } from './useSocials';
+import { postsAs, type Socials } from './useSocials';
 
-/** The outcome of returning from Discord's page, as its callback reports it. */
-export type SocialReturn = { outcome: 'connected'; id: string } | { outcome: 'failed' } | null;
+/**
+ * The outcome of returning from a network's page: from Discord's, as its callback reports it, or
+ * from a hosted sign-in page, which names only the network it came back from.
+ */
+export type SocialReturn =
+  | { outcome: 'connected'; id: string }
+  | { outcome: 'failed' }
+  | { outcome: 'returned'; network: HostedNetwork }
+  | null;
+
+/** Where a return from a hosted sign-in page has come to. */
+type Arrival =
+  /** The project's socials are being synced. */
+  | { network: HostedNetwork; phase: 'checking' }
+  /** The sync found these accounts connected or reconnected there, `first` among them. */
+  | { network: HostedNetwork; phase: 'connected'; first: Social; fresh: Social[] }
+  /** It found none, or could not sync. */
+  | { network: HostedNetwork; phase: 'missed' };
+
+/**
+ * The network's name, as the catalog has it.
+ *
+ * @param network The network's identifier.
+ * @returns Its name, else the identifier.
+ */
+function networkName(network: string): string {
+  return findSocialNetwork(network)?.name ?? network;
+}
 
 /** How long a row shows that its test went out, in milliseconds. */
 const SENT_SHOWN_MS = 2000;
@@ -72,7 +106,7 @@ interface SocialsPanelProps {
  * @returns The dialog's first step, or `null` where the page did not come back from Discord.
  */
 function startFrom(returned: SocialReturn): ConnectStart | null {
-  if (returned === null) {
+  if (returned === null || returned.outcome === 'returned') {
     return null;
   }
   return returned.outcome === 'connected' ? { step: 'connected', id: returned.id } : { step: 'discord', failed: true };
@@ -86,6 +120,9 @@ function startFrom(returned: SocialReturn): ConnectStart | null {
  */
 export function SocialsPanel({ socials, health, open, onToggle, returned, onReturnTaken, onReveal }: SocialsPanelProps) {
   const [opened, setOpened] = useState<ConnectStart | null>(() => startFrom(returned));
+  const [arrival, setArrival] = useState<Arrival | null>(() =>
+    returned?.outcome === 'returned' ? { network: returned.network, phase: 'checking' } : null,
+  );
   // The control that opened the dialog, which takes the focus back as it closes unless it is gone
   const opener = useRef<HTMLElement | null>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -104,6 +141,34 @@ export function SocialsPanel({ socials, health, open, onToggle, returned, onRetu
       onReveal();
     }
   }, [returned, onReturnTaken, onReveal]);
+
+  const { finishReturn } = socials;
+  const checking = arrival?.phase === 'checking' ? arrival.network : null;
+  useEffect(() => {
+    if (checking === null || availability !== 'ready') {
+      return;
+    }
+    let current = true;
+    finishReturn(checking)
+      .then((fresh) => {
+        if (current) {
+          const [first] = fresh;
+          setArrival(
+            first === undefined
+              ? { network: checking, phase: 'missed' }
+              : { network: checking, phase: 'connected', first, fresh },
+          );
+        }
+      })
+      .catch(() => {
+        if (current) {
+          setArrival({ network: checking, phase: 'missed' });
+        }
+      });
+    return () => {
+      current = false;
+    };
+  }, [checking, availability, finishReturn]);
 
   useEffect(() => {
     const target = focusNext.current;
@@ -180,8 +245,12 @@ export function SocialsPanel({ socials, health, open, onToggle, returned, onRetu
               <SocialRow
                 key={social.id}
                 social={social}
+                fresh={arrival?.phase === 'connected' && arrival.fresh.some((one) => one.id === social.id)}
                 onOpen={(from) => {
                   openDialog({ step: 'connected', id: social.id }, from);
+                }}
+                onReconnect={(network, from) => {
+                  openDialog({ step: 'hosted', network, reconnect: true }, from);
                 }}
                 onTest={socials.test}
                 onDisconnect={disconnect}
@@ -202,6 +271,15 @@ export function SocialsPanel({ socials, health, open, onToggle, returned, onRetu
           </button>
         ) : null}
         {off ? <p className="env-note">Socials are not switched on for this server.</p> : null}
+        {arrival === null ? null : (
+          <ArrivalNote
+            arrival={arrival}
+            socials={socials}
+            onDismiss={() => {
+              setArrival(null);
+            }}
+          />
+        )}
       </>
     );
   }
@@ -237,12 +315,108 @@ export function SocialsPanel({ socials, health, open, onToggle, returned, onRetu
   );
 }
 
+/** Props of {@link ArrivalNote}. */
+interface ArrivalNoteProps {
+  /** Where the return has come to. */
+  arrival: Arrival;
+  /** The project's socials, which try the network again. */
+  socials: Socials;
+  /** Puts the line away. */
+  onDismiss: () => void;
+}
+
+/**
+ * Renders what a return from a hosted sign-in page came to, under the list: that it is being
+ * checked, the account it connected, or that it connected none, with a way to try again.
+ *
+ * @param props The component's props.
+ * @returns The line.
+ */
+function ArrivalNote({ arrival, socials, onDismiss }: ArrivalNoteProps) {
+  const [going, setGoing] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const name = networkName(arrival.network);
+
+  /** Leaves for the network's sign-in page again; stays here with the refusal where it cannot. */
+  async function again(): Promise<void> {
+    setGoing(true);
+    setError(null);
+    try {
+      await socials.connectHosted(arrival.network);
+    } catch (failure) {
+      setError(failure);
+      setGoing(false);
+    }
+  }
+
+  const dismiss = (
+    <button type="button" className="icon-btn icon-btn-sm -my-1 -mr-1" aria-label="Dismiss" title="Dismiss" onClick={onDismiss}>
+      <X aria-hidden="true" />
+    </button>
+  );
+  let note;
+  if (arrival.phase === 'checking') {
+    note = (
+      <p className="env-note flex items-center gap-2">
+        <span className="spinner size-3" aria-hidden="true" />
+        Checking your {name} connection&hellip;
+      </p>
+    );
+  } else if (arrival.phase === 'connected') {
+    note = (
+      <Notice tone="ok" action={dismiss}>
+        <span className="text-sm">
+          {name} connected: {postsAs(arrival.first)}. This project&rsquo;s agent can post there now; it asks before
+          each post.
+        </span>
+      </Notice>
+    );
+  } else {
+    note = (
+      <Notice tone="info" action={dismiss}>
+        <span className="text-sm">{name} wasn&rsquo;t connected. Try again?</span>
+        <div className="mt-2">
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm h-7 px-2.5 text-xs"
+            disabled={going}
+            onClick={() => {
+              void again();
+            }}
+          >
+            {going ? (
+              <span className="spinner size-3" aria-hidden="true" />
+            ) : (
+              <SocialMark network={arrival.network} name={name} className="size-3.5" />
+            )}
+            Try again
+          </button>
+        </div>
+      </Notice>
+    );
+  }
+  return (
+    <div role="status" className="mt-2">
+      {note}
+      {error === null ? null : (
+        <div className="mt-2">
+          <ErrorNotice error={error} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Props of {@link SocialRow}. */
 interface SocialRowProps {
   /** The social. */
   social: Social;
+  /** Whether it is the account a return from its network's sign-in page just connected, which the row lights. */
+  fresh: boolean;
   /** Opens it in the connect dialog, from the row's name. */
   onOpen: (from: HTMLElement) => void;
+  /** Opens its network's step of the connect dialog again, for an account that needs signing in again. */
+  onReconnect: (network: HostedNetwork, from: HTMLElement) => void;
   /** Posts a line to it saying it is connected. */
   onTest: (id: string) => Promise<unknown>;
   /** Disconnects it. */
@@ -250,14 +424,31 @@ interface SocialRowProps {
 }
 
 /**
+ * Says on a row's hover where it posts.
+ *
+ * @param social The social.
+ * @param network Its network's name.
+ * @returns The line.
+ */
+function postsTo(social: Social, network: string): string {
+  if (social.network !== 'discord') {
+    return social.needs_reconnect === true
+      ? `Sign in to ${network} again to keep posting to ${postsAs(social)}`
+      : `Posts to ${postsAs(social)} on ${network}`;
+  }
+  return social.server ? `Posts to the channel you picked in ${social.server} on ${network}` : `${social.name} · ${network}`;
+}
+
+/**
  * Renders one social as a row: its network's mark and its name, which open it in the connect
- * dialog, and at its right, where the pointer or the keyboard is, its test, its open in Discord, and
- * its disconnect, which asks first on a line under the row.
+ * dialog, its reconnect where its network asks for one, and at its right, where the pointer or the
+ * keyboard is, its test (a Discord channel's alone), its open on the network, and its disconnect,
+ * which asks first on a line under the row.
  *
  * @param props The component's props.
  * @returns The list item.
  */
-function SocialRow({ social, onOpen, onTest, onDisconnect }: SocialRowProps) {
+function SocialRow({ social, fresh, onOpen, onReconnect, onTest, onDisconnect }: SocialRowProps) {
   const nameId = useId();
   const questionId = useId();
   const [confirming, setConfirming] = useState(false);
@@ -266,7 +457,9 @@ function SocialRow({ social, onOpen, onTest, onDisconnect }: SocialRowProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const disconnectButton = useRef<HTMLButtonElement>(null);
-  const network = findSocialNetwork(social.network)?.name ?? social.network;
+  const network = networkName(social.network);
+  const testable = social.network === 'discord';
+  const reconnect = social.needs_reconnect === true && isHostedNetwork(social.network) ? social.network : null;
 
   useEffect(() => {
     if (!sent) {
@@ -322,13 +515,11 @@ function SocialRow({ social, onOpen, onTest, onDisconnect }: SocialRowProps) {
         }
       }}
     >
-      <div className="env-line">
+      <div className="env-line" data-fresh={fresh ? 'true' : undefined}>
         <button
           type="button"
           className="env-main"
-          title={
-            social.server ? `Posts to the channel you picked in ${social.server} on ${network}` : `${social.name} · ${network}`
-          }
+          title={postsTo(social, network)}
           onClick={(event) => {
             onOpen(event.currentTarget);
           }}
@@ -338,27 +529,42 @@ function SocialRow({ social, onOpen, onTest, onDisconnect }: SocialRowProps) {
             {social.name}
           </span>
         </button>
+        {reconnect === null ? null : (
+          <button
+            type="button"
+            className="btn btn-quiet btn-sm h-7 flex-none px-2 text-xs text-warn"
+            aria-describedby={nameId}
+            title={`Sign in to ${network} again`}
+            onClick={(event) => {
+              onReconnect(reconnect, event.currentTarget);
+            }}
+          >
+            Reconnect
+          </button>
+        )}
         <span className="env-end">
           <span className="env-actions" data-shown={confirming || testing || sent ? 'true' : undefined}>
-            <button
-              type="button"
-              className="icon-btn icon-btn-sm"
-              aria-label={sent ? 'Test sent' : 'Send a test'}
-              aria-describedby={nameId}
-              title={sent ? 'Test sent' : 'Send a test'}
-              disabled={testing || busy}
-              onClick={() => {
-                void test();
-              }}
-            >
-              {testing ? (
-                <span className="spinner size-3" aria-hidden="true" />
-              ) : sent ? (
-                <Check className="text-ok" aria-hidden="true" />
-              ) : (
-                <Send aria-hidden="true" />
-              )}
-            </button>
+            {testable ? (
+              <button
+                type="button"
+                className="icon-btn icon-btn-sm"
+                aria-label={sent ? 'Test sent' : 'Send a test'}
+                aria-describedby={nameId}
+                title={sent ? 'Test sent' : 'Send a test'}
+                disabled={testing || busy}
+                onClick={() => {
+                  void test();
+                }}
+              >
+                {testing ? (
+                  <span className="spinner size-3" aria-hidden="true" />
+                ) : sent ? (
+                  <Check className="text-ok" aria-hidden="true" />
+                ) : (
+                  <Send aria-hidden="true" />
+                )}
+              </button>
+            ) : null}
             {social.url === null ? null : (
               <a
                 className="icon-btn icon-btn-sm"

@@ -392,8 +392,11 @@ export const SOCIAL_RESULT_PARAMETER = 'social';
 /** The query parameter that names the social Discord's callback connected, beside its outcome. */
 export const SOCIAL_ID_PARAMETER = 'social_id';
 
+/** The query parameter that names the network a return from a hosted sign-in page came back from, beside `social=returned`. */
+export const SOCIAL_NETWORK_PARAMETER = 'network';
+
 /**
- * The address to come back to from GitHub, or from Discord: the one given, or this page's, without
+ * The address to come back to from GitHub, Discord, or a hosted sign-in page: the one given, or this page's, without
  * the outcome parameters of an earlier attempt.
  *
  * @param back The address to come back to, where not this page's.
@@ -401,7 +404,13 @@ export const SOCIAL_ID_PARAMETER = 'social_id';
  */
 export function returnAddress(back?: URL): string {
   const address = new URL(back ?? window.location.href);
-  for (const parameter of [GITHUB_RESULT_PARAMETER, EPIC_RESULT_PARAMETER, SOCIAL_RESULT_PARAMETER, SOCIAL_ID_PARAMETER]) {
+  for (const parameter of [
+    GITHUB_RESULT_PARAMETER,
+    EPIC_RESULT_PARAMETER,
+    SOCIAL_RESULT_PARAMETER,
+    SOCIAL_ID_PARAMETER,
+    SOCIAL_NETWORK_PARAMETER,
+  ]) {
     address.searchParams.delete(parameter);
   }
   return address.href;

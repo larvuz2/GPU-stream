@@ -315,7 +315,8 @@ export interface Health {
   media_limit_bytes: number | null;
   /**
    * The ways each social network can be connected here, by the catalog's network identifier, such as
-   * `{ discord: ['webhook', 'oauth'] }`. It is empty where the control plane cannot keep a social's
+   * `{ discord: ['webhook', 'oauth'], instagram: ['upload-post'] }`; a network with no ways, or
+   * none named, is not offered here. It is empty where the control plane cannot keep a social's
    * credential, and from one that does not report it, which has no socials either.
    */
   socials: Readonly<Record<string, readonly SocialWay[]>>;
@@ -1318,16 +1319,40 @@ export interface RepoLink {
 export const MAX_REPOS = 8;
 
 /**
- * The ways a social network can be connected: by a webhook the person made and pasted, or through
- * the network's own page, where they pick the place and the network makes the webhook.
+ * The ways a social network can be connected: by a webhook the person made and pasted, through
+ * the network's own page, where they pick the place and the network makes the webhook, or through
+ * the hosted sign-in page of the posting service the control plane uses for the networks in
+ * {@link HOSTED_NETWORKS}, where the person signs in to the network and comes back.
  */
-const SOCIAL_WAYS = ['webhook', 'oauth'] as const;
+const SOCIAL_WAYS = ['webhook', 'oauth', 'upload-post'] as const;
 
 /** One way a social network can be connected. */
 export type SocialWay = (typeof SOCIAL_WAYS)[number];
 
 /**
- * A place a project's agent posts to, such as one Discord channel.
+ * The networks connected through a hosted sign-in page (`upload-post`): the person signs in to the
+ * network there and comes back to the address they left from with `?social=returned&network=`,
+ * after which the page asks the control plane to read what they connected
+ * ({@link ControlPlane.syncSocials}). Their accounts post as the person's own, and none takes the
+ * test post Discord's channels do.
+ */
+export const HOSTED_NETWORKS = ['instagram', 'tiktok', 'youtube'] as const;
+
+/** A network connected through a hosted sign-in page. */
+export type HostedNetwork = (typeof HOSTED_NETWORKS)[number];
+
+/**
+ * Checks a value into a {@link HostedNetwork}.
+ *
+ * @param value The value, such as a social's network or a return's `network` parameter.
+ * @returns Whether it names one of {@link HOSTED_NETWORKS}.
+ */
+export function isHostedNetwork(value: unknown): value is HostedNetwork {
+  return oneOf(HOSTED_NETWORKS)(value);
+}
+
+/**
+ * A place a project's agent posts to, such as one Discord channel or one Instagram account.
  *
  * It belongs to the one project it was connected in: that project lists it and its agent posts to
  * it, and every other project has its own, none until one is connected there. Its credential never
@@ -1338,16 +1363,27 @@ export interface Social {
   id: string;
   /** Its network, by the catalog's identifier (`socials` in `catalog.json`), such as `discord`. */
   network: string;
-  /** The person's name for it, else its server's name, else the webhook's name in Discord. */
+  /** The person's name for it, else its server's name, else the webhook's name in Discord, else the account's handle. */
   name: string;
   /** How it was connected. */
   via: SocialWay;
   /**
-   * The server its channel is in, where Discord's page named it; `null` for a pasted webhook, and
-   * absent from a control plane that did not read it yet.
+   * The server its channel is in, where Discord's page named it; `null` for a pasted webhook and an
+   * account of a {@link HostedNetwork}, and absent from a control plane that did not read it yet.
    */
   server?: string | null;
-  /** The page that opens the channel in Discord, or `null` where Discord did not say its server. */
+  /**
+   * The account it posts as on a {@link HostedNetwork}, as the network shows it (with or without
+   * its `@`); `null` for a Discord channel or an account whose handle is not known, and absent from
+   * a control plane from before those networks.
+   */
+  handle?: string | null;
+  /**
+   * Whether the network no longer takes posts from it until the person signs in again (a hosted
+   * network's sign-in expired or was revoked); absent, as `false`, from an older control plane.
+   */
+  needs_reconnect?: boolean;
+  /** The page that opens the channel or the account on its network, or `null` where that is not known. */
   url: string | null;
   /** When it was connected, as an ISO 8601 timestamp. */
   connected_at: string;
@@ -1649,13 +1685,28 @@ export interface ControlPlane {
    */
   connectDiscord(projectId: string, returnTo: string): Promise<string>;
   /**
+   * Returns the hosted sign-in page that connects in a project an account of a
+   * {@link HostedNetwork}, which comes back to `returnTo` with `?social=returned&network=` and the
+   * network, whatever the person did there. Rejects with 409 where the deployment has no room for
+   * another connection or the project has {@link MAX_SOCIALS}, and 503 where the network is not
+   * configured.
+   */
+  connectHostedSocial(projectId: string, network: HostedNetwork, returnTo: string): Promise<string>;
+  /**
+   * Reads again from the hosted networks the accounts connected in a project, adding those signed
+   * in to since, marking those that need signing in again, and answers the project's socials,
+   * oldest first, as {@link ControlPlane.socials} does.
+   */
+  syncSocials(projectId: string): Promise<Social[]>;
+  /**
    * Renames one of a project's socials; rejects with 400 for an empty name or one over
    * {@link SOCIAL_NAME_LIMIT} characters, and 404 for a social of another project.
    */
   renameSocial(projectId: string, id: string, name: string): Promise<Social>;
   /**
-   * Posts one line to one of a project's socials saying it is connected. Rejects with 404 for a
-   * social of another project, 409 where Discord no longer takes its webhook (deleted in the
+   * Posts one line to one of a project's Discord socials saying it is connected. Rejects with 400
+   * for an account of a {@link HostedNetwork}, which takes no test post, 404 for a social of another
+   * project, 409 where Discord no longer takes its webhook (deleted in the
    * channel), and 502 where Discord did not answer.
    */
   testSocial(projectId: string, id: string): Promise<SocialTest>;
@@ -2627,6 +2678,8 @@ const isSocial: Guard<Social> = (value): value is Social =>
   isString(value.name) &&
   oneOf(SOCIAL_WAYS)(value.via) &&
   optional(isNullableString)(value.server) &&
+  optional(isNullableString)(value.handle) &&
+  optional(isBoolean)(value.needs_reconnect) &&
   nullable(isWebUrl)(value.url) &&
   isString(value.connected_at) &&
   isNullableString(value.last_posted_at);
@@ -3187,6 +3240,13 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
         'url',
         isWebUrl,
       ),
+    connectHostedSocial: async (projectId, network, returnTo) =>
+      field(
+        await request('POST', socialsPath(projectId, `/${network}/connect`), { return_to: returnTo }),
+        'url',
+        isWebUrl,
+      ),
+    syncSocials: async (projectId) => parseSocials(await request('POST', socialsPath(projectId, '/sync'))),
     renameSocial: async (projectId, id, name) =>
       field(await request('PATCH', socialPath(projectId, id), { name }), 'social', isSocial),
     testSocial: async (projectId, id) => {
