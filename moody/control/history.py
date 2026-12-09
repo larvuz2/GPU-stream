@@ -26,7 +26,8 @@ edit is an entry added instead:
   kept as a compaction entry (`History.compact`); reading the conversation
   starts from the last such entry, as a message that tells the summary
   (`summarized`), followed by what came after it. The entries before stay in
-  the database, never sent again. Where the model's provider compacts on its
+  the database, never sent again and never read again either: the store
+  reads a transcript from its last compaction on (`Transcript.load`). Where the model's provider compacts on its
   own side (`can` holds `compaction`), its compaction is a block of a reply
   like any other, and the loop's own is only the fallback for a conversation
   the provider still says is too long.

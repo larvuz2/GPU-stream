@@ -914,7 +914,7 @@ class Store:
         "no_approval": (404, "The agent is not waiting for that approval."),
     }
     # The database's functions that change nothing, so are sent again as a read is
-    READ_FUNCTIONS = frozenset({"moody_transcript_page"})
+    READ_FUNCTIONS = frozenset({"moody_transcript_start", "moody_transcript_page"})
     # How many times a read is sent before its failure stands, and the pause before the second, doubled for each after
     READ_ATTEMPTS = 3
     RETRY_SECONDS = 0.5

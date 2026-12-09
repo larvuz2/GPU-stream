@@ -80,6 +80,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 import anyio
 import httpx
 import pytest
+from claude_agent_sdk import get_session_messages_from_store, project_key_for_directory
 from claude_agent_sdk.testing import run_session_store_conformance
 from fastapi.testclient import TestClient
 
@@ -102,6 +103,7 @@ from definitions import (
 from looking import NoPicture, picture_of
 from loop import PREFIX, SDK_VARIABLES, Settings, Workspace, child_environment, loop_name
 from scripted_loop import Reply, ScriptedLoop
+from history import COMPACTION, SUMMARIZED, History
 from transcript import PAGE_BYTES, Transcript
 from turn import BUILT_INS, Blocks, fetchable, inside
 import generation
@@ -562,6 +564,21 @@ class FakeStore:
                                               "subpath": p_subpath, "uuid": entry.get("uuid"), "entry": entry})
             written += 1
         return written
+
+    def moody_transcript_start(self, p_project: str, p_project_key: str, p_session: str, p_subpath: str) -> int:
+        """The id a resume reads after: before the last compaction and the messages it keeps, 0 where one is missing or none."""
+        rows = [r for r in self.transcript(p_project, p_project_key) if (r["session_id"], r["subpath"]) == (p_session, p_subpath)]
+        boundary = next((r for r in reversed(rows)
+                         if r["entry"].get("type") == "compaction" or r["entry"].get("subtype") == "compact_boundary"), None)
+        if boundary is None:
+            return 0
+        kept = boundary["entry"].get("compactMetadata") or {}
+        listed = (kept.get("preservedMessages") or {}).get("uuids")
+        named = {(kept.get("preservedSegment") or {}).get("headUuid"), *(listed if isinstance(listed, list) else [])} - {None}
+        ids = {r["uuid"]: r["id"] for r in rows if r["uuid"] in named}
+        if len(ids) < len(named):
+            return 0
+        return min([boundary["id"], *ids.values()]) - 1
 
     def moody_transcript_page(
         self, p_project: str, p_project_key: str, p_session: str, p_subpath: str, p_after: int, p_bytes: int, p_rows: int
@@ -5836,6 +5853,163 @@ def test_a_transcript_is_read_in_pages_bounded_by_bytes_and_an_entry_heavier_tha
     assert [w for w in weights if w and w[0] > PAGE_BYTES] == [[len(json.dumps(entries[10]))]], "an entry heavier than a page is read alone"
 
 
+def compacted_sdk_transcript(compactions: int, turns: int = 3) -> list[dict[str, Any]]:
+    """A transcript as Claude Code writes one, in the shape it has: turns of parallel calls, a compaction amid the last.
+
+    A turn is the person's message and an attachment, a reply whose two calls
+    are two entries of one message, their results, metadata without a `uuid`,
+    and a closing reply. A compaction comes before the closing reply of a
+    round's last turn and keeps that turn's calls and results as they were:
+    the boundary follows them and names them (`preservedSegment`,
+    `preservedMessages`), and the summary, which the program links them back
+    after, comes next.
+    """
+    entries: list[dict[str, Any]] = []
+    parent: str | None = None
+    counter = itertools.count(1)
+
+    def add(kind: str, **fields: Any) -> dict[str, Any]:
+        nonlocal parent
+        entry = {"type": kind, "uuid": f"{kind}-{next(counter):04d}", "parentUuid": parent, "isSidechain": False, **fields}
+        entries.append(entry)
+        parent = entry["uuid"]
+        return entry
+
+    def answer(label: str) -> None:
+        add("assistant", message={"id": f"msg_{label}.end", "role": "assistant", "content": [{"type": "text", "text": "Done."}]})
+
+    for round_ in range(compactions + 1):
+        for step in range(turns):
+            label = f"{round_}.{step}"
+            entries.append({"type": "queue-operation", "operation": "enqueue", "content": f"Turn {label}"})
+            add("user", message={"role": "user", "content": [{"type": "text", "text": f"Turn {label}"}]})
+            add("attachment", attachment={"type": "skill_listing"})
+            calls = [
+                add("assistant", message={"id": f"msg_{label}", "role": "assistant", "content": [
+                    {"type": "tool_use", "id": f"toolu_{label}.{n}", "name": "mcp__moody__library_list", "input": {}}]})
+                for n in range(2)
+            ]
+            for n, call in enumerate(calls):
+                parent = call["uuid"]
+                add("user", message={"role": "user", "content": [{"type": "tool_result", "tool_use_id": f"toolu_{label}.{n}", "content": "[]"}]})
+            entries += [{"type": "last-prompt", "lastPrompt": f"Turn {label}"}, {"type": "mode", "mode": "normal"}]
+            if round_ == compactions or step < turns - 1:
+                answer(label)
+        if round_ == compactions:
+            break
+        kept = [entry["uuid"] for entry in entries if entry.get("uuid")][-4:]
+        tail, parent = parent, None
+        add("system", subtype="compact_boundary", logicalParentUuid=tail, compactMetadata={
+            "trigger": "auto", "preTokens": 95_000, "postTokens": 1_200,
+            "preservedSegment": {"headUuid": kept[0], "anchorUuid": f"summary-{round_}", "tailUuid": tail},
+            "preservedMessages": {"anchorUuid": f"summary-{round_}", "uuids": kept},
+        })
+        add("attachment", attachment={"type": "plan_mode"})
+        entries.append({"type": "user", "uuid": f"summary-{round_}", "parentUuid": parent, "isCompactSummary": True,
+                        "message": {"role": "user", "content": f"Summary {round_}"}})
+        parent = f"summary-{round_}"
+        answer(f"{round_}.summarized")
+    return entries
+
+
+def recorded_pages(store: FakeStore) -> list[int]:
+    """Record the row each page of a transcript read starts after, in the list returned."""
+    afters: list[int] = []
+    page_of = store.moody_transcript_page
+
+    def recorded(**arguments: Any) -> list[dict[str, Any]]:
+        afters.append(arguments["p_after"])
+        return page_of(**arguments)
+
+    store.moody_transcript_page = recorded
+    return afters
+
+
+SDK_KEY = {"project_key": "-tmp-loop-project-a", "session_id": "0b0c4f0e-0000-4000-8000-000000000001"}
+
+
+def test_a_compacted_transcript_is_read_from_its_last_compaction_with_the_messages_it_keeps_and_nothing_before():
+    store = FakeStore()
+    transcript = Transcript(store, "project-a")
+    entries = compacted_sdk_transcript(compactions=3)
+    anyio.run(transcript.append, SDK_KEY, entries)
+    afters = recorded_pages(store)
+    boundary = max(index for index, entry in enumerate(entries) if entry.get("subtype") == "compact_boundary")
+    head = next(index for index, entry in enumerate(entries)
+                if entry.get("uuid") == entries[boundary]["compactMetadata"]["preservedSegment"]["headUuid"])
+    assert head < boundary
+    assert anyio.run(transcript.load, SDK_KEY) == entries[head:], "the read starts at the messages the last compaction keeps"
+    rows = sorted(store.tables["agent_transcripts"].values(), key=lambda row: row["id"])
+    assert afters[0] == rows[head]["id"] - 1, "no row before them is asked for"
+    assert len(entries[head:]) < len(entries) / 3
+
+
+def test_a_transcript_never_compacted_is_read_whole_and_the_moody_loops_compaction_starts_its_read():
+    store = FakeStore()
+    transcript = Transcript(store, "project-a")
+    whole = compacted_sdk_transcript(compactions=0)
+    anyio.run(transcript.append, SDK_KEY, whole)
+    assert anyio.run(transcript.load, SDK_KEY) == whole
+
+    conversation = History(transcript, "0b0c4f0e-0000-4000-8000-000000000002")
+    said = [{"id": f"m-{n}", "role": role, "parts": [{"type": "text", "text": f"Said {n}"}]}
+            for n, role in enumerate(["user", "assistant"] * 3)]
+    anyio.run(conversation.append, said[:4])
+    anyio.run(conversation.compact, "They spoke of Mara.", "a-model")
+    anyio.run(conversation.append, said[4:])
+    afters = recorded_pages(store)
+    read = anyio.run(transcript.load, conversation.key)
+    assert [entry["type"] for entry in read] == [COMPACTION, "user", "assistant"], "the read starts at the compaction"
+    assert afters[0] > 0
+    told = anyio.run(conversation.load)
+    assert told[0]["parts"][0]["text"].startswith(SUMMARIZED) and [m["id"] for m in told[1:]] == ["m-4", "m-5"]
+
+
+def test_a_subagents_transcript_is_read_from_its_own_last_compaction_and_the_sessions_from_its_own():
+    store = FakeStore()
+    transcript = Transcript(store, "project-a")
+    subagent = {**SDK_KEY, "subpath": "subagents/agent-1"}
+    own, theirs = compacted_sdk_transcript(compactions=0), compacted_sdk_transcript(compactions=2)
+    anyio.run(transcript.append, subagent, theirs)
+    anyio.run(transcript.append, SDK_KEY, own)
+    assert anyio.run(transcript.load, SDK_KEY) == own, "a subagent's compaction is not the session's"
+    read = anyio.run(transcript.load, subagent)
+    assert read == theirs[-len(read):] and len(read) < len(theirs) / 2
+
+
+def test_a_compaction_whose_kept_messages_are_missing_has_its_transcript_read_whole():
+    store = FakeStore()
+    transcript = Transcript(store, "project-a")
+    entries = compacted_sdk_transcript(compactions=2)
+    boundary = max(index for index, entry in enumerate(entries) if entry.get("subtype") == "compact_boundary")
+    head = entries[boundary]["compactMetadata"]["preservedSegment"]["headUuid"]
+    without_head = [entry for entry in entries if entry.get("uuid") != head]
+    anyio.run(transcript.append, SDK_KEY, without_head)
+    assert anyio.run(transcript.load, SDK_KEY) == without_head
+
+
+def test_the_sdks_reader_finds_the_same_conversation_in_the_shortened_read_as_in_the_whole_transcript():
+    store = FakeStore()
+    shortened = Transcript(store, "project-a")
+    entries = compacted_sdk_transcript(compactions=3)
+    anyio.run(shortened.append, SDK_KEY, entries)
+
+    class Whole(Transcript):
+        async def load(self, key: dict[str, str]) -> list[dict[str, Any]]:
+            return [row["entry"] for row in sorted(store.tables["agent_transcripts"].values(), key=lambda row: row["id"])]
+
+    directory = "/tmp/loop/project-a"
+    key = {**SDK_KEY, "project_key": project_key_for_directory(directory)}
+    for row in store.tables["agent_transcripts"].values():
+        row["project_key"] = key["project_key"]
+    found = anyio.run(get_session_messages_from_store, Whole(store, "project-a"), key["session_id"], directory)
+    assert len(anyio.run(shortened.load, key)) < len(entries) / 3
+    assert found and [(m.type, m.uuid, m.message) for m in found] == [
+        (m.type, m.uuid, m.message)
+        for m in anyio.run(get_session_messages_from_store, shortened, key["session_id"], directory)
+    ]
+
+
 def test_a_session_whose_transcript_outweighs_one_read_of_the_data_api_still_resumes_whole(studio):
     client, model, store = studio.client, studio.model, studio.store
     film = new_project(client)
@@ -8137,6 +8311,8 @@ def test_the_store_sends_a_read_again_after_a_server_error_or_a_failed_request_a
     assert store.rows("projects", id="eq.p") == [{"id": 1, "entry": {}}] and len(sent) == 3
     failures[page] = [503, httpx.ReadTimeout("timed out")]
     assert store.rpc("moody_transcript_page", p_after=0) == [{"id": 1, "entry": {}}] and len(sent) == 6
+    failures["/rest/v1/rpc/moody_transcript_start"] = [500]
+    assert store.rpc("moody_transcript_start", p_session="s") == [{"id": 1, "entry": {}}] and len(sent) == 8
 
     sent.clear()
     failures["/rest/v1/projects"] = [500, 500, 500, 500]

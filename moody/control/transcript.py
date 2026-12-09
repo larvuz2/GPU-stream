@@ -33,6 +33,20 @@ megabytes, so a page of a fixed number of rows can be heavy enough to be
 canceled every time it is asked for, which would leave the session impossible
 to resume. Both loops resume through `Transcript.load` (the SDK's, and Moody's
 own through `history.History`), so both read this way.
+
+A read starts at the transcript's last compaction: neither loop sends
+anything before it to the model again, so the rows before it stay in the
+table and are not read. `moody_transcript_start` finds where without reading
+any entry but the compaction's. Moody's own is a `compaction` entry; Claude
+Code's is a `compact_boundary` written after the newest messages it keeps
+word for word, which it names and links back in after its summary, so that
+read starts at the earliest of them. Where one of them is missing, the whole
+transcript is read, as it always may be. A subagent's transcript (its
+`subpath`) is read from its own last compaction. What the loops take from the
+read is what they took from the whole transcript: `history.History` and the
+SDK's reader of a session's messages (`agent.py`'s `history`) start at the
+compaction, and Claude Code resumed from either sends the model the same
+request.
 """
 
 from __future__ import annotations
@@ -89,7 +103,7 @@ class Transcript(SessionStore):
         )
 
     async def load(self, key: SessionKey) -> list[SessionStoreEntry] | None:
-        """A transcript's entries as they were appended, or nothing for one never written.
+        """A transcript's entries as they were appended from its last compaction on, or nothing for one never written.
 
         Read in pages of at most `PAGE_BYTES` of JSON, each after the last row
         of the one before, until a page comes back empty.
@@ -97,9 +111,15 @@ class Transcript(SessionStore):
         return await anyio.to_thread.run_sync(self.read, key) or None
 
     def read(self, key: SessionKey) -> list[SessionStoreEntry]:
-        """Every entry of a transcript, in order, a page at a time (`load`)."""
+        """A transcript's entries from where `moody_transcript_start` says a resume starts, in order, a page at a time (`load`)."""
         entries: list[SessionStoreEntry] = []
-        after = 0
+        after = self.store.rpc(
+            "moody_transcript_start",
+            p_project=self.project_id,
+            p_project_key=key["project_key"],
+            p_session=key["session_id"],
+            p_subpath=key.get("subpath") or "",
+        )
         while page := self.store.rpc(
             "moody_transcript_page",
             p_project=self.project_id,

@@ -133,9 +133,9 @@ then
 [`20261203000000_many_machines.sql`](supabase/migrations/20261203000000_many_machines.sql),
 which lifts the cap of one machine per account, then the later ones in date
 order, each of which says at its top what it adds; the newest,
-[`20261214000000_account_secrets.sql`](supabase/migrations/20261214000000_account_secrets.sql),
-keeps the secrets a person sets for their account's agents (`account_secrets`). A
-project that already ran the earlier ones runs
+[`20261217000000_transcript_start.sql`](supabase/migrations/20261217000000_transcript_start.sql),
+has a resumed session read its transcript from its last compaction on
+(`moody_transcript_start`). A project that already ran the earlier ones runs
 only those it has not. `github_app` deletes the GitHub connections an OAuth
 App made before, whose users connect again. `agent_loop` drops
 `agent_messages`, the conversation the agent replayed to the model before it
