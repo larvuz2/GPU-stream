@@ -100,7 +100,7 @@
  * page as Discord's callback would, and a return that names a social
  * (`?demo&project=&social=connected&social_id=`) opens with that social connected through Discord's
  * page in the project the address names, named after the server picked there. Instagram, TikTok,
- * and YouTube go the same way: their sign-in page is not the demo's to show either, so connecting
+ * YouTube, and X go the same way: their sign-in page is not the demo's to show either, so connecting
  * one comes straight back with `?social=returned&network=`, and the first sync of the project the
  * address names then finds the club's account on that network connected there (or, for one that
  * needed a reconnect, taking posts again), as the control plane's sync would after a sign-in.
@@ -139,6 +139,7 @@ import {
   ALWAYS,
   ApiError,
   DESKTOP_STREAM,
+  HOSTED_NETWORKS,
   MAX_REPOS,
   MAX_SOCIALS,
   NETWORK_ERROR,
@@ -1963,6 +1964,7 @@ const HOSTED_ACCOUNTS: Readonly<Record<HostedNetwork, { handle: string; url: str
   instagram: { handle: '@shortfilmclub', url: 'https://www.instagram.com/shortfilmclub/' },
   tiktok: { handle: '@shortfilmclub', url: 'https://www.tiktok.com/@shortfilmclub' },
   youtube: { handle: '@ShortFilmClub', url: 'https://www.youtube.com/@ShortFilmClub' },
+  x: { handle: 'shortfilmclub', url: 'https://x.com/shortfilmclub' },
 };
 
 /**
@@ -2240,7 +2242,7 @@ export function createDemoControlPlane(
     socials:
       discordWays.length === 0
         ? {}
-        : { discord: discordWays, instagram: ['upload-post'], tiktok: ['upload-post'], youtube: ['upload-post'] },
+        : { discord: discordWays, ...Object.fromEntries(HOSTED_NETWORKS.map((network) => [network, ['upload-post'] as const])) },
   };
 
   /**

@@ -181,7 +181,7 @@
   shows it to itself and to the person's own log, never to another account. An agent steered by what it reads
   (a page, a repository, an answer) acts with the account's secrets as the account would: that is the account's
   power, not a crossing. Shared games, the play site, published pages, and the admin site read none of them.
-- Moody's Instagram, TikTok, and YouTube socials (`moody/control/uploadpost.py`, `Sessions.upload_post_connect`,
+- Moody's Instagram, TikTok, YouTube, and X socials (`moody/control/uploadpost.py`, `Sessions.upload_post_connect`,
   `Sessions.sync_socials`, and the routes `POST /v1/projects/{id}/socials/{network}/connect` and
   `POST /v1/projects/{id}/socials/sync`): reached through Upload-Post (`api.upload-post.com`, an outbound service) with
   the deployment's one API key (`UPLOAD_POST_API_KEY`), a credential that reaches every profile of the deployment's

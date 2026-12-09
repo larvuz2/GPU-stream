@@ -1,7 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Upload-Post: the service through which a project posts to Instagram, TikTok, and YouTube.
+"""Upload-Post: the service through which a project posts to Instagram, TikTok, YouTube, and X.
 
 Upload-Post (`API_URL`) holds the platforms' sign-ins and posts with them; the
 control plane reaches it with the deployment's API key (`Authorization:
@@ -20,9 +20,10 @@ entry per platform, an object for a connected account and an empty string or
 nothing for none. `preserve_settings` is never sent beside the page's other
 settings, which Upload-Post refuses (`preserve_settings_conflict`).
 
-A post (`UploadPost.publish`) is one multipart upload, a video (`/api/upload`)
-or images (`/api/upload_photos`), with `async_upload` so Upload-Post answers at
-once with a request id; its status (`/api/uploadposts/status`) is then read
+A post (`UploadPost.publish`) is one upload of the kind `check_post` tells from
+its files: a video (`/api/upload`) or images (`/api/upload_photos`) as a
+multipart form, or text alone (`/api/upload_text`, X's alone of these networks),
+each with `async_upload` so Upload-Post answers at once with a request id; its status (`/api/uploadposts/status`) is then read
 every `POLL_SECONDS` until it is `completed` or `failed`, or `WAIT_SECONDS`
 have gone by, when the post is reported as still publishing rather than as a
 failure. A short upload may be answered at once instead, with each platform's
@@ -30,7 +31,17 @@ result. The fields each network reads (`post_fields`) follow Upload-Post's
 documentation: YouTube's title and description and `privacyStatus`, TikTok's
 caption as `title` on a video and `tiktok_description` beside a short `title`
 on images, with `privacy_level` sent only for a private post (a video without
-one keeps the account's own default), and Instagram's caption as `description`.
+one keeps the account's own default), Instagram's caption as `description`, and
+X's post as `title`, which X reads as the post's text on every kind of upload.
+
+An X post is one post of up to `X_TEXT_MOST` characters. Upload-Post splits
+longer text into a thread of its own accord, and publishes it as one long post
+for X Premium (`x_long_text_as_post`), which is never sent: a longer text is
+refused with its count instead, so what the person approved is what goes out.
+The count is the text's length in code points, where X weighs some characters
+(most emoji and CJK) as two and a link as 23; and Upload-Post strips links from
+X posts unless the deployment's plan has its X Links add-on, so a post's links
+may not appear.
 
 Upload-Post's refusals come back as `UploadPostError` with its status, what it
 said (its `message` or `error`, never the advice it appends for agents), and
@@ -49,8 +60,8 @@ import httpx
 
 API_URL = "https://api.upload-post.com/api"
 # The networks Upload-Post connects for Moody, by the id Moody and Upload-Post both give them, and their names
-INSTAGRAM, TIKTOK, YOUTUBE = "instagram", "tiktok", "youtube"
-TITLES = {INSTAGRAM: "Instagram", TIKTOK: "TikTok", YOUTUBE: "YouTube"}
+INSTAGRAM, TIKTOK, YOUTUBE, X = "instagram", "tiktok", "youtube", "x"
+TITLES = {INSTAGRAM: "Instagram", TIKTOK: "TikTok", YOUTUBE: "YouTube", X: "X"}
 NETWORKS = tuple(TITLES)
 # How a social of these networks is connected, as the database's `social_accounts.via` takes it
 VIA = "upload-post"
@@ -77,16 +88,29 @@ YOUTUBE_TEXT_MOST = 5000
 CAPTION_MOST = 2200
 TIKTOK_PHOTO_TITLE_MOST = 90
 TIKTOK_PHOTO_TEXT_MOST = 4000
-# The most images one post carries on each network that takes images
-IMAGES_MOST = {INSTAGRAM: 10, TIKTOK: 35}
+# The longest X post, one post rather than a thread
+X_TEXT_MOST = 280
+# The most images one post carries on each network that takes images; X puts more than four in a thread
+IMAGES_MOST = {INSTAGRAM: 10, TIKTOK: 35, X: 4}
 # The files each network takes, by extension: videos everywhere, and images where a network posts them
 VIDEO_EXTENSIONS = frozenset({".mp4", ".mov", ".m4v", ".webm"})
-IMAGE_EXTENSIONS = {INSTAGRAM: frozenset({".jpg", ".jpeg", ".png", ".webp"}), TIKTOK: frozenset({".jpg", ".jpeg", ".webp"})}
-# The privacy a post may ask for, and what each network calls it; Instagram has none
+IMAGE_EXTENSIONS = {
+    INSTAGRAM: frozenset({".jpg", ".jpeg", ".png", ".webp"}),
+    TIKTOK: frozenset({".jpg", ".jpeg", ".webp"}),
+    X: frozenset({".jpg", ".jpeg", ".png", ".gif", ".webp"}),
+}
+# The kinds of post, by what they carry, and the endpoint each goes to
+VIDEO, PHOTOS, TEXT = "video", "photos", "text"
+ENDPOINTS = {VIDEO: "/upload", PHOTOS: "/upload_photos", TEXT: "/upload_text"}
+# The privacy a post may ask for, and what each network calls it; Instagram and X have none
 PRIVACIES = ("public", "unlisted", "private")
 TIKTOK_PRIVATE = "SELF_ONLY"
 # What Upload-Post says of a profile the plan has no room for
 PROFILE_LIMIT = "PROFILE_LIMIT_REACHED"
+# What Upload-Post says of an X post past the account's daily limit, or past the plan's daily X allowance: nothing
+# was sent; and of one X did not confirm, which may have gone out and is never sent again
+X_DAILY_LIMIT = frozenset({"x_daily_write_limit", "x_daily_budget_reached"})
+X_UNKNOWN_OUTCOME = frozenset({"x_unknown_outcome", "x_write_outcome_unknown"})
 
 
 class UploadPostError(Exception):
@@ -150,7 +174,7 @@ def is_image(network: str, name: str) -> bool:
 def profile_url(network: str, handle: str) -> str | None:
     """The address of an account's public profile, from its handle as Upload-Post gave it; nothing where it cannot be told.
 
-    Instagram's and TikTok's follow from the handle. A YouTube channel's
+    Instagram's, TikTok's, and X's follow from the handle. A YouTube channel's
     follows only from a handle Upload-Post gave with its `@`, since a channel
     is otherwise named by its title, which is no address.
     """
@@ -162,18 +186,25 @@ def profile_url(network: str, handle: str) -> str | None:
         return f"https://www.instagram.com/{bare}/"
     if network == TIKTOK:
         return f"https://www.tiktok.com/@{bare}"
+    if network == X:
+        return f"https://x.com/{bare}"
     if network == YOUTUBE and handle.startswith("@"):
         return f"https://www.youtube.com/{handle}"
     return None
 
 
-def check_post(network: str, files: list[str], text: str, title: str, privacy: str) -> bool:
-    """Refuse a post the network would, by its files' names, before any file is read; whether it is a video.
+def check_post(network: str, files: list[str], text: str, title: str, privacy: str) -> str:
+    """Refuse a post the network would, by its files' names, before any file is read; the kind of post it is.
 
-    YouTube takes one video and a title. Instagram and TikTok take one video,
-    or images of the kinds each posts, up to `IMAGES_MOST`; a video and
-    images together are not one post. Instagram has no privacy, and TikTok
-    no unlisted post.
+    YouTube takes one video and a title. Instagram, TikTok, and X take one
+    video, or images of the kinds each posts, up to `IMAGES_MOST`; a video and
+    images together are not one post. X alone takes text with no file, and
+    has no title: its post is the text (`post_fields`), so a title given
+    there is refused rather than dropped unseen. Instagram and X have no
+    privacy, and TikTok no unlisted post.
+
+    Returns:
+        `VIDEO`, `PHOTOS`, or `TEXT`, which says the endpoint the post goes to.
 
     Raises:
         ValueError: what is wrong with the post, in words the agent acts on.
@@ -181,12 +212,16 @@ def check_post(network: str, files: list[str], text: str, title: str, privacy: s
     name = TITLES[network]
     if privacy not in PRIVACIES:
         raise ValueError(f"privacy is one of {', '.join(PRIVACIES)}.")
-    if network == INSTAGRAM and privacy != "public":
-        raise ValueError("Instagram posts are public; it has no unlisted or private post.")
+    if network in (INSTAGRAM, X) and privacy != "public":
+        raise ValueError(f"{name} posts are public; it has no unlisted or private post.")
     if network == TIKTOK and privacy == "unlisted":
         raise ValueError("TikTok has no unlisted post: post it public, or private (only the account sees it).")
-    if not files:
+    if network == X and title.strip():
+        raise ValueError("X has no title: put the post's words in text.")
+    if not files and network != X:
         raise ValueError(f"A {name} post carries a video{'' if network == YOUTUBE else ' or images'}: give its files.")
+    if not files and not text.strip():
+        raise ValueError("An X post of text alone needs its words: give text.")
     videos = [one for one in files if is_video(one)]
     if network == YOUTUBE:
         if len(files) != 1 or not videos:
@@ -196,7 +231,7 @@ def check_post(network: str, files: list[str], text: str, title: str, privacy: s
     elif videos:
         if len(files) != 1:
             raise ValueError(f"A {name} post is one video, or images alone: post the video by itself.")
-    else:
+    elif files:
         wrong = [one for one in files if not is_image(network, one)]
         if wrong:
             kinds = ", ".join(sorted(extension.lstrip(".").upper() for extension in IMAGE_EXTENSIONS[network]))
@@ -206,20 +241,24 @@ def check_post(network: str, files: list[str], text: str, title: str, privacy: s
     if len(title) > TITLE_MOST or (network == TIKTOK and not videos and len(title) > TIKTOK_PHOTO_TITLE_MOST):
         most = TIKTOK_PHOTO_TITLE_MOST if network == TIKTOK and not videos else TITLE_MOST
         raise ValueError(f"The title holds {most} characters here; this has {len(title)}.")
+    if network == X and len(text) > X_TEXT_MOST:
+        raise ValueError(f"An X post holds {X_TEXT_MOST} characters; this has {len(text):,}. Shorten it to one post.")
     most = YOUTUBE_TEXT_MOST if network == YOUTUBE else TIKTOK_PHOTO_TEXT_MOST if network == TIKTOK and not videos else CAPTION_MOST
     if len(text) > most:
         raise ValueError(f"A {name} {'description' if network == YOUTUBE else 'caption'} holds {most:,} characters; this has {len(text):,}.")
-    return bool(videos)
+    return VIDEO if videos else PHOTOS if files else TEXT
 
 
-def post_fields(network: str, video: bool, text: str, title: str, privacy: str) -> dict[str, str]:
+def post_fields(network: str, kind: str, text: str, title: str, privacy: str) -> dict[str, str]:
     """The form fields a post sends beside its files, as Upload-Post reads them for the network (the module's docblock)."""
     if network == YOUTUBE:
         return {"title": title, "description": text or title, "privacyStatus": privacy}
     if network == INSTAGRAM:
         fields = {"description": text}
         return {**fields, "title": title} if title else fields
-    fields = {"title": text or title} if video else {"tiktok_description": text, **({"title": title} if title else {})}
+    if network == X:
+        return {"title": text} if text else {}
+    fields = {"title": text or title} if kind == VIDEO else {"tiktok_description": text, **({"title": title} if title else {})}
     return {**fields, "privacy_level": TIKTOK_PRIVATE} if privacy == "private" else fields
 
 
@@ -388,8 +427,11 @@ class UploadPost:
         if response.is_error and response.status_code != 404:
             raise _refusal(response)
 
-    def publish(self, username: str, network: str, files: list[Upload], fields: dict[str, str], video: bool) -> Published:
-        """Post files to a profile's account of one network, and wait up to `WAIT_SECONDS` for what came of it.
+    def publish(self, username: str, network: str, files: list[Upload], fields: dict[str, str], kind: str) -> Published:
+        """Post to a profile's account of one network, and wait up to `WAIT_SECONDS` for what came of it.
+
+        `kind` is what `check_post` said of the post: a video and images go up
+        in a multipart form, and text alone as the form's fields.
 
         Raises:
             UploadPostError: Upload-Post's refusal of the upload, 502 for the network's refusal of the post (what it
@@ -397,12 +439,16 @@ class UploadPost:
             httpx.HTTPError: Upload-Post did not answer.
         """
         form = {"user": username, "platform[]": network, "async_upload": "true", **fields}
-        parts = (
-            [("video", (files[0].name, files[0].data, files[0].media_type))]
-            if video
-            else [("photos[]", (one.name, one.data, one.media_type)) for one in files]
-        )
-        answered = self._sent(self.http.post("/upload" if video else "/upload_photos", data=form, files=parts))
+        if kind == TEXT:
+            sent = self.http.post(ENDPOINTS[TEXT], data=form)
+        else:
+            parts = (
+                [("video", (files[0].name, files[0].data, files[0].media_type))]
+                if kind == VIDEO
+                else [("photos[]", (one.name, one.data, one.media_type)) for one in files]
+            )
+            sent = self.http.post(ENDPOINTS[kind], data=form, files=parts)
+        answered = self._sent(sent)
         results = answered.get("results")
         if isinstance(results, dict) and network in results:
             return Published(self._outcome(network, results[network]), False, str(answered.get("request_id") or ""))

@@ -661,7 +661,7 @@ class Config:
     # it a channel is connected by pasting a webhook's address
     discord_client_id: str = ""
     discord_client_secret: str = ""
-    # Upload-Post's API key, through which a project posts to Instagram, TikTok, and YouTube (`uploadpost.py`); unset
+    # Upload-Post's API key, through which a project posts to Instagram, TikTok, YouTube, and X (`uploadpost.py`); unset
     # leaves those networks off
     upload_post_key: str = ""
     # Signs GitHub's `state` and seals the tokens it grants and a person's own Anthropic key; any long random string
@@ -795,7 +795,7 @@ class Config:
         """The ways each social network can be connected here, a network missing where it cannot be.
 
         Discord needs a secret to seal its webhooks under (`socials.py`);
-        Instagram, TikTok, and YouTube need Upload-Post's key and keep no
+        Instagram, TikTok, YouTube, and X need Upload-Post's key and keep no
         credential of their own (`uploadpost.py`).
         """
         if not self.supabase:
@@ -881,6 +881,13 @@ class Store:
     A refusal the database raises by name (`insufficient_credits`) comes back
     as `Refused`.
 
+    A read is sent again, a few times with a short pause, where the Data API
+    answers it with a server error or the request fails on the way (`read`):
+    a statement canceled by a passing lock or load, or a dropped connection,
+    would otherwise end a person's turn. Only reads are, since a write sent
+    twice may be done twice: a read of a table, and a call of one of the
+    database's functions that only reads (`READ_FUNCTIONS`).
+
     The key goes in the `apikey` header. A legacy `service_role` key is a JWT
     and is sent as the bearer token too, which is how the Data API takes its
     role from one; a secret key (`sb_secret_...`) is not a JWT and must not be,
@@ -906,6 +913,11 @@ class Store:
         "turn_running": (409, "The agent is still working on this project. Wait for it, or stop it."),
         "no_approval": (404, "The agent is not waiting for that approval."),
     }
+    # The database's functions that change nothing, so are sent again as a read is
+    READ_FUNCTIONS = frozenset({"moody_transcript_start", "moody_transcript_page"})
+    # How many times a read is sent before its failure stands, and the pause before the second, doubled for each after
+    READ_ATTEMPTS = 3
+    RETRY_SECONDS = 0.5
 
     def __init__(self, url: str, key: str) -> None:
         headers = {"apikey": key}
@@ -913,17 +925,43 @@ class Store:
             headers["Authorization"] = f"Bearer {key}"
         self.http = httpx.Client(base_url=url.rstrip("/"), headers=headers, timeout=20)
 
+    def read(self, method: str, path: str, **request: Any) -> httpx.Response:
+        """Send a request that changes nothing, again after a server error or a failed request, up to `READ_ATTEMPTS` times.
+
+        The last attempt's answer is returned whatever it is, and its
+        `httpx.TransportError` (a timeout, a refused or dropped connection) is
+        raised.
+        """
+        attempt = 1
+        while True:
+            try:
+                response = self.http.request(method, path, **request)
+                if response.status_code < 500 or attempt >= self.READ_ATTEMPTS:
+                    return response
+                failure = f"answered {response.status_code}"
+            except httpx.TransportError as error:
+                if attempt >= self.READ_ATTEMPTS:
+                    raise
+                failure = f"failed: {error!r}"
+            log.warning("Supabase read %s %s %s; sending it again", method, path, failure)
+            time.sleep(self.RETRY_SECONDS * 2 ** (attempt - 1))
+            attempt += 1
+
     def user_of_token(self, token: str) -> User | None:
         """The user a Supabase access token belongs to, as its auth server says, or nobody."""
-        response = self.http.get("/auth/v1/user", headers={"Authorization": f"Bearer {token}"})
+        response = self.read("GET", "/auth/v1/user", headers={"Authorization": f"Bearer {token}"})
         if response.status_code != 200:
             return None
         body = response.json()
         return User(id=body["id"], email=body.get("email") or "")
 
     def rpc(self, function: str, **arguments: Any) -> Any:
-        """Call one of the database's functions and return what it returned."""
-        response = self.http.post(f"/rest/v1/rpc/{function}", json=arguments)
+        """Call one of the database's functions and return what it returned; one that only reads, as a read (`read`)."""
+        path = f"/rest/v1/rpc/{function}"
+        if function in self.READ_FUNCTIONS:
+            response = self.read("POST", path, json=arguments)
+        else:
+            response = self.http.post(path, json=arguments)
         if response.status_code >= 400:
             message = response.json().get("message", "") if response.content else ""
             if message in self.REFUSALS:
@@ -933,7 +971,7 @@ class Store:
 
     def rows(self, table: str, **query: str) -> list[dict[str, Any]]:
         """Rows of a table, filtered and ordered as PostgREST's query parameters say."""
-        response = self.http.get(f"/rest/v1/{table}", params=query)
+        response = self.read("GET", f"/rest/v1/{table}", params=query)
         response.raise_for_status()
         return response.json()
 
@@ -5538,7 +5576,7 @@ class Sessions:
             raise Refused(409, f"Moody can no longer open {row['name']}. Disconnect it and connect the channel again.")
         return Webhook(found[0], found[1], row["name"], row["channel_id"], row["guild_id"])
 
-    # Instagram, TikTok, and YouTube, through the project's Upload-Post profile (`uploadpost.py`)
+    # Instagram, TikTok, YouTube, and X, through the project's Upload-Post profile (`uploadpost.py`)
 
     def require_upload_post(self, network: str) -> str:
         """The network, where this deployment connects it through Upload-Post.
@@ -5560,13 +5598,24 @@ class Sessions:
         Its status is never the person's own: a 401 is the deployment's key,
         a 403 its plan (a network or a profile the plan does not include),
         and a 429 its rate, so each is said as what it is and none is a 500.
+        X's own codes come first, whatever status carries them: its daily
+        limit is a 429 that no retry today mends, and a post X did not
+        confirm may be out already, so it is said to be checked on X rather
+        than posted again; nothing here posts it again either.
         """
         if isinstance(error, httpx.HTTPError):
             return Refused(502, "Upload-Post did not answer. Try again in a moment.")
         if error.code == uploadpost.PROFILE_LIMIT:
             return Refused(
                 409, "This deployment's Upload-Post plan has no profile left for another project. Ask its operator to "
-                "upgrade it, or disconnect Instagram, TikTok, and YouTube from a project that no longer posts there."
+                "upgrade it, or disconnect the accounts of a project that no longer posts there."
+            )
+        if error.code in uploadpost.X_DAILY_LIMIT:
+            return Refused(429, "X's daily post limit is reached, so nothing was sent. Post it again after midnight UTC.")
+        if error.code in uploadpost.X_UNKNOWN_OUTCOME:
+            return Refused(
+                502, "X did not confirm the post: it may or may not have gone out. Check the account on X before posting "
+                "again, or it may appear twice."
             )
         if error.status == 401:
             return Refused(502, "Upload-Post refused this deployment's key. Ask its operator to check UPLOAD_POST_API_KEY.")
@@ -5618,7 +5667,7 @@ class Sessions:
             raise self.upload_post_refusal(error) from error
 
     def sync_socials(self, user: User, project_id: str) -> list[dict[str, Any]]:
-        """Match a project's Instagram, TikTok, and YouTube socials to its Upload-Post profile, and list all its socials.
+        """Match a project's Upload-Post socials to its Upload-Post profile, and list all its socials.
 
         An account newly connected on the profile becomes a social, called by
         its display name, else its handle, else the network's name; one
@@ -5701,8 +5750,8 @@ class Sessions:
             log.warning("Upload-Post did not disconnect %s from project %s: %s", row["network"], row["project_id"], error)
 
     @staticmethod
-    def check_upload_post(row: dict[str, Any], names: list[str], text: str, title: str, privacy: str) -> bool:
-        """Refuse a post an Instagram, TikTok, or YouTube social cannot take, by its files' names; whether it is a video.
+    def check_upload_post(row: dict[str, Any], names: list[str], text: str, title: str, privacy: str) -> str:
+        """Refuse a post an Upload-Post social cannot take, by its files' names; the kind of post it is (`uploadpost.check_post`).
 
         Raises:
             Refused: 409 for a social that needs reconnecting, 400 as `uploadpost.check_post` does.
@@ -5719,7 +5768,7 @@ class Sessions:
     def post_upload_post(
         self, row: dict[str, Any], text: str, title: str, privacy: str, files: list[uploadpost.Upload]
     ) -> tuple[dict[str, Any], uploadpost.Published]:
-        """Post through an Instagram, TikTok, or YouTube social, and return its row as it now is and what came of the post.
+        """Post through an Upload-Post social, and return its row as it now is and what came of the post.
 
         The profile posted to is the one of the project the social belongs
         to, never one a caller names.
@@ -5727,10 +5776,10 @@ class Sessions:
         Raises:
             Refused: as `check_upload_post` does, and as `upload_post_refusal` says.
         """
-        video = self.check_upload_post(row, [one.name for one in files], text, title, privacy)
-        fields = uploadpost.post_fields(row["network"], video, text, title, privacy)
+        kind = self.check_upload_post(row, [one.name for one in files], text, title, privacy)
+        fields = uploadpost.post_fields(row["network"], kind, text, title, privacy)
         try:
-            published = self.upload_post.publish(uploadpost.profile_name(row["project_id"]), row["network"], files, fields, video)
+            published = self.upload_post.publish(uploadpost.profile_name(row["project_id"]), row["network"], files, fields, kind)
         except (UploadPostError, httpx.HTTPError) as error:
             raise self.upload_post_refusal(error) from error
         changed = self.store.update(
@@ -5810,7 +5859,7 @@ class Sessions:
         """Post one line through a social that says it is connected, naming its project; returns it and the message's link.
 
         Raises:
-            Refused: 404 as `project_social` does, 400 for an Instagram, TikTok, or YouTube social, where a post is
+            Refused: 404 as `project_social` does, 400 for an Upload-Post social, where a post is
                 public, and as `post_social` does.
         """
         project = self.owned_project(user, project_id)
@@ -5840,8 +5889,8 @@ class Sessions:
     def disconnect_social(self, user: User, project_id: str, social_id: str) -> None:
         """Forget one of the socials of one of the user's projects, and what Moody made for it elsewhere.
 
-        A webhook Moody made on Discord is deleted there, and an Instagram,
-        TikTok, or YouTube account is disconnected from the project's
+        A webhook Moody made on Discord is deleted there, and an account of
+        Upload-Post's networks is disconnected from the project's
         Upload-Post profile; either is best effort, and the social is
         forgotten all the same.
 

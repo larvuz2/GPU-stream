@@ -90,7 +90,7 @@ in the docblocks of [`control/agent.py`](control/agent.py),
 5. A Discord application, for "Continue on Discord" in the Socials panel:
    `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET`. Optional: without it a
    person connects a channel by pasting a webhook's address.
-6. An Upload-Post API key, for Instagram, TikTok, and YouTube in the Socials
+6. An Upload-Post API key, for Instagram, TikTok, YouTube, and X in the Socials
    panel: `UPLOAD_POST_API_KEY`. Optional: without it those networks are not
    offered.
 7. The deploy, whose address is the apps' callback (`<api>/v1/github/callback`,
@@ -133,9 +133,9 @@ then
 [`20261203000000_many_machines.sql`](supabase/migrations/20261203000000_many_machines.sql),
 which lifts the cap of one machine per account, then the later ones in date
 order, each of which says at its top what it adds; the newest,
-[`20261214000000_account_secrets.sql`](supabase/migrations/20261214000000_account_secrets.sql),
-keeps the secrets a person sets for their account's agents (`account_secrets`). A
-project that already ran the earlier ones runs
+[`20261217000000_transcript_start.sql`](supabase/migrations/20261217000000_transcript_start.sql),
+has a resumed session read its transcript from its last compaction on
+(`moody_transcript_start`). A project that already ran the earlier ones runs
 only those it has not. `github_app` deletes the GitHub connections an OAuth
 App made before, whose users connect again. `agent_loop` drops
 `agent_messages`, the conversation the agent replayed to the model before it
@@ -199,7 +199,7 @@ and set:
 | `GITHUB_APP_SLUG` | That app's name in its address, `https://github.com/apps/<slug>`, where "Don't see your repository?" sends a user to install it |
 | `EPIC_GITHUB_CLIENT_ID`, `EPIC_GITHUB_CLIENT_SECRET` | The client ID and a client secret of the OAuth App that reads packages, through which a user's own copy of Unreal Engine is pulled (below) |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | The client ID and secret of the Discord application through which a person picks a channel for a project's socials on Discord's own page (below); without them a channel is connected by its webhook's address. Socials need `MOODY_SECRET_KEY`, which seals each channel's webhook |
-| `UPLOAD_POST_API_KEY` | Upload-Post's API key, through which a project connects and posts to Instagram, TikTok, and YouTube (below); without it those networks are not offered. It never leaves the control plane |
+| `UPLOAD_POST_API_KEY` | Upload-Post's API key, through which a project connects and posts to Instagram, TikTok, YouTube, and X (below); without it those networks are not offered. It never leaves the control plane |
 | `MOODY_SECRET_KEY` | A long random string (`python -c 'import secrets; print(secrets.token_urlsafe(48))'`) that signs GitHub's `state` and encrypts the tokens GitHub grants and the Anthropic keys people bring (`STUDIO.md`). Changing it disconnects every GitHub and Epic connection, which their users connect again, and drops every person's own Anthropic key, whose turns run on Moody's key until they add it again, and every account's secrets, which their agents no longer get until they are set again. Without it, nobody can bring their own key or keep a secret |
 | `MOODY_INVITE_ONLY` | `true` to serve only the accounts the database's `invites` names (above); unset, anyone who signs in gets an account |
 | `MOODY_TEAM_EMAILS` | The accounts, by email and comma-separated, that may start apps of status `team` (Nuke) |
@@ -306,7 +306,7 @@ review: it asks for the `webhook.incoming` scope, which lets it post to the one
 channel the person picks, and `guilds`, which reads the name of the server that
 channel is in once to name the social, and nothing else of their account.
 
-**Instagram, TikTok, and YouTube.** A project's Socials panel connects these
+**Instagram, TikTok, YouTube, and X.** A project's Socials panel connects these
 through [Upload-Post](https://upload-post.com), which holds the platforms'
 sign-ins and posts with them. In Upload-Post's dashboard, create an API key
 and set it as `UPLOAD_POST_API_KEY`; nothing else is registered, and no
@@ -316,7 +316,9 @@ one of these networks (`moody-<project id>`) and deletes it with the project,
 so the plan's profile limit is the number of projects that can post there at
 once: where it is reached, connecting is refused with that said. The plan also
 decides which networks a profile may connect (TikTok, for one, is not on every
-plan), which Upload-Post's own refusal says.
+plan), which Upload-Post's own refusal says, and how many X posts a day it
+allows; Upload-Post also strips links from X posts unless the plan has its X
+Links add-on.
 
 **Unreal Engine.** The catalog offers it as `byol`: anyone may start it, and
 the editor comes once their own Epic account is linked, which the control plane
