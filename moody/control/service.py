@@ -209,6 +209,8 @@ from provider_anthropic import KeyUnchecked, key_accepted
 from socials import Discord, DiscordError, Upload, Webhook
 from turn import PRIORITIES
 import unreal
+import uploadpost
+from uploadpost import UploadPost, UploadPostError
 
 IDLE_SECONDS = 600
 LIFETIME_SECONDS = 8 * 3600
@@ -659,6 +661,9 @@ class Config:
     # it a channel is connected by pasting a webhook's address
     discord_client_id: str = ""
     discord_client_secret: str = ""
+    # Upload-Post's API key, through which a project posts to Instagram, TikTok, and YouTube (`uploadpost.py`); unset
+    # leaves those networks off
+    upload_post_key: str = ""
     # Signs GitHub's `state` and seals the tokens it grants and a person's own Anthropic key; any long random string
     secret_key: str = ""
     # The accounts, by email in lowercase, that may start apps of status `team`
@@ -787,11 +792,21 @@ class Config:
 
     @property
     def social_ways(self) -> dict[str, list[str]]:
-        """The ways each social network can be connected here (`socials.py`); none where a credential cannot be sealed."""
-        if not (self.supabase and self.secret_key):
+        """The ways each social network can be connected here, a network missing where it cannot be.
+
+        Discord needs a secret to seal its webhooks under (`socials.py`);
+        Instagram, TikTok, and YouTube need Upload-Post's key and keep no
+        credential of their own (`uploadpost.py`).
+        """
+        if not self.supabase:
             return {}
-        authorized = [socials.AUTHORIZED] if self.discord_client_id and self.discord_client_secret else []
-        return {socials.DISCORD: [socials.PASTED, *authorized]}
+        ways: dict[str, list[str]] = {}
+        if self.secret_key:
+            authorized = [socials.AUTHORIZED] if self.discord_client_id and self.discord_client_secret else []
+            ways[socials.DISCORD] = [socials.PASTED, *authorized]
+        if self.upload_post_key:
+            ways |= {network: [uploadpost.VIA] for network in uploadpost.NETWORKS}
+        return ways
 
 
 class Catalog:
@@ -1459,6 +1474,7 @@ class Sessions:
         key_check: Callable[[str], bool] = key_accepted,
         sees_build: Callable[[str], bool] | None = None,
         discord: Discord | None = None,
+        upload_post: UploadPost | None = None,
     ) -> None:
         self.config = config
         self.catalog = catalog
@@ -1467,6 +1483,8 @@ class Sessions:
         self.jobs = jobs
         self.github = github or GitHub()
         self.discord = discord or Discord()
+        # Upload-Post, reached only for the networks `Config.social_ways` offers through it
+        self.upload_post = upload_post or UploadPost(config.upload_post_key)
         # Stripe, reached only once `Config.billing` says both of its keys are set
         self.stripe = stripe or billing.Stripe(config.stripe_key)
         # The connector relay's way out, made at its first use (`relay`)
@@ -2903,13 +2921,16 @@ class Sessions:
 
         Its socials go with its row, and the webhooks Moody made for them on
         Discord's page are deleted there first (`forget_social_webhook`), as
-        disconnecting each would; a webhook Discord does not delete is logged
-        and the project is deleted all the same.
+        disconnecting each would, as is its Upload-Post profile where the
+        deployment has Upload-Post (`forget_profile`); what Discord or
+        Upload-Post does not delete is logged and the project is deleted all
+        the same.
         """
         row = self.owned_project(user, project_id)
         self.store.rpc("moody_stop_turn", p_project=row["id"], p_user=user.id, p_stale_seconds=0)
         for social in self.social_rows(user.id, row["id"]):
             self.forget_social_webhook(social)
+        self.forget_profile(row["id"])
         engines = self.store.rows(
             "sessions", project_id=f"eq.{row['id']}", user_id=f"eq.{user.id}", status=f"in.({','.join(OPEN)})"
         )
@@ -5273,7 +5294,13 @@ class Sessions:
 
     @staticmethod
     def social_view(row: dict[str, Any]) -> dict[str, Any]:
-        """A social as the page sees it: what it is called and where it opens, never its credential."""
+        """A social as the page sees it: what it is called and where it opens, never its credential.
+
+        A Discord social opens its channel; one of Upload-Post's opens the
+        account's public profile, which follows from its handle as Upload-Post
+        gave it (`uploadpost.profile_url`), and is shown without its `@`.
+        """
+        through = row["via"] == uploadpost.VIA
         return {
             "id": row["id"],
             "network": row["network"],
@@ -5281,7 +5308,11 @@ class Sessions:
             "via": row["via"],
             # The server its channel is in, where Discord's page named it
             "server": row.get("guild_name") or None,
-            "url": socials.channel_url(row["guild_id"], row["channel_id"]),
+            "handle": (row.get("handle") or "").removeprefix("@") or None,
+            "url": uploadpost.profile_url(row["network"], row.get("handle") or "")
+            if through
+            else socials.channel_url(row["guild_id"], row["channel_id"]),
+            "needs_reconnect": bool(row.get("needs_reconnect")),
             "connected_at": row["created_at"],
             "last_posted_at": row.get("last_posted_at"),
         }
@@ -5507,6 +5538,206 @@ class Sessions:
             raise Refused(409, f"Moody can no longer open {row['name']}. Disconnect it and connect the channel again.")
         return Webhook(found[0], found[1], row["name"], row["channel_id"], row["guild_id"])
 
+    # Instagram, TikTok, and YouTube, through the project's Upload-Post profile (`uploadpost.py`)
+
+    def require_upload_post(self, network: str) -> str:
+        """The network, where this deployment connects it through Upload-Post.
+
+        Raises:
+            Refused: 400 for a network Moody does not connect through Upload-Post, 503 where the deployment has
+                no Upload-Post key.
+        """
+        if network not in uploadpost.NETWORKS:
+            raise Refused(400, f"Moody does not connect {network or 'that network'}.")
+        if uploadpost.VIA not in self.config.social_ways.get(network, []):
+            raise Refused(503, f"{uploadpost.TITLES[network]} is not switched on here yet.")
+        return network
+
+    @staticmethod
+    def upload_post_refusal(error: UploadPostError | httpx.HTTPError) -> Refused:
+        """What a refusal of Upload-Post's, or its silence, is to the person or the agent, in plain words.
+
+        Its status is never the person's own: a 401 is the deployment's key,
+        a 403 its plan (a network or a profile the plan does not include),
+        and a 429 its rate, so each is said as what it is and none is a 500.
+        """
+        if isinstance(error, httpx.HTTPError):
+            return Refused(502, "Upload-Post did not answer. Try again in a moment.")
+        if error.code == uploadpost.PROFILE_LIMIT:
+            return Refused(
+                409, "This deployment's Upload-Post plan has no profile left for another project. Ask its operator to "
+                "upgrade it, or disconnect Instagram, TikTok, and YouTube from a project that no longer posts there."
+            )
+        if error.status == 401:
+            return Refused(502, "Upload-Post refused this deployment's key. Ask its operator to check UPLOAD_POST_API_KEY.")
+        if error.status == 403:
+            return Refused(409, f"This deployment's Upload-Post plan does not allow it: {error.message}")
+        if error.status == 429:
+            return Refused(429, "Upload-Post asks for fewer requests just now. Try again in a minute.")
+        if error.status in (400, 413, 422):
+            return Refused(400, f"Upload-Post refused: {error.message}")
+        return Refused(502, f"Upload-Post refused: {error.message}")
+
+    def upload_post_connect(self, user: User, project_id: str, network: str, return_to: str) -> str:
+        """The address of Upload-Post's page that connects one network's account to a project, made for 48 hours.
+
+        The project's profile is made here the first time
+        (`UploadPost.ensure_profile`), named from the project's id. The page
+        returns the person to `return_to` with `social=returned` and the
+        network, where the page syncs (`sync_socials`); the link carries no
+        state of Moody's, since nothing is kept until the profile is read.
+
+        Raises:
+            Refused: 400 for a network not connected through Upload-Post or a `return_to` that is not a page of
+                the site, 503 where the deployment has no Upload-Post key, 404 for a project that is not the user's,
+                409 where it has `MAX_SOCIALS` socials or the plan has no profile left, and as
+                `upload_post_refusal` says.
+        """
+        self.require_upload_post(network)
+        if not self.site_page(return_to):
+            raise Refused(400, "return_to has to be a page of this site.")
+        self.me(user)
+        project = self.owned_project(user, project_id)
+        rows = self.social_rows(user.id, project["id"])
+        if len(rows) >= MAX_SOCIALS and not any(row["network"] == network for row in rows):
+            raise Refused(409, f"A project connects up to {MAX_SOCIALS} socials. Disconnect one first.")
+        brand = self.catalog.data["brand"]
+        title = uploadpost.TITLES[network]
+        username = uploadpost.profile_name(project["id"])
+        try:
+            self.upload_post.ensure_profile(username, f"{brand}: {project['name']}"[: socials.NAME_MOST])
+            return self.upload_post.connect_url(
+                username,
+                network,
+                with_query(return_to, social="returned", network=network),
+                f"Connect {title} to {brand}",
+                f"Sign in to the {title} account {brand}'s project {project['name']} posts to.",
+                f"Back to {brand}",
+            )
+        except (UploadPostError, httpx.HTTPError) as error:
+            raise self.upload_post_refusal(error) from error
+
+    def sync_socials(self, user: User, project_id: str) -> list[dict[str, Any]]:
+        """Match a project's Instagram, TikTok, and YouTube socials to its Upload-Post profile, and list all its socials.
+
+        An account newly connected on the profile becomes a social, called by
+        its display name, else its handle, else the network's name; one
+        already a social keeps the person's name for it and takes its handle
+        and whether it needs reconnecting; one whose platform id changed (a
+        different account signed in) is a new social in its place; and one no
+        longer connected is forgotten. Discord's socials, and every other
+        project's, are never touched. A new one past `MAX_SOCIALS` is left on
+        the profile and not listed. Where Upload-Post is off here, only lists.
+
+        Raises:
+            Refused: 404 as `owned_project` does, and as `upload_post_refusal` says.
+        """
+        project = self.owned_project(user, project_id)
+        offered = [network for network in uploadpost.NETWORKS if uploadpost.VIA in self.config.social_ways.get(network, [])]
+        if offered:
+            try:
+                found = self.upload_post.accounts(uploadpost.profile_name(project["id"]))
+            except (UploadPostError, httpx.HTTPError) as error:
+                raise self.upload_post_refusal(error) from error
+            rows = self.social_rows(user.id, project["id"])
+            kept = {row["network"]: row for row in rows if row["via"] == uploadpost.VIA}
+            room = MAX_SOCIALS - len(rows)
+            for network in uploadpost.NETWORKS:
+                row, account = kept.get(network), found.get(network)
+                if row is not None and (account is None or account.external_id != row["external_id"]):
+                    self.store.delete("social_accounts", id=f"eq.{row['id']}")
+                    room += 1
+                    row = None
+                if account is None:
+                    continue
+                if row is not None:
+                    if (row.get("handle") or "", bool(row.get("needs_reconnect"))) != (account.handle, account.needs_reconnect):
+                        self.store.update(
+                            "social_accounts",
+                            {"handle": account.handle, "needs_reconnect": account.needs_reconnect,
+                             "updated_at": datetime.now(timezone.utc).isoformat()},
+                            id=f"eq.{row['id']}",
+                        )
+                elif room > 0:
+                    self.keep_upload_post(user.id, project["id"], account)
+                    room -= 1
+        return [self.social_view(row) for row in self.social_rows(user.id, project["id"])]
+
+    def keep_upload_post(self, user_id: str, project_id: str, account: uploadpost.Account) -> None:
+        """Keep an account connected on a project's profile as one of its socials; one kept meanwhile stays as it is."""
+        name = account.display_name or account.handle.removeprefix("@") or uploadpost.TITLES[account.network]
+        try:
+            self.store.insert(
+                "social_accounts",
+                {
+                    "user_id": user_id,
+                    "project_id": project_id,
+                    "network": account.network,
+                    "name": name[: socials.NAME_MOST],
+                    "via": uploadpost.VIA,
+                    "external_id": account.external_id,
+                    "handle": account.handle,
+                    "needs_reconnect": account.needs_reconnect,
+                    "credential_encrypted": "",
+                },
+            )
+        except Taken:
+            pass
+
+    def forget_profile(self, project_id: str) -> None:
+        """Delete a project's Upload-Post profile where the deployment has Upload-Post; one left behind is logged."""
+        if not self.config.upload_post_key:
+            return
+        try:
+            self.upload_post.delete_profile(uploadpost.profile_name(project_id))
+        except (UploadPostError, httpx.HTTPError) as error:
+            log.warning("Upload-Post did not delete the profile of project %s: %s", project_id, error)
+
+    def forget_upload_post_account(self, row: dict[str, Any]) -> None:
+        """Disconnect a social's account from its project's Upload-Post profile; one Upload-Post keeps is logged."""
+        try:
+            self.upload_post.disconnect(uploadpost.profile_name(row["project_id"]), row["network"])
+        except (UploadPostError, httpx.HTTPError) as error:
+            log.warning("Upload-Post did not disconnect %s from project %s: %s", row["network"], row["project_id"], error)
+
+    @staticmethod
+    def check_upload_post(row: dict[str, Any], names: list[str], text: str, title: str, privacy: str) -> bool:
+        """Refuse a post an Instagram, TikTok, or YouTube social cannot take, by its files' names; whether it is a video.
+
+        Raises:
+            Refused: 409 for a social that needs reconnecting, 400 as `uploadpost.check_post` does.
+        """
+        if row.get("needs_reconnect"):
+            raise Refused(
+                409, f"{row['name']} on {uploadpost.TITLES[row['network']]} needs signing in again: reconnect it in the Socials panel."
+            )
+        try:
+            return uploadpost.check_post(row["network"], names, text, title, privacy)
+        except ValueError as wrong:
+            raise Refused(400, str(wrong)) from None
+
+    def post_upload_post(
+        self, row: dict[str, Any], text: str, title: str, privacy: str, files: list[uploadpost.Upload]
+    ) -> tuple[dict[str, Any], uploadpost.Published]:
+        """Post through an Instagram, TikTok, or YouTube social, and return its row as it now is and what came of the post.
+
+        The profile posted to is the one of the project the social belongs
+        to, never one a caller names.
+
+        Raises:
+            Refused: as `check_upload_post` does, and as `upload_post_refusal` says.
+        """
+        video = self.check_upload_post(row, [one.name for one in files], text, title, privacy)
+        fields = uploadpost.post_fields(row["network"], video, text, title, privacy)
+        try:
+            published = self.upload_post.publish(uploadpost.profile_name(row["project_id"]), row["network"], files, fields, video)
+        except (UploadPostError, httpx.HTTPError) as error:
+            raise self.upload_post_refusal(error) from error
+        changed = self.store.update(
+            "social_accounts", {"last_posted_at": datetime.now(timezone.utc).isoformat()}, id=f"eq.{row['id']}"
+        )
+        return (changed[0] if changed else row), published
+
     def rename_social(self, user: User, project_id: str, social_id: str, name: str) -> dict[str, Any]:
         """Rename one of the socials of one of the user's projects.
 
@@ -5579,10 +5810,15 @@ class Sessions:
         """Post one line through a social that says it is connected, naming its project; returns it and the message's link.
 
         Raises:
-            Refused: 404 as `project_social` does, and as `post_social` does.
+            Refused: 404 as `project_social` does, 400 for an Instagram, TikTok, or YouTube social, where a post is
+                public, and as `post_social` does.
         """
         project = self.owned_project(user, project_id)
         row = self.social_row(user.id, project["id"], social_id)
+        if row["via"] == uploadpost.VIA:
+            raise Refused(
+                400, f"A test post on {uploadpost.TITLES[row['network']]} would be public, so there is none. Ask the agent to post there."
+            )
         brand = self.catalog.data["brand"]
         line = f"Connected to {brand}. What the project {project['name']} posts will appear here."
         posted, url = self.post_social(row, line, [])
@@ -5602,12 +5838,19 @@ class Sessions:
             log.warning("Social %s could not be unsealed; its webhook stays on Discord", row["id"])
 
     def disconnect_social(self, user: User, project_id: str, social_id: str) -> None:
-        """Forget one of the socials of one of the user's projects, and delete on Discord a webhook Moody made there.
+        """Forget one of the socials of one of the user's projects, and what Moody made for it elsewhere.
+
+        A webhook Moody made on Discord is deleted there, and an Instagram,
+        TikTok, or YouTube account is disconnected from the project's
+        Upload-Post profile; either is best effort, and the social is
+        forgotten all the same.
 
         Raises:
             Refused: 404 as `project_social` does.
         """
         row = self.project_social(user, project_id, social_id)
+        if row["via"] == uploadpost.VIA:
+            self.forget_upload_post_account(row)
         self.forget_social_webhook(row)
         self.store.delete("social_accounts", id=f"eq.{row['id']}")
 

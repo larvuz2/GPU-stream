@@ -199,7 +199,9 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "assets": {"tag": None, "description": "", "metadata": {}, "media": []},
     "project_events": {"data": {}, "turn_id": None},
     "agent_transcripts": {"subpath": "", "uuid": None},
-    "social_accounts": {"channel_id": "", "guild_id": "", "guild_name": "", "last_posted_at": None},
+    "social_accounts": {
+        "channel_id": "", "guild_id": "", "guild_name": "", "last_posted_at": None, "handle": "", "needs_reconnect": False,
+    },
     "account_secrets": {},
     "github_connections": {
         "avatar_url": "", "scope": "", "github_id": None, "name": "", "refresh_token_encrypted": None,

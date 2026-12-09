@@ -85,7 +85,10 @@
  * way, and a live link whose update failed; otherwise it has nothing published, and a publish
  * goes live in seconds, or is refused as the control plane refuses one while its machine is off.
  * `webhook-only` is the film on a server without a Discord application, which connects Discord by
- * a pasted webhook alone. The account's secrets are kept as names alone (`demoSecrets.ts`).
+ * a pasted webhook alone. `sign-in-unfinished` is the film where nobody finishes a hosted network's
+ * sign-in page, so a return from one connects nothing, and `reconnect` the film with an Instagram
+ * account its network stopped taking posts from.
+ * The account's secrets are kept as names alone (`demoSecrets.ts`).
  *
  * Every project starts with no socials, and the server connects Discord both ways but offline and
  * in `legacy`. A social is its project's, as the control plane keeps it: another project lists
@@ -96,7 +99,11 @@
  * none. Discord's own page cannot be shown without Discord, so the demo goes straight back to the
  * page as Discord's callback would, and a return that names a social
  * (`?demo&project=&social=connected&social_id=`) opens with that social connected through Discord's
- * page in the project the address names, named after the server picked there.
+ * page in the project the address names, named after the server picked there. Instagram, TikTok,
+ * and YouTube go the same way: their sign-in page is not the demo's to show either, so connecting
+ * one comes straight back with `?social=returned&network=`, and the first sync of the project the
+ * address names then finds the club's account on that network connected there (or, for one that
+ * needed a reconnect, taking posts again), as the control plane's sync would after a sign-in.
  *
  * A running engine's clock is the control plane's: it stops {@link MACHINE_IDLE} after its last
  * use, which `keepEngine` makes now, and restarts at {@link MACHINE_LIMIT}. Reading the clock is
@@ -158,6 +165,7 @@ import {
   type Session,
   type SettingValue,
   type SkillInfo,
+  type HostedNetwork,
   type Social,
   type SocialWay,
   type MessagePriority,
@@ -1950,12 +1958,45 @@ const DISCORD_FIRST_WEBHOOK = 'Captain Hook';
 /** The server the person picks on Discord's page in the demo, which names the social it makes. */
 const DISCORD_SERVER = 'Short Film Club';
 
+/** The account the person signs in to on each hosted network's page in the demo: its handle, and its page there. */
+const HOSTED_ACCOUNTS: Readonly<Record<HostedNetwork, { handle: string; url: string }>> = {
+  instagram: { handle: '@shortfilmclub', url: 'https://www.instagram.com/shortfilmclub/' },
+  tiktok: { handle: '@shortfilmclub', url: 'https://www.tiktok.com/@shortfilmclub' },
+  youtube: { handle: '@ShortFilmClub', url: 'https://www.youtube.com/@ShortFilmClub' },
+};
+
+/**
+ * The club's account on a hosted network, as the control plane's sync lists it once the person
+ * signed in to it.
+ *
+ * @param network The network.
+ * @param id The social's identifier.
+ * @param connectedAt When it was connected, as an ISO 8601 timestamp.
+ * @returns The social.
+ */
+function hostedAccount(network: HostedNetwork, id: string, connectedAt: string): Social {
+  const { handle, url } = HOSTED_ACCOUNTS[network];
+  return {
+    id,
+    network,
+    name: DISCORD_SERVER,
+    via: 'upload-post',
+    server: null,
+    handle,
+    needs_reconnect: false,
+    url,
+    connected_at: connectedAt,
+    last_posted_at: null,
+  };
+}
+
 /**
  * Builds a control plane that answers from memory.
  *
  * @param scene The state to open in, as the page's `demo` parameter gave it.
- * @param discordReturn What the page's address says Discord's page came back with: a social it
- *   names is connected as the demo opens, as Discord's callback would have connected it.
+ * @param discordReturn What the page's address says Discord's page or a hosted sign-in page came
+ *   back with: a social Discord's names is connected as the demo opens, as Discord's callback would
+ *   have connected it, and the network a hosted page's names has an account to find on the next sync.
  * @param discordProject The project the page's address names, which that social is connected in.
  * @returns The control plane.
  */
@@ -2072,6 +2113,19 @@ export function createDemoControlPlane(
   const webhooks = new Map<string, string>();
   /** Each project's socials, oldest first, by the project's identifier. */
   const socials = new Map<string, Social[]>();
+  /** The hosted network the person signed in to as the page left, and the project it was for, until a sync of that project finds it. */
+  let signedIn: { project: string; network: HostedNetwork } | null =
+    discordReturn?.outcome === 'returned' && discordProject !== null && scene !== 'sign-in-unfinished'
+      ? { project: discordProject, network: discordReturn.network }
+      : null;
+  if (scene === 'reconnect') {
+    socials.set('demo-film', [
+      {
+        ...hostedAccount('instagram', 'demo-social-instagram-0', new Date(opened - 9 * DAY).toISOString()),
+        needs_reconnect: true,
+      },
+    ]);
+  }
   if (discordReturn?.outcome === 'connected' && discordProject !== null) {
     webhooks.set(discordReturn.id, `${discordReturn.id}-webhook`);
     socials.set(discordProject, [
@@ -2183,7 +2237,10 @@ export function createDemoControlPlane(
     rates: demoRates(),
     tiers: catalog.tiers.slice(0, Math.max(1, catalog.tiers.length - 1)).map((tier) => tier.id),
     media_limit_bytes: DEMO_MEDIA_LIMIT_BYTES,
-    socials: discordWays.length === 0 ? {} : { discord: discordWays },
+    socials:
+      discordWays.length === 0
+        ? {}
+        : { discord: discordWays, instagram: ['upload-post'], tiktok: ['upload-post'], youtube: ['upload-post'] },
   };
 
   /**
@@ -3252,6 +3309,44 @@ export function createDemoControlPlane(
             back.searchParams.set('social_id', `demo-social-discord-${String(counter)}`);
             return back.href;
           }),
+    connectHostedSocial: (projectId, network, returnTo) =>
+      legacy
+        ? missing()
+        : soon(() => {
+            if (discordWays.length === 0) {
+              throw new ApiError(NOT_CONFIGURED, 'Socials are not switched on yet.');
+            }
+            roomForSocial(projectId);
+            // The network's sign-in page is not the demo's to show: the person comes straight back as it sends them.
+            const back = new URL(returnTo);
+            back.searchParams.set('social', 'returned');
+            back.searchParams.set('network', network);
+            return back.href;
+          }),
+    syncSocials: (projectId) =>
+      legacy
+        ? missing()
+        : soon(() => {
+            const list = socialsOf(projectId);
+            if (signedIn?.project !== projectId) {
+              return list;
+            }
+            const { network } = signedIn;
+            signedIn = null;
+            if (list.some((social) => social.network === network)) {
+              socials.set(
+                projectId,
+                list.map((social) => (social.network === network ? { ...social, needs_reconnect: false } : social)),
+              );
+            } else if (list.length < MAX_SOCIALS) {
+              counter += 1;
+              socials.set(projectId, [
+                ...list,
+                hostedAccount(network, `demo-social-${network}-${String(counter)}`, new Date().toISOString()),
+              ]);
+            }
+            return socialsOf(projectId);
+          }, 600),
     renameSocial: (projectId, id, given) =>
       soon(() => {
         const social = findSocial(projectId, id);
@@ -3266,7 +3361,11 @@ export function createDemoControlPlane(
       }),
     testSocial: (projectId, id) =>
       soon(() => {
-        const social = keepSocial(projectId, { ...findSocial(projectId, id), last_posted_at: new Date().toISOString() });
+        const found = findSocial(projectId, id);
+        if (found.network !== 'discord') {
+          throw new ApiError(400, 'Only a Discord channel takes a test post.');
+        }
+        const social = keepSocial(projectId, { ...found, last_posted_at: new Date().toISOString() });
         counter += 1;
         return { social, url: social.url === null ? null : `${social.url}/11827364555${String(counter).padStart(8, '0')}` };
       }, 800),

@@ -9,25 +9,26 @@
  * control that made it.
  *
  * Every tone is the same quiet card, a hairline on the raised ground, told apart by its icon and
- * its words: an error takes no red border or ground, since a message the person has to read is
+ * its words (something that went through, such as a social connected, edges it in the LED's lime): an error takes no red border or ground, since a message the person has to read is
  * not made easier to read by alarm. Only a caution's dashed edge differs, as it asks for a choice.
  * A request refused for want of credits offers the studio's way on beside its words ("Choose a
  * plan" or "Top up", `billing/credits.ts`), wherever it was made.
  * @module
  */
 import type { ReactNode } from 'react';
-import { CircleAlert, Info, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { CircleAlert, CircleCheck, Info, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { ApiError } from '../lib/api';
 import { cx } from '../lib/cx';
 import { useCreditsWay } from './billing/credits';
 import { describeError, OUT_OF_CREDITS } from './messages';
 
 /** How serious a message is, which picks its icon and edge. */
-type Tone = 'info' | 'warn' | 'bad';
+type Tone = 'info' | 'ok' | 'warn' | 'bad';
 
 /** The class each tone is drawn with, its icon, and the icon's ink. */
 const TONES: Readonly<Record<Tone, { className: string; icon: LucideIcon; ink?: string }>> = {
   info: { className: 'notice-info', icon: Info },
+  ok: { className: 'notice-ok', icon: CircleCheck, ink: 'text-ok' },
   warn: { className: 'notice-warn', icon: TriangleAlert },
   bad: { className: 'notice-info', icon: CircleAlert, ink: 'text-muted' },
 };

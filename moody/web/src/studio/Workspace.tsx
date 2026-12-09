@@ -64,6 +64,7 @@ import { PanelLeftOpen, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import {
   BROWSER_TIER,
   browserEngineId,
+  HOSTED_NETWORKS,
   isActive,
   type AgentModels,
   type ControlPlane,
@@ -143,7 +144,7 @@ interface WorkspaceProps {
   epic: Epic;
   /** The outcome of a return from connecting Epic, shown once. */
   epicReturned: EpicReturn;
-  /** The outcome of a return from Discord's page, until the Socials panel takes it. */
+  /** The outcome of a return from Discord's page or a hosted sign-in page, until the Socials panel takes it. */
   socialReturned: SocialReturn;
   /** Called once the Socials panel has taken that return, so no other project shows it again. */
   onSocialReturnTaken: () => void;
@@ -189,7 +190,11 @@ export function Workspace(props: WorkspaceProps) {
       window.history.replaceState(null, '', address);
     }
   }, []);
-  const socials = useSocials(client, project.id);
+  const socials = useSocials(
+    client,
+    project.id,
+    HOSTED_NETWORKS.some((network) => (account.health?.socials[network]?.length ?? 0) > 0),
+  );
   const data = useProject(client, project, {
     onProject: projects.accept,
     onTouched: () => {

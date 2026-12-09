@@ -9,10 +9,18 @@
  * in, and the social it connected.
  *
  * The networks are the catalog's (`socials` in `catalog.json`), in its order, each a tile with its
- * mark and name, drawn as the new-project dialog draws its disciplines (`.discipline-card`). One the
- * catalog only announces is dimmed, cannot be chosen, and says "Soon"; so does one this server
- * reports no way to connect, which says it is not here yet. Discord is the one network with a step
- * so far.
+ * mark and name, drawn as the new-project dialog draws its disciplines (`.discipline-card`). A
+ * network can be chosen where this dialog has a step for it and the server reports a way to
+ * connect it (`Health.socials`; before the server answers, where the catalog says it is
+ * `available`); any other is dimmed and says "Soon", or that it is not here yet where the catalog
+ * has it available. Discord has a step of its own, and Instagram, TikTok, and YouTube
+ * ({@link HostedNetwork}) share one.
+ *
+ * Their step is as small as it can be: the network's mark, one sentence of what happens, the one
+ * requirement that stops people where there is one (Instagram posts only from a Business or
+ * Creator account), and one button that leaves for the network's sign-in page
+ * (`connectHosted`), which comes back to the studio; the Socials panel finishes that return. The
+ * same step reconnects an account its network stopped taking posts from.
  *
  * Discord's step offers what the server can do (`Health.socials`). Where it has a Discord
  * application (`oauth`), one button sends the person to Discord's own page, where they pick a server
@@ -25,7 +33,8 @@
  *
  * The last step says the social is connected and that this project's agent posts there, and no
  * other project's, with its name to change (saved as the field is left, or on Enter, or on Done), a
- * test that posts a line to the channel, and Done. Pressing a social's row in the panel opens the
+ * test that posts a line to a Discord channel (an account of the other networks takes none), and
+ * Done. Pressing a social's row in the panel opens the
  * dialog there too.
  *
  * Each step puts the focus on its main control as it shows: the first network, Discord's button or
@@ -38,15 +47,32 @@ import { useEffect, useId, useRef, useState, type RefObject, type SubmitEvent } 
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Check, ChevronDown, Send } from 'lucide-react';
 import { Dialog } from '../components/Dialog';
-import { ApiError, SOCIAL_NAME_LIMIT, type Health, type Social, type SocialTest, type SocialWay } from '../lib/api';
+import {
+  ApiError,
+  isHostedNetwork,
+  SOCIAL_NAME_LIMIT,
+  type Health,
+  type HostedNetwork,
+  type Social,
+  type SocialTest,
+  type SocialWay,
+} from '../lib/api';
 import { brand, catalog, findSocialNetwork, type SocialNetwork } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { ErrorNotice, Notice } from './Notice';
 import { SocialMark } from './SocialMarks';
-import type { Socials } from './useSocials';
+import { postsAs, type Socials } from './useSocials';
 
-/** The network whose step this dialog has. */
+/** The network with a step of its own. */
 const DISCORD = 'discord';
+
+/** The way the networks of the hosted sign-in page are connected. */
+const HOSTED_WAY = 'upload-post';
+
+/** What stops people connecting a hosted network, said before they leave for it, where something does. */
+const HOSTED_REQUIREMENT: Readonly<Partial<Record<HostedNetwork, string>>> = {
+  instagram: 'Needs an Instagram Business or Creator account (switching is free in Instagram’s settings).',
+};
 
 /** Where the dialog opens, and the step it shows. */
 export type ConnectStart =
@@ -54,6 +80,8 @@ export type ConnectStart =
   | { step: 'networks' }
   /** Discord's way in, saying where it was left that the last attempt did not connect. */
   | { step: 'discord'; failed: boolean }
+  /** A hosted network's way in, to connect an account or to sign in to one again. */
+  | { step: 'hosted'; network: HostedNetwork; reconnect: boolean }
   /** A social connected, by its identifier. */
   | { step: 'connected'; id: string };
 
@@ -150,9 +178,26 @@ function Steps({ titleId, start, socials, health, onDone }: StepsProps) {
       <Networks
         titleId={titleId}
         health={health}
-        onPick={() => {
-          setStep({ step: 'discord', failed: false });
+        onPick={(network) => {
+          setStep(isHostedNetwork(network) ? { step: 'hosted', network, reconnect: false } : { step: 'discord', failed: false });
         }}
+      />
+    );
+  }
+  if (step.step === 'hosted') {
+    return (
+      <HostedStep
+        titleId={titleId}
+        network={step.network}
+        reconnect={step.reconnect}
+        socials={socials}
+        onBack={
+          step.reconnect
+            ? undefined
+            : () => {
+                setStep({ step: 'networks' });
+              }
+        }
       />
     );
   }
@@ -180,16 +225,26 @@ function Steps({ titleId, start, socials, health, onDone }: StepsProps) {
 }
 
 /**
- * Whether a network can be chosen here: one the catalog offers, that this dialog has a step for, and
- * that the server connects some way, or may, while its health is unknown.
+ * Whether a network can be chosen here: one this dialog has a step for, that the server connects
+ * a way that step takes, or, while its health is unknown, that the catalog offers.
+ *
+ * The server's word comes first, so a network it offers is open even where the catalog served with
+ * this page still announces it as coming.
  *
  * @param network The network.
  * @param health What the control plane can do.
  * @returns Whether its tile can be chosen.
  */
 function connectable(network: SocialNetwork, health: Health | null): boolean {
+  const hosted = isHostedNetwork(network.id);
+  if (!hosted && network.id !== DISCORD) {
+    return false;
+  }
   const ways = waysOf(health, network.id);
-  return network.status === 'available' && network.id === DISCORD && (ways === null || ways.length > 0);
+  if (ways === null) {
+    return network.status === 'available';
+  }
+  return hosted ? ways.includes(HOSTED_WAY) : ways.length > 0;
 }
 
 /** Props of {@link Networks}. */
@@ -198,8 +253,8 @@ interface NetworksProps {
   titleId: string;
   /** What the control plane can do. */
   health: Health | null;
-  /** Goes on to Discord's step. */
-  onPick: () => void;
+  /** Goes on to the step of the network chosen, by its identifier. */
+  onPick: (network: string) => void;
 }
 
 /**
@@ -218,7 +273,7 @@ function Networks({ titleId, health, onPick }: NetworksProps) {
         Connect a social
       </h2>
       <p className="lede mt-1.5 text-sm">Where this project&rsquo;s agent and routines post what they make.</p>
-      <ul className="mt-5 grid grid-cols-3 gap-2">
+      <ul className="mt-5 grid auto-rows-fr grid-cols-3 gap-2">
         {catalog.socials.map((network) => {
           const here = connectable(network, health);
           return (
@@ -229,7 +284,9 @@ function Networks({ titleId, health, onPick }: NetworksProps) {
                 className="discipline-card h-full w-full items-center justify-center px-2 py-3 text-center"
                 data-featured={here}
                 disabled={!here}
-                onClick={onPick}
+                onClick={() => {
+                  onPick(network.id);
+                }}
               >
                 <SocialMark
                   network={network.id}
@@ -247,6 +304,90 @@ function Networks({ titleId, health, onPick }: NetworksProps) {
           );
         })}
       </ul>
+    </div>
+  );
+}
+
+/** Props of {@link HostedStep}. */
+interface HostedStepProps {
+  /** The `id` the heading takes. */
+  titleId: string;
+  /** The network. */
+  network: HostedNetwork;
+  /** Whether it signs in again to an account the network stopped taking posts from. */
+  reconnect: boolean;
+  /** The project's socials. */
+  socials: Socials;
+  /** Goes back to the networks, where the dialog came from there. */
+  onBack?: () => void;
+}
+
+/**
+ * Renders a hosted network's way in: its mark, what happens, what it needs where that stops
+ * people, and one button that leaves for its sign-in page.
+ *
+ * @param props The component's props.
+ * @returns The step.
+ */
+function HostedStep({ titleId, network, reconnect, socials, onBack }: HostedStepProps) {
+  const [going, setGoing] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const onward = useRef<HTMLButtonElement>(null);
+  useFirstFocus(onward);
+  const name = findSocialNetwork(network)?.name ?? network;
+  const requirement = HOSTED_REQUIREMENT[network];
+
+  /** Leaves for the network's sign-in page, which comes back to the studio; stays here with the refusal where it cannot. */
+  async function go(): Promise<void> {
+    setGoing(true);
+    setError(null);
+    try {
+      await socials.connectHosted(network);
+    } catch (failure) {
+      setError(failure);
+      setGoing(false);
+    }
+  }
+
+  return (
+    <div>
+      {onBack === undefined ? null : (
+        <button type="button" className="btn btn-quiet btn-sm -ml-3 h-8 px-3 text-muted" onClick={onBack}>
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          All networks
+        </button>
+      )}
+      <h2 id={titleId} className={cx('display flex items-center gap-2.5 pr-10 text-[1.6rem]', onBack !== undefined && 'mt-2')}>
+        <span className="icon-tile size-9 rounded-xl">
+          <SocialMark network={network} name={name} className="size-5" />
+        </span>
+        {reconnect ? `Reconnect ${name}` : `Connect ${name}`}
+      </h2>
+      <p className="lede mt-2 text-sm">
+        You&rsquo;ll sign in to {name} on a secure page, then come right back.
+      </p>
+      {requirement === undefined ? null : <p className="mt-2 text-xs leading-relaxed text-faint">{requirement}</p>}
+      <button
+        ref={onward}
+        type="button"
+        className="btn btn-primary mt-5 w-full"
+        disabled={going}
+        onClick={() => {
+          void go();
+        }}
+      >
+        {going ? (
+          <span className="spinner" aria-hidden="true" />
+        ) : (
+          <SocialMark network={network} name={name} className="size-5" />
+        )}
+        Continue to {name}
+      </button>
+      {error === null ? null : (
+        <div className="mt-3">
+          <ErrorNotice error={error} />
+        </div>
+      )}
     </div>
   );
 }
@@ -534,6 +675,8 @@ function Connected({ titleId, social, socials, onDone }: ConnectedProps) {
   const done = useRef<HTMLButtonElement>(null);
   useFirstFocus(done);
   const network = findSocialNetwork(social.network)?.name ?? social.network;
+  // Only a Discord channel takes a test post: an account elsewhere would show it to its followers.
+  const testable = social.network === DISCORD;
 
   /**
    * Saves the name where it changed.
@@ -601,8 +744,8 @@ function Connected({ titleId, social, socials, onDone }: ConnectedProps) {
         <span className="min-w-0 break-words">Posting to {social.name}</span>
       </h2>
       <p className="lede mt-2 text-sm">
-        This project&rsquo;s agent can post to this {network} channel now, and no other project&rsquo;s. It asks before
-        each post, unless you always allow it here.
+        This project&rsquo;s agent can post to {testable ? `this ${network} channel` : `${postsAs(social)} on ${network}`}{' '}
+        now, and no other project&rsquo;s. It asks before each post, unless you always allow it here.
       </p>
       <form
         className="mt-5"
@@ -645,18 +788,20 @@ function Connected({ titleId, social, socials, onDone }: ConnectedProps) {
           <ErrorNotice error={error} />
         </div>
       )}
-      <div className="mt-6 flex items-center justify-between gap-3">
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
-          disabled={testing}
-          onClick={() => {
-            void test();
-          }}
-        >
-          {testing ? <span className="spinner size-3.5" aria-hidden="true" /> : <Send className="size-4" aria-hidden="true" />}
-          Send a test
-        </button>
+      <div className={cx('mt-6 flex items-center gap-3', testable ? 'justify-between' : 'justify-end')}>
+        {testable ? (
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            disabled={testing}
+            onClick={() => {
+              void test();
+            }}
+          >
+            {testing ? <span className="spinner size-3.5" aria-hidden="true" /> : <Send className="size-4" aria-hidden="true" />}
+            Send a test
+          </button>
+        ) : null}
         <button
           ref={done}
           type="button"

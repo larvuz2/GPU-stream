@@ -17,11 +17,117 @@
  * Connecting through Discord's page comes back to the address it left from, as connecting GitHub
  * does (`returnAddress`), so the project it was connected in is the one open on return; the
  * studio is loaded afresh then, and reads that project's list with the new social in it.
+ *
+ * Instagram, TikTok, and YouTube ({@link HostedNetwork}) connect through a hosted sign-in page that
+ * comes back the same way, but says only which network it came back from: what the person
+ * connected there is the control plane's to read again (`syncSocials`), so the return is finished
+ * by a sync, and what it connected is told from what the project had as the page left. That is kept
+ * for the tab (`sessionStorage`) as the page leaves: the ids of the network's accounts that were
+ * posting then, so an account the sync adds, or one it no longer marks as needing a reconnect, is
+ * what the person just connected. A page that kept nothing (storage refused) compares with the
+ * list as it reads on return instead. Such accounts can also be connected, lapse, or go on the
+ * network's side while nobody looks (a sign-in finished without coming back), so where the server
+ * offers a hosted network, or the project has an account of one, the project is synced once more,
+ * quietly, as its list is first read; a failure there leaves the list as read. One sync runs at a
+ * time per project, so a return's and the quiet one share it.
  * @module
  */
-import { useCallback, useEffect, useState } from 'react';
-import { isMissing, type ControlPlane, type Social, type SocialTest } from '../lib/api';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { isMissing, type ControlPlane, type HostedNetwork, type Social, type SocialTest } from '../lib/api';
+import { arrayOf, isRecord, isString } from '../lib/narrow';
 import { connected, returnAddress, type Availability } from './useAccount';
+
+/** The network whose socials connect without the hosted sign-in page, and take no sync. */
+const DISCORD = 'discord';
+
+/** The `sessionStorage` key that holds what a project had as the page left for a hosted sign-in page. */
+const LEAVING_KEY = 'moody.socials.leaving';
+
+/** What a project had of a network as the page left for its hosted sign-in page. */
+interface Leaving {
+  /** The project. */
+  project: string;
+  /** The network. */
+  network: string;
+  /** The ids of the network's accounts in the project that were posting, none needing a reconnect. */
+  settled: string[];
+}
+
+/**
+ * Checks a value into a {@link Leaving}.
+ *
+ * @param value The value, as read back from storage.
+ * @returns Whether it is one.
+ */
+function isLeaving(value: unknown): value is Leaving {
+  return isRecord(value) && isString(value.project) && isString(value.network) && arrayOf(isString)(value.settled);
+}
+
+/**
+ * The ids of a network's accounts that are posting.
+ *
+ * @param list A project's socials.
+ * @param network The network.
+ * @returns The ids of its accounts that need no reconnect.
+ */
+function settledOf(list: readonly Social[], network: string): string[] {
+  return list.filter((social) => social.network === network && social.needs_reconnect !== true).map((social) => social.id);
+}
+
+/**
+ * Keeps for the tab what a project has of a network, as the page leaves for its sign-in page.
+ *
+ * @param leaving What it has.
+ */
+function keepLeaving(leaving: Leaving): void {
+  try {
+    window.sessionStorage.setItem(LEAVING_KEY, JSON.stringify(leaving));
+  } catch {
+    // Storage refused: the return compares with the list as it reads then.
+  }
+}
+
+/**
+ * Takes back, once, what a project had of a network as the page left.
+ *
+ * @param project The project.
+ * @param network The network.
+ * @returns The ids of its accounts that were posting, or `null` where nothing was kept for them.
+ */
+function takeLeaving(project: string, network: string): string[] | null {
+  try {
+    const raw = window.sessionStorage.getItem(LEAVING_KEY);
+    window.sessionStorage.removeItem(LEAVING_KEY);
+    const kept: unknown = raw === null ? null : JSON.parse(raw);
+    return isLeaving(kept) && kept.project === project && kept.network === network ? kept.settled : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether a project's socials include an account of a hosted network, which a sync reads again.
+ *
+ * @param list The socials.
+ * @returns Whether any is not Discord's.
+ */
+function hasHosted(list: readonly Social[]): boolean {
+  return list.some((social) => social.network !== DISCORD);
+}
+
+/**
+ * Names the account or channel a social posts to, as the person knows it.
+ *
+ * @param social The social.
+ * @returns An account's handle with its `@`, else the social's name.
+ */
+export function postsAs(social: Social): string {
+  const handle = social.handle?.trim();
+  if (handle === undefined || handle === '') {
+    return social.name;
+  }
+  return handle.startsWith('@') ? handle : `@${handle}`;
+}
 
 /** The places a project's agent posts to, and the actions over them. */
 export interface Socials {
@@ -36,6 +142,17 @@ export interface Socials {
    * left from. Rejects with an `ApiError`.
    */
   connectDiscord: () => Promise<void>;
+  /**
+   * Sends the browser to a network's hosted sign-in page, returning to the address it left from
+   * with `?social=returned&network=`. Rejects with an `ApiError`.
+   */
+  connectHosted: (network: HostedNetwork) => Promise<void>;
+  /**
+   * Finishes a return from a network's hosted sign-in page: syncs the project's socials and
+   * answers the accounts of that network the person connected or reconnected there, none where
+   * they did not finish. Rejects with an `ApiError` where the sync failed.
+   */
+  finishReturn: (network: HostedNetwork) => Promise<Social[]>;
   /** Renames a social. Rejects with an `ApiError`. */
   rename: (id: string, name: string) => Promise<Social>;
   /** Posts a line to a social's channel saying it is connected. Rejects with an `ApiError`. */
@@ -59,14 +176,53 @@ interface Held {
  *
  * @param client The control plane, or `null` when none is connected.
  * @param projectId The open project.
+ * @param offersHosted Whether the server connects any {@link HostedNetwork}, which has the list
+ *   synced as it is read.
  * @returns The socials.
  */
-export function useSocials(client: ControlPlane | null, projectId: string): Socials {
+export function useSocials(client: ControlPlane | null, projectId: string, offersHosted: boolean): Socials {
   const [held, setHeld] = useState<Held>(() => ({
     projectId,
     list: [],
     availability: client === null ? 'offline' : 'loading',
   }));
+
+  // The list as last drawn, which a return without a kept list compares with
+  const latest = useRef(held);
+  useEffect(() => {
+    latest.current = held;
+  }, [held]);
+  // The sync under way, shared by whoever asks for one of the same project meanwhile
+  const syncing = useRef<{ projectId: string; run: Promise<Social[]> } | null>(null);
+
+  /**
+   * Syncs the open project's socials with the hosted networks, and holds the answer while that
+   * project is the one shown.
+   *
+   * @returns The project's socials as synced.
+   */
+  const sync = useCallback((): Promise<Social[]> => {
+    const running = syncing.current;
+    if (running !== null && running.projectId === projectId) {
+      return running.run;
+    }
+    const run = (async (): Promise<Social[]> => {
+      const next = await connected(client).syncSocials(projectId);
+      setHeld((previous) =>
+        previous.projectId === projectId ? { projectId, list: next, availability: 'ready' } : previous,
+      );
+      return next;
+    })();
+    /** Lets the next sync run, once this one has landed either way. */
+    const settle = (): void => {
+      if (syncing.current?.run === run) {
+        syncing.current = null;
+      }
+    };
+    run.then(settle, settle);
+    syncing.current = { projectId, run };
+    return run;
+  }, [client, projectId]);
 
   useEffect(() => {
     if (client === null) {
@@ -89,6 +245,19 @@ export function useSocials(client: ControlPlane | null, projectId: string): Soci
       current = false;
     };
   }, [client, projectId]);
+
+  // The project whose list was last synced quietly as it was read
+  const quietlySynced = useRef<string | null>(null);
+  const read = held.projectId === projectId && held.availability === 'ready';
+  const wantsSync = read && (offersHosted || hasHosted(held.list));
+  useEffect(() => {
+    if (!wantsSync || quietlySynced.current === projectId) {
+      return;
+    }
+    quietlySynced.current = projectId;
+    // Quietly: the list as read stays where the networks cannot be asked.
+    sync().catch(() => undefined);
+  }, [wantsSync, projectId, sync]);
 
   /**
    * Changes the list of a project, where it is still the one shown.
@@ -130,6 +299,33 @@ export function useSocials(client: ControlPlane | null, projectId: string): Soci
     window.location.assign(await connected(client).connectDiscord(projectId, returnAddress()));
   }, [client, projectId]);
 
+  const connectHosted = useCallback(
+    async (network: HostedNetwork): Promise<void> => {
+      const url = await connected(client).connectHostedSocial(projectId, network, returnAddress());
+      const shown = latest.current;
+      keepLeaving({
+        project: projectId,
+        network,
+        settled: shown.projectId === projectId ? settledOf(shown.list, network) : [],
+      });
+      window.location.assign(url);
+    },
+    [client, projectId],
+  );
+
+  const finishReturn = useCallback(
+    async (network: HostedNetwork): Promise<Social[]> => {
+      const shown = latest.current;
+      const settled =
+        takeLeaving(projectId, network) ?? (shown.projectId === projectId ? settledOf(shown.list, network) : []);
+      const next = await sync();
+      return next.filter(
+        (social) => social.network === network && social.needs_reconnect !== true && !settled.includes(social.id),
+      );
+    },
+    [projectId, sync],
+  );
+
   const rename = useCallback(
     async (id: string, name: string): Promise<Social> => {
       const social = await connected(client).renameSocial(projectId, id, name);
@@ -162,6 +358,8 @@ export function useSocials(client: ControlPlane | null, projectId: string): Soci
     availability: mine ? held.availability : client === null ? 'offline' : 'loading',
     connectWebhook,
     connectDiscord,
+    connectHosted,
+    finishReturn,
     rename,
     test,
     disconnect,
