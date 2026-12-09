@@ -217,7 +217,16 @@ anything is spent (`generation.py`): an endpoint fal does not run is refused
 with its closest, and an input its schema refuses never reaches the queue.
 References and `save_to` work as they do with a preset, every file an
 endpoint answers with on fal's own hosts is kept (`Agent.fetched`), and the
-approval names the endpoint and fal's price (`Agent.spend_detail`).
+approval names the endpoint and fal's price (`Agent.spend_detail`). The
+presets that are endpoints of the catalog (`storyboard` for pictures,
+`cinematic` for video: `generation.CatalogPreset`) run on that same path,
+with their own defaults, the form their prompt names references in, and the
+limits of their reference clips and sounds (`Agent.endpoint_call`); a
+cinematic take's approval counts the seconds of its reference videos, which
+fal bills beside those it makes, from the lengths the library keeps of them
+(`Agent.reference_seconds`). A video or a sound is kept with its length
+(`Agent.keep`), so a voice made with `generate_audio` is a reference of known
+length.
 
 A project's repository may be a whole team's, shared by everyone who works on
 the game, so the agent reads it freely and writes only to a branch of its own
@@ -328,21 +337,28 @@ from generation import (
     AUDIO_MODELS,
     AUDIO_SECONDS,
     MADE_CATEGORIES,
+    REFERENCE_NAMES,
     SOUND_PROMPT_CHARACTERS,
     SPEECH_VOICE,
     SPEECH_VOICES,
     VIDEO_LONGEST,
+    VIDEO_SHORTEST,
     audio_arguments,
     audio_units,
     call_cost,
     video_kilotokens,
     IMAGE_ASPECT_RATIOS,
     IMAGE_MODELS,
+    IMAGE_PRESETS,
     IMAGE_REFERENCES,
+    IMAGE_RESOLUTION,
+    IMAGE_RESOLUTIONS,
     VIDEO_ASPECT_RATIOS,
     VIDEO_MODELS,
+    VIDEO_PRESETS,
     VIDEO_REFERENCES,
     VIDEO_RESOLUTIONS,
+    CatalogPreset,
     CatalogUnreachable,
     Endpoint,
     GenerationStopped,
@@ -360,7 +376,10 @@ from generation import (
     image_arguments,
     is_endpoint,
     made_units,
+    names_for,
     output_files,
+    reference_name,
+    reference_refusal,
     runnable,
     video_arguments,
 )
@@ -510,6 +529,8 @@ PRESETS_STILL_WORK = (
 )
 # The library media a reference of each kind of file field is taken from, the first kind its entry has
 FIELD_MEDIA = {"image": ("image",), "video": ("video",), "audio": ("audio",)}
+# The media a video generation takes of a reference's entry, the first kind it has
+VIDEO_REFERENCE_KINDS = ("image", "video", "audio")
 ANY_MEDIA = ("file", "image", "video", "audio")
 # The setting by which a person chooses the engine their videos are edited by code in; the catalog's entry names the
 # app each of its values stands for (`apps`)
@@ -658,6 +679,11 @@ def without_encoded_files(answer: Any) -> Any:
     if isinstance(answer, str) and len(answer) >= ENCODED_FILE_CHARACTERS and ENCODED_FILE.fullmatch(answer):
         return f"[{len(answer)} characters of base64 left out]"
     return answer
+
+
+def reference_media(row: dict[str, Any], kinds: tuple[str, ...]) -> dict[str, Any] | None:
+    """The media of a library entry that serves as its reference: its newest of the first of `kinds` it has, or nothing."""
+    return next((item for kind in kinds for item in row["media"] if item["kind"] == kind), None)
 
 
 @contextmanager
@@ -1242,7 +1268,8 @@ TOOLS = [
         "generate_image",
         "Generate images on fal, with a preset or any fal endpoint that makes images. With references, their tags' "
         "images guide the result (a character sheet, a location, a product): write each reference's tag in the prompt "
-        "where it belongs, and it reaches the model as @Image1, @Image2, in the order of `references`. An endpoint "
+        "where it belongs, and it reaches the model named by its place among the references, @Image1, @Image2 (Image "
+        "1, Image 2 on storyboard), in the order of `references`; never write those names yourself. An endpoint "
         "that takes no references is swapped for its sibling that does (its edit), and the answer says so. Returns "
         "the model used, the seed, and what it cost in credits.",
         {
@@ -1253,13 +1280,21 @@ TOOLS = [
                 f"({IMAGE_REFERENCES['cheap']} with the cheap model; an endpoint's own limit otherwise).",
             },
             "aspect_ratio": {"type": "string", "enum": list(IMAGE_ASPECT_RATIOS)},
+            "resolution": {
+                "type": "string",
+                "description": f"best: {', '.join(IMAGE_RESOLUTIONS)}. storyboard: 1K, 2K, 4K, or 8K. Left out: "
+                f"{IMAGE_RESOLUTION} on best and storyboard, the endpoint's own default otherwise. cheap takes none.",
+            },
             "count": {"type": "integer", "minimum": 1, "maximum": 4, "description": "How many images, 1 to 4."},
             "model": {
                 "type": "string",
                 "description": f"best, the default: Nano Banana Pro ({IMAGE_MODELS['best'][0]}, its /edit with "
                 f"references). cheap: Seedream 5.5 ({IMAGE_MODELS['cheap'][0]}, its /edit with references), for drafts "
-                "and many variations. Or any fal endpoint id of an image model, like openai/gpt-image-2.5/flare/edit: "
-                "the prompt, references, aspect ratio, and count go to its fields for each.",
+                f"and many variations. storyboard: Nano Banana 3 ({IMAGE_PRESETS['storyboard'].referenced} with "
+                f"references, {IMAGE_PRESETS['storyboard'].plain} without), for a realistic storyboard grid of a "
+                "scene's shots made from its cast's and places' pictures. Or any fal endpoint id of an image model, "
+                "like openai/gpt-image-2.5/flare/edit: the prompt, references, aspect ratio, resolution, and count go "
+                "to its fields for each.",
             },
             "input": ENDPOINT_INPUT,
             "save_to": SAVE_TO,
@@ -1270,27 +1305,52 @@ TOOLS = [
     ),
     tool(
         "generate_video",
-        "Generate a video shot on fal, with Seedance 2.5 reference-to-video or any fal endpoint that makes video. Each "
-        "reference tag's image (or video or audio) is the reference for that character, place, or thing: write the "
-        "tags in the prompt, and they reach the model as @Image1, @Video1, and so on, in the order of `references`. "
-        "An endpoint that takes no references is swapped for its sibling that does (its image-to-video), and the "
-        "answer says so. Returns the model used, the seed, and what it cost in credits.",
+        "Generate a video shot on fal, with Seedance 2.5 or Happy Wan reference-to-video, or any fal endpoint that "
+        "makes video. Each reference tag's image (or else its video, or else its sound, such as a character's voice) "
+        "is the reference for that character, place, thing, or voice: write the tags in the prompt, and they reach "
+        "the model named by their place among their kind, @Image1, @Video1, @Audio1 (Image 1, Video 1, Audio 1 on "
+        "cinematic), in the order of `references`; never write those names yourself. An endpoint that takes no "
+        "references is swapped for its sibling that does (its image-to-video), and the answer says so. Returns the "
+        "model used, the seed, and what it cost in credits.",
         {
             "prompt": STRING,
-            "references": {**STRINGS, "description": f"Library tags to use as references, first first, at most {VIDEO_REFERENCES}."},
-            "duration_seconds": {"type": "integer", "minimum": 4, "maximum": 30, "description": "Left out: chosen by the model."},
-            "aspect_ratio": {"type": "string", "enum": list(VIDEO_ASPECT_RATIOS)},
+            "references": {
+                **STRINGS,
+                "description": f"Library tags to use as references, first first: at most {VIDEO_REFERENCES} on Seedance. "
+                "cinematic: up to 50 pictures, 10 clips of 2 to 45 seconds and 45 in all, billed as seconds it makes, "
+                "and 10 sounds (voices, wav or mp3) of 2 to 45 seconds and 45 in all.",
+            },
+            "duration_seconds": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 45,
+                "description": f"standard and draft: {VIDEO_SHORTEST} to {VIDEO_LONGEST['standard']}; fast: "
+                f"{VIDEO_SHORTEST} to {VIDEO_LONGEST['fast']}; cinematic: 2 to 45, 5 when left out. Left out on "
+                "another: chosen by the model.",
+            },
+            "aspect_ratio": {
+                "type": "string",
+                "enum": list(VIDEO_ASPECT_RATIOS),
+                "description": "auto: the model's choice, on cinematic the shape of its reference media.",
+            },
             "resolution": {
                 "type": "string",
                 "enum": list(VIDEO_RESOLUTIONS["standard"]),
                 "description": "Left out: 720p on a preset, the endpoint's own default otherwise.",
             },
+            "audio": {
+                "type": "boolean",
+                "description": "Whether the video has a sound track of its own (speech, effects, ambience): false for a "
+                "silent one. Left out: the model's own choice, on in cinematic.",
+            },
             "model": {
                 "type": "string",
                 "description": f"standard, the default: Seedance 2.5 ({VIDEO_MODELS['standard']}). fast: Seedance 2.5 "
                 f"Flash ({VIDEO_MODELS['fast']}), quicker and cheaper, 480p or 720p. draft: a 480p preview from Seedance "
-                "2.5. Or any fal endpoint id of a video model, like kling/v4/text-to-video: the prompt, references by "
-                "kind, duration, aspect ratio, and resolution go to its fields for each.",
+                f"2.5. cinematic: Happy Wan ({VIDEO_PRESETS['cinematic'].referenced}), acted takes of up to 45 seconds "
+                "from pictures, clips, and voices of the cast; a reference clip's seconds are billed as the take's are. "
+                "Or any fal endpoint id of a video model, like kling/v4/text-to-video: the prompt, references by kind, "
+                "duration, aspect ratio, resolution, and audio go to its fields for each.",
             },
             "input": ENDPOINT_INPUT,
             "save_to": SAVE_TO,
@@ -3748,7 +3808,7 @@ class Agent:
         if project and project[0]["permissions"].get(name) == ALWAYS:
             return True, ""
         approval_id = uuid.uuid4().hex
-        asked = {"approval_id": approval_id, "tool": name, "title": self.title(turn, name, arguments), "detail": self.approval_detail(name, arguments)}
+        asked = {"approval_id": approval_id, "tool": name, "title": self.title(turn, name, arguments), "detail": self.approval_detail(name, arguments, turn)}
         with turn.acting(agent_id):
             turn.event("approval", asked)
         deadline = time.monotonic() + self.sessions.config.approval_seconds
@@ -3800,11 +3860,15 @@ class Agent:
         if name == "http_request":
             return str(arguments.get("method") or "GET").upper() in relay.READS
         model = arguments.get("model")
-        presets = {"generate_image": IMAGE_MODELS, "generate_video": VIDEO_MODELS}.get(name, {})
+        presets = {"generate_image": {**IMAGE_MODELS, **IMAGE_PRESETS}, "generate_video": {**VIDEO_MODELS, **VIDEO_PRESETS}}.get(name, {})
         return isinstance(model, str) and model not in presets and not is_endpoint(model)
 
-    def approval_detail(self, name: str, arguments: dict[str, Any]) -> str:
-        """What an approval tells the person beyond the call's title: what it will cost them, as far as that is known."""
+    def approval_detail(self, name: str, arguments: dict[str, Any], turn: Turn | None = None) -> str:
+        """What an approval tells the person beyond the call's title: what it will cost them, as far as that is known.
+
+        `turn` is the call's, whose library a cinematic take's estimate reads
+        for its reference videos' lengths (`spend_detail`).
+        """
         catalog = self.sessions.catalog
         if name == "engine_start":
             tier = catalog.tiers.get(arguments.get("tier", ""))
@@ -3812,7 +3876,7 @@ class Agent:
                 return ""
             return f"{tier['name']}: {self.sessions.hour_credits(tier['id'])} credits an hour until it is stopped."
         if name in ("generate_image", "generate_video", "generate_audio", "fal_run"):
-            return self.spend_detail(name, arguments)
+            return self.spend_detail(name, arguments, turn)
         if name == "game_character":
             return self.build_detail()
         if name == "game_prop":
@@ -3876,14 +3940,19 @@ class Agent:
             said.append(str(endpoint.get("summary") or ""))
         return spending_item(*said)
 
-    def spend_detail(self, name: str, arguments: dict[str, Any]) -> str:
+    def spend_detail(self, name: str, arguments: dict[str, Any], turn: Turn | None = None) -> str:
         """What a generation or a fal run will cost the person: what it makes, on which endpoint, its price, and an estimate.
 
         The endpoint is the one the call will run: its preset's, or the id it
         names, swapped for the sibling the tool will run where references are
         given (`fitted`, whose reads of the catalog the tool then finds kept).
-        The library is not read before the person answers, so a video's
-        references are taken for pictures here. Nothing here refuses: a call
+        For an endpoint id, the library is not read before the person
+        answers, so a video's references are taken for pictures here. A
+        cinematic take is estimated as fal bills it (`CatalogPreset.billed_seconds`):
+        the seconds it makes, the endpoint's default where none are asked
+        for, and its reference videos' as the library keeps them
+        (`reference_seconds`), each said; a reference video whose length is
+        not kept is said to be billed beside it. Nothing here refuses: a call
         the tool will refuse is named as it was given, and a price or an
         estimate fal does not give is left out. Both are in credits, at the
         margin of what the call makes: a fal run's by its endpoint's category.
@@ -3893,7 +3962,27 @@ class Agent:
         seconds = arguments.get("duration_seconds") if name == "generate_video" else arguments.get("seconds")
         resolution = arguments.get("resolution")
         made = {"generate_image": "image", "generate_video": "video", "generate_audio": "audio"}.get(name)
-        if name == "generate_image" and model in ("", *IMAGE_MODELS):
+        preset = {"generate_image": IMAGE_PRESETS, "generate_video": VIDEO_PRESETS}.get(name, {}).get(model)
+        billed: list[str] = []
+        if preset is not None:
+            endpoint = preset.endpoint(bool(arguments.get("references")))
+            resolution = resolution or preset.defaults.get("resolution")
+            if name == "generate_image":
+                parts = [f"{count} image{'s' if count != 1 else ''} on the {model} model ({endpoint})"]
+                units = {"image": count, "unit": count}
+            else:
+                parts = [f"{model} model ({endpoint})"]
+                seconds = seconds or self.default_seconds(endpoint)
+                clips, unknown = self.reference_seconds(turn, arguments.get("references") or [])
+                units = {"video": 1.0}
+                if seconds:
+                    price = self.generator.price(endpoint) if self.generator is not None else None
+                    units["second"] = preset.billed_seconds(float(seconds), clips, str(resolution), price)
+                if clips and preset.second_prices:
+                    billed.append(f"with {clips:g} seconds of reference video billed as input")
+                if unknown and preset.second_prices:
+                    billed.append(f"plus the length of {unknown} reference video{'s' if unknown != 1 else ''} not known here, billed alike")
+        elif name == "generate_image" and model in ("", *IMAGE_MODELS):
             endpoint = IMAGE_MODELS[model or "best"][1 if arguments.get("references") else 0]
             parts = [f"{count} image{'s' if count != 1 else ''} on the {model or 'best'} model ({endpoint})"]
             units: dict[str, float] = {"image": count, "unit": count}
@@ -3923,8 +4012,9 @@ class Agent:
             if made == "audio":
                 units["1000 character"] = len(str(arguments.get("prompt", ""))) / 1000
         if name == "generate_video":
-            parts += [f"{seconds} seconds"] if seconds else []
+            parts += [f"{seconds:g} seconds"] if seconds else []
             parts += [resolution] if resolution else []
+            parts += billed
         item = MADE_ITEMS[made] if made else self.fal_run_item(endpoint)
         return ", ".join(parts) + self.priced_at(endpoint, units, count if name == "generate_audio" else 1, item) + "."
 
@@ -3940,6 +4030,34 @@ class Agent:
         service = service or game.character()
         endpoint = service["endpoint"]
         return f"{made} on {endpoint}" + self.priced_at(endpoint, dict(service["units"]), 1, self.fal_run_item(endpoint)) + "."
+
+    def default_seconds(self, endpoint: str) -> float | None:
+        """How long a video an endpoint makes where no length is asked for, by its schema's default, or nothing where it has none."""
+        if self.generator is None:
+            return None
+        try:
+            field = self.generator.schema(endpoint).role("duration_seconds")
+        except (Unfit, CatalogUnreachable):
+            return None
+        default = field.summary.get("default") if field is not None else None
+        return float(default) if isinstance(default, (int, float)) and not isinstance(default, bool) else None
+
+    def reference_seconds(self, turn: Turn | None, tags: list[str]) -> tuple[float, int]:
+        """The seconds of the reference videos among these tags, as the library keeps them, and how many have no length kept.
+
+        Each tag's reference is the media a video generation takes of it
+        (`reference_media`), so a tag whose entry has a picture is no video.
+        Nothing is known without the turn, or of tags the library does not
+        have, which the call itself refuses.
+        """
+        if turn is None or not tags:
+            return 0.0, 0
+        try:
+            rows = self.sessions.assets_by_tags(turn.project, tags)
+        except Refused:
+            return 0.0, 0
+        clips = [item for row in rows if (item := reference_media(row, VIDEO_REFERENCE_KINDS)) is not None and item["kind"] == "video"]
+        return sum(float(item.get("seconds") or 0) for item in clips), sum(1 for item in clips if not item.get("seconds"))
 
     def fal_run_item(self, endpoint: str) -> str:
         """The margin item a fal run of an endpoint is charged under (`fal_endpoint_item`)."""
@@ -4015,7 +4133,7 @@ class Agent:
         sound = INSTRUMENTAL_NOUN if arguments.get("instrumental") else AUDIO_NOUNS.get(arguments.get("kind", ""), "sound")
         command = self.channel_command(arguments.get("method", ""), arguments.get("params"))
         model = arguments.get("model")
-        on = f" on {model}" if isinstance(model, str) and model not in (*IMAGE_MODELS, *VIDEO_MODELS) else ""
+        on = f" on {model}" if isinstance(model, str) and model not in (*IMAGE_MODELS, *VIDEO_MODELS, *IMAGE_PRESETS, *VIDEO_PRESETS) else ""
         linked = turn.project["github_repos"]
         posted_to = self.social_title(turn, str(arguments.get("social") or "")) if name == "social_post" else ""
         repo = str(arguments.get("repo") or (linked[0] if len(linked) > 1 else ""))
@@ -4367,10 +4485,7 @@ class Agent:
         rows = self.sessions.assets_by_tags(turn.project, tags)
         chosen = []
         for row in rows:
-            item = next(
-                (item for kind in kinds for item in row["media"] if item["kind"] == kind),
-                None,
-            )
+            item = reference_media(row, kinds)
             if item is None:
                 raise Refused(409, f"{row['tag']} has no {' or '.join(kinds)} to use as a reference yet.")
             chosen.append((row, item))
@@ -4424,7 +4539,9 @@ class Agent:
             extension = PurePosixPath(url.split("?")[0]).suffix[:6] or mimetypes.guess_extension(content_type) or ".bin"
             name = f"{stem}-{uuid.uuid4().hex[:6]}{extension}"
             if target is not None:
-                target = self.sessions.store_media(project, target, data, content_type, name)
+                kind = typed_kind(content_type)
+                facts = reading.facts(data, name, content_type, kind) if kind in ("video", "audio") else None
+                target = self.sessions.store_media(project, target, data, content_type, name, facts)
                 newest = target["media"][0]
                 kept.append({key: newest[key] for key in ("kind", "path", "thumb") if key in newest})
             else:
@@ -4436,17 +4553,21 @@ class Agent:
         return target, kept, files
 
     @staticmethod
-    def labeled(prompt: str, chosen: list[tuple[dict[str, Any], dict[str, Any], str]]) -> tuple[str, dict[str, list[str]]]:
+    def labeled(
+        prompt: str, chosen: list[tuple[dict[str, Any], dict[str, Any], str]], names: str = REFERENCE_NAMES
+    ) -> tuple[str, dict[str, list[str]]]:
         """A prompt with each reference's tag written as its place among its kind (`@Image1`), and the URLs in that order.
 
-        The models name references only by position; the entry's name is
-        added after the prompt so the model also knows what each one is.
+        The models name references only by position, in the form `names`
+        gives, which is the model's (`generation.names_for`): `@Image1`, or
+        `Image 1`. The entry's name is added after the prompt so the model
+        also knows what each one is.
         """
         urls: dict[str, list[str]] = {"image": [], "video": [], "audio": []}
         labels = {}
         for row, item, url in chosen:
             urls[item["kind"]].append(url)
-            labels[row["tag"]] = f"@{item['kind'].capitalize()}{len(urls[item['kind']])}"
+            labels[row["tag"]] = reference_name(names, item["kind"], len(urls[item["kind"]]))
         text = replace_tags(prompt, labels)
         if chosen:
             text += "\n\n" + " ".join(f"{labels[row['tag']]} is {row['name']}." for row, _, _ in chosen)
@@ -4507,31 +4628,47 @@ class Agent:
         kinds: tuple[str, ...],
         given: dict[str, Any],
         extra: dict[str, Any] | None,
-    ) -> tuple[str, dict[str, Any], list[str], list[str]]:
-        """What a generation tool's call of a fal endpoint sends: the endpoint, its input, what to tell the model, the URLs.
+        preset: CatalogPreset | None = None,
+    ) -> tuple[str, dict[str, Any], list[str], list[tuple[dict[str, Any], dict[str, Any], str]]]:
+        """What a generation tool's call of a fal endpoint sends: the endpoint, its input, what to tell the model, the references.
 
         The references are the library's as a preset's are (`references`,
         `labeled`), so they reach the endpoint in their order and the prompt
-        names them by position; the endpoint is the one `fitted` finds for
-        them, and each argument goes to its field (`endpoint_input`). All of
-        it is settled before anything is spent.
+        names them by position, in the form the endpoint's model entry gives
+        (`names_for`); the endpoint is the one `fitted` finds for them, and
+        each argument goes to its field (`endpoint_input`). A preset that is
+        an endpoint of the catalog (`preset`) names its endpoint by whether
+        references are given, sets its defaults where the call leaves them
+        out, and holds its references to its limits (`reference_refusal`).
+        All of it is settled before anything is spent. The references come
+        back as `references` gives them, each entry, its media, and its link.
 
         Raises:
-            Refused: 400 for a model that is neither a preset nor an endpoint fal runs for this tool, or an
-                input that does not fit it, 503 where fal's catalog cannot be read; and as `references` does.
+            Refused: 400 for a model that is neither a preset nor an endpoint fal runs for this tool, an input
+                that does not fit it, or references past a preset's limits, 503 where fal's catalog cannot be
+                read; and as `references` does.
         """
         generator = self.require_generator()
         with fal_refusals():
-            if not is_endpoint(model):
+            if preset is None and not is_endpoint(model):
                 raise Unfit(
                     f"model is {presets}, or a fal endpoint id like openai/gpt-image-2.5/flare/edit; {model!r} is "
                     f"neither. fal's closest: {closest(generator, model, MADE_CATEGORIES[made])}."
                 )
             chosen = self.references(turn, references, kinds)
-            text, urls = self.labeled(prompt, chosen)
-            endpoint, schema, swapped = fitted(generator, model, made, {item["kind"] for _, item, _ in chosen})
+            wanted = model
+            if preset is not None:
+                refused = reference_refusal(
+                    preset, model, ((row["tag"], item["kind"], item.get("seconds"), item.get("size")) for row, item, _ in chosen)
+                )
+                if refused:
+                    raise Unfit(refused)
+                wanted = preset.endpoint(bool(chosen))
+                given = {**given, **{role: value for role, value in preset.defaults.items() if given.get(role) is None}}
+            endpoint, schema, swapped = fitted(generator, wanted, made, {item["kind"] for _, item, _ in chosen})
+            text, urls = self.labeled(prompt, chosen, names_for(endpoint.id))
             arguments = endpoint_input(schema, text, urls, given, extra)
-        return endpoint.id, arguments, [swapped] if swapped else [], [url for _, _, url in chosen]
+        return endpoint.id, arguments, [swapped] if swapped else [], chosen
 
     def fetched(self, output: Any, sent: list[str], made: str | None) -> tuple[list[Made], list[str]]:
         """The files of an endpoint's answer to keep, and what of it is not kept, with why.
@@ -4562,14 +4699,16 @@ class Agent:
         looks: bool,
         known: dict[str, float],
         noun: str | None = None,
+        billed_as: Callable[[dict[str, float]], dict[str, float]] | None = None,
     ) -> Result:
         """What a generation tool gives back for an endpoint's runs, each its answer and its billed units: their files kept as a preset's are, and their charge.
 
         The cost of each call is what fal billed for it (`call_cost`), else
         what its answer says it made (`made_units`) with what the call knew
-        beside it (`known`: a sound's characters, the length it asked for);
-        the sum is charged under the item of what the tool makes
-        (`MADE_ITEMS`).
+        beside it (`known`: a sound's characters, the length it asked for),
+        as the endpoint bills those (`billed_as`, where it bills more than it
+        makes: a cinematic take's reference videos); the sum is charged under
+        the item of what the tool makes (`MADE_ITEMS`).
         """
         generator = self.require_generator()
         outputs = [output for output, _ in runs]
@@ -4578,7 +4717,11 @@ class Agent:
             files, left = self.fetched(output, sent, made)
             kept.append(files)
             told = [*told, *left]
-        costs = [call_cost(generator, endpoint, billed, {**known, **made_units(output, files)}) for (output, billed), files in zip(runs, kept)]
+        counted = [{**known, **made_units(output, files)} for output, files in zip(outputs, kept)]
+        costs = [
+            call_cost(generator, endpoint, billed, billed_as(units) if billed_as else units)
+            for (_, billed), units in zip(runs, counted)
+        ]
         cost = round(sum(costs), 6) if all(one is not None for one in costs) else None
         credits = turn.charged(MADE_ITEMS[made], cost)
         stem = ((target or {}).get("tag") or noun or made).replace(" ", "-").lstrip("@")
@@ -4598,30 +4741,36 @@ class Agent:
         input: dict[str, Any] | None = None,
         save_to: dict[str, Any] | None = None,
         look: bool = False,
+        resolution: str | None = None,
     ) -> Result:
-        """Generate images on a preset (`image_arguments`), or on any fal endpoint that makes them (`endpoint_call`).
+        """Generate images on a preset (`image_arguments`), on one that is an endpoint of fal's catalog, or on any fal endpoint that makes them (`endpoint_call`).
 
         Raises:
-            Refused: 400 for more references than a preset takes, or an `input` given with one; and as
-                `endpoint_call` and `save_target` do.
+            Refused: 400 for more references than a preset takes, a resolution it does not make, or an `input`
+                given with one built here; and as `endpoint_call` and `save_target` do.
         """
         generator = self.require_generator()
         if model not in IMAGE_MODELS:
-            given = {"count": count, "aspect_ratio": aspect_ratio}
-            endpoint, arguments, told, sent = self.endpoint_call(
-                turn, "image", model, "best or cheap", prompt, references or [], ("image",), given, input
+            given = {"count": count, "aspect_ratio": aspect_ratio, "resolution": resolution}
+            endpoint, arguments, told, chosen = self.endpoint_call(
+                turn, "image", model, "best, cheap, or storyboard", prompt, references or [], ("image",), given, input,
+                IMAGE_PRESETS.get(model),
             )
             priced_first(generator, endpoint)
             target = self.save_target(turn, save_to)
             ran = generator.run(endpoint, arguments, turn.alive, IMAGE_SECONDS)
-            return self.endpoint_generated(turn, "image", endpoint, [ran], sent, target, told, look, {})
+            return self.endpoint_generated(turn, "image", endpoint, [ran], [url for _, _, url in chosen], target, told, look, {})
         if input:
             raise Refused(400, "input is for a fal endpoint id in model; a preset takes the arguments above.")
         if len(references or []) > IMAGE_REFERENCES[model]:
             raise Refused(400, f"That model takes at most {IMAGE_REFERENCES[model]} references.")
+        if model == "cheap" and resolution:
+            raise Refused(400, "The cheap model takes no resolution: its size follows the aspect ratio, so leave resolution out.")
+        if resolution and resolution.upper() not in IMAGE_RESOLUTIONS:
+            raise Refused(400, f"The {model} model makes {', '.join(IMAGE_RESOLUTIONS)}; storyboard also makes 8K.")
         chosen = self.references(turn, references or [], ("image",))
         text, urls = self.labeled(prompt, chosen)
-        endpoint, arguments = image_arguments(model, text, urls["image"], aspect_ratio, count)
+        endpoint, arguments = image_arguments(model, text, urls["image"], aspect_ratio, count, (resolution or IMAGE_RESOLUTION).upper())
         priced_first(generator, endpoint)
         target = self.save_target(turn, save_to)
         output, billed = generator.run(endpoint, arguments, turn.alive, IMAGE_SECONDS)
@@ -4643,41 +4792,61 @@ class Agent:
         input: dict[str, Any] | None = None,
         save_to: dict[str, Any] | None = None,
         look: bool = False,
+        audio: bool | None = None,
     ) -> Result:
-        """Generate a video on a preset (`video_arguments`), or on any fal endpoint that makes video (`endpoint_call`).
+        """Generate a video on a preset (`video_arguments`), on one that is an endpoint of fal's catalog, or on any fal endpoint that makes video (`endpoint_call`).
 
         A preset runs at 720p unless given another resolution; an endpoint at
-        its own default.
+        its own default. A cinematic take is charged as fal bills it: where
+        fal does not say what it billed, the seconds it made and those of its
+        reference videos, at its resolution (`CatalogPreset.billed_seconds`).
 
         Raises:
             Refused: 400 for what a preset does not make (a length, a resolution), more references than it
-                takes, or an `input` given with one; and as `endpoint_call` and `save_target` do.
+                takes, or an `input` given with one built here; and as `endpoint_call` and `save_target` do.
         """
         generator = self.require_generator()
         if model not in VIDEO_MODELS:
-            given = {"duration_seconds": duration_seconds, "aspect_ratio": aspect_ratio, "resolution": resolution}
-            endpoint, arguments, told, sent = self.endpoint_call(
-                turn, "video", model, "standard, fast, or draft", prompt, references or [], ("image", "video", "audio"), given, input
+            preset = VIDEO_PRESETS.get(model)
+            given = {"duration_seconds": duration_seconds, "aspect_ratio": aspect_ratio, "resolution": resolution, "audio": audio}
+            endpoint, arguments, told, chosen = self.endpoint_call(
+                turn, "video", model, "standard, fast, draft, or cinematic", prompt, references or [], VIDEO_REFERENCE_KINDS,
+                given, input, preset,
             )
             priced_first(generator, endpoint)
             target = self.save_target(turn, save_to)
             ran = generator.run(endpoint, arguments, turn.alive, VIDEO_SECONDS)
             known = {"second": float(duration_seconds)} if duration_seconds else {}
-            return self.endpoint_generated(turn, "video", endpoint, [ran], sent, target, told, look, known)
+            billed_as = None
+            if preset is not None:
+                clips = sum(float(item.get("seconds") or 0) for _, item, _ in chosen if item["kind"] == "video")
+                made_at, price = str(arguments.get("resolution", "")), generator.price(endpoint)
+
+                def billed_as(units: dict[str, float]) -> dict[str, float]:
+                    if "second" not in units:
+                        return units
+                    return {**units, "second": preset.billed_seconds(units["second"], clips, made_at, price)}
+
+            sent = [url for _, _, url in chosen]
+            return self.endpoint_generated(turn, "video", endpoint, [ran], sent, target, told, look, known, billed_as=billed_as)
         if input:
             raise Refused(400, "input is for a fal endpoint id in model; a preset takes the arguments above.")
         resolution = resolution or "720p"
         if len(references or []) > VIDEO_REFERENCES:
-            raise Refused(400, f"A video takes at most {VIDEO_REFERENCES} references.")
+            raise Refused(400, f"A video takes at most {VIDEO_REFERENCES} references; cinematic takes more.")
         if model == "draft":
             resolution = "480p"
         if duration_seconds and duration_seconds > VIDEO_LONGEST[model]:
-            raise Refused(400, f"The {model} model makes clips of at most {VIDEO_LONGEST[model]} seconds; use fast for longer.")
+            raise Refused(
+                400, f"The {model} model makes clips of at most {VIDEO_LONGEST[model]} seconds; use fast for up to 30, or cinematic for up to 45."
+            )
+        if duration_seconds and duration_seconds < VIDEO_SHORTEST:
+            raise Refused(400, f"The {model} model makes clips of at least {VIDEO_SHORTEST} seconds; cinematic makes them from 2.")
         if resolution not in VIDEO_RESOLUTIONS[model]:
             raise Refused(400, f"The {model} model makes {' or '.join(VIDEO_RESOLUTIONS[model])}; use standard for {resolution}.")
-        chosen = self.references(turn, references or [], ("image", "video", "audio"))
+        chosen = self.references(turn, references or [], VIDEO_REFERENCE_KINDS)
         text, urls = self.labeled(prompt, chosen)
-        endpoint, arguments = video_arguments(model, text, urls, duration_seconds, aspect_ratio, resolution)
+        endpoint, arguments = video_arguments(model, text, urls, duration_seconds, aspect_ratio, resolution, audio)
         priced_first(generator, endpoint)
         target = self.save_target(turn, save_to)
         output, billed = generator.run(endpoint, arguments, turn.alive, VIDEO_SECONDS)

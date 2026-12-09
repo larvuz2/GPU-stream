@@ -43,6 +43,10 @@ kind's card, and its reference says where this skill takes over and where the ki
 a film: a vertical show's episodes, a commercial's product and exact length, a music video's
 track. Start from what the person answered there, and do not ask it again.
 
+When the person asks for the cinematic process, a short drama or mini episode, or a story
+acted in long takes with dialogue, open the `cinematic` skill and follow it instead; otherwise
+this skill stays the film path.
+
 Not here: the edit's commands (the `cutroom` skill, and the `filmcraft` skill for what the Cut
 Room does not do); music, a poster, exact vector artwork, and 3D, which are other engines' work.
 Your instructions list the engines and their skills; offer one when the film calls for it.

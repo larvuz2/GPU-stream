@@ -41,6 +41,10 @@ in one sentence what kind of video it is and point to the card.
 
 A format this table does not list is read as Other.
 
+Where the person asks for the cinematic process, a short drama or mini episode, or a story
+acted in long takes with dialogue, open the `cinematic` skill in place of `movie`; otherwise
+`movie` stays the path for every kind that starts from it.
+
 ## The first turn
 
 1. **The kind is known.** Do not ask it again, and do not ask whether they are sure.

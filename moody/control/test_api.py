@@ -86,6 +86,7 @@ from fastapi.testclient import TestClient
 
 from agent import SPECS, TOOL_NAMES, TOOLS, Agent, Result, check_activities, project_folder, recap, replace_tags, reported_unreal, system_prompt, without_encoded_files
 from agent import media_kind as preview_kind
+from agent import MADE_ITEMS, credits_said
 from github_client import agent_branch
 from api import body_up_to, create_app
 from definitions import (
@@ -113,7 +114,8 @@ from generation import (
 )
 from scripted_api import ScriptedKeys
 from scripted_fal import (
-    EDIT, FILES, IMAGE_TO_3D, MESH, MUSIC, QUICK, REALTIME, RETIRED, SUNBURST, TEXT_TO_3D, TEXT_TO_IMAGE, TRAINER, VIDEO, ScriptedFal,
+    EDIT, FILES, HAPPY_WAN, IMAGE_TO_3D, MESH, MUSIC, QUICK, REALTIME, RETIRED, STORYBOARD, STORYBOARD_EDIT, SUNBURST, TEXT_TO_3D,
+    TEXT_TO_IMAGE, TRAINER, VIDEO, ScriptedFal,
 )
 from scripted_stripe import KEY as STRIPE_KEY, WEBHOOK_SECRET, ScriptedStripe
 from scripted_treg import CLONE, PICTURE, PROFILE, READER, SPEAK, SPEECH_BYTES, STATUS, VOICE, ScriptedTreg
@@ -7763,7 +7765,7 @@ def test_the_motion_skill_is_read_beside_the_cut_room_links_every_style_and_name
     motion = next(skill for skill in skills if skill.name == "motion")
     styles = ("map", "words", "board", "sketch", "chart", "theater", "shadow")
     linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", motion.body))
-    assert linked == {"references/pipeline.md", *(f"references/{style}.md" for style in styles)}
+    assert linked == {"references/pipeline.md", "references/styles.md", *(f"references/{style}.md" for style in styles)}
     references = sorted((motion.directory / "references").glob("*.md"))
     assert {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
     text = "\n".join([motion.body, *(path.read_text() for path in references)])
@@ -7772,6 +7774,24 @@ def test_the_motion_skill_is_read_beside_the_cut_room_links_every_style_and_name
     assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
     routed = {name: next(skill for skill in skills if skill.name == name).body for name in ("video", "cutroom")}
     assert all("`motion` skill" in body for body in routed.values()), "the video and Cut Room skills send motion graphics here"
+
+
+def test_the_cinematic_skill_is_read_where_video_is_made_links_every_reference_and_names_only_tools_the_agent_has():
+    skills = read_skills(skills_directory())
+    chosen = {discipline: {skill.name for skill in skills_for(skills, CATALOG, discipline)} for discipline in CATALOG.disciplines}
+    assert [discipline for discipline, names in chosen.items() if "cinematic" in names] == ["media", "animation"]
+    assert all("cutroom" in chosen[discipline] for discipline in ("media", "animation")), "the picked takes are cut in the Cut Room"
+    cinematic = next(skill for skill in skills if skill.name == "cinematic")
+    linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", cinematic.body))
+    references = sorted((cinematic.directory / "references").glob("*.md"))
+    assert {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
+    text = "\n".join([cinematic.body, *(path.read_text() for path in references)])
+    named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal)_[a-z_]+|ask_user|update_plan|show_ui|preview)[`(]", text))
+    assert {"generate_video", "generate_image", "generate_audio"} <= named
+    assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
+    assert 'model="cinematic"' in text and 'model="storyboard"' in text, "its takes and its grids are made on the presets the tools hold"
+    routed = {name: next(skill for skill in skills if skill.name == name).body for name in ("video", "movie")}
+    assert all("`cinematic` skill" in body for body in routed.values()), "the video and movie skills send an acted story here"
 
 
 def test_the_environment_lists_what_a_projects_agent_can_use(studio):
@@ -8569,7 +8589,7 @@ def test_an_endpoint_fal_does_not_run_or_an_input_its_schema_refuses_is_refused_
     picture_entry(studio, film["id"], "@render", "Courtyard render")
     refusals = [
         (use("generate_image", prompt="p", model="openai/gpt-2.5"), f"fal has no endpoint openai/gpt-2.5. Its closest: {TEXT_TO_IMAGE}"),
-        (use("generate_image", prompt="p", model="GPT-2.5"), "model is best or cheap, or a fal endpoint id"),
+        (use("generate_image", prompt="p", model="GPT-2.5"), "model is best, cheap, or storyboard, or a fal endpoint id"),
         (use("generate_image", prompt="p", model=RETIRED), f"{RETIRED} is deprecated on fal and does not run. Its closest:"),
         (use("generate_image", prompt="p", model=TEXT_TO_3D), f"{TEXT_TO_3D} is text-to-3d, not an endpoint that makes images: run it with fal_run"),
         (use("generate_image", prompt="p", model=EDIT, references=["@render"], input={"quality": "ultra"},
@@ -10186,3 +10206,159 @@ def test_the_launcher_runs_the_workspace_on_the_machine_it_names():
     assert module.images == ["cutroom"] and settings["image"] == "image:cutroom" and settings["application"] == "cutroom"
     assert settings["env"]["SELKIES_MODAL_PROJECT"] == f"projects/{project}", "it opens in the project's folder as an engine does"
     assert CATALOG.workspace["image"] == "cutroom"
+
+
+def media_entry(studio: SimpleNamespace, project_id: str, tag: str, name: str, kind: str, seconds: float | None) -> dict[str, Any]:
+    """A library entry with one clip or sound, its length kept as a generation or an attachment keeps it, where it is known."""
+    project = studio.store.tables["projects"][project_id]
+    row, _ = studio.sessions.upsert_asset(project, "Cast", name, tag, "", None)
+    content_type, ending = {"video": ("video/mp4", ".mp4"), "audio": ("audio/mpeg", ".mp3")}[kind]
+    facts = {"seconds": seconds} if seconds is not None else None
+    return studio.sessions.store_media(project, row, b"media", content_type, f"{tag.lstrip('@')}{ending}", facts)
+
+
+def credits_for(studio: SimpleNamespace, made: str, usd: float) -> str:
+    """What the person is told a generation of this many dollars costs them, at the margin of what it makes."""
+    return credits_said(studio.sessions.price(MADE_ITEMS[made], usd))
+
+
+def test_a_cinematic_take_names_its_pictures_clips_and_voices_as_happy_wan_documents_and_is_quoted_and_charged_with_its_reference_seconds(
+    studio, fal_catalog,
+):
+    client, model, agent = studio.client, studio.model, studio.agent
+    film = new_project(client, asks=True)
+    mara = picture_entry(studio, film["id"], "@mara", "Mara")
+    pier = media_entry(studio, film["id"], "@pier", "Pier at dawn", "video", 8.0)
+    voice = media_entry(studio, film["id"], "@mara-voice", "Mara's voice", "audio", 6.0)
+    take = use("generate_video", prompt='@mara walks the length of @pier. She says, in @mara-voice\'s voice: "You came back."',
+               references=["@mara", "@pier", "@mara-voice"], duration_seconds=30, aspect_ratio="9:16", audio=False, model="cinematic",
+               save_to={"section": "Shots", "name": "E01 S01 T1", "tag": "@e01-s01-t1"})
+    fal_catalog.billing[HAPPY_WAN] = "38"
+    model.script(reply(take), reply(say("Made.")))
+    waiter = answering(studio, film["id"], "once")
+    message(client, film["id"], "Mara on the pier, the cinematic way")
+    waiter.join()
+
+    ((ran, sent),) = fal_catalog.runs
+    assert ran == HAPPY_WAN
+    links = {kind: sent.pop(f"reference_{kind}_urls") for kind in ("image", "video", "audio")}
+    assert [len(urls) for urls in links.values()] == [1, 1, 1]
+    for (kind, (url,)), entry in zip(links.items(), (mara, pier, voice)):
+        assert entry["media"][0]["path"] in url, kind
+    assert sent == {
+        "prompt": 'Image 1 walks the length of Video 1. She says, in Audio 1\'s voice: "You came back."\n\n'
+                  "Image 1 is Mara. Video 1 is Pier at dawn. Audio 1 is Mara's voice.",
+        "duration": 30, "aspect_ratio": "9:16", "resolution": "720p", "audio": False,
+    }, "each reference named as the endpoint's schema addresses it, at 720p where its own default is 1080p"
+
+    asked = next(e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "approval")
+    quoted = credits_for(studio, "video", 0.10 * 38)
+    assert asked["detail"] == (
+        f"cinematic model ({HAPPY_WAN}), 30 seconds, 720p, with 8 seconds of reference video billed as input: {quoted} for this call."
+    ), "the reference video's seconds are counted, as fal bills them"
+    (made,) = ended(client, film["id"])
+    assert made["summary"] == f"1 video saved to @e01-s01-t1, {quoted}", "charged what fal billed: the take's and the clip's seconds"
+    assert agent.approval_detail("generate_video", {"prompt": "p", "model": "cinematic", "references": ["@pier"]}) == (
+        f"cinematic model ({HAPPY_WAN}), 5 seconds, 720p: {credits_for(studio, 'video', 0.5)} for this call."
+    ), "the endpoint's own length where none is asked for; without the turn, its library is not read"
+
+    # Where fal does not say what it billed, the take is charged as it bills: its seconds and the clip's, at 1080p twice 720p's
+    del fal_catalog.billing[HAPPY_WAN]
+    model.script(reply(use("generate_video", prompt="@pier at noon", references=["@pier"], duration_seconds=12, resolution="1080p",
+                           model="cinematic")), reply(say("Made.")))
+    waiter = answering(studio, film["id"], "once")
+    message(client, film["id"], "Again, sharper")
+    waiter.join()
+    assert fal_catalog.runs[-1][1]["resolution"] == "1080p" and "audio" not in fal_catalog.runs[-1][1], "the sound track left to the model"
+    assert ended(client, film["id"])[-1]["summary"] == f"1 video, {credits_for(studio, 'video', 0.10 * (12 + 8) * 2)}"
+
+
+def test_a_cinematic_take_past_its_endpoints_limits_is_refused_in_a_sentence_before_anything_is_spent(studio, fal_catalog):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    picture_entry(studio, film["id"], "@mara", "Mara")
+    media_entry(studio, film["id"], "@short", "A breath", "audio", 1.5)
+    media_entry(studio, film["id"], "@long", "A speech", "audio", 30.0)
+    media_entry(studio, film["id"], "@longer", "Another speech", "audio", 20.0)
+    media_entry(studio, film["id"], "@unmeasured", "A clip of unknown length", "video", None)
+    clips = [f"@clip-{n}" for n in range(11)]
+    for tag in clips:
+        media_entry(studio, film["id"], tag, tag, "video", 3.0)
+    refusals = [
+        (use("generate_video", prompt="@mara", references=["@mara", "@short"], model="cinematic"),
+         "@short's sound runs 1.5 seconds, and the cinematic model takes a sound of 2 to 45 seconds."),
+        (use("generate_video", prompt="@mara", references=["@long", "@longer"], model="cinematic"),
+         "The sounds given run 50 seconds together, and the cinematic model takes at most 45: leave one out or use shorter ones."),
+        (use("generate_video", prompt="p", references=clips, model="cinematic"),
+         f"{HAPPY_WAN} takes at most 10 video references, and 11 were given: leave some out."),
+        (use("generate_video", prompt="p", duration_seconds=46, model="cinematic"), "46 is greater than the maximum of 45"),
+        (use("generate_video", prompt="p", duration_seconds=2), "The standard model makes clips of at least 4 seconds; cinematic makes them from 2."),
+        (use("generate_video", prompt="p", duration_seconds=40, model="fast"), "use fast for up to 30, or cinematic for up to 45."),
+    ]
+    model.script(*(reply(call) for call, _ in refusals), reply(say("Nothing ran.")))
+    message(client, film["id"], "Try them all")
+    ends = ended(client, film["id"])
+    assert len(ends) == len(refusals)
+    for end, (call, said) in zip(ends, refusals):
+        assert not end["ok"] and end["summary"].endswith(said), (call["input"], end["summary"])
+    assert fal_catalog.runs == [], "nothing was sent to fal's queue"
+
+    model.script(reply(use("generate_video", prompt="@mara on @unmeasured", references=["@mara", "@unmeasured"], model="cinematic")),
+                 reply(say("Made.")))
+    message(client, film["id"], "A clip whose length the library does not keep")
+    assert ended(client, film["id"])[-1]["ok"] and fal_catalog.runs[-1][0] == HAPPY_WAN, "a length not known is fal's to check"
+
+
+def test_a_storyboard_runs_on_nano_banana_3_its_edit_with_the_cast_named_in_plain_words_at_2k_unless_asked(studio, fal_catalog):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    mara = picture_entry(studio, film["id"], "@mara", "Mara")
+    picture_entry(studio, film["id"], "@harbor", "Harbor")
+    grid = use("generate_image", prompt="A 3x2 storyboard grid: @mara at the rail of @harbor, six shots.", references=["@mara", "@harbor"],
+               aspect_ratio="16:9", model="storyboard", save_to={"section": "Boards", "name": "E01 S01", "tag": "@board-e01-s01"})
+    model.script(reply(grid), reply(use("generate_image", prompt="A blank grid of six panels", model="storyboard", resolution="8K")),
+                 reply(use("generate_image", prompt="@mara", references=["@mara"], resolution="4K")),
+                 reply(use("generate_image", prompt="@mara", model="cheap", resolution="4K")), reply(say("Done.")))
+    message(client, film["id"], "Board the scene")
+
+    (boarded, sent), (blank, plain), (best, sharp) = fal_catalog.runs
+    assert boarded == STORYBOARD_EDIT and mara["media"][0]["path"] in sent["image_urls"][0]
+    assert {key: value for key, value in sent.items() if key != "image_urls"} == {
+        "prompt": "A 3x2 storyboard grid: Image 1 at the rail of Image 2, six shots.\n\nImage 1 is Mara. Image 2 is Harbor.",
+        "num_images": 1, "aspect_ratio": "16:9", "resolution": "2K", "sync_mode": False,
+    }, "at 2K where the endpoint's own default is 1K"
+    assert blank == STORYBOARD and plain["resolution"] == "8K" and "image_urls" not in plain, "without references, the plain endpoint"
+    assert best == IMAGE_MODELS["best"][1] and sharp["resolution"] == "4K", "the best model makes the resolution asked for"
+    ends = ended(client, film["id"])
+    assert ends[0]["summary"] == f"1 image saved to @board-e01-s01, {credits_for(studio, 'image', 0.18)}", "fal's estimate of a call"
+    assert not ends[3]["ok"] and ends[3]["summary"].endswith("The cheap model takes no resolution: its size follows the aspect ratio, so leave resolution out.")
+    assert studio.agent.approval_detail("generate_image", {"prompt": "p", "model": "storyboard", "references": ["@mara"]}) == (
+        f"1 image on the storyboard model ({STORYBOARD_EDIT}): {credits_for(studio, 'image', 0.18)} for this call.")
+
+
+def test_the_sound_track_switch_reaches_seedance_as_its_own_field(studio):
+    client, fal, model = studio.client, studio.fal, studio.model
+    film = new_project(client)
+    model.script(reply(use("generate_video", prompt="A quiet coast", duration_seconds=6, audio=False)), reply(say("Done.")))
+    message(client, film["id"], "A silent shot")
+    ((_, sent),) = fal.calls
+    assert sent["generate_audio"] is False
+
+
+@looks
+def test_a_voice_made_with_generate_audio_keeps_its_length_so_a_take_holds_it_to_the_endpoints_limits(studio, fal_catalog, media):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    fal_catalog.files[".mp3"] = media[".wav"]
+    model.script(reply(use("generate_audio", kind="speech", prompt="You came back.", voice="Kore",
+                           save_to={"section": "Cast", "name": "Mara's voice", "tag": "@mara-voice"})),
+                 reply(use("generate_video", prompt="She says it in @mara-voice's voice.", references=["@mara-voice"], model="cinematic")),
+                 reply(say("Too short.")))
+    message(client, film["id"], "Cast Mara's voice, then use it")
+    library = client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"]
+    (kept,) = next(a for a in library if a["tag"] == "@mara-voice")["media"]
+    assert kept["kind"] == "audio"
+    stored = next(row for row in studio.store.tables["assets"].values() if row["tag"] == "@mara-voice")["media"][0]
+    assert stored["seconds"] == pytest.approx(1.0, abs=0.1), "the length is kept with the sound"
+    refused = ended(client, film["id"])[-1]
+    assert not refused["ok"] and refused["summary"].endswith("@mara-voice's sound runs 1 second, and the cinematic model takes a sound of 2 to 45 seconds.")
