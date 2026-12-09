@@ -154,7 +154,7 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         question: 'Which apps does the AI film maker use?',
-        answer: 'The Cut Room and FilmCraft for the edit, SoundCraft for a score, PhotoCraft for the poster from a frame of the cut, and Blender when a scene needs 3D. Nuke is there for compositing on the team plan, with your own Foundry license.',
+        answer: 'The Cut Room and FilmCraft for the edit, SoundCraft for a score, PhotoCraft for the poster from a frame of the cut, and Blender when a scene needs 3D or a CG element. HyperFrames, when you switch it on, sets titles and motion graphics as code.',
       },
     ],
     related: [
@@ -437,7 +437,7 @@ export const filmPages: readonly ContentPage[] = [
         'Build the bible for a six-episode vertical drama set in a hotel kitchen',
       ],
     },
-    apps: ['filmcraft', 'cutroom', 'soundcraft', 'photocraft', 'blender', 'nuke'],
+    apps: ['filmcraft', 'cutroom', 'soundcraft', 'photocraft', 'blender'],
     sections: [
       {
         heading: 'A studio’s departments as an agent and its subagents',
@@ -463,7 +463,7 @@ export const filmPages: readonly ContentPage[] = [
         heading: 'Stages and apps on one project folder',
         paragraphs: [
           'Preparation needs no machine: writing, the library, tests, and shots are conversation and generation, as the [AI film maker](/ai-film-maker/) page walks through. The first app starts at the edit, and every app of the project opens on the same folder, so a hand-off is a file rather than an export and an upload. The Cut Room assembles the takes; FilmCraft takes a cut that needs a timeline; SoundCraft scores the locked cut; PhotoCraft makes key art from a frame; Blender blocks a scene or builds a CG element. When two apps run at once, the agent sends files between them directly.',
-          'Nuke, Foundry’s node-based compositor, is part of the studio on the team plan only, where each person signs in with their own Foundry license inside the session. The [AI VFX](/ai-vfx/) page shows where compositing fits, and the [AI creative studio](/ai-creative-studio/) page covers Moody’s other disciplines.',
+          'Effects work follows the same route: plates and elements are generated from the library, CG is built in Blender, a matte painting is composited in PhotoCraft, and the layers meet in FilmCraft. The [AI VFX](/ai-vfx/) page shows where compositing fits, and the [AI creative studio](/ai-creative-studio/) page covers Moody’s other disciplines.',
         ],
       },
       {
@@ -511,7 +511,7 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         question: 'Can a team work on the same film?',
-        answer: 'A project belongs to one account. Collaborators follow and review through a connected GitHub repository, where the agent commits the script and plans to its own branch, and through a connected Discord channel, where it posts cuts and stills once you approve. Nuke is open to the team’s accounts on the team plan.',
+        answer: 'A project belongs to one account. Collaborators follow and review through a connected GitHub repository, where the agent commits the script and plans to its own branch, and through a connected Discord channel, where it posts cuts and stills once you approve.',
       },
       {
         question: 'Do I need a powerful computer?',
@@ -1018,10 +1018,10 @@ export const filmPages: readonly ContentPage[] = [
     keyword: 'ai vfx',
     title: 'AI VFX: Generated Plates, CG, and Compositing | Moody AI',
     description:
-      'AI VFX in Moody: generated plates and elements, CG and simulations in Blender, layers in FilmCraft, titles in HyperFrames, and Nuke on the team plan.',
+      'AI VFX in Moody: generated plates and elements, CG and simulations in Blender, matte paintings in PhotoCraft, layers in FilmCraft, and titles in HyperFrames.',
     eyebrow: 'AI VFX',
     h1: 'AI VFX: plates, CG elements, and compositing in one project',
-    lede: 'Moody does AI VFX by pairing generated plates and elements with real tools: the agent generates backgrounds, environments, and effects elements from references, builds CG elements and simulations in Blender, layers picture over picture in FilmCraft, and sets titles in HyperFrames. Node-based compositing in Foundry’s Nuke is on the team plan only, with your own Foundry license.',
+    lede: 'Moody does AI VFX by pairing generated plates and elements with real tools: the agent generates backgrounds, environments, and effects elements from references, builds CG elements and simulations in Blender, composites matte paintings and set extensions in PhotoCraft, layers picture over picture in FilmCraft, and sets titles in HyperFrames. Every tool on this page is open to every account.',
     start: {
       discipline: 'media',
       format: 'Film & TV',
@@ -1033,17 +1033,19 @@ export const filmPages: readonly ContentPage[] = [
         'Lay our real logo over the last shot of this generated ad and grade the whole thing warmer',
       ],
     },
-    apps: ['filmcraft', 'blender', 'hyperframes', 'nuke', 'cutroom'],
+    apps: ['blender', 'photocraft', 'filmcraft', 'hyperframes', 'cutroom'],
     sections: [
       {
-        heading: 'What runs on every plan and what needs the team plan',
+        heading: 'How AI VFX works in Moody',
         paragraphs: [
-          'Most of the AI VFX workflow runs on every plan, starting from the free credits. One app does not:',
+          'Effects work in Moody splits the job the way a VFX pipeline does: the elements are made, then put together, then finished. Generation makes what would otherwise be shot or painted, real tools put it together, and each step is shown to you before the next. Every app of the project opens on the same folder, so a Blender render or a PhotoCraft matte is already there for the edit. Each part has a tool:',
         ],
         bullets: [
-          'Every plan: generated plates and elements, Blender for CG and simulations, FilmCraft for layering, masks, and grading, the Cut Room for keyed graphics and assembly, and HyperFrames for titles and motion design.',
-          'Team plan only: Nuke 17.1. Foundry licenses Nuke per person, so each person signs in with their own Foundry license inside the session, and how many Nuke sessions run at once is bounded by the team’s seats.',
-          'Moody is not affiliated with Foundry or the Blender Foundation; it runs their software on cloud machines and streams it to your browser.',
+          'Plates and elements: moving plates from Seedance 2.5, and stills from Nano Banana Pro or Seedream 5.5, each from approved references.',
+          'CG and simulations: Blender, driven by script, with its own compositor for the render’s finish.',
+          'Matte paintings, set extensions, and cleanups of a still: PhotoCraft, in layers and masks.',
+          'Moving shots put together: FilmCraft, picture over picture on tracks, with masks and grading.',
+          'Keyed elements and assembly: the Cut Room. Titles and motion design: HyperFrames.',
         ],
       },
       {
@@ -1057,14 +1059,14 @@ export const filmPages: readonly ContentPage[] = [
         heading: 'CG elements and simulations in Blender',
         paragraphs: [
           'For CG, the agent builds the element in Blender on a cloud machine by script, at real size: a vehicle, a prop, a set piece, a title in 3D. Blender’s simulations cover much of what effects shots need: rigid bodies that fall and stack, cloth that drapes, soft bodies that squash, smoke and fire, liquids, and Geometry Nodes simulations, baked so they play back the same every time. Every render starts as a glimpse and runs in full as a background job on your yes.',
-          'A clip renders as an MP4 with its frames kept as a PNG sequence, and a still can be written as OpenEXR to keep the light’s full range, or as a 16-bit PNG. The [Blender AI](/blender-ai/) page covers driving Blender with the agent.',
+          'Blender’s own node compositor finishes the render inside the file: glare on what glows, a vignette, film grain, and haze from the mist pass, so the glimpse you approve is what the full render shows. An element meant for a plate renders with a transparent background, ready to lay over it. A clip comes out as an MP4 with its frames kept as a PNG sequence, and a still as OpenEXR to keep the light’s full range, or as a 16-bit PNG. Moody is not affiliated with the Blender Foundation; the [Blender AI](/blender-ai/) page covers driving Blender with the agent.',
         ],
       },
       {
-        heading: 'Compositing in FilmCraft and Nuke',
+        heading: 'Compositing a VFX shot in FilmCraft and PhotoCraft',
         paragraphs: [
-          'On every plan, compositing in layers is done in FilmCraft: picture over picture on tracks, opacity and keyframed motion, masks with tracking on a cloud machine, color correction and shot matching against scopes, and one look over the whole film on an adjustment layer. That covers a real logo over a generated shot, a keyed element over a plate, or a CG pass over live footage.',
-          'For node-based compositing, Nuke opens on a cloud machine in your browser on the team plan, signed in with your Foundry license. You comp in its node graph on the stream, and the agent can run Nuke’s own Python on the same machine to build a script, from Read nodes through the work to Write nodes, and render it as a background job. Every app of the project opens on the same folder, so generated plates and Blender frames are already there. See [Nuke online](/nuke-online/).',
+          'A moving shot is put together in FilmCraft: picture over picture on tracks, opacity with 26 blend modes such as Screen, keyframed position and scale, masks on effects, color correction and shot matching against scopes, and one look over the whole film on an adjustment layer. Mask tracking runs when FilmCraft is on a cloud machine rather than in your tab. That covers a real logo over a generated shot, a keyed element or a Blender render over a plate, and smoke laid over live footage.',
+          'A still is composited in PhotoCraft, the way a matte painting or a set extension is built. The agent reads the plate’s light first (where it comes from, how hard it is, its color, the camera’s height and lens), asks the image model for each piece lit to match on a plain background, cuts it out, and builds the picture in layers, masks, and adjustment layers, so every decision can still be changed. Grain over the whole picture ties the pieces together. The finished still can be kept in the library as the reference for a generated shot of the same place; see [image to video](/image-to-video/).',
         ],
       },
       {
@@ -1079,7 +1081,7 @@ export const filmPages: readonly ContentPage[] = [
         bullets: [
           'A generated plate is a new take every time: a higher resolution or a small change is a new generation, not the same plate refined.',
           'Letters, labels, and logos drawn by models are unreliable, so real artwork goes in as its own file.',
-          'FilmCraft composites in layers on tracks; node-based compositing is Nuke’s, on the team plan.',
+          'Blender comes with no asset library, so a CG element is modeled for the shot, with procedural materials or pictures from the library, rather than pulled from a stock collection.',
           'The agent judges frames, not motion: edges, tracking, and motion blur are yours to check in the playing shot.',
         ],
       },
@@ -1099,29 +1101,29 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         title: 'Composite and finish',
-        body: 'Layer and grade in FilmCraft on any plan, or comp in Nuke on the team plan, then set the titles and render.',
+        body: 'Layer and grade the moving shot in FilmCraft, build a still in PhotoCraft, set the titles, and approve the render.',
       },
     ],
     faq: [
       {
         question: 'Can AI do VFX?',
-        answer: 'AI can generate plates, environments, and effects elements, and Moody pairs that with the tools VFX work is finished in: Blender for CG and simulations, FilmCraft for layering and grading, and Nuke for node-based compositing on the team plan. Judging edges, motion, and integration is still yours.',
+        answer: 'AI can generate plates, environments, and effects elements, and Moody pairs that with the tools VFX work is finished in: Blender for CG and simulations, PhotoCraft for matte paintings and composited stills, and FilmCraft for layering and grading. Judging edges, motion, and integration is still yours.',
       },
       {
-        question: 'Do I need my own Nuke license?',
-        answer: 'Yes. Nuke is on Moody’s team plan only, and each person signs in with their own Foundry license inside the session, because Foundry licenses Nuke per person. Everything else on this page runs on every plan.',
+        question: 'Which apps does AI VFX in Moody use?',
+        answer: 'Blender for CG, simulations, and the render’s finish in its node compositor; PhotoCraft for matte paintings and composited stills; FilmCraft for layering, masks, and grading moving shots; the Cut Room for keyed elements and assembly; and HyperFrames for titles. Each opens on the project’s shared folder.',
       },
       {
         question: 'Is there a free way to try AI VFX in Moody?',
-        answer: `New accounts start with ${START_CREDITS} free credits and no card, which pay for generated elements and machine minutes in Blender, FilmCraft, and the Cut Room. Nuke is not part of the free start, since it needs the team plan and a Foundry license.`,
+        answer: `New accounts start with ${START_CREDITS} free credits and no card, which pay for generated elements and machine minutes in Blender, PhotoCraft, FilmCraft, and the Cut Room. FilmCraft in your own browser tab costs no credits for the app.`,
       },
       {
         question: 'Can I composite my own footage?',
-        answer: 'Yes. Upload it, attach it, or share it from Google Drive, and it lands in the project folder every app opens. Plates you shot sit beside generated ones in FilmCraft, or in Nuke on the team plan.',
+        answer: 'Yes. Upload it, attach it, or share it from Google Drive, and it lands in the project folder every app opens. Plates you shot sit beside generated ones in FilmCraft, and a frame of one can be the plate a PhotoCraft matte painting is built on.',
       },
       {
         question: 'Which file formats come out?',
-        answer: 'Blender writes MP4 clips with PNG frame sequences, and OpenEXR or 16-bit PNG stills. FilmCraft exports H.264 or ProRes 422 HQ. HyperFrames and the Cut Room render H.264 MP4, and keyed elements come out as PNG with transparency.',
+        answer: 'Blender writes MP4 clips with PNG frame sequences, and OpenEXR or 16-bit PNG stills. PhotoCraft saves a layered master and a flat copy for each use. FilmCraft exports H.264 or ProRes 422 HQ. HyperFrames and the Cut Room render H.264 MP4, and keyed elements come out as PNG with transparency.',
       },
     ],
     related: [
@@ -1129,8 +1131,8 @@ export const filmPages: readonly ContentPage[] = [
       'ai-video-editor',
       'text-to-animation',
       'ai-film-studio',
-      'nuke-online',
       'blender-ai',
+      'image-to-video',
       'ai-video-generator',
       'ai-image-generator',
     ],
