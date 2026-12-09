@@ -165,6 +165,22 @@
   The access token the exchange returns (scopes `webhook.incoming` and `guilds`) is used once, to read the picked
   server's name from the person's list of servers, and is never kept. The project's agent posts through a social (`social_post`) only with the person's approval or their standing
   "always" for that project, with mentions never resolved, and from the main agent alone, never a subagent.
+- Moody's account secrets (`moody/control/account_secrets.py`, `Sessions.set_secret`, `GET /v1/secrets`, `PUT` and
+  `DELETE /v1/secrets/{name}`, the agent's `http_request`): names and values a person keeps for their own agents to
+  reach services Moody has no connector for. Their principal is the signed-in account alone: every route and read is
+  by its id, so another account's secret is neither listed, replaced, nor deleted, and no route, event, or log line
+  answers a value. A value is kept only sealed under `MOODY_SECRET_KEY` (its own purpose), in a table with
+  row-level security and no policy. The account's own agent may use every one of them: its commands on the
+  account's workspace and engines get them as environment variables, handed to Modal in an ephemeral Secret per
+  command and read afresh each time, and `http_request` places `{{secret:NAME}}` into one HTTPS request to a host
+  that resolves only to public addresses, following no redirect, a request that is not a read waiting for the
+  person's approval. A name the platform sets on machines (the relay's variables, `MOODY_`, `SELKIES_`, `MODAL_`,
+  and the session's runtime, linker, and shell variables) is refused, so a secret never replaces one. What a tool
+  answers has every exact value, raw or JSON-escaped, of four characters or more redacted before the model or the
+  log sees it; a value transformed (encoded, split, hashed) is not, so a model talked into printing one that way
+  shows it to itself and to the person's own log, never to another account. An agent steered by what it reads
+  (a page, a repository, an answer) acts with the account's secrets as the account would: that is the account's
+  power, not a crossing. Shared games, the play site, published pages, and the admin site read none of them.
 - Moody's Instagram, TikTok, and YouTube socials (`moody/control/uploadpost.py`, `Sessions.upload_post_connect`,
   `Sessions.sync_socials`, and the routes `POST /v1/projects/{id}/socials/{network}/connect` and
   `POST /v1/projects/{id}/socials/sync`): reached through Upload-Post (`api.upload-post.com`, an outbound service) with
@@ -281,7 +297,8 @@
 - High: escalation between roles (viewer or slot token to input, files or the clipboard; any token to the master
   token's powers); one message or packet from an unauthenticated or viewer peer that blocks a tokio worker or a task
   every client depends on for seconds or more, repeatably; a cross-origin page that injects input or reads the stream or a token;
-  Moody's play site serving a file outside a shared build's folder.
+  Moody's play site serving a file outside a shared build's folder; one Moody account reading or using another's
+  secrets, or any route answering a secret's value.
 - Medium: another local account reaching the session through shared sockets or directories; resource exhaustion
   that needs an authenticated session or is bounded; secrets in logs at INFO or above; mutable unverified fetches in
   release builds.

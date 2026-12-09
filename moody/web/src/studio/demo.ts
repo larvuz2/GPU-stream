@@ -88,6 +88,7 @@
  * a pasted webhook alone. `sign-in-unfinished` is the film where nobody finishes a hosted network's
  * sign-in page, so a return from one connects nothing, and `reconnect` the film with an Instagram
  * account its network stopped taking posts from.
+ * The account's secrets are kept as names alone (`demoSecrets.ts`).
  *
  * Every project starts with no socials, and the server connects Discord both ways but offline and
  * in `legacy`. A social is its project's, as the control plane keeps it: another project lists
@@ -204,6 +205,7 @@ import {
   type Simulation,
 } from './demoKit';
 import { demoBilling, demoRate, demoRates, demoTurnCredits } from './demoBilling';
+import { demoSecrets } from './demoSecrets';
 import { asksWorld, chosenKind, kindCard, openingTurn, worldTurn } from './demoOpenings';
 import type { SocialReturn } from './SocialsPanel';
 import {
@@ -2176,6 +2178,7 @@ export function createDemoControlPlane(
    * @returns The account.
    */
   const money = demoBilling(scene);
+  const secrets = demoSecrets(scene);
   const me = (): Me => ({
     id: 'demo-user',
     email: DEMO_EMAIL,
@@ -2878,6 +2881,12 @@ export function createDemoControlPlane(
     removeAnthropicKey: () =>
       soon(() => {
         money.removeKey();
+      }),
+    listSecrets: () => (legacy ? missing() : soon(() => secrets.list())),
+    setSecret: (name, value) => soon(() => secrets.set(name, value), 400),
+    removeSecret: (name) =>
+      soon(() => {
+        secrets.remove(name);
       }),
 
     listProjects: () => (legacy ? missing() : soon(() => projects, 350)),

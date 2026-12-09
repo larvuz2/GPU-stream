@@ -20,8 +20,10 @@
  * "12 FilmCraft commands" where every call was a command of one engine's channel
  * ({@link CHANNEL_TOOLS}), the app read from the title the control plane gives such a call
  * (`App: command`), and "5 steps" for any other mix, which holds for every tool and every project.
- * The mark beside it says where it stands, so the line needs no verb. A failure is never folded
- * out of sight: the line counts the calls that failed and those the turn's end stopped.
+ * The mark beside it says where it stands, so the line needs no verb, and it counts the calls the
+ * turn's end stopped. A call that failed is the agent's to work past, and it usually has: the
+ * folded line reads as a run like any other, and the failed call is marked as such where the
+ * stretch unfolds, on its own row.
  *
  * A call that worked and whose result the person sees as an entry of its own ({@link SHOWN_TOOLS})
  * has no line: the picture, the card, or the line for the change is what it did.
@@ -160,10 +162,8 @@ export function foldStretches<T extends TranscriptItem>(entries: readonly T[], r
 export interface StretchLabel {
   /** Its calls as one count, or `''` for a stretch of thoughts alone. */
   text: string;
-  /** Its mark: running while any call runs, else failed where any failed, else stopped, else done. */
-  state: ToolState;
-  /** How many of its calls failed. */
-  failed: number;
+  /** Its mark: running while any call runs, else stopped where any was, else done; never failed. */
+  state: Exclude<ToolState, 'failed'>;
   /** How many were stopped. */
   stopped: number;
 }
@@ -180,12 +180,10 @@ export function stretchLabel(steps: readonly Step[]): StretchLabel {
   const apps = new Set(calls.map(channelApp));
   const [app] = apps;
   const noun = apps.size === 1 && app != null ? `${app} command` : 'step';
-  const failed = count('failed');
   const stopped = count('stopped');
   return {
     text: calls.length === 0 ? '' : `${calls.length} ${noun}${calls.length === 1 ? '' : 's'}`,
-    state: count('running') > 0 ? 'running' : failed > 0 ? 'failed' : stopped > 0 ? 'stopped' : 'ok',
-    failed,
+    state: count('running') > 0 ? 'running' : stopped > 0 ? 'stopped' : 'ok',
     stopped,
   };
 }

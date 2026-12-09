@@ -316,10 +316,21 @@ class ModalLauncher:
     def screenshot(self, sandbox_id: str) -> bytes:
         return self.launcher.screenshot(self.sandbox(sandbox_id))
 
-    def exec(self, sandbox_id: str, command: str, timeout: int) -> tuple[int, str]:
-        """Run a bash command in the session's environment (`selkies-modal-run`), which counts as use of it."""
+    def exec(self, sandbox_id: str, command: str, timeout: int, env: dict[str, str] | None = None) -> tuple[int, str]:
+        """Run a bash command in the session's environment (`selkies-modal-run`), which counts as use of it.
+
+        `env` reaches the command alone, in an ephemeral Secret made for this
+        call, as a clone's token reaches a start: an account's secrets are in
+        no argument, environment, or tag of the Sandbox, and no later command
+        has them unless it is given them again.
+        """
+        extra: dict[str, Any] = {}
+        if env:
+            import modal
+
+            extra["secrets"] = [modal.Secret.from_dict(env)]
         process = self.sandbox(sandbox_id).exec(
-            "/usr/local/bin/selkies-modal-run", "bash", "-c", command, timeout=timeout
+            "/usr/local/bin/selkies-modal-run", "bash", "-c", command, timeout=timeout, **extra
         )
         output = process.stdout.read()
         status = process.wait()

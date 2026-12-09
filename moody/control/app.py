@@ -76,6 +76,7 @@ REPO = HERE.parent.parent
 DEFINITIONS = ("skills", "agents")
 MODULES = (
     "service.py",
+    "account_secrets.py",
     "socials.py",
     "uploadpost.py",
     "billing.py",

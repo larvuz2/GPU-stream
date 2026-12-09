@@ -131,7 +131,10 @@ each of which says at its top what it adds, then
 which starts the agent's short turn when a project is linked to a repository,
 then
 [`20261203000000_many_machines.sql`](supabase/migrations/20261203000000_many_machines.sql),
-which lifts the cap of one machine per account. A
+which lifts the cap of one machine per account, then the later ones in date
+order, each of which says at its top what it adds; the newest,
+[`20261214000000_account_secrets.sql`](supabase/migrations/20261214000000_account_secrets.sql),
+keeps the secrets a person sets for their account's agents (`account_secrets`). A
 project that already ran the earlier ones runs
 only those it has not. `github_app` deletes the GitHub connections an OAuth
 App made before, whose users connect again. `agent_loop` drops
@@ -197,7 +200,7 @@ and set:
 | `EPIC_GITHUB_CLIENT_ID`, `EPIC_GITHUB_CLIENT_SECRET` | The client ID and a client secret of the OAuth App that reads packages, through which a user's own copy of Unreal Engine is pulled (below) |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | The client ID and secret of the Discord application through which a person picks a channel for a project's socials on Discord's own page (below); without them a channel is connected by its webhook's address. Socials need `MOODY_SECRET_KEY`, which seals each channel's webhook |
 | `UPLOAD_POST_API_KEY` | Upload-Post's API key, through which a project connects and posts to Instagram, TikTok, and YouTube (below); without it those networks are not offered. It never leaves the control plane |
-| `MOODY_SECRET_KEY` | A long random string (`python -c 'import secrets; print(secrets.token_urlsafe(48))'`) that signs GitHub's `state` and encrypts the tokens GitHub grants and the Anthropic keys people bring (`STUDIO.md`). Changing it disconnects every GitHub and Epic connection, which their users connect again, and drops every person's own Anthropic key, whose turns run on Moody's key until they add it again. Without it, nobody can bring their own key |
+| `MOODY_SECRET_KEY` | A long random string (`python -c 'import secrets; print(secrets.token_urlsafe(48))'`) that signs GitHub's `state` and encrypts the tokens GitHub grants and the Anthropic keys people bring (`STUDIO.md`). Changing it disconnects every GitHub and Epic connection, which their users connect again, and drops every person's own Anthropic key, whose turns run on Moody's key until they add it again, and every account's secrets, which their agents no longer get until they are set again. Without it, nobody can bring their own key or keep a secret |
 | `MOODY_INVITE_ONLY` | `true` to serve only the accounts the database's `invites` names (above); unset, anyone who signs in gets an account |
 | `MOODY_TEAM_EMAILS` | The accounts, by email and comma-separated, that may start apps of status `team` (Nuke) |
 | `MOODY_NUKE_SEATS` | Nuke sessions that may be open at once across all users, `2` unless set: the seats its license has |

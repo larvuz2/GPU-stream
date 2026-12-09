@@ -628,6 +628,12 @@ POST   /v1/projects/{id}/socials/{social}/test
 DELETE /v1/projects/{id}/socials/{social}  -> 204; forgets it, deletes a webhook Moody made on Discord, and
                                            disconnects an Instagram, TikTok, or YouTube account from the
                                            project's Upload-Post profile (best effort); 404 as above
+GET    /v1/secrets                         {secrets: [{name, updated_at}]}: the account's secrets, by name; no
+                                           route answers a value (Account secrets)
+PUT    /v1/secrets/{name}                  {value} -> {secret: {name, updated_at}}: keeps it, in place of any of
+                                           that name; 422 for a name or value it cannot have, 409 for a name
+                                           the platform keeps or a 51st secret, 503 without MOODY_SECRET_KEY
+DELETE /v1/secrets/{name}                  -> 204, whether or not the account kept one of that name
 ```
 
 ```text
@@ -936,6 +942,11 @@ every step re-reads the whole session; the next turn resumes from the summary.
   answered, since fal's result address leaves the endpoint's subpath out. A request that is not a read asks the
   person first, except to treg, which asks over $0.25. A new service is an entry in
   `relay.CONNECTORS` and a key.
+- **The person's own secrets, for every other service.** A service Moody has
+  no account with is reached on the person's own keys, which they keep once
+  for their account (Account secrets): the project's state names them, the
+  agent's commands have them as variables, `http_request` places them by
+  `{{secret:NAME}}`, and what a tool answers has their values redacted.
 - **Attachments and reading.** A person attaches any file to a message: the
   page keeps each as a library entry of its own under Attachments
   (`POST /v1/projects/{pid}/attachments`) and the message names them. The
@@ -1040,6 +1051,15 @@ every step re-reads the whole session; the next turn resumes from the summary.
   locks in a card names it (`ui_id`, which must be a `ui` event of the
   project) and carries its state (`value`, JSON of at most 64 KiB); the
   model reads them as a line after the person's words.
+- **What a question is about is on screen before it.** A question card shows
+  the question and its options alone, and the model's thinking is never
+  shown, so a deliverable (a message, a caption, a plan) is written in the
+  reply's text and any question about it comes after. `ask_user` sends back a
+  question whose words point at something ("this message", "these two", "the
+  draft above") while the agent itself has put nothing on the person's screen
+  in the turn, neither words nor a result's card (`Turn.shown`); the agent is
+  told to write the thing out and ask again, on either loop. A question that
+  points at nothing needs nothing before it.
 - **Artifacts are pages the agent publishes for the project.** Where the
   person asks for an artifact, a page, a website, a mockup, or something to
   open and use beside the chat, `artifact(title, html, name?, media?)`
@@ -2022,6 +2042,77 @@ PUT    /v1/me/anthropic-key                {key} -> {own_key: {hint}}; 400 for t
                                            reached, 503 where MOODY_SECRET_KEY is not set
 DELETE /v1/me/anthropic-key                -> 204; the person's Claude requests run on Moody's key again
 usage            also {own_key?: true}: the turn's model requests ran on the person's own key
+```
+
+## Account secrets
+
+A person keeps secrets for their whole account in Settings, Secrets: a name
+and a value each, such as `NOTION_TOKEN`, for any service Moody has no
+connector for. Once kept, they tell the agent of any project "use my
+NOTION_TOKEN to ..." and it does. The page lists names and when each was last
+set; no route, event, or log line carries a value, and nothing shows one
+again once it is kept.
+
+The rules, which the routes answer with a brief message:
+
+- A name is an environment variable's in capitals: `^[A-Z][A-Z0-9_]{0,63}$`,
+  else 422. A name the platform sets on machines or keeps for itself is
+  refused with 409 (`account_secrets.reserved`): every variable the connector
+  relay gives a machine (`relay.machine_names`: its proxy, certificate files,
+  `TREG_TOKEN`, the connectors' placeholder keys), the prefixes `MOODY_`,
+  `SELKIES_`, `MODAL_`, `XDG_`, `LD_`, `LC_`, `BASH_`, `PULSE_`, `PIPEWIRE_`,
+  `SSL_`, and `TURN_`, what a session's entrypoint writes for its commands, and
+  the names a shell and its interpreters read (`PATH`, `HOME`, `PYTHONPATH`,
+  and the like).
+- A value is 1 to 8,192 bytes as UTF-8, with no null character, else 422.
+- An account keeps up to 50 (409 for a 51st name; setting a kept name again
+  replaces its value).
+
+The value is sealed under `MOODY_SECRET_KEY` with Fernet, under a key derived
+for this purpose alone (`account secret`), in the table `account_secrets`
+(row-level security on, no policy), so a deployment without that secret keeps
+none (503). A value sealed under a secret the deployment no longer has opens
+to nothing and is left out of what the agent gets.
+
+How the agent uses them (`moody/control/account_secrets.py`):
+
+- **Names.** The project's state lists the account's secret names each turn,
+  never a value, and the `studio` skill says how to use one.
+- **Commands.** Every command the agent runs on its workspace or an engine
+  (`workspace`, `engine_exec`) has each secret as an environment variable of
+  its name. They are read afresh for each command and handed to Modal in an
+  ephemeral Secret made for that one command, so none is in a machine's
+  environment, its tags, its files, or the workspace Volume, and a secret
+  deleted or replaced is gone from, or changed in, the very next command (a
+  command already running keeps what it started with). The apps an engine
+  runs, and its desktop's terminal, do not have them.
+- **Requests.** `http_request` sends one HTTPS request from the control plane
+  to a public address, with `{{secret:NAME}}` in its address, headers, or body
+  replaced there by the value, read afresh for that request. It follows no
+  redirect, refuses an address that is not HTTPS or whose host resolves to a
+  private, loopback, or metadata address, and names the secrets of the account
+  when one it asks for is missing. A read (GET, HEAD) runs at once; any other
+  method waits for the person's approval, which names the host and the
+  secrets it carries, unless they answered "always" for the project.
+- **Redaction.** Every tool's answer, its failures included, and the line the
+  page shows for it, has each exact occurrence of a value the turn has read,
+  raw or JSON-escaped, replaced by `[secret:NAME]` before the model or the log
+  sees it. A value shorter than four characters is not redacted, since it
+  would blot out ordinary text. Redaction does not see a value transformed:
+  encoded (base64, URL encoding), split, reversed, hashed, or printed a piece
+  at a time. A command that does so shows the model what it printed, and the
+  agent is told never to print, encode, or write a value.
+
+Secrets are the account's alone: every route and every read is by the signed-in
+person's id, one account's agent never has another's, and nothing shared or
+public (a shared game, a published page, the play site) or the admin site
+reads them.
+
+```text
+GET    /v1/secrets                         {secrets: [{name, updated_at}]}, sorted by name
+PUT    /v1/secrets/{name}                  {value} -> {secret: {name, updated_at}}
+DELETE /v1/secrets/{name}                  -> 204
+http_request     {url, method?, headers?, body?}: one HTTPS request, {{secret:NAME}} placed server-side
 ```
 
 ## What is done when

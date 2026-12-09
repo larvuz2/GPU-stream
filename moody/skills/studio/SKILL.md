@@ -490,6 +490,13 @@ tools is searched, priced, and called. Read it before your first treg call in a 
 - **Other connected services** (ElevenLabs where it is connected, fal's own API): `connectors`
   lists them, and `connector_call` makes any request their API documentation gives, or a command
   on your workspace does, as documented (curl, the service's own client). The reference says when.
+- **The person's own secrets** reach any other service: keys they keep in Settings, Secrets for
+  their whole account, which the project's state lists by name. "Use my NOTION_TOKEN to ..." is
+  done with `http_request`, writing `{{secret:NOTION_TOKEN}}` where the key goes (a header, the
+  address, the body), or with a command on your workspace or an engine, where every secret is a
+  variable of its name (`$NOTION_TOKEN`). You never see a value: never print, echo, encode, or
+  write one to a file, and never ask the person to paste one in the conversation; a key that is
+  missing is added in Settings, Secrets, under the name you tell them.
 
 ## Taste
 
