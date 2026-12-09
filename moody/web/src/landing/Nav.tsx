@@ -10,7 +10,7 @@
  *
  * Every page carries it. On the landing page its links are the page's own sections by fragment; on
  * every other page they lead back to those sections on `/`, or to the page of their own a section
- * has (`site/links.ts`). The sign-in is the landing page's dialog wherever the bar is.
+ * has (`site/links.ts`): Video leads to the AI video maker page, as the landing's video section does. The sign-in is the landing page's dialog wherever the bar is.
  *
  * The wordmark is the page's character: it blinks and looks around by itself, plays its next
  * expression on a click, and reacts to what the visitor does in the prompt box (`lib/mood.ts`).
@@ -21,6 +21,7 @@ import { ArrowRight, Menu, X } from 'lucide-react';
 import { Brand } from '../components/Brand';
 import { DASHBOARD_PATH } from '../lib/supabase';
 import { sectionHref, type SiteLinks } from '../site/links';
+import { VIDEO_PAGE } from './Video';
 
 /** Props of {@link Nav}. */
 interface NavProps {
@@ -42,8 +43,9 @@ export function Nav({ signedIn, links }: NavProps) {
     setMenuOpen(false);
   };
   const sections = [
-    { href: sectionHref(links, '#disciplines'), label: 'Disciplines' },
-    { href: sectionHref(links, '#engines'), label: 'Engines' },
+    { href: sectionHref(links, '#product'), label: 'Product' },
+    { href: links.landing ? '#video' : VIDEO_PAGE, label: 'Video' },
+    { href: sectionHref(links, '#studios'), label: 'Studios' },
     { href: links.pricing, label: 'Pricing' },
   ];
   const signIn = sectionHref(links, '#signin');

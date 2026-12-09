@@ -8,9 +8,10 @@
  * Vite configuration of the site: a multi-page app whose public pages are written as complete HTML
  * at build time, beside the studio and the pages only it or a link opens.
  *
- * The public pages are the landing page (`index.html`) and the content pages, one per page of the
- * registry (`src/site/registry.ts`) at `/<slug>/`, with the 404 page, all of these written from one
- * shell (`site/index.html`) whose script hydrates whichever page the document carries. A build is
+ * The public pages are the landing page (`index.html`), the AI video maker page (`site/video.html`,
+ * at `/ai-video-maker/`), and the content pages, one per page of the registry
+ * (`src/site/registry.ts`) at `/<slug>/`, with the 404 page, all of these written from one shell
+ * (`site/index.html`) whose script hydrates whichever page the document carries. A build is
  * three steps (`npm run build`): `vite build` writes the scripts and the two templates into
  * `dist/`; `vite build --ssr` compiles the server bundle (`src/site/entry-server.tsx`) into
  * `dist-ssr/`, which is not published ({@link serverBuild}); and `scripts/prerender.ts` renders each
@@ -69,7 +70,11 @@ const SERVER_ENTRY = 'src/site/entry-server.tsx';
 const SERVER_OUT_DIR = 'dist-ssr';
 
 /** Each template a public page is written from, relative to this package. */
-const TEMPLATES: Readonly<Record<TemplateKind, string>> = { landing: 'index.html', page: 'site/index.html' };
+const TEMPLATES: Readonly<Record<TemplateKind, string>> = {
+  landing: 'index.html',
+  page: 'site/index.html',
+  video: 'site/video.html',
+};
 
 /** The picture a link preview shows, relative to `public/`, as `src/site/head.ts` names it. */
 const SOCIAL_IMAGE = 'media/hero.webp';
@@ -358,6 +363,8 @@ function clientBuild(): UserConfig {
           // The shell every content page and the 404 page are written from (`src/site/main.tsx`),
           // which the prerender removes from the build once it has written them.
           site: path.resolve(root, TEMPLATES.page),
+          // The AI video maker page's own template (`src/video-landing/main.tsx`), removed with the shell.
+          video: path.resolve(root, TEMPLATES.video),
           studio: path.resolve(root, 'app/index.html'),
           // The page a shared game's link opens, for anyone (`src/play/main.ts`).
           play: path.resolve(root, 'play/index.html'),

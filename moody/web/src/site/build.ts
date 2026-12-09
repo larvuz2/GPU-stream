@@ -31,6 +31,8 @@ export interface BuildInput {
   landingTemplate: string;
   /** The content page shell as Vite wrote it (`dist/site/index.html`). */
   pageTemplate: string;
+  /** The AI video maker page's template as Vite wrote it (`dist/site/video.html`). */
+  videoTemplate: string;
   /** Whether the link previews' picture was delivered with the site (`head.ts`, `SOCIAL_IMAGE`). */
   socialImage: boolean;
   /** The year the build runs in, which every page's copyright line names. */
@@ -58,8 +60,11 @@ export interface BuildResult {
 }
 
 
-/** Which template a document is written from: the landing page's or the content page shell's. */
-export type TemplateKind = 'landing' | 'page';
+/**
+ * Which template a document is written from: the landing page's, the content page shell's, or the
+ * AI video maker page's.
+ */
+export type TemplateKind = 'landing' | 'page' | 'video';
 
 /** What the development server gives the bundle for one request. */
 export interface DevRequest {

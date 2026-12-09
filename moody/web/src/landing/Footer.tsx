@@ -9,7 +9,8 @@
  * and the footer, which links the site and carries the notice that the product names on the page
  * are their owners' and that the art is illustrative.
  *
- * The call to action is where the wordmark falls into place: its pixels drop in under gravity and
+ * The call to action is a panel lit from below by the brand's pastels (`.cta-panel`), where the
+ * wordmark falls into place: its pixels drop in under gravity and
  * bounce to rest each time the block is scrolled to (`lib/moody.ts`, Gravity). The footer's first
  * column is the landing page's sections and the pages about Moody itself (pricing, about); a column
  * per cluster then links every content page the directory lists (`site/data.ts`), so each page links
@@ -45,7 +46,7 @@ export function FinalCta({ links }: FinalCtaProps) {
   return (
     <section className="section" aria-labelledby="cta-title">
       <div className="shell">
-        <div className="stage px-6 pt-4 pb-14 text-center sm:px-12 sm:pb-20">
+        <div className="stage cta-panel px-6 pt-4 pb-14 text-center sm:px-12 sm:pb-20">
           <MoodyMotion
             animation={ANIMATION.gravity}
             loop={false}
@@ -56,8 +57,8 @@ export function FinalCta({ links }: FinalCtaProps) {
             What will you make?
           </h2>
           <p className="lede relative mx-auto mt-5 max-w-xl text-[1.0625rem] sm:text-lg">
-            Describe it in a sentence, and {brand} starts building it with you. The first {catalog.signup_credits}{' '}
-            credits are on us.
+            Describe it in a sentence, and {brand} starts making it with you. Your first{' '}
+            {catalog.signup_credits} credits are free.
           </p>
           <div className="relative mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <a href={links.create} className="btn btn-primary btn-lg w-full sm:w-auto">
@@ -91,10 +92,11 @@ interface FooterLink {
 function moodyLinks(links: SiteLinks): FooterLink[] {
   const section = (hash: string, label: string): FooterLink => ({ href: sectionHref(links, hash), label });
   return [
-    section('#disciplines', 'Disciplines'),
-    section('#how', 'How it works'),
-    section('#workspace', 'Workspace'),
-    section('#engines', 'Engines'),
+    section('#product', 'Product'),
+    section('#agents', 'Many agents'),
+    section('#video', 'Video'),
+    section('#studios', 'Studios'),
+    section('#styles', 'Art styles'),
     { href: links.pricing, label: 'Pricing' },
     section('#faq', 'FAQ'),
     ...(links.about === null ? [] : [{ href: links.about, label: 'About' }]),

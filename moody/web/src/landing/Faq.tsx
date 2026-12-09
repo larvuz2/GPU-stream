@@ -47,13 +47,13 @@ function questions(): Question[] {
             } You can start a project in any of the ${catalog.disciplines.length} disciplines, and the agent plans it with you while its engines are on the way.`,
     },
     {
-      question: 'What is an engine?',
-      answer: `A real piece of creative software, such as ${engines === '' ? 'a video editor or a 3D suite' : engines}, running on a cloud GPU and streamed to your browser tab. The agent works in it through the same commands its menus run, and you can take the controls whenever you like.`,
+      question: 'What is a studio?',
+      answer: `Real creative software, such as ${engines === '' ? 'a video editor or a 3D suite' : engines}, ready on a cloud machine with a fast GPU and shown in your browser tab. The agent works in it for you, and you can take the controls whenever you like.`,
     },
     {
       question: 'Do I need a powerful computer or anything installed?',
       answer:
-        'No. The engines run and render on cloud GPUs. Your computer plays the stream and sends your keyboard and mouse, which any machine that plays video comfortably can do, in a current version of Chrome, Edge, Firefox, or Safari.',
+        'No. Everything runs on cloud machines. Your computer only shows the picture and sends your clicks, so any laptop that plays video well is enough, in a current Chrome, Edge, Firefox, or Safari.',
     },
     {
       question: 'Who makes the decisions?',
@@ -105,8 +105,8 @@ export function Faq() {
           <SectionHeading
             id="faq-title"
             eyebrow="FAQ"
-            title="Fair questions, straight answers"
-            lede="The things people ask before they start their first project."
+            title="Questions, answered"
+            lede="What people ask before their first project."
           />
         </div>
         <div className="grid gap-3">

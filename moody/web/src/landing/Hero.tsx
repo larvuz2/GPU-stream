@@ -5,37 +5,28 @@
  */
 
 /**
- * The landing page's hero: the agent's status, the promise, the prompt box that starts a project,
- * and the display where the wordmark turns into what the studio makes.
+ * The landing page's hero: what Moody is in one line, what it runs on in another, the prompt box
+ * that starts a project, and the orbit of studios around Moody's mark, over moving light.
  *
- * The display is the page's signature. The wordmark assembles from scattered pixels once, then
- * morphs without end through a heart, a game controller, a film clapper, a picture, a sound wave,
- * and a smiling face (`lib/moody.ts`, the Morph), and the line under it finishes the headline's
- * sentence for whichever shape is showing. On a narrow screen the display sits between the words
- * and the prompt box; beside them on a wide one. Below the hero a ticker runs through every format
- * the catalog's disciplines name.
+ * On a phone the orbit comes first, small, as a band above the headline, so the first screen
+ * shows the mark, the headline, and the top of the prompt box together; from a laptop up it sits
+ * beside the text. The box is compact here (`PromptBox`'s `compact`): one question, one row of
+ * disciplines, and one button, for a visitor who arrives from an ad.
+ *
+ * The light is a shader over a CSS gradient (`HeroShader.tsx`), and the orbit is CSS
+ * (`Orbit.tsx`), so the prerendered page is the finished hero before any script runs and the
+ * prompt box is never waiting on a download. A mouse over the hero tilts the picture a few pixels
+ * toward it: the hero keeps the pointer's offset from its center in two custom properties (`--px`,
+ * `--py`, each from -1 to 1), which the orbit's layers and the shader read, written at most once a
+ * frame and only for a mouse, never for touch, and left at rest under reduced motion.
  * @module
  */
-import { useCallback, useState } from 'react';
-import { MoodyMotion } from '../components/Moody';
+import { useRef, type PointerEvent } from 'react';
 import { brand, catalog } from '../lib/catalog';
 import { creditCount } from '../lib/format';
-import { ANIMATION, GRID_COLS, GRID_ROWS, morphShapeAt, type MorphShape, type View } from '../lib/moody';
+import { HeroShader } from './HeroShader';
+import { Orbit } from './Orbit';
 import { PromptBox } from './PromptBox';
-
-/** The display's view: the wordmark with a cell of room at each side, and the height of the tallest shape. */
-const DISPLAY_VIEW: View = { cx: 0, cy: 0, cols: GRID_COLS + 2, rows: 17 };
-
-/** How the display's caption ends "Make" for each shape of the morph. */
-const CAPTIONS: Readonly<Record<MorphShape, string>> = {
-  wordmark: 'whatever you imagine',
-  heart: 'something you love',
-  controller: 'a game',
-  clapper: 'a film',
-  picture: 'an image',
-  waveform: 'a song',
-  face: 'someone smile',
-};
 
 /**
  * Renders the hero section.
@@ -43,98 +34,60 @@ const CAPTIONS: Readonly<Record<MorphShape, string>> = {
  * @returns The section.
  */
 export function Hero() {
+  const pending = useRef(0);
+
+  const onPointerMove = (event: PointerEvent<HTMLElement>): void => {
+    if (event.pointerType !== 'mouse' || pending.current !== 0) {
+      return;
+    }
+    const hero = event.currentTarget;
+    const { clientX, clientY } = event;
+    pending.current = requestAnimationFrame(() => {
+      pending.current = 0;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+      }
+      const box = hero.getBoundingClientRect();
+      const x = ((clientX - box.left) / box.width) * 2 - 1;
+      const y = ((clientY - box.top) / box.height) * 2 - 1;
+      hero.style.setProperty('--px', x.toFixed(3));
+      hero.style.setProperty('--py', y.toFixed(3));
+    });
+  };
+
   return (
-    <section className="hero" aria-labelledby="hero-title">
-      <div className="shell grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-9 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-        <div className="lg:col-start-1 lg:row-start-1">
+    <section className="hero-v2" aria-labelledby="hero-title" onPointerMove={onPointerMove}>
+      <div className="hero-sky" aria-hidden="true" />
+      <HeroShader />
+      <div className="hero-fade" aria-hidden="true" />
+      <div className="shell relative grid grid-cols-[minmax(0,1fr)] items-center gap-x-12 gap-y-5 lg:gap-y-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div className="min-w-0">
           <p className="eyebrow animate-rise text-fg">
             <span className="dot dot-live" aria-hidden="true" />
-            Your creative agent is online
+            The creative agent
           </p>
           <h1
             id="hero-title"
-            className="display mt-6 animate-rise text-[2.9rem] [animation-delay:60ms] sm:text-7xl lg:text-[3.75rem] xl:text-[4.75rem]"
+            className="display mt-5 animate-rise text-[2.6rem] [animation-delay:60ms] sm:text-6xl lg:text-[3.25rem] xl:text-[3.9rem]"
           >
-            <span className="block">Make whatever</span>
-            <span className="block">you imagine.</span>
+            <span className="block">Type what you want.</span>
+            <span className="hero-gradient-text block">{brand} makes it.</span>
           </h1>
-          <p className="mt-6 animate-rise text-xl font-medium tracking-tight [animation-delay:120ms] sm:text-2xl">
-            One creative agent. An entire production studio.
+          <p className="lede mt-5 max-w-xl animate-rise text-[1.0625rem] text-soft [animation-delay:120ms] sm:text-lg">
+            Films, images, music, 3D, and games. Limitless compute, and ready-made studios for Blender, Unreal
+            Engine, AI video, and more. Nothing to install.
           </p>
-          <p className="lede mt-2 max-w-xl animate-rise text-[1.0625rem] [animation-delay:160ms] sm:text-lg">
-            Create films, games, music and worlds with the power of cloud computing.
-          </p>
+          <div className="mt-8 animate-rise [animation-delay:180ms]">
+            <PromptBox compact />
+            <p className="mt-3 text-sm text-muted">
+              Start free with {creditCount(catalog.signup_credits)} credits. No card needed.
+            </p>
+          </div>
         </div>
-        <Display />
-        <div className="animate-rise [animation-delay:220ms] lg:col-start-1 lg:row-start-2">
-          <PromptBox />
-          <p className="mt-3 text-sm text-faint">
-            Start free with {creditCount(catalog.signup_credits)} credits. No card needed.
-          </p>
+        <div className="orbit-stage order-first animate-rise [animation-delay:220ms] lg:order-none">
+          <Orbit />
         </div>
       </div>
-      <Ticker />
     </section>
-  );
-}
-
-/**
- * Renders the display: the wordmark's assembly, then its morph, captioned by the shape on screen.
- *
- * @returns The figure.
- */
-function Display() {
-  const [shape, setShape] = useState<MorphShape>('wordmark');
-  const onFrame = useCallback((index: number, seconds: number): void => {
-    setShape(index === ANIMATION.morph ? morphShapeAt(seconds) : 'wordmark');
-  }, []);
-  return (
-    <figure className="stage animate-rise self-center [animation-delay:200ms] lg:col-start-2 lg:row-span-2 lg:row-start-1">
-      <div className="stage-bar" aria-hidden="true">
-        <span className="dot dot-live" />
-        {brand}
-        <span className="ml-auto text-faint">
-          {GRID_COLS} × {GRID_ROWS}
-        </span>
-      </div>
-      <MoodyMotion
-        animation={ANIMATION.morph}
-        intro={ANIMATION.assembly}
-        onFrame={onFrame}
-        view={DISPLAY_VIEW}
-        label={`The ${brand} wordmark turning into a heart, a game controller, a film clapper, a picture, a sound wave, and a smiling face`}
-        className="relative aspect-[28/17] w-full"
-      />
-      <figcaption className="stage-bar min-h-12 text-[0.8125rem]" aria-hidden="true">
-        <span className="text-faint">Make</span>
-        <span className="cursor truncate text-lavender">{CAPTIONS[shape]}</span>
-      </figcaption>
-    </figure>
-  );
-}
-
-/**
- * Renders the ticker: every format the catalog's disciplines name, running past in one line.
- *
- * It is decoration, hidden from assistive technology, since the disciplines section lists the same
- * formats where they can be read. The line is drawn twice so that it loops without a seam.
- *
- * @returns The ticker.
- */
-function Ticker() {
-  const formats = [...new Set(catalog.disciplines.flatMap((discipline) => discipline.formats))];
-  return (
-    <div className="ticker mt-14 lg:mt-20" aria-hidden="true">
-      {[0, 1].map((copy) => (
-        <ul key={copy} className="ticker-track">
-          {formats.map((format) => (
-            <li key={format} className="flex items-center gap-8">
-              {format}
-              <span className="size-1.5 bg-line-strong" />
-            </li>
-          ))}
-        </ul>
-      ))}
-    </div>
   );
 }

@@ -1,0 +1,1233 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/*
+ * The landing page's sections, loaded by the landing page alone (`Landing.tsx`). The tokens, the
+ * buttons, the prompt box, and every piece other pages share stay in `styles.css`.
+ *
+ * The page keeps the brand's near-black and its one lime action, and brings in color through light
+ * rather than paint: the hero's shader and gradient, the glow behind each screenshot, the pastels
+ * of the studios and the agents, and the artwork itself, shown in its own colors. One radius scale
+ * runs through it (0.5rem for small controls, 1rem for cards and frames, 1.25rem for the large
+ * windows, full for pills), and every surface is the same ink with a hairline edge.
+ *
+ * Motion moves `transform` and `opacity` alone. What follows the scroll is a CSS scroll-driven
+ * animation, applied only where the browser has them and the visitor has not asked for reduced
+ * motion; everything else rests in its finished state, which is also the state the prerendered page
+ * paints before any script or animation runs.
+ */
+
+/* Pastels shared by the orbit, the studios, and the agents. */
+.landing {
+  --pastel-lavender: #c6c0f5;
+  --pastel-sky: #88c2f8;
+  --pastel-rose: #f4a0bc;
+  --pastel-peach: #f7c59f;
+  --pastel-mint: #9fe3c4;
+}
+
+/* ---------------------------------------------------------------- Hero */
+
+.hero-v2 {
+  --px: 0;
+  --py: 0;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding-block: 1.25rem 3.5rem;
+}
+
+@media (min-width: 1024px) {
+  .hero-v2 {
+    padding-block: 4.5rem 5rem;
+  }
+}
+
+/*
+ * The light before the shader, and in its place where there is none: an aurora of the brand's
+ * lime, teal, violet, and a warm rose and amber, pooled behind the orbit (`--sky-x`, `--sky-y`:
+ * above the headline on a phone, to the right from a laptop up) and bleeding faintly under the
+ * text, where it stays dark enough for the muted lines to keep 4.5:1.
+ */
+.hero-sky {
+  --sky-x: 50%;
+  --sky-y: 9.25rem;
+  --sky: 1;
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  background:
+    radial-gradient(calc(var(--sky) * 11rem) calc(var(--sky) * 9rem) at calc(var(--sky-x) - var(--sky) * 4rem) calc(var(--sky-y) - var(--sky) * 2.5rem), rgb(214 250 114 / 0.3), transparent 70%),
+    radial-gradient(calc(var(--sky) * 13rem) calc(var(--sky) * 10rem) at calc(var(--sky-x) + var(--sky) * 4.5rem) calc(var(--sky-y) - var(--sky) * 0.5rem), rgb(150 120 250 / 0.42), transparent 70%),
+    radial-gradient(calc(var(--sky) * 11rem) calc(var(--sky) * 9rem) at calc(var(--sky-x) - var(--sky) * 4.5rem) calc(var(--sky-y) + var(--sky) * 3.5rem), rgb(45 212 191 / 0.32), transparent 70%),
+    radial-gradient(calc(var(--sky) * 10rem) calc(var(--sky) * 8rem) at calc(var(--sky-x) + var(--sky) * 3.5rem) calc(var(--sky-y) + var(--sky) * 4.5rem), rgb(244 114 182 / 0.3), transparent 70%),
+    radial-gradient(calc(var(--sky) * 8rem) calc(var(--sky) * 7rem) at calc(var(--sky-x) + var(--sky) * 7rem) calc(var(--sky-y) - var(--sky) * 5rem), rgb(251 176 64 / 0.2), transparent 70%),
+    radial-gradient(60% 45% at 26% 30%, rgb(45 212 191 / 0.11), transparent 75%),
+    radial-gradient(45% 35% at 6% 12%, rgb(150 120 250 / 0.12), transparent 75%),
+    radial-gradient(40% 30% at 40% 52%, rgb(214 250 114 / 0.05), transparent 75%),
+    var(--color-ink-950);
+}
+
+@media (min-width: 1024px) {
+  .hero-sky {
+    --sky-x: 76%;
+    --sky-y: 52%;
+    --sky: 2.1;
+  }
+}
+
+.hero-shader {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  mix-blend-mode: screen;
+  transition: opacity 1.4s ease;
+}
+
+.hero-shader[data-ready='true'] {
+  opacity: 1;
+}
+
+/* The pixel grid of the brand over the light, and the fade into the page below. */
+.hero-fade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent 62%, var(--color-ink-950));
+}
+
+.hero-fade::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.07;
+  background-image: var(--pixel-grid);
+  background-size: 12px 12px;
+  -webkit-mask-image: radial-gradient(60% 70% at 70% 45%, #000, transparent);
+  mask-image: radial-gradient(60% 70% at 70% 45%, #000, transparent);
+}
+
+.hero-gradient-text {
+  background: linear-gradient(95deg, var(--color-lime) 0%, var(--pastel-mint) 35%, var(--pastel-lavender) 70%, var(--pastel-rose) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ---------------------------------------------------------------- Orbit */
+
+.orbit-stage {
+  display: grid;
+  place-items: center;
+  transform: translate3d(calc(var(--px) * -10px), calc(var(--py) * -8px), 0);
+  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.orbit {
+  --spin-inner: 80s;
+  --spin-outer: 130s;
+  position: relative;
+  width: min(100%, 16rem);
+  aspect-ratio: 1;
+  container-type: inline-size;
+}
+
+@media (min-width: 640px) {
+  .orbit {
+    width: min(100%, 22rem);
+  }
+}
+
+@media (min-width: 1024px) {
+  .orbit {
+    width: min(100%, 32rem);
+  }
+}
+
+.orbit-glow {
+  position: absolute;
+  inset: 18%;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side at 42% 40%, rgb(214 250 114 / 0.32), transparent),
+    radial-gradient(closest-side at 60% 46%, rgb(150 120 250 / 0.45), transparent),
+    radial-gradient(closest-side at 48% 64%, rgb(45 212 191 / 0.3), transparent);
+  animation: orbit-breathe 7s ease-in-out infinite;
+}
+
+.orbit-ring {
+  --turn: 1;
+  position: absolute;
+  inset: calc(50cqw - var(--r) * 1cqw);
+  border-radius: 50%;
+  animation: orbit-spin var(--spin) linear infinite;
+}
+
+/* The ring's own stroke, a faint gradient of the aurora's colors that catches its light. */
+.orbit-ring::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 210deg, rgb(214 250 114 / 0.4), rgb(45 212 191 / 0.32), rgb(150 120 250 / 0.42), rgb(244 114 182 / 0.34), rgb(251 176 64 / 0.26), rgb(214 250 114 / 0.4));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 1px), #000 calc(100% - 0.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 1px), #000 calc(100% - 0.5px));
+}
+
+/* A light that runs round the ring as it turns. */
+.orbit-ring::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  background: conic-gradient(from 20deg, transparent 0deg, rgb(198 192 245 / 0.8) 50deg, transparent 110deg, transparent 200deg, rgb(214 250 114 / 0.6) 250deg, transparent 300deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1px));
+}
+
+.orbit-ring-0 {
+  --r: 22;
+  --spin: var(--spin-inner);
+}
+
+.orbit-ring-1 {
+  --r: 40;
+  --turn: -1;
+  --spin: var(--spin-outer);
+}
+
+@media (min-width: 640px) {
+  .orbit-ring-1 {
+    --r: 48;
+  }
+}
+
+/* On a phone the inner ring's chips are their icons alone. */
+@media (max-width: 639px) {
+  .orbit-ring-0 .orbit-chip {
+    padding: 0.2rem;
+  }
+
+  .orbit-ring-0 .orbit-chip-label {
+    display: none;
+  }
+}
+
+.orbit-slot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform: rotate(var(--angle)) translateX(calc(var(--r) * 1cqw)) rotate(calc(var(--angle) * -1));
+}
+
+.orbit-chip {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 2.1rem;
+  padding: 0 0.75rem 0 0.3rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background:
+    linear-gradient(rgb(14 14 14 / 0.86), rgb(14 14 14 / 0.86)) padding-box,
+    linear-gradient(150deg, color-mix(in oklab, var(--tint) 75%, transparent), rgb(255 255 255 / 0.08) 55%, color-mix(in oklab, var(--tint) 35%, transparent)) border-box;
+  box-shadow:
+    0 8px 24px -8px rgb(0 0 0 / 0.7),
+    0 0 22px -4px color-mix(in oklab, var(--tint) 55%, transparent);
+  color: var(--color-fg);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  animation: orbit-counter var(--spin) linear infinite;
+}
+
+@media (min-width: 640px) {
+  .orbit-chip {
+    height: 2.4rem;
+    font-size: 0.8125rem;
+  }
+}
+
+.orbit-chip-icon {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--tint) 22%, transparent);
+  color: var(--tint);
+}
+
+@media (min-width: 640px) {
+  .orbit-chip-icon {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+}
+
+.orbit-core {
+  position: absolute;
+  inset: 38%;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 28%;
+  background:
+    linear-gradient(160deg, #1c1c1c, var(--color-ink-950) 70%) padding-box,
+    linear-gradient(140deg, rgb(214 250 114 / 0.7), rgb(45 212 191 / 0.35) 35%, rgb(150 120 250 / 0.55) 70%, rgb(244 114 182 / 0.6)) border-box;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 24px 60px -16px rgb(0 0 0 / 0.9),
+    0 0 60px -4px rgb(150 120 250 / 0.55),
+    0 14px 70px -10px rgb(214 250 114 / 0.35);
+  transform: translate3d(calc(var(--px) * 6px), calc(var(--py) * 5px), 0);
+  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes orbit-spin {
+  to {
+    transform: rotate(calc(var(--turn) * 360deg));
+  }
+}
+
+@keyframes orbit-counter {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+
+  to {
+    transform: translate(-50%, -50%) rotate(calc(var(--turn) * -360deg));
+  }
+}
+
+@keyframes orbit-breathe {
+  50% {
+    opacity: 0.6;
+    transform: scale(0.94);
+  }
+}
+
+/* ---------------------------------------------------------------- Powered by */
+
+.powered {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1rem;
+  padding-block: 2rem;
+  border-block: 1px solid var(--color-line);
+}
+
+@media (min-width: 640px) {
+  .powered {
+    flex-direction: row;
+    gap: 2.75rem;
+  }
+}
+
+.model-mark {
+  width: 1.375rem;
+  height: 1.375rem;
+  flex: none;
+  background-color: currentColor;
+  -webkit-mask: var(--mark) center / contain no-repeat;
+  mask: var(--mark) center / contain no-repeat;
+}
+
+/* ---------------------------------------------------------------- Proof */
+
+.proof-band {
+  padding-block: 3.5rem;
+}
+
+@media (min-width: 768px) {
+  .proof-band {
+    padding-block: 5rem 2rem;
+  }
+}
+
+/* Centered under the centered row above it, with a hairline between neighbors on one line. */
+.proof-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-inline: 0.75rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.proof-figure:nth-child(even) {
+  border-left: 1px solid var(--color-line-strong);
+}
+
+@media (min-width: 1024px) {
+  .proof-figure + .proof-figure {
+    border-left: 1px solid var(--color-line-strong);
+  }
+}
+
+.proof-value {
+  font-size: clamp(2.25rem, 6vw, 3.75rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  background: linear-gradient(100deg, var(--color-fg) 30%, var(--pastel-lavender));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ---------------------------------------------------------------- Product screenshots */
+
+.shot-frame {
+  position: relative;
+  isolation: isolate;
+}
+
+/* The light behind a screenshot. */
+.shot-frame::before {
+  content: '';
+  position: absolute;
+  inset: -8% -4%;
+  z-index: -1;
+  background:
+    radial-gradient(45% 55% at 20% 40%, rgb(198 192 245 / 0.22), transparent 70%),
+    radial-gradient(40% 50% at 85% 30%, rgb(136 194 248 / 0.16), transparent 70%),
+    radial-gradient(40% 45% at 60% 95%, rgb(244 160 188 / 0.14), transparent 70%);
+  pointer-events: none;
+}
+
+.shot-window {
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 0.75rem;
+  background: var(--color-ink-900);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 40px 90px -30px rgb(0 0 0 / 0.9);
+}
+
+@media (min-width: 640px) {
+  .shot-window {
+    border-radius: 1.25rem;
+  }
+}
+
+.shot-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 1.6rem;
+  padding-inline: 0.75rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.shot-bar span {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--color-line-strong);
+}
+
+.shot-canvas {
+  aspect-ratio: 16 / 10;
+  background:
+    radial-gradient(60% 80% at 30% 30%, rgb(198 192 245 / 0.12), transparent),
+    var(--color-ink-800);
+}
+
+.shot-canvas img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+/* ---------------------------------------------------------------- Many agents */
+
+.agents {
+  --lane-h: 2.4rem;
+  --ruler-h: 1.6rem;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 1.25rem;
+  background: var(--color-ink-900);
+  box-shadow:
+    0 40px 90px -30px rgb(0 0 0 / 0.9),
+    0 0 120px -40px rgb(198 192 245 / 0.35);
+}
+
+@media (min-width: 640px) {
+  .agents {
+    --lane-h: 2.75rem;
+    --ruler-h: 1.75rem;
+  }
+}
+
+.agents-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 2.75rem;
+  padding-inline: 1rem;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.agents-avatar {
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 2px solid var(--color-ink-900);
+  border-radius: 999px;
+  background: var(--agent);
+}
+
+.agents-preview {
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background:
+    radial-gradient(50% 80% at 50% 100%, rgb(198 192 245 / 0.08), transparent),
+    var(--color-ink-950);
+}
+
+@media (min-width: 640px) {
+  .agents-preview {
+    padding: 1.5rem;
+  }
+}
+
+.agents-monitor {
+  position: relative;
+  width: min(100%, 34rem);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.5rem;
+  background: linear-gradient(135deg, #2b2440, #13202e 55%, #2e1d24);
+}
+
+.agents-monitor img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.agents-timecode {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 0.3rem;
+  background: rgb(8 8 8 / 0.75);
+  color: var(--color-fg);
+  font-size: 0.625rem;
+}
+
+.agents-timeline {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  border-top: 1px solid var(--color-line);
+  user-select: none;
+}
+
+@media (min-width: 640px) {
+  .agents-timeline {
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+  }
+}
+
+.agents-names {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 1rem;
+  border-right: 1px solid var(--color-line);
+}
+
+.agents-ruler-gap {
+  height: var(--ruler-h);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.agents-name {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: var(--lane-h);
+  padding-inline: 0.6rem;
+  border-bottom: 1px solid var(--color-line);
+  color: var(--color-muted);
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+
+@media (min-width: 640px) {
+  .agents-name {
+    padding-inline: 0.9rem;
+    font-size: 0.75rem;
+  }
+}
+
+.agents-name-dot {
+  width: 0.4rem;
+  height: 0.4rem;
+  flex: none;
+  border-radius: 999px;
+  background: var(--agent);
+}
+
+.agents-tracks {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: 1rem;
+  container-type: inline-size;
+}
+
+/* On a phone a change is too short for its words, so it is its color alone. */
+@media (max-width: 639px) {
+  .agents-change {
+    font-size: 0;
+  }
+}
+
+.agents-ruler {
+  position: relative;
+  height: var(--ruler-h);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.agents-ruler span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--x) * 1%);
+  display: flex;
+  align-items: center;
+  padding-left: 0.3rem;
+  border-left: 1px solid var(--color-line);
+  color: var(--color-faint);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+}
+
+.agents-track {
+  position: relative;
+  height: var(--lane-h);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.agents-clip,
+.agents-change {
+  position: absolute;
+  top: 22%;
+  bottom: 22%;
+  left: calc(var(--x) * 1%);
+  width: calc(var(--w) * 1%);
+  border-radius: 0.3rem;
+}
+
+.agents-clip {
+  border: 1px solid rgb(255 255 255 / 0.07);
+  background: rgb(255 255 255 / 0.06);
+}
+
+.agents-change {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding-left: 0.35rem;
+  border: 1px solid color-mix(in oklab, var(--agent) 75%, transparent);
+  background: color-mix(in oklab, var(--agent) 24%, var(--color-ink-900));
+  color: var(--agent);
+  font-size: 0.625rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transform-origin: left center;
+}
+
+.agents-cut {
+  position: absolute;
+  top: 12%;
+  bottom: 12%;
+  left: calc(var(--x) * 1%);
+  width: 2px;
+  border-radius: 1px;
+  background: var(--agent);
+  box-shadow: 0 0 8px var(--agent);
+}
+
+.agents-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  width: 1.5px;
+  background: var(--color-lime);
+  transform: translateX(38cqw);
+  animation: agents-playhead 26s linear infinite;
+}
+
+.agents-playhead::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 0 0 3px 3px;
+  background: var(--color-lime);
+}
+
+.agents-cursor {
+  position: absolute;
+  top: calc(var(--ruler-h) + var(--lane) * var(--lane-h) + var(--lane-h) * 0.5 - 0.35rem);
+  left: -2px;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  transform: translateX(calc(var(--x1) * 1cqw));
+  animation: agents-path var(--dur) cubic-bezier(0.65, 0, 0.35, 1) var(--delay) infinite;
+}
+
+.agents-pointer {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  fill: var(--agent);
+  stroke: var(--color-ink-950);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.6));
+}
+
+.agents-bubble {
+  margin-top: 0.7rem;
+  margin-left: -0.2rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--agent);
+  color: var(--color-ink-950);
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px -2px rgb(0 0 0 / 0.6);
+}
+
+@media (min-width: 640px) {
+  .agents-bubble {
+    font-size: 0.6875rem;
+  }
+}
+
+.agents-change,
+.agents-cut {
+  animation: agents-change var(--dur) ease-out infinite;
+  animation-delay: calc(var(--delay) + var(--at) * var(--dur));
+}
+
+@keyframes agents-path {
+  0%,
+  8% {
+    transform: translateX(calc(var(--x0) * 1cqw));
+  }
+
+  25%,
+  33% {
+    transform: translateX(calc(var(--x1) * 1cqw));
+  }
+
+  50%,
+  58% {
+    transform: translateX(calc(var(--x2) * 1cqw));
+  }
+
+  75%,
+  83% {
+    transform: translateX(calc(var(--x3) * 1cqw));
+  }
+
+  100% {
+    transform: translateX(calc(var(--x0) * 1cqw));
+  }
+}
+
+@keyframes agents-change {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.3);
+  }
+
+  4% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+
+  72% {
+    opacity: 1;
+  }
+
+  82%,
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes agents-playhead {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(100cqw);
+  }
+}
+
+/* ---------------------------------------------------------------- Video */
+
+.video-wide {
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 1.25rem;
+  background: var(--color-ink-900);
+}
+
+.video-wide-image {
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: linear-gradient(135deg, #2b2440, #13202e 55%, #2e1d24);
+}
+
+@media (min-width: 768px) {
+  .video-wide-image {
+    aspect-ratio: 21 / 9;
+  }
+}
+
+.video-wide-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.video-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--color-line);
+}
+
+@media (min-width: 640px) {
+  .video-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .video-steps {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.video-steps li {
+  padding: 1rem 1.1rem;
+  border-right: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line);
+  margin: 0 -1px -1px 0;
+}
+
+/* The films: one row that scrolls inside itself, edge to edge on a phone. */
+.film-row {
+  display: grid;
+  grid-auto-columns: 42%;
+  grid-auto-flow: column;
+  gap: 0.75rem;
+  margin-inline: -1.25rem;
+  padding: 0.25rem 1.25rem 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 1.25rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+@media (min-width: 640px) {
+  .film-row {
+    grid-auto-columns: 13rem;
+    gap: 1rem;
+    margin-inline: 0;
+    padding-inline: 0;
+    scroll-padding-inline: 0;
+  }
+}
+
+.film-item {
+  scroll-snap-align: start;
+}
+
+.film-card {
+  position: relative;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 1rem;
+  background: var(--color-ink-800);
+  transition:
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.2s ease;
+}
+
+.film-card:hover,
+.film-card:focus-within {
+  border-color: rgb(255 255 255 / 0.28);
+  transform: translateY(-4px);
+}
+
+.film-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.film-play {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: linear-gradient(to bottom, transparent 55%, rgb(8 8 8 / 0.85));
+}
+
+.film-play:focus-visible {
+  outline-offset: -3px;
+  border-radius: 1rem;
+}
+
+.film-play-mark {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.92);
+  color: var(--color-ink-950);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.film-card-playing .film-play-mark {
+  opacity: 0;
+  transform: scale(0.85);
+}
+
+.film-card-playing:is(:hover, :focus-within) .film-play-mark {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.film-caption {
+  position: absolute;
+  inset-inline: 0.85rem;
+  bottom: 0.8rem;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.film-sound {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 999px;
+  background: rgb(8 8 8 / 0.6);
+  color: var(--color-white);
+}
+
+.film-sound:focus-visible {
+  border-radius: 999px;
+}
+
+/* ---------------------------------------------------------------- Studios */
+
+.studio-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 1rem;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--tint) 7%, var(--color-ink-900)), var(--color-ink-900) 60%);
+  transition:
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.2s ease;
+}
+
+.studio-card:hover {
+  border-color: color-mix(in oklab, var(--tint) 45%, transparent);
+  transform: translateY(-4px);
+}
+
+/*
+ * The picture takes whatever height its row gives the card beyond its own 16:10, and the image
+ * covers it, so a picture of another shape never makes its card taller than its row's.
+ */
+.studio-picture {
+  position: relative;
+  flex: 1 0 auto;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-bottom: 1px solid var(--color-line);
+  background:
+    radial-gradient(70% 90% at 30% 20%, color-mix(in oklab, var(--tint) 30%, transparent), transparent),
+    var(--color-ink-800);
+}
+
+.studio-image {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.studio-card:hover .studio-image {
+  transform: scale(1.04);
+}
+
+/*
+ * A compact studio: its mark and line carry the card, and its capture is a small window in the
+ * lower right, framed like the app it is, beside the text on a phone and under it from a tablet up.
+ */
+.studio-card-compact {
+  flex-direction: row;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem;
+  background:
+    radial-gradient(80% 90% at 100% 100%, color-mix(in oklab, var(--tint) 16%, transparent), transparent 70%),
+    var(--color-ink-900);
+}
+
+.studio-compact-text {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.studio-inset {
+  position: relative;
+  flex: none;
+  width: 42%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--tint) 35%, var(--color-line-strong));
+  border-radius: 0.5rem;
+  background: var(--color-ink-800);
+  box-shadow: 0 14px 32px -14px color-mix(in oklab, var(--tint) 55%, transparent);
+}
+
+@media (min-width: 640px) {
+  .studio-card-compact {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 1.5rem;
+  }
+
+  .studio-compact-text {
+    flex: none;
+  }
+
+  .studio-inset {
+    width: 70%;
+    margin-top: auto;
+    align-self: flex-end;
+  }
+}
+
+.studio-icon {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  border-radius: 0.5rem;
+  background: color-mix(in oklab, var(--tint) 20%, transparent);
+  color: var(--tint);
+}
+
+/* ---------------------------------------------------------------- Art styles */
+
+.styles-wall {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  padding-bottom: 2rem;
+}
+
+@media (min-width: 1024px) {
+  .styles-wall {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.25rem;
+    padding-bottom: 3rem;
+  }
+}
+
+.styles-col-low {
+  margin-top: 2.5rem;
+}
+
+@media (min-width: 1024px) {
+  .styles-col-low {
+    margin-top: 4rem;
+  }
+}
+
+.style-card {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 1rem;
+  background: linear-gradient(160deg, #2b2440, #13202e 55%, #2e1d24);
+  box-shadow: 0 24px 50px -24px rgb(0 0 0 / 0.9);
+  transform: rotate(var(--tilt));
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.style-card:hover {
+  transform: rotate(0deg) scale(1.02);
+}
+
+.style-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.style-label {
+  position: absolute;
+  left: 0.7rem;
+  bottom: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  height: 1.6rem;
+  padding-inline: 0.65rem;
+  border-radius: 999px;
+  background: rgb(8 8 8 / 0.78);
+  color: var(--color-fg);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------- Pricing */
+
+.plan-featured {
+  position: relative;
+  border-color: transparent;
+  background:
+    linear-gradient(var(--color-ink-800), var(--color-ink-800)) padding-box,
+    linear-gradient(140deg, var(--color-lime), var(--pastel-lavender) 50%, var(--pastel-sky)) border-box;
+  box-shadow: 0 30px 80px -40px rgb(198 192 245 / 0.6);
+}
+
+/* ---------------------------------------------------------------- What follows the scroll */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .shot-hero .shot-window {
+      animation: shot-settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+    }
+
+    .shot-drift-slow,
+    .shot-drift-fast,
+    .styles-col,
+    .video-wide-image img {
+      animation: drift linear both;
+      animation-timeline: view();
+    }
+
+    .shot-drift-slow {
+      --drift: 14px;
+    }
+
+    .shot-drift-fast {
+      --drift: -14px;
+    }
+
+    .video-wide-image img {
+      --drift: 3%;
+      scale: 1.1;
+    }
+  }
+}
+
+@keyframes shot-settle {
+  from {
+    transform: perspective(1800px) rotateX(16deg) scale(0.93);
+    opacity: 0.6;
+  }
+
+  to {
+    transform: perspective(1800px) rotateX(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translateY(calc(var(--drift) * -1));
+  }
+
+  to {
+    transform: translateY(var(--drift));
+  }
+}
+
+/* ---------------------------------------------------------------- Reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit *,
+  .agents *,
+  .orbit-stage,
+  .orbit-core {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .orbit-stage,
+  .orbit-core {
+    transform: none;
+  }
+
+  .orbit-chip {
+    transform: translate(-50%, -50%);
+  }
+}

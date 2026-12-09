@@ -1,0 +1,23 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/**
+ * The custom properties the AI video maker page sets from its components, which its stylesheet
+ * (`video-landing.css`) reads.
+ * @module
+ */
+import 'react';
+
+declare module 'react' {
+  interface CSSProperties {
+    /** How far a phone frame leans forward or back, in degrees. */
+    '--vl-rx'?: string;
+    /** How far a phone frame leans left or right, in degrees. */
+    '--vl-ry'?: string;
+    /** The color an example's frame glows with, drawn from its picture. */
+    '--vl-tint'?: string;
+  }
+}

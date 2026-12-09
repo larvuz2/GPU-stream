@@ -22,6 +22,11 @@
  * The box tells the page's wordmark what it feels (`lib/mood.ts`): surprised when the field takes
  * the focus, happy when the pointer reaches the button that sends.
  *
+ * A compact box (`compact`, the landing hero's) keeps only the field, the button, and the
+ * disciplines in one row that scrolls sideways rather than wrapping; the format is the chosen
+ * discipline's first, sent as a hidden field, and the line naming the engines is left out, so an
+ * ad's visitor meets one question and one button.
+ *
  * The navigation's call to action links to `#create`: the box answers that fragment by taking the
  * focus and clearing it, so the same link works again the next time it is followed.
  * @module
@@ -30,6 +35,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type SubmitEven
 import { ArrowRight } from 'lucide-react';
 import { catalog, findDiscipline, isAvailable, type Discipline } from '../lib/catalog';
 import { DisciplineIcon } from '../components/DisciplineIcon';
+import { cx } from '../lib/cx';
 import { midSentence } from '../lib/format';
 import { replaceHash, useHash } from '../lib/hash';
 import { express } from '../lib/mood';
@@ -55,6 +61,8 @@ function readiness(discipline: Discipline): string {
 interface PromptBoxProps {
   /** Where a content page starts the box; the landing page's box offers every discipline when left out. */
   start?: PageStart;
+  /** Whether the box shows only the field, the button, and one row of disciplines. */
+  compact?: boolean;
 }
 
 /**
@@ -64,7 +72,7 @@ interface PromptBoxProps {
  * @param props The component's props.
  * @returns The form.
  */
-export function PromptBox({ start }: PromptBoxProps) {
+export function PromptBox({ start, compact = false }: PromptBoxProps) {
   const first = (start === undefined ? undefined : findDiscipline(start.discipline)) ?? catalog.disciplines[0];
   const [disciplineId, setDisciplineId] = useState(first?.id ?? '');
   const discipline = findDiscipline(disciplineId) ?? first;
@@ -120,7 +128,7 @@ export function PromptBox({ start }: PromptBoxProps) {
           rows={3}
           value={prompt}
           placeholder={placeholder}
-          aria-describedby={hintId}
+          aria-describedby={compact ? undefined : hintId}
           className="prompt-field"
           onChange={(event) => {
             setPrompt(event.target.value);
@@ -130,7 +138,15 @@ export function PromptBox({ start }: PromptBoxProps) {
             express(ANIMATION.surprised);
           }}
         />
-        <div className="flex flex-col gap-3 border-t border-line px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          className={cx(
+            'flex flex-col gap-3 border-t border-line px-3 py-3 sm:flex-row sm:items-center',
+            compact ? 'sm:justify-end' : 'sm:justify-between',
+          )}
+        >
+          {compact ? (
+            <input type="hidden" name="format" value={format} />
+          ) : (
           <fieldset className="flex min-w-0 flex-wrap gap-1.5">
             <legend className="sr-only">Format</legend>
             {discipline.formats.map((option) => (
@@ -149,6 +165,7 @@ export function PromptBox({ start }: PromptBoxProps) {
               </label>
             ))}
           </fieldset>
+          )}
           <button
             type="submit"
             className="btn btn-primary flex-none"
@@ -165,7 +182,7 @@ export function PromptBox({ start }: PromptBoxProps) {
       {start === undefined ? (
         <fieldset className="mt-4 min-w-0">
           <legend className="sr-only">Discipline</legend>
-          <div className="chip-row">
+          <div className={cx('chip-row', compact && 'chip-row-single')}>
             {catalog.disciplines.map((option) => (
               <label key={option.id} className="chip">
                 <input
@@ -194,9 +211,11 @@ export function PromptBox({ start }: PromptBoxProps) {
           }}
         />
       )}
-      <p id={hintId} className="mt-3 text-sm text-muted" aria-live="polite">
-        {readiness(discipline)}
-      </p>
+      {compact ? null : (
+        <p id={hintId} className="mt-3 text-sm text-muted" aria-live="polite">
+          {readiness(discipline)}
+        </p>
+      )}
     </form>
   );
 }

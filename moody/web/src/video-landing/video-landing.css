@@ -1,0 +1,886 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/*
+ * The AI video maker page's own look (`/ai-video-maker/`), on top of the site's tokens and
+ * components (`src/styles.css`): phone-shaped frames for the videos, a soft glow drawn from the
+ * videos' own colors behind the hero and the closing box, the swipeable row of examples, and the
+ * small bar a phone shows once the hero's box has scrolled away.
+ *
+ * Every rule sits in the components layer the site's stylesheet declares, so a Tailwind utility in
+ * the markup still wins over it. The page is phone first: each rule is written for a narrow screen,
+ * and wider screens add to it. Motion (the frames' lean, the glow's drift as the page scrolls) is
+ * left out for a visitor who asked for less of it.
+ */
+
+@layer components {
+  .vl {
+    --vl-amber: #e8b04f;
+    --vl-rose: #ff6f9c;
+    --vl-night: #3d4f9a;
+    --vl-sea: #2bb673;
+  }
+
+  /* The fixed bar must not cover the footer's last lines on a phone. */
+  body:has([data-video-landing]) {
+    padding-bottom: 5rem;
+  }
+
+  @media (min-width: 768px) {
+    body:has([data-video-landing]) {
+      padding-bottom: 0;
+    }
+  }
+
+  /* Hero */
+  .vl-hero {
+    position: relative;
+    padding-block: 2rem 3.5rem;
+  }
+
+  @media (min-width: 1024px) {
+    .vl-hero {
+      padding-block: 4.5rem 2rem;
+    }
+  }
+
+  /* A soft light behind the hero, mixed from the examples' colors. */
+  .vl-glow {
+    position: absolute;
+    inset: -6rem 0 auto;
+    height: 46rem;
+    pointer-events: none;
+    background:
+      radial-gradient(38% 42% at 78% 38%, rgb(232 176 79 / 0.22), transparent 70%),
+      radial-gradient(34% 40% at 92% 70%, rgb(255 111 156 / 0.16), transparent 70%),
+      radial-gradient(46% 50% at 18% 20%, rgb(61 79 154 / 0.28), transparent 72%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+    mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  }
+
+  .vl-hero-grid {
+    position: relative;
+    display: grid;
+    gap: 2.5rem;
+  }
+
+  @media (min-width: 1024px) {
+    .vl-hero-grid {
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+      align-items: center;
+      gap: 4rem;
+    }
+  }
+
+  .vl-hero-copy {
+    min-width: 0;
+  }
+
+  .vl-h1 {
+    margin-top: 1rem;
+    font-size: clamp(2.4rem, 10.5vw, 4.25rem);
+  }
+
+  .vl-h1-accent {
+    display: block;
+    background: linear-gradient(100deg, var(--vl-amber), var(--vl-rose) 55%, var(--color-lavender));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* The outcome stays on one line where the column has room for it. */
+  @media (min-width: 1024px) {
+    .vl-h1 {
+      font-size: min(4.25rem, 5vw);
+    }
+
+    .vl-h1-accent {
+      white-space: nowrap;
+    }
+  }
+
+  .vl-sub {
+    margin-top: 1.1rem;
+    max-width: 34rem;
+    font-size: 1.0625rem;
+  }
+
+  @media (min-width: 640px) {
+    .vl-sub {
+      font-size: 1.1875rem;
+    }
+  }
+
+  .vl-hero-form {
+    margin-top: 1.75rem;
+    max-width: 38rem;
+  }
+
+  .vl-composer {
+    background: rgb(24 24 24 / 0.92);
+  }
+
+  .vl-field {
+    min-height: 3.75rem;
+  }
+
+  /* The style choice, drawn as a chip with its own arrow. */
+  .vl-select-wrap {
+    position: relative;
+    flex: 0 1 11rem;
+    min-width: 7.5rem;
+  }
+
+  .vl-select {
+    appearance: none;
+    width: 100%;
+    height: 2.75rem;
+    padding: 0 2.1rem 0 0.8rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.5rem;
+    background-color: var(--color-ink-950);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23bbbbbb' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-repeat: no-repeat;
+    color: var(--color-fg);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    transition: border-color 0.15s ease;
+  }
+
+  .vl-select:hover {
+    border-color: #777;
+  }
+
+  .vl-select option {
+    background: var(--color-ink-900);
+    color: var(--color-fg);
+  }
+
+  /* One swipeable row of ideas on a phone; they wrap on wider screens. */
+  .vl-chips {
+    display: flex;
+    gap: 0.5rem;
+    margin: 0.5rem -1.25rem 0;
+    padding: 0.25rem 1.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent);
+  }
+
+  .vl-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (min-width: 640px) {
+    .vl-chips {
+      flex-wrap: wrap;
+      margin-inline: 0;
+      padding: 0;
+      overflow: visible;
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+  }
+
+  .vl-hero-media {
+    display: flex;
+    justify-content: center;
+  }
+
+  /* Phones */
+  .vl-phone-stage {
+    position: relative;
+    perspective: 1100px;
+  }
+
+  .vl-phone {
+    --vl-tint: var(--vl-amber);
+    position: relative;
+    aspect-ratio: 9 / 16;
+    padding: 5px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 1.75rem;
+    background: #050505;
+    box-shadow:
+      0 1.5rem 3rem -1.5rem color-mix(in srgb, var(--vl-tint) 45%, transparent),
+      0 0 0 1px rgb(255 255 255 / 0.03) inset;
+    transform: perspective(1100px) rotateX(var(--vl-rx, 0deg)) rotateY(var(--vl-ry, 0deg));
+    transform-style: preserve-3d;
+    transition:
+      transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 0.3s ease;
+  }
+
+  .vl-phone-hero {
+    width: min(64vw, 17rem);
+    border-radius: 2.1rem;
+    padding: 6px;
+    box-shadow:
+      0 2.5rem 5rem -2rem color-mix(in srgb, var(--vl-tint) 55%, transparent),
+      8px 8px 0 var(--color-ink-700);
+  }
+
+  @media (min-width: 1024px) {
+    .vl-phone-hero {
+      width: 20rem;
+    }
+  }
+
+  .vl-video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: calc(1.75rem - 5px);
+    background: var(--color-ink-900);
+    object-fit: cover;
+  }
+
+  /* An example's poster, a lazy image under its video until the video draws its own frames. */
+  .vl-poster {
+    position: absolute;
+    inset: 5px;
+    width: calc(100% - 10px);
+    height: calc(100% - 10px);
+    border-radius: calc(1.75rem - 5px);
+    object-fit: cover;
+  }
+
+  .vl-video-over {
+    position: relative;
+    background: transparent;
+  }
+
+  .vl-phone-hero .vl-video {
+    border-radius: calc(2.1rem - 6px);
+  }
+
+  .vl-sound {
+    position: absolute;
+    left: 50%;
+    bottom: 1.1rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    height: 2.5rem;
+    padding-inline: 0.95rem;
+    border: 1px solid rgb(255 255 255 / 0.18);
+    border-radius: 999px;
+    background: rgb(8 8 8 / 0.72);
+    color: var(--color-white);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transform: translateX(-50%);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    transition: background-color 0.15s ease;
+  }
+
+  .vl-sound:hover {
+    background: rgb(8 8 8 / 0.9);
+  }
+
+  .vl-sound[aria-pressed='true'] {
+    opacity: 0.85;
+  }
+
+  /* What the hero's video was made from, beside the phone. */
+  .vl-badges {
+    position: absolute;
+    top: 18%;
+    left: -2.75rem;
+    display: grid;
+    gap: 0.6rem;
+    justify-items: start;
+  }
+
+  .vl-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 2.1rem;
+    padding-inline: 0.8rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 999px;
+    background: rgb(16 16 16 / 0.9);
+    color: var(--color-fg);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    box-shadow: 4px 4px 0 var(--color-ink-700);
+    transform: translateZ(40px);
+  }
+
+  .vl-badge svg {
+    color: var(--color-lime);
+  }
+
+  @media (max-width: 479px) {
+    .vl-badges {
+      left: -1.25rem;
+      top: 12%;
+    }
+
+    .vl-badge {
+      height: 1.9rem;
+      padding-inline: 0.65rem;
+      font-size: 0.75rem;
+    }
+  }
+
+  /* Sections */
+  .vl-section {
+    position: relative;
+    padding-block: 4rem;
+  }
+
+  @media (min-width: 768px) {
+    .vl-section {
+      padding-block: 6rem;
+    }
+  }
+
+  .vl-heading {
+    max-width: 40rem;
+  }
+
+  .vl-h2 {
+    margin-top: 0.85rem;
+    font-size: clamp(2rem, 7.5vw, 3.4rem);
+  }
+
+  .vl-lede {
+    margin-top: 0.9rem;
+    max-width: 34rem;
+    font-size: 1.0625rem;
+  }
+
+  /* The examples: a row that snaps card by card on a phone, a centered wall on a wide screen. */
+  .vl-reel {
+    display: flex;
+    gap: 1rem;
+    margin-top: 2.25rem;
+    padding: 0.75rem 1.25rem 1.5rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 1.25rem;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+
+  .vl-reel::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* A column whose button sits at its foot, so a caption on two lines leaves every button level. */
+  .vl-card {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: min(60vw, 14.5rem);
+    scroll-snap-align: start;
+  }
+
+  @media (min-width: 640px) {
+    .vl-reel {
+      padding-inline: 2rem;
+      scroll-padding-inline: 2rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .vl-reel {
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 2.5rem 2rem;
+      max-width: 76rem;
+      margin-inline: auto;
+      overflow: visible;
+    }
+
+    .vl-card {
+      width: 15rem;
+    }
+  }
+
+  .vl-play {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 1.75rem;
+    color: var(--color-white);
+  }
+
+  .vl-play:focus-visible {
+    border-radius: 1.75rem;
+    outline-offset: 4px;
+  }
+
+  .vl-play-icon {
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border: 1px solid rgb(255 255 255 / 0.22);
+    border-radius: 999px;
+    background: rgb(8 8 8 / 0.62);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .vl-play:hover .vl-play-icon {
+    transform: scale(1.06);
+  }
+
+  /* While a card plays, its button keeps out of the picture until the pointer or the focus comes back. */
+  .vl-phone[data-playing='true'] .vl-play-icon {
+    opacity: 0;
+  }
+
+  .vl-phone[data-playing='true'] .vl-play:is(:hover, :focus-visible) .vl-play-icon {
+    opacity: 1;
+  }
+
+  .vl-length {
+    position: absolute;
+    right: 0.85rem;
+    bottom: 0.9rem;
+    padding: 0.15rem 0.45rem;
+    border-radius: 0.35rem;
+    background: rgb(8 8 8 / 0.7);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 500;
+  }
+
+  .vl-progress {
+    position: absolute;
+    left: 1.25rem;
+    right: 1.25rem;
+    bottom: 0.4rem;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--vl-tint);
+    transform-origin: left;
+    pointer-events: none;
+  }
+
+  /* Styles */
+  .vl-styles {
+    display: grid;
+    gap: 2.5rem;
+  }
+
+  @media (min-width: 1024px) {
+    .vl-styles {
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+      gap: 4rem;
+      align-items: center;
+    }
+  }
+
+  .vl-style-list {
+    display: grid;
+    gap: 0.55rem;
+    margin-top: 1.75rem;
+    font-size: 0.9375rem;
+  }
+
+  .vl-style-list li {
+    padding-left: 1rem;
+    border-left: 2px solid var(--color-line-strong);
+  }
+
+  .vl-looks {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-top: 0.9rem;
+  }
+
+  @media (min-width: 640px) {
+    .vl-looks {
+      gap: 1rem;
+    }
+  }
+
+  .vl-look {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 1rem;
+    background: var(--color-ink-800);
+    text-align: left;
+    transition:
+      border-color 0.15s ease,
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  .vl-look:hover {
+    border-color: #777;
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 var(--color-line-strong);
+  }
+
+  .vl-look:focus-visible {
+    border-radius: 1rem;
+  }
+
+  .vl-look-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .vl-look-text {
+    position: absolute;
+    inset: auto 0 0;
+    display: grid;
+    gap: 0.3rem;
+    padding: 2.5rem 0.85rem 0.85rem;
+    background: linear-gradient(to top, rgb(8 8 8 / 0.94) 35%, transparent);
+  }
+
+  .vl-look-label {
+    color: var(--color-white);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .vl-look-prompt {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    color: var(--color-soft);
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
+
+  @media (max-width: 639px) {
+    .vl-look-prompt {
+      display: none;
+    }
+
+    .vl-look-text {
+      padding: 2rem 0.6rem 0.65rem;
+    }
+
+    .vl-look-label {
+      font-size: 0.8125rem;
+    }
+  }
+
+  /* Steps and uses */
+  .vl-steps {
+    display: grid;
+    gap: 1rem;
+    margin-top: 2.25rem;
+  }
+
+  @media (min-width: 768px) {
+    .vl-steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+  }
+
+  .vl-step {
+    position: relative;
+    padding: 1.5rem;
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+    background: var(--color-ink-900);
+  }
+
+  .vl-step-mark {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.6rem;
+    background: var(--color-ink-700);
+    color: var(--color-lime);
+  }
+
+  .vl-uses {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-top: 2.25rem;
+  }
+
+  @media (min-width: 768px) {
+    .vl-uses {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+  }
+
+  .vl-use {
+    padding: 1.1rem 1.15rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.85rem;
+    background: var(--color-ink-900);
+  }
+
+  /* The numbers the home page shows, in a row of their own. */
+  .vl-proof {
+    padding-block: 3rem;
+  }
+
+  .vl-proof-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem 1.5rem;
+  }
+
+  @media (min-width: 1024px) {
+    .vl-proof-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  /* Centered, with a hairline between neighbors on one line, as the landing page's band. */
+  .vl-proof-figure {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    align-items: center;
+    padding-inline: 0.75rem;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .vl-proof-figure:nth-child(even) {
+    border-left: 1px solid var(--color-line-strong);
+  }
+
+  @media (min-width: 1024px) {
+    .vl-proof-figure + .vl-proof-figure {
+      border-left: 1px solid var(--color-line-strong);
+    }
+  }
+
+  .vl-proof-value {
+    color: var(--color-fg);
+    font-size: clamp(1.75rem, 6vw, 2.6rem);
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+  }
+
+  /* Powered by */
+  .vl-powered {
+    border-block: 1px solid var(--color-line);
+    padding-block: 1.75rem;
+  }
+
+  .vl-powered-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem 2.5rem;
+  }
+
+  .vl-logos {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem 2rem;
+  }
+
+  .vl-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--color-fg);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  /* The marks are drawn in `currentColor`, which an image does not inherit, so they are lit to the page's text color. */
+  .vl-logo img {
+    filter: brightness(0) invert(0.94);
+  }
+
+  /* Questions */
+  .vl-faq-grid {
+    display: grid;
+    gap: 2rem;
+  }
+
+  @media (min-width: 1024px) {
+    .vl-faq-grid {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+      gap: 4rem;
+    }
+  }
+
+  .vl-faq {
+    border-top: 1px solid var(--color-line);
+  }
+
+  .vl-question {
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .vl-question summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 1.1rem;
+    color: var(--color-fg);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    list-style: none;
+  }
+
+  .vl-question summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .vl-question summary::after {
+    content: '+';
+    flex: none;
+    width: 1.5rem;
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: 1.25rem;
+    text-align: center;
+  }
+
+  .vl-question[open] summary::after {
+    content: '\2212';
+  }
+
+  .vl-question p {
+    padding-bottom: 1.25rem;
+    max-width: 40rem;
+    color: var(--color-muted);
+    line-height: 1.6;
+  }
+
+  /* The closing box */
+  .vl-final-card {
+    position: relative;
+    overflow: hidden;
+    padding: 3rem 0.9rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 1.5rem;
+    background: var(--color-ink-900);
+    text-align: center;
+  }
+
+  @media (min-width: 640px) {
+    .vl-final-card {
+      padding: 4.5rem 3rem;
+    }
+  }
+
+  .vl-glow-final {
+    inset: auto 0 -10rem;
+    height: 30rem;
+    background:
+      radial-gradient(40% 60% at 20% 70%, rgb(61 79 154 / 0.32), transparent 72%),
+      radial-gradient(40% 60% at 80% 70%, rgb(232 176 79 / 0.2), transparent 72%),
+      radial-gradient(30% 50% at 50% 90%, rgb(255 111 156 / 0.16), transparent 72%);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  /* The phone's bar back to the box */
+  .vl-sticky {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 30;
+    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--color-line);
+    background: rgb(8 8 8 / 0.88);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    transform: translateY(110%);
+    visibility: hidden;
+    transition:
+      transform 0.25s ease,
+      visibility 0s linear 0.25s;
+  }
+
+  .vl-sticky[data-shown='true'] {
+    transform: translateY(0);
+    visibility: visible;
+    transition:
+      transform 0.25s ease,
+      visibility 0s;
+  }
+
+  @media (min-width: 768px) {
+    .vl-sticky {
+      display: none;
+    }
+  }
+
+  /* The glow drifts slower than the page as it scrolls, where the browser ties animation to scroll. */
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .vl-hero .vl-glow {
+        animation: vl-drift linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 100vh;
+      }
+
+      .vl-hero .vl-phone-stage {
+        animation: vl-lift linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 100vh;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vl-phone {
+      transform: none;
+      transition: none;
+    }
+
+    .vl-sticky,
+    .vl-look,
+    .vl-play-icon {
+      transition: none;
+    }
+  }
+}
+
+@keyframes vl-drift {
+  to {
+    transform: translateY(8rem);
+  }
+}
+
+@keyframes vl-lift {
+  to {
+    transform: translateY(-2.5rem);
+  }
+}
