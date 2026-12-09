@@ -43,7 +43,6 @@ export const SLUGS = [
   'blender-mcp',
   'blender-ai',
   'unreal-engine-online',
-  'nuke-online',
   'three-js-editor',
   'cloud-workstation',
   // film: content/film.ts

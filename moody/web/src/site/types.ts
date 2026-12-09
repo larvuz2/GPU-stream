@@ -113,7 +113,7 @@ export const CLUSTERS: readonly ClusterInfo[] = [
   { id: 'hub', label: 'Creative AI', summary: 'What Moody is: an AI creative studio where an agent makes the work with you.' },
   { id: 'generate', label: 'AI generation', summary: 'Images, video, music, voices, and sound effects, generated and then edited.' },
   { id: 'film', label: 'AI film', summary: 'Films, animation, commercials, and edits, from script to final cut.' },
-  { id: 'engines', label: 'Apps in the browser', summary: 'Blender, Unreal Engine, Nuke, and Three.js on a cloud GPU, in a browser tab.' },
+  { id: 'engines', label: 'Apps in the browser', summary: 'Blender, Unreal Engine, and Three.js on a cloud GPU, in a browser tab.' },
   { id: 'games', label: 'Games and 3D', summary: 'Games, 3D models, rigs, textures, and pixel art made with an agent.' },
   { id: 'design', label: 'Design and architecture', summary: 'CAD, buildings, interiors, products, logos, and fashion.' },
   { id: 'compare', label: 'Comparisons', summary: 'How Moody differs from other AI video and cloud workstation tools.' },
