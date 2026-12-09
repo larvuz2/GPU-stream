@@ -929,6 +929,189 @@
     }
   }
 
+  /*
+   * The Secrets tab: rows of a key and its hidden value, under the two columns' names, with the
+   * row's action (a round minus, or Save) at its end, and the row that adds one last. On a narrow
+   * screen the key sits over its value, and the action beside both.
+   */
+  .secrets-row {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 4.25rem;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .secrets-head {
+    margin-bottom: 0.45rem;
+    padding-inline: 0.75rem;
+    color: var(--color-faint);
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  .secrets-list > li,
+  .secrets-add {
+    margin-bottom: 0.5rem;
+  }
+
+  .secrets-cell {
+    display: flex;
+    min-width: 0;
+    height: 2.25rem;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0 0.3rem 0 0.75rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.65rem;
+    background: var(--color-ink-900);
+    font-size: 0.875rem;
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  .secrets-cell:focus-within {
+    border-color: var(--color-lime);
+    box-shadow: 0 0 0 3px rgb(255 255 255 / 0.18);
+  }
+
+  .secrets-name {
+    color: var(--color-soft);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    letter-spacing: 0.01em;
+  }
+
+  .secrets-input {
+    min-width: 0;
+    height: 100%;
+    flex: 1;
+    background: transparent;
+    color: var(--color-fg);
+  }
+
+  .secrets-input:focus-visible {
+    outline: none;
+  }
+
+  .secrets-input::placeholder {
+    color: var(--color-faint);
+  }
+
+  .secrets-dots {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    color: var(--color-faint);
+    letter-spacing: 0.12em;
+    white-space: nowrap;
+  }
+
+  .secrets-inline {
+    height: 1.65rem;
+    flex: none;
+    padding-inline: 0.6rem;
+    border-radius: 0.45rem;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    font-weight: 500;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .secrets-inline:not(:disabled):hover {
+    background: rgb(255 255 255 / 0.07);
+    color: var(--color-fg);
+  }
+
+  .secrets-save {
+    width: 100%;
+    padding-inline: 0;
+  }
+
+  .secrets-remove {
+    display: inline-flex;
+    width: 1.75rem;
+    height: 1.75rem;
+    align-items: center;
+    justify-content: center;
+    justify-self: start;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 9999px;
+    color: var(--color-muted);
+    transition:
+      border-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .secrets-remove:not(:disabled):hover {
+    border-color: #777;
+    color: var(--color-fg);
+  }
+
+  .secrets-remove:disabled {
+    opacity: 0.5;
+  }
+
+  .secrets-remove svg {
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+
+  .secrets-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.4rem;
+    margin-top: 0.4rem;
+    padding-inline: 0.75rem;
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+
+  .secrets-note svg {
+    width: 0.875rem;
+    height: 0.875rem;
+    flex: none;
+    margin-top: 0.15rem;
+  }
+
+  @media (max-width: 559.98px) {
+    .secrets-row {
+      grid-template-columns: minmax(0, 1fr) 4rem;
+      row-gap: 0.35rem;
+    }
+
+    .secrets-row > :nth-child(2) {
+      grid-row: 2;
+      grid-column: 1;
+    }
+
+    .secrets-row > :nth-child(3) {
+      grid-row: 1 / span 2;
+      grid-column: 2;
+    }
+
+    .secrets-remove {
+      justify-self: center;
+    }
+
+    .secrets-head {
+      display: none;
+    }
+
+    /* 16px keeps iOS from zooming the page on focus. */
+    .secrets-input {
+      font-size: 1rem;
+    }
+
+    .secrets-list > li,
+    .secrets-add {
+      margin-bottom: 0.9rem;
+    }
+  }
+
   /* A setting that is on or off: a square knob in a track, lit while it is on. */
   .switch {
     position: relative;
@@ -2415,27 +2598,65 @@
     outline-offset: 2px;
   }
 
-  /* The agent's question: a card of choices. */
+  /*
+   * The agent's question: the next step it offers, not its answer, so the quietest thing in the
+   * turn. No box or ground of its own: a small label and question over a short list of small
+   * numbered choices, below the size of the agent's words, each a row that lights only under the
+   * pointer. The rows hang their numbers in the gutter's edge, so their words line up with the
+   * question's.
+   */
+  .ask {
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+  }
+
+  .ask-label {
+    font-size: 0.625rem;
+    opacity: 0.8;
+  }
+
+  .ask-question {
+    margin-top: 0.3rem;
+    color: var(--color-soft);
+  }
+
+  .ask-options {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.05rem;
+    margin-top: 0.35rem;
+    margin-left: -0.4rem;
+  }
+
   .ask-option {
     display: flex;
     width: 100%;
+    min-height: 1.75rem;
     align-items: center;
-    gap: 0.7rem;
-    padding: 0.65rem 0.85rem;
-    border: 1px solid var(--color-line-strong);
-    border-radius: 0.75rem;
-    background: rgb(255 255 255 / 0.03);
-    font-size: 0.9rem;
+    gap: 0.5rem;
+    padding: 0.2rem 0.4rem;
+    border-radius: 0.4rem;
+    color: var(--color-muted);
     text-align: left;
     transition:
-      border-color 0.15s ease,
-      background-color 0.15s ease,
-      transform 0.15s ease;
+      color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  /* A finger needs a taller row than a pointer does. */
+  @media (pointer: coarse) {
+    .ask-option {
+      min-height: 2.25rem;
+    }
   }
 
   .ask-option:not(:disabled):hover {
+    background: rgb(255 255 255 / 0.04);
+    color: var(--color-fg);
+  }
+
+  .ask-option:not(:disabled):hover .ask-key {
     border-color: var(--color-lime);
-    background: var(--color-ink-700);
   }
 
   .ask-option:disabled {
@@ -2443,9 +2664,11 @@
   }
 
   .ask-option[data-chosen='true'] {
-    border-color: var(--color-lime);
-    background: var(--color-ink-700);
     color: var(--color-fg);
+  }
+
+  .ask-option[data-chosen='true'] .ask-key {
+    border-color: var(--color-lime);
   }
 
   .ask-option[data-chosen='false']:disabled {
@@ -2457,13 +2680,19 @@
     opacity: 0.55;
   }
 
+  .ask-hint {
+    margin-top: 0.35rem;
+    color: var(--color-faint);
+    font-size: 0.6875rem;
+  }
+
   /*
    * The agent's recommendation: its word on one option, quiet and in its own lavender, never the
    * lime of the person's choice. The option's number takes the same tone, so the eye finds it.
    */
   .ask-recommended {
     color: var(--color-lavender);
-    font-size: 0.75rem;
+    font-size: 0.6875rem;
     white-space: nowrap;
     opacity: 0.85;
   }
@@ -2476,13 +2705,13 @@
   .ask-key {
     display: grid;
     place-items: center;
-    width: 1.35rem;
-    height: 1.35rem;
+    width: 1.05rem;
+    height: 1.05rem;
     flex: none;
     border: 1px solid var(--color-line-strong);
-    border-radius: 0.4rem;
+    border-radius: 0.3rem;
     color: var(--color-faint);
-    font-size: 0.6875rem;
+    font-size: 0.625rem;
     font-weight: 600;
   }
 
@@ -3047,6 +3276,54 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+
+  /*
+   * An item of the library, a picture or a sound's row, and the quiet icon on it that leads to where
+   * the conversation showed it (`LeadButton` in `LibraryPanel.tsx`): over a picture's corner, at a
+   * row's end, and shown while the pointer or the keyboard is on the item. A touch screen has no
+   * hovering, so there the media dialog alone offers it.
+   */
+  .library-item {
+    position: relative;
+  }
+
+  .library-lead {
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 0.4rem;
+    opacity: 0;
+    transition:
+      opacity 0.15s ease,
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .library-lead svg {
+    width: 0.8rem;
+    height: 0.8rem;
+  }
+
+  .library-lead-corner {
+    position: absolute;
+    top: 0.375rem;
+    right: 0.375rem;
+    background: rgb(8 8 8 / 0.78);
+    color: var(--color-fg);
+  }
+
+  .library-lead-corner:not(:disabled):hover {
+    background: rgb(8 8 8 / 0.92);
+  }
+
+  .library-item:is(:hover, :focus-within) .library-lead {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    .library-lead {
+      display: none;
+    }
   }
 
   /* Format chips of the new-project dialog. */

@@ -200,6 +200,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "project_events": {"data": {}, "turn_id": None},
     "agent_transcripts": {"subpath": "", "uuid": None},
     "social_accounts": {"channel_id": "", "guild_id": "", "guild_name": "", "last_posted_at": None},
+    "account_secrets": {},
     "github_connections": {
         "avatar_url": "", "scope": "", "github_id": None, "name": "", "refresh_token_encrypted": None,
         "token_expires_at": None, "refresh_expires_at": None,
@@ -242,7 +243,7 @@ class FakeStore:
                 table: {}
                 for table in (
                     "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections",
-                    "credit_ledger", "margins", "fal_prices", "social_accounts",
+                    "credit_ledger", "margins", "fal_prices", "social_accounts", "account_secrets",
                 )
             },
         }
@@ -711,6 +712,8 @@ class FakeLauncher:
         self.exits: dict[str, int] = {}
         self.fail_start = False
         self.commands: list[tuple[str, str]] = []
+        # The variables each command was given beside the session's own, in the order run: the account's secrets
+        self.envs: list[dict[str, str]] = []
         self.calls: list[tuple[str, str, str, Any]] = []
         # The apps whose engines have a command channel
         self.channels = {"filmcraft"}
@@ -793,8 +796,9 @@ class FakeLauncher:
     def screenshot(self, sandbox_id: str) -> bytes:
         return b"\xff\xd8\xff\xe0 a jpeg"
 
-    def exec(self, sandbox_id: str, command: str, timeout: int) -> tuple[int, str]:
+    def exec(self, sandbox_id: str, command: str, timeout: int, env: dict[str, str] | None = None) -> tuple[int, str]:
         self.commands.append((sandbox_id, command))
+        self.envs.append(dict(env or {}))
         time.sleep(next((seconds for text, seconds in self.durations.items() if text in command), 0))
         return next((answer for text, answer in self.answers if text in command), (0, f"ran in {sandbox_id}\n"))
 
@@ -5608,9 +5612,9 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
     assert all(definition["activity"] in known for definition in TOOLS) and all(built_in.activity in known for built_in in BUILT_INS.values())
     assert {name for name, definition in SPECS.items() if definition["approval"] == "ask"} == {
         "engine_start", "generate_video", "fal_run", "game_character", "game_prop", "treg_call", "connector_call", "github_pr",
-        "github_merge", "social_post"}, (
+        "github_merge", "social_post", "http_request"}, (
         "the costly and open-ended runs ask, and so does what the repository's team sees; an image, a sound, a "
-        "treg call under its ceiling, and a read of a connected service run at once (costs_nothing)")
+        "treg call under its ceiling, and a read of a connected service or of an address run at once (costs_nothing)")
     assert {name for name, definition in SPECS.items() if definition["read_only"]} == {
         "library_list", "library_look", "library_read", "engine_list", "engine_files", "github_read", "github_checks",
         "unreal_assets", "unreal_projects", "fal_models", "fal_model", "treg_search", "treg_tool", "connectors"}
@@ -7051,7 +7055,8 @@ def test_a_subagents_steps_show_in_the_conversation_and_its_card_follows_what_it
     assert kept == {"", f"subagents/agent-{first}", f"subagents/agent-{second}"}, "a subagent's transcript is kept beside the session's"
 
     # A tool kept to the agent itself is refused to a subagent, whatever its definition came to list
-    turn = SimpleNamespace(beat=lambda: True, acting=lambda agent_id: nullcontext(), event=lambda kind, data: None, actor=threading.local())
+    turn = SimpleNamespace(beat=lambda: True, acting=lambda agent_id: nullcontext(), event=lambda kind, data: None, actor=threading.local(),
+                           redact=lambda text: text)
     refusal = studio.agent.run_tool(turn, "ask_user", {"question": "Which?", "options": ["A", "B"], "recommended": "A"}, "call_1", first)
     assert not refusal.ok and "Only the agent itself can use ask_user" in refusal.content
 

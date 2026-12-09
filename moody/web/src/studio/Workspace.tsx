@@ -62,7 +62,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type RefObject } from 'react';
 import { PanelLeftOpen, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import {
-  ALWAYS,
   BROWSER_TIER,
   browserEngineId,
   isActive,
@@ -84,6 +83,7 @@ import { FileLinks } from './FileLink';
 import { FoldsContext, useFolds } from './folds';
 import { useNow } from './hooks';
 import { LatestBody } from './LatestPanel';
+import { libraryLeads } from './leads';
 import { LibraryBody } from './LibraryPanel';
 import { WorkingBody } from './WorkingPanel';
 import { describeError } from './messages';
@@ -274,6 +274,7 @@ export function Workspace(props: WorkspaceProps) {
   const covered = viewed !== undefined;
   const filled = covered && (narrow || expanded);
   const process = useMemo(() => processMedia(items), [items]);
+  const leads = useMemo(() => libraryLeads(items), [items]);
   const working = useMemo(() => workingSubagents(items), [items]);
   const shown = useMemo(() => versions(items), [items]);
   // What the Screen's player takes: a document is a version of the work, though nothing plays it.
@@ -732,12 +733,6 @@ export function Workspace(props: WorkspaceProps) {
                 <AgentEnvironment
                   environment={data.environment}
                   status={data.environmentStatus}
-                  permissions={project.permissions ?? NO_PERMISSIONS}
-                  onRevoke={async (tool) => {
-                    projects.accept(
-                      await connected(client).updateProject(project.id, { permissions: withoutTool(project, tool) }),
-                    );
-                  }}
                   onConnections={props.onConnections}
                 />
               </div>
@@ -792,6 +787,7 @@ export function Workspace(props: WorkspaceProps) {
                 onAdding={setAdding}
                 generation={account.health?.generation ?? null}
                 process={process}
+                leads={leads}
                 onShowInConversation={showInConversation}
               />
             </Panel>
@@ -845,26 +841,8 @@ export function SidebarButton({ onOpen }: SidebarButtonProps) {
   );
 }
 
-/** The kept answers of a project that has none. */
-const NO_PERMISSIONS: Readonly<Record<string, string>> = {};
-
 /** The versions the Screen is offered where no edit of one is known. */
 const NO_VERSIONS: readonly Version[] = [];
-
-/**
- * The tools a project's agent may still run without asking once one is taken back.
- *
- * @param project The project.
- * @param tool The tool to ask about again.
- * @returns Every other tool the person always allows.
- */
-function withoutTool(project: Project, tool: string): Record<string, typeof ALWAYS> {
-  return Object.fromEntries(
-    Object.entries(project.permissions ?? {}).flatMap(([name, answer]): [string, typeof ALWAYS][] =>
-      name !== tool && answer === ALWAYS ? [[name, ALWAYS]] : [],
-    ),
-  );
-}
 
 /** How long after it ended an engine the agent put on screen still shows there, saying how it ended. */
 const RECENT_END_MS = 10 * 60 * 1000;

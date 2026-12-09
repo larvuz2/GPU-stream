@@ -19,8 +19,8 @@ and what the project's agent can use: its connectors, subagents, and skills), th
 page's side of an engine that runs in the person's browser (what it is, the
 requests of the agent it claims and answers, and its files), a Three.js
 game's manifest and its link, an Unreal project's web build (what it last
-published, and a publish to start), the GitHub connection, the Epic connection, the person's own Anthropic key, and the
-loops and models a person may run their agent on. Billing is a plan's checkout
+published, and a publish to start), the GitHub connection, the Epic connection, the person's own Anthropic key, the
+account's secrets (names listed, values set and deleted, never read back), and the loops and models a person may run their agent on. Billing is a plan's checkout
 or a top-up's, a plan's change and the customer portal (both pages of Stripe's
 portal), and the sync the page calls on its way back from Stripe
 (`Sessions.checkout`, `change_plan`, `portal`, `sync`). Three routes take no
@@ -182,6 +182,12 @@ class OwnKey(BaseModel):
     """What `PUT /v1/me/anthropic-key` takes: the person's own Anthropic API key, which no answer ever repeats."""
 
     key: Any = None
+
+
+class SecretValue(BaseModel):
+    """What `PUT /v1/secrets/{name}` takes: the secret's value, which no answer ever repeats."""
+
+    value: str
 
 
 class Message(BaseModel):
@@ -612,6 +618,21 @@ def create_app(
     @app.delete("/v1/me/anthropic-key", status_code=204)
     def remove_own_key(who: Who) -> Response:
         service().remove_own_key(who)
+        return Response(status_code=204)
+
+    # The account's secrets, which its agents use by name (`account_secrets.py`)
+
+    @app.get("/v1/secrets")
+    def list_secrets(who: Who) -> dict[str, Any]:
+        return {"secrets": service().secrets(who)}
+
+    @app.put("/v1/secrets/{name}")
+    def set_secret(name: str, body: SecretValue, who: Who) -> dict[str, Any]:
+        return {"secret": service().set_secret(who, name, body.value)}
+
+    @app.delete("/v1/secrets/{name}", status_code=204)
+    def remove_secret(name: str, who: Who) -> Response:
+        service().remove_secret(who, name)
         return Response(status_code=204)
 
     @app.get("/v1/agent/models")

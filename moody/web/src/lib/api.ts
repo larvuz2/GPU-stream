@@ -42,7 +42,9 @@
  * `?billing=` in the address, where {@link ControlPlane.syncBilling} settles what was paid without
  * waiting for the payment provider to call back. A person may bring their own Anthropic key
  * (`Me.own_key`, of which only the last four characters ever come back); a turn that ran on it says
- * so in its `usage` and costs no credits.
+ * so in its `usage` and costs no credits. The account's secrets ({@link Secret}) are named values the
+ * agent reads in every project; only their names come back, and a value is sent once, in a request
+ * body, never in an address.
  *
  * {@link ControlPlane} is the interface the studio is written against; {@link createControlPlane}
  * is its HTTP implementation and the studio's demo (`studio/demo.ts`) its in-memory one.
@@ -341,6 +343,33 @@ export interface CreatedKey {
   /** The secret, which the control plane does not return again. */
   secret: string;
 }
+
+/**
+ * A secret of the account, which the agent finds by its name in every project; its value is kept
+ * sealed and never returned.
+ */
+export interface Secret {
+  /** The name the agent reads it by, such as `OPENWEATHER_API_KEY`. */
+  name: string;
+  /** When its value was last set, as an ISO 8601 timestamp. */
+  updated_at: string;
+}
+
+/**
+ * What a secret's name may be: an uppercase letter, then up to 63 uppercase letters, digits, and
+ * underscores. The control plane refuses any other with 422.
+ */
+export const SECRET_NAME = /^[A-Z][A-Z0-9_]{0,63}$/;
+
+/** {@link SECRET_NAME} in words, as a form says it before the control plane is asked. */
+export const SECRET_NAME_RULE =
+  'A name starts with a letter and has only letters, digits, and underscores, up to 64 in all.';
+
+/** The most bytes a secret's value may take, in UTF-8; it takes at least one. */
+export const SECRET_VALUE_BYTES = 8192;
+
+/** The most secrets an account may keep; the control plane refuses one more with 409. */
+export const SECRETS_PER_ACCOUNT = 50;
 
 /** The states of a step of the agent's plan. */
 const PLAN_STATUSES = ['pending', 'active', 'done', 'blocked'] as const;
@@ -1521,6 +1550,16 @@ export interface ControlPlane {
   setAnthropicKey(key: string): Promise<OwnKey>;
   /** Forgets the person's Anthropic key. */
   removeAnthropicKey(): Promise<void>;
+  /** Lists the account's secrets by name, without their values. */
+  listSecrets(): Promise<Secret[]>;
+  /**
+   * Keeps a secret, or replaces the value of one by that name; rejects with 422 for a name outside
+   * {@link SECRET_NAME} or a value outside 1 to {@link SECRET_VALUE_BYTES} bytes, and with 409 for a
+   * name the control plane keeps for itself or a secret past {@link SECRETS_PER_ACCOUNT}.
+   */
+  setSecret(name: string, value: string): Promise<Secret>;
+  /** Forgets a secret. */
+  removeSecret(name: string): Promise<void>;
   /** Lists the account's projects, most recently updated first. */
   listProjects(): Promise<Project[]>;
   /** Creates a project. */
@@ -2073,6 +2112,10 @@ const isApiKey: Guard<ApiKey> = (value): value is ApiKey =>
   isString(value.prefix) &&
   isString(value.created_at) &&
   isNullableString(value.last_used_at);
+
+/** Checks a value into a {@link Secret}. */
+const isSecret: Guard<Secret> = (value): value is Secret =>
+  isRecord(value) && isString(value.name) && isString(value.updated_at);
 
 /** Checks a value into the credits an hour of each tier. */
 const isRates: Guard<Record<string, number>> = (value): value is Record<string, number> =>
@@ -3030,6 +3073,12 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
       field(await request('PUT', '/v1/me/anthropic-key', { key }), 'own_key', isOwnKey),
     removeAnthropicKey: async () => {
       await request('DELETE', '/v1/me/anthropic-key');
+    },
+    listSecrets: async () => field(await request('GET', '/v1/secrets'), 'secrets', arrayOf(isSecret)),
+    setSecret: async (name, value) =>
+      field(await request('PUT', `/v1/secrets/${encodeURIComponent(name)}`, { value }), 'secret', isSecret),
+    removeSecret: async (name) => {
+      await request('DELETE', `/v1/secrets/${encodeURIComponent(name)}`);
     },
     listProjects: async () =>
       field(await request('GET', '/v1/projects'), 'projects', arrayOf(isProjectReport)).map(toProject),

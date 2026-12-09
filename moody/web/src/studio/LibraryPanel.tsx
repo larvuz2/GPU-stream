@@ -25,12 +25,26 @@
  * Process is no section and holds no assets: it is every picture, video, and sound the session
  * showed (what the agent's and its subagents' tools returned, previews, an engine's screenshots),
  * newest first, derived from the conversation (`processMedia`), so it is there without anyone
- * filing anything. A file there leads back to the entry of the conversation it appeared in. Its
- * address is the signed one the log returned, which expires: a file that fails to load asks for
- * the log to be read again (`refreshLinks`), is shown again once that reading brought another
- * address for it, and otherwise says it is no longer available. The library opens on Process
- * where the session has shown a file, and on All where it has shown none, since an empty tab is a
- * poor first sight; the tab a person picks holds while the panel stays open.
+ * filing anything. Its address is the signed one the log returned, which expires: a file that
+ * fails to load asks for the log to be read again (`refreshLinks`), is shown again once that
+ * reading brought another address for it, and otherwise says it is no longer available. The
+ * library opens on Process where the session has shown a file, and on All where it has shown
+ * none, since an empty tab is a poor first sight; the tab a person picks holds while the panel
+ * stays open.
+ *
+ * Pressing a tab never moves the column. The tabs sit above what they show, so a shorter tab
+ * would shorten the column under a person scrolled down to it, and the browser, which cannot
+ * leave the column scrolled past its end, would pull the tab row away from the pointer. The body
+ * therefore keeps, through the press, the height that holds the column where it was
+ * ({@link heldHeight}): a shorter tab leaves room below itself instead.
+ *
+ * Pressing a file, an entry's picture, or a sound's name opens it large in a dialog
+ * ({@link MediaDialog}) with the studio's own viewers, where it downloads, and where an entry's
+ * other files, and its detail (description, metadata, more media, deleting it), are a press away.
+ * An entry with no file yet opens its detail at once, where a file is added. Where the
+ * conversation showed the file (`leads.ts`), a quiet icon at the item's corner, shown
+ * while the pointer or the keyboard is on it and in the dialog everywhere, leads to that entry of
+ * the conversation; on a touch screen, which has no hovering, only the dialog offers it.
  *
  * A sound has no picture, so an entry whose newest file is a sound, and a sound under Process,
  * is a row rather than a square ({@link SoundRow}): a round play button, the name, and how long
@@ -40,21 +54,86 @@
  * @module
  */
 import { useEffect, useId, useMemo, useRef, useState, type SubmitEvent } from 'react';
-import { ArrowLeft, CornerUpLeft, ImageOff, ImagePlus, Pause, Play, Plus, Trash2, Upload } from 'lucide-react';
+import {
+  ArrowLeft,
+  Download,
+  ImageOff,
+  ImagePlus,
+  MessageSquare,
+  Pause,
+  Play,
+  Plus,
+  Trash2,
+  Upload,
+} from 'lucide-react';
+import { Dialog } from '../components/Dialog';
 import type { Asset, Media, NewAsset } from '../lib/api';
 import { cx } from '../lib/cx';
 import { clock, shortDateTime, tagText } from '../lib/format';
 import { AssetThumb, MediaThumb } from './AssetThumb';
 import { FileLink } from './FileLink';
 import { useLiveSource } from './freshAddress';
-import { entrySound, filePicture } from './kinds';
+import { entryCover, entrySound, filePicture } from './kinds';
 import { MediaView } from './MediaView';
 import { ErrorNotice, Notice } from './Notice';
 import { PLACEHOLDER_TONE } from './Placeholder';
 import { normalizeTag } from './present';
 import { Prose } from './Prose';
+import { leadOf, type Lead, type LibraryLeads } from './leads';
 import type { ProcessEntry } from './transcript';
 import type { ProjectData } from './useProject';
+
+/**
+ * The height the library's body keeps through a press of a tab, so the column does not move.
+ *
+ * A scrolled box cannot stay scrolled past its end: where the tab pressed is shorter by more than
+ * the column has below its visible part, the browser pulls the column's position back and the tab
+ * row moves out from under the pointer. Holding the body at its height less what lies below the
+ * visible part keeps the column exactly where it was, and costs a shorter tab only room below it.
+ *
+ * @param body The library's body.
+ * @returns The least height in pixels, or `0` where none is needed.
+ */
+function heldHeight(body: HTMLElement | null): number {
+  if (body === null) {
+    return 0;
+  }
+  const scroller = scrollingAncestor(body);
+  const below = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+  return Math.max(0, Math.ceil(body.getBoundingClientRect().height - below));
+}
+
+/**
+ * The box an element scrolls in: its nearest ancestor that scrolls, else the page.
+ *
+ * @param element The element.
+ * @returns The scrolling box.
+ */
+function scrollingAncestor(element: HTMLElement): Element {
+  for (let parent = element.parentElement; parent !== null; parent = parent.parentElement) {
+    const { overflowY } = getComputedStyle(parent);
+    if ((overflowY === 'auto' || overflowY === 'scroll') && parent.scrollHeight > parent.clientHeight) {
+      return parent;
+    }
+  }
+  return document.scrollingElement ?? document.documentElement;
+}
+
+/** What the media dialog shows: a file, or a library entry's files, and where each showed. */
+interface Viewing {
+  /** The files, the entry's newest first. */
+  files: readonly Media[];
+  /** The one shown first. */
+  start: number;
+  /** The entry's name, or what showed the file. */
+  name: string;
+  /** The entry's tag as written, or `null` for none. */
+  tag: string | null;
+  /** The library entry, whose detail the dialog leads to, or `null` for a file only the session showed. */
+  assetId: string | null;
+  /** Where in the conversation each file showed, in the order of {@link Viewing.files}. */
+  leads: readonly (Lead | null)[];
+}
 
 /** The file types an asset's media upload offers first; any file is still accepted. */
 const MEDIA_ACCEPT = 'image/*,video/*,audio/*,.pdf,.txt,.md,.fountain';
@@ -75,8 +154,10 @@ interface LibraryBodyProps {
   generation: boolean | null;
   /** Every picture, video, and sound the session showed, newest first. */
   process: ProcessEntry[];
-  /** Leads to where one of them appeared in the conversation. */
-  onShowInConversation: (entry: ProcessEntry) => void;
+  /** Where in the conversation the library's files showed (`libraryLeads`). */
+  leads: LibraryLeads;
+  /** Leads to the entry of the conversation that showed a file. */
+  onShowInConversation: (lead: Lead) => void;
 }
 
 /** The tab that shows every section, and the tab that shows what the session showed. */
@@ -97,9 +178,19 @@ export function LibraryBody({
   onAdding,
   generation,
   process,
+  leads,
   onShowInConversation,
 }: LibraryBodyProps) {
   const [picked, setPicked] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<Viewing | null>(null);
+  // The least height the body keeps since a tab was pressed, so the column stays where it was.
+  const [floor, setFloor] = useState(0);
+  const [floorFor, setFloorFor] = useState(openAssetId);
+  if (floorFor !== openAssetId) {
+    setFloorFor(openAssetId);
+    setFloor(0);
+  }
+  const body = useRef<HTMLDivElement>(null);
   const panelId = useId();
   // The sound playing, which another one's start pauses.
   const playing = useRef<HTMLAudioElement | null>(null);
@@ -111,6 +202,83 @@ export function LibraryBody({
   };
   const assets = useMemo(() => data.library?.assets ?? [], [data.library]);
   const open = openAssetId === null ? undefined : assets.find((asset) => asset.id === openAssetId);
+
+  /**
+   * Shows a tab, keeping the column where it was.
+   *
+   * @param tab The tab.
+   */
+  function pick(tab: string): void {
+    setFloor(heldHeight(body.current));
+    setPicked(tab);
+  }
+
+  /**
+   * Opens a library entry's files in the dialog, or its detail where it has none yet.
+   *
+   * @param asset The entry.
+   * @param first The file shown first, where not its cover.
+   */
+  function viewAsset(asset: Asset, first?: Media): void {
+    const cover = first ?? entryCover(asset) ?? asset.media[0];
+    if (cover === undefined) {
+      onOpenAsset(asset.id);
+      return;
+    }
+    setViewing({
+      files: asset.media,
+      start: Math.max(0, asset.media.indexOf(cover)),
+      name: asset.name,
+      tag: asset.tag === null || asset.tag === '' ? null : tagText(asset.tag),
+      assetId: asset.id,
+      leads: asset.media.map((media) => leadOf(leads, media, asset.id)),
+    });
+  }
+
+  /**
+   * Opens a file the session showed in the dialog.
+   *
+   * @param entry The file, and where it showed.
+   */
+  function viewShown(entry: ProcessEntry): void {
+    setViewing({
+      files: [entry.media],
+      start: 0,
+      name: entry.media.name ?? entry.caption,
+      tag: null,
+      assetId: null,
+      leads: [{ itemKey: entry.itemKey, agentId: entry.agentId }],
+    });
+  }
+
+  /**
+   * The entry of the conversation an item of the grid leads to: where its cover showed.
+   *
+   * @param asset The library entry.
+   * @param media The file that stands for it.
+   * @returns The entry, or `null` where none is known.
+   */
+  function assetLead(asset: Asset, media: Media | undefined): Lead | null {
+    return media === undefined ? (leads.byAsset.get(asset.id) ?? null) : leadOf(leads, media, asset.id);
+  }
+
+  const dialog = (
+    <MediaDialog
+      viewing={viewing}
+      onClose={() => {
+        setViewing(null);
+      }}
+      onShow={(lead) => {
+        setViewing(null);
+        onShowInConversation(lead);
+      }}
+      onDetails={(id) => {
+        setViewing(null);
+        onOpenAsset(id);
+      }}
+      onStale={data.refreshLinks}
+    />
+  );
 
   if (data.libraryStatus === 'loading') {
     return (
@@ -161,7 +329,8 @@ export function LibraryBody({
     };
   });
   return (
-    <div className="@container">
+    <div ref={body} className="@container" style={floor > 0 ? { minHeight: floor } : undefined}>
+      {dialog}
       {generation === false ? (
         <div className="mb-3">
           <Notice tone="info">
@@ -173,7 +342,7 @@ export function LibraryBody({
         sections={data.sections}
         selected={tab}
         panelId={panelId}
-        onSelect={setPicked}
+        onSelect={pick}
         onAddSection={data.addSection}
         adding={adding}
         onAdding={onAdding}
@@ -196,6 +365,7 @@ export function LibraryBody({
         <ProcessGrid
           id={panelId}
           entries={process}
+          onView={viewShown}
           onShow={onShowInConversation}
           onStale={data.refreshLinks}
           onPlay={claim}
@@ -224,9 +394,11 @@ export function LibraryBody({
                     <li key={asset.id}>
                       <AssetCard
                         asset={asset}
+                        lead={assetLead(asset, entryCover(asset) ?? asset.media[0])}
                         onOpen={() => {
-                          onOpenAsset(asset.id);
+                          viewAsset(asset);
                         }}
+                        onShow={onShowInConversation}
                       />
                     </li>
                   ))}
@@ -240,9 +412,11 @@ export function LibraryBody({
                         media={sound}
                         name={asset.name}
                         tag={asset.tag === null || asset.tag === '' ? null : tagText(asset.tag)}
+                        lead={assetLead(asset, sound)}
                         onOpen={() => {
-                          onOpenAsset(asset.id);
+                          viewAsset(asset, sound);
                         }}
+                        onShow={onShowInConversation}
                         onPlay={claim}
                         onStale={data.refreshLinks}
                       />
@@ -397,8 +571,10 @@ interface ProcessGridProps {
   id: string;
   /** The files, newest first. */
   entries: ProcessEntry[];
+  /** Opens a file in the dialog. */
+  onView: (entry: ProcessEntry) => void;
   /** Leads to where a file appeared in the conversation. */
-  onShow: (entry: ProcessEntry) => void;
+  onShow: (lead: Lead) => void;
   /** Reports that a file failed to load, as an expired address does. */
   onStale: () => void;
   /** Reports a sound starting, so the one playing pauses. */
@@ -412,7 +588,7 @@ interface ProcessGridProps {
  * @param props The component's props.
  * @returns The grid, or a line saying what will gather here.
  */
-function ProcessGrid({ id, entries, onShow, onStale, onPlay }: ProcessGridProps) {
+function ProcessGrid({ id, entries, onView, onShow, onStale, onPlay }: ProcessGridProps) {
   if (entries.length === 0) {
     return (
       <p id={id} role="tabpanel" className="mt-3 text-sm text-faint">
@@ -431,9 +607,10 @@ function ProcessGrid({ id, entries, onShow, onStale, onPlay }: ProcessGridProps)
             <li key={entry.key}>
               <ProcessTile
                 entry={entry}
-                onShow={() => {
-                  onShow(entry);
+                onView={() => {
+                  onView(entry);
                 }}
+                onShow={onShow}
                 onStale={onStale}
               />
             </li>
@@ -448,10 +625,11 @@ function ProcessGrid({ id, entries, onShow, onStale, onPlay }: ProcessGridProps)
                 media={entry.media}
                 name={entry.media.name ?? entry.caption}
                 tag={null}
-                openLabel="Show in the conversation"
+                lead={{ itemKey: entry.itemKey, agentId: entry.agentId }}
                 onOpen={() => {
-                  onShow(entry);
+                  onView(entry);
                 }}
+                onShow={onShow}
                 onPlay={onPlay}
                 onStale={onStale}
               />
@@ -467,19 +645,22 @@ function ProcessGrid({ id, entries, onShow, onStale, onPlay }: ProcessGridProps)
 interface ProcessTileProps {
   /** The file, and where it appeared. */
   entry: ProcessEntry;
+  /** Opens it in the dialog. */
+  onView: () => void;
   /** Leads to where it appeared in the conversation. */
-  onShow: () => void;
+  onShow: (lead: Lead) => void;
   /** Reports that it failed to load. */
   onStale: () => void;
 }
 
 /**
- * Renders one picture or video the session showed, as a tile that leads back to the conversation.
+ * Renders one picture or video the session showed, as a tile that opens it large, with the quiet
+ * icon at its corner that leads back to the conversation.
  *
  * @param props The component's props.
  * @returns The tile.
  */
-function ProcessTile({ entry, onShow, onStale }: ProcessTileProps) {
+function ProcessTile({ entry, onView, onShow, onStale }: ProcessTileProps) {
   const { media, caption } = entry;
   // The addresses that failed, the file's and its picture's apart: each is tried again once the
   // log returns another for it, and a video whose picture failed is still drawn by the video.
@@ -494,47 +675,79 @@ function ProcessTile({ entry, onShow, onStale }: ProcessTileProps) {
   const small = filePicture(media);
   const picture = small !== failedPicture ? small : media.kind === 'image' && small !== media.url ? media.url : null;
   return (
+    <div className="library-item">
+      <button type="button" className="group block w-full min-w-0 rounded-lg text-left" onClick={onView}>
+        <span className="asset-thumb block rounded-lg transition-opacity group-hover:opacity-85">
+          {gone ? (
+            <span className="absolute inset-0 grid place-items-center text-faint">
+              <ImageOff className="size-5" aria-label="No longer available here" />
+            </span>
+          ) : picture !== null ? (
+            <img
+              src={picture}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              onError={() => {
+                if (picture === small && picture !== media.url) {
+                  setFailedPicture(picture);
+                  onStale();
+                } else {
+                  fail();
+                }
+              }}
+            />
+          ) : (
+            <video src={media.url} muted playsInline preload="metadata" onError={fail} />
+          )}
+          {media.kind === 'video' && !gone ? (
+            <span className="preview-badge bottom-1.5 left-1.5 px-1">
+              <Play className="size-2.5 fill-current" aria-hidden="true" />
+            </span>
+          ) : null}
+        </span>
+        <span className="mt-1.5 block truncate text-[0.8125rem] leading-tight">{caption}</span>
+        {gone ? <span className="mt-0.5 block text-[0.6875rem] text-faint">No longer available here</span> : null}
+      </button>
+      <LeadButton lead={{ itemKey: entry.itemKey, agentId: entry.agentId }} name={name} onShow={onShow} />
+    </div>
+  );
+}
+
+/** Props of {@link LeadButton}. */
+interface LeadButtonProps {
+  /** The entry of the conversation that showed the file, or `null` where none is known. */
+  lead: Lead | null;
+  /** What the file is called, for the button's name. */
+  name: string;
+  /** Leads there. */
+  onShow: (lead: Lead) => void;
+  /** Whether the button ends a sound's row rather than sitting over a picture's corner. */
+  inline?: boolean;
+}
+
+/**
+ * Renders the quiet icon on a library item that leads to the entry of the conversation that showed
+ * it, shown while the pointer or the keyboard is on the item (`.library-lead` in `studio.css`).
+ *
+ * @param props The component's props.
+ * @returns The button, or nothing where no entry is known.
+ */
+function LeadButton({ lead, name, onShow, inline = false }: LeadButtonProps) {
+  if (lead === null) {
+    return null;
+  }
+  return (
     <button
       type="button"
-      className="group block w-full min-w-0 rounded-lg text-left"
-      aria-label={`Show ${name} in the conversation`}
-      title="Show in the conversation"
-      onClick={onShow}
+      className={cx('library-lead icon-btn', !inline && 'library-lead-corner')}
+      aria-label={`Show ${name} in conversation`}
+      title="Show in conversation"
+      onClick={() => {
+        onShow(lead);
+      }}
     >
-      <span className="asset-thumb block rounded-lg transition-opacity group-hover:opacity-85">
-        {gone ? (
-          <span className="absolute inset-0 grid place-items-center text-faint">
-            <ImageOff className="size-5" aria-label="No longer available here" />
-          </span>
-        ) : picture !== null ? (
-          <img
-            src={picture}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            onError={() => {
-              if (picture === small && picture !== media.url) {
-                setFailedPicture(picture);
-                onStale();
-              } else {
-                fail();
-              }
-            }}
-          />
-        ) : (
-          <video src={media.url} muted playsInline preload="metadata" onError={fail} />
-        )}
-        {media.kind === 'video' && !gone ? (
-          <span className="preview-badge bottom-1.5 left-1.5 px-1">
-            <Play className="size-2.5 fill-current" aria-hidden="true" />
-          </span>
-        ) : null}
-        <span className="preview-badge top-1.5 right-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-          <CornerUpLeft className="size-3" aria-hidden="true" />
-        </span>
-      </span>
-      <span className="mt-1.5 block truncate text-[0.8125rem] leading-tight">{caption}</span>
-      {gone ? <span className="mt-0.5 block text-[0.6875rem] text-faint">No longer available here</span> : null}
+      <MessageSquare aria-hidden="true" />
     </button>
   );
 }
@@ -547,10 +760,12 @@ interface SoundRowProps {
   name: string;
   /** The entry's tag as written, or `null` for none. */
   tag: string | null;
-  /** What pressing the name does, where it is not opening the entry. */
-  openLabel?: string;
-  /** Opens the entry, or leads to where the sound appeared. */
+  /** The entry of the conversation that showed the sound, or `null` where none is known. */
+  lead: Lead | null;
+  /** Opens the sound in the dialog. */
   onOpen: () => void;
+  /** Leads to where the sound appeared in the conversation. */
+  onShow: (lead: Lead) => void;
   /** Reports the sound starting, so the one playing pauses. */
   onPlay: (audio: HTMLAudioElement) => void;
   /** Reports that the sound failed to load, as an expired address does. */
@@ -571,7 +786,7 @@ interface SoundRowProps {
  * @param props The component's props.
  * @returns The row.
  */
-function SoundRow({ media, name, tag, openLabel, onOpen, onPlay, onStale }: SoundRowProps) {
+function SoundRow({ media, name, tag, lead, onOpen, onShow, onPlay, onStale }: SoundRowProps) {
   const element = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
@@ -598,7 +813,7 @@ function SoundRow({ media, name, tag, openLabel, onOpen, onPlay, onStale }: Soun
 
   return (
     <div
-      className="relative flex min-h-9 items-center gap-2.5 py-1"
+      className="library-item relative flex min-h-9 items-center gap-2.5 py-1"
       onPointerEnter={() => {
         live.warm(element.current);
       }}
@@ -621,7 +836,6 @@ function SoundRow({ media, name, tag, openLabel, onOpen, onPlay, onStale }: Soun
       <button
         type="button"
         className="flex min-w-0 flex-1 items-baseline gap-2 rounded-sm text-left text-[0.8125rem] leading-tight hover:text-fg"
-        title={openLabel}
         onClick={onOpen}
       >
         <span className="truncate">{name}</span>
@@ -632,6 +846,7 @@ function SoundRow({ media, name, tag, openLabel, onOpen, onPlay, onStale }: Soun
       ) : length > 0 ? (
         <span className="text-[0.6875rem] text-faint tabular-nums">{clock(length * 1000)}</span>
       ) : null}
+      <LeadButton lead={lead} name={name} onShow={onShow} inline />
       {time > 0 && length > 0 ? (
         <span className="absolute right-0 bottom-0 left-9.5 h-px bg-line" aria-hidden="true">
           <span className="block h-full bg-muted" style={{ width: `${Math.min(100, (time / length) * 100)}%` }} />
@@ -685,30 +900,37 @@ function SoundRow({ media, name, tag, openLabel, onOpen, onPlay, onStale }: Soun
 interface AssetCardProps {
   /** The asset. */
   asset: Asset;
-  /** Opens its detail. */
+  /** The entry of the conversation that showed its picture, or `null` where none is known. */
+  lead: Lead | null;
+  /** Opens it in the dialog, or its detail where it has no file. */
   onOpen: () => void;
+  /** Leads to where its picture showed in the conversation. */
+  onShow: (lead: Lead) => void;
 }
 
 /**
- * Renders one asset of the grid.
+ * Renders one asset of the grid, with the quiet icon at its corner that leads to the conversation.
  *
  * @param props The component's props.
  * @returns The card.
  */
-function AssetCard({ asset, onOpen }: AssetCardProps) {
+function AssetCard({ asset, lead, onOpen, onShow }: AssetCardProps) {
   return (
-    <button type="button" className="group block w-full min-w-0 rounded-lg text-left" onClick={onOpen}>
-      <AssetThumb
-        asset={asset}
-        className="rounded-lg transition-opacity group-hover:opacity-85"
-        iconClassName="size-5"
-        marked
-      />
-      <span className="mt-1.5 block truncate text-[0.8125rem] leading-tight">{asset.name}</span>
-      {asset.tag === null || asset.tag === '' ? null : (
-        <span className="mono mt-0.5 block truncate text-[0.6875rem] text-faint">{tagText(asset.tag)}</span>
-      )}
-    </button>
+    <div className="library-item">
+      <button type="button" className="group block w-full min-w-0 rounded-lg text-left" onClick={onOpen}>
+        <AssetThumb
+          asset={asset}
+          className="rounded-lg transition-opacity group-hover:opacity-85"
+          iconClassName="size-5"
+          marked
+        />
+        <span className="mt-1.5 block truncate text-[0.8125rem] leading-tight">{asset.name}</span>
+        {asset.tag === null || asset.tag === '' ? null : (
+          <span className="mono mt-0.5 block truncate text-[0.6875rem] text-faint">{tagText(asset.tag)}</span>
+        )}
+      </button>
+      <LeadButton lead={lead} name={asset.name} onShow={onShow} />
+    </div>
   );
 }
 
@@ -718,6 +940,8 @@ interface FileViewProps {
   media: Media;
   /** A name for it where the file carries none: the asset's. */
   label: string;
+  /** Whether it is drawn large, in the media dialog, rather than in the panel's detail. */
+  large?: boolean;
 }
 
 /**
@@ -735,17 +959,18 @@ interface FileViewProps {
  * @param props The component's props.
  * @returns The file's view.
  */
-function FileView({ media, label }: FileViewProps) {
+function FileView({ media, label, large = false }: FileViewProps) {
   const [loaded, setLoaded] = useState(false);
   const [broken, setBroken] = useState(false);
   const name = media.name ?? label;
+  const height = large ? 'max-h-[70dvh]' : 'max-h-80';
   const fail = (): void => {
     setBroken(true);
   };
   if (!broken && media.thumb_url !== undefined && media.kind === 'image') {
     return (
       <div className="relative">
-        <img src={media.thumb_url} alt="" className="block max-h-80 w-full object-contain" onError={fail} />
+        <img src={media.thumb_url} alt="" className={cx('block w-full object-contain', height)} onError={fail} />
         <img
           src={media.url}
           alt={name}
@@ -772,13 +997,148 @@ function FileView({ media, label }: FileViewProps) {
         <img
           src={media.thumb_url}
           alt={`Open ${name}`}
-          className="block max-h-80 w-full object-contain"
+          className={cx('block w-full object-contain', height)}
           onError={fail}
         />
       </FileLink>
     );
   }
-  return <MediaView media={media} label={label} className="max-h-80 w-full" />;
+  return <MediaView media={media} label={label} className={cx('w-full', height)} />;
+}
+
+/** Props of {@link MediaDialog}. */
+interface MediaDialogProps {
+  /** What is open, or `null` while nothing is. */
+  viewing: Viewing | null;
+  /** Closes the dialog. */
+  onClose: () => void;
+  /** Leads to the entry of the conversation that showed a file, closing the dialog. */
+  onShow: (lead: Lead) => void;
+  /** Opens a library entry's detail, closing the dialog. */
+  onDetails: (assetId: string) => void;
+  /** Reports that a file failed to load, as an expired address does. */
+  onStale: () => void;
+}
+
+/**
+ * Renders a library file large, over the page, in the studio's dialog (`components/Dialog.tsx`),
+ * which keeps focus inside, closes on Escape and on a press outside, and gives focus back to the
+ * item pressed.
+ *
+ * @param props The component's props.
+ * @returns The dialog.
+ */
+function MediaDialog({ viewing, onClose, onShow, onDetails, onStale }: MediaDialogProps) {
+  const titleId = useId();
+  return (
+    <Dialog open={viewing !== null} onClose={onClose} labelledBy={titleId} wide>
+      {viewing === null ? null : (
+        <MediaDialogBody
+          viewing={viewing}
+          titleId={titleId}
+          onShow={onShow}
+          onDetails={onDetails}
+          onStale={onStale}
+        />
+      )}
+    </Dialog>
+  );
+}
+
+/** Props of {@link MediaDialogBody}. */
+interface MediaDialogBodyProps {
+  /** What is open. */
+  viewing: Viewing;
+  /** The identifier of the dialog's title. */
+  titleId: string;
+  /** Leads to the entry of the conversation that showed a file. */
+  onShow: (lead: Lead) => void;
+  /** Opens a library entry's detail. */
+  onDetails: (assetId: string) => void;
+  /** Reports that a file failed to load. */
+  onStale: () => void;
+}
+
+/**
+ * Renders what the media dialog holds: the name and tag, the file in its viewer, an entry's other
+ * files to switch between, and its actions (the conversation entry that showed it, the entry's
+ * detail, and downloading it). The dialog mounts it afresh each time it opens, so it opens on the
+ * file pressed.
+ *
+ * @param props The component's props.
+ * @returns The dialog's content.
+ */
+function MediaDialogBody({ viewing, titleId, onShow, onDetails, onStale }: MediaDialogBodyProps) {
+  const [shown, setShown] = useState(viewing.start);
+  const index = Math.min(shown, viewing.files.length - 1);
+  const media = viewing.files[index];
+  const lead = viewing.leads[index] ?? null;
+  const { assetId } = viewing;
+  return (
+    <div>
+      <h2 id={titleId} className="flex min-w-0 items-baseline gap-2 pr-10 text-sm font-semibold">
+        <span className="truncate">{viewing.name}</span>
+        {viewing.tag === null ? null : <span className="mono truncate text-xs font-normal text-faint">{viewing.tag}</span>}
+      </h2>
+      {media === undefined ? null : (
+        // A file's load error does not bubble, so the frame listens for it on the way down
+        <div className="mt-3 overflow-hidden rounded-lg bg-black/40" onErrorCapture={onStale}>
+          <FileView key={media.url} media={media} label={viewing.name} large />
+        </div>
+      )}
+      {viewing.files.length > 1 ? (
+        <ul className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
+          {viewing.files.map((file, at) => (
+            // Media are only added at the end, and two files may share an address.
+            <li key={`${at}:${file.url}`}>
+              <button
+                type="button"
+                className={cx('block size-12 rounded-md', at === index ? 'ring-1 ring-fg' : 'opacity-70 hover:opacity-100')}
+                aria-label={`Show ${file.name ?? `${file.kind} ${at + 1}`}`}
+                aria-pressed={at === index}
+                onClick={() => {
+                  setShown(at);
+                }}
+              >
+                <MediaThumb media={file} className="size-full rounded-[inherit]" iconClassName="size-4" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <div className="mt-3 flex items-center justify-end gap-1">
+        {assetId === null ? null : (
+          <button
+            type="button"
+            className="btn btn-quiet btn-sm mr-auto h-8 px-2.5 text-xs"
+            onClick={() => {
+              onDetails(assetId);
+            }}
+          >
+            Details
+          </button>
+        )}
+        {lead === null ? null : (
+          <button
+            type="button"
+            className="icon-btn icon-btn-sm"
+            aria-label="Show in conversation"
+            title="Show in conversation"
+            onClick={() => {
+              onShow(lead);
+            }}
+          >
+            <MessageSquare aria-hidden="true" />
+          </button>
+        )}
+        {media === undefined ? null : (
+          <FileLink download={media} className="icon-btn icon-btn-sm" aria-label="Download" title="Download">
+            <Download aria-hidden="true" />
+          </FileLink>
+        )}
+      </div>
+    </div>
+  );
 }
 
 /** Props of {@link AssetDetail}. */

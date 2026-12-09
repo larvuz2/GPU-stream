@@ -444,6 +444,16 @@ def environment(api_url: str, secret: str, session_id: str, connectors: dict[str
     return env
 
 
+def machine_names() -> frozenset[str]:
+    """The names of every variable `environment` may give a machine, whichever connectors are on.
+
+    Read from `environment` itself, so a variable it gains is reserved with it
+    (`account_secrets.reserved`), and an account's secret never takes the
+    place of the relay's address, its token, its proxy, or a placeholder key.
+    """
+    return frozenset(environment("https://relay.invalid", "reserved", "reserved", CONNECTORS))
+
+
 def segments(path: str) -> list[str] | None:
     """A request's path as its segments, or `None` for one that climbs or hides a separator."""
     parts = [part for part in path.strip("/").split("/") if part]

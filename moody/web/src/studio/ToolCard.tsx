@@ -19,7 +19,8 @@
  * line's start is small and muted: a spinner while a call runs, with a dim clock of how long it
  * has run, a check in a low tint once it is done, a warning in a muted amber where one failed,
  * with the word "failed" beside it so the color is not the only sign, and a stop square for one
- * the turn's end stopped. A thought's mark is its lavender sparkle and its own words, with no
+ * the turn's end stopped. A failed call is marked on its own row only: a stretch's folded line
+ * says what the stretch did, with no warning or count of failures, and its row unfolded keeps it. A thought's mark is its lavender sparkle and its own words, with no
  * label. The tool's own name is left out of the row, where its monospace was the loudest thing on
  * the line, and kept in the unfolded detail of a single call, for whoever needs it.
  * @module
@@ -133,7 +134,8 @@ interface StretchRowProps {
  *
  * While the stretch is live, the line is the newest step, which the next one replaces: a
  * thought's own words, or a call's title with its mark and how long it has run. Once the agent has
- * moved on, it says what the stretch did (`stretchLabel`), or, for a stretch of thoughts alone,
+ * moved on, it says what the stretch did (`stretchLabel`), with no mark or count of a call that
+ * failed (that call's own row has them), or, for a stretch of thoughts alone,
  * the last thought's start. A stretch of one step is that step's own row.
  *
  * @param props The component's props.
@@ -163,7 +165,6 @@ export function StretchRow({ stretch, live, compact = false }: StretchRowProps) 
               <>
                 <StateMark state={label.state} />
                 <span className="tool-title">{label.text}</span>
-                {label.failed === 0 ? null : <span className="tool-failed">· {label.failed} failed</span>}
                 {label.stopped === 0 ? null : <span className="tool-count">· {label.stopped} stopped</span>}
               </>
             )}

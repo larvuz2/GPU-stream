@@ -588,6 +588,37 @@ def test_a_question_ends_the_turn_the_same_on_both_loops_and_its_answer_resumes_
     assert words == "Let's write one" and "What was said in this project before" not in state
 
 
+def test_a_question_about_a_draft_only_thought_is_sent_back_until_the_draft_is_written_on_both_loops(moody):
+    client = moody.client
+    draft = "Heads up: short videos will be posted here. Reply with notes before anything goes public."
+    pointing = use("ask_user", question="Should I post this message to your channel?", options=["Post it", "Not yet"])
+    plain = use("ask_user", question="Which channel should it go to?", options=["Team", "Public"])
+
+    def scenario(loop: str, model: Loop, film: dict[str, Any]) -> None:
+        model.script(
+            reply({"type": "thinking", "thinking": draft, "signature": "sig"}, pointing),
+            reply(say(draft), use("ask_user", **pointing["input"])),
+        )
+        message(client, film["id"], "Write a short heads-up message for the channel")
+        model.script(reply(plain))
+        message(client, film["id"], "Before that, a question")
+
+    logs = played(moody, scenario)
+    assert kinds_of(logs[MOODY]) == kinds_of(logs[CLAUDE_SDK])
+    for log in logs.values():
+        first = log[: kinds_of(log).index("turn_end") + 1]
+        assert kinds_of(first) == [
+            "user_message", "thinking", "tool_start", "tool_end", "text", "tool_start", "ask", "tool_end", "usage", "turn_end"]
+        refused = next(e["data"] for e in first if e["kind"] == "tool_end")
+        assert refused["ok"] is False, "a question pointing at a draft the person never saw is sent back"
+        assert [e["data"]["text"] for e in first if e["kind"] == "text"] == [draft], "the draft is on screen before the question"
+        asked = [e["data"]["question"] for e in log if e["kind"] == "ask"]
+        assert asked == ["Should I post this message to your channel?", "Which channel should it go to?"], \
+            "a question that points at nothing needs nothing written before it"
+    told = text_of(next(iter(answered(moody.provider.asked(AGENT_PROMPT)[1]).values())))
+    assert "your thinking is never shown" in told and "then ask again" in told
+
+
 def test_a_skill_is_opened_by_name_and_only_the_files_of_an_offered_skill_are_read(moody):
     client, provider = moody.client, moody.provider
     film = new_project(client)

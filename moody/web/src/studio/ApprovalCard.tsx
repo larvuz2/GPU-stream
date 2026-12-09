@@ -9,8 +9,8 @@
  * such as starting an engine (`approval` in `moody/STUDIO.md`).
  *
  * The card says what the tool would do and what that costs, and offers three answers: allow it
- * this once, always allow that tool in this project (kept in the project's permissions, and
- * revocable in the Environment panel), or not now. It can be answered only while its turn runs,
+ * this once, always allow that tool in this project (kept in the project's permissions), or
+ * not now. It can be answered only while its turn runs,
  * which is while the agent waits; the answer is sent to the control plane, and the card settles
  * once the log holds the approval's result, so what it shows is what was recorded. An approval
  * nobody answered before its turn ended says so.
@@ -37,7 +37,7 @@ const ANSWERS: readonly { decision: ApprovalDecision; label: string; className: 
 const OUTCOMES: Readonly<Record<ApprovalOutcome, { text: string; icon: LucideIcon; className: string }>> = {
   once: { text: 'Allowed once', icon: Check, className: 'text-ok' },
   always: {
-    text: 'Always allowed in this project. You can take that back in the Environment panel.',
+    text: 'Always allowed in this project.',
     icon: ShieldCheck,
     className: 'text-ok',
   },

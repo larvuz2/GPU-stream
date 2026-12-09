@@ -7,11 +7,11 @@
 /**
  * The tabs of Settings, and the address that names the one that is open.
  *
- * Five tabs are built here: Profile, Billing, Agent, Connections, and API keys. The others come
- * from the catalog: a setting names the tab it sits on (`Setting.tab`, the tab's name as shown),
- * and a name that is none of the five is a tab of its own, between Agent and Connections in the
- * catalog's order. So a setting added to the catalog shows on its tab, and a tab it is the first
- * on appears with it, with no code here to write.
+ * Six tabs are built here: Profile, Billing, Agent, Connections, Secrets, and API keys. The others
+ * come from the catalog: a setting names the tab it sits on (`Setting.tab`, the tab's name as
+ * shown), and a name that is none of the six is a tab of its own, between Agent and Connections
+ * in the catalog's order. So a setting added to the catalog shows on its tab, and a tab it is the
+ * first on appears with it, with no code here to write.
  *
  * A tab is left out where it would hold nothing real: Agent on a control plane with neither a
  * turn's limits nor a setting for it, the catalog's tabs on one that keeps no settings, and all
@@ -40,11 +40,13 @@ export const BILLING: SettingsTab = { id: 'billing', name: 'Billing' };
 export const AGENT: SettingsTab = { id: 'agent', name: 'Agent' };
 /** The accounts the studio is connected to. */
 export const CONNECTIONS: SettingsTab = { id: 'connections', name: 'Connections' };
+/** The named values the agent reads in every project, for services no connection covers. */
+export const SECRETS: SettingsTab = { id: 'secrets', name: 'Secrets' };
 /** The keys other programs reach the account with. */
 export const KEYS: SettingsTab = { id: 'api-keys', name: 'API keys' };
 
 /** The tabs built here, which a catalog setting may also sit on. */
-const BUILT: readonly SettingsTab[] = [PROFILE, BILLING, AGENT, CONNECTIONS, KEYS];
+const BUILT: readonly SettingsTab[] = [PROFILE, BILLING, AGENT, CONNECTIONS, SECRETS, KEYS];
 
 /** What Settings is opened on. */
 export interface SettingsTarget {
@@ -102,7 +104,7 @@ export function settingsTabs(has: TabsFor): SettingsTab[] {
     .filter((name) => !BUILT.some((tab) => tab.name === name))
     .map((name) => ({ id: slug(name), name }));
   const agent = has.limits || named.includes(AGENT.name) ? [AGENT] : [];
-  return [PROFILE, BILLING, ...agent, ...fromCatalog, CONNECTIONS, KEYS];
+  return [PROFILE, BILLING, ...agent, ...fromCatalog, CONNECTIONS, SECRETS, KEYS];
 }
 
 /** The query parameter that names the open tab of Settings. */

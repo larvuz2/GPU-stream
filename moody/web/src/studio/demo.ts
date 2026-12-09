@@ -85,7 +85,7 @@
  * way, and a live link whose update failed; otherwise it has nothing published, and a publish
  * goes live in seconds, or is refused as the control plane refuses one while its machine is off.
  * `webhook-only` is the film on a server without a Discord application, which connects Discord by
- * a pasted webhook alone.
+ * a pasted webhook alone. The account's secrets are kept as names alone (`demoSecrets.ts`).
  *
  * The account starts with no socials, and its server connects Discord both ways but offline and in
  * `legacy`. A pasted webhook is checked as the control plane checks one, short of asking Discord:
@@ -195,6 +195,7 @@ import {
   type Simulation,
 } from './demoKit';
 import { demoBilling, demoRate, demoRates, demoTurnCredits } from './demoBilling';
+import { demoSecrets } from './demoSecrets';
 import { asksWorld, chosenKind, kindCard, openingTurn, worldTurn } from './demoOpenings';
 import type { SocialReturn } from './SocialsPanel';
 import {
@@ -2115,6 +2116,7 @@ export function createDemoControlPlane(scene: string | null, discordReturn: Soci
    * @returns The account.
    */
   const money = demoBilling(scene);
+  const secrets = demoSecrets(scene);
   const me = (): Me => ({
     id: 'demo-user',
     email: DEMO_EMAIL,
@@ -2784,6 +2786,12 @@ export function createDemoControlPlane(scene: string | null, discordReturn: Soci
     removeAnthropicKey: () =>
       soon(() => {
         money.removeKey();
+      }),
+    listSecrets: () => (legacy ? missing() : soon(() => secrets.list())),
+    setSecret: (name, value) => soon(() => secrets.set(name, value), 400),
+    removeSecret: (name) =>
+      soon(() => {
+        secrets.remove(name);
       }),
 
     listProjects: () => (legacy ? missing() : soon(() => projects, 350)),

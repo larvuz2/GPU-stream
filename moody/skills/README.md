@@ -102,7 +102,10 @@ finds the same thing in the same place in every skill.
    another skill's job, by name.
 2. **The collaboration loop.** How one step goes: propose with a recommendation and a reason, ask
    with `ask_user`, execute exactly what was chosen, show the result, record it in the plan and
-   the library. Name the checkpoints where the agent always asks first. A question's
+   the library. What a question is about (a draft, a plan, the choices) is written in the reply
+   before it, since the card shows only the question and its options, and `ask_user` sends back
+   one that points at something nothing on screen shows. Name the checkpoints where the agent
+   always asks first. A question's
    recommendation is `ask_user`'s `recommended`, which the page marks: where the skill writes out
    options, their text is only the options, and a line beside them says which one to recommend
    and when.

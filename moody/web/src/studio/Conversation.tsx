@@ -9,11 +9,14 @@
  *
  * The person's messages sit on the right; the agent's entries share a gutter on the left, its mark
  * beside the first of each run: its prose, a block of cards for the subagents it handed work to
- * (`AgentsBlock.tsx`), its questions as buttons that answer by sending the choice, the one the
- * agent recommends marked as such, and the media its tools produced, inline. Its steps (thoughts
- * and tool calls) between two things it shows the person are a stretch (`calls.ts`), drawn as one
- * quiet line set as its reasoning is (`ToolCard.tsx`): once the agent has moved past it, the line
- * says what it was ("12 FilmCraft commands" or "5 steps", with the calls that failed counted) and unfolds to every step in order. Pictures of the work under way (a `preview` that is
+ * (`AgentsBlock.tsx`), its questions as a quiet list of small choices that answer by sending the
+ * choice, the one the agent recommends marked as such, and the media its tools produced, inline. A
+ * question is the next step, not the answer, so an open one is the last and quietest entry of its
+ * turn, after the words and media the turn showed whatever order they came in ({@link questionLast}).
+ * Its steps (thoughts and tool calls) between two things it shows the person are a stretch
+ * (`calls.ts`), drawn as one quiet line set as its reasoning is (`ToolCard.tsx`): once the agent has
+ * moved past it, the line says what it was ("12 FilmCraft commands" or "5 steps") and unfolds to
+ * every step in order, a failed one marked there. Pictures of the work under way (a `preview` that is
  * a `step`, such as a screenshot) sit in a row of medium thumbnails above their stretch's line. The
  * agent's plan is one entry per turn that wrote one, at the end of the turn's work (`PlanCard.tsx`):
  * a card for the newest turn, with the step under way under it while the turn runs, and a folded line
@@ -319,6 +322,43 @@ function settle(
 /** How many previews of one turn stay in view; the ones before them fold away. */
 const PREVIEWS_IN_VIEW = 3;
 
+/**
+ * Moves the open question after everything its turn showed, so it reads as the turn's last word.
+ *
+ * The agent can ask before it writes its answer or before a result it made arrives, which would
+ * put the question above them. The open question has no message of the person's after it
+ * ({@link openQuestion}), so everything after it is its turn's: the question goes after all of
+ * that but the turn's end, whose footer stays under the turn's last entry. The agent's mark moves
+ * with the start of the run: the entry that followed the question takes it where the question had
+ * it, and the question takes it where it now follows something that is not the agent's.
+ *
+ * @param items The conversation.
+ * @param question Its open question, if it has one.
+ * @returns The conversation with the open question after its turn's other entries.
+ */
+function questionLast(
+  items: readonly TranscriptItem[],
+  question: Extract<TranscriptItem, { type: 'ask' }> | undefined,
+): readonly TranscriptItem[] {
+  const from = question === undefined ? -1 : items.indexOf(question);
+  if (question === undefined || from === -1) {
+    return items;
+  }
+  let to = items.length;
+  while (to > from + 1 && items[to - 1]?.type === 'end') {
+    to -= 1;
+  }
+  if (to === from + 1) {
+    return items;
+  }
+  const between = items.slice(from + 1, to).map((item, index) =>
+    index === 0 && question.first && 'first' in item ? { ...item, first: true } : item,
+  );
+  const before = between.at(-1);
+  const moved = { ...question, first: before === undefined || !('first' in before) };
+  return [...items.slice(0, from), ...between, moved, ...items.slice(to)];
+}
+
 /** Props of {@link Conversation}. */
 interface ConversationProps {
   /** The open project. */
@@ -381,8 +421,12 @@ export function Conversation(props: ConversationProps) {
   const folds = useMemo(() => foldPreviews(items, PREVIEWS_IN_VIEW, unfolded), [items, unfolded]);
   // A folded preview is out of view and ends no stretch; the line that unfolds them is in view, and does.
   const shown = useMemo(
-    () => foldStretches(items.filter((item) => !folds.hidden.has(item.key) || folds.lines.has(item.key)), true),
-    [items, folds],
+    () =>
+      foldStretches(
+        questionLast(items, question).filter((item) => !folds.hidden.has(item.key) || folds.lines.has(item.key)),
+        true,
+      ),
+    [items, question, folds],
   );
   const tail = shown.at(-1);
   const beforeTail = shown.at(-2);
@@ -629,7 +673,7 @@ export function Conversation(props: ConversationProps) {
                     </li>
                   );
                 }
-                return <Entry key={item.key} item={item} open={item === question} {...props} />;
+                return <Entry key={item.key} item={item} open={item.key === question?.key} {...props} />;
               })}
               {data.pending === null ? null : data.pending.ui === undefined ? (
                 <UserMessage
@@ -1214,14 +1258,18 @@ interface AskCardProps {
 /**
  * Renders the agent's question with its answers as buttons.
  *
- * The option the agent would choose says so after its text, as a quiet "(recommended)" in the
- * agent's lavender: it is the agent's word, not an action, so it never takes the lime of what the
- * person does, and it stays on the option once the question is answered, whichever answer was
- * given. Agreeing is one click on that option, or Enter in the empty composer (`Composer.tsx`),
- * which the line under the options says while the question is open.
+ * A question is the next step the agent offers, never its answer, so it is the quietest thing in
+ * the turn: no box or ground of its own, a small label and question, and its options as a short
+ * list of small numbered rows under them, set below the size of the agent's words so the answer
+ * and the media above stay what the eye lands on. The option the agent would choose says so after
+ * its text, as a quiet "(recommended)" in the agent's lavender: it is the agent's word, not an
+ * action, so it never takes the lime of what the person does, and it stays on the option once the
+ * question is answered, whichever answer was given. Agreeing is one click on that option, or Enter
+ * in the empty composer (`Composer.tsx`), which the line under the options says while the question
+ * is open.
  *
  * @param props The component's props.
- * @returns The card.
+ * @returns The question and its options.
  */
 function AskCard({ question, options, recommended, answer, live, onChoose }: AskCardProps) {
   const [sending, setSending] = useState<string | null>(null);
@@ -1246,10 +1294,10 @@ function AskCard({ question, options, recommended, answer, live, onChoose }: Ask
 
   const answered = answer !== null;
   return (
-    <div className="ai-card rounded-2xl p-4">
-      <p className="ai-label">Moody asks</p>
-      <p className="mt-2 font-medium text-fg">{question}</p>
-      <ul className="mt-3 grid grid-cols-1 gap-2">
+    <div className="ask">
+      <p className="ai-label ask-label">Moody asks</p>
+      <p className="ask-question">{question}</p>
+      <ul className="ask-options">
         {options.map((option, index) => {
           const chosen = answered && sameAnswer(option, answer);
           return (
@@ -1265,20 +1313,20 @@ function AskCard({ question, options, recommended, answer, live, onChoose }: Ask
                 }}
               >
                 <span className="ask-key" aria-hidden="true">
-                  {chosen ? <Check className="size-3 text-fg" /> : index + 1}
+                  {chosen ? <Check className="size-2.5 text-fg" /> : index + 1}
                 </span>
                 <span className="min-w-0 flex-1">
                   {option}
                   {option === recommended ? <span className="ask-recommended"> (recommended)</span> : null}
                 </span>
-                {sending === option ? <span className="spinner size-3.5" aria-hidden="true" /> : null}
+                {sending === option ? <span className="spinner size-3" aria-hidden="true" /> : null}
               </button>
             </li>
           );
         })}
       </ul>
       {answered || !live ? null : (
-        <p className="mt-3 text-xs text-faint">
+        <p className="ask-hint">
           {recommended === null
             ? 'Or answer in your own words below.'
             : 'Press Enter in the empty message box to go with the recommendation, or answer in your own words.'}

@@ -10,8 +10,8 @@
  * It is a dialog that is a page of its own (`Dialog`'s `page`): the tabs down the side, the open
  * tab's content beside them, scrolling by itself. Below 768 pixels the tabs run across the top,
  * and on a phone the dialog fills the screen. The tabs and their order are `settingsTabs`
- * (`tabs.ts`): Profile, Billing, Agent, the catalog's own (Video editing), Connections, and API
- * keys, each left out where it would hold nothing real.
+ * (`tabs.ts`): Profile, Billing, Agent, the catalog's own (Video editing), Connections, Secrets,
+ * and API keys, each left out where it would hold nothing real.
  *
  * The tabs are a tab list as assistive technology knows one: one stop for the Tab key, the arrow
  * keys, Home, and End move between them and open the one they land on, and the panel names the
@@ -23,7 +23,7 @@
  * @module
  */
 import { useCallback, useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
-import { Coins, Gauge, KeyRound, Plug, SlidersHorizontal, UserRound, type LucideIcon } from 'lucide-react';
+import { Coins, Gauge, KeyRound, LockKeyhole, Plug, SlidersHorizontal, UserRound, type LucideIcon } from 'lucide-react';
 import { Dialog } from '../../components/Dialog';
 import type { ControlPlane, SettingValue } from '../../lib/api';
 import type { EpicReturn, GitHubReturn } from '../EnvironmentPanel';
@@ -37,12 +37,14 @@ import { CatalogSettings } from './CatalogSettings';
 import { ConnectionsTab } from './Connections';
 import { Block, TabHeading } from './parts';
 import { ProfileTab } from './Profile';
+import { SecretsTab } from './Secrets';
 import {
   AGENT,
   BILLING,
   CONNECTIONS,
   KEYS,
   PROFILE,
+  SECRETS,
   settingsOn,
   settingsTabs,
   writeTabToAddress,
@@ -56,6 +58,7 @@ const ICONS: Readonly<Record<string, LucideIcon>> = {
   [BILLING.id]: Coins,
   [AGENT.id]: Gauge,
   [CONNECTIONS.id]: Plug,
+  [SECRETS.id]: LockKeyhole,
   [KEYS.id]: KeyRound,
 };
 
@@ -277,6 +280,9 @@ function TabContent({
   const listKeys = useCallback(() => connected(client).listApiKeys(), [client]);
   const createKey = useCallback((name: string) => connected(client).createApiKey(name), [client]);
   const revokeKey = useCallback((id: string) => connected(client).revokeApiKey(id), [client]);
+  const listSecrets = useCallback(() => connected(client).listSecrets(), [client]);
+  const setSecret = useCallback((name: string, value: string) => connected(client).setSecret(name, value), [client]);
+  const removeSecret = useCallback((name: string) => connected(client).removeSecret(name), [client]);
   const settings = settingsOn(tab);
   const catalogSettings =
     settings.length === 0 ? null : (
@@ -328,6 +334,8 @@ function TabContent({
           }}
         />
       );
+    case SECRETS.id:
+      return <SecretsTab onList={listSecrets} onSet={setSecret} onRemove={removeSecret} />;
     case KEYS.id:
       return <ApiKeysTab onList={listKeys} onCreate={createKey} onRevoke={revokeKey} />;
     default:

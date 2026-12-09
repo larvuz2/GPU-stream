@@ -86,7 +86,11 @@ lists with what each costs and can do (`agent_models`). A person may also
 bring their own Anthropic key (`set_own_key`), which Anthropic checks before
 it is kept, sealed, and named by its last four characters alone; every
 request to an Anthropic model made for them then runs on it, at Anthropic's
-own address (`own_key`). What a project's
+own address (`own_key`). An account also keeps secrets, names with values
+it sets once for its agents to use with services Moody has no connector for
+(`set_secret`, `account_secrets.py`), sealed and never answered back; the
+agent's commands get them as variables and its requests by name
+(`secret_values`). What a project's
 agent can use beyond its tools is listed for the page (`connectors`). The
 user's GitHub account is connected through a GitHub App whose
 user token, and the refresh token that renews it, are kept sealed
@@ -191,6 +195,7 @@ from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit, urlunsp
 
 import httpx
 
+import account_secrets
 import billing
 import genui
 import reading
@@ -1099,8 +1104,13 @@ class Launcher(Protocol):
     def screenshot(self, sandbox_id: str) -> bytes:
         """The session's screen as a JPEG."""
 
-    def exec(self, sandbox_id: str, command: str, timeout: int) -> tuple[int, str]:
-        """Run a shell command in the session's environment, as its user, and return its status and output."""
+    def exec(self, sandbox_id: str, command: str, timeout: int, env: dict[str, str] | None = None) -> tuple[int, str]:
+        """Run a shell command in the session's environment, as its user, and return its status and output.
+
+        `env` is variables the command alone is given, beside the session's
+        own: an account's secrets, which reach the machine for this command
+        and are kept nowhere on it (`account_secrets.py`).
+        """
 
     def read_file(self, sandbox_id: str, path: str, limit: int) -> bytes:
         """A file of the session, whole.
@@ -1630,6 +1640,89 @@ class Sessions:
     def remove_own_key(self, user: User) -> None:
         """Forget the person's own Anthropic key, so their Claude requests run on Moody's key again."""
         self.store.update("profiles", {"anthropic_key_encrypted": None, "anthropic_key_hint": None}, id=f"eq.{user.id}")
+
+    # The account's secrets (`account_secrets.py`)
+
+    @staticmethod
+    def secret_view(row: dict[str, Any]) -> dict[str, Any]:
+        """A secret as the page sees it: its name and when it was last set, never its value."""
+        return {"name": row["name"], "updated_at": row["updated_at"]}
+
+    def secret_rows(self, user_id: str) -> list[dict[str, Any]]:
+        """The rows of an account's secrets, by name."""
+        return self.store.rows("account_secrets", user_id=f"eq.{user_id}", order="name.asc")
+
+    def secrets(self, user: User) -> list[dict[str, Any]]:
+        """The account's secrets by name (`secret_view`)."""
+        return [self.secret_view(row) for row in self.secret_rows(user.id)]
+
+    def set_secret(self, user: User, name: str, value: str) -> dict[str, Any]:
+        """Keep a secret of the account under a name, sealed, in place of any it kept under that name.
+
+        The value is sealed for its own purpose (`account_secrets.PURPOSE`)
+        and is in no answer, event, or log line; the next command or request
+        of any of the account's agents uses what is kept now.
+
+        Raises:
+            Refused: 422 for a name or a value a secret cannot have (`account_secrets.name_problem`,
+                `value_problem`); 409 for a name the platform keeps for itself (`account_secrets.reserved`), or a
+                new name past `account_secrets.SECRETS_MOST`; 503 where the deployment has no secret to seal with.
+        """
+        secret = self.config.secret_key
+        if not secret:
+            raise Refused(503, "Secrets cannot be kept here yet.")
+        problem = account_secrets.name_problem(name) or account_secrets.value_problem(value)
+        if problem is not None:
+            raise Refused(422, problem)
+        if account_secrets.reserved(name):
+            raise Refused(409, f"{name} is a name Moody sets on machines itself. Choose another name.")
+        self.me(user)
+        sealed = seal(secret, value, account_secrets.PURPOSE)
+        if not self.store.rows("account_secrets", user_id=f"eq.{user.id}", name=f"eq.{name}", select="id"):
+            if len(self.secret_rows(user.id)) >= account_secrets.SECRETS_MOST:
+                raise Refused(409, f"An account keeps up to {account_secrets.SECRETS_MOST} secrets. Delete one first.")
+            try:
+                return self.secret_view(
+                    self.store.insert("account_secrets", {"user_id": user.id, "name": name, "value_encrypted": sealed})
+                )
+            except Taken:
+                # Set at the same moment by another request: this one replaces it, as it would have a moment later
+                pass
+        changed = self.store.update(
+            "account_secrets",
+            {"value_encrypted": sealed, "updated_at": now()},
+            user_id=f"eq.{user.id}",
+            name=f"eq.{name}",
+        )
+        return self.secret_view(changed[0])
+
+    def remove_secret(self, user: User, name: str) -> None:
+        """Delete one of the account's secrets, so no later command or request of its agents has it; none such is no error.
+
+        Raises:
+            Refused: 422 for a name no secret can have.
+        """
+        problem = account_secrets.name_problem(name)
+        if problem is not None:
+            raise Refused(422, problem)
+        self.store.delete("account_secrets", user_id=f"eq.{user.id}", name=f"eq.{name}")
+
+    def secret_values(self, user_id: str) -> dict[str, str]:
+        """The account's secrets unsealed, by name, as its agent's commands and requests use them, read afresh.
+
+        A value sealed under a secret the deployment no longer has opens to
+        nothing and is left out, as a kept key that cannot be opened is
+        (`opened_key`).
+        """
+        secret = self.config.secret_key
+        if not secret:
+            return {}
+        opened = {}
+        for row in self.store.rows("account_secrets", user_id=f"eq.{user_id}", select="name,value_encrypted"):
+            value = unseal(secret, row["value_encrypted"], account_secrets.PURPOSE)
+            if value is not None:
+                opened[row["name"]] = value
+        return opened
 
     def offered(self, setting: dict[str, Any], value: Any) -> bool:
         """Whether a value is one a setting of the catalog may have here.
