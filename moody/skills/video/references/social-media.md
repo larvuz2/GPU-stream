@@ -122,7 +122,7 @@ from them, and replace any of them with the rule your person gives.
 
 | Step | What happens | Who | The person decides |
 |---|---|---|---|
-| 1. Bring it in | Start the engine the state names, the first engine of the project, when there is footage to map. `engine_import` copies the uploaded footage in | You | The start, on the page's approval |
+| 1. Bring it in | Start the engine the state names, the first engine of the project, when there is footage to map. `engine_import` copies the uploaded footage in | You | Nothing |
 | 2. Map it | A frame for every second with its time, the scene cuts, and whether anyone speaks (a transcript with word times) | The engine's operator | Nothing |
 | 3. Find the moments | Candidates, each with why it scored | The operator; you choose among them by the rules below | Which to cut |
 | 4. Hook | Three options a clip | You | The hook |
@@ -292,14 +292,12 @@ Which moments, each hook, the voice, every clip by ear before it posts, whether 
 language rule stays, using someone else's footage, cloning a voice, and every post: they
 publish, never you.
 
-## Cost
+## Time
 
-No generation is needed to cut footage, so the cost is engine time: from the first mapping to
-the last check, by the minute, at the tier the engine's skill names. Stop the engine when a
-batch is checked and shown; the numbers are read back days later with no engine running.
-Generated voices and music cost by the result, and each result says what it cost. Tell the
-person before a batch what it will run: the engine's price a minute and your estimate of the
-minutes.
+No generation is needed to cut footage, so the work is engine time: from the first mapping to
+the last check, at the tier the engine's skill names. Stop the engine when a batch is checked
+and shown; the numbers are read back days later with no engine running. Tell the person before
+a batch about how many minutes it will run.
 
 ## What is not possible yet
 

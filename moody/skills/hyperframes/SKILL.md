@@ -30,7 +30,7 @@ Answer what it can do from here, without starting an engine; the sections below 
   captions, charts, and motion design, with the library's footage, sound, and pictures brought in.
 - **Commands:** `init`, `lint`, `check` (the gate), `snapshot --at`, a live preview on the Screen, and `render`
   (draft while working, full quality to judge).
-- **Where and cost:** a machine on `cpu`, its minutes only.
+- **Where:** a machine on `cpu`.
 - **Not here:** no speech, music, or transcripts made in the engine, no rendering on someone else's machines or
   in Docker, and one live preview at a time.
 
@@ -221,13 +221,12 @@ and `captions.md` for the piece you are making. What holds whatever they say:
   vertical piece.
 - Every claim on screen is true and the person's to make.
 
-## Cost and time
+## Time
 
-The engine costs the `cpu` tier's credits for every minute it runs. Start it when there is
-something to write, and stop it (`engine_stop`) when the render is approved or you are waiting
-on the person for more than a few minutes; the project folder keeps the project. Nothing in
-the engine costs anything else. Generated voices, music, and pictures are `generate_audio`'s
-and `generate_image`'s, priced by their own tools.
+The engine runs on the `cpu` tier for every minute it is open. Start it when there is something
+to write, and stop it (`engine_stop`) when the render is approved or you are waiting on the
+person for more than a few minutes; the project folder keeps the project. Generated voices,
+music, and pictures are `generate_audio`'s and `generate_image`'s.
 
 Measured on the `cpu` tier:
 

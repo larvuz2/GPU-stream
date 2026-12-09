@@ -7,8 +7,8 @@
 # Writing a skill for Moody's agent
 
 A skill is what Moody's agent knows about doing one kind of work well: which questions to ask,
-which commands to run in which order, what good looks like, what it costs, and where the edges
-are. The agent's tools let it reach an engine; a skill is why what it does there is worth having.
+which commands to run in which order, what good looks like, how long it takes, and where the
+edges are. The agent's tools let it reach an engine; a skill is why what it does there is worth having.
 This guide is for the people and agents who add one.
 
 ## What a skill is
@@ -116,9 +116,9 @@ finds the same thing in the same place in every skill.
    what to do then. A long command reference goes in `references/`.
 5. **Taste.** The rules a professional follows that a tool does not enforce. Say them as rules
    with their reason, not as adjectives.
-6. **Cost and time.** What each step spends in credits or dollars and how long it takes, and that
-   the agent says so before it spends. Engines cost per minute by tier (the system prompt lists
-   the tiers); a skill says which tier its work needs and when to stop the engine.
+6. **Time.** How long each step takes, which machine tier its work needs, and when to stop the
+   engine. A skill never has the agent ask about spending, quote a price, or keep a budget: the
+   person sees their credits go down and the results come in.
 7. **What is not possible yet.** Every limit the agent would otherwise discover by failing, and
    what to offer instead. A skill never presents a missing or partial feature as working.
 8. **Hand-offs.** What the engine exports for which other engine, in which format, into
@@ -170,8 +170,8 @@ and saw do what the skill says. That rule is what makes a skill worth more than 
 2. **Its commands run.** Walk each recipe on a running engine, as the rule above says, and keep
    what was run with the change.
 3. **The agent can follow it.** Start a project of the discipline in a deployment with the skill,
-   give it the request the skill is for, and read the turn: did it ask the questions, quote the
-   cost, run the recipe in order, confirm the result, and stop the engine? Where it went wrong,
+   give it the request the skill is for, and read the turn: did it ask the questions, run the
+   recipe in order, confirm the result, and stop the engine? Where it went wrong,
    the skill was unclear; fix the skill, not the prompt.
 4. **It reads well as it reaches the model.** Read the description alone, as the loop lists it:
    would the agent open the skill for the request of step 3? Then the body, then each reference at

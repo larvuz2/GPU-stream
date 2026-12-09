@@ -33,7 +33,6 @@ from service import BUILD_STOPPED, GAME_UNSHARED, Refused
 from test_api import (
     SITE,
     Tab,
-    answering,
     auth,
     ended,
     events,
@@ -388,7 +387,7 @@ def test_a_script_is_kept_as_a_file_named_in_the_manifest_replaced_by_name_remov
     assert log_of(studio, quest["id"], "game")[-1]["scripts"] == [] and log_of(studio, quest["id"], "game")[-1]["files"] == []
 
 
-def test_game_prop_asks_first_with_its_price_and_builds_the_thing_picture_first_then_model(studio, fal_catalog):
+def test_game_prop_builds_the_thing_picture_first_then_model_without_asking(studio, fal_catalog):
     client, model = studio.client, studio.model
     quest = new_project(client, asks=True, **THREE)
     before = with_character(studio, quest["id"])
@@ -396,12 +395,8 @@ def test_game_prop_asks_first_with_its_price_and_builds_the_thing_picture_first_
     settled_tab(studio, quest["id"])
     build = use("game_prop", image="@cat-statue", thing={"at": [-8.5, 0, 5], "size": [1, 1.4, 1]})
     model.script(reply(build), reply(say("A cat by the stairs.")))
-    waiter = answering(studio, quest["id"], "once")
     message(client, quest["id"], "put a statue of a cat next to the stairs")
-    waiter.join()
-
-    asked = next(e["data"] for e in events(client, quest["id"])["events"] if e["kind"] == "approval")
-    assert asked["tool"] == "game_prop" and asked["detail"].startswith(f"A 3D model on {PROP}: ") and asked["detail"].endswith(" for this call.")
+    assert not any(e["kind"] == "approval" for e in events(client, quest["id"])["events"]), "spending is never asked about"
     ((endpoint, sent),) = fal_catalog.runs
     assert endpoint == PROP and statue["media"][0]["path"] in sent["image_url"] and sent["should_texture"] is True
     building, built = log_of(studio, quest["id"], "game")[-2:]
@@ -414,9 +409,7 @@ def test_game_prop_asks_first_with_its_price_and_builds_the_thing_picture_first_
     assert built["character"] == before["character"]
     end = ended(client, quest["id"])[-1]
     assert end["ok"] and end["summary"].startswith("cat-statue in 3D in ")
-    assert asked["detail"] == f"A 3D model on {PROP}: {agent_module.credits_said(end['credits'])} for this call.", (
-        "quoted as it is charged: the 0.75 of a generation fal bills a build"
-    )
+    assert end["credits"] > 0, "charged as fal bills a build"
     kept = next(a for a in client.get(f"/v1/projects/{quest['id']}/library", headers=auth("alice-token")).json()["assets"] if a["tag"] == "@cat-statue")
     assert {media["kind"] for media in kept["media"]} == {"image", "file"}
 

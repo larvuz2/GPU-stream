@@ -159,7 +159,7 @@ reference, seen from the window looking back toward the back door ..."
 front, open, and side views on a plain light-gray background, soft box lighting, macro detail
 of the engraving, no hands." Add one "held between a thumb and forefinger for scale".
 
-**Composite test** (before spending on video): `references: ["@mara", "@kitchen-night"]`,
+**Composite test** (before any video): `references: ["@mara", "@kitchen-night"]`,
 "@mara standing at the counter of @kitchen-night, medium shot ..." If identity or place drifts
 here, it will drift in video.
 
@@ -223,7 +223,7 @@ can still cut inside it in the edit.
 
 **Continuing a shot:** give the previous take's tag as a reference, where it reaches the model as
 `@Video1`, and say what continues: "Continuing @s01-sh20-t1: @jonas steps inside and closes the
-door behind him ...". The seconds of the take you pass are billed with the seconds generated.
+door behind him ...".
 
 ## Fixing a take
 
@@ -246,5 +246,5 @@ Change one thing per retake and say which, so the person learns with you what mo
 
 The aspect ratios, the resolutions, the model choices, the shortest and longest clip, and the
 most references are in the parameters of `generate_image` and `generate_video`, and a call
-outside them is refused with the limit. Prices are in the skill's "Cost and time". Every prompt
+outside them is refused with the limit. Every prompt
 here ends with the film's style line (`@look`'s `style_line`), the same words in every call.

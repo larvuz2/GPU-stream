@@ -40,7 +40,7 @@ relay is that proxy, on the control plane:
   it billed, at its price of the endpoint run (`Connector.units_header`): the
   endpoint a queued request was submitted to, where its submit was recorded,
   else the one the path names. One that takes a ceiling is sent it
-  (`Connector.cap_header`), so a call never spends more than `UNASKED_USD`
+  (`Connector.cap_header`), so a call never spends more than `CALL_USD`
   from a machine.
 - **What people make stays theirs** (`Owned`). Durable things made in the
   shared account (a cloned voice) are recorded under the account that made
@@ -75,8 +75,8 @@ import httpx
 from generation import BILLED_HEADER, REQUEST_HEADER, is_endpoint
 
 TOKEN_PREFIX = "mrl_"
-# What one call from a machine may spend, which is also what the agent spends without asking the person
-UNASKED_USD = 0.25
+# What one call from a machine may spend, which is also what the agent's own call spends at most unless it says more
+CALL_USD = 0.25
 # The largest request one call relays: a multipart upload of reference audio, a picture
 BODY_MOST_BYTES = 64 * 1024 * 1024
 # The largest answer the relay reads whole to settle it: a list of voices, the id of one made
@@ -209,8 +209,6 @@ class Connector:
     own_headers: tuple[str, ...] = ()
     # Variables a service's own client will not start without, given a placeholder on machines: the relay swaps it
     client_env: tuple[str, ...] = ()
-    # Whether the agent's `connector_call` asks the person before a request that is not a read
-    asks: bool = True
     owned: tuple[Owned, ...] = ()
 
 
@@ -474,7 +472,7 @@ def split_url(url: str) -> tuple[str, str, list[tuple[str, str]]]:
     return parts.hostname.lower(), parts.path, parse_qsl(parts.query, keep_blank_values=True)
 
 
-def max_cost(asked: str | float | None, left_usd: float, most_usd: float = UNASKED_USD) -> float:
+def max_cost(asked: str | float | None, left_usd: float, most_usd: float = CALL_USD) -> float:
     """The most a call may spend: what it asked for where that is less, never over `most_usd` or what is left."""
     try:
         wanted = float(asked) if asked not in (None, "") else most_usd
@@ -680,8 +678,8 @@ def treg_home(totals: dict[str, Any], connector: Connector) -> dict[str, Any]:
         "role": "member",
         "note": (
             "This machine reaches treg through Moody: catalog tools by id with `treg call`, and the catalog with "
-            f"`treg catalog`. Each call may spend up to ${UNASKED_USD:.2f}, and this machine "
-            f"${connector.spend_most_usd or 0:.2f} in all; a dearer call is made by Moody's agent, which asks first."
+            f"`treg catalog`. Each call may spend up to ${CALL_USD:.2f}, and this machine "
+            f"${connector.spend_most_usd or 0:.2f} in all; a dearer call is made by Moody's agent."
         ),
         "spent_usd": round(int(totals.get("spend_micro") or 0) / 1_000_000, 4),
     }

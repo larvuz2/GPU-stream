@@ -32,8 +32,7 @@ Answer what it can do from here, without starting an engine; the sections below 
   director: directions in one color, the chosen mark refined with real geometry (shapes, Pathfinder, the pen,
   type set and outlined), and the system around it (lockups, one-color and reversed versions, palette, type).
 - **Delivers** named PNG, SVG, and PDF files for web, apps, and print, with hand-offs to PhotoCraft and Blender.
-- **Where and cost:** the person's browser tab at no cost, or a machine on `cpu` at 1 credit a minute, ready in
-  about 6 s; a whole mark is 60 to 80 commands, under half a minute.
+- **Where:** the person's browser tab, or a machine on `cpu`, ready in about 6 s; a whole mark is 60 to 80 commands, under half a minute.
 - **Not here:** no favicon `.ico` or app icon sets as such, few fonts, and no trademark search or Pantone
   matching.
 
@@ -72,7 +71,6 @@ and role (`metadata`); each typeface with its styles and where it is used.
 
 ### Checkpoints: always ask before
 
-- Starting the engine on a machine (it costs credits a minute; see [Cost and time](#cost-and-time)).
 - Leaving the brief: read it back in five lines and have it confirmed.
 - Picking the direction to refine. Show three directions in black; never refine all three.
 - Adding color, and locking the palette.
@@ -80,7 +78,7 @@ and role (`metadata`); each typeface with its styles and where it is used.
 - Converting type to outlines in the master artwork, and exporting final deliverables.
 - Anything that replaces work: overwriting an exported file or a saved document, deleting an
   artboard, closing a document with unsaved changes, stopping the engine.
-- Any spend: `generate_image` for a mood board or a sketch, with its cost.
+- `generate_image` for a mood board or a sketch.
 
 ## The questions to ask first
 
@@ -112,10 +110,9 @@ with an id you must read from the answer.
 
 ### Open the studio
 
-1. Quote the cost and ask. Then `engine_start(app="vectorcraft", tier="cpu")`: VectorCraft draws
-   on the CPU, so a GPU tier adds nothing. `engine_show(engine_id)`. While the person is there
-   and watching, the tier `browser` runs it in their own tab at no cost and with no asking
-   ([Where VectorCraft runs](#where-vectorcraft-runs)).
+1. `engine_start(app="vectorcraft", tier="cpu")`: VectorCraft draws on the CPU, so a GPU tier
+   adds nothing. `engine_show(engine_id)`. While the person is there and watching, the tier
+   `browser` runs it in their own tab ([Where VectorCraft runs](#where-vectorcraft-runs)).
 2. `engine_call(engine_id, "ui.inspect")`. It answers about a second after the engine starts.
    Read `documents`: an empty list is a new project on the welcome screen; a title is the
    project's document, reopened.
@@ -233,7 +230,7 @@ at length; these are the ones to check on every screenshot.
 
 On a cloud machine, or in the person's own browser tab: `engine_start("vectorcraft", "browser")`,
 whose engine is `browser:vectorcraft`. The same tools and the same commands drive both. The tab
-costs the person nothing and needs no approval, so start there whenever they are in the
+needs no machine, so start there whenever they are in the
 conversation: directions, the mark, and its versions with them directing are what it is for. Go
 to a machine only for what the tab cannot do, and say why before you do.
 
@@ -267,8 +264,7 @@ to a machine only for what the tab cannot do, and say why before you do.
 
 1. Make sure the working document is in front, and let the page save it (it does after your
    last call).
-2. Start VectorCraft on a machine (`engine_start("vectorcraft", "cpu")`: say the price, the
-   person approves).
+2. Start VectorCraft on a machine (`engine_start("vectorcraft", "cpu")`).
 3. `engine_send(from_engine_id="browser:vectorcraft", to_engine_id=<the machine's engine>)`,
    with no path. It puts the kept document at
    `<project folder>/browser/vectorcraft/<name>.vectorcraft` and says so. Other documents open in
@@ -280,18 +276,18 @@ to a machine only for what the tab cannot do, and say why before you do.
 Nothing goes back into the tab this way. A file made on a machine reaches it through the
 library: export it, `library_keep` it, and `engine_import` it into the tab.
 
-## Cost and time
+## Time
 
-- VectorCraft runs on the Starter tier (`cpu`), 1 credit a minute, $0.60 an hour. It starts in
-  about 6 seconds. No GPU tier makes it faster. In the person's browser it costs nothing.
+- VectorCraft runs on the Starter tier (`cpu`). It starts in about 6 seconds. No GPU tier makes
+  it faster. In the person's browser no machine runs.
 - A command takes about 0.3 seconds; a whole mark, 60 to 80 commands, under half a minute; an
-  export 0.3 to 0.5 seconds. The time goes to looking and deciding, not to drawing: budget a
-  logo session at 30 to 60 minutes of engine time (30 to 60 credits) and say so before starting.
+  export 0.3 to 0.5 seconds. The time goes to looking and deciding, not to drawing: a logo
+  session is 30 to 60 minutes of engine time; say so before starting.
 - `engine_stop(engine_id)` when a stage ends and the person is not working in the window, after
   `file.saveAs` and after `ui.inspect` shows `dirty: false`. Unsaved changes do survive a stop (a
   recovery copy is written within 10 seconds of a change), but a saved file is the clean way.
-- `generate_image` for mood boards or sketches is the only other spend: quote it first. A
-  generated picture is reference, never the logo.
+- `generate_image` for mood boards or sketches is asked about first. A generated picture is
+  reference, never the logo.
 
 ## What is not possible yet
 

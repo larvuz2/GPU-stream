@@ -13,7 +13,8 @@ the library tools, `generate_image`, `generate_audio`, cards, and your `workspac
 ## The rule
 
 Nothing is animated until every reference of the chunk exists and the person approved it. A
-take made from a guess about a face costs a whole take; a face fixed first costs a picture.
+take made from a guess about a face is a whole take lost, minutes of waiting; a face fixed
+first is one picture.
 Once an entry exists, every generation that shows it names its tag; you never describe from
 memory what a reference can show.
 
@@ -181,7 +182,6 @@ repository linked, `github_save` it too.
 
 Premise: a woman waits all night for the brother who left; he comes back for the one thing she kept.
 Shape: vertical, 9:16. Pieces: P1 (episode 1).
-Budget: 1,800 credits approved; spent 312.
 
 ## Cast
 | Tag | What it is | Take this, ignore that | Voice | Side |

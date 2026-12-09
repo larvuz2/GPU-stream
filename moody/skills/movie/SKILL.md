@@ -1,6 +1,6 @@
 ---
 name: movie
-description: Make a film, an episode, a vertical show, a commercial, or the pictures of a music video with the person as director, from the first idea to the cut. Read it when the video skill's reference for the project's kind sends you here, before your first reply in an Animation project, and whenever someone wants to write, design, generate, or test moving picture. It holds the opening questions (story, main characters, art style, then length, audience, and budget), the library of characters, environments, props, and logos generated through fal, the first animation tests, the shot list and the shots, which subagent takes which job, where the person decides, what each step costs, and the point at which the first engine is started: assembly, or sooner only when the person asks for one or brings footage. The edit is the cutroom skill: the takes are cut together in the Cut Room, shown as a glimpse, changed on the person's notes, and rendered in full on their yes. A grade, picture laid over picture, a mix on tracks, and a timeline to cut on by hand are the filmcraft skill.
+description: Make a film, an episode, a vertical show, a commercial, or the pictures of a music video with the person as director, from the first idea to the cut. Read it when the video skill's reference for the project's kind sends you here, before your first reply in an Animation project, and whenever someone wants to write, design, generate, or test moving picture. It holds the opening questions (story, main characters, art style, then length and audience), the library of characters, environments, props, and logos generated through fal, the first animation tests, the shot list and the shots, which subagent takes which job, where the person decides, how long each step takes, and the point at which the first engine is started: assembly, or sooner only when the person asks for one or brings footage. The edit is the cutroom skill: the takes are cut together in the Cut Room, shown as a glimpse, changed on the person's notes, and rendered in full on their yes. A grade, picture laid over picture, a mix on tracks, and a timeline to cut on by hand are the filmcraft skill.
 disciplines: media, animation
 ---
 
@@ -55,20 +55,20 @@ Your instructions list the engines and their skills; offer one when the film cal
 
 | Stage | What is made | Who makes it | The person decides |
 |---|---|---|---|
-| 1. Brief | The story in a line, the main characters, the art style; then format, length, audience, and budget | You, in conversation | Every answer |
+| 1. Brief | The story in a line, the main characters, the art style; then format, length, and audience | You, in conversation | Every answer |
 | 2. Story | Logline, beats, script, breakdown | You; `story` for a draft or a breakdown, `research` for facts | The logline, the beats, the script |
 | 3. Look | Two or three visual directions as style frames, then one style line | `art-direction` | The direction |
 | 4. Library | Each main character, environment, prop, and logo as a tagged entry with an approved reference image | `character-design` and `production-design`, one per entry, together; `librarian` afterwards | Each pick and each approval |
 | 5. Animation tests | A few seconds of each main character and key place in motion, at the lowest resolution | `animation` | Whether the look holds in motion |
-| 6. Shot list | Every shot with its references, length, resolution, and cost | You; `review` before the lock | The lock and its budget |
+| 6. Shot list | Every shot with its references, length, and resolution | You; `review` before the lock | The lock |
 | 7. Shots | Takes | `animation`, one per scene | Which takes |
 | 8. Edit | Assembly, cut, sound, color, titles, delivery | You with the `cutroom` skill, or the Cut Room agent | Each glimpse, and the render in full |
 
 The look is settled inside the brief, by its third question. Once the brief is settled, stages 2
 and 4 run together: the main characters are designed from the story's idea and the style line, so
 the person sees pictures in the first session, while the script is still being written. The shot
-list waits for the locked script, because a shot generated for a scene that is later cut is money
-spent on nothing. Characters, places, and props the breakdown adds later join the library the
+list waits for the locked script, because a shot generated for a scene that is later cut is
+minutes of work for nothing. Characters, places, and props the breakdown adds later join the library the
 same way.
 
 Keep `update_plan(items)` current from the first turn, one item per stage: Brief, Story, Look,
@@ -78,7 +78,7 @@ with the reason when you wait on something outside the conversation.
 
 ## No engine before assembly
 
-An engine is a cloud machine that costs the person credits every minute it runs. Stages 1 to 7
+An engine is a cloud machine that runs every minute until it is stopped. Stages 1 to 7
 use none: the conversation, `ask_user`, cards, `update_plan`, the library tools, `generate_image`,
 `generate_video`, the repository tools, the web, and subagents all run without one. Do not start
 an engine to plan, to write, to generate, to look at a result, or to be ready.
@@ -93,12 +93,12 @@ Start one when one of these is true:
 
 The third can be true in the first minute, and then the engine starts in the first minute: the
 rule is that an engine starts when the work needs it, never that needed work waits. How to start
-one, what it costs, and when to stop it are in the `studio` skill.
+one and when to stop it are in the `studio` skill.
 
 ## The loop: propose, decide, make, show, record
 
 1. **Propose.** Two to four options, your recommendation first, each
-   with one line of why. Say what it costs whenever it spends money.
+   with one line of why.
 2. **Ask.** `ask_user(question, options, recommended)`, one decision per question, the last
    option a way out ("Something else"). `recommended` is the option you would choose, in its own
    words: the page marks it, so no option's text says it is recommended. Where the choice is
@@ -124,11 +124,10 @@ one, what it costs, and when to stop it are in the `studio` skill.
 - Choosing the visual direction.
 - Using a library entry in a test or a shot: the person picked its look and approved its
   reference image (`metadata.approved: true`).
-- Going from tests to shots, and locking the shot list with its total cost.
-- Spending: see [Cost and time](#cost-and-time) for what a stage's budget covers.
+- Going from tests to shots, and locking the shot list.
 - Choosing takes: present them, recommend one, let them pick.
-- Moving from shots to the edit: whether to assemble now or shoot more scenes first. The start
-  of the engine is then approved on the page; do not ask for it a second time.
+- Moving from shots to the edit: whether to assemble now or shoot more scenes first. Their
+  answer starts the engine; do not ask for it a second time.
 - Anything that replaces work: a new reference image for an approved entry, a changed
   description that prompts already use.
 
@@ -155,8 +154,8 @@ skip what they already told you:
    "Yes, this cast", "Change someone", "Add or remove a character", "Something else", and
    recommend the cast you proposed. Each sentence becomes that character's description in the
    library, so settle it here.
-3. **The art style.** Offer to show it: "Show me three directions as pictures", with what the
-   three style frames cost, "I know the style (I'll describe it or name references)", "You choose
+3. **The art style.** Offer to show it: "Show me three directions as pictures", "I know the
+   style (I'll describe it or name references)", "You choose
    and show me one", "Something else". Recommend the pictures.
    - Pictures: hand `art-direction` the story, the cast, the audience, and the format's aspect
      ratio, and present its style frames as a gallery card to pick from.
@@ -177,12 +176,10 @@ would choose settles them in one answer.
    series as episodes; its motion graphics are the `motion` skill's, drawn in code with no
    shots.
 5. **Length.** Offer the shortest length that tells this story, and say how many shots it is
-   and about what they cost (the table below, and [Cost and time](#cost-and-time)).
+   (the table below).
 6. **Audience and platform.** Decide them where the story and the kind make them plain, and say
    so. Ask who watches only where it is open. Where it plays decides the aspect ratio and the
    pace.
-7. **The generation budget**, in dollars. Offer one computed from the length, and say what it
-   covers.
 
 | Kind | Aspect ratio | Length | Average shot |
 |---|---|---|---|
@@ -193,7 +190,7 @@ would choose settles them in one answer.
 | Music Videos | The frame of where it plays | The track's, or one part of it first | By the music: shorter as it gets faster |
 
 Close the brief by writing it back in six lines or fewer (story, cast, style line, format and
-length, audience, budget), then set the plan and the library's sections, and save the brief
+length, audience), then set the plan and the library's sections, and save the brief
 ([Saving the work](#saving-the-work)). From here the story and the library run together.
 
 ## The library
@@ -223,7 +220,7 @@ finds everything the project made. library.md has the recipes; these rules hold 
 ## Animation tests
 
 Before any full shot, prove in motion what the stills promise. A still that holds can still
-drift when it moves, and a test costs a fraction of a shot. As soon as one main character and
+drift when it moves, and a test takes a fraction of a shot's time. As soon as one main character and
 one place are approved: a still of them together, then four or five seconds of each main
 character and of that place at the lowest resolution, on the model the shots will use. Show the
 tests together and ask one question: does the look hold in motion? Yes opens the shot list; no
@@ -246,7 +243,7 @@ one named here is not listed, do that job yourself the same way.
 | A batch of entries has landed, and before the shot list is locked | `librarian` | The conventions in library.md, and what changed | Anything that does not write to the library |
 | Approved entries are to be tested in motion, or a scene's shots are to be generated | `animation`, one per test set or per scene | The reference tags, the shot rows or the test's purpose, the style line, the aspect ratio, the model and resolution, the takes allowed | Other scenes |
 | The film needs a song, a voice-over, or a sound effect, as versions to choose between | `sound` | What the sound is for, the brief word for word, approved lyrics or lines, how many versions and the one way they differ, the tags | Design and shots |
-| Before the shot list is locked, or a batch of shots is paid for | `review` | The work, the brief it answers, and the standard (shots.md, "Before the lock") | Nothing: wait for its report |
+| Before the shot list is locked, or a batch of shots is generated | `review` | The work, the brief it answers, and the standard (shots.md, "Before the lock") | Nothing: wait for its report |
 | Assembly, once the Cut Room runs and the takes are selected | The Cut Room agent | The engine's id, the edit's name, the tags of the selected takes in order, each shot's cut length, the frame size, and that it stops at the glimpse | Generating the scenes still missing |
 
 Two subagents never write the same entry. Give each the tags it owns, and make the entries'
@@ -257,52 +254,22 @@ names and descriptions yours to set before you hand them out.
 You cannot speak while subagents or generations run, so speak before and after (the `studio`
 skill has the rule). For a film:
 
-- **Before** a batch, say who designs or generates what, what it costs, and that it takes a few
-  minutes. The page shows each subagent working.
+- **Before** a batch, say who designs or generates what, and that it takes a few minutes. The page shows each subagent working.
 - **After**, check the reports against the library (`library_list`), then show the results where
   the person decides: one card or one question per decision, never a recap of every report.
-- **At the end of every turn**, say what was made, what has been spent against the budget, and
-  the one decision or step that comes next.
+- **At the end of every turn**, say what was made and the one decision or step that comes next.
 
-## Cost and time
+## Time
 
-Until the edit, the only cost is generation, and fal sets it. These are fal's list prices, read
-on its model pages on 2026-11-25. Every generation's result carries fal's own estimate
-(`cost_usd`): that figure goes into the running total, and where it differs from this table,
-quote from it.
+An image takes seconds to minutes and a video takes minutes; the tools give up after 5 minutes
+for an image and 20 for a video. Say so before you start, and hand a batch to subagents so its
+generations run at the same time.
 
-| Call | Price |
-|---|---|
-| `generate_image`, the default model | $0.15 an image |
-| `generate_image`, `model: "cheap"` | $0.03 to $0.04 an image, plus $0.012 for each reference image |
-| `generate_video`, the default model | $0.2205 a second at 480p, $0.4730 at 720p, $1.164 at 1080p |
-| `generate_video`, `model: "fast"` | $0.1345 a second at 480p, $0.3024 at 720p |
-
-A model that is not in this table has no price here. For any fal endpoint, the person's named
-model among them, `fal_models` and `fal_model` give the price: quote it before the first run (the
-`studio` skill's `references/generation.md`). That holds for all of `generate_audio`: a song, a
-sound effect, and a spoken line each report what they cost, and this skill states none. With a
-video among the references, the seconds of that video are billed with the seconds generated. 1
-credit is $0.01 where the studio bills in credits.
-
-- **Quote before you spend**: what is made, how many, and the total. A 6-second 720p shot is
-  $2.84; a 4-second 480p test is $0.88; a 60-second film of 14 shots averaging 5 seconds at 720p
-  is about $33 of shots, and half again with retakes.
-- **Images** are covered by the budget the person approved for the stage ("up to $10 for the
-  library"). Inside it, generate without asking again and report the running total.
-- **Video.** The person approves each `generate_video` on the page, unless they chose to always
-  allow it. For one test or one retake, say the price in the line before the call: the approval
-  is the question, so do not also ask with `ask_user`. For a batch, ask once with the plan and
-  the total ("Generate all 6 shots ($17.03)", "Generate the first ($2.84) and review", "Change
-  something"), and say that "always allow" on the first approval lets the batch run through. A
-  declined approval comes back as a refusal: do not make that call again; ask what to change.
-- Keep the running total in the brief and say it at the end of each turn. Warn at half and at
-  four fifths of the budget. At the budget, stop and ask.
-- Save money by settling every look as a still first, testing at the lowest resolution, cutting
-  several beats from one take, and keeping each take to its cut plus handles.
-- **Time.** An image takes seconds to minutes and a video takes minutes; the tools give up
-  after 5 minutes for an image and 20 for a video. Say so before you start, and hand a batch to
-  subagents so its generations run at the same time.
+- Settle every look as a still first, test at the lowest resolution, cut several beats from one
+  take, and keep each take to its cut plus handles: each is quicker than the shot it spares, and
+  a look that fails as a still fails in seconds rather than minutes.
+- The locked shot list is the person's go for its shots: generate them, and show each take as
+  it lands.
 
 ## Saving the work
 
@@ -314,7 +281,7 @@ checks passed. `github_read(path, ref: "agent")` reads what you saved, and
 `github_read(path)` the default branch, before you edit a file someone may have changed there.
 
 ```text
-README.md                the brief: logline, cast, style line, format, audience, budget and spend
+README.md                the brief: logline, cast, style line, format, audience
 beats.md                 logline, synopsis, beat sheet
 script.fountain          the script
 bible/characters.md      one section per entry: tag, description, metadata
@@ -347,7 +314,7 @@ Never call a picture good that you were not shown.
 ## What is not possible yet
 
 - **You see only what you ask to look at, and you never hear.** A generation's result gives
-  you the model, the seed, and the cost; the person sees and hears the result. `look: true` on
+  you the model and the seed; the person sees and hears the result. `look: true` on
   the call, or `library_look` afterwards, hands you a picture, four frames of a clip, or a
   sound's waveform. Four frames show no motion, and a waveform is not sound: say what to check
   in motion (faces, hands, screen direction) and by ear, and ask the person. Do not start an

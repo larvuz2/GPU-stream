@@ -46,7 +46,7 @@ Answer what it can do from here, without starting an engine; the sections below 
 - **How:** Python scripts run in the Blender window the person watches (no command channel). Every picture
   comes from the Blender tools on the machine, as a glimpse first: small, in seconds. The full render runs
   as a job once the person likes the glimpse.
-- **Where and cost:** a machine, 1 credit a minute on `cpu`, 3 on `t4`; a GPU renders only on a GPU tier.
+- **Where:** a machine, on `cpu` or `t4`; a GPU renders only on a GPU tier.
 - **Not here:** no asset library, only the add-ons Blender ships (no DXF, DWG, STEP, IGES, or 3MF importer); the
   full list is in "What is not possible yet".
 
@@ -123,7 +123,7 @@ as written on Blender 5.2.4.
 ### 1. The engine, the folder, where Blender stands
 
 `engine_start("blender", "cpu")` builds, lights, and makes glimpses; a GPU tier only makes
-renders faster ([Cost and time](#cost-and-time)). Then `engine_show(engine_id)`.
+renders faster ([Machines and time](#machines-and-time)). Then `engine_show(engine_id)`.
 
 `engine_exec` starts in the home directory and Blender itself runs in the workspace, so name
 the project's folder in every command. A project's first engine finds no folder yet: make it.
@@ -271,8 +271,8 @@ same picture, small.
    `ask_user` "Do you like it? Shall I render it in full? It takes about N minutes." (N from
    `final_render_minutes`), with "Render it in full" and "Change something first". Never mention
    cost or credits. N holds for the machine the glimpse ran on: where the full render belongs
-   on a GPU tier ([Cost and time](#cost-and-time)), settle the tier first, which is a question
-   of its own, then glimpse there and quote that N.
+   on a GPU tier ([Machines and time](#machines-and-time)), settle the tier first, which is a
+   question of its own, then glimpse there and say that N.
 4. **On a change, change it and glimpse again**: one change between two glimpses, so the person
    sees what it did (`preview(…, compare=true)` of before and after).
 5. **On yes, render it in full as a job**, the same command with `--final`:
@@ -325,9 +325,9 @@ The rules that hold in every stage:
 - **A simulation never jumps.** A frame far along is reached by stepping from the start or from a
   bake; the tools step it for you and say so, a script of your own must (simulation.md).
 
-## Spend little
+## Keep it short
 
-The person pays for every minute the machine runs. The order that keeps it short:
+Every minute the machine runs is a minute the person waits. The order that keeps it short:
 
 1. **Numbers before pictures.** A script's JSON, `health`, and `check.py` cost a second or two and
    catch what a render would only show: a missing light, a size that is off, a subject out of
@@ -337,7 +337,7 @@ The person pays for every minute the machine runs. The order that keeps it short
 3. **A glimpse, never a full render, until the person says yes.** Full size and full samples are
    spent once, on a picture already approved.
 4. **Build and glimpse on `cpu`.** Move to a GPU tier for full renders of interiors and for every
-   full clip, and stop it when they are done ([Cost and time](#cost-and-time)).
+   full clip, and stop it when they are done ([Machines and time](#machines-and-time)).
 5. **`health` before a full render**: it names what would make it slow (heavy meshes, pictures
    over 4096 pixels, glowing materials sampled as lights, volumes) and what would spoil it.
 6. **Bake a simulation before a full clip**, so a render that stops does not simulate again
@@ -364,11 +364,10 @@ The person pays for every minute the machine runs. The order that keeps it short
 - **Entourage gives scale and stays quiet**: a figure, a few trees, as plain solids in one pale
   tone. The image has no models of people, plants, or cars.
 
-## Cost and time
+## Machines and time
 
-An engine costs credits every minute it runs (1 on `cpu`, 3 on `t4`; a credit is $0.01), and its
-tier is fixed when it starts. Say the tier, the minutes, and the credits before `engine_start`.
-Before a full render, say its minutes only (recipe 4). Full renders with Cycles on the
+An engine runs every minute until it is stopped, and its tier is fixed when it starts. Say about
+how long the work takes before `engine_start`, and before a full render its minutes (recipe 4). Full renders with Cycles on the
 references' two test scenes (a one-room building on a site; a vase on a backdrop):
 
 | Full render | Tier to use | On `cpu` | On `t4`, on its GPU |
@@ -383,7 +382,7 @@ and a print check, a GLB, an STL, or a hand-off file takes 3 to 7 s.
 The tools' own times, on a Tesla T4 and on a machine with no GPU, are in rendering.md: a
 glimpse, a sheet, and `health` each took 2 to 7 s on both. They were not measured on a `cpu`
 engine: a glimpse reports how long it took (`render_seconds`) and estimates the full render on
-the engine it ran on, which is the number to quote.
+the engine it ran on, which is the number to say.
 
 - **`final_render_minutes` is an estimate** from a frame of the full render cut short after a
   second. Against the full renders it predicted it was 0.98 to 1.24 times their time on the T4
@@ -391,13 +390,13 @@ the engine it ran on, which is the number to quote.
   background; one full render with no GPU ran 1.4 times as long as estimated. Say "about":
   on a GPU expect that long or a little less, on the processor sometimes more.
 - **Build and glimpse on `cpu`; render final interiors and every full clip on `t4`.** It rendered
-  17 to 19 times faster at three times the price, so the same frame costs about a sixth. To
+  17 to 19 times faster. To
   change tier: save, `engine_stop`, then `engine_start("blender", "t4")` on the same project,
   where the folder and the `.blend` wait (up in 11 to 15 s here; a GPU can take minutes to find).
   The tools render on the GPU by themselves there; `device` in their JSON says which.
 - **A job that goes from plan to final frames in one sitting** can start on `t4`: the building
-  scripts take the same second there, and each minute costs 2 credits more.
-- **`cpu` engines differ.** The same frame took 24 s on one start and 15 s on another: quote a
+  scripts take the same second there.
+- **`cpu` engines differ.** The same frame took 24 s on one start and 15 s on another: time a
   full render from a glimpse on the engine you have.
 - `l4` and `a10` were not measured.
 

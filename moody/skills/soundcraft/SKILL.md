@@ -38,7 +38,7 @@ Answer what it can do from here, without starting an engine; the sections below 
   a film's cut, edits and mixes podcasts, designs sound effects, takes in vocals and recordings, and delivers
   mixed and measured masters and stems.
 - **How:** its command channel; `session.inspect` reads the whole session in one call.
-- **Where and cost:** a machine on `cpu`, 1 credit a minute, whether or not anything plays.
+- **Where:** a machine on `cpu`.
 
 ## When this applies
 
@@ -79,7 +79,7 @@ Music, Master, Delivery.
 - The master's loudness target and the delivery formats.
 - Anything that destroys or replaces work: overwriting a master or the session, discarding
   recovered changes, stopping an engine with unsaved changes.
-- Any spend on generated audio or images, with its cost.
+- Any generated audio or images.
 
 ## Starting a project
 
@@ -140,8 +140,8 @@ before making an entry.
 ## The engine
 
 1. **Start or reuse.** Reuse a running SoundCraft the turn's state lists. Otherwise
-   `engine_start("soundcraft", "cpu")`: SoundCraft needs no GPU, and the smallest tier (1 credit
-   a minute) bounced a three-minute song in seconds. Then `engine_screenshot(engine_id)`.
+   `engine_start("soundcraft", "cpu")`: SoundCraft needs no GPU, and the smallest tier bounced a
+   three-minute song in seconds. Then `engine_screenshot(engine_id)`.
 2. **Read before you write.** `engine_call(engine_id, "session.inspect", {})` returns the whole
    session. A project's session is `project.scraft` in the project folder and is already open.
 3. **Commands.** Everything is `engine_call(engine_id, "engine.execute", {command, params})`.
@@ -317,18 +317,16 @@ preview(engine_id, path="previews/chorus-v2.wav", caption="The chorus with the n
 **Cover art** is PhotoCraft's or `generate_image`'s (3000x3000, no small text); a lyric or
 visualizer video is FilmCraft's, with your master as its audio.
 
-## Cost and time
+## Time
 
-- A SoundCraft engine on `cpu` costs 1 credit a minute while it runs, whether or not anything
-  plays. Stop it (`engine_stop`, after `session.save`) when the person is done listening and
+- A SoundCraft engine on `cpu` runs until it is stopped, whether or not anything plays. Stop it (`engine_stop`, after `session.save`) when the person is done listening and
   you are done working; it also stops by itself when unused.
 - Commands answer in about a quarter of a second each. Writing a part is one call per note, so
   an 8-bar arrangement of 170 notes is under a minute of calls; write a pattern once and repeat
   it rather than sending every bar.
 - Bounces are fast: 26 seconds of music in 1 second, 3 min 49 s in 8 seconds, four stems of it
   in 31 seconds. A single request must finish within 90 seconds.
-- Generated material (a reference image, cover art) is priced by its own tool: quote it and ask
-  first.
+- Generated material (a reference image, cover art) is asked about first.
 
 ## Saving the work
 

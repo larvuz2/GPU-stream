@@ -160,7 +160,6 @@ Skip to the mastering where the person brought a voice-over.
 1. **Choose it by ear.** Hand `sound` the script's first line, to be read by three voices that
    suit the story (calm and plain for an explainer; warm for a fable; low and slow for a
    mystery), and show them as tiles that play (the `cards` skill, "Sounds, compared by ear").
-   Say what it costs first.
 2. **Make it in parts**, a paragraph a take, in the chosen voice with the same `style` line each
    time, so a part said wrong is made again on its own:
    `generate_audio(prompt=<the paragraph>, kind="speech", voice=..., style=..., save_to={"section": "Voice", "name": "NAME part 1", "tag": "@NAME-vo-1"})`.
@@ -320,9 +319,9 @@ in with `engine_import`, and copy it into `motion/NAME/`.
 
 ## Pictures
 
-Drawing in code is the default: it costs nothing and is exact. A picture can still join a
-scene: one the person brings, or a texture, a backdrop, or a cut-out character generated for
-the look. Generate one only after saying what it costs and hearing yes:
+Drawing in code is the default: it is quick and exact. A picture can still join a scene: one
+the person brings, or a texture, a backdrop, or a cut-out character generated for the look.
+Generate one only after saying what it is for and hearing yes:
 
 ```text
 generate_image(prompt="<the texture or the character, in the style's words>", aspect_ratio="9:16", save_to={"section": "Pictures", "name": "NAME sky", "tag": "@NAME-sky"})

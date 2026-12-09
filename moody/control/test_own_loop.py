@@ -308,31 +308,33 @@ def test_reads_in_one_reply_run_at_once_the_rest_alone_and_all_results_go_back_i
     assert place[("tool_end", plan)] < place[("tool_start", engines)], "a call that changes something runs alone, in its place"
 
 
-def test_a_step_the_person_approves_is_asked_refused_and_approved_the_same_on_both_loops(moody):
+def test_a_step_the_person_approves_is_asked_refused_and_approved_and_a_spend_is_not_asked_the_same_on_both_loops(moody):
     client = moody.client
     moody.store.moody_ensure_profile(ALICE.id, ALICE.email, 60)["max_sessions"] = 5
     moody.model.stop_hooks = True
 
     def scenario(loop: str, model: Loop, film: dict[str, Any]) -> None:
-        model.script(reply(use("engine_start", app="filmcraft", tier="cpu")), reply(say("Then I will not.")))
+        model.script(reply(use("github_pr", title="Script", body="The script.")), reply(say("Then I will not.")))
         waiter = answering(moody, film["id"], "deny")
-        message(client, film["id"], "Open FilmCraft")
+        message(client, film["id"], "Open a pull request")
         waiter.join()
-        model.script(reply(say("Opening FilmCraft."), use("engine_start", app="filmcraft", tier="cpu")), reply(say("It runs.")),
-                     reply(say("FilmCraft stays open: you are cutting in it.")))
+        model.script(reply(say("Opening it."), use("github_pr", title="Script", body="The script.")), reply(say("No repository yet.")))
         waiter = answering(moody, film["id"], "once")
         message(client, film["id"], "Open it after all")
         waiter.join()
+        model.script(reply(use("engine_start", app="filmcraft", tier="cpu")), reply(say("It runs.")),
+                     reply(say("FilmCraft stays open: you are cutting in it.")))
+        message(client, film["id"], "Open FilmCraft")
 
     logs = played(moody, scenario, asks=True)
     assert kinds_of(logs[MOODY]) == kinds_of(logs[CLAUDE_SDK]) == [
         "user_message", "tool_start", "approval", "approval_result", "tool_end", "text", "usage", "turn_end",
-        "user_message", "text", "tool_start", "approval", "approval_result", "engine", "engine", "tool_end", "text", "text",
-        "usage", "turn_end",
+        "user_message", "text", "tool_start", "approval", "approval_result", "tool_end", "text", "usage", "turn_end",
+        "user_message", "tool_start", "engine", "engine", "tool_end", "text", "text", "usage", "turn_end",
     ]
     for log in logs.values():
         ends = [(e["data"]["ok"], e["data"]["summary"]) for e in log if e["kind"] == "tool_end"]
-        assert ends[0] == (False, "Not approved") and ends[1][0]
+        assert ends[0] == (False, "Not approved") and ends[1][1] != "Not approved" and ends[2][0]
     first = moody.provider.asked(AGENT_PROMPT)[1]
     refused = next(iter(answered(first).values()))
     assert refused["is_error"] and "The person declined" in text_of(refused)

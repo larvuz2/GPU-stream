@@ -45,7 +45,7 @@ One line ("A show it is. Where does it come from?"), then:
    the one they want or fear. One sentence of look each, as for a film.
 4. **The art style**, shown as three style frames at 9:16.
 5. **The size of the season**, on one card that opens on what you would choose. Start small: a
-   pilot of three episodes proves the show and its cost before a season is paid for.
+   pilot of three episodes proves the show before a season is made.
 
    ```json
    {
@@ -55,9 +55,7 @@ One line ("A show it is. Where does it come from?"), then:
          {"value": 1, "label": "1"}, {"value": 3, "label": "3"}, {"value": 10, "label": "10"}, {"value": 20, "label": "20"}],
         "value": 3},
        {"type": "segmented", "id": "length", "label": "Each episode", "options": [
-         {"value": 60, "label": "60 s"}, {"value": 90, "label": "90 s"}, {"value": 120, "label": "2 min"}], "value": 90},
-       {"type": "slider", "id": "budget", "label": "Generation budget", "min": 20, "max": 600, "step": 10,
-        "value": 180, "unit": "$"}]},
+         {"value": 60, "label": "60 s"}, {"value": 90, "label": "90 s"}, {"value": 120, "label": "2 min"}], "value": 90}]},
      "submit": "Set the season",
      "waits": true
    }
@@ -72,7 +70,7 @@ One line ("A show it is. Where does it come from?"), then:
 | Shape | Beats over the whole running time | Every episode has all four: a hook in the first 3 seconds, an escalation with one new piece of information, a turn, and a cliffhanger in the last 5 seconds, cut on it |
 | Written as | One script | A season outline (one line an episode: hook, turn, cliffhanger), then a script of one to two pages for each episode |
 | Library | Everything the script names | Few places, and the leads' sheets and face entries first: close shots carry the show, so faces have to hold |
-| Order of work | The whole film, stage by stage | Episode one end to end before any other: script, shots, and cut. What it teaches (the look in motion, the pace, the cost) sets the rest |
+| Order of work | The whole film, stage by stage | Episode one end to end before any other: script, shots, and cut. What it teaches (the look in motion, the pace) sets the rest |
 | Captions | Optional | Burned in from what is spoken, once the episode's cut is approved |
 
 The beat table and the script form are in the `movie` skill's story.md ("Vertical show"); the
@@ -96,14 +94,12 @@ commands, under "What it does not do". The copy plays at 30 frames a second.
 ## The person's decisions
 
 The premise, episode one's hook and cliffhanger, the leads' looks, the style, the season
-outline, the pilot's cut, and each batch of episodes with its budget before it is generated.
+outline, the pilot's cut, and each batch of episodes before it is generated.
 
-## Cost
+## Time
 
-An episode's cost is its generated seconds: its length plus the handles of its shots. A
-90-second episode is about 90 to 110 generated seconds, which is $43 to $52 at the 720p price
-before retakes (the `movie` skill's "Cost and time" has the prices). Quote a season as episodes
-times that, and ask for the budget a batch at a time.
+An episode is its generated seconds: its length plus the handles of its shots. A 90-second
+episode is about 90 to 110 generated seconds. A season is made a batch of episodes at a time.
 
 ## What is not possible yet
 

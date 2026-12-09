@@ -81,8 +81,8 @@ its front matter, as the Unreal skill does for opening and listing Unreal projec
 
 An operator does one job in an engine that is already running: it follows the engine's skill,
 shows its work with `preview`, and reports. Its tool list leaves out starting, stopping, and
-showing engines and sending files between them on purpose: when an engine runs, what it costs,
-and what the person looks at stay with the agent. The template names no tool that belongs to
+showing engines and sending files between them on purpose: when an engine runs and what the
+person looks at stay with the agent. The template names no tool that belongs to
 one application, so the one list is valid for every engine; the prompt tells the operator that
 `engine_call` is the same call as an application's own channel tool, and that any other tool a
 skill uses is a step it leaves to the agent.
@@ -104,9 +104,9 @@ skill uses is a step it leaves to the agent.
   nothing else: not the conversation, not the project's state, not a skill it does not list.
   Whatever it must know about how a tool behaves is in the prompt.
 - **Say what it returns.** Every prompt ends with the report's parts: what it made and where it
-  saved it, what it recommends, what it spent, and what it could not do, in the refusal's own
+  saved it, what it recommends, and what it could not do, in the refusal's own
   words. A subagent never approves its own work and never decides for the person.
-- **Name no list that lives elsewhere.** Engines, machine tiers, models, and prices are in the
+- **Name no list that lives elsewhere.** Engines, machine tiers, and models are in the
   catalog and the tools' definitions: a prompt says where the subagent finds them.
 - **Write for a model that follows instructions literally:** each rule once, with its reason, in
   the imperative, about the agent as "the agent" and the person as "the person". Every call in a
@@ -114,7 +114,7 @@ skill uses is a step it leaves to the agent.
   as `moody/skills/README.md` says of a skill.
 - **Pick the model tier by the judgment the job needs,** not by its length: `light` for
   bookkeeping, `balanced` for reading and summarizing, `inherit` where the result is creative or
-  a mistake costs money.
+  a mistake is slow to redo.
 
 ## Checking one
 

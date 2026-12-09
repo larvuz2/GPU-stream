@@ -165,7 +165,7 @@ retell, with "Three more" as the way out (the `cards` skill has the `pick` compo
 
 ## The story check
 
-The check every concept, script, voiceover, and shot list passes before money is spent on it,
+The check every concept, script, voiceover, and shot list passes before anything is made from it,
 and every cut before it is shown. You run it yourself; the `review` agent runs it when you hand
 it the work with "the story check" as the standard. Each row passes or comes back with its fix.
 

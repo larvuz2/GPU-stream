@@ -7,15 +7,15 @@
 # The storyboard grid
 
 Before any video, each chunk is seen as one picture: a grid of its shots as real frames of the
-film, with the real cast in the real location. It is cheap, the person can judge it in a
-glance, and once approved it is both the plan of the take and a reference the take follows.
+film, with the real cast in the real location. It is quick to make, the person can judge it in
+a glance, and once approved it is both the plan of the take and a reference the take follows.
 
 ## Why a grid of photographs, not drawings
 
 A sketch shows the order of shots and hides everything the take will get wrong: whether the two
 faces sit in one room, whether the light agrees, whether the close-up reads. A grid made with
-the cast sheets and the plate attached fails the way the take would fail, for the price of one
-picture. Fix it here, not in a take.
+the cast sheets and the plate attached fails the way the take would fail, in one picture made in
+a minute. Fix it here, not in a take.
 
 ## Layout
 
@@ -35,12 +35,11 @@ panel is a true frame of the film.
 Panels read left to right, top to bottom. Where there are fewer shots than panels, give a shot
 with a camera move two panels, its start and its end, and the last panel the chunk's final
 image: the moment that pulls into the next chunk. More than nine shots in one chunk is too
-many for its seconds (prompt.md, "Spending a chunk").
+many for its seconds (prompt.md, "Timing a chunk").
 
 The preset makes 2K pictures unless `resolution` says otherwise. That is enough for four
 panels. A nine-panel grid that will be cut into panels for the take is better at `"4K"`, since
-nine frames share one picture; it costs more, so say its price (the approval names it) the
-first time. 8K is never needed here.
+nine frames share one picture. 8K is never needed here.
 
 ## The call
 

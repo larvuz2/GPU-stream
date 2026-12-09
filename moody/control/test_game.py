@@ -20,7 +20,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import game
-from agent import TOOL_NAMES, credits_said, read_skills, skills_directory, system_prompt
+from agent import TOOL_NAMES, read_skills, skills_directory, system_prompt
 from generation import GenerationStopped
 from genui import GAME_FRAME, GAME_FRAME_POLICY
 from scripted_fal import FILES, IDOL, idol_answer
@@ -29,7 +29,6 @@ from test_api import (
     CATALOG,
     SITE,
     Tab,
-    answering,
     auth,
     ended,
     events,
@@ -188,30 +187,20 @@ def test_a_project_whose_stored_kind_the_catalog_no_longer_lists_still_runs_its_
     ]
 
 
-def test_game_character_asks_first_then_builds_the_model_and_the_manifest_follows_it_with_a_rising_rev(
+def test_game_character_builds_the_model_without_asking_and_the_manifest_follows_it_with_a_rising_rev(
     studio, fal_catalog
 ):
-    client, model, agent = studio.client, studio.model, studio.agent
+    client, model = studio.client, studio.model
     quest = new_project(client, asks=True, **THREE)
     hero = picture_entry(studio, quest["id"], "@hero", "Pip")
     model.script(
         reply(use("game_character", image="@hero", name="Pip the fox")),
         reply(say("Pip is in.")),
     )
-    waiter = answering(studio, quest["id"], "once")
     message(client, quest["id"], "Make Pip")
-    waiter.join()
-
-    asked = next(
-        e["data"]
-        for e in events(client, quest["id"])["events"]
-        if e["kind"] == "approval"
-    )
-    assert asked["tool"] == "game_character"
-    quoted = asked["detail"]
-    assert quoted.startswith(f"A 3D character on {IDOL}: ") and quoted.endswith(
-        " for this call."
-    ), quoted
+    assert not any(
+        e["kind"] == "approval" for e in events(client, quest["id"])["events"]
+    ), "a build spends, and spending is never asked about"
     (run,) = fal_catalog.runs
     endpoint, sent = run
     assert endpoint == IDOL and hero["media"][0]["path"] in sent["image_url"]
@@ -258,15 +247,7 @@ def test_game_character_asks_first_then_builds_the_model_and_the_manifest_follow
 
     end = ended(client, quest["id"])[-1]
     assert end["ok"] and end["summary"].startswith("Pip the fox in 3D in ")
-    assert (
-        quoted
-        == f"A 3D character on {IDOL}: {credits_said(end['credits'])} for this call."
-    ), "the card quotes what the build is charged, as fal bills it (`character.units`)"
-    assert studio.agent.generator.cost(IDOL, {}) is None and agent.approval_detail(
-        "fal_run", {"endpoint": IDOL}
-    ).endswith(" per unit."), (
-        "fal's estimate of nothing for an endpoint with no past calls is no price: a fal run quotes the unit's"
-    )
+    assert end["credits"] > 0, "charged as fal bills it"
     call = next(
         e["data"]["call_id"]
         for e in events(client, quest["id"])["events"]
@@ -300,9 +281,7 @@ def test_game_character_asks_first_then_builds_the_model_and_the_manifest_follow
         ),
         reply(say("Again.")),
     )
-    waiter = answering(studio, quest["id"], "once")
     message(client, quest["id"], "Run it by hand")
-    waiter.join()
     character_charge, by_hand = tool_charges(studio)
     assert (character_charge["reason"], character_charge["cost_usd"]) == (
         by_hand["reason"],

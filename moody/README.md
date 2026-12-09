@@ -67,7 +67,8 @@ branch of its own in the GitHub repository the user linked. Each message runs on
 Modal function (`agent_turn`), which writes what it does to the project's event
 log as it goes; the page polls the log. The agent's loop is the Claude Agent
 SDK: it hands jobs to subagents, opens a skill when the work calls for it,
-asks the person before a step that costs them, and keeps the conversation as
+asks the person before a step others see done in their name (a pull request,
+a social post), never about spending, and keeps the conversation as
 a session in the database, so a turn resumes on any machine. The mechanism is
 in the docblocks of [`control/agent.py`](control/agent.py),
 [`control/loop.py`](control/loop.py), and

@@ -49,8 +49,7 @@ Each is one turn, and each is easy to answer. Skip what they already said.
    show its three style frames on a card to pick from. A style they describe in words is
    confirmed with one frame. The `movie` skill has both.
 4. **The size of the film**, on one card whose controls open on what you would choose for this
-   story. Compute the budget's starting value from the length and the prices in the `movie`
-   skill's "Cost and time", and say in the line before the card what that budget covers.
+   story.
 
    ```json
    {
@@ -61,9 +60,7 @@ Each is one turn, and each is easy to answer. Skip what they already said.
          {"value": 300, "label": "5 min"}, {"value": 600, "label": "10 min"}], "value": 120},
        {"type": "segmented", "id": "frame", "label": "Frame", "options": [
          {"value": "16:9", "label": "Widescreen"}, {"value": "21:9", "label": "Scope"},
-         {"value": "9:16", "label": "Vertical"}], "value": "16:9"},
-       {"type": "slider", "id": "budget", "label": "Generation budget", "min": 20, "max": 400, "step": 10,
-        "value": 100, "unit": "$"}]},
+         {"value": "9:16", "label": "Vertical"}], "value": "16:9"}]},
      "submit": "Set the size",
      "waits": true
    }
@@ -101,14 +98,14 @@ that sell the story, and make those shots.
 ## The person's decisions
 
 The logline, the cast, the style, each character's and place's look, whether the tests hold in
-motion, the shot list with its budget, which takes to keep, and each stage of the edit. The
+motion, the shot list, which takes to keep, and each stage of the edit. The
 `movie` skill lists them as checkpoints.
 
-## Cost
+## Time
 
-Nothing until the first style frames. From there it is generation alone until the edit: stills
-for the library, a few seconds of tests, then the shots, which are most of the money. The prices
-and the rule for quoting them are in the `movie` skill's "Cost and time".
+Nothing runs until the first style frames. From there it is generation alone until the edit:
+stills for the library, a few seconds of tests, then the shots, which are most of the time. The
+`movie` skill's "Time" has how long each takes.
 
 ## What is not possible yet
 

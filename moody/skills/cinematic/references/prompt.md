@@ -22,9 +22,8 @@ generate_video(model="cinematic", prompt="<the prompt below>",
 
 Write each reference's tag in the prompt where it is named, and list `references` in the order
 the tags first appear. The control plane sends each tag's newest image, video, or sound and
-writes it into the prompt in the form the model reads; you write tags, never positions. Pictures
-are free to add; a video reference is billed by its seconds; all voices together are at most 45
-seconds. `duration_seconds` is the chunk's length, which the SHOTS add up to: always give it,
+writes it into the prompt in the form the model reads; you write tags, never positions. Video
+references are 2 to 45 seconds each and 45 in all; all voices together are at most 45 seconds. `duration_seconds` is the chunk's length, which the SHOTS add up to: always give it,
 since left out the take is 5 seconds. Leave `audio` out (on): the take's own sound carries the
 dialogue and the room. `resolution` left out is 720p, so give `"480p"` for every take before
 the final.
@@ -241,7 +240,7 @@ Light is the location plate's, the same in every shot of the chunk: say it again
 | A chase | Lateral tracks, handheld close shots, inserts of feet and hands; direction kept left to right |
 | A quiet ending | Hold a face in close-up, locked off, or pull out to a wide that leaves them small |
 
-## Spending a chunk
+## Timing a chunk
 
 You choose each chunk's length from its beat; 45 seconds is only the most one generation makes.
 

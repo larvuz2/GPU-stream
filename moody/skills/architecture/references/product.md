@@ -53,8 +53,7 @@ Each is one turn. Skip what they already said.
        {"type": "upload", "id": "drawing", "label": "A drawing or a sketch of it, if you have one", "accept": "any", "section": "Drawings"},
        {"type": "number", "id": "size", "label": "Its largest dimension", "min": 1, "max": 300, "step": 1, "value": 45, "unit": "cm"},
        {"type": "select", "id": "material", "label": "Material", "options": [
-         "Plywood", "Solid wood", "Steel", "Aluminum", "Acrylic", "PLA", "PETG", "You propose"], "value": "You propose"},
-       {"type": "slider", "id": "pictures", "label": "Budget for pictures", "min": 1, "max": 20, "step": 1, "value": 3, "unit": "$"}]},
+         "Plywood", "Solid wood", "Steel", "Aluminum", "Acrylic", "PLA", "PETG", "You propose"], "value": "You propose"}]},
      "submit": "Start",
      "waits": true
    }
@@ -116,9 +115,9 @@ printing). Read them before you draw, not after.
 What it is and what it must fit, how it is made, the concept, the dimensions, the material and
 its thickness, and the file that goes to a machine or a maker.
 
-## Cost
+## Engines
 
-Nothing until the three concepts, about ten cents. The first engine is CADCraft, on the tier
+Nothing runs until the three concepts. The first engine is CADCraft, on the tier
 without a GPU. A file to cut needs no other engine; a file to print, or a picture of the
 object, needs Blender.
 

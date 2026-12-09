@@ -101,7 +101,7 @@ library_upsert(section="Characters", name="<Name>", tag="<tag>", metadata={"pick
   again for taste.
 - A call that is refused says why (a tag with no image yet, too many references, a parameter
   outside the tool's limits). Fix the call once; if it is refused again, report it.
-- A result tells you the model, the seed, and the cost, not the picture. Generate with
+- A result tells you the model and the seed, not the picture. Generate with
   `look: true` what you have to judge yourself: the image you save into the entry's own tag,
   which every later prompt will use. Check that it shows what you asked (every view, the same
   subject in each, no text, nothing cropped), and generate it once more, saying what you
@@ -117,5 +117,4 @@ library_upsert(section="Characters", name="<Name>", tag="<tag>", metadata={"pick
   pick and why. If you did not, say so, and say what the person should compare.
 - **To check.** What could have gone wrong in these prompts (a face that drifted from the
   reference, clothes that differ between views, text that appeared).
-- **Spent.** The number of images and the sum of the `cost_usd` their results gave.
 - **Not done.** What failed or was left out, with the refusal's own words.

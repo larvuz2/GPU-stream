@@ -31,7 +31,7 @@ Answer what it can do from here, without starting an engine; the sections below 
   JPEGs non-destructively (profile and lens, white balance, exposure, tone, color, local adjustments, detail,
   crop), carries a look across a set and keeps it as a preset, makes black and white, and exports for web,
   print, and social.
-- **Where and cost:** the person's browser tab at no cost, or a machine on `cpu`.
+- **Where:** the person's browser tab, or a machine on `cpu`.
 - **Not here:** no command returns the histogram (`selkies-modal-histogram` measures a rendered file), masks are
   rule-based, and there is no AI denoise or super resolution.
 
@@ -74,7 +74,6 @@ undo, history, and versions. Say so when someone is afraid to let you touch thei
 
 ### Checkpoints: always ask before
 
-- Starting or keeping an engine running on a machine (see [Cost and time](#cost-and-time)).
 - Flagging rejects, and anything that hides or deletes photos.
 - Applying a look to more than the photo it was approved on.
 - Changing something that is part of a person: complexion, moles, scars, freckles, body shape.
@@ -108,9 +107,8 @@ Each step names its command; the exact parameters and answers are in the command
 
 ### 1. Open the lab
 
-1. Say the tier and its cost, and ask ([Cost and time](#cost-and-time)).
-   `engine_start(app="lightcraft", tier="cpu")`. While the person is there and watching, the tier
-   `browser` runs it in their own tab at no cost and with no asking, with less than a machine has
+1. `engine_start(app="lightcraft", tier="cpu")` ([Time](#time)). While the person is there and
+   watching, the tier `browser` runs it in their own tab, with less than a machine has
    ([Where LightCraft runs](#where-lightcraft-runs)). If the turn's state already lists a
    LightCraft engine for this project, use it: **never run two LightCraft engines on one
    project**, because both would write the same library and one would lose its edits.
@@ -199,7 +197,7 @@ what comes next.
 ## Where LightCraft runs
 
 On a cloud machine, or in the person's own browser tab: `engine_start("lightcraft", "browser")`,
-whose engine is `browser:lightcraft`. The tab costs the person nothing and needs no approval, so
+whose engine is `browser:lightcraft`. The tab needs no machine, so
 start there whenever they are in the conversation and the work is to look, cull, and develop a few
 JPEGs with them watching. It has much less than a machine: go to a machine for what the tab cannot
 do, and say why before you do.
@@ -241,10 +239,9 @@ machine, bring the originals there from the library with `engine_import` and dev
 again from what was decided in the tab. A finished export leaves the tab through the library:
 `app.export {path}`, then `library_keep`.
 
-## Cost and time
+## Time
 
-An engine costs credits every minute it runs; the system prompt has each tier's price. In the
-person's browser it costs nothing.
+An engine runs every minute until it is stopped. In the person's browser no machine runs.
 
 - **Start on the tier without a GPU** (`cpu`). It does everything here: about a third of a second
   from a slider change to the finished picture, a little over a second to open a photo, 2 to 3 s
@@ -252,10 +249,9 @@ person's browser it costs nothing.
   the measured table.
 - **Offer the first GPU tier only for comfort**, when the person will work the sliders by hand
   for a long session: it answered about twice as fast (0.17 to 0.19 s a slider, 0.6 s a photo),
-  for three times the price, and its exports took about as long. Never start a larger tier for
+  and its exports took about as long. Never start a larger tier for
   LightCraft.
-- Before `engine_start`, say the tier, its price a minute, and your estimate: a cull and a hero
-  look take 20 to 40 minutes with the person; carrying a look across a set and exporting, 10 to
+- Before `engine_start`, say about how long the work takes: a cull and a hero look take 20 to 40 minutes with the person; carrying a look across a set and exporting, 10 to
   20.
 - The machine starts and answers its first command in about 6 seconds.
 - A 16-bit TIFF is 140 to 170 MB for a 45-megapixel photo. Say what a batch will take in space

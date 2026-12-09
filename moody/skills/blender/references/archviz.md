@@ -29,7 +29,7 @@ that is about to change is work thrown away.
 
 Stages 2 to 6 took scripts of about a second each on `cpu`. In full, an exterior took 3 minutes
 there and 11 s on `t4`, an interior 7 min 41 s and 24 s, a 4-second orbit 19 minutes and 63 s.
-Keep the `.blend` saved after every stage, and say at each one what it cost and what is next.
+Keep the `.blend` saved after every stage, and say at each one what it took and what is next.
 
 ## 1. What a plan cannot say
 
@@ -386,7 +386,7 @@ at the file's exposure, 3.3 stops under for the interior.
   cameras as above without `--clay` and `--name` (`renders/house-exterior-south-east-glimpse.png`),
   and show each beside its clay; after a change of color or roughness, save and glimpse again.
 - **Final frames**: the same commands with `--final` (the file's size and samples), each as a
-  job. For an interior, or more than two or three, `t4` is faster and cheaper (SKILL.md).
+  job. For an interior, or more than two or three, `t4` is faster (SKILL.md).
 - **An orbit** for a building seen from all sides: `selkies-modal-blender-tool orbit house.blend
   --target Building --target A-WALL` brings its own camera, keys nothing in the file, and writes
   `renders/house-orbit-glimpse.mp4`. Name what it circles: with no target the 600 m ground set
@@ -422,4 +422,4 @@ scripts brought it back to 6.962 m³ and 27 objects with materials.
 - **No sloped roof and no stair were built.** Both are profiles pushed along a line
   (`bmesh.ops.extrude_face_region`, as `walls.py` pushes the plan up): build one, check its size,
   and say it is new ground.
-- **Interiors are slow on `cpu`** (7 min 41 s for the test room, 24 s on `t4`): quote first.
+- **Interiors are slow on `cpu`** (7 min 41 s for the test room, 24 s on `t4`): say the minutes first.

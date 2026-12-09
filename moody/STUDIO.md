@@ -253,8 +253,7 @@ with `pip` for anything else for the session's length (`addons/modal/README.md`,
   brings (an app with no import of its own takes up to 30 seconds to refuse
   a file it does not read, 10 on LightCraft), and 15 to close. The same
   tools drive it: `engine_start(app, "browser")` opens it, writes no
-  `engine` event, and is not the person's to approve, since an approval
-  guards their credits and this spends none (`Agent.costs_nothing`);
+  `engine` event, and asks the person nothing, as no start does;
   `engine_list` lists it while its page last said `ready`,
   `engine_call` and `filmcraft` call it, `engine_screenshot` hands the model
   its window (never shown to the person, who has the tab), `preview` shows files the app holds or exported, by their path or
@@ -933,8 +932,7 @@ every step re-reads the whole session; the next turn resumes from the summary.
   sentence before anything is spent wherever the library keeps their lengths
   (a video or a sound generated, or attached to a message, keeps its length).
   fal bills a take's reference clips as seconds it makes, at the take's
-  resolution, so the approval counts them (`with 8 seconds of reference video
-  billed as input`). A take is waited for twice its measured pace (about 240
+  resolution. A take is waited for twice its measured pace (about 240
   s and 15 s a second made at 480p, a second at 720p and 1080p taken to cost
   its pixels over 480p's), at least the 20 minutes any video is and at most
   45 (`CatalogPreset.wait_seconds`, `agent.VIDEO_WAIT_CEILING`), inside the
@@ -948,8 +946,7 @@ every step re-reads the whole session; the next turn resumes from the summary.
   example answer, a routed tool's providers), and calls it (`treg_call`)
   through the control plane, which holds the token (`treg.py`). Each call
   carries `max_usd` as treg's `X-Treg-Route-Max-Cost`, so one that would cost
-  more is refused with nothing charged; a call allowed over $0.25 asks the
-  person first, with the catalog's price. The person's and the project's ids
+  more is refused with nothing charged. The person's and the project's ids
   tag each call in treg's ledger (`X-Treg-Meta`). A generation task is polled
   through its status tool (free) for up to ten minutes, and its files are
   fetched over HTTPS from public hosts only, never from an address the call
@@ -981,8 +978,8 @@ every step re-reads the whole session; the next turn resumes from the summary.
   as treg states it, fal's at its price of the endpoint times the units fal
   says it billed, once per fal request. A queued fal request is priced at the
   endpoint it was submitted to, recorded under the account as the submit is
-  answered, since fal's result address leaves the endpoint's subpath out. A request that is not a read asks the
-  person first, except to treg, which asks over $0.25. A new service is an entry in
+  answered, since fal's result address leaves the endpoint's subpath out. No call asks the person first: one
+  spends credits, and a balance of nothing refuses it (`Sessions.connector_admit`). A new service is an entry in
   `relay.CONNECTORS` and a key.
 - **The person's own secrets, for every other service.** A service Moody has
   no account with is reached on the person's own keys, which they keep once
@@ -1069,8 +1066,10 @@ every step re-reads the whole session; the next turn resumes from the summary.
   with a comment (its license header), which is not part of the prompt. A
   definition that names a tool or a skill that does not exist, or whose
   `name` is not its file's, keeps the agent from starting.
-- **Approvals.** A tool whose definition says `approval: ask` (starting an
-  engine, generating video) waits for the person, unless the project's
+- **Approvals.** A tool whose definition says `approval: ask` is one whose
+  call other people see done in the person's name (`github_pr`,
+  `github_merge`, `social_post`, and an `http_request` that is not a read),
+  and it waits for the person, unless the project's
   permissions say `always` for it: the call's `tool_start` is followed by an
   `approval` event, and the turn goes on once an `approval_result` is
   recorded. `once` and `always` run the call; `deny` and `expired` end it
@@ -1303,7 +1302,7 @@ agent            {agent_id, group, name, title, task, state: "working" | "comple
                                             tool's, `confused` after a call that failed or when it
                                             ends any way but completed, `satisfied` once completed
 approval         {approval_id, tool, title, detail}   the agent waits for the person; `detail` is what
-                                            the call will cost, as far as that is known
+                                            the call does and where others will see it
 approval_result  {approval_id, decision: "once" | "always" | "deny" | "expired"}
 ui               {ui_id, title, kind: "components" | "html", spec?, html?, height?, submit: string | null,
                  waits, media: [{name, kind, url, thumb_url?}]}
@@ -1901,12 +1900,11 @@ names such an app; no kind's name is written in the page's code.
   limits, each field with its type, range, and note, which both the program
   and the control plane's checks read; `scripts.limits` bounds the scripts;
   and `prop` names the image-to-3D service a model is built with, as
-  `character` does, with the units it bills a build (`prop.units`) and the
-  field a thing's place is in.
+  `character` does, with the field a thing's place is in.
 - **`game_character {image: "@tag", name?}`** builds the character from the
   newest picture of a library entry. It runs as `fal_run` runs that endpoint:
-  the person approves it first, with its price (a project's "always" applies
-  as to `fal_run`), it is refused without a price from fal, and it is charged
+  it asks the person nothing, it is refused without a price from fal or at a
+  balance of nothing, and it is charged
   what fal billed, bounded and canceled with the turn as `fal_run` is. Once
   it is settled, a `game` event puts the picture in the game at
   `stage: "image"` with `started`; the model, once back, is kept in the
@@ -1934,7 +1932,7 @@ names such an app; no kind's name is written in the page's code.
   from `game.json` (`game.world_reference`).
 - **`game_prop {image: "@tag", thing?}`** builds a 3D model from a library
   picture on `prop.endpoint`, as `game_character` builds a character: the
-  same approval with its price (quoted at `prop.units`), the same charge,
+  same refusals, the same charge,
   bounds, and cancellation. A `game` event puts a thing of shape
   `prop.shape` in the world with the picture in `prop.picture_field` and
   the start in `prop.build_fields.started`; a second one adds the model in

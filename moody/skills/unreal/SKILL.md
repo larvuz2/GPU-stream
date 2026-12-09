@@ -16,9 +16,8 @@ operator_tools: unreal_projects, unreal_assets, unreal_open, unreal_mcp
 
 A question about what Unreal, Moody's tools, or the editor's MCP can do ("list all the
 capabilities", "what tools are there", "can it edit Blueprints?") is answered from this skill and
-its catalog, at once. It never starts an engine or waits for one, even where the person no longer
-asks to approve starts. Offer to check a running editor only if they ask, and say it starts a paid
-machine.
+its catalog, at once. It never starts an engine or waits for one. Offer to check a running editor
+only if they ask, and say it starts a machine.
 
 - **With no engine.**
   - `unreal_assets`: what the linked repository holds, by kind.
@@ -39,7 +38,7 @@ counts, from one `unreal_mcp` `toolsets` call with no engine_id.
 ## The Unreal engine
 
 - `engine_start` with `unreal` needs a tier with a GPU (`cpu` has none) and nothing else: no
-  repository, no link. Say what it costs a minute before you start it. The machine has Unreal
+  repository, no link. The machine has Unreal
   Engine 5.9 Preview installed.
 - It streams two views of one machine, which the person switches between with the toggle on the
   Screen panel (Alt+1, Alt+2), and you with `engine_show`:
@@ -98,7 +97,7 @@ counts, from one `unreal_mcp` `toolsets` call with no engine_id.
 ## A new project (no repository yet)
 
 1. Ask which template: Third Person, First Person, Top Down, Vehicle, or Blank. Then start the
-   engine: the question needs none, and the engine costs credits while the person decides.
+   engine: the question needs none, and the engine would only wait while the person decides.
 2. With `engine_exec`, list the engine's `Templates/` folder, copy the Blueprint template
    (`TP_ThirdPersonBP` and the like) into the project's folder as `<Name>/`, and rename its
    `.uproject` to `<Name>.uproject`. The engine's templates are read-only, and so is the copy,
@@ -138,8 +137,7 @@ what happens to a project:
 ## Questions about the project's assets
 
 "List me all the assets", "all the animations", "the textures", "the maps": call `unreal_assets`
-first. It reads the linked repository alone, so it answers at once, before any engine runs and
-without spending credits.
+first. It reads the linked repository alone, so it answers at once, before any engine runs.
 
 - Pass the `kind` the question names: `maps`, `animations`, `textures`, `meshes`, `materials`,
   `blueprints`, `sounds`, `effects`, `ui`, `data`, or `other`. "All the assets" is no `kind`.

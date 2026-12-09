@@ -181,6 +181,15 @@
   shows it to itself and to the person's own log, never to another account. An agent steered by what it reads
   (a page, a repository, an answer) acts with the account's secrets as the account would: that is the account's
   power, not a crossing. Shared games, the play site, published pages, and the admin site read none of them.
+- Moody's approvals and credits (`moody/control/agent.py`, `Agent.approved` and `Agent.run_tool`): the person
+  approves only what other people see done in their name, a pull request opened or merged (`github_pr`,
+  `github_merge`), a post to a social (`social_post`), and an `http_request` that is not a read; a definition
+  marked `approval: ask` is that set, and both agent loops read it, so neither runs one unasked. Spending is never
+  asked: a generation, an outside tool, a connector call, or an engine runs at once and is charged to the account,
+  and a call that spends is refused at a balance of nothing (`SPENDING_TOOLS`, `Sessions.connector_admit`, the
+  engine start), and a call with no price is refused rather than run unpriced. A model steered by what it reads can
+  therefore spend the account's credits on its own work, which is the account's power, never another's, and bounded
+  by its balance and each turn's limits; it cannot publish, merge, or write to the person's services without them.
 - Moody's Instagram, TikTok, YouTube, and X socials (`moody/control/uploadpost.py`, `Sessions.upload_post_connect`,
   `Sessions.sync_socials`, and the routes `POST /v1/projects/{id}/socials/{network}/connect` and
   `POST /v1/projects/{id}/socials/sync`): reached through Upload-Post (`api.upload-post.com`, an outbound service) with

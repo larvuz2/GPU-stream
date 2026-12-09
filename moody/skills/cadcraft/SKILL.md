@@ -41,8 +41,7 @@ Answer what it can do from here, without starting an engine; the sections below 
 - **Delivers** PDF, DXF, DWG, SVG, and PNG; reads DXF, DWG, and SVG.
 - **How:** its command channel (`engine_call`); `cmdline.script` runs many command lines in one call, so a whole
   plan's walls and furniture go in one call, not one per rectangle.
-- **Where and cost:** the person's browser tab at no cost, or a machine on `cpu` at 1 credit a minute, ready in
-  about 7 s.
+- **Where:** the person's browser tab, or a machine on `cpu`, ready in about 7 s.
 - **Not here:** no 3D (Blender makes it from the drawing), no BIM, no STEP, IGES, or STL, no SHX fonts.
 
 ## What CADCraft is, and is not yet
@@ -115,7 +114,7 @@ intent (constraints), Dimensions and tolerances, Sheet, Check, Cutting or printi
 - Issuing a drawing (a PDF or DXF someone will build from): show the check results first.
 - Anything that destroys or replaces work: erasing layers or blocks, overwriting an export or a
   drawing, purging, stopping an engine.
-- Starting another engine (it costs credits a minute), and a hand-off to Blender or Unreal.
+- A hand-off to Blender or Unreal.
 
 ## Starting a project
 
@@ -174,10 +173,10 @@ project opens in the project's folder, and CADCraft opens the newest `.dxf` or `
 
 ## Drawing in CADCraft
 
-1. **Engine.** `engine_start("cadcraft", "cpu")`: 1 credit a minute, and enough. CADCraft
+1. **Engine.** `engine_start("cadcraft", "cpu")`, which is enough. CADCraft
    draws on the CPU on every tier (about 1.4 ms a frame for a room plan), so a GPU tier buys
    nothing. While the person is there and watching, the tier `browser` runs it in their own tab
-   at no cost ([Where CADCraft runs](#where-cadcraft-runs)).
+   ([Where CADCraft runs](#where-cadcraft-runs)).
 2. **Commands.** Every action is `engine_call(engine_id, "engine.execute", {"command": id,
    "params": {…}})`. It never opens a dialog. `engine_call(engine_id, "engine.commands")` lists
    all 517 commands with their parameter docs; the ones you need are in
@@ -262,8 +261,7 @@ preview(engine_id, path="previews/plan-geometry-v2.png", caption="The plan with 
 
 On a cloud machine, or in the person's own browser tab: `engine_start("cadcraft", "browser")`,
 whose engine is `browser:cadcraft`. The same tools and the same commands drive both. The tab
-costs the person nothing and needs no approval, so start there whenever they are in the
-conversation: drawing a plan or a part with them directing is what it is for. Go to a machine
+needs no machine, so start there whenever they are in the conversation: drawing a plan or a part with them directing is what it is for. Go to a machine
 only for what the tab cannot do, and say why before you do.
 
 **In the browser** (measured on CADCraft 0.20.1):
@@ -293,8 +291,7 @@ only for what the tab cannot do, and say why before you do.
 away:
 
 1. Let the page save the drawing in front (it does 5 seconds after the last change).
-2. Start CADCraft on a machine (`engine_start("cadcraft", "cpu")`: say the price, the person
-   approves).
+2. Start CADCraft on a machine (`engine_start("cadcraft", "cpu")`).
 3. `engine_send(from_engine_id="browser:cadcraft", to_engine_id=<the machine's engine>)`, with
    no path. It puts the kept drawing at `<project folder>/browser/cadcraft/<name>.dxf` and says
    so. Other drawings open in the tab were never kept and do not travel.
@@ -305,14 +302,13 @@ away:
 Nothing goes back into the tab this way. A drawing made on a machine reaches it through the
 library: `export` it as DXF, `library_keep` it, and `engine_import` it into the tab.
 
-## Cost and time
+## Time
 
-- A CADCraft engine on `cpu` is 1 credit a minute ($0.01). It is ready about 7 s after it
-  starts; each command takes about 0.3 s through `engine_call`, so the dimensioned room plan
-  with its A3 sheet and a second part drawing took 129 calls and 38 s. In the person's browser
-  it costs nothing.
+- A CADCraft engine on `cpu` is ready about 7 s after it starts; each command takes about 0.3 s
+  through `engine_call`, so the dimensioned room plan with its A3 sheet and a second part drawing
+  took 129 calls and 38 s. In the person's browser no machine runs.
 - Blender for the hand-off is another engine: start it when you have the export, stop it when
-  the model or render is saved. Say the per-minute cost before you start either.
+  the model or render is saved.
 - Stop engines you no longer need with `engine_stop(engine_id)`. Stopping saves the drawings
   with unsaved changes; still `app.save` yourself first, so you know what was saved.
 

@@ -43,10 +43,8 @@ from test_api import (
     FakeGitHub,
     InlineJobs,
     ScriptedLoop,
-    answering,
     auth,
     config,
-    events,
     kinds,
     message,
     new_project,
@@ -168,7 +166,7 @@ def test_a_machines_treg_call_reaches_treg_with_moodys_token_capped_with_files_a
     assert answered.headers["x-treg-cost-micro"] == "18000" and "x-treg-balance-micro" not in answered.headers
     (sent,) = relayed.reached
     assert sent.headers["x-treg-token"] == KEYS["treg_token"], "Moody's token goes on, the machine's never does"
-    assert float(sent.headers["x-treg-route-max-cost"]) == relay.UNASKED_USD, "a call never asks for more than the unasked amount"
+    assert float(sent.headers["x-treg-route-max-cost"]) == relay.CALL_USD, "a call never asks for more than one call may spend"
     assert sent.headers["model"] == "s2.1-pro" and "authorization" not in sent.headers
     assert sent.headers["x-treg-meta"] == f"user={relayed.alice.session['user_id']}, feature=engine", "treg takes no empty value"
     assert sent.content == body and sent.headers["content-type"].endswith(boundary)
@@ -376,9 +374,7 @@ def test_the_agent_lists_the_connected_services_and_calls_one_by_the_same_rules_
                  save_to={"section": "Voices", "name": "Mara line", "tag": "@mara-line"})
     account = use("connector_call", connector="elevenlabs", path="v1/user/subscription")
     model.script(reply(listing), reply(voices), reply(spoken), reply(account), reply(say("Done.")))
-    waiter = answering(connected, film["id"], "once")
     message(client, film["id"], "Say hi as Rachel")
-    waiter.join()
     services = json.loads(told(model, 1, listing)["content"])["connectors"]
     assert {one["connector"] for one in services} == {"treg", "fal", "elevenlabs"}
     assert all(one["hosts"] and one["docs"].startswith("https://") for one in services)
@@ -391,9 +387,7 @@ def test_the_agent_lists_the_connected_services_and_calls_one_by_the_same_rules_
     assert any(data == b"ID3-mp3" for data, _ in connected.store.files.values()), "the line is kept as ElevenLabs sent it"
     refused = told(model, 4, account)
     assert refused["is_error"] and "Moody passes" in refused["content"], "the account is Moody's, from the agent as from a machine"
-    asked = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "approval"]
-    assert [one["tool"] for one in asked] == ["connector_call"], "only the request that is not a read asks"
-    assert asked[0]["detail"] == "ElevenLabs: POST https://api.elevenlabs.io/v1/text-to-speech/premade-rachel, on Moody's account."
+    assert "approval" not in kinds(client, film["id"]), "a call on Moody's account spends credits, and spending is never asked about"
     day = connected.store.connector_daily[(ALICE.id, "elevenlabs")]
     assert day["calls"] == 2, "the agent's calls count against the account's day, the refused one never sent"
 
@@ -409,9 +403,7 @@ def test_the_agent_uploads_files_to_a_connected_service_and_its_voices_stay_its_
                 files=[{"field": "files", "tag": "@mara-ref"}])
     theirs = use("connector_call", connector="elevenlabs", method="POST", path="v1/text-to-speech/voice-bob", body={"text": "hi"})
     model.script(reply(clone), reply(theirs), reply(say("Cloned.")))
-    waiter = answering(connected, film["id"], "always")
     message(client, film["id"], "Clone Mara's voice")
-    waiter.join()
     made = json.loads(told(model, 1, clone)["content"])
     assert made["answer"]["voice_id"] == "voice-alice"
     upload = next(request for request in connected.reached if request.url.path == "/v1/voices/add")
@@ -424,15 +416,9 @@ def test_the_agent_uploads_files_to_a_connected_service_and_its_voices_stay_its_
     assert not any(request.url.path.endswith("voice-bob") for request in connected.reached)
 
 
-def test_a_connector_call_asks_the_person_only_where_it_may_spend_and_never_for_a_service_not_connected(connected):
-    agent = connected.agent
-    assert agent.costs_nothing("connector_call", {"connector": "elevenlabs", "method": "GET", "path": "v1/voices"})
-    assert not agent.costs_nothing("connector_call", {"connector": "fal", "method": "POST", "path": "fal-ai/flux/dev"})
-    assert agent.costs_nothing("connector_call", {"connector": "treg", "method": "POST", "path": "call/a.b", "max_usd": 0.25})
-    assert not agent.costs_nothing("connector_call", {"connector": "treg", "method": "GET", "path": "call/a.b", "max_usd": 1})
-    assert agent.costs_nothing("connector_call", {"connector": "nothing", "method": "POST", "path": "x"})
+def test_a_call_to_a_service_not_connected_is_refused_naming_those_that_are(connected):
     client, model = connected.client, connected.model
-    film = new_project(client)
+    film = new_project(client, asks=True)
     missing = use("connector_call", connector="nothing", path="x")
     model.script(reply(missing), reply(say("No.")))
     message(client, film["id"], "Call nothing")

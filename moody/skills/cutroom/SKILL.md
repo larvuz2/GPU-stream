@@ -78,7 +78,7 @@ Answer what it can do from here, without starting an engine; the sections below 
   the person says it is right.
 - **Draws motion-graphics videos** with no footage, in a style made for the video, every piece
   landing on the word of the voice that names it (`cutroom motion`): the `motion` skill has the recipe.
-- **Where and cost:** a machine on `cpu`, its minutes only; nothing in it costs anything else. Your workspace
+- **Where:** a machine on `cpu`. Your workspace
   has the same commands ([Your workspace or the Cut Room](#your-workspace-or-the-cut-room)).
 - **Not here:** YouTube addresses are refused from the engine, nothing speaks in it (generate each line with
   `generate_audio`), and the vertical cutter has no music or headline (a vertical explainer has them); the
@@ -124,8 +124,7 @@ HyperFrames' (`hyperframes`), where the person has switched it on.
 7. **Show** with `preview` and a `version`, say what to listen for, and record the cut and the
    rule behind every change the person asks for.
 
-Checkpoints, always asked first: starting the engine (the page asks), any generated voice,
-music, or picture and its cost, every cut made in full (the person has seen its glimpse and
+Checkpoints, always asked first: any generated voice, music, or picture, every cut made in full (the person has seen its glimpse and
 heard its minutes), replacing a version the person approved, and anything that leaves the
 studio. Nothing here posts anywhere.
 
@@ -164,13 +163,13 @@ so a swear the full cut would mute can still be heard in it. Say so when the foo
 
 ## Your workspace or the Cut Room
 
-Your workspace runs the Cut Room's image on the same `cpu` tier at the same price a minute, so
+Your workspace runs the Cut Room's image on the same `cpu` tier, so
 every `cutroom` command, `selkies-modal-job`, and `selkies-modal-download` are there too, and a
 cut made in either place is the same cut. What differs is who starts it and who sees it:
 
 | | The Cut Room | Your workspace |
 |---|---|---|
-| Starting it | `engine_start`: the page asks the person to approve, unless they always allow starts in this project | your first call starts it, in about a minute, and asks nothing |
+| Starting it | `engine_start`, which shows the person its Screen | your first call starts it, in about a minute |
 | What the person sees | its Screen, a log of every `cutroom` command as it runs, and your previews | your previews only; never name it or offer to show it |
 | One command | `engine_exec`, five minutes at most | `workspace`, five minutes unless its `seconds` gives more, up to the deployment's longest |
 | Stopping | `engine_stop` when its work is done; it also stops itself after ten minutes unused | it stops itself after ten minutes unused, and cannot be stopped |
@@ -413,14 +412,13 @@ The rules a cut is held to. cutting.md has each with its reason and how to do it
 - **No swear word is heard or read**, in the language the clip is in. Give `--lang` its
   language: listening for the wrong one hears swears nobody said and mutes clean dialogue.
 
-## Cost and time
+## Time
 
-The engine costs the `cpu` tier's credits for every minute it runs, working or not. Start it
-when there is footage to map, and stop it (`engine_stop`) when the cuts are approved or you
-are waiting on the person for more than a few minutes; the project folder keeps everything,
-and a new engine opens on it in seconds. Nothing in the engine costs anything else: the scripts
-call no paid service. Voices, music, and pictures are `generate_audio`'s and
-`generate_image`'s, priced by their own tools; quote them before you make them.
+The engine runs on the `cpu` tier for every minute it is open, working or not. Start it when
+there is footage to map, and stop it (`engine_stop`) when the cuts are approved or you are
+waiting on the person for more than a few minutes; the project folder keeps everything, and a
+new engine opens on it in seconds. The scripts call no outside service. Voices, music, and
+pictures are `generate_audio`'s and `generate_image`'s.
 
 Measured on the `cpu` tier, with a 30 s 1080p source, over two runs; the `--glimpse` and `edit`
 rows on four cores, the most that tier uses:

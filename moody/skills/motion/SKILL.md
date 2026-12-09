@@ -91,10 +91,10 @@ scene in that style or on its base.
 
 ### Generated pictures as material
 
-Drawing in code is the default: it costs nothing and is exact. A texture, a backdrop, or a
+Drawing in code is the default: it is quick and exact. A texture, a backdrop, or a
 cut-out character can also be generated with `generate_image` and brought in as a piece, where
 the look needs one (a painted sky, a paper grain, a character in the person's own art style).
-Say what each costs and get a yes before you make it; the pipeline's
+Say what each is for and get a yes before you make it; the pipeline's
 [Pictures](references/pipeline.md#pictures) has how each is brought in.
 
 ## Rules that hold unless the person changes them
@@ -126,7 +126,7 @@ Say what each costs and get a yes before you make it; the pipeline's
 3. **The style**: two or three directions of the opening beat on one card, your recommendation
    beside it; one round of changes on the one they choose.
 4. **The voice**: three voices reading the first line, on a card whose tiles play; or their own
-   recording. Generated speech costs credits: say so before you make it.
+   recording.
 5. **The plan, in one card**: the beat table (what is said, what is shown, where the camera
    is), one OK. Nothing is drawn in full before it.
 6. **Stills**, then a **glimpse**, then the **full render** on their yes, each shown.
@@ -135,16 +135,13 @@ Say what each costs and get a yes before you make it; the pipeline's
 [references/pipeline.md](references/pipeline.md) has every step as commands. Read it before your
 first command.
 
-Checkpoints, always asked first: the style direction, the script, the voice and its cost, any
-generated picture and its cost, the plan, the full render (they have seen the glimpse and heard
+Checkpoints, always asked first: the style direction, the script, the voice, any generated
+picture, the plan, the full render (they have seen the glimpse and heard
 its minutes), and any change to a version they approved.
 
-## Cost and time
+## Time
 
-The work runs on the Cut Room, `engine_start("cutroom", "cpu")`, at the `cpu` tier's price a
-minute. Drawing, the directions, and rendering cost nothing else. Generated pictures are priced
-by `generate_image`, and a generated voice and music by `generate_audio`, per result: quote them
-first. `render` stops on any problem `check` finds, else prints its estimated minutes before it
+The work runs on the Cut Room, `engine_start("cutroom", "cpu")`. `render` stops on any problem `check` finds, else prints its estimated minutes before it
 starts; say them, and run a render over three minutes as a job. Stop the engine when the person
 is watching a version and has nothing for you yet.
 

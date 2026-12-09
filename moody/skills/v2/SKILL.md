@@ -21,7 +21,7 @@ The person sees the versions on the **Screen** of the app: the version playing o
 of tracks (text, captions, graphics, video, voice, music, effects, cuts) drawn from what you
 recorded when you saved it, the earlier versions one press away, and any two side by side. The
 app draws that itself from what `preview` hands it, so it stays on the Screen after the engine
-has stopped and costs the person nothing to look at. v2 also has a page of its own, inside the
+has stopped and needs no engine to look at. v2 also has a page of its own, inside the
 engine, where the person can leave a comment on a frame for you to read.
 
 It makes nothing. The cut is still the Cut Room's or HyperFrames', and everything their skills
@@ -34,7 +34,7 @@ Answer what it can do from here, without starting an engine; the sections below 
 - **Keeps every version** of a video edited by code (in the Cut Room or HyperFrames): a history, each version
   with what was asked and what changed, shown with its tracks on the Screen with no engine running, a page to
   mark up a frame, the person's comments read back, and a return to any version.
-- **Cost:** a save takes a fraction of a second and nothing beyond the engine's minutes.
+- **Time:** a save takes a fraction of a second.
 - **Not here:** nothing leaves the studio (no push or publish), and no git by hand.
 
 ## When this applies
@@ -156,8 +156,8 @@ engine_exec(engine_id, "v2-versions --stop")
 ```
 
 - Only when the person asks to mark up a frame or to leave comments on the video: v2's own
-  page is where that is done, and it runs in the engine, so it needs the engine running and
-  costs its minutes while it is open. Say so in a line before you start an engine for it.
+  page is where that is done, and it runs in the engine, so it needs the engine running while it is
+  open. Say so in a line before you start an engine for it.
 - `v2-versions .` puts the page on the engine's screen and leaves it there. Tell the person to
   switch the Screen to the engine (the switch in the Screen's header) and to use "Comment
   mode" on the page.
@@ -203,10 +203,10 @@ engine_exec(engine_id, "cd \"$(selkies-modal-project)\" && v2 restore v1")
   `reset`, or `stash`: they would miss the media. v2 is how this folder is saved and restored.
 - **Nothing in `.v2/` by hand**, except what `--render` and `--assemble` already say.
 
-## Cost
+## Time and storage
 
-A save takes a fraction of a second and no credits beyond the engine's own minute. The store
-grows by each render and each changed file, once: the same file in ten versions is kept once.
-Showing a version costs one `preview`, and the Screen then plays it and draws its tracks with
-no engine at all. v2's own page plays versions in the engine's browser, so it costs what the
-engine costs for as long as it is open: that is why it is only for marking up a frame.
+A save takes a fraction of a second. The store grows by each render and each changed file,
+once: the same file in ten versions is kept once. Showing a version takes one `preview`, and the
+Screen then plays it and draws its tracks with no engine at all. v2's own page plays versions in
+the engine's browser, so it keeps the engine running for as long as it is open: that is why it
+is only for marking up a frame.
