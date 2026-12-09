@@ -881,6 +881,13 @@ class Store:
     A refusal the database raises by name (`insufficient_credits`) comes back
     as `Refused`.
 
+    A read is sent again, a few times with a short pause, where the Data API
+    answers it with a server error or the request fails on the way (`read`):
+    a statement canceled by a passing lock or load, or a dropped connection,
+    would otherwise end a person's turn. Only reads are, since a write sent
+    twice may be done twice: a read of a table, and a call of one of the
+    database's functions that only reads (`READ_FUNCTIONS`).
+
     The key goes in the `apikey` header. A legacy `service_role` key is a JWT
     and is sent as the bearer token too, which is how the Data API takes its
     role from one; a secret key (`sb_secret_...`) is not a JWT and must not be,
@@ -906,6 +913,11 @@ class Store:
         "turn_running": (409, "The agent is still working on this project. Wait for it, or stop it."),
         "no_approval": (404, "The agent is not waiting for that approval."),
     }
+    # The database's functions that change nothing, so are sent again as a read is
+    READ_FUNCTIONS = frozenset({"moody_transcript_page"})
+    # How many times a read is sent before its failure stands, and the pause before the second, doubled for each after
+    READ_ATTEMPTS = 3
+    RETRY_SECONDS = 0.5
 
     def __init__(self, url: str, key: str) -> None:
         headers = {"apikey": key}
@@ -913,17 +925,43 @@ class Store:
             headers["Authorization"] = f"Bearer {key}"
         self.http = httpx.Client(base_url=url.rstrip("/"), headers=headers, timeout=20)
 
+    def read(self, method: str, path: str, **request: Any) -> httpx.Response:
+        """Send a request that changes nothing, again after a server error or a failed request, up to `READ_ATTEMPTS` times.
+
+        The last attempt's answer is returned whatever it is, and its
+        `httpx.TransportError` (a timeout, a refused or dropped connection) is
+        raised.
+        """
+        attempt = 1
+        while True:
+            try:
+                response = self.http.request(method, path, **request)
+                if response.status_code < 500 or attempt >= self.READ_ATTEMPTS:
+                    return response
+                failure = f"answered {response.status_code}"
+            except httpx.TransportError as error:
+                if attempt >= self.READ_ATTEMPTS:
+                    raise
+                failure = f"failed: {error!r}"
+            log.warning("Supabase read %s %s %s; sending it again", method, path, failure)
+            time.sleep(self.RETRY_SECONDS * 2 ** (attempt - 1))
+            attempt += 1
+
     def user_of_token(self, token: str) -> User | None:
         """The user a Supabase access token belongs to, as its auth server says, or nobody."""
-        response = self.http.get("/auth/v1/user", headers={"Authorization": f"Bearer {token}"})
+        response = self.read("GET", "/auth/v1/user", headers={"Authorization": f"Bearer {token}"})
         if response.status_code != 200:
             return None
         body = response.json()
         return User(id=body["id"], email=body.get("email") or "")
 
     def rpc(self, function: str, **arguments: Any) -> Any:
-        """Call one of the database's functions and return what it returned."""
-        response = self.http.post(f"/rest/v1/rpc/{function}", json=arguments)
+        """Call one of the database's functions and return what it returned; one that only reads, as a read (`read`)."""
+        path = f"/rest/v1/rpc/{function}"
+        if function in self.READ_FUNCTIONS:
+            response = self.read("POST", path, json=arguments)
+        else:
+            response = self.http.post(path, json=arguments)
         if response.status_code >= 400:
             message = response.json().get("message", "") if response.content else ""
             if message in self.REFUSALS:
@@ -933,7 +971,7 @@ class Store:
 
     def rows(self, table: str, **query: str) -> list[dict[str, Any]]:
         """Rows of a table, filtered and ordered as PostgREST's query parameters say."""
-        response = self.http.get(f"/rest/v1/{table}", params=query)
+        response = self.read("GET", f"/rest/v1/{table}", params=query)
         response.raise_for_status()
         return response.json()
 

@@ -24,6 +24,15 @@ the SDK sends a batch again when an append fails partway; an entry without one
 (a title, a mode marker) is always kept. The SDK calls the store from its
 event loop and the `Store` is a blocking client, so each method does its
 request on a thread.
+
+A transcript is read back a page at a time by `moody_transcript_page`, each
+page bounded by bytes rather than rows and found by keyset on `id`. The Data
+API answers a read as one statement under a statement timeout, and a long
+project's transcript runs to tens of megabytes with single entries of
+megabytes, so a page of a fixed number of rows can be heavy enough to be
+canceled every time it is asked for, which would leave the session impossible
+to resume. Both loops resume through `Transcript.load` (the SDK's, and Moody's
+own through `history.History`), so both read this way.
 """
 
 from __future__ import annotations
@@ -40,6 +49,12 @@ from claude_agent_sdk import (
 )
 
 TABLE = "agent_transcripts"
+# The bytes of JSON a page of a transcript read holds at most, unless one entry alone weighs more: a page of 15 MB
+# overran the Data API's 8 s statement timeout, and an eighth of that stays inside it even where the statement that
+# overran would have taken several times its limit, and comes back well inside the `Store`'s 20 s request timeout
+PAGE_BYTES = 2 * 1024 * 1024
+# The rows a page holds at most, which bounds what the database weighs to decide where a page ends
+PAGE_ROWS = 1000
 
 
 class Transcript(SessionStore):
@@ -74,11 +89,30 @@ class Transcript(SessionStore):
         )
 
     async def load(self, key: SessionKey) -> list[SessionStoreEntry] | None:
-        """A transcript's entries as they were appended, or nothing for one never written."""
-        rows = await anyio.to_thread.run_sync(
-            lambda: self.store.every(TABLE, **self.scope(key), order="id.asc")
-        )
-        return [row["entry"] for row in rows] or None
+        """A transcript's entries as they were appended, or nothing for one never written.
+
+        Read in pages of at most `PAGE_BYTES` of JSON, each after the last row
+        of the one before, until a page comes back empty.
+        """
+        return await anyio.to_thread.run_sync(self.read, key) or None
+
+    def read(self, key: SessionKey) -> list[SessionStoreEntry]:
+        """Every entry of a transcript, in order, a page at a time (`load`)."""
+        entries: list[SessionStoreEntry] = []
+        after = 0
+        while page := self.store.rpc(
+            "moody_transcript_page",
+            p_project=self.project_id,
+            p_project_key=key["project_key"],
+            p_session=key["session_id"],
+            p_subpath=key.get("subpath") or "",
+            p_after=after,
+            p_bytes=PAGE_BYTES,
+            p_rows=PAGE_ROWS,
+        ):
+            entries.extend(row["entry"] for row in page)
+            after = page[-1]["id"]
+        return entries
 
     def has(self, key: SessionKey) -> bool:
         """Whether a transcript has any entry, which is whether its session can be resumed."""
