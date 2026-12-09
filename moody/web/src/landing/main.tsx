@@ -5,19 +5,13 @@
  */
 
 /**
- * Entry point of the landing page (`/`): mounts {@link Landing} under `#root`.
+ * Entry point of the landing page (`/`): hydrates {@link Landing} under `#root` from the markup the
+ * build wrote, or renders it where the root is empty, as on the development server
+ * (`site/mount.tsx`).
  * @module
  */
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
 import '../styles.css';
+import { mount } from '../site/mount';
 import { Landing } from './Landing';
 
-const root = document.getElementById('root');
-if (root !== null) {
-  createRoot(root).render(
-    <StrictMode>
-      <Landing />
-    </StrictMode>,
-  );
-}
+mount((site) => <Landing site={site} />);

@@ -5,15 +5,19 @@
  */
 
 /**
- * The hero's prompt box, the page's main way in: what a person wants to create, the discipline it
+ * The prompt box, every page's main way in: what a person wants to create, the discipline it
  * belongs to, and its format, sent to the app as a new project.
  *
- * The disciplines and their formats are the catalog's, the first discipline and its first format
- * chosen to begin with. Both are native radio groups drawn as chips, so the arrow keys move
- * through them and a screen reader announces each as a choice of one. Submitting opens the
- * project's address (`newProjectUrl` in `studio.ts`), where the app prefills a new project and has
- * a signed-out visitor sign up first. As in a chat composer, Enter sends and Shift+Enter breaks the
- * line.
+ * On the landing page the disciplines and their formats are the catalog's, the first discipline
+ * and its first format chosen to begin with. A content page starts the box in its own discipline
+ * and format (`start`, `site/types.ts`): the discipline is fixed, its formats stay offered, the
+ * field shows the page's placeholder, and the page's example prompts are chips that fill the field.
+ * Both groups are native radio groups drawn as chips, so the arrow keys move through them and a
+ * screen reader announces each as a choice of one. Submitting opens the project's address
+ * (`newProjectUrl` in `studio.ts`), where the app prefills a new project and has a signed-out
+ * visitor sign up first; the form also names that address as its action, with fields named as its
+ * parameters, so it opens the same project before the page's script has run. As in a chat
+ * composer, Enter sends and Shift+Enter breaks the line.
  *
  * The box tells the page's wordmark what it feels (`lib/mood.ts`): surprised when the field takes
  * the focus, happy when the pointer reaches the button that sends.
@@ -30,6 +34,8 @@ import { midSentence } from '../lib/format';
 import { replaceHash, useHash } from '../lib/hash';
 import { express } from '../lib/mood';
 import { ANIMATION } from '../lib/moody';
+import { DASHBOARD_PATH } from '../lib/supabase';
+import type { PageStart } from '../site/types';
 import { CREATE_HASH, enginesOf, listFormat, newProjectUrl } from './studio';
 
 /**
@@ -45,16 +51,24 @@ function readiness(discipline: Discipline): string {
     : `The agent opens ${listFormat.format(live.map((app) => app.name))} on a cloud GPU and works in it with you.`;
 }
 
+/** Props of {@link PromptBox}. */
+interface PromptBoxProps {
+  /** Where a content page starts the box; the landing page's box offers every discipline when left out. */
+  start?: PageStart;
+}
+
 /**
- * Renders the prompt box with its discipline and format choices.
+ * Renders the prompt box with its format choices, and either the discipline choices or the page's
+ * example prompts.
  *
+ * @param props The component's props.
  * @returns The form.
  */
-export function PromptBox() {
-  const first = catalog.disciplines[0];
+export function PromptBox({ start }: PromptBoxProps) {
+  const first = (start === undefined ? undefined : findDiscipline(start.discipline)) ?? catalog.disciplines[0];
   const [disciplineId, setDisciplineId] = useState(first?.id ?? '');
   const discipline = findDiscipline(disciplineId) ?? first;
-  const [format, setFormat] = useState(first?.formats[0] ?? '');
+  const [format, setFormat] = useState(start?.format ?? first?.formats[0] ?? '');
   const [prompt, setPrompt] = useState('');
   const field = useRef<HTMLTextAreaElement>(null);
   const hash = useHash();
@@ -90,8 +104,11 @@ export function PromptBox() {
     }
   };
 
+  const placeholder =
+    start?.placeholder ?? (format === '' ? 'Describe it in a sentence or two…' : `Describe your ${midSentence(format)}…`);
+
   return (
-    <form id="create" className="w-full" onSubmit={onSubmit} aria-labelledby={labelId}>
+    <form id="create" className="w-full" action={DASHBOARD_PATH} method="get" onSubmit={onSubmit} aria-labelledby={labelId}>
       <div className="prompt-box">
         <label id={labelId} htmlFor={`${labelId}-field`} className="block px-5 pt-4 text-sm font-semibold text-fg">
           What do you want to create?
@@ -102,7 +119,7 @@ export function PromptBox() {
           name="prompt"
           rows={3}
           value={prompt}
-          placeholder={format === '' ? 'Describe it in a sentence or two…' : `Describe your ${midSentence(format)}…`}
+          placeholder={placeholder}
           aria-describedby={hintId}
           className="prompt-field"
           onChange={(event) => {
@@ -145,30 +162,94 @@ export function PromptBox() {
         </div>
       </div>
 
-      <fieldset className="mt-4 min-w-0">
-        <legend className="sr-only">Discipline</legend>
-        <div className="chip-row">
-          {catalog.disciplines.map((option) => (
-            <label key={option.id} className="chip">
-              <input
-                type="radio"
-                name="discipline"
-                value={option.id}
-                className="sr-only"
-                checked={option.id === discipline.id}
-                onChange={() => {
-                  choose(option);
-                }}
-              />
-              <DisciplineIcon id={option.id} className="size-3" />
-              {option.name}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      {start === undefined ? (
+        <fieldset className="mt-4 min-w-0">
+          <legend className="sr-only">Discipline</legend>
+          <div className="chip-row">
+            {catalog.disciplines.map((option) => (
+              <label key={option.id} className="chip">
+                <input
+                  type="radio"
+                  name="discipline"
+                  value={option.id}
+                  className="sr-only"
+                  checked={option.id === discipline.id}
+                  onChange={() => {
+                    choose(option);
+                  }}
+                />
+                <DisciplineIcon id={option.id} className="size-3" />
+                {option.name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : (
+        <Examples
+          discipline={discipline}
+          examples={start.examples}
+          onPick={(example) => {
+            setPrompt(example);
+            field.current?.focus();
+          }}
+        />
+      )}
       <p id={hintId} className="mt-3 text-sm text-muted" aria-live="polite">
         {readiness(discipline)}
       </p>
     </form>
+  );
+}
+
+/** Props of {@link Examples}. */
+interface ExamplesProps {
+  /** The page's discipline, which the form sends as a field of its own since it offers no choice of it. */
+  discipline: Discipline;
+  /** The example prompts. */
+  examples: readonly string[];
+  /**
+   * Called with the example a visitor picks.
+   *
+   * @param example The prompt.
+   */
+  onPick: (example: string) => void;
+}
+
+/**
+ * Renders a content page's example prompts as chips that fill the field, and the discipline the
+ * form sends.
+ *
+ * @param props The component's props.
+ * @returns The examples.
+ */
+function Examples({ discipline, examples, onPick }: ExamplesProps) {
+  const titleId = useId();
+  return (
+    <div className="mt-4 min-w-0">
+      <input type="hidden" name="discipline" value={discipline.id} />
+      {examples.length === 0 ? null : (
+        <>
+          <p id={titleId} className="flex items-center gap-2 text-sm text-muted">
+            <DisciplineIcon id={discipline.id} className="size-3 text-fg" />
+            Try an example
+          </p>
+          <ul aria-labelledby={titleId} className="mt-2.5 flex flex-wrap gap-2">
+            {examples.map((example) => (
+              <li key={example} className="min-w-0">
+                <button
+                  type="button"
+                  className="chip h-auto min-h-9 py-1.5 text-left whitespace-normal"
+                  onClick={() => {
+                    onPick(example);
+                  }}
+                >
+                  {example}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
   );
 }

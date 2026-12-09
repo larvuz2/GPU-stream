@@ -11,6 +11,7 @@
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noUnusedLocals": true,
@@ -18,5 +19,14 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["vite.config.ts", "eslint.config.ts", "scripts", "src/lib/engineBoot.ts", "src/lib/narrow.ts", "../catalog.json"]
+  "include": [
+    "vite.config.ts",
+    "eslint.config.ts",
+    "scripts",
+    "src/lib/engineBoot.ts",
+    "src/lib/narrow.ts",
+    "src/site/build.ts",
+    "src/site/origin.ts",
+    "../catalog.json"
+  ]
 }
