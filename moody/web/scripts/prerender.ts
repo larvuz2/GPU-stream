@@ -8,12 +8,14 @@
  * Writes every public page of the site into `dist/` as complete HTML, after `vite build` has
  * written the scripts and `vite build --ssr` the server bundle (`dist-ssr/`).
  *
- * The step reads the two templates Vite wrote, the landing page (`dist/index.html`) and the
- * content page shell (`dist/site/index.html`), hands them to the bundle with the build's
- * environment, and writes the files it returns (`src/site/build.ts` has the contract, and
- * `src/site/entry-server.tsx` renders them): the landing page over its template, a page per
- * content page at `dist/<slug>/index.html`, `dist/404.html`, the sitemap, `robots.txt`, and the
- * `llms` files. The shell is then removed, since no address serves it, and the bundle stays out of
+ * The step reads the three templates Vite wrote, the landing page (`dist/index.html`), the
+ * content page shell (`dist/site/index.html`), and the AI video maker page's
+ * (`dist/site/video.html`), hands them to the bundle with the build's environment, and writes the
+ * files it returns (`src/site/build.ts` has the contract, and `src/site/entry-server.tsx` renders
+ * them): the landing page over its template, the AI video maker page at
+ * `dist/ai-video-maker/index.html`, a page per content page at `dist/<slug>/index.html`,
+ * `dist/404.html`, the sitemap, `robots.txt`, and the `llms` files. The shell's folder is then
+ * removed with both templates in it, since no address serves them, and the bundle stays out of
  * `dist/`, which is all the host publishes.
  *
  * A check of the pages that fails stops the build with nothing written, and so does a page whose
@@ -39,7 +41,7 @@ const DIST = path.join(SITE, 'dist');
 /** The server bundle `vite build --ssr` writes. */
 const BUNDLE = path.join(SITE, 'dist-ssr', 'entry-server.js');
 
-/** The content page shell's folder in `dist/`, which no address serves. */
+/** The folder in `dist/` of the content page shell and the AI video maker page's template, which no address serves. */
 const SHELL = path.join(DIST, 'site');
 
 /** The picture a link preview shows, as `src/site/head.ts` names it. */
@@ -82,7 +84,7 @@ async function write(file: SiteFile): Promise<void> {
  */
 async function prerender(): Promise<boolean> {
   // The shell is removed once the pages are written, so a second run, or one before `vite build`, stops here.
-  const missing = [BUNDLE, path.join(SHELL, 'index.html')].filter((file) => !existsSync(file));
+  const missing = [BUNDLE, path.join(SHELL, 'index.html'), path.join(SHELL, 'video.html')].filter((file) => !existsSync(file));
   if (missing.length > 0) {
     const names = missing.map((file) => path.relative(SITE, file)).join(' and ');
     console.error(`${names} not found: the step runs after vite build and vite build --ssr, as npm run build runs it.`);
@@ -97,6 +99,7 @@ async function prerender(): Promise<boolean> {
     env: process.env,
     landingTemplate: await readFile(path.join(DIST, 'index.html'), 'utf8'),
     pageTemplate: await readFile(path.join(SHELL, 'index.html'), 'utf8'),
+    videoTemplate: await readFile(path.join(SHELL, 'video.html'), 'utf8'),
     socialImage: existsSync(SOCIAL_IMAGE),
     year: new Date().getFullYear(),
   });

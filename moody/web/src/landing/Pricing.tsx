@@ -11,7 +11,8 @@
  * Every figure comes from the catalog: each plan's price and monthly credits, the starting credits,
  * and the top-up packs. The cards share one list of what a plan includes, so they differ only in
  * price and credits and read side by side at a glance; the featured plan is told apart by a
- * brighter border, a small label, and the page's one lit button. No machine or model is priced
+ * gradient border (`.plan-featured` in `landing.css`), a small label, and the
+ * page's one lit button. No machine or model is priced
  * here: those prices are live on the server and this page has none, so the section says what
  * credits pay for and never how long they last. Every plan's button ("Get started", named for its
  * plan) leads to the prompt box that starts a project, since everyone starts free, as the heading
@@ -96,8 +97,8 @@ export function Pricing() {
         <SectionHeading
           id="pricing-title"
           eyebrow="Pricing"
-          title="Start free. Choose a plan when you need more."
-          lede={`Every account starts with ${creditCount(catalog.signup_credits)} credits. After that, a monthly plan adds credits each month, and one balance pays for everything.`}
+          title="Start free. Pick a plan when you need more."
+          lede={`Every account starts with ${creditCount(catalog.signup_credits)} free credits. After that, a monthly plan adds more each month. One balance pays for everything.`}
         />
 
         <ul className="mt-12 grid gap-5 md:grid-cols-3">
@@ -151,7 +152,7 @@ function PlanCard({ plan }: PlanCardProps) {
   return (
     <article
       aria-labelledby={titleId}
-      className={cx('glass glass-hover flex w-full flex-col p-7', featured && 'border-line-strong bg-ink-800')}
+      className={cx('glass glass-hover flex w-full flex-col p-7', featured && 'plan-featured')}
     >
       <div className="flex min-h-7 items-center justify-between gap-3">
         <h3 id={titleId} className="text-lg font-semibold tracking-tight">

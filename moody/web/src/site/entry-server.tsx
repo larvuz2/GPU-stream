@@ -15,18 +15,22 @@
  * `StrictMode` its script hydrates it under (`mount.tsx`), so the markup is what the browser's
  * first render produces and hydration only attaches to it.
  *
- * The documents are the landing page (`/`), one page per content page of the registry
- * (`/<slug>/`), and the 404 page, written from the content page shell with no page in its data.
+ * The documents are the landing page (`/`), the AI video maker page (`/ai-video-maker/`, from its
+ * own template, `src/video-landing`), one page per content page of the registry (`/<slug>/`), and
+ * the 404 page, written from the content page shell with no page in its data.
  * Nothing is written while a check of the pages fails (`validate.ts`).
  * @module
  */
 import { StrictMode, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { Landing } from '../landing/Landing';
+import { videoLandingHead } from '../video-landing/head';
+import { VIDEO_DESCRIPTION, VIDEO_LABEL, VIDEO_PATH, VIDEO_SLUG, VIDEO_UPDATED } from '../video-landing/page';
+import { VideoLanding } from '../video-landing/VideoLanding';
 import type { BuildInput, BuildResult, DevRequest, DevResponse, SiteFile } from './build';
 import { siteData } from './data';
 import { fillTemplate } from './document';
-import { llmsFullTxt, llmsTxt, robotsTxt, sitemapXml } from './files';
+import { llmsFullTxt, llmsTxt, robotsTxt, sitemapXml, type StandalonePage } from './files';
 import { contentHead, headHtml, landingHead, NOT_FOUND_HEAD, type HeadContext } from './head';
 import { pagePath } from './links';
 import { siteOrigin } from './origin';
@@ -65,6 +69,27 @@ function landingDocument(template: string, context: DocumentContext): string {
   return fillTemplate(template, {
     head: headHtml(landingHead(context.head), context.head),
     body: render(<Landing site={site} />),
+    data: site,
+  });
+}
+
+/** The pages with a template of their own, as the sitemap and `llms.txt` list them. */
+const STANDALONE: readonly StandalonePage[] = [
+  { path: VIDEO_PATH, label: VIDEO_LABEL, description: VIDEO_DESCRIPTION, updated: VIDEO_UPDATED },
+];
+
+/**
+ * The AI video maker page's document.
+ *
+ * @param template Its template.
+ * @param context The build's context.
+ * @returns The document.
+ */
+function videoDocument(template: string, context: DocumentContext): string {
+  const site = siteData(pages, context.year);
+  return fillTemplate(template, {
+    head: headHtml(videoLandingHead(context.head), context.head),
+    body: render(<VideoLanding site={site} />),
     data: site,
   });
 }
@@ -122,21 +147,27 @@ function documentContext(origin: string, socialImage: boolean, year: number): Do
  */
 export function buildSite(input: BuildInput): BuildResult {
   const origin = siteOrigin(input.env);
-  const { errors, warnings } = validatePages(pages);
+  const validation = validatePages(pages);
+  const warnings = validation.warnings;
+  const slugs: ReadonlySet<string> = new Set(pages.map((page) => page.slug));
+  const errors = slugs.has(VIDEO_SLUG)
+    ? [...validation.errors, `The content page ${VIDEO_SLUG} would replace the AI video maker page.`]
+    : validation.errors;
   if (errors.length > 0) {
     return { origin, errors, warnings, files: [] };
   }
   const context = documentContext(origin, input.socialImage, input.year);
   const files: SiteFile[] = [
     { path: 'index.html', content: landingDocument(input.landingTemplate, context) },
+    { path: `${VIDEO_SLUG}/index.html`, content: videoDocument(input.videoTemplate, context) },
     ...pages.map((page) => ({
       path: `${page.slug}/index.html`,
       content: pageDocument(input.pageTemplate, page, context),
     })),
     { path: '404.html', content: notFoundDocument(input.pageTemplate, context) },
-    { path: 'sitemap.xml', content: sitemapXml(pages, origin) },
+    { path: 'sitemap.xml', content: sitemapXml(pages, origin, STANDALONE) },
     { path: 'robots.txt', content: robotsTxt(origin) },
-    { path: 'llms.txt', content: llmsTxt(pages, origin) },
+    { path: 'llms.txt', content: llmsTxt(pages, origin, STANDALONE) },
     { path: 'llms-full.txt', content: llmsFullTxt(pages, origin) },
   ];
   return { origin, errors, warnings, files };
@@ -161,6 +192,11 @@ export async function devDocument(request: DevRequest): Promise<DevResponse | nu
     return { kind: 'document', html: landingDocument(await request.template('landing'), context) };
   }
   const match = PAGE_PATH.exec(request.path);
+  if (match?.[1] === VIDEO_SLUG) {
+    return match[2] === undefined
+      ? { kind: 'redirect', location: VIDEO_PATH }
+      : { kind: 'document', html: videoDocument(await request.template('video'), context) };
+  }
   const page = match === null ? undefined : pages.find((candidate) => candidate.slug === match[1]);
   if (match === null || page === undefined) {
     return null;

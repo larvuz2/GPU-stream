@@ -301,7 +301,7 @@ export const EXAMPLES: Example[] = [
                     type: 'gallery',
                     columns: 2,
                     items: [
-                      { src: 'noir_street', caption: 'Wet streets, practical light' },
+                      { src: 'noir_spires', caption: 'Spires above the clouds at dusk' },
                       { src: 'noir_towers', caption: 'Towers lost in fog' },
                     ],
                   },
@@ -329,7 +329,7 @@ export const EXAMPLES: Example[] = [
                     columns: 2,
                     items: [
                       { src: 'book_island', caption: 'Small worlds, warm lamps' },
-                      { src: 'book_robot', caption: 'Rounded, hand-made shapes' },
+                      { src: 'book_diver', caption: 'Rounded, hand-made shapes' },
                     ],
                   },
                   {
@@ -355,7 +355,7 @@ export const EXAMPLES: Example[] = [
                     type: 'gallery',
                     columns: 2,
                     items: [
-                      { src: 'paint_studio', caption: 'Brushwork you can see' },
+                      { src: 'paint_lantern', caption: 'Brushwork you can see' },
                       { src: 'paint_vista', caption: 'Skies that carry the mood' },
                     ],
                   },
@@ -399,11 +399,11 @@ export const EXAMPLES: Example[] = [
       submit: 'Go with this style',
       waits: true,
       media: [
-        file('noir_street', 'discipline-media.webp'),
+        file('noir_spires', 'discipline-media.webp'),
         file('noir_towers', 'app-unreal.webp'),
         file('book_island', 'app-blender.webp'),
-        file('book_robot', 'discipline-animation.webp'),
-        file('paint_studio', 'discipline-art.webp'),
+        file('book_diver', 'discipline-animation.webp'),
+        file('paint_lantern', 'discipline-art.webp'),
         file('paint_vista', 'discipline-games.webp'),
       ],
     },

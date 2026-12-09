@@ -7,6 +7,12 @@
 /**
  * The landing page: its sections in the order a visitor is convinced in, and the sign-in dialog.
  *
+ * The order answers a visitor's questions in turn: what it is and where to type (the hero), what
+ * it runs on (the models' row), whether people use it (the numbers), what it looks like (the
+ * product), what makes it different (many agents on one project), what it makes (video, then the
+ * studios, then the art styles), and what it costs (pricing), then the guides, the questions, and
+ * a last call to action. The sections' own look is in `landing.css`, which only this page loads.
+ *
  * The build prerenders it into `index.html` and the browser hydrates that markup (`main.tsx`), so
  * it renders from its data (`site/data.ts`) and nothing about the browser: the directory its guides
  * section and footer list, and the build's year. What only the browser knows, the fragment and the
@@ -27,18 +33,20 @@ import { DASHBOARD_PATH } from '../lib/supabase';
 import { useAuth } from '../lib/useAuth';
 import type { SiteData } from '../site/data';
 import { siteLinks } from '../site/links';
-import { Disciplines } from './Disciplines';
-import { Engines } from './Engines';
-import { Examples } from './Examples';
+import { Agents } from './Agents';
 import { Explore } from './Explore';
 import { Faq } from './Faq';
 import { FinalCta, Footer } from './Footer';
-import { GitHub } from './GitHub';
 import { Hero } from './Hero';
-import { HowItWorks } from './HowItWorks';
 import { Nav } from './Nav';
+import { PoweredBy } from './PoweredBy';
 import { Pricing } from './Pricing';
-import { Workspace } from './Workspace';
+import { Product } from './Product';
+import { Proof } from './Proof';
+import { Studios } from './Studios';
+import { Styles } from './Styles';
+import { Video } from './Video';
+import './landing.css';
 
 /** The fragment that opens the dialog on each of its forms. */
 const AUTH_HASHES: Readonly<Record<AuthMode, string>> = { 'sign-up': '#signup', 'sign-in': '#signin' };
@@ -81,7 +89,7 @@ export function Landing({ site }: LandingProps) {
   }, [requested, signedIn]);
 
   return (
-    <div id="top" className="page">
+    <div id="top" className="page landing">
       <div className="backdrop" aria-hidden="true" />
       <a
         href="#main"
@@ -92,12 +100,13 @@ export function Landing({ site }: LandingProps) {
       <Nav signedIn={signedIn} links={links} />
       <main id="main">
         <Hero />
-        <Disciplines />
-        <HowItWorks />
-        <Workspace />
-        <Engines />
-        <GitHub />
-        <Examples />
+        <PoweredBy />
+        <Proof />
+        <Product />
+        <Agents />
+        <Video />
+        <Studios />
+        <Styles />
         <Pricing />
         <Explore directory={site.directory} />
         <Faq />

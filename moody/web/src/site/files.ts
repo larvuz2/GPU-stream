@@ -10,7 +10,8 @@
  * registry and the catalog under the build's origin.
  *
  * The sitemap lists the landing page and every prerendered page by its absolute address, with the
- * date its copy last changed. `robots.txt` lets every crawler read everything but the operator's
+ * date its copy last changed, the pages with a template of their own ({@link StandalonePage})
+ * included. `robots.txt` lets every crawler read everything but the operator's
  * admin page, AI crawlers included, and names the sitemap. `llms.txt` follows llmstxt.org: the
  * name, a summary, what Moody is in plain words with its prices, then a list of the pages per
  * cluster; `llms-full.txt` is every page's text in Markdown. Every fact in them is the catalog's or
@@ -25,6 +26,18 @@ import { PART_HEADINGS } from './labels';
 import { pagePath } from './links';
 import { markdownText, plainText } from './prose';
 import { CLUSTERS, type ContentPage } from './types';
+
+/** A page with a template of its own rather than a record in the registry, such as the AI video maker page. */
+export interface StandalonePage {
+  /** Its path, `/<slug>/`. */
+  path: string;
+  /** The words a link to it shows. */
+  label: string;
+  /** Its meta description. */
+  description: string;
+  /** When its copy last changed, as `YYYY-MM-DD`. */
+  updated: string;
+}
 
 /** Joins names into prose: "A, B, and C". */
 const and = new Intl.ListFormat('en-US', { type: 'conjunction' });
@@ -47,11 +60,16 @@ function xmlText(text: string): string {
  *
  * @param pages Every content page.
  * @param origin The site's origin.
+ * @param standalone The pages with a template of their own, listed after the landing page.
  * @returns `sitemap.xml`.
  */
-export function sitemapXml(pages: readonly ContentPage[], origin: string): string {
+export function sitemapXml(pages: readonly ContentPage[], origin: string, standalone: readonly StandalonePage[] = []): string {
   const entries = [
     `  <url>\n    <loc>${xmlText(`${origin}/`)}</loc>\n  </url>`,
+    ...standalone.map(
+      (page) =>
+        `  <url>\n    <loc>${xmlText(`${origin}${page.path}`)}</loc>\n    <lastmod>${xmlText(page.updated)}</lastmod>\n  </url>`,
+    ),
     ...pages.map(
       (page) =>
         `  <url>\n    <loc>${xmlText(`${origin}${pagePath(page.slug)}`)}</loc>\n    <lastmod>${xmlText(page.updated)}</lastmod>\n  </url>`,
@@ -137,9 +155,10 @@ function aboutMoody(): string {
  *
  * @param pages Every content page.
  * @param origin The site's origin.
+ * @param standalone The pages with a template of their own, listed under the site.
  * @returns `llms.txt`.
  */
-export function llmsTxt(pages: readonly ContentPage[], origin: string): string {
+export function llmsTxt(pages: readonly ContentPage[], origin: string, standalone: readonly StandalonePage[] = []): string {
   const clusters = CLUSTERS.flatMap((cluster) => {
     const members = pages.filter((page) => page.cluster === cluster.id);
     return members.length === 0
@@ -161,6 +180,7 @@ export function llmsTxt(pages: readonly ContentPage[], origin: string): string {
     '## Site',
     '',
     `- [${brand}](${origin}/): The AI creative studio: the disciplines, how a project works, the apps, and pricing.`,
+    ...standalone.map((page) => `- [${page.label}](${origin}${page.path}): ${page.description}`),
     '',
     ...clusters,
     '## Optional',
