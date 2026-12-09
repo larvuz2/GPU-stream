@@ -3283,14 +3283,39 @@ class Agent:
         blocks = self.message_blocks(turn, words, said.get("attachments") or [])
         state = self.state(turn, history if resume else list)
         if not resume:
-            earlier = self.store.every("project_events", project_id=f"eq.{turn.project_id}", order="id.asc")
-            before = recap([row for row in earlier if row["turn_id"] != turn.turn_id])
+            before = recap(self.recapped(turn))
             if before:
                 state = (
                     "What was said in this project before this conversation, of which you remember nothing else:\n"
                     f"{before}\n\n{state}"
                 )
         return [*blocks, {"type": "text", "text": f"<project_state>\n{state}\n</project_state>"}]
+
+    def recapped(self, turn: Turn) -> list[dict[str, Any]]:
+        """The events of a project's log before this turn that a `recap` tells, oldest first: the newest `RECAP_EVENTS` of them.
+
+        The database picks them, newest first by the log's index, so the read
+        weighs what the recap carries rather than the whole log: a long
+        project's log runs to tens of megabytes of streamed snapshots and tool
+        results, more than one statement of the Data API serializes within its
+        timeout. The filter is `recap`'s own, which each event it keeps
+        becomes one line of.
+        """
+        rows = self.store.rows(
+            "project_events",
+            project_id=f"eq.{turn.project_id}",
+            kind="in.(user_message,text,ask)",
+            **{
+                "data->>agent_id": "is.null",
+                "data->>partial": "is.null",
+                "data->>messages": "is.null",
+                # `neq` alone would leave out events without a turn, which SQL compares as unknown
+                "or": f"(turn_id.is.null,turn_id.neq.{turn.turn_id})",
+            },
+            order="id.desc",
+            limit=str(RECAP_EVENTS),
+        )
+        return rows[::-1]
 
     def message_blocks(self, turn: Turn, words: str, attachments: list[str]) -> list[dict[str, Any]]:
         """The person's words as the model reads them, with the files they attach (`attached`), as blocks.

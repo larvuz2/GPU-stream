@@ -80,6 +80,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 import anyio
 import httpx
 import pytest
+from claude_agent_sdk import get_session_messages_from_store, project_key_for_directory
 from claude_agent_sdk.testing import run_session_store_conformance
 from fastapi.testclient import TestClient
 
@@ -102,7 +103,8 @@ from definitions import (
 from looking import NoPicture, picture_of
 from loop import PREFIX, SDK_VARIABLES, Settings, Workspace, child_environment, loop_name
 from scripted_loop import Reply, ScriptedLoop
-from transcript import Transcript
+from history import COMPACTION, SUMMARIZED, History
+from transcript import PAGE_BYTES, Transcript
 from turn import BUILT_INS, Blocks, fetchable, inside
 import generation
 from generation import (
@@ -186,6 +188,8 @@ APP_CLIENT, EPIC_CLIENT = "gh-app-client", "epic-client"
 SECRETS = {APP_CLIENT: "gh-app-secret", EPIC_CLIENT: "epic-secret", "": ""}
 SLUG = "moody-studio"
 SERIAL_TABLES = ("project_events", "agent_transcripts", "credit_ledger")
+# The most JSON one read of a table answers: past it, the statement overruns the Data API's statement timeout
+STATEMENT_BYTES = 8 * 1024 * 1024
 # The kinds of event the database keeps one of per request of a project (its unique indexes)
 ONE_PER_REQUEST = ("browser_claim", "browser_result")
 # The tables keyed by their user, one row each
@@ -223,6 +227,39 @@ def text(value: Any) -> str:
 
 def moment() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def passes(row: dict[str, Any], column: str, condition: str) -> bool:
+    """Whether a row meets one filter of the Data API's, `column=operator.value`."""
+    operator, _, value = condition.partition(".")
+    field, arrow, key = column.partition("->>")
+    if arrow:
+        # A field of a JSON column as text, which is how the Data API spells `data->>request`
+        found = (row.get(field) or {}).get(key)
+        if operator == "is":
+            assert value == "null", f"no such filter: {column}={condition}"
+            return found is None
+        assert operator == "eq", f"no such filter: {column}={condition}"
+        return text(found) == value
+    if operator == "eq":
+        return text(row.get(column)) == value
+    if operator == "neq":
+        # SQL compares a null with nothing, so a row without a value is never `neq` anything
+        return row.get(column) is not None and text(row.get(column)) != value
+    if operator == "in":
+        # A value in double quotes is one the Data API would read a reserved character of (a dot, a comma)
+        listed = [one.strip('"') for one in value.strip("()").split(",")]
+        return text(row.get(column)) in listed
+    if operator == "is":
+        return row.get(column) is None
+    if operator == "gt":
+        return row[column] > int(value)
+    if operator == "lt":
+        return row[column] < int(value)
+    if operator == "gte":
+        # A time from on, which is what the admin reports filter by
+        return datetime.fromisoformat(row[column]) >= datetime.fromisoformat(value)
+    raise AssertionError(f"no such filter: {condition}")
 
 
 class FakeStore:
@@ -528,6 +565,35 @@ class FakeStore:
             written += 1
         return written
 
+    def moody_transcript_start(self, p_project: str, p_project_key: str, p_session: str, p_subpath: str) -> int:
+        """The id a resume reads after: before the last compaction and the messages it keeps, 0 where one is missing or none."""
+        rows = [r for r in self.transcript(p_project, p_project_key) if (r["session_id"], r["subpath"]) == (p_session, p_subpath)]
+        boundary = next((r for r in reversed(rows)
+                         if r["entry"].get("type") == "compaction" or r["entry"].get("subtype") == "compact_boundary"), None)
+        if boundary is None:
+            return 0
+        kept = boundary["entry"].get("compactMetadata") or {}
+        listed = (kept.get("preservedMessages") or {}).get("uuids")
+        named = {(kept.get("preservedSegment") or {}).get("headUuid"), *(listed if isinstance(listed, list) else [])} - {None}
+        ids = {r["uuid"]: r["id"] for r in rows if r["uuid"] in named}
+        if len(ids) < len(named):
+            return 0
+        return min([boundary["id"], *ids.values()]) - 1
+
+    def moody_transcript_page(
+        self, p_project: str, p_project_key: str, p_session: str, p_subpath: str, p_after: int, p_bytes: int, p_rows: int
+    ) -> list[dict[str, Any]]:
+        """The rows of a transcript after `p_after`, as many of the next `p_rows` as weigh `p_bytes` together, and at least one."""
+        ahead = [r for r in self.transcript(p_project, p_project_key)
+                 if (r["session_id"], r["subpath"]) == (p_session, p_subpath) and r["id"] > p_after][:p_rows]
+        page, reached = [], 0
+        for row in ahead:
+            reached += len(json.dumps(row["entry"]))
+            if page and reached > p_bytes:
+                break
+            page.append({"id": row["id"], "entry": copy.deepcopy(row["entry"])})
+        return page
+
     def moody_transcript_sessions(self, p_project: str, p_project_key: str) -> list[dict[str, Any]]:
         latest: dict[str, str] = {}
         for row in self.transcript(p_project, p_project_key):
@@ -579,31 +645,12 @@ class FakeStore:
         for column, condition in query.items():
             if column in ("order", "limit", "offset", "select"):
                 continue
-            operator, _, value = condition.partition(".")
-            field, arrow, key = column.partition("->>")
-            if arrow:
-                # A field of a JSON column as text, which is how the Data API spells `data->>request`
-                assert operator == "eq", f"no such filter: {column}={condition}"
-                rows = [r for r in rows if text((r.get(field) or {}).get(key)) == value]
-            elif operator == "eq":
-                rows = [r for r in rows if text(r.get(column)) == value]
-            elif operator == "neq":
-                rows = [r for r in rows if text(r.get(column)) != value]
-            elif operator == "in":
-                # A value in double quotes is one the Data API would read a reserved character of (a dot, a comma)
-                listed = [one.strip('"') for one in value.strip("()").split(",")]
-                rows = [r for r in rows if text(r.get(column)) in listed]
-            elif operator == "is":
-                rows = [r for r in rows if r.get(column) is None]
-            elif operator == "gt":
-                rows = [r for r in rows if r[column] > int(value)]
-            elif operator == "lt":
-                rows = [r for r in rows if r[column] < int(value)]
-            elif operator == "gte":
-                # A time from on, which is what the admin reports filter by
-                rows = [r for r in rows if datetime.fromisoformat(r[column]) >= datetime.fromisoformat(value)]
+            if column == "or":
+                # Any of a list of filters, each `column.operator.value`, as the Data API spells `or=(a.is.null,a.neq.x)`
+                either = [one.split(".", 1) for one in condition.strip("()").split(",")]
+                rows = [r for r in rows if any(passes(r, field, rest) for field, rest in either)]
             else:
-                raise AssertionError(f"no such filter: {condition}")
+                rows = [r for r in rows if passes(r, column, condition)]
         if "order" in query:
             column, _, direction = query["order"].partition(".")
             rows.sort(key=lambda r: r[column], reverse=direction == "desc")
@@ -611,9 +658,23 @@ class FakeStore:
         return rows[: int(query["limit"])] if "limit" in query else rows
 
     def rows(self, table: str, **query: str) -> list[dict[str, Any]]:
-        return copy.deepcopy(self.matching(table, query))
+        """A read of a table, which fails as the Data API's does where its answer weighs more than one statement carries."""
+        found = self.matching(table, query)
+        if len(json.dumps(found, default=str)) > STATEMENT_BYTES:
+            raise httpx.HTTPStatusError(
+                "canceling statement due to statement timeout", request=httpx.Request("GET", f"/rest/v1/{table}"),
+                response=httpx.Response(500, json={"code": "57014"}),
+            )
+        return copy.deepcopy(found)
 
-    every = rows
+    def every(self, table: str, **query: str) -> list[dict[str, Any]]:
+        """All the rows a filter selects, a page of 1000 at a time, as `Store.every` reads them."""
+        found: list[dict[str, Any]] = []
+        while True:
+            page = self.rows(table, **query, limit="1000", offset=str(len(found)))
+            found.extend(page)
+            if len(page) < 1000:
+                return found
 
     def check_unique(self, row: dict[str, Any]) -> None:
         """The database's unique tag per project, which the service has to have checked before."""
@@ -5770,6 +5831,205 @@ def test_the_transcript_store_keeps_the_sdks_contract_and_one_projects_rows_from
     anyio.run(check)
 
 
+def test_a_transcript_is_read_in_pages_bounded_by_bytes_and_an_entry_heavier_than_a_page_is_a_page_alone():
+    store = FakeStore()
+    transcript = Transcript(store, "project-a")
+    key = {"project_key": "-tmp-loop-project-a", "session_id": "0b0c4f0e-0000-4000-8000-000000000001"}
+    entries = [{"type": "progress", "uuid": f"e-{n}", "data": "x" * 100_000} for n in range(60)]
+    entries.insert(10, {"type": "progress", "uuid": "heavy", "data": "y" * (2 * PAGE_BYTES)})
+    pages: list[list[dict[str, Any]]] = []
+    page_of = store.moody_transcript_page
+
+    def recorded(**arguments: Any) -> list[dict[str, Any]]:
+        pages.append(page_of(**arguments))
+        return pages[-1]
+
+    store.moody_transcript_page = recorded
+    anyio.run(transcript.append, key, entries)
+    assert anyio.run(transcript.load, key) == entries
+    weights = [[len(json.dumps(row["entry"])) for row in page] for page in pages]
+    assert weights[-1] == [] and len(weights) > 4, "the transcript is read a page at a time until a page is empty"
+    assert all(sum(page) <= PAGE_BYTES or len(page) == 1 for page in weights), "a page holds no more than its budget"
+    assert [w for w in weights if w and w[0] > PAGE_BYTES] == [[len(json.dumps(entries[10]))]], "an entry heavier than a page is read alone"
+
+
+def compacted_sdk_transcript(compactions: int, turns: int = 3) -> list[dict[str, Any]]:
+    """A transcript as Claude Code writes one, in the shape it has: turns of parallel calls, a compaction amid the last.
+
+    A turn is the person's message and an attachment, a reply whose two calls
+    are two entries of one message, their results, metadata without a `uuid`,
+    and a closing reply. A compaction comes before the closing reply of a
+    round's last turn and keeps that turn's calls and results as they were:
+    the boundary follows them and names them (`preservedSegment`,
+    `preservedMessages`), and the summary, which the program links them back
+    after, comes next.
+    """
+    entries: list[dict[str, Any]] = []
+    parent: str | None = None
+    counter = itertools.count(1)
+
+    def add(kind: str, **fields: Any) -> dict[str, Any]:
+        nonlocal parent
+        entry = {"type": kind, "uuid": f"{kind}-{next(counter):04d}", "parentUuid": parent, "isSidechain": False, **fields}
+        entries.append(entry)
+        parent = entry["uuid"]
+        return entry
+
+    def answer(label: str) -> None:
+        add("assistant", message={"id": f"msg_{label}.end", "role": "assistant", "content": [{"type": "text", "text": "Done."}]})
+
+    for round_ in range(compactions + 1):
+        for step in range(turns):
+            label = f"{round_}.{step}"
+            entries.append({"type": "queue-operation", "operation": "enqueue", "content": f"Turn {label}"})
+            add("user", message={"role": "user", "content": [{"type": "text", "text": f"Turn {label}"}]})
+            add("attachment", attachment={"type": "skill_listing"})
+            calls = [
+                add("assistant", message={"id": f"msg_{label}", "role": "assistant", "content": [
+                    {"type": "tool_use", "id": f"toolu_{label}.{n}", "name": "mcp__moody__library_list", "input": {}}]})
+                for n in range(2)
+            ]
+            for n, call in enumerate(calls):
+                parent = call["uuid"]
+                add("user", message={"role": "user", "content": [{"type": "tool_result", "tool_use_id": f"toolu_{label}.{n}", "content": "[]"}]})
+            entries += [{"type": "last-prompt", "lastPrompt": f"Turn {label}"}, {"type": "mode", "mode": "normal"}]
+            if round_ == compactions or step < turns - 1:
+                answer(label)
+        if round_ == compactions:
+            break
+        kept = [entry["uuid"] for entry in entries if entry.get("uuid")][-4:]
+        tail, parent = parent, None
+        add("system", subtype="compact_boundary", logicalParentUuid=tail, compactMetadata={
+            "trigger": "auto", "preTokens": 95_000, "postTokens": 1_200,
+            "preservedSegment": {"headUuid": kept[0], "anchorUuid": f"summary-{round_}", "tailUuid": tail},
+            "preservedMessages": {"anchorUuid": f"summary-{round_}", "uuids": kept},
+        })
+        add("attachment", attachment={"type": "plan_mode"})
+        entries.append({"type": "user", "uuid": f"summary-{round_}", "parentUuid": parent, "isCompactSummary": True,
+                        "message": {"role": "user", "content": f"Summary {round_}"}})
+        parent = f"summary-{round_}"
+        answer(f"{round_}.summarized")
+    return entries
+
+
+def recorded_pages(store: FakeStore) -> list[int]:
+    """Record the row each page of a transcript read starts after, in the list returned."""
+    afters: list[int] = []
+    page_of = store.moody_transcript_page
+
+    def recorded(**arguments: Any) -> list[dict[str, Any]]:
+        afters.append(arguments["p_after"])
+        return page_of(**arguments)
+
+    store.moody_transcript_page = recorded
+    return afters
+
+
+SDK_KEY = {"project_key": "-tmp-loop-project-a", "session_id": "0b0c4f0e-0000-4000-8000-000000000001"}
+
+
+def test_a_compacted_transcript_is_read_from_its_last_compaction_with_the_messages_it_keeps_and_nothing_before():
+    store = FakeStore()
+    transcript = Transcript(store, "project-a")
+    entries = compacted_sdk_transcript(compactions=3)
+    anyio.run(transcript.append, SDK_KEY, entries)
+    afters = recorded_pages(store)
+    boundary = max(index for index, entry in enumerate(entries) if entry.get("subtype") == "compact_boundary")
+    head = next(index for index, entry in enumerate(entries)
+                if entry.get("uuid") == entries[boundary]["compactMetadata"]["preservedSegment"]["headUuid"])
+    assert head < boundary
+    assert anyio.run(transcript.load, SDK_KEY) == entries[head:], "the read starts at the messages the last compaction keeps"
+    rows = sorted(store.tables["agent_transcripts"].values(), key=lambda row: row["id"])
+    assert afters[0] == rows[head]["id"] - 1, "no row before them is asked for"
+    assert len(entries[head:]) < len(entries) / 3
+
+
+def test_a_transcript_never_compacted_is_read_whole_and_the_moody_loops_compaction_starts_its_read():
+    store = FakeStore()
+    transcript = Transcript(store, "project-a")
+    whole = compacted_sdk_transcript(compactions=0)
+    anyio.run(transcript.append, SDK_KEY, whole)
+    assert anyio.run(transcript.load, SDK_KEY) == whole
+
+    conversation = History(transcript, "0b0c4f0e-0000-4000-8000-000000000002")
+    said = [{"id": f"m-{n}", "role": role, "parts": [{"type": "text", "text": f"Said {n}"}]}
+            for n, role in enumerate(["user", "assistant"] * 3)]
+    anyio.run(conversation.append, said[:4])
+    anyio.run(conversation.compact, "They spoke of Mara.", "a-model")
+    anyio.run(conversation.append, said[4:])
+    afters = recorded_pages(store)
+    read = anyio.run(transcript.load, conversation.key)
+    assert [entry["type"] for entry in read] == [COMPACTION, "user", "assistant"], "the read starts at the compaction"
+    assert afters[0] > 0
+    told = anyio.run(conversation.load)
+    assert told[0]["parts"][0]["text"].startswith(SUMMARIZED) and [m["id"] for m in told[1:]] == ["m-4", "m-5"]
+
+
+def test_a_subagents_transcript_is_read_from_its_own_last_compaction_and_the_sessions_from_its_own():
+    store = FakeStore()
+    transcript = Transcript(store, "project-a")
+    subagent = {**SDK_KEY, "subpath": "subagents/agent-1"}
+    own, theirs = compacted_sdk_transcript(compactions=0), compacted_sdk_transcript(compactions=2)
+    anyio.run(transcript.append, subagent, theirs)
+    anyio.run(transcript.append, SDK_KEY, own)
+    assert anyio.run(transcript.load, SDK_KEY) == own, "a subagent's compaction is not the session's"
+    read = anyio.run(transcript.load, subagent)
+    assert read == theirs[-len(read):] and len(read) < len(theirs) / 2
+
+
+def test_a_compaction_whose_kept_messages_are_missing_has_its_transcript_read_whole():
+    store = FakeStore()
+    transcript = Transcript(store, "project-a")
+    entries = compacted_sdk_transcript(compactions=2)
+    boundary = max(index for index, entry in enumerate(entries) if entry.get("subtype") == "compact_boundary")
+    head = entries[boundary]["compactMetadata"]["preservedSegment"]["headUuid"]
+    without_head = [entry for entry in entries if entry.get("uuid") != head]
+    anyio.run(transcript.append, SDK_KEY, without_head)
+    assert anyio.run(transcript.load, SDK_KEY) == without_head
+
+
+def test_the_sdks_reader_finds_the_same_conversation_in_the_shortened_read_as_in_the_whole_transcript():
+    store = FakeStore()
+    shortened = Transcript(store, "project-a")
+    entries = compacted_sdk_transcript(compactions=3)
+    anyio.run(shortened.append, SDK_KEY, entries)
+
+    class Whole(Transcript):
+        async def load(self, key: dict[str, str]) -> list[dict[str, Any]]:
+            return [row["entry"] for row in sorted(store.tables["agent_transcripts"].values(), key=lambda row: row["id"])]
+
+    directory = "/tmp/loop/project-a"
+    key = {**SDK_KEY, "project_key": project_key_for_directory(directory)}
+    for row in store.tables["agent_transcripts"].values():
+        row["project_key"] = key["project_key"]
+    found = anyio.run(get_session_messages_from_store, Whole(store, "project-a"), key["session_id"], directory)
+    assert len(anyio.run(shortened.load, key)) < len(entries) / 3
+    assert found and [(m.type, m.uuid, m.message) for m in found] == [
+        (m.type, m.uuid, m.message)
+        for m in anyio.run(get_session_messages_from_store, shortened, key["session_id"], directory)
+    ]
+
+
+def test_a_session_whose_transcript_outweighs_one_read_of_the_data_api_still_resumes_whole(studio):
+    client, model, store = studio.client, studio.model, studio.store
+    film = new_project(client)
+    model.script(reply(say("Shot one is cut.")))
+    message(client, film["id"], "Cut shot one")
+    first = sorted((row for row in store.tables["agent_transcripts"].values() if row["project_id"] == film["id"]), key=lambda row: row["id"])
+    # Tool results of megabytes, as a long project's transcript has: more than one read of a fixed number of rows carries
+    heavy = [{"type": "progress", "uuid": f"heavy-{n}", "data": "x" * 40_000} for n in range(300)]
+    store.moody_append_transcript(film["id"], first[0]["project_key"], first[0]["session_id"], "", heavy)
+    with pytest.raises(httpx.HTTPStatusError):
+        store.every("agent_transcripts", project_id=f"eq.{film['id']}", order="id.asc")
+
+    model.script(reply(say("Shot two next.")))
+    message(client, film["id"], "Great, next shot")
+    assert "error" not in kinds(client, film["id"]), "the turn resumed the session rather than stopping"
+    assert model.options[-1].resume == first[0]["session_id"]
+    assert model.requests[-1]["messages"][:-1] == [row["entry"]["message"] for row in first], "the whole conversation is remembered"
+    assert said(model.requests[-1])[0] == "Great, next shot"
+
+
 def test_a_projects_skills_are_offered_by_name_and_read_with_their_reference_files_when_the_work_calls_for_them(studio):
     client, model = studio.client, studio.model
     film = new_project(client)
@@ -7591,6 +7851,31 @@ def test_a_session_that_begins_in_a_project_with_a_past_is_told_what_was_said(st
     assert told.count("The person:") == 2, "the most recent is kept where there is more than a recap carries"
 
 
+def test_a_session_that_begins_in_a_project_whose_log_outweighs_one_read_of_the_data_api_is_still_told_what_was_said(studio):
+    client, model, store = studio.client, studio.model, studio.store
+    film = new_project(client)
+    model.script(reply(say("A film about Mara.")))
+    message(client, film["id"], "Make a film about Mara")
+    # A long answer's streamed snapshots and a tool's results: more than one read of a fixed number of rows carries
+    earlier = "e0c4f0e0-0000-4000-8000-000000000001"
+    for _ in range(200):
+        store.insert("project_events", {"project_id": film["id"], "turn_id": earlier, "kind": "text",
+                                        "data": {"text": "x" * 30_000, "block": "m:0", "partial": True}})
+        store.insert("project_events", {"project_id": film["id"], "turn_id": earlier, "kind": "tool_end", "data": {"result": "y" * 30_000}})
+    store.insert("project_events", {"project_id": film["id"], "turn_id": None, "kind": "text", "data": {"text": "The long answer."}})
+    with pytest.raises(httpx.HTTPStatusError):
+        store.every("project_events", project_id=f"eq.{film['id']}", order="id.asc")
+
+    store.tables["agent_transcripts"].clear()
+    model.script(reply(say("Shot list next.")))
+    message(client, film["id"], "What next?")
+    stopped = [row for row in store.tables["project_events"].values() if row["project_id"] == film["id"] and row["kind"] == "error"]
+    assert not stopped, "the turn began its session rather than stopping"
+    state = said(model.requests[-1])[1]
+    before = state[: state.index("The project's state at the start of this turn:")]
+    assert before.splitlines()[1:-1] == ["The person: Make a film about Mara", "You: A film about Mara.", "You: The long answer."]
+
+
 def test_the_unreal_projects_a_session_was_told_of_are_read_from_its_results_as_the_loop_keeps_them():
     call = {"type": "tool_use", "id": "toolu_1", "name": f"{PREFIX}unreal_projects", "input": {"engine_id": "e"}}
     other = {"type": "tool_use", "id": "toolu_2", "name": f"{PREFIX}library_list", "input": {}}
@@ -8000,6 +8285,55 @@ def test_the_video_skill_sends_the_agent_to_its_research_reference_whose_calls_a
     assert len(calls) >= 5 and all("max_usd=" in call for call in calls), "each recipe is a treg call that bounds what it spends"
     assert {"treg_search", "treg_tool", "treg_call"} <= set(TOOL_NAMES) and "`research` subagent" in radar
     assert "403" in radar and "Never promise to fetch it" in radar, "no recipe fetches a YouTube video's file"
+
+
+def test_the_store_sends_a_read_again_after_a_server_error_or_a_failed_request_and_never_a_write():
+    failures: dict[str, list[Any]] = {}
+    sent: list[str] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        path = request.url.raw_path.decode().split("?")[0]
+        sent.append(f"{request.method} {path}")
+        pending = failures.get(path, [])
+        failure = pending.pop(0) if pending else None
+        if isinstance(failure, Exception):
+            raise failure
+        if failure is not None:
+            return httpx.Response(failure, json={"code": "57014", "message": "canceling statement due to statement timeout"})
+        return httpx.Response(200, json=[{"id": 1, "entry": {}}])
+
+    store = Store("https://project.example.test", "sb_secret_key")
+    store.http = httpx.Client(base_url="https://project.example.test", transport=httpx.MockTransport(answer))
+    store.RETRY_SECONDS = 0
+    page = "/rest/v1/rpc/moody_transcript_page"
+
+    failures["/rest/v1/projects"] = [500, httpx.ConnectError("refused")]
+    assert store.rows("projects", id="eq.p") == [{"id": 1, "entry": {}}] and len(sent) == 3
+    failures[page] = [503, httpx.ReadTimeout("timed out")]
+    assert store.rpc("moody_transcript_page", p_after=0) == [{"id": 1, "entry": {}}] and len(sent) == 6
+    failures["/rest/v1/rpc/moody_transcript_start"] = [500]
+    assert store.rpc("moody_transcript_start", p_session="s") == [{"id": 1, "entry": {}}] and len(sent) == 8
+
+    sent.clear()
+    failures["/rest/v1/projects"] = [500, 500, 500, 500]
+    with pytest.raises(httpx.HTTPStatusError):
+        store.rows("projects", id="eq.p")
+    failures[page] = [httpx.ConnectError("refused")] * 4
+    with pytest.raises(httpx.ConnectError):
+        store.rpc("moody_transcript_page", p_after=0)
+    assert len(sent) == 2 * Store.READ_ATTEMPTS, "a failure that persists stands after a bounded number of attempts"
+
+    sent.clear()
+    failures["/rest/v1/rpc/moody_append_transcript"] = [500]
+    with pytest.raises(httpx.HTTPStatusError):
+        store.rpc("moody_append_transcript", p_entries=[])
+    failures["/rest/v1/project_events"] = [500]
+    with pytest.raises(httpx.HTTPStatusError):
+        store.insert("project_events", {"kind": "text"})
+    failures["/rest/v1/projects"] = [400]
+    with pytest.raises(httpx.HTTPStatusError):
+        store.rows("projects", id="eq.p")
+    assert len(sent) == 3, "a write is sent once, and so is a read the Data API refuses as malformed"
 
 
 def test_the_store_speaks_the_data_and_storage_apis():

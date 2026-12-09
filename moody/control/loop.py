@@ -52,7 +52,9 @@ What the loop is given:
   program summarizes the session once its last request read about that much
   (somewhat before it, by a margin the program keeps), keeping the latest
   messages word for word after the summary, in the same session and the same
-  turn, and the summary is what the next turn resumes from.
+  turn, and the summary is what the next turn resumes from: resuming reads
+  the transcript from that compaction and the messages it keeps on
+  (`transcript.Transcript.load`), never the history the summary replaced.
 - The system prompt and the tools' definitions as the code that runs the turn
   has them (`snapshot: False`). Left to itself the loop records both at a
   session's first request and sends that record on every later one, resumed
