@@ -73,7 +73,11 @@ it once per client would stall calls made at once. What a person is told
 before a call is an estimate (`Fal.cost`): the price times the units a call
 will make (images, seconds of video or of sound, thousands of characters
 spoken), or fal's own per-call estimate where the unit is not one a call
-counts. Happy Wan bills the seconds of its reference videos beside the
+counts. A unit that is $1 exactly is a bare unit of cost, not a count of
+anything made (`Price.counts_dollars`): Nano Banana 3 is priced so, and a
+2K image is billed 0.085 of those units and a 1K one 0.056, so its estimate
+is fal's from past calls, and a quote never takes its price for an image's.
+Happy Wan bills the seconds of its reference videos beside the
 seconds it makes, both at the output's resolution, so its estimate counts
 both, weighted by its published price at that resolution
 (`CatalogPreset.billed_seconds`).
@@ -332,6 +336,16 @@ class Price:
     usd: float
     unit: str
 
+    def counts_dollars(self) -> bool:
+        """Whether the unit is a bare unit of cost: a `unit` at exactly $1, so the units fal bills a call are its dollars.
+
+        fal prices a model it bills by tokens, or by anything else a call
+        uses, this way (Nano Banana 3: $1 a unit, a 2K image billed 0.085
+        units); the units are then no count of what a call makes, so an
+        image is never one of them.
+        """
+        return self.unit == "unit" and self.usd == 1
+
     def __str__(self) -> str:
         return f"${self.usd:.6f}".rstrip("0").rstrip(".") + f" per {self.unit}"
 
@@ -480,9 +494,12 @@ class CatalogPreset:
     endpoint's own default is not the one wanted. `names` is the form the
     prompt names its references in (`names_for`); `limits` what each
     reference video or sound may be beyond what the schema holds
-    (`reference_refusal`); and `second_prices` the published price a second
+    (`reference_refusal`); `second_prices` the published price a second
     at each resolution, for an endpoint that bills the seconds of its
-    reference videos beside those it makes (`billed_seconds`).
+    reference videos beside those it makes (`billed_seconds`); and `pace`
+    how long fal takes to make a video of it, where that was measured: the
+    seconds before anything comes, and those each second made adds at 480p
+    (`wait_seconds`).
     """
 
     plain: str
@@ -491,6 +508,7 @@ class CatalogPreset:
     names: str = REFERENCE_NAMES
     limits: dict[str, ReferenceLimit] = dataclasses.field(default_factory=dict)
     second_prices: dict[str, float] | None = None
+    pace: tuple[float, float] | None = None
 
     def endpoint(self, referenced: bool) -> str:
         """The endpoint a call runs: the one that takes references where it is given any."""
@@ -515,8 +533,30 @@ class CatalogPreset:
         quoted = min(self.second_prices.values(), key=lambda usd: abs(math.log(usd / price.usd)))
         return total * self.second_prices[resolution] / quoted
 
+    def wait_seconds(self, seconds: float, resolution: str, shortest: float, longest: float) -> float:
+        """How long a call that makes `seconds` of video at `resolution` is waited for: `TAKE_WAIT_MARGIN` times its pace, within bounds.
+
+        The pace (`pace`) is a start and the seconds each second made adds
+        at 480p; a higher resolution's seconds are taken to cost its pixels
+        over 480p's, (720 / 480)² at 720p, which bounds what one measured
+        720p take showed rather than measuring it. A preset with no pace, or
+        a call whose wait comes out shorter, is waited `shortest`; no call
+        is waited past `longest`.
+        """
+        if self.pace is None:
+            return shortest
+        start, each = self.pace
+        lines = resolution.lower().removesuffix("p")
+        scale = max(1.0, (int(lines) / 480) ** 2) if lines.isdigit() else 1.0
+        return min(longest, max(shortest, TAKE_WAIT_MARGIN * (start + each * seconds * scale)))
+
 
 HAPPY_WAN = "alibaba/happy-wan/reference-to-video"
+# How long Happy Wan takes on fal, from submit to result, as measured at 480p: 187 to 265 s for 2 s takes, 221 s for
+# 4 s, and 420 to 466 s for 18 s; a 2 s take at 720p took 246 s. Every one is within 240 s and 15 s a second made
+HAPPY_WAN_PACE = (240.0, 15.0)
+# How many times its measured pace a call is waited for, so a busy queue or a slower run is not canceled
+TAKE_WAIT_MARGIN = 2.0
 # Presets that are endpoints of fal's catalog, by what they make, beside the presets built here (`IMAGE_MODELS`, `VIDEO_MODELS`)
 IMAGE_PRESETS = {
     "storyboard": CatalogPreset("google/nano-banana-3", "google/nano-banana-3/edit", {"resolution": IMAGE_RESOLUTION}, SPELLED_NAMES),
@@ -529,6 +569,7 @@ VIDEO_PRESETS = {
         SPELLED_NAMES,
         {"video": ReferenceLimit(2, 45, 45, 100 * MEGABYTE), "audio": ReferenceLimit(2, 45, 45, 15 * MEGABYTE)},
         {"480p": 0.05, "720p": 0.10, "1080p": 0.20},
+        HAPPY_WAN_PACE,
     ),
 }
 
@@ -1449,7 +1490,9 @@ class Fal:
         `units` counts what the call made, or will make, by unit name, in the
         singular fal's price names (`image`, `unit` for a model priced per
         output, `1000 token` for a video priced in tokens); a model priced in
-        another unit is estimated by fal from past calls. It is what a person
+        another unit, or in a bare unit of cost (`Price.counts_dollars`), whose
+        units no count here can stand for, is estimated by fal from past
+        calls. It is what a person
         is told before a call, and what a finished call is charged only where
         fal did not say what it billed (`call_cost`); an estimate fal does not
         give is left out, and so is one of nothing or less, which is what fal's
@@ -1459,7 +1502,7 @@ class Fal:
         price = self.price(model)
         if price is None:
             return None
-        if price.unit in units:
+        if price.unit in units and not price.counts_dollars():
             return round(price.usd * units[price.unit], 4)
         try:
             response = self.http.post(

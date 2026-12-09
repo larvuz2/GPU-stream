@@ -498,7 +498,11 @@ ENCODED_FILE_CHARACTERS = 1024
 ENCODED_FILE = re.compile(r"[A-Za-z0-9+/=\r\n]+")
 READ_LIMIT = 100000
 IMAGE_SECONDS = 300
+# How long a video is waited for, and the longest a preset whose pace was measured may be waited for one
+# (`CatalogPreset.wait_seconds`): a turn's worker runs at most an hour (`app.AGENT_TURN_SECONDS`), so this leaves a
+# quarter of it to the rest of the turn
 VIDEO_SECONDS = 1200
+VIDEO_WAIT_CEILING = 2700
 AUDIO_WAIT_SECONDS = 600
 # The longest a `fal_run` call may take: a 3D model, an upscaled clip, or a training run outlasts a picture
 RUN_SECONDS = 1800
@@ -4067,7 +4071,9 @@ class Agent:
         """What `calls` calls of these units of an endpoint will cost the person, in credits, as the end of a line, or nothing.
 
         The estimate of the call is what the person decides on; where fal
-        gives none, the price of a unit of the endpoint's work is said instead.
+        gives none, the price of a unit of the endpoint's work is said instead,
+        but for a bare unit of cost (`Price.counts_dollars`), whose price says
+        nothing of what one call uses.
         """
         if self.generator is None or not is_endpoint(endpoint):
             return ""
@@ -4075,7 +4081,11 @@ class Agent:
         if each is not None:
             return f": {credits_said(self.sessions.price(item, each * calls))} for this call"
         price = self.generator.price(endpoint)
-        return f": {credits_said(self.sessions.price(item, price.usd))} per {price.unit}" if price else ": no price is given for it"
+        if price is None:
+            return ": no price is given for it"
+        if price.counts_dollars():
+            return ": fal bills it by what it uses and gives no estimate of it before it runs"
+        return f": {credits_said(self.sessions.price(item, price.usd))} per {price.unit}"
 
     def open_engines(self, turn: Turn) -> list[str]:
         """The project's engines on machines that are open now, each as a line for the model.
@@ -4797,9 +4807,12 @@ class Agent:
         """Generate a video on a preset (`video_arguments`), on one that is an endpoint of fal's catalog, or on any fal endpoint that makes video (`endpoint_call`).
 
         A preset runs at 720p unless given another resolution; an endpoint at
-        its own default. A cinematic take is charged as fal bills it: where
-        fal does not say what it billed, the seconds it made and those of its
-        reference videos, at its resolution (`CatalogPreset.billed_seconds`).
+        its own default. A video is waited for `VIDEO_SECONDS`, and a
+        cinematic take longer where its length and resolution need it
+        (`CatalogPreset.wait_seconds`), up to `VIDEO_WAIT_CEILING`. A
+        cinematic take is charged as fal bills it: where fal does not say
+        what it billed, the seconds it made and those of its reference
+        videos, at its resolution (`CatalogPreset.billed_seconds`).
 
         Raises:
             Refused: 400 for what a preset does not make (a length, a resolution), more references than it
@@ -4815,12 +4828,16 @@ class Agent:
             )
             priced_first(generator, endpoint)
             target = self.save_target(turn, save_to)
-            ran = generator.run(endpoint, arguments, turn.alive, VIDEO_SECONDS)
+            made_at, wait = str(arguments.get("resolution", "")), VIDEO_SECONDS
+            if preset is not None:
+                made_seconds = float(duration_seconds or self.default_seconds(endpoint) or 0)
+                wait = preset.wait_seconds(made_seconds, made_at, VIDEO_SECONDS, VIDEO_WAIT_CEILING)
+            ran = generator.run(endpoint, arguments, turn.alive, wait)
             known = {"second": float(duration_seconds)} if duration_seconds else {}
             billed_as = None
             if preset is not None:
                 clips = sum(float(item.get("seconds") or 0) for _, item, _ in chosen if item["kind"] == "video")
-                made_at, price = str(arguments.get("resolution", "")), generator.price(endpoint)
+                price = generator.price(endpoint)
 
                 def billed_as(units: dict[str, float]) -> dict[str, float]:
                     if "second" not in units:

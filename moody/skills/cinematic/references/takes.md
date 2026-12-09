@@ -12,10 +12,13 @@ sessions. Everything is `generate_video`, the library, and your `workspace`.
 
 ## The budget, before anything is made
 
-Prices come from the tools, in credits. Read the price of one second at 480p once: the
-approval the person sees before a video names it, and `fal_model` on the endpoint that
-`generate_video`'s `cinematic` preset names gives it before any call. Call it P. Then, relative
-to P:
+Budget at the published price: $0.05 a second at 480p, $0.10 at 720p, $0.20 at 1080p, with a
+reference clip's seconds billed the same as the take's own. Say it in credits, as the tools do:
+`fal_model` on the endpoint `generate_video`'s `cinematic` preset names gives the price of a
+second, and the approval before a video names its price. Those follow fal's live price, which
+can be a temporary discount; where it is below the published price, budget at the published one
+and tell the person the plan may cost less. Call the published price of one second at 480p, in
+credits, P. Then, relative to P:
 
 | What | Costs, per second |
 |---|---|
@@ -42,10 +45,14 @@ finals would add another 2 S P. The person approves the budget with the story; w
 ## A chunk's takes
 
 1. **Pre-flight** (the skill's checklist), silently.
-2. **Say it** in one line: how many takes, their seconds, the price, and that they take several
-   minutes. The person approves each video on the page, unless they chose to always allow it;
-   with several takes, say that "always allow" on the first lets the others run.
-3. **Generate** two takes, or three or four for a chunk that carries the story's turn, each a
+2. **Say it** in one line: how many takes, their seconds, the price, and how long each takes
+   (about 3 to 4 minutes for 2 seconds, 7 to 8 for 18, around 15 for 45, at 480p). The person
+   approves each video on the page, unless they chose to always allow it; with several takes,
+   say that "always allow" on the first lets the others run.
+3. **The first take with dialogue** in the piece is made alone and heard before any other:
+   ask the person to listen for whether each voice matches its reference and whether any music
+   came in. Where either is wrong, change one thing (prompt.md, "Fixing a take") before more.
+4. **Generate** two takes, or three or four for a chunk that carries the story's turn, each a
    call of its own with the same prompt and references, saved as `@p1-c02-a`, `@p1-c02-b`, and
    on. Record what made each:
 
@@ -55,9 +62,9 @@ finals would add another 2 S P. The person approves the budget with the story; w
                "seconds": 45, "resolution": "480p", "cost": "...", "status": "candidate"})
    ```
 
-4. **Look** at each with `library_look`: four frames are enough to see a wrong face, a crossed
+5. **Look** at each with `library_look`: four frames are enough to see a wrong face, a crossed
    line, text, or a missing character. Drop such a take before you show it, and say why.
-5. **Show** the rest on one card, and tell the person what to watch for: pick on performance,
+6. **Show** the rest on one card, and tell the person what to watch for: pick on performance,
    not on picture quality, since the winner is made again sharper. Watch whether the people
    look like they mean it; whether the turn lands (where it falls, in seconds); whether the
    lines are said by the right person and sound like them; whether the hands and the eyes do

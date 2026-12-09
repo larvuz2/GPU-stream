@@ -56,7 +56,10 @@ generate_image(model="storyboard", prompt="<the grid prompt>",
   it left off.
 - References are pictures only; the tool names each for the model, and you write tags.
 - `look: true`: check the panel count, the order, the faces against the sheets, and that no
-  text but the numbers appeared, before you show it.
+  text but the numbers appeared, before you show it. Compare each panel's shot size with the
+  shot asked: a close-up can come back a medium shot. Where that matters to the scene, redo or
+  re-ask that panel alone; where the panel differs only slightly, the take follows the prompt's
+  words over the panel.
 
 ## The grid prompt
 
@@ -118,8 +121,9 @@ looks is a change to their cast entry first (casting.md), then the grid.
 
 ## The grid as a reference for the take
 
-An approved grid is cut into its panels, one entry each, so the take is given frames, not a
-sheet of frames (a whole grid as a reference invites a split-screen video). On your `workspace`:
+An approved grid is cut into its panels, one entry each: a panel per shot steers that shot's
+timing and framing more closely than the whole grid does. The whole grid as one reference also
+works, and does not make a split-screen video. On your `workspace`:
 
 ```text
 engine_import(engine_id="workspace", tags=["@p1-c02-board"])
@@ -130,11 +134,12 @@ library_keep(engine_id="workspace", path="boards/p1-c02-1.png",
 
 For a two-by-two grid, `r` and `c` run 0 and 1 and the crop is `iw/2` and `ih/2`. Keep the
 panels the take will use: one per shot, the start panel of each move. Look at them with
-`library_look` once to see that the cut missed the borders and the numbers.
+`library_look` once to see that the cut missed the borders. Each panel keeps its corner number,
+and the take ignores it: no number reaches the video.
 
-In the take's prompt each panel is a reference that says what to take: "@p1-c02-board-3: the
-framing, staging, and light of shot 3 only; ignore the number in its corner and anything at its
-edges." prompt.md shows where they go.
+In the take's prompt each panel is a reference that says what to take: "@p1-c02-board-3 -
+Storyboard panel 3. The framing and staging of shot 3 only; ignore its number and edges."
+prompt.md shows where they go.
 
 ## What a grid cannot promise
 

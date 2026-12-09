@@ -906,7 +906,10 @@ every step re-reads the whole session; the next turn resumes from the summary.
   person first, naming the endpoint and fal's estimate; an image or a sound
   runs at once, its cost in its result. That cost is fal's price of the
   endpoint times the units fal says it billed the call (`generation.call_cost`),
-  so a call is not run until fal has given its price. Prices are kept in the
+  so a call is not run until fal has given its price. A price of $1 a unit is
+  a bare unit of cost, the units billed being the call's dollars (Nano Banana
+  3, GPT Image 2.5), so its estimate is fal's from past calls, never $1 an
+  image (`Price.counts_dollars`). Prices are kept in the
   database (`fal_prices`, migration `20261208000000_fal_prices.sql`): one fal
   gave within the hour is used by every turn and machine without asking fal
   again, whose pricing API refuses a key a few requests in quick succession,
@@ -931,7 +934,11 @@ every step re-reads the whole session; the next turn resumes from the summary.
   (a video or a sound generated, or attached to a message, keeps its length).
   fal bills a take's reference clips as seconds it makes, at the take's
   resolution, so the approval counts them (`with 8 seconds of reference video
-  billed as input`). A voice is a library entry holding only its sound, made
+  billed as input`). A take is waited for twice its measured pace (about 240
+  s and 15 s a second made at 480p, a second at 720p and 1080p taken to cost
+  its pixels over 480p's), at least the 20 minutes any video is and at most
+  45 (`CatalogPreset.wait_seconds`, `agent.VIDEO_WAIT_CEILING`), inside the
+  hour a turn's worker may run. A voice is a library entry holding only its sound, made
   with `generate_audio` kind `speech` or attached by the person, and passed by
   its tag like a character's picture.
 - **Outside tools on treg.** Where the deployment's secret has `TREG_TOKEN`,

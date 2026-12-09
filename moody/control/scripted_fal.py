@@ -9,7 +9,8 @@ requests it makes of fal. The catalog (`ENDPOINTS`) holds GPT Image 2.5's
 Flare text-to-image and edit, its Sunburst edit, the two endpoints of catalog
 presets (`HAPPY_WAN`, cinematic's, and `STORYBOARD` with its edit, each with
 the inputs its real schema has that a call here can set, their limits, and
-their descriptions), Tripo's text-to-3D and
+their descriptions; the storyboard's priced as fal prices it, $1 a bare unit
+of cost, its edit billed the 0.0846 units a real 2K grid was), Tripo's text-to-3D and
 image-to-3D, the character service a Three.js game builds with (`IDOL`,
 answering in the shape a real call of it answered, with its links and its
 timings made up), and the service its props are built with (`PROP`, the same,
@@ -255,12 +256,12 @@ ENDPOINTS: dict[str, dict[str, Any]] = {
     },
     STORYBOARD: {
         "entry": ("Nano Banana 3", "text-to-image", "Google's image model.", "active"),
-        "price": (35.294, "1m tokens"), "estimate": 0.16,
+        "price": (1.0, "units"), "estimate": 0.16,
         "schema": (NANO_BANANA_3_INPUTS, ["prompt"], {"images": IMAGES, "description": {"type": "string"}}),
     },
     STORYBOARD_EDIT: {
         "entry": ("Nano Banana 3 Edit", "image-to-image", "Edits reference images with text instructions.", "active"),
-        "price": (35.294, "1m tokens"), "estimate": 0.18,
+        "price": (1.0, "units"), "estimate": 0.18, "billed": "0.0846",
         "schema": (
             {**NANO_BANANA_3_INPUTS, "image_urls": {**REFERENCE_URLS, "description": "The URLs of the images to use for image-to-image generation."},
              "mask_url": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "video_url": {"anyOf": [{"type": "string"}, {"type": "null"}]}},

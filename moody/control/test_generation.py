@@ -337,6 +337,17 @@ def test_a_cinematic_take_bills_its_reference_videos_at_the_outputs_resolution_w
     assert IMAGE_PRESETS["storyboard"].billed_seconds(10, 5, "2K", at_720) == 10, "a preset that bills no reference keeps its seconds"
 
 
+def test_a_cinematic_take_is_waited_for_longer_than_every_measured_take_took_and_more_for_more_seconds_or_pixels():
+    cinematic = VIDEO_PRESETS["cinematic"]
+    measured = [(2, "480p", 265), (4, "480p", 221), (18, "480p", 466), (2, "720p", 246)]
+    for seconds, resolution, took in measured:
+        assert cinematic.wait_seconds(seconds, resolution, 0, 1e9) > took, (seconds, resolution)
+    assert cinematic.wait_seconds(45, "480p", 0, 1e9) > cinematic.wait_seconds(18, "480p", 0, 1e9)
+    assert cinematic.wait_seconds(45, "720p", 0, 1e9) > cinematic.wait_seconds(45, "480p", 0, 1e9)
+    assert cinematic.wait_seconds(2, "480p", 1200, 2700) == 1200 and cinematic.wait_seconds(45, "1080p", 1200, 2700) == 2700, "within bounds"
+    assert IMAGE_PRESETS["storyboard"].wait_seconds(45, "2K", 300, 2700) == 300, "a preset with no measured pace waits the floor"
+
+
 def test_a_reference_past_what_cinematic_documents_is_refused_in_one_sentence_and_one_of_unknown_length_is_left_to_fal():
     cinematic = VIDEO_PRESETS["cinematic"]
     voice, clip = ("@mara-voice", "audio"), ("@pier", "video")

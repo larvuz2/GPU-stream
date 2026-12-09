@@ -104,7 +104,8 @@ person approves it with a yes.
 One per place and light. The plate is the place empty, at 21:9 whatever the film's frame,
 because a wide plate shows the whole layout the camera will move through. State in the prompt
 the time of day, the key light, where it comes from, and the practical lights in the room: the
-light of the plate is the light the takes will copy.
+light of the plate is the light the takes will copy. A 21:9 plate needs the `best` model (the
+default) or `storyboard`; `cheap` returns 16:9 when asked for 21:9.
 
 ```text
 generate_image(prompt="Empty small apartment kitchen at night, third floor, photographed as a film set. One amber

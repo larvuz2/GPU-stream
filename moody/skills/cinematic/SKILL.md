@@ -132,9 +132,11 @@ them in a line what the take will show.
 
 ## Step 5: takes
 
-Two to four takes of the chunk at 480p, saved to the library. The person picks on performance:
-tell them what to watch for (takes.md). The winner is made again at 720p with the same prompt
-and references; 1080p only when they ask, after its price.
+Two to four takes of the chunk at 480p, saved to the library. The first take with dialogue is
+heard before any more are made: ask the person to listen to it for whether each voice matches
+its reference and whether any music came in. The person picks on performance: tell them what to
+watch for (takes.md). The winner is made again at 720p with the same prompt and references;
+1080p only when they ask, after its price.
 
 ## Step 6: continuity
 
@@ -170,21 +172,30 @@ Check silently; fix what fails before you call, and say only what the person mus
 
 Every price is the tools' own, in credits: the approval the person sees before each video names
 it, and each result says what it cost. Relative to 480p, a second of 720p costs twice as much
-and 1080p four times; a reference clip's seconds are billed at the take's resolution; reference
-pictures and voices cost nothing more. A storyboard grid costs about as much as one picture, and
-more at a higher image resolution. Quote before you spend, keep the running total in `cast.md`,
-warn at half and four fifths of the budget, and stop at it. A 45-second take takes several
-minutes; say so. Budgets come from the seconds planned, chunk by chunk, never from a count of
-chunks times 45. takes.md has the sums.
+and 1080p four times; a reference clip is billed by its seconds, at the take's resolution;
+reference pictures and voices cost nothing. A two-by-two storyboard grid costs about what one second of a 480p take does
+at 1K and two seconds at 2K. Quote before you spend, keep the running total in `cast.md`, warn at half and
+four fifths of the budget, and stop at it. Budgets come from the seconds planned, chunk by
+chunk, never from a count of chunks times 45. takes.md has the sums.
+
+Every take takes minutes: at 480p a 2-second take about 3 to 4, an 18-second one 7 to 8, a
+45-second one around 15, and longer at 720p and 1080p. Say so before you start it, and while it
+runs do other useful work (the next chunk's prompt, `cast.md`) or tell the person plainly that
+it is still being made.
 
 ## What is not possible yet
 
 - **One generation is at most 45 seconds.** The story is not: a longer story is more chunks.
-- **The model may ignore the prompt in part**: a camera move, the order of shots, a line said by
-  the wrong character, a beat skipped. You see four frames, not motion, and hear nothing; the
-  person judges the take. Name what to check, and retake changing one thing.
-- **Lip sync is not guaranteed**, nor that a voice reference is followed exactly. Short lines,
-  the speaker facing the camera, and one speaker at a time help.
+- **What holds**: numbered, timed shots cut within a quarter second of their stated times; each
+  character keeps their side of the frame and the camera keeps to the line; faces, costumes,
+  and the place hold from their references; no panel number or other text from a reference
+  reaches the video.
+- **The model may ignore the prompt in part**: a camera move, a line said by the wrong
+  character, a beat skipped. You see four frames, not motion, and hear nothing; the person
+  judges the take. Name what to check, and retake changing one thing.
+- **Lip sync is not guaranteed**, and whether a voice reference sets the voice, or NO MUSIC is
+  obeyed, is only heard, so the person listens to the first take with dialogue (Step 5). Short
+  lines, the speaker facing the camera, and one speaker at a time help.
 - **Music generated in a take cannot be removed**; that is why every prompt says NO MUSIC twice.
 - **Text drawn in a frame is unreliable**: titles and captions are added in the edit.
 - **No real person's likeness or voice without their consent**, and no brand or logo that is not

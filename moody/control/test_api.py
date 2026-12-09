@@ -114,7 +114,7 @@ from generation import (
 )
 from scripted_api import ScriptedKeys
 from scripted_fal import (
-    EDIT, FILES, HAPPY_WAN, IMAGE_TO_3D, MESH, MUSIC, QUICK, REALTIME, RETIRED, STORYBOARD, STORYBOARD_EDIT, SUNBURST, TEXT_TO_3D,
+    EDIT, ENDPOINTS, FILES, HAPPY_WAN, IMAGE_TO_3D, MESH, MUSIC, QUICK, REALTIME, RETIRED, STORYBOARD, STORYBOARD_EDIT, SUNBURST, TEXT_TO_3D,
     TEXT_TO_IMAGE, TRAINER, VIDEO, ScriptedFal,
 )
 from scripted_stripe import KEY as STRIPE_KEY, WEBHOOK_SECRET, ScriptedStripe
@@ -10273,6 +10273,29 @@ def test_a_cinematic_take_names_its_pictures_clips_and_voices_as_happy_wan_docum
     assert ended(client, film["id"])[-1]["summary"] == f"1 video, {credits_for(studio, 'video', 0.10 * (12 + 8) * 2)}"
 
 
+def test_a_long_cinematic_take_is_waited_for_longer_than_a_short_one_and_never_past_the_ceiling(studio, fal_catalog, monkeypatch):
+    client, model, agent = studio.client, studio.model, studio.agent
+    film = new_project(client, asks=True)
+    picture_entry(studio, film["id"], "@mara", "Mara")
+    waits: list[float] = []
+    running = agent.generator.run
+
+    def run(endpoint: str, arguments: dict[str, Any], alive: Any, limit_seconds: float) -> Any:
+        waits.append(limit_seconds)
+        return running(endpoint, arguments, alive, limit_seconds)
+
+    monkeypatch.setattr(agent.generator, "run", run)
+    for seconds, resolution in ((2, "480p"), (45, "480p"), (45, "1080p")):
+        model.script(reply(use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=seconds,
+                               resolution=resolution, model="cinematic")), reply(say("Made.")))
+        waiter = answering(studio, film["id"], "once")
+        message(client, film["id"], f"A take of {seconds} seconds at {resolution}")
+        waiter.join()
+    short, long, sharp = waits
+    assert short == agent_module.VIDEO_SECONDS, "a short take keeps the wait every video has"
+    assert short < long < sharp == agent_module.VIDEO_WAIT_CEILING, "a longer or sharper take is waited longer, to the ceiling"
+
+
 def test_a_cinematic_take_past_its_endpoints_limits_is_refused_in_a_sentence_before_anything_is_spent(studio, fal_catalog):
     client, model = studio.client, studio.model
     film = new_project(client)
@@ -10330,10 +10353,18 @@ def test_a_storyboard_runs_on_nano_banana_3_its_edit_with_the_cast_named_in_plai
     assert blank == STORYBOARD and plain["resolution"] == "8K" and "image_urls" not in plain, "without references, the plain endpoint"
     assert best == IMAGE_MODELS["best"][1] and sharp["resolution"] == "4K", "the best model makes the resolution asked for"
     ends = ended(client, film["id"])
-    assert ends[0]["summary"] == f"1 image saved to @board-e01-s01, {credits_for(studio, 'image', 0.18)}", "fal's estimate of a call"
+    assert ends[0]["summary"] == f"1 image saved to @board-e01-s01, {credits_for(studio, 'image', 0.0846)}", "the dollars fal billed"
+    assert ends[1]["summary"].endswith(credits_for(studio, "image", 0.16)), "fal's estimate of a call, where it billed nothing said"
     assert not ends[3]["ok"] and ends[3]["summary"].endswith("The cheap model takes no resolution: its size follows the aspect ratio, so leave resolution out.")
-    assert studio.agent.approval_detail("generate_image", {"prompt": "p", "model": "storyboard", "references": ["@mara"]}) == (
-        f"1 image on the storyboard model ({STORYBOARD_EDIT}): {credits_for(studio, 'image', 0.18)} for this call.")
+
+
+def test_a_storyboard_is_quoted_at_fals_estimate_of_a_call_never_at_its_dollar_unit_per_image(studio, fal_catalog, monkeypatch):
+    asked = {"prompt": "p", "model": "storyboard", "references": ["@mara"]}
+    assert studio.agent.approval_detail("generate_image", asked) == (
+        f"1 image on the storyboard model ({STORYBOARD_EDIT}): {credits_for(studio, 'image', 0.18)} for this call."), "fal's estimate, not $1"
+    monkeypatch.setitem(ENDPOINTS[STORYBOARD_EDIT], "estimate", 0.0)
+    assert studio.agent.approval_detail("generate_image", asked) == (
+        f"1 image on the storyboard model ({STORYBOARD_EDIT}): fal bills it by what it uses and gives no estimate of it before it runs.")
 
 
 def test_the_sound_track_switch_reaches_seedance_as_its_own_field(studio):
