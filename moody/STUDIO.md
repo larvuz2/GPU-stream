@@ -359,7 +359,7 @@ and on Upload-Post the project's profile (a failure there does not keep the
 project). The networks the panel offers are `catalog.json`'s `socials`, each
 `available` or `soon`; the ways this deployment can connect each are the
 health's `socials`, which names Discord only where the deployment can keep a
-credential (`MOODY_SECRET_KEY`), and Instagram, TikTok, and YouTube only where
+credential (`MOODY_SECRET_KEY`), and Instagram, TikTok, YouTube, and X only where
 it has Upload-Post's key (`UPLOAD_POST_API_KEY`); a network it does not name is
 not offered.
 
@@ -408,7 +408,7 @@ project's state lists its socials by id and name each turn, and the agent
 posts to those alone: an id of another project's social is refused as unknown.
 Discord answers a post with the message, whose link the tool returns.
 
-Instagram, TikTok, and YouTube are reached through Upload-Post
+Instagram, TikTok, YouTube, and X are reached through Upload-Post
 (`api.upload-post.com`), where the deployment has its API key
 (`UPLOAD_POST_API_KEY`); without it the health's `socials` does not name them
 and the panel does not offer them. The key never leaves the control plane, and
@@ -421,7 +421,7 @@ only that network to the project's profile (`POST .../socials/{network}/connect`
 they sign in there and press its button back to Moody, which returns them to
 the page they left with `social=returned&network=<network>`. The page then
 reads the profile again (`POST .../socials/sync`), which adds a social for each
-of the three networks connected on it, updates the handle and whether
+of these networks connected on it, updates the handle and whether
 Upload-Post asks for the account to be signed in to again, and forgets one no
 longer connected; the panel does the same each time it opens. `GET .../socials`
 reads Moody's database alone. The same route connects the network again where
@@ -435,16 +435,26 @@ that said plainly.
 
 `social_post` posts to these with the text as the caption: YouTube takes one
 video and a `title` (up to 100 characters); Instagram and TikTok take one
-video, or images (Instagram up to 10, TikTok up to 35). `privacy` is `public`
-(the default), `unlisted` (YouTube alone), or `private` (YouTube and TikTok;
-Instagram has none and refuses it). The files are read whole up to 300 MiB in
+video, or images (Instagram up to 10, TikTok up to 35). X takes text alone
+(Upload-Post's text endpoint), or text with one video or up to 4 images, and
+has no title (one given is refused); its text is one post of up to 280 characters, counted as code
+points (X weighs most emoji and CJK as two and a link as 23), and a
+longer one is refused with its count rather than threaded or cut, so what the
+person approved is what goes out. Upload-Post strips links from X posts unless
+the deployment's plan has its X Links add-on. A post's files and its kind are
+checked by name before any file is read. `privacy` is `public` (the default),
+`unlisted` (YouTube alone), or `private` (YouTube and TikTok; Instagram and X
+have none and refuse it). The files are read whole up to 300 MiB in
 all, which takes any file the library keeps and leaves the agent's worker
 (2 GiB, of which its own program takes near 760 MiB) room for the files and a
 copy of them as the form is sent. Upload-Post publishes in the background: the tool waits up to three
 minutes for its result and returns the post's link, or says the post was
 accepted and is still publishing, with its request id. A social that needs
-reconnecting is refused until it is. The panel's test post is Discord's alone,
-since a post on these is public.
+reconnecting is refused until it is. An X post past the account's daily limit
+(or the plan's daily X allowance) is refused as a 429 saying so, and one X did
+not confirm is reported as possibly out, to be checked on X before posting
+again, and is never sent again on its own. The panel's test post is Discord's
+alone, since a post on these is public.
 
 ## Contract: the control plane's API
 
@@ -460,7 +470,8 @@ GET    /v1/health                          {ok, agent, github, epic, generation,
                                            which integrations are configured, the ways each social network can
                                            be connected here, a network missing where it cannot be (`{"discord":
                                            ["webhook", "oauth"], "instagram": ["upload-post"], "tiktok":
-                                           ["upload-post"], "youtube": ["upload-post"]}` at most, `{}` for none),
+                                           ["upload-post"], "youtube": ["upload-post"], "x": ["upload-post"]}`
+                                           at most, `{}` for none),
                                            the largest file the library takes, and each machine tier's price in
                                            credits an hour, by tier
 GET    /v1/card-frame                      the document an `html` card's frame is opened on, with the policy that
@@ -598,7 +609,7 @@ POST   /v1/projects/{id}/socials/discord/connect
                                            and a channel for the project; 503 without a Discord application, 400
                                            for a return_to off the site, 409 where the project has MAX_SOCIALS
 POST   /v1/projects/{id}/socials/{network}/connect
-                                           for network instagram | tiktok | youtube: {return_to} -> {url}:
+                                           for network instagram | tiktok | youtube | x: {return_to} -> {url}:
                                            Upload-Post's page, good for 48 hours, that connects that network
                                            alone to the project; it sends the person back to
                                            return_to?social=returned&network=<network>, which then calls sync.
@@ -608,8 +619,8 @@ POST   /v1/projects/{id}/socials/{network}/connect
                                            project has MAX_SOCIALS or the deployment's Upload-Post plan has no
                                            profile left, 502 where Upload-Post refused or did not answer
 POST   /v1/projects/{id}/socials/sync      -> {socials: [Social]}: reads the project's Upload-Post profile and
-                                           adds, updates, and forgets the project's Instagram, TikTok, and
-                                           YouTube socials to match it (never its Discord ones), then lists all
+                                           adds, updates, and forgets the project's Instagram, TikTok, YouTube,
+                                           and X socials to match it (never its Discord ones), then lists all
                                            of the project's socials as GET does; where Upload-Post is not
                                            offered here, only lists them. 502 where Upload-Post refused or did
                                            not answer
@@ -623,10 +634,10 @@ POST   /v1/projects/{id}/socials/{social}/test
                                            -> {social, url}: posts one line saying the channel is connected to
                                            the project, and the message's link; 404 as above, 409 where Discord
                                            no longer takes the webhook (deleted in the channel), 502 where it
-                                           did not answer; 400 for an Instagram, TikTok, or YouTube social,
-                                           where a test post would be public
+                                           did not answer; 400 for an Instagram, TikTok, YouTube, or X
+                                           social, where a test post would be public
 DELETE /v1/projects/{id}/socials/{social}  -> 204; forgets it, deletes a webhook Moody made on Discord, and
-                                           disconnects an Instagram, TikTok, or YouTube account from the
+                                           disconnects an Instagram, TikTok, YouTube, or X account from the
                                            project's Upload-Post profile (best effort); 404 as above
 GET    /v1/secrets                         {secrets: [{name, updated_at}]}: the account's secrets, by name; no
                                            route answers a value (Account secrets)
@@ -1188,18 +1199,18 @@ PATCH  /v1/me                              {turn_budget_usd?: number | null, tur
 
 ```text
 Project      also {permissions: {tool: "always"}}
-Social       {id, network: "discord" | "instagram" | "tiktok" | "youtube", name,
+Social       {id, network: "discord" | "instagram" | "tiktok" | "youtube" | "x", name,
               via: "webhook" | "oauth" | "upload-post", server: string | null, handle: string | null,
               url: string | null, needs_reconnect: boolean, connected_at, last_posted_at: string | null}:
               a place one project's agent posts to, listed by that project alone. For Discord, `name`
               is the person's for it, else its server's, else the webhook's in Discord; `server` names
               the server its channel is in where Discord's page did, `null` for a pasted webhook; `url`
               opens the channel in Discord, `null` where Discord did not say its server; `handle` is
-              `null` and `needs_reconnect` false. For Instagram, TikTok, and YouTube (`via:
+              `null` and `needs_reconnect` false. For Instagram, TikTok, YouTube, and X (`via:
               "upload-post"`), `name` is the person's for it, else the account's display name, else its
               handle, else the network's name; `server` is `null`; `handle` is the account's public name
               without its `@`, `null` where Upload-Post did not say it; `url` opens the account's profile
-              (instagram.com/<handle>, tiktok.com/@<handle>, and youtube.com/@<handle> where Upload-Post
+              (instagram.com/<handle>, tiktok.com/@<handle>, x.com/<handle>, and youtube.com/@<handle> where Upload-Post
               gave a YouTube handle with its `@`), `null` otherwise; `needs_reconnect` is true where Upload-Post asks for the account to be signed in to
               again, which the same connect route does. The credential is never in it
 Connector    {id, name, kind: "generation" | "repository" | "search" | "license" | "mcp",

@@ -1401,7 +1401,7 @@
     { "id": "youtube", "name": "YouTube", "status": "available" },
     { "id": "tiktok", "name": "TikTok", "status": "available" },
     { "id": "instagram", "name": "Instagram", "status": "available" },
-    { "id": "x", "name": "X", "status": "soon" },
+    { "id": "x", "name": "X", "status": "available" },
     { "id": "linkedin", "name": "LinkedIn", "status": "soon" },
     { "id": "facebook", "name": "Facebook", "status": "soon" },
     { "id": "threads", "name": "Threads", "status": "soon" },

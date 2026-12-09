@@ -253,7 +253,7 @@ commit the person agreed to in one repository can only merge that
 repository's pull request.
 
 The agent posts work to the project's socials (`tool_social_post`, `socials.py`,
-`uploadpost.py`): a Discord channel, or an Instagram, TikTok, or YouTube
+`uploadpost.py`): a Discord channel, or an Instagram, TikTok, YouTube, or X
 account, the person connected in this project, which the project's state lists
 by id, network, and name each turn; a social connected in another of their
 projects is never listed, named, or posted to here. A post is seen by everyone in
@@ -1958,7 +1958,7 @@ TOOLS = [
     ),
     tool(
         "social_post",
-        "Post to one of this project's socials (a Discord channel, or an Instagram, TikTok, or YouTube account connected "
+        "Post to one of this project's socials (a Discord channel, or an Instagram, TikTok, YouTube, or X account connected "
         "in it), as the project's state lists them: words, with files from the library or the project's folder (a "
         "render, a cut, a still). Everyone there sees it, in the person's name, so post only when the person asks for "
         "a post there in this "
@@ -1968,7 +1968,9 @@ TOOLS = [
         "in words whether to post them too, then post only after they say yes. Discord: up to "
         f"{socials.TEXT_MOST:,} characters and {socials.FILES_MOST} files, 20 MiB a file on a server without boosts, so "
         "export a lighter cut (H.264 MP4, 720p) of a longer video. YouTube: one video and a title. Instagram and TikTok: "
-        "one video, or images (JPG or WebP; Instagram PNG too). text is the caption there, and files go up to "
+        "one video, or images (JPG or WebP; Instagram PNG too). X: text alone (up to "
+        f"{uploadpost.X_TEXT_MOST} characters, no thread), or with up to {uploadpost.IMAGES_MOST[uploadpost.X]} images "
+        "or one video; no title. text is the caption there, and files go up to "
         f"{uploadpost.UPLOAD_MOST_BYTES // (1024 * 1024)} MB in all. Returns the post's link, or that it is still "
         "publishing. With none connected, tell the person to connect one in this project with the + of the Socials panel.",
         {
@@ -1976,13 +1978,14 @@ TOOLS = [
             "text": {
                 "type": "string",
                 "description": f"The message, up to {socials.TEXT_MOST:,} characters, as Discord's Markdown (mentions "
-                "notify nobody); the caption or description elsewhere.",
+                "notify nobody); the caption or description elsewhere, the post itself on X.",
             },
             "title": {"type": "string", "description": "YouTube's title, up to 100 characters; required there."},
             "privacy": {
                 "type": "string",
                 "enum": list(uploadpost.PRIVACIES),
-                "description": "YouTube and TikTok: public (the default), unlisted (YouTube), or private.",
+                "description": "YouTube and TikTok: public (the default), unlisted (YouTube), or private; "
+                "Instagram and X: public alone.",
             },
             "files": {
                 "type": "array",
@@ -7759,7 +7762,11 @@ class Agent:
     # Socials
 
     def socials_state(self, turn: Turn) -> str:
-        """The project state's line of the project's socials: each by id, network, and name, or how one is connected."""
+        """The project state's line of the project's socials: each by id, network, and name, or how one is connected.
+
+        Where an X account is among them, the line says X takes text alone,
+        as Discord does, where Upload-Post's other networks need a file.
+        """
         if not self.sessions.config.social_ways:
             return "Socials: not configured on this deployment"
         connected = self.project_socials(turn)
@@ -7770,7 +7777,8 @@ class Agent:
             for one in connected
         )
         when = "only when the person asks for a post (files to send or show them go to preview)"
-        return f"Socials, which social_post posts to {when}: {listed}"
+        alone = "; X takes text alone" if any(one["network"] == uploadpost.X for one in connected) else ""
+        return f"Socials, which social_post posts to {when}: {listed}{alone}"
 
     def project_socials(self, turn: Turn) -> list[dict[str, Any]]:
         """The socials connected in the turn's project, oldest first, as the page lists them (`Sessions.social_view`)."""
@@ -7812,7 +7820,7 @@ class Agent:
         of their projects, is not posted to. A Discord post is checked against
         what Discord takes (`Sessions.check_post`) before any file is read and
         goes through its webhook (`Sessions.post_social`); an Instagram,
-        TikTok, or YouTube post through the project's Upload-Post profile
+        TikTok, YouTube, or X post through the project's Upload-Post profile
         (`social_post_upload_post`).
 
         Raises:
@@ -7839,11 +7847,12 @@ class Agent:
     def social_post_upload_post(
         self, turn: Turn, row: dict[str, Any], text: str, given: list[dict[str, Any]], title: str, privacy: str
     ) -> Result:
-        """Post to an Instagram, TikTok, or YouTube social through the project's Upload-Post profile.
+        """Post to an Instagram, TikTok, YouTube, or X social through the project's Upload-Post profile.
 
-        A social that needs reconnecting, and files the network does not take
-        by their names (`Sessions.check_upload_post`), are refused before any
-        file is read; the files are then read whole up to
+        A social that needs reconnecting, and files or text the network does
+        not take (`Sessions.check_upload_post`: an X post's mix of files, its
+        fifth image, or its 281st character), are refused before any file is
+        read, and an X post may carry no file at all; the files are then read whole up to
         `uploadpost.UPLOAD_MOST_BYTES`. A post Upload-Post is still publishing
         when the tool stops waiting is reported as accepted, with its request
         id, which is no failure.
