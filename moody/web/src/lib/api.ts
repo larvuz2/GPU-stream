@@ -20,7 +20,7 @@
  *
  * The studio's routes and shapes are the contract in `moody/STUDIO.md`: projects, their engines
  * (sessions with a `project_id`), the agent's event log, the library, GitHub, Epic, and the socials
- * the person's agents post to, which belong to the account rather than a project. The event log is
+ * each project's agent posts to, which belong to the project they were connected in. The event log is
  * read in pages after a cursor; an event whose kind or data this page does not know is skipped,
  * but still moves the cursor past it, so a newer control plane adds kinds without stalling an
  * older page.
@@ -1327,11 +1327,11 @@ const SOCIAL_WAYS = ['webhook', 'oauth'] as const;
 export type SocialWay = (typeof SOCIAL_WAYS)[number];
 
 /**
- * A place the person's agents post to, such as one Discord channel.
+ * A place a project's agent posts to, such as one Discord channel.
  *
- * It belongs to the account, as GitHub does, so every project's agent reaches the same ones. Its
- * credential never leaves the control plane: the page sees what the social is called and where it
- * opens.
+ * It belongs to the one project it was connected in: that project lists it and its agent posts to
+ * it, and every other project has its own, none until one is connected there. Its credential never
+ * leaves the control plane: the page sees what the social is called and where it opens.
  */
 export interface Social {
   /** Its identifier. */
@@ -1363,7 +1363,7 @@ export interface SocialTest {
   url: string | null;
 }
 
-/** The most socials an account connects. */
+/** The most socials a project connects. */
 export const MAX_SOCIALS = 20;
 
 /** The longest name a social takes, in characters. */
@@ -1631,30 +1631,39 @@ export interface ControlPlane {
   connectEpic(returnTo: string): Promise<string>;
   /** Disconnects Epic. */
   disconnectEpic(): Promise<void>;
-  /** Lists the person's socials, oldest first. */
-  socials(): Promise<Social[]>;
+  /** Lists a project's socials, oldest first. Every route of a project's socials rejects with 404 for a project not the person's. */
+  socials(projectId: string): Promise<Social[]>;
   /**
-   * Connects the Discord channel of a webhook the person made, under `name` where they gave one,
-   * else the webhook's own. Rejects with 400 for an address that is not a Discord webhook's, 404
-   * where Discord does not know it, 409 where it is connected already or the account has
-   * {@link MAX_SOCIALS}, 502 where Discord did not answer, and 503 where socials are off.
+   * Connects in a project the Discord channel of a webhook the person made, under `name` where they
+   * gave one, else the webhook's own. Rejects with 400 for an address that is not a Discord
+   * webhook's, 404 where Discord does not know it, 409 where it is connected in the project already
+   * or the project has {@link MAX_SOCIALS}, 502 where Discord did not answer, and 503 where socials
+   * are off.
    */
-  connectDiscordWebhook(url: string, name?: string): Promise<Social>;
+  connectDiscordWebhook(projectId: string, url: string, name?: string): Promise<Social>;
   /**
-   * Returns Discord's page where the person picks a server and a channel, which comes back to
-   * `returnTo` with `?social=connected&social_id=` and the new social's identifier, or
-   * `?social=failed`. Rejects with 503 where the control plane has no Discord application.
+   * Returns Discord's page where the person picks a server and a channel for a project, which comes
+   * back to `returnTo` with `?social=connected&social_id=` and the new social's identifier, or
+   * `?social=failed`. Rejects with 409 where the project has {@link MAX_SOCIALS}, and 503 where the
+   * control plane has no Discord application.
    */
-  connectDiscord(returnTo: string): Promise<string>;
-  /** Renames a social; rejects with 400 for an empty name or one over {@link SOCIAL_NAME_LIMIT} characters. */
-  renameSocial(id: string, name: string): Promise<Social>;
+  connectDiscord(projectId: string, returnTo: string): Promise<string>;
   /**
-   * Posts one line to a social saying it is connected. Rejects with 409 where Discord no longer
-   * takes its webhook (deleted in the channel), and 502 where Discord did not answer.
+   * Renames one of a project's socials; rejects with 400 for an empty name or one over
+   * {@link SOCIAL_NAME_LIMIT} characters, and 404 for a social of another project.
    */
-  testSocial(id: string): Promise<SocialTest>;
-  /** Disconnects a social, deleting on Discord a webhook that Discord's page made for it. */
-  disconnectSocial(id: string): Promise<void>;
+  renameSocial(projectId: string, id: string, name: string): Promise<Social>;
+  /**
+   * Posts one line to one of a project's socials saying it is connected. Rejects with 404 for a
+   * social of another project, 409 where Discord no longer takes its webhook (deleted in the
+   * channel), and 502 where Discord did not answer.
+   */
+  testSocial(projectId: string, id: string): Promise<SocialTest>;
+  /**
+   * Disconnects one of a project's socials, deleting on Discord a webhook that Discord's page made
+   * for it. Rejects with 404 for a social of another project.
+   */
+  disconnectSocial(projectId: string, id: string): Promise<void>;
   /** Tells the control plane, and through it the agent, what became of an app in the person's tab. */
   browserState(projectId: string, app: string, state: BrowserState, error?: string): Promise<void>;
   /**
@@ -2627,7 +2636,7 @@ const isSocialTest: Guard<SocialTest> = (value): value is SocialTest =>
   isRecord(value) && isSocial(value.social) && nullable(isWebUrl)(value.url);
 
 /**
- * Reads the person's socials.
+ * Reads a project's socials.
  *
  * A social connected a way this page does not know is left out, as a connector of an unknown kind
  * is, so a newer control plane adds one without emptying the panel of an older page.
@@ -2985,13 +2994,24 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     projectPath(projectId, `/library/${encodeURIComponent(assetId)}${rest}`);
 
   /**
-   * Builds the path of a social's route.
+   * Builds the path of a route of a project's socials.
    *
+   * @param projectId The project.
+   * @param rest What follows the project's socials' path, with its leading slash.
+   * @returns The path.
+   */
+  const socialsPath = (projectId: string, rest = ''): string => projectPath(projectId, `/socials${rest}`);
+
+  /**
+   * Builds the path of one of a project's socials' route.
+   *
+   * @param projectId The project.
    * @param id The social.
    * @param rest What follows the social's own path, with its leading slash.
    * @returns The path.
    */
-  const socialPath = (id: string, rest = ''): string => `/v1/socials/${encodeURIComponent(id)}${rest}`;
+  const socialPath = (projectId: string, id: string, rest = ''): string =>
+    socialsPath(projectId, `/${encodeURIComponent(id)}${rest}`);
 
   return {
     health: async () => toHealth(expect(await request('GET', '/v1/health', undefined, false), isHealthReport)),
@@ -3154,22 +3174,27 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     disconnectEpic: async () => {
       await request('DELETE', '/v1/epic');
     },
-    socials: async () => parseSocials(await request('GET', '/v1/socials')),
-    connectDiscordWebhook: async (url, name) =>
+    socials: async (projectId) => parseSocials(await request('GET', socialsPath(projectId))),
+    connectDiscordWebhook: async (projectId, url, name) =>
       field(
-        await request('POST', '/v1/socials/discord/webhook', name === undefined ? { url } : { url, name }),
+        await request('POST', socialsPath(projectId, '/discord/webhook'), name === undefined ? { url } : { url, name }),
         'social',
         isSocial,
       ),
-    connectDiscord: async (returnTo) =>
-      field(await request('POST', '/v1/socials/discord/connect', { return_to: returnTo }), 'url', isWebUrl),
-    renameSocial: async (id, name) => field(await request('PATCH', socialPath(id), { name }), 'social', isSocial),
-    testSocial: async (id) => {
-      const answer = expect(await request('POST', socialPath(id, '/test')), isSocialTest);
+    connectDiscord: async (projectId, returnTo) =>
+      field(
+        await request('POST', socialsPath(projectId, '/discord/connect'), { return_to: returnTo }),
+        'url',
+        isWebUrl,
+      ),
+    renameSocial: async (projectId, id, name) =>
+      field(await request('PATCH', socialPath(projectId, id), { name }), 'social', isSocial),
+    testSocial: async (projectId, id) => {
+      const answer = expect(await request('POST', socialPath(projectId, id, '/test')), isSocialTest);
       return { social: answer.social, url: answer.url };
     },
-    disconnectSocial: async (id) => {
-      await request('DELETE', socialPath(id));
+    disconnectSocial: async (projectId, id) => {
+      await request('DELETE', socialPath(projectId, id));
     },
     browserState: async (projectId, app, state, error) => {
       await request(

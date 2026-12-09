@@ -252,13 +252,18 @@ each read from that one repository and nothing kept across them, so a head
 commit the person agreed to in one repository can only merge that
 repository's pull request.
 
-The agent posts work to the person's socials (`tool_social_post`, `socials.py`):
-a Discord channel they connected once for their whole account, which the
-project's state lists by id and name each turn. A post is seen by everyone in
+The agent posts work to the project's socials (`tool_social_post`, `socials.py`):
+a Discord channel the person connected in this project, which the project's
+state lists by id and name each turn; a social connected in another of their
+projects is never listed, named, or posted to here. A post is seen by everyone in
 the channel, in the person's name, so it waits for the person's approval as a
 pull request does, unless they answered "always" for the project, which is what
 a routine that posts each day runs on; only the agent itself, which can ask the
-person, may post. Its files come from the library or the project's folder as a
+person, may post. The approval is no way of asking: the tool's description and
+the state's line tell the agent to post only when the person asks for a post,
+and that files the person asks to be sent or shown go to the conversation
+(`preview`), because a post the person did not ask for reaches everyone in the
+channel the moment they answer "always" once. Its files come from the library or the project's folder as a
 connector call's do (`treg_uploads`), read whole up to what one post carries
 (`socials.UPLOAD_MOST_BYTES`).
 """
@@ -1909,14 +1914,17 @@ TOOLS = [
     ),
     tool(
         "social_post",
-        "Post to one of the person's socials (a Discord channel they connected), as the project's state lists them: a "
+        "Post to one of this project's socials (a Discord channel connected in it), as the project's state lists them: a "
         "message, with files from the library or the project's folder (a render, a cut, a still). Everyone in that "
-        "channel sees it, in the person's name, so post only what the person asked to be posted, or what a routine they "
-        "set up posts; they approve each post unless they allowed it always. A post holds "
+        "channel sees it, in the person's name, so post only when the person asks for a post there in this "
+        "conversation (naming Discord, the channel, or posting), or a routine they set up says to. Being asked to send, "
+        "show, or give the person files means this conversation: show them with `preview`, never post them. The "
+        "approval a post waits for is not a way to ask: where a request might mean either, show the files here and ask "
+        "in words whether to post them too, then post only after they say yes. A post holds "
         f"{socials.TEXT_MOST:,} characters and {socials.FILES_MOST} files. Discord takes 20 MiB a file on a server "
         "without boosts and refuses more: export a lighter cut (H.264 MP4, 720p) of a longer video rather than the "
-        "master. Returns the post's link. With none connected, tell the person to connect one with the + of the "
-        "Socials panel.",
+        "master. Returns the post's link. With none connected, tell the person to connect one in this project with the + "
+        "of the Socials panel.",
         {
             "social": {"type": "string", "description": "The social's id, as the project's state lists it."},
             "text": {
@@ -7542,19 +7550,25 @@ class Agent:
     # Socials
 
     def socials_state(self, turn: Turn) -> str:
-        """The project state's line of the person's socials: each by id, network, and name, or how one is connected."""
+        """The project state's line of the project's socials: each by id, network, and name, or how one is connected."""
         if not self.sessions.config.social_ways:
             return "Socials: not configured on this deployment"
-        connected = self.sessions.socials(turn.user)
+        connected = self.project_socials(turn)
         if not connected:
             return "Socials: none connected; the person connects one with the + of the Socials panel"
         listed = "; ".join(f"{one['id']} ({one['network'].title()}: {one['name']})" for one in connected)
-        return f"Socials, which social_post posts to: {listed}"
+        when = "only when the person asks for a post (files to send or show them go to preview)"
+        return f"Socials, which social_post posts to {when}: {listed}"
+
+    def project_socials(self, turn: Turn) -> list[dict[str, Any]]:
+        """The socials connected in the turn's project, oldest first, as the page lists them (`Sessions.social_view`)."""
+        rows = self.sessions.social_rows(turn.user.id, turn.project["id"])
+        return [self.sessions.social_view(row) for row in rows]
 
     def social_title(self, turn: Turn, social_id: str) -> str:
-        """What a post's title calls its social: its name and network, or "a social" for an id that is none of theirs."""
+        """What a post's title calls its social: its name and network, or "a social" for an id that is none of the project's."""
         try:
-            row = self.sessions.social_row(turn.user.id, social_id)
+            row = self.sessions.social_row(turn.user.id, turn.project["id"], social_id)
         except Refused:
             return "a social"
         return f"{row['name']} on {row['network'].title()}"
@@ -7562,21 +7576,22 @@ class Agent:
     def tool_social_post(
         self, turn: Turn, social: str, text: str = "", files: list[dict[str, Any]] | None = None
     ) -> Result:
-        """Post to one of the person's socials, with files from the library or the project's folder (`Sessions.post_social`).
+        """Post to one of the project's socials, with files from the library or the project's folder (`Sessions.post_social`).
 
-        The social is read afresh, so one the person disconnected during the
-        turn is not posted to, and the post is checked against what Discord
-        takes (`Sessions.check_post`) before any file is read.
+        The social is read afresh, and only among the turn's project's, so one
+        the person disconnected during the turn, or one connected in another
+        of their projects, is not posted to; the post is checked against what
+        Discord takes (`Sessions.check_post`) before any file is read.
 
         Raises:
-            Refused: 404 for an id that is none of the person's socials, naming those that are; and as
+            Refused: 404 for an id that is none of the project's socials, naming those that are; and as
                 `check_post`, `treg_uploads`, and `post_social` do.
         """
         try:
-            row = self.sessions.social_row(turn.user.id, social)
+            row = self.sessions.social_row(turn.user.id, turn.project["id"], social)
         except Refused as missing:
-            connected = ", ".join(f"{one['id']} ({one['name']})" for one in self.sessions.socials(turn.user))
-            raise Refused(404, f"No social of the person's has the id {social}; connected: {connected or 'none'}.") from missing
+            connected = ", ".join(f"{one['id']} ({one['name']})" for one in self.project_socials(turn))
+            raise Refused(404, f"No social of this project has the id {social}; connected: {connected or 'none'}.") from missing
         given = files or []
         self.sessions.check_post(text, len(given))
         named = [{**one, "field": f"files[{index}]"} for index, one in enumerate(given)]

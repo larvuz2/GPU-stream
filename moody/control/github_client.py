@@ -174,13 +174,25 @@ def _unb64(text: str) -> bytes:
     return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
 
 
-def sign_state(secret: str, user_id: str, return_to: str, now: float | None = None, flow: str = GITHUB_FLOW) -> str:
-    """The `state` of an authorization of one flow: the user and the page to return to, expiring, under an HMAC."""
+def sign_state(
+    secret: str,
+    user_id: str,
+    return_to: str,
+    now: float | None = None,
+    flow: str = GITHUB_FLOW,
+    project_id: str | None = None,
+) -> str:
+    """The `state` of an authorization of one flow: the user and the page to return to, expiring, under an HMAC.
+
+    A flow that connects something to one project, as Discord's does, names
+    it (`project_id`, read back as `p`), signed with the rest.
+    """
     payload = {
         "u": user_id,
         "r": return_to,
         "e": int((now if now is not None else time.time()) + STATE_SECONDS),
         "n": secrets.token_urlsafe(8),
+        **({"p": project_id} if project_id is not None else {}),
     }
     body = _b64(json.dumps(payload, separators=(",", ":")).encode())
     mac = hmac.new(_key(secret, f"{flow} state"), body.encode(), hashlib.sha256).digest()

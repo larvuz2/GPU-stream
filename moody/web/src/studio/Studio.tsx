@@ -73,11 +73,8 @@ import { AGENT, BILLING, CONNECTIONS, PROFILE, targetInAddress, writeTabToAddres
 import { Sidebar } from './Sidebar';
 import type { StreamStandIn } from './Stage';
 import { Uninvited } from './Uninvited';
-import { connected, useAccount, useAgentChoices, useEpic, useGitHub, useProjects, useSocials } from './useAccount';
+import { PROJECT_PARAMETER, connected, useAccount, useAgentChoices, useEpic, useGitHub, useProjects } from './useAccount';
 import { SidebarButton, Workspace } from './Workspace';
-
-/** The query parameter that names the open project. */
-const PROJECT_PARAMETER = 'project';
 
 /** The narrowest and widest the right column can be dragged, in pixels. */
 const PANE_MIN = 320;
@@ -154,7 +151,6 @@ export function Studio({
   const projects = useProjects(client, restored?.projects ?? null);
   const github = useGitHub(client);
   const epic = useEpic(client);
-  const socials = useSocials(client);
   // Held here rather than in a project, so that switching projects does not show the return again.
   const [socialReturn, setSocialReturn] = useState(socialReturned);
   const agent = useAgentChoices(client, restored?.offer ?? null);
@@ -376,7 +372,6 @@ export function Studio({
               githubReturned={githubReturned}
               epic={epic}
               epicReturned={epicReturned}
-              socials={socials}
               socialReturned={socialReturn}
               onSocialReturnTaken={takeSocialReturn}
               focus={focus}
