@@ -88,7 +88,6 @@ export const comparePages: readonly ContentPage[] = [
           'Unreal Engine, for real-time worlds, under your own Epic account.',
           'FilmCraft, a full non-linear editor for the cut, the grade, and the mix, and the Cut Room, where the agent assembles takes by command.',
           'PhotoCraft for stills, SoundCraft for music, and CADCraft, VectorCraft, and LightCraft for drawings, vectors, and photos.',
-          'Nuke, for compositing, on the team plan with your own Foundry license.',
         ],
       },
       {
@@ -195,7 +194,7 @@ export const comparePages: readonly ContentPage[] = [
         'Repair this STL of a phone stand so it prints cleanly and give me the fixed file',
       ],
     },
-    apps: ['blender', 'unreal', 'nuke', 'filmcraft', 'photocraft', 'cadcraft'],
+    apps: ['blender', 'unreal', 'filmcraft', 'photocraft', 'cadcraft'],
     sections: [
       {
         heading: 'What Vagon is: a cloud computer in your browser',
@@ -213,7 +212,6 @@ export const comparePages: readonly ContentPage[] = [
         bullets: [
           'Blender: the agent models, lights, animates, and renders by Python script in the window you watch, shows a quick glimpse before any full render, and exports STL, GLB, OBJ, FBX, or USD. More on [Blender online](/blender-online/).',
           'Unreal Engine: real-time worlds with Blender beside it, under your own Epic account, which you sign in to, or make, on the machine.',
-          'Nuke: node-based compositing, on the team plan with your own Foundry license.',
           'FilmCraft and the Cut Room for editing, PhotoCraft for stills, SoundCraft for music, and CADCraft, VectorCraft, and LightCraft for drawings, vectors, and photos.',
           'Generation in the same conversation: images from Google’s Nano Banana Pro or ByteDance’s Seedream 5.5, video from ByteDance’s Seedance 2.5, music from MiniMax Music 3, sound effects from ElevenLabs, and voices from Google’s Gemini 3.8 Flash TTS.',
         ],
@@ -283,7 +281,7 @@ export const comparePages: readonly ContentPage[] = [
       {
         question: 'Can I install any app on Moody, like on a cloud PC?',
         answer:
-          'No. Moody runs the apps in its catalog, prepared for its agent to drive: Blender, Unreal Engine, Nuke on the team plan with your own Foundry license, and Moody’s own editors and design apps. A general-purpose cloud PC such as Vagon’s lets you install other software.',
+          'No. Moody runs the apps in its catalog, prepared for its agent to drive: Blender, Unreal Engine, and Moody’s own editors and design apps. A general-purpose cloud PC such as Vagon’s lets you install other software.',
       },
       {
         question: 'Does Vagon include an AI agent?',
@@ -369,7 +367,7 @@ export const comparePages: readonly ContentPage[] = [
         bullets: [
           'You want an agent to carry the whole film, from the first question to the final cut, and to ask you only the decisions that are yours.',
           'The film needs a finish in a full editor: a grade, a mix on tracks, titles and captions, or a ProRes master.',
-          'The project reaches beyond video: a 3D set built in Blender, a world in Unreal Engine, a score, a poster, or a VFX comp in Nuke, on the team plan with your own Foundry license.',
+          'The project reaches beyond video: a 3D set built in Blender, a world in Unreal Engine, a score, or a poster.',
           'You want to know the cost first: the shot list prices every shot, the agent asks once with the total before a batch, and it warns you as the spend nears your budget.',
         ],
       },

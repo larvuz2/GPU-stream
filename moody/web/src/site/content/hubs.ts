@@ -74,7 +74,7 @@ const OPEN_SOURCE_APPS = allOf.format(
   liveApps.filter((app) => app.source.startsWith('https://github.com/')).map((app) => app.name),
 );
 
-/** The apps open to the team's accounts only (Nuke), each with its person's own license. */
+/** The apps only Moody's own team can start (Nuke), which are not open to the public yet. */
 const TEAM_APPS: readonly CatalogApp[] = catalog.apps.filter((app) => app.status === 'team');
 
 /** The GPUs the tiers offer: "NVIDIA T4, L4, and A10". */
@@ -231,7 +231,7 @@ export const hubPages: readonly ContentPage[] = [
         'A vertical series of five one-minute episodes about two roommates who run a food truck',
       ],
     },
-    apps: ['filmcraft', 'blender', 'unreal', 'cutroom', 'photocraft', 'soundcraft', 'threejs', 'cadcraft', 'vectorcraft', 'lightcraft', 'hyperframes', 'nuke'],
+    apps: ['filmcraft', 'blender', 'unreal', 'cutroom', 'photocraft', 'soundcraft', 'threejs', 'cadcraft', 'vectorcraft', 'lightcraft', 'hyperframes'],
     sections: [
       {
         heading: 'What creative AI means today',
@@ -255,7 +255,7 @@ export const hubPages: readonly ContentPage[] = [
           `A Moody project starts in one of ${catalog.disciplines.length} disciplines, and each comes with the apps its work needs. These are the kinds of work you can do today, with the pages that go deeper into each:`,
         ],
         bullets: [
-          'Film and video: write or bring a script, build the cast, generate shots, and cut them in the Cut Room or FilmCraft with music and voice. See the [AI film maker](/ai-film-maker/), the [AI video generator](/ai-video-generator/), and the [AI video editor](/ai-video-editor/). Nuke is there for VFX compositing on team accounts only, with each person’s own Foundry license.',
+          'Film and video: write or bring a script, build the cast, generate shots, and cut them in the Cut Room or FilmCraft with music and voice. See the [AI film maker](/ai-film-maker/), the [AI video generator](/ai-video-generator/), and the [AI video editor](/ai-video-editor/).',
           'Images and art: reference sheets, concept art, illustration, key art, and stills, generated and then retouched in PhotoCraft. See the [AI image generator](/ai-image-generator/) and the [AI art generator](/ai-art-generator/).',
           'Music and sound: songs with lyrics or instrumentals, sound effects, and voices, arranged in SoundCraft, a digital audio workstation. See the [AI music generator](/ai-music-generator/) and the [AI voice generator](/ai-voice-generator/).',
           '3D: modeling, lighting, animation, and rendering in Blender, which the agent drives by Python script in the window you watch. See [Blender online](/blender-online/), and [Blender MCP](/blender-mcp/) for driving Moody’s Blender from an agent of your own.',
@@ -284,7 +284,7 @@ export const hubPages: readonly ContentPage[] = [
         paragraphs: [
           'Generation takes time and varies by model: seconds for an image, minutes for a video. A generated video is a shot, not a film. Moody’s default video model makes clips of 4 to 14 seconds, up to 30 on its fast variant, so a longer piece is many shots planned, generated, and cut together, which is the work the agent organizes for you.',
           'Models do not always follow a prompt, and a face can drift from one shot to the next. Moody reduces that with reference images: each character, place, and prop in the library has pictures you approved, and every shot is generated from them. You still review the results, and each new video take waits for your approval.',
-          'Some software comes with license terms of its own. Unreal Engine needs a GPU machine and your own Epic account, which is free to make. Nuke is open to team accounts only, and each person signs in with their own Foundry license. Moody is not affiliated with Epic Games, Foundry, or the Blender Foundation.',
+          'Some software comes with license terms of its own. Unreal Engine needs a GPU machine and your own Epic account, which is free to make. Moody is not affiliated with Epic Games or the Blender Foundation.',
         ],
       },
       {
@@ -539,7 +539,7 @@ export const hubPages: readonly ContentPage[] = [
         'A sci-fi short with a cast I can bring back for a sequel',
       ],
     },
-    apps: ['filmcraft', 'blender', 'unreal', 'nuke', 'photocraft', 'soundcraft', 'cadcraft', 'vectorcraft', 'lightcraft', 'cutroom'],
+    apps: ['filmcraft', 'blender', 'unreal', 'photocraft', 'soundcraft', 'cadcraft', 'vectorcraft', 'lightcraft', 'cutroom'],
     sections: [
       {
         heading: 'Inside the AI creative studio',
@@ -573,9 +573,9 @@ export const hubPages: readonly ContentPage[] = [
         heading: 'Creative apps on cloud GPUs and in your tab',
         paragraphs: [
           `The apps are real creative software: ${LIVE_APPS}. Most run on a cloud machine and stream to your tab, so nothing is installed and your computer only plays the picture. Machines come in ${catalog.tiers.length} tiers: ${TIERS}. You can pick the region a machine runs in, ${oneOf.format(namedRegions.map((region) => region.name))}, or leave it on automatic. The Environment panel shows each tier’s rate in credits an hour and how long your balance lasts on it.`,
-          'Each app has a page of its own: [Blender online](/blender-online/), [Unreal Engine online](/unreal-engine-online/), [Nuke online](/nuke-online/), and the [Three.js editor](/three-js-editor/).',
+          'Each app has a page of its own: [Blender online](/blender-online/), [Unreal Engine online](/unreal-engine-online/), and the [Three.js editor](/three-js-editor/).',
           `${TAB_APPS} also run inside your tab, with no machine and no machine credits, and a games project’s Three.js game plays there from the moment the project opens. What a tab cannot do, such as FilmCraft’s H.264 export or work that goes on while you are away, moves to a cloud machine with the project.`,
-          `Every app of a project opens the same project folder. An app with no activity for ${IDLE_SHUTDOWN_MINUTES} minutes shuts itself down, saving into that folder, and the next machine of that app in the project reopens the work. Unreal Engine runs on a GPU tier with your own Epic account. Nuke is open to team accounts only, with each person’s own Foundry license.`,
+          `Every app of a project opens the same project folder. An app with no activity for ${IDLE_SHUTDOWN_MINUTES} minutes shuts itself down, saving into that folder, and the next machine of that app in the project reopens the work. Unreal Engine runs on a GPU tier with your own Epic account.`,
         ],
       },
       {
@@ -583,7 +583,7 @@ export const hubPages: readonly ContentPage[] = [
         paragraphs: [
           'A Moody project belongs to the account that made it; projects are not shared between accounts inside the studio. Teams work together through the places their work already lives.',
           'Link a project to a GitHub repository, new or existing, and the agent reads it and saves the script, the library, and the shot list to a branch of its own, named for that project. Teammates who link their own projects to the same repository each get their own branch, nothing the agent does touches the default branch, and its work reaches the team as a pull request you ask for and merge once every check has passed. An Unreal Engine machine of a linked project starts with a clone of the repository.',
-          'Connect a Discord channel and the agent can post renders, cuts, and stills there for the team to see, after you approve each post. For VFX compositing, Nuke is open to team accounts only, and each person signs in with their own Foundry license inside the session.',
+          'Connect a Discord channel and the agent can post renders, cuts, and stills there for the team to see, after you approve each post.',
         ],
       },
       {
@@ -646,7 +646,7 @@ export const hubPages: readonly ContentPage[] = [
       'cloud-workstation',
       'ai-film-studio',
       'blender-online',
-      'nuke-online',
+      'unreal-engine-online',
     ],
     updated: '2026-12-09',
   },
@@ -798,7 +798,7 @@ export const hubPages: readonly ContentPage[] = [
         'Three gig poster options for my band, so I can pick one',
       ],
     },
-    apps: ['blender', 'filmcraft', 'unreal', 'nuke', 'photocraft', 'soundcraft', 'cutroom', 'cadcraft'],
+    apps: ['blender', 'filmcraft', 'unreal', 'photocraft', 'soundcraft', 'cutroom', 'cadcraft'],
     sections: [
       {
         heading: 'Moody plans and prices',
@@ -844,12 +844,6 @@ export const hubPages: readonly ContentPage[] = [
           'Keeping projects, their libraries, and their versions uses no credits.',
           'With your own Anthropic key, Claude turns use no credits; Anthropic bills you for them.',
           'The Epic account Unreal Engine needs is free to make, on Epic’s own page.',
-        ],
-      },
-      {
-        heading: 'Nuke and team accounts',
-        paragraphs: [
-          `${TEAM_APPS.length === 0 ? 'Nuke' : allOf.format(TEAM_APPS.map((app) => app.name))}, Foundry’s node-based compositing app, is open to team accounts only, and each person signs in with their own Foundry license inside the session. Foundry licenses Nuke per person, and offering it beyond the team needs Foundry’s agreement, so for now other accounts cannot start it. On a team account, its machine time is charged in credits like any other app’s, and the Foundry license is between you and Foundry. Moody is not affiliated with Foundry. See [Nuke online](/nuke-online/).`,
         ],
       },
     ],
@@ -924,7 +918,7 @@ export const hubPages: readonly ContentPage[] = [
         'A two-minute cartoon for kids about brushing teeth, with a song they can sing along to',
       ],
     },
-    apps: ['filmcraft', 'blender', 'unreal', 'cutroom', 'photocraft', 'soundcraft', 'threejs', 'cadcraft', 'vectorcraft', 'lightcraft', 'hyperframes', 'nuke'],
+    apps: ['filmcraft', 'blender', 'unreal', 'cutroom', 'photocraft', 'soundcraft', 'threejs', 'cadcraft', 'vectorcraft', 'lightcraft', 'hyperframes'],
     sections: [
       {
         heading: 'Moody in one paragraph',
@@ -949,11 +943,11 @@ export const hubPages: readonly ContentPage[] = [
       {
         heading: 'The apps Moody runs',
         paragraphs: [
-          `These are the apps Moody runs today: ${liveApps.length} open to every account, and ${allOf.format(TEAM_APPS.map((app) => app.name))} to team accounts only. ${TAB_APPS} can also run inside the browser tab with no machine, and the Three.js game always plays there; the rest run on cloud machines and stream to the tab. ${OPEN_SOURCE_APPS} are open-source software. Blender, Unreal Engine, Three.js, Nuke, and HyperFrames are made by others and named here as what they are; Moody is not affiliated with their makers.`,
+          `These are the apps Moody runs today: ${liveApps.length} open to every account, while ${allOf.format(TEAM_APPS.map((app) => app.name))} runs only for Moody’s own team and is not open to the public yet. ${TAB_APPS} can also run inside the browser tab with no machine, and the Three.js game always plays there; the rest run on cloud machines and stream to the tab. ${OPEN_SOURCE_APPS} are open-source software. Blender, Unreal Engine, Three.js, Nuke, and HyperFrames are made by others and named here as what they are; Moody is not affiliated with their makers.`,
         ],
         bullets: [
           ...liveApps.map(appLine),
-          ...TEAM_APPS.map((app) => `${appLine(app)} Open to team accounts only.`),
+          ...TEAM_APPS.map((app) => `${appLine(app)} Not open to the public yet.`),
         ],
       },
       {
