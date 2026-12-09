@@ -395,7 +395,7 @@ REPO_NAME = re.compile(r"[A-Za-z0-9._-]{1,100}")
 REPO_FULL_NAME = re.compile(r"[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}")
 # The most repositories one project links, which the database holds it to (`projects_github_repos_check`)
 LINKED_REPO_LIMIT = 8
-# The most socials one account connects
+# The most socials one project connects
 MAX_SOCIALS = 20
 BRANCH_NAME = re.compile(r"[A-Za-z0-9._/-]{1,250}")
 # A GitHub App user token with less than this left is refreshed before it is used
@@ -2899,9 +2899,17 @@ class Sessions:
         return self.public_project(self.store.update("projects", changes, id=f"eq.{row['id']}")[0])
 
     def delete_project(self, user: User, project_id: str) -> None:
-        """Delete the user's project, with its turn ended, its engines and workspace stopped, and its library's files removed."""
+        """Delete the user's project, with its turn ended, its engines and workspace stopped, and its library's files removed.
+
+        Its socials go with its row, and the webhooks Moody made for them on
+        Discord's page are deleted there first (`forget_social_webhook`), as
+        disconnecting each would; a webhook Discord does not delete is logged
+        and the project is deleted all the same.
+        """
         row = self.owned_project(user, project_id)
         self.store.rpc("moody_stop_turn", p_project=row["id"], p_user=user.id, p_stale_seconds=0)
+        for social in self.social_rows(user.id, row["id"]):
+            self.forget_social_webhook(social)
         engines = self.store.rows(
             "sessions", project_id=f"eq.{row['id']}", user_id=f"eq.{user.id}", status=f"in.({','.join(OPEN)})"
         )
@@ -5261,7 +5269,7 @@ class Sessions:
         self.store.delete("epic_connections", user_id=f"eq.{user.id}")
         return self.epic_status(user)
 
-    # Socials: the places the agents of every project of an account post to (`socials.py`)
+    # Socials: the places a project's agent posts to, each connected in that project alone (`socials.py`)
 
     @staticmethod
     def social_view(row: dict[str, Any]) -> dict[str, Any]:
@@ -5278,24 +5286,56 @@ class Sessions:
             "last_posted_at": row.get("last_posted_at"),
         }
 
-    def social_rows(self, user_id: str) -> list[dict[str, Any]]:
-        """The rows of an account's socials, oldest first."""
-        return self.store.rows("social_accounts", user_id=f"eq.{user_id}", order="created_at.asc")
+    def social_rows(self, user_id: str, project_id: str) -> list[dict[str, Any]]:
+        """The rows of a project's socials, oldest first; the account's id is matched too, so another's project has none."""
+        return self.store.rows(
+            "social_accounts", project_id=f"eq.{project_id}", user_id=f"eq.{user_id}", order="created_at.asc"
+        )
 
-    def socials(self, user: User) -> list[dict[str, Any]]:
-        """The user's connected socials, oldest first (`social_view`)."""
-        return [self.social_view(row) for row in self.social_rows(user.id)]
-
-    def social_row(self, user_id: str, social_id: str) -> dict[str, Any]:
-        """The row of one of an account's socials.
+    def socials(self, user: User, project_id: str) -> list[dict[str, Any]]:
+        """The socials connected in one of the user's projects, oldest first (`social_view`).
 
         Raises:
-            Refused: 404 where the account has none of that id, which is also what another account's is to it.
+            Refused: 404 as `owned_project` does.
         """
-        rows = self.store.rows("social_accounts", id=f"eq.{social_id}", user_id=f"eq.{user_id}") if is_id(social_id) else []
+        project = self.owned_project(user, project_id)
+        return [self.social_view(row) for row in self.social_rows(user.id, project["id"])]
+
+    def social_row(self, user_id: str, project_id: str, social_id: str) -> dict[str, Any]:
+        """The row of one of a project's socials.
+
+        Raises:
+            Refused: 404 where the project has none of that id, which is also what a social of another of the
+                account's projects, or of another account, is to it.
+        """
+        rows = (
+            self.store.rows("social_accounts", id=f"eq.{social_id}", project_id=f"eq.{project_id}", user_id=f"eq.{user_id}")
+            if is_id(social_id) and is_id(project_id)
+            else []
+        )
         if not rows:
             raise Refused(404, "No such social.")
         return rows[0]
+
+    def project_social(self, user: User, project_id: str, social_id: str) -> dict[str, Any]:
+        """The row of one of the socials of one of the user's projects.
+
+        Raises:
+            Refused: 404 as `owned_project` does for the project, and as `social_row` does for the social.
+        """
+        project = self.owned_project(user, project_id)
+        return self.social_row(user.id, project["id"], social_id)
+
+    def social_room(self, user_id: str, project_id: str) -> list[dict[str, Any]]:
+        """A project's socials, where it may connect one more.
+
+        Raises:
+            Refused: 409 where it has `MAX_SOCIALS` already.
+        """
+        rows = self.social_rows(user_id, project_id)
+        if len(rows) >= MAX_SOCIALS:
+            raise Refused(409, f"A project connects up to {MAX_SOCIALS} socials. Disconnect one first.")
+        return rows
 
     def require_social_way(self, way: str) -> None:
         """Refuse where this deployment cannot connect Discord this way (`Config.social_ways`).
@@ -5321,26 +5361,27 @@ class Sessions:
             raise Refused(400, f"Name it in at most {socials.NAME_MOST} characters.")
         return name
 
-    def keep_social(self, user_id: str, webhook: Webhook, via: str, name: str) -> dict[str, Any]:
-        """Keep a webhook as one of an account's socials, its address sealed, and return its row.
+    def keep_social(self, user_id: str, project_id: str, webhook: Webhook, via: str, name: str) -> dict[str, Any]:
+        """Keep a webhook as one of a project's socials, its address sealed, and return its row.
 
         It is called what the person named it, else after the server its
-        channel is in where Discord's page said, else after the webhook.
+        channel is in where Discord's page said, else after the webhook. The
+        same webhook may be a social of another project too, each its own.
 
         Raises:
-            Refused: 409 where the account has this webhook connected already, or `MAX_SOCIALS` socials.
+            Refused: 409 where the project has this webhook connected already, or `MAX_SOCIALS` socials.
         """
-        rows = self.social_rows(user_id)
+        rows = self.social_rows(user_id, project_id)
         same = next((row for row in rows if row["network"] == socials.DISCORD and row["external_id"] == webhook.id), None)
         if same is not None:
             raise Refused(409, f"This channel's webhook is connected already, as {same['name']}.")
-        if len(rows) >= MAX_SOCIALS:
-            raise Refused(409, f"An account connects up to {MAX_SOCIALS} socials. Disconnect one first.")
+        self.social_room(user_id, project_id)
         try:
             return self.store.insert(
                 "social_accounts",
                 {
                     "user_id": user_id,
+                    "project_id": project_id,
                     "network": socials.DISCORD,
                     "name": name or " ".join((webhook.server or webhook.name).split())[: socials.NAME_MOST] or "Discord",
                     "via": via,
@@ -5354,17 +5395,18 @@ class Sessions:
         except Taken:
             raise Refused(409, "This channel's webhook is connected already.") from None
 
-    def connect_discord_webhook(self, user: User, url: str, name: str | None = None) -> dict[str, Any]:
-        """Connect the Discord channel of a webhook the person made and pasted, once Discord says it is one.
+    def connect_discord_webhook(self, user: User, project_id: str, url: str, name: str | None = None) -> dict[str, Any]:
+        """Connect to one of the user's projects the Discord channel of a webhook the person pasted, once Discord knows it.
 
         The address is taken only where it is a Discord webhook's, and is
         rebuilt on Discord's own API (`socials.webhook_address`), so nothing
-        the person wrote is requested as it was written.
+        the person wrote is requested as it was written. The project is
+        checked before Discord is asked anything.
 
         Raises:
-            Refused: 400 for an address that is not a Discord webhook's or a name too long, 404 where Discord does
-                not know the webhook, 409 as `keep_social` does, 502 where Discord did not answer, 503 as
-                `require_social_way` does.
+            Refused: 400 for an address that is not a Discord webhook's or a name too long, 404 for a project
+                that is not the user's or where Discord does not know the webhook, 409 as `keep_social` does, 502
+                where Discord did not answer, 503 as `require_social_way` does.
         """
         self.require_social_way(socials.PASTED)
         found = socials.webhook_address(url)
@@ -5376,6 +5418,8 @@ class Sessions:
             )
         chosen = self.social_name(name)
         self.me(user)
+        project = self.owned_project(user, project_id)
+        self.social_room(user.id, project["id"])
         try:
             webhook = self.discord.webhook(*found)
         except DiscordError as error:
@@ -5384,39 +5428,45 @@ class Sessions:
             raise Refused(502, f"Discord refused: {error.message}") from error
         except httpx.HTTPError as error:
             raise Refused(502, "Discord did not answer. Try again in a moment.") from error
-        return self.social_view(self.keep_social(user.id, webhook, socials.PASTED, chosen))
+        return self.social_view(self.keep_social(user.id, project["id"], webhook, socials.PASTED, chosen))
 
-    def discord_connect(self, user: User, return_to: str, api_url: str) -> str:
-        """The address of Discord's authorization page, where the person picks a server and a channel to post to.
+    def discord_connect(self, user: User, project_id: str, return_to: str, api_url: str) -> str:
+        """The address of Discord's authorization page, where the person picks a channel for a project to post to.
+
+        The project travels in the signed state, since Discord's callback is
+        one address for every project (`discord_callback`).
 
         Raises:
-            Refused: 503 as `require_social_way` does, 400 for a `return_to` that is not a page of the site, 409
-                where the account has `MAX_SOCIALS` socials already.
+            Refused: 503 as `require_social_way` does, 400 for a `return_to` that is not a page of the site, 404
+                for a project that is not the user's, 409 where it has `MAX_SOCIALS` socials already.
         """
         self.require_social_way(socials.AUTHORIZED)
         if not self.site_page(return_to):
             raise Refused(400, "return_to has to be a page of this site.")
         self.me(user)
-        if len(self.social_rows(user.id)) >= MAX_SOCIALS:
-            raise Refused(409, f"An account connects up to {MAX_SOCIALS} socials. Disconnect one first.")
-        state = sign_state(self.config.secret_key, user.id, return_to, flow=socials.FLOW)
+        project = self.owned_project(user, project_id)
+        self.social_room(user.id, project["id"])
+        state = sign_state(self.config.secret_key, user.id, return_to, flow=socials.FLOW, project_id=project["id"])
         return socials.authorize_url(self.config.discord_client_id, self.callback_url(api_url, "socials/discord"), state)
 
     def discord_callback(self, code: str, state: str, error: str, api_url: str) -> str:
         """Keep the webhook Discord made in the channel the person picked, and return the page to send them on to.
 
         The state, signed by `discord_connect`, is what says whom the webhook
-        is for. A webhook Discord made that cannot be kept (the account
-        reached its limit meanwhile) is deleted on Discord again, so the
-        channel is not left with one nothing posts through.
+        is for and in which of their projects; the project is read again here,
+        so one deleted meanwhile, or not the person's, gets nothing. A webhook
+        Discord made that cannot be kept (the project is gone, reached its
+        limit meanwhile, or the database refused the row) is deleted on
+        Discord again, so the channel is not left with one nothing posts
+        through.
 
         Raises:
-            Refused: 400 for a state this deployment did not sign for Discord, one that expired, or one naming a
-                page off the site; then nothing is exchanged and no page is visited.
+            Refused: 400 for a state this deployment did not sign for Discord, one that expired, one naming no
+                project, or one naming a page off the site; then nothing is exchanged and no page is visited.
         """
         ways = self.config.social_ways.get(socials.DISCORD, [])
         payload = read_state(self.config.secret_key, state, flow=socials.FLOW) if socials.AUTHORIZED in ways else None
-        if payload is None or not self.site_page(payload["r"]):
+        if payload is None or not self.site_page(payload["r"]) or not isinstance(payload.get("p"), str):
             raise Refused(400, "This Discord link is not valid. Start again from Moody.")
         if error or not code:
             return with_query(payload["r"], social="failed")
@@ -5430,8 +5480,9 @@ class Sessions:
         except (DiscordError, httpx.HTTPError):
             return with_query(payload["r"], social="failed")
         try:
-            row = self.keep_social(payload["u"], webhook, socials.AUTHORIZED, "")
-        except Refused:
+            project = self.owned_project(User(payload["u"], ""), payload["p"])
+            row = self.keep_social(payload["u"], project["id"], webhook, socials.AUTHORIZED, "")
+        except (Refused, httpx.HTTPError):
             self.forget_webhook(webhook)
             return with_query(payload["r"], social="failed")
         return with_query(payload["r"], social="connected", social_id=row["id"])
@@ -5456,13 +5507,13 @@ class Sessions:
             raise Refused(409, f"Moody can no longer open {row['name']}. Disconnect it and connect the channel again.")
         return Webhook(found[0], found[1], row["name"], row["channel_id"], row["guild_id"])
 
-    def rename_social(self, user: User, social_id: str, name: str) -> dict[str, Any]:
-        """Rename one of the user's socials.
+    def rename_social(self, user: User, project_id: str, social_id: str, name: str) -> dict[str, Any]:
+        """Rename one of the socials of one of the user's projects.
 
         Raises:
-            Refused: 404 as `social_row` does, 400 for an empty name or one too long.
+            Refused: 404 as `project_social` does, 400 for an empty name or one too long.
         """
-        row = self.social_row(user.id, social_id)
+        row = self.project_social(user, project_id, social_id)
         chosen = self.social_name(name)
         if not chosen:
             raise Refused(400, "Give it a name.")
@@ -5524,32 +5575,40 @@ class Sessions:
             return Refused(400, f"Discord refused the post: {error.message}")
         return Refused(502, f"Discord refused: {error.message}")
 
-    def test_social(self, user: User, social_id: str) -> dict[str, Any]:
-        """Post one line through a social that says it is connected; returns it and the message's link.
+    def test_social(self, user: User, project_id: str, social_id: str) -> dict[str, Any]:
+        """Post one line through a social that says it is connected, naming its project; returns it and the message's link.
 
         Raises:
-            Refused: 404 as `social_row` does, and as `post_social` does.
+            Refused: 404 as `project_social` does, and as `post_social` does.
         """
-        row = self.social_row(user.id, social_id)
+        project = self.owned_project(user, project_id)
+        row = self.social_row(user.id, project["id"], social_id)
         brand = self.catalog.data["brand"]
-        posted, url = self.post_social(row, f"Connected to {brand}. What your projects post will appear here.", [])
+        line = f"Connected to {brand}. What the project {project['name']} posts will appear here."
+        posted, url = self.post_social(row, line, [])
         return {"social": self.social_view(posted), "url": url}
 
-    def disconnect_social(self, user: User, social_id: str) -> None:
-        """Forget one of the user's socials, and delete on Discord a webhook Moody made there.
+    def forget_social_webhook(self, row: dict[str, Any]) -> None:
+        """Delete on Discord the webhook of a social, where Moody made it there; one it cannot unseal is logged and left.
 
         A webhook the person pasted stays in the channel's settings, where they
         made it and may use it for more than Moody.
+        """
+        if row["via"] != socials.AUTHORIZED:
+            return
+        try:
+            self.forget_webhook(self.social_webhook(row))
+        except Refused:
+            log.warning("Social %s could not be unsealed; its webhook stays on Discord", row["id"])
+
+    def disconnect_social(self, user: User, project_id: str, social_id: str) -> None:
+        """Forget one of the socials of one of the user's projects, and delete on Discord a webhook Moody made there.
 
         Raises:
-            Refused: 404 as `social_row` does.
+            Refused: 404 as `project_social` does.
         """
-        row = self.social_row(user.id, social_id)
-        if row["via"] == socials.AUTHORIZED:
-            try:
-                self.forget_webhook(self.social_webhook(row))
-            except Refused:
-                log.warning("Social %s could not be unsealed; its webhook stays on Discord", row["id"])
+        row = self.project_social(user, project_id, social_id)
+        self.forget_social_webhook(row)
         self.store.delete("social_accounts", id=f"eq.{row['id']}")
 
     # Jobs

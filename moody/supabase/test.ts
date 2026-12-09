@@ -48,8 +48,9 @@
  * case, the first kept as its one repository whichever column a writer sets,
  * that a shared game's link is one id of its shape that no two projects hold,
  * that an Unreal project's web build is a record in one of its states whose build ids never name a path,
- * that a social is its account's, one per webhook and network there is, and named, its server unnamed unless Discord
- * named it,
+ * that a social is its project's, one per webhook and network there is, and named, its server unnamed unless Discord
+ * named it, and goes with its project, and that one connected before it was its project's moves to its account's most
+ * recently updated project, or goes where the account has none,
  * and that the keys a browser holds reach no row and no function. The migrations also
  * apply to a database with no Storage at all, as the first did, moving to the
  * GitHub App drops the OAuth App's grants a database already held, and moving
@@ -716,7 +717,19 @@ await upgraded.exec(migrations[migration("invites")] ?? "");
 const uninvited = (await upgraded.query<Row>("select p.credits, moody_invited(p.id, p.email) ok from moody_ensure_profile($1,$2,$3) p", [A, "a@x.test", 60])).rows[0] ?? {};
 check("an account from before there was a list keeps what it has, and is on no list", uninvited.credits === 60 && uninvited.ok === false, uninvited);
 const linkedBefore = (await upgraded.query<Row>(`insert into projects (user_id,name,discipline,github_repo,github_branch) values ('${A}','Linked','games','studio/game','release') returning id`)).rows[0] ?? {};
-for (const sql of migrations.slice(migration("invites") + 1)) await upgraded.exec(sql);
+for (const sql of migrations.slice(migration("invites") + 1, migration("social_project"))) await upgraded.exec(sql);
+// Socials from when they were their account's: two of A's, which has two projects, and one of B's, which has none.
+await upgraded.exec(`insert into auth.users values ('${B}','b@x.test'); select moody_ensure_profile('${B}','b@x.test',60);
+  update projects set updated_at = now() - interval '1 day' where id = '${String(old.id)}';
+  update projects set updated_at = now() where id = '${String(linkedBefore.id)}';
+  insert into social_accounts (user_id, network, name, via, external_id, credential_encrypted) values
+    ('${A}','discord','#renders','webhook','111','gAAAA-hook'), ('${A}','discord','#daily','oauth','222','gAAAA-hook'),
+    ('${B}','discord','#lonely','webhook','111','gAAAA-hook')`);
+await upgraded.exec(migrations[migration("social_project")] ?? "");
+const moved = (await upgraded.query<Row>("select user_id, project_id, external_id from social_accounts order by external_id")).rows;
+check("moving socials to projects gives an account's to its most recently updated project, and drops one of an account with none",
+  moved.length === 2 && moved.every((row) => row.user_id === A && row.project_id === linkedBefore.id), moved);
+for (const sql of migrations.slice(migration("social_project") + 1)) await upgraded.exec(sql);
 const listedNow = (await upgraded.query<Row>("select github_repos, github_repo, github_branch from projects where id=$1", [linkedBefore.id])).rows[0] ?? {};
 check("moving to several repositories makes a project's one repository its list, with its branch",
   JSON.stringify(listedNow.github_repos) === '["studio/game"]' && listedNow.github_repo === "studio/game" && listedNow.github_branch === "release", listedNow);
@@ -731,21 +744,29 @@ check("the migrations apply where there is no Storage", await (async () => {
   }
 })());
 
-// A social is the account's, one per webhook and network there is, and named.
-const social = "insert into social_accounts (user_id, network, name, via, external_id, credential_encrypted) values ($1,$2,$3,$4,$5,'gAAAA-hook')";
-check("an account connects a Discord channel by its webhook", (await refused(social, [A, "discord", "#renders", "webhook", "111"])) === null);
-check("the same webhook is connected once per account",
-  /duplicate key/.test(await refused(social, [A, "discord", "#again", "oauth", "111"]) ?? ""));
-check("another account may connect the same webhook", (await refused(social, [B, "discord", "#renders", "webhook", "111"])) === null);
-check("a social is of a network there is", /check constraint/.test(await refused(social, [A, "myspace", "#x", "webhook", "222"]) ?? ""));
-check("a social has a name of at most 80 characters", /check constraint/.test(await refused(social, [A, "discord", "", "webhook", "333"]) ?? "")
-  && /check constraint/.test(await refused(social, [A, "discord", "x".repeat(81), "webhook", "333"]) ?? ""));
-check("a social is connected one of two ways", /check constraint/.test(await refused(social, [A, "discord", "#x", "bot", "444"]) ?? ""));
-const server = "insert into social_accounts (user_id, network, name, via, external_id, credential_encrypted, guild_name) values ($1,'discord','#x','oauth',$2,'gAAAA-hook',$3)";
+// A social is its project's, one per webhook and network there is, and named.
+const pa2 = await one("insert into projects (user_id,name,discipline) values ($1,'Second','media') returning *", [A]);
+const social = "insert into social_accounts (user_id, project_id, network, name, via, external_id, credential_encrypted) values ($1,$2,$3,$4,$5,$6,'gAAAA-hook')";
+check("a project connects a Discord channel by its webhook", (await refused(social, [A, pa.id, "discord", "#renders", "webhook", "111"])) === null);
+check("the same webhook is connected once per project",
+  /duplicate key/.test(await refused(social, [A, pa.id, "discord", "#again", "oauth", "111"]) ?? ""));
+check("another project of the account may connect the same webhook as its own",
+  (await refused(social, [A, pa2.id, "discord", "#renders", "webhook", "111"])) === null);
+check("another account's project may connect the same webhook", (await refused(social, [B, pb.id, "discord", "#renders", "webhook", "111"])) === null);
+check("a social belongs to a project", /null value|not-null/.test(await refused(social, [A, null, "discord", "#x", "webhook", "999"]) ?? ""));
+check("a social is of a network there is", /check constraint/.test(await refused(social, [A, pa.id, "myspace", "#x", "webhook", "222"]) ?? ""));
+check("a social has a name of at most 80 characters", /check constraint/.test(await refused(social, [A, pa.id, "discord", "", "webhook", "333"]) ?? "")
+  && /check constraint/.test(await refused(social, [A, pa.id, "discord", "x".repeat(81), "webhook", "333"]) ?? ""));
+check("a social is connected one of two ways", /check constraint/.test(await refused(social, [A, pa.id, "discord", "#x", "bot", "444"]) ?? ""));
+const server = "insert into social_accounts (user_id, project_id, network, name, via, external_id, credential_encrypted, guild_name) values ($1,$2,'discord','#x','oauth',$3,'gAAAA-hook',$4)";
 check("a social's server is unnamed unless Discord's page named it, in at most 100 characters",
-  (await one("select guild_name from social_accounts where user_id = $1 and external_id = '111'", [A])).guild_name === ""
-  && (await refused(server, [A, "555", "x".repeat(100)])) === null
-  && /check constraint/.test(await refused(server, [A, "556", "x".repeat(101)]) ?? ""));
+  (await one("select guild_name from social_accounts where project_id = $1 and external_id = '111'", [pa.id])).guild_name === ""
+  && (await refused(server, [A, pa.id, "555", "x".repeat(100)])) === null
+  && /check constraint/.test(await refused(server, [A, pa.id, "556", "x".repeat(101)]) ?? ""));
+await db.query("delete from projects where id = $1", [pa2.id]);
+check("a project's socials go with it, and no other project's",
+  (await one("select count(*)::int n from social_accounts where project_id = $1", [pa2.id])).n === 0
+  && (await one("select count(*)::int n from social_accounts where project_id = $1", [pa.id])).n === 2);
 
 // What a browser's keys can reach: nothing, and the sealed Anthropic key least of all.
 await db.exec(`update profiles set anthropic_key_encrypted = 'gAAAA-own', anthropic_key_hint = 'wxyz' where id='${A}'`);

@@ -1,7 +1,10 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Socials: connecting a Discord channel by a pasted webhook or on Discord's page, and the agent posting to it.
+"""Socials: connecting a Discord channel to a project by a pasted webhook or on Discord's page, and the agent posting to it.
+
+A social is its project's alone: another project of the same account neither
+lists it nor reaches it by its id, and its agent cannot post to it.
 
 Discord is `FakeDiscord`, reached through the real client (`socials.Discord`)
 over a transport that answers as Discord's API does, so what is checked is the
@@ -25,8 +28,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 import socials
+from agent import SPECS, TOOL_NAMES
 from api import create_app
-from github_client import sign_state, unseal
+from github_client import read_state, sign_state, unseal
 from service import MAX_SOCIALS, Sessions
 from test_api import (
     ALICE, CATALOG, SECRET, SITE, FakeLauncher, FakeStore, InlineJobs, answering, auth, config, events,
@@ -152,16 +156,43 @@ def social(studio: SimpleNamespace) -> SimpleNamespace:
     return studio
 
 
-def paste(studio: SimpleNamespace, url: str, name: str | None = None, token: str = "alice-token") -> httpx.Response:
+def base(project_id: str) -> str:
+    """Where a project's socials are reached."""
+    return f"/v1/projects/{project_id}/socials"
+
+
+def listed(studio: SimpleNamespace, project_id: str, token: str = "alice-token") -> list[dict[str, Any]]:
+    """The socials a project lists."""
+    response = studio.client.get(base(project_id), headers=auth(token))
+    assert response.status_code == 200, response.text
+    return response.json()["socials"]
+
+
+def paste(
+    studio: SimpleNamespace, project_id: str, url: str, name: str | None = None, token: str = "alice-token"
+) -> httpx.Response:
     body = {"url": url} if name is None else {"url": url, "name": name}
-    return studio.client.post("/v1/socials/discord/webhook", headers=auth(token), json=body)
+    return studio.client.post(f"{base(project_id)}/discord/webhook", headers=auth(token), json=body)
 
 
-def connected_on_discord(studio: SimpleNamespace, code: str, return_to: str = f"{SITE}/app/?p=1") -> httpx.Response:
+def discords_page(studio: SimpleNamespace, project_id: str, return_to: str = f"{SITE}/app/?p=1") -> httpx.Response:
+    """Ask for Discord's page for a project, as the connect dialog does."""
+    return studio.client.post(f"{base(project_id)}/discord/connect", headers=auth("alice-token"), json={"return_to": return_to})
+
+
+def connected_on_discord(
+    studio: SimpleNamespace, project_id: str, code: str, return_to: str = f"{SITE}/app/?p=1"
+) -> httpx.Response:
     """Connect a channel on Discord's page, as a browser would: the page, then Discord's return with the code."""
-    url = studio.client.post("/v1/socials/discord/connect", headers=auth("alice-token"), json={"return_to": return_to}).json()["url"]
+    url = discords_page(studio, project_id, return_to).json()["url"]
     state = parse_qs(urlsplit(url).query)["state"][0]
     return studio.client.get("/v1/socials/discord/callback", params={"code": code, "state": state}, follow_redirects=False)
+
+
+def returned(back: httpx.Response) -> dict[str, list[str]]:
+    """What Discord's callback said in the address it sent the browser on to."""
+    assert back.status_code == 303, back.text
+    return parse_qs(urlsplit(back.headers["location"]).query)
 
 
 def test_health_offers_discords_page_only_where_the_deployment_has_a_discord_application():
@@ -180,10 +211,11 @@ def test_health_offers_discords_page_only_where_the_deployment_has_a_discord_app
 
 def test_a_pasted_webhook_is_checked_with_discord_then_kept_sealed_and_listed_without_its_address(social):
     discord, store = social.discord, social.store
+    film = new_project(social.client)["id"]
     url = discord.add()
     hook_id = url.split("/")[-2]
     pasted = f"https://canary.discordapp.com/api/v9/webhooks/{hook_id}/{TOKEN}/"
-    made = paste(social, f"  {pasted}  ", "  #daily   renders ")
+    made = paste(social, film, f"  {pasted}  ", "  #daily   renders ")
     assert made.status_code == 200, made.text
     kept = made.json()["social"]
     assert kept == {
@@ -195,133 +227,225 @@ def test_a_pasted_webhook_is_checked_with_discord_then_kept_sealed_and_listed_wi
         "the address is rebuilt on Discord's API, never requested as pasted"
     )
     (row,) = store.tables["social_accounts"].values()
+    assert row["project_id"] == film and row["user_id"] == ALICE.id
     assert TOKEN not in json.dumps(row) and unseal(SECRET, row["credential_encrypted"], socials.CREDENTIAL) == socials.WEBHOOKS_URL + f"{hook_id}/{TOKEN}"
-    listed = social.client.get("/v1/socials", headers=auth("alice-token")).json()["socials"]
-    assert listed == [kept] and TOKEN not in json.dumps(listed)
-    assert social.client.get("/v1/socials", headers=auth("bob-token")).json()["socials"] == [], "a social is its account's alone"
+    shown = listed(social, film)
+    assert shown == [kept] and TOKEN not in json.dumps(shown)
+    assert social.client.get(base(film), headers=auth("bob-token")).status_code == 404, "another account's project is none of Bob's"
 
-    unnamed = paste(social, discord.add(name="Moody renders")).json()["social"]
+    unnamed = paste(social, film, discord.add(name="Moody renders")).json()["social"]
     assert unnamed["name"] == "Moody renders", "without a name of the person's, the webhook's own"
 
 
+def test_a_social_connected_in_one_project_is_neither_listed_nor_reached_from_another_project_of_the_same_person(social):
+    client, discord = social.client, social.discord
+    film, other = new_project(client)["id"], new_project(client)["id"]
+    url = discord.add()
+    kept = paste(social, film, url, "#renders").json()["social"]
+    assert listed(social, film) == [kept] and listed(social, other) == [], "another project shows none until one is connected there"
+    for elsewhere in (client.patch(f"{base(other)}/{kept['id']}", headers=auth("alice-token"), json={"name": "mine"}),
+                      client.post(f"{base(other)}/{kept['id']}/test", headers=auth("alice-token")),
+                      client.delete(f"{base(other)}/{kept['id']}", headers=auth("alice-token"))):
+        assert elsewhere.status_code == 404, "a social of another project of the person's is none of this one's"
+    assert discord.posts == [] and listed(social, film) == [kept], "nothing was renamed, posted, or disconnected"
+
+    again = paste(social, other, url, "#renders too")
+    assert again.status_code == 200, "the same channel connects in another project as that project's own"
+    assert [one["name"] for one in listed(social, other)] == ["#renders too"] and listed(social, film) == [kept]
+
+
 def test_an_address_that_is_not_a_discord_webhooks_is_refused_before_anything_is_requested(social):
+    film = new_project(social.client)["id"]
     hook_id = social.discord.add().split("/")[-2]
     for wrong in (
         "", "not a link", f"https://discord.com.evil.example/api/webhooks/{hook_id}/{TOKEN}",
         f"https://evil.example/api/webhooks/{hook_id}/{TOKEN}", f"http://discord.com/api/webhooks/{hook_id}/{TOKEN}",
         f"https://discord.com/api/webhooks/{hook_id}/{TOKEN}?thread_id=1", f"https://discord.com/api/webhooks/{hook_id}/../../users/@me",
     ):
-        refused = paste(social, wrong)
+        refused = paste(social, film, wrong)
         assert refused.status_code == 400 and "Copy Webhook URL" in refused.json()["detail"], wrong
     assert social.discord.requests == [] and social.store.tables["social_accounts"] == {}
 
 
+def test_a_webhook_is_connected_only_in_a_project_of_the_persons_and_nothing_is_asked_of_discord_otherwise(social):
+    film = new_project(social.client)["id"]
+    url = social.discord.add()
+    for project in (new_project(social.client, token="bob-token")["id"], "00000000-0000-0000-0000-000000000000", "not-an-id"):
+        refused = paste(social, project, url)
+        assert refused.status_code == 404 and refused.json()["detail"] == "No such project.", project
+        assert discords_page(social, project).status_code == 404, project
+    assert social.discord.requests == [] and social.store.tables["social_accounts"] == {}
+    assert paste(social, film, url).status_code == 200
+
+
 def test_a_webhook_discord_does_not_know_twice_connected_or_past_the_limit_is_refused(social):
     discord = social.discord
+    film, other = new_project(social.client)["id"], new_project(social.client)["id"]
     gone = discord.add()
     del discord.webhooks[gone.split("/")[-2]]
-    unknown = paste(social, gone)
+    unknown = paste(social, film, gone)
     assert unknown.status_code == 404 and "deleted" in unknown.json()["detail"]
     url = discord.add()
-    assert paste(social, url, "#renders").status_code == 200
-    again = paste(social, url)
+    assert paste(social, film, url, "#renders").status_code == 200
+    again = paste(social, film, url)
     assert again.status_code == 409 and "#renders" in again.json()["detail"]
-    assert paste(social, discord.add(), "x" * 81).status_code == 400
-    assert paste(social, url, token="bob-token").status_code == 200, "another account connects the same channel as its own"
+    assert paste(social, film, discord.add(), "x" * 81).status_code == 400
+    bobs = new_project(social.client, token="bob-token")["id"]
+    assert paste(social, bobs, url, token="bob-token").status_code == 200, "another account connects the same channel as its own"
     for _ in range(MAX_SOCIALS - 1):
-        assert paste(social, discord.add()).status_code == 200
-    full = paste(social, discord.add())
-    assert full.status_code == 409 and str(MAX_SOCIALS) in full.json()["detail"]
-    on_page = social.client.post("/v1/socials/discord/connect", headers=auth("alice-token"), json={"return_to": f"{SITE}/app/"})
-    assert on_page.status_code == 409, "nobody is sent to Discord for a channel that could not be kept"
+        assert paste(social, film, discord.add()).status_code == 200
+    asked = len(discord.requests)
+    full = paste(social, film, discord.add())
+    assert full.status_code == 409 and full.json()["detail"] == f"A project connects up to {MAX_SOCIALS} socials. Disconnect one first."
+    assert len(discord.requests) == asked, "a full project asks Discord nothing"
+    assert discords_page(social, film).status_code == 409, "nobody is sent to Discord for a channel that could not be kept"
+    assert paste(social, other, discord.add()).status_code == 200, "the limit is each project's"
 
 
-def test_discords_page_connects_the_channel_the_person_picks_and_returns_them_to_the_page_they_left(social):
+def test_discords_page_connects_the_channel_the_person_picks_to_the_project_and_returns_them_to_the_page_they_left(social):
     discord = social.discord
-    started = social.client.post("/v1/socials/discord/connect", headers=auth("alice-token"), json={"return_to": f"{SITE}/app/?p=1"})
+    film, other = new_project(social.client)["id"], new_project(social.client)["id"]
+    started = discords_page(social, film)
     page = urlsplit(started.json()["url"])
     asked = parse_qs(page.query)
     assert (page.scheme, page.netloc, page.path) == ("https", "discord.com", "/oauth2/authorize")
     assert asked["scope"] == ["webhook.incoming guilds"] and asked["client_id"] == [DISCORD_CLIENT] and asked["response_type"] == ["code"]
-    assert asked["redirect_uri"] == ["http://testserver/v1/socials/discord/callback"]
+    assert asked["redirect_uri"] == ["http://testserver/v1/socials/discord/callback"], "one callback for every project"
+    signed = read_state(SECRET, asked["state"][0], flow="discord")
+    assert signed is not None and (signed["u"], signed["p"], signed["r"]) == (ALICE.id, film, f"{SITE}/app/?p=1"), "the state names the project"
 
     servers = [("111111111111111111", "Elsewhere"), ("555555555555555555", "  Gus's   Studio ")]
     discord.codes["picked"] = {"name": "Moody", "channel": "444444444444444444", "guild": "555555555555555555", "servers": servers}
-    back = connected_on_discord(social, "picked")
-    assert back.status_code == 303
+    back = connected_on_discord(social, film, "picked")
     landed = urlsplit(back.headers["location"])
-    returned = parse_qs(landed.query)
-    assert f"{landed.scheme}://{landed.netloc}{landed.path}" == f"{SITE}/app/" and returned["p"] == ["1"]
-    assert returned["social"] == ["connected"]
-    (kept,) = social.client.get("/v1/socials", headers=auth("alice-token")).json()["socials"]
-    assert kept["id"] == returned["social_id"][0] and kept["via"] == "oauth"
+    said_back = returned(back)
+    assert f"{landed.scheme}://{landed.netloc}{landed.path}" == f"{SITE}/app/" and said_back["p"] == ["1"]
+    assert said_back["social"] == ["connected"]
+    (kept,) = listed(social, film)
+    assert listed(social, other) == [], "connected in the project its state named, and no other"
+    assert kept["id"] == said_back["social_id"][0] and kept["via"] == "oauth"
     assert kept["name"] == "Gus's Studio" and kept["server"] == "Gus's Studio", "named after its server, not the application"
     assert kept["url"] == "https://discord.com/channels/555555555555555555/444444444444444444"
-    renamed = social.client.patch(f"/v1/socials/{kept['id']}", headers=auth("alice-token"), json={"name": "#daily-renders"})
+    renamed = social.client.patch(f"{base(film)}/{kept['id']}", headers=auth("alice-token"), json={"name": "#daily-renders"})
     assert renamed.json()["social"]["server"] == "Gus's Studio", "a name the person gives keeps the server it posts in"
 
-    used = connected_on_discord(social, "picked")
-    assert parse_qs(urlsplit(used.headers["location"]).query)["social"] == ["failed"], "a code is good once"
+    used = connected_on_discord(social, film, "picked")
+    assert returned(used)["social"] == ["failed"], "a code is good once"
 
     discord.refusing_guilds = True
     discord.codes["unlisted"] = {"name": "Moody", "channel": "666666666666666666", "guild": "555555555555555555"}
-    assert parse_qs(urlsplit(connected_on_discord(social, "unlisted").headers["location"]).query)["social"] == ["connected"]
-    unnamed = social.client.get("/v1/socials", headers=auth("alice-token")).json()["socials"][-1]
+    assert returned(connected_on_discord(social, film, "unlisted"))["social"] == ["connected"]
+    unnamed = listed(social, film)[-1]
     assert unnamed["name"] == "Moody" and unnamed["server"] is None, "a server Discord would not name still connects"
 
 
+def test_a_return_from_discord_for_a_project_deleted_meanwhile_keeps_nothing_and_deletes_the_webhook_discord_made(social):
+    discord = social.discord
+    film = new_project(social.client)["id"]
+    url = discords_page(social, film).json()["url"]
+    state = parse_qs(urlsplit(url).query)["state"][0]
+    assert social.client.delete(f"/v1/projects/{film}", headers=auth("alice-token")).status_code == 204
+    discord.codes["late"] = {"name": "Moody", "channel": "444444444444444444", "guild": "555555555555555555"}
+    back = social.client.get("/v1/socials/discord/callback", params={"code": "late", "state": state}, follow_redirects=False)
+    assert returned(back)["social"] == ["failed"]
+    assert social.store.tables["social_accounts"] == {} and len(discord.deleted) == 1 and discord.webhooks == {}
+
+
 def test_a_return_from_discord_that_moody_did_not_send_is_refused_and_a_declined_one_fails(social):
-    signed = lambda **change: sign_state(SECRET, ALICE.id, change.get("page", f"{SITE}/app/"), flow=change.get("flow", "discord"))
+    film = new_project(social.client)["id"]
+
+    def signed(**change: Any) -> str:
+        project = change.get("project", film)
+        return sign_state(
+            SECRET, ALICE.id, change.get("page", f"{SITE}/app/"), flow=change.get("flow", "discord"),
+            project_id=project if isinstance(project, str) else None,
+        )
+
     callback = lambda **params: social.client.get("/v1/socials/discord/callback", params=params, follow_redirects=False)
     assert callback(code="c", state="forged.state").status_code == 400
     assert callback(code="c", state=signed(flow="github")).status_code == 400, "GitHub's state is no state of Discord's"
     assert callback(code="c", state=signed(page="https://elsewhere.example/")).status_code == 400, "never sent off the site"
+    assert callback(code="c", state=signed(project=None)).status_code == 400, "a state that names no project connects nowhere"
     declined = callback(error="access_denied", state=signed())
     assert declined.status_code == 303 and declined.headers["location"] == f"{SITE}/app/?social=failed"
-    assert not any(request.url.path.endswith("/token") for request in social.discord.requests)
-    off_site = social.client.post("/v1/socials/discord/connect", headers=auth("alice-token"), json={"return_to": "https://elsewhere.example/"})
+    bobs = new_project(social.client, token="bob-token")["id"]
+    social.discord.codes["c"] = {"name": "Moody", "channel": "444444444444444444", "guild": "555555555555555555"}
+    assert returned(callback(code="c", state=signed(project=bobs)))["social"] == ["failed"], "a project of another's is not the person's"
+    assert social.store.tables["social_accounts"] == {} and social.discord.webhooks == {}, "and the webhook Discord made is deleted"
+    off_site = discords_page(social, film, "https://elsewhere.example/")
     assert off_site.status_code == 400
 
 
 def test_discords_page_is_not_offered_without_a_discord_application(studio):
-    refused = studio.client.post("/v1/socials/discord/connect", headers=auth("alice-token"), json={"return_to": f"{SITE}/app/"})
+    film = new_project(studio.client)["id"]
+    refused = discords_page(studio, film, f"{SITE}/app/")
     assert refused.status_code == 503 and "Paste a webhook" in refused.json()["detail"]
 
 
 def test_a_social_is_renamed_tested_and_disconnected_and_only_a_webhook_moody_made_is_deleted_on_discord(social):
     client, discord = social.client, social.discord
-    pasted = paste(social, discord.add(), "#renders").json()["social"]
+    film = new_project(client)["id"]
+    pasted = paste(social, film, discord.add(), "#renders").json()["social"]
     discord.codes["picked"] = {"name": "Moody", "channel": "444444444444444444", "guild": "555555555555555555"}
-    made_id = parse_qs(urlsplit(connected_on_discord(social, "picked").headers["location"]).query)["social_id"][0]
-    base = "/v1/socials"
+    made_id = returned(connected_on_discord(social, film, "picked"))["social_id"][0]
+    path = base(film)
 
-    renamed = client.patch(f"{base}/{made_id}", headers=auth("alice-token"), json={"name": " #daily "})
+    renamed = client.patch(f"{path}/{made_id}", headers=auth("alice-token"), json={"name": " #daily "})
     assert renamed.status_code == 200 and renamed.json()["social"]["name"] == "#daily"
-    assert client.patch(f"{base}/{made_id}", headers=auth("alice-token"), json={"name": "  "}).status_code == 400
-    for other in (client.patch(f"{base}/{made_id}", headers=auth("bob-token"), json={"name": "mine"}),
-                  client.post(f"{base}/{made_id}/test", headers=auth("bob-token")),
-                  client.delete(f"{base}/{made_id}", headers=auth("bob-token")),
-                  client.delete(f"{base}/not-an-id", headers=auth("alice-token"))):
+    assert client.patch(f"{path}/{made_id}", headers=auth("alice-token"), json={"name": "  "}).status_code == 400
+    for other in (client.patch(f"{path}/{made_id}", headers=auth("bob-token"), json={"name": "mine"}),
+                  client.post(f"{path}/{made_id}/test", headers=auth("bob-token")),
+                  client.delete(f"{path}/{made_id}", headers=auth("bob-token")),
+                  client.delete(f"{path}/not-an-id", headers=auth("alice-token"))):
         assert other.status_code == 404, "another account's social is none of this one's"
 
-    tested = client.post(f"{base}/{pasted['id']}/test", headers=auth("alice-token"))
+    tested = client.post(f"{path}/{pasted['id']}/test", headers=auth("alice-token"))
     assert tested.status_code == 200, tested.text
     (post,) = discord.posts
-    assert post["content"].startswith("Connected to Moody.") and post["files"] == []
+    assert post["content"] == "Connected to Moody. What the project Mara posts will appear here." and post["files"] == []
     assert tested.json()["url"] == f"https://discord.com/channels/333333333333333333/222222222222222222/{post['id']}"
     assert tested.json()["social"]["last_posted_at"] is not None
 
     hooks = set(discord.webhooks)
-    assert client.delete(f"{base}/{pasted['id']}", headers=auth("alice-token")).status_code == 204
+    assert client.delete(f"{path}/{pasted['id']}", headers=auth("alice-token")).status_code == 204
     assert discord.deleted == [] and set(discord.webhooks) == hooks, "a webhook the person made stays where they made it"
-    assert client.delete(f"{base}/{made_id}", headers=auth("alice-token")).status_code == 204
+    assert client.delete(f"{path}/{made_id}", headers=auth("alice-token")).status_code == 204
     assert len(discord.deleted) == 1 and social.store.tables["social_accounts"] == {}
 
 
+def test_deleting_a_project_deletes_on_discord_the_webhooks_moody_made_for_its_socials_and_no_others(social):
+    client, discord = social.client, social.discord
+    film, other = new_project(client)["id"], new_project(client)["id"]
+    pasted_url = discord.add()
+    paste(social, film, pasted_url, "#renders")
+    discord.codes["film"] = {"name": "Moody", "channel": "444444444444444444", "guild": "555555555555555555"}
+    discord.codes["other"] = {"name": "Moody", "channel": "666666666666666666", "guild": "555555555555555555"}
+    returned(connected_on_discord(social, film, "film"))
+    kept = returned(connected_on_discord(social, other, "other"))["social_id"][0]
+    film_hook = next(row["external_id"] for row in social.store.tables["social_accounts"].values()
+                     if row["project_id"] == film and row["via"] == "oauth")
+
+    assert client.delete(f"/v1/projects/{film}", headers=auth("alice-token")).status_code == 204
+    assert discord.deleted == [film_hook], "only the project's own webhook Moody made goes; a pasted one stays"
+    assert pasted_url.split("/")[-2] in discord.webhooks
+    assert [one["id"] for one in listed(social, other)] == [kept], "another project's social stays"
+
+
+def test_a_project_is_deleted_even_where_discord_does_not_delete_its_webhook(social):
+    client, discord = social.client, social.discord
+    film = new_project(client)["id"]
+    discord.codes["film"] = {"name": "Moody", "channel": "444444444444444444", "guild": "555555555555555555"}
+    returned(connected_on_discord(social, film, "film"))
+    discord.refusing = (500, {"message": "Internal Server Error"})
+    assert client.delete(f"/v1/projects/{film}", headers=auth("alice-token")).status_code == 204
+    assert client.get(f"/v1/projects/{film}", headers=auth("alice-token")).status_code == 404 and discord.deleted == []
+
+
 def test_a_webhook_deleted_in_the_channel_is_told_as_one_to_connect_again(social):
-    social_id = paste(social, social.discord.add(), "#renders").json()["social"]["id"]
+    film = new_project(social.client)["id"]
+    social_id = paste(social, film, social.discord.add(), "#renders").json()["social"]["id"]
     social.discord.webhooks.clear()
-    tested = social.client.post(f"/v1/socials/{social_id}/test", headers=auth("alice-token"))
+    tested = social.client.post(f"{base(film)}/{social_id}/test", headers=auth("alice-token"))
     assert tested.status_code == 409 and "connect again" in tested.json()["detail"]
 
 
@@ -336,13 +460,13 @@ def test_the_agent_posts_a_library_file_to_the_social_the_projects_state_lists(s
     client, discord, model = social.client, social.discord, social.model
     film = new_project(client)
     keep_teaser(social, film["id"])
-    social_id = paste(social, discord.add(), "#renders").json()["social"]["id"]
+    social_id = paste(social, film["id"], discord.add(), "#renders").json()["social"]["id"]
 
     posted = use("social_post", social=social_id, text="Today's render", files=[{"tag": "@teaser"}])
     model.script(reply(say("Posting it."), posted), reply(say("Posted.")))
     message(client, film["id"], "Post the teaser to Discord")
     _, state = said(model.requests[0])
-    assert f"Socials, which social_post posts to: {social_id} (Discord: #renders)" in state
+    assert f"Socials, which social_post posts to only when the person asks for a post (files to send or show them go to preview): {social_id} (Discord: #renders)" in state
     result = tool_results(model.requests[-1])[posted["id"]]
     assert not result.get("is_error"), result
     (post,) = discord.posts
@@ -353,10 +477,35 @@ def test_the_agent_posts_a_library_file_to_the_social_the_projects_state_lists(s
     assert started["title"] == "Posting to #renders on Discord"
 
 
+def test_the_agent_neither_lists_names_nor_posts_to_a_social_connected_in_another_project(social):
+    client, discord, model = social.client, social.discord, social.model
+    film, other = new_project(client), new_project(client)
+    social_id = paste(social, film["id"], discord.add(), "#renders").json()["social"]["id"]
+
+    posted = use("social_post", social=social_id, text="Today's render")
+    model.script(reply(posted), reply(say("That channel is not this project's.")))
+    message(client, other["id"], "Post to #renders")
+    _, state = said(model.requests[0])
+    assert "Socials: none connected" in state and social_id not in state and "#renders" not in state
+    result = tool_results(model.requests[-1])[posted["id"]]
+    assert result["is_error"] and f"No social of this project has the id {social_id}; connected: none." in result["content"]
+    assert discord.posts == [], "nothing went to the other project's channel"
+    started = next(e["data"] for e in events(client, other["id"])["events"] if e["kind"] == "tool_start")
+    assert started["title"] == "Posting to a social", "its name is not told to another project either"
+
+
+def test_the_agent_is_told_to_post_only_when_asked_and_to_show_files_it_is_asked_to_send_in_the_conversation():
+    told = " ".join(SPECS["social_post"]["description"].split())
+    assert "post only when the person asks for a post there in this conversation" in told
+    assert "Being asked to send, show, or give the person files means this conversation: show them with `preview`, never post them" in told
+    assert "The approval a post waits for is not a way to ask" in told, "an approval card is no question about whether to post"
+    assert "preview" in TOOL_NAMES
+
+
 def test_a_post_waits_for_the_person_and_one_they_decline_is_never_sent(social):
     client, discord, model = social.client, social.discord, social.model
     film = new_project(client, asks=True)
-    social_id = paste(social, discord.add(), "#renders").json()["social"]["id"]
+    social_id = paste(social, film["id"], discord.add(), "#renders").json()["social"]["id"]
     posted = use("social_post", social=social_id, text="Hello", files=[{"tag": "@nothing"}, {"tag": "@else"}])
     model.script(reply(posted), reply(say("Not posted.")))
     waiter = answering(social, film["id"], "deny")
@@ -372,7 +521,7 @@ def test_a_post_discord_would_refuse_is_refused_first_and_one_it_refuses_is_told
     client, discord, model = social.client, social.discord, social.model
     film = new_project(client)
     keep_teaser(social, film["id"])
-    social_id = paste(social, discord.add(), "#renders").json()["social"]["id"]
+    social_id = paste(social, film["id"], discord.add(), "#renders").json()["social"]["id"]
     long_post = use("social_post", social=social_id, text="x" * (socials.TEXT_MOST + 1))
     empty = use("social_post", social=social_id, text="  ")
     many = use("social_post", social=social_id, files=[{"tag": "@teaser"}] * (socials.FILES_MOST + 1))
@@ -395,16 +544,26 @@ def test_a_post_discord_would_refuse_is_refused_first_and_one_it_refuses_is_told
 
 def test_a_post_is_retried_once_where_discord_names_a_short_wait(social):
     discord = social.discord
-    social_id = paste(social, discord.add(), "#renders").json()["social"]["id"]
+    film = new_project(social.client)["id"]
+    social_id = paste(social, film, discord.add(), "#renders").json()["social"]["id"]
     discord.refusing = (429, {"message": "You are being rate limited.", "retry_after": 0.01, "global": False})
-    assert social.client.post(f"/v1/socials/{social_id}/test", headers=auth("alice-token")).status_code == 200
+    assert social.client.post(f"{base(film)}/{social_id}/test", headers=auth("alice-token")).status_code == 200
     assert len(discord.posts) == 1
     discord.refusing = (429, {"message": "You are being rate limited.", "retry_after": 60, "global": False})
-    slow = social.client.post(f"/v1/socials/{social_id}/test", headers=auth("alice-token"))
+    slow = social.client.post(f"{base(film)}/{social_id}/test", headers=auth("alice-token"))
     assert slow.status_code == 429 and len(discord.posts) == 1, "a long wait is the person's to take, not the request's"
+
+
+def test_an_answer_of_discords_that_is_not_json_is_told_as_discords_refusal_and_keeps_nothing(social):
+    film = new_project(social.client)["id"]
+    url = social.discord.add()
+    social.sessions.discord = socials.Discord(httpx.MockTransport(lambda request: httpx.Response(200, text="<html>Bad gateway</html>")))
+    refused = paste(social, film, url)
+    assert refused.status_code == 502 and "Discord" in refused.json()["detail"]
+    assert social.store.tables["social_accounts"] == {}
 
 
 def test_socials_are_off_where_no_secret_seals_their_credential(social):
     social.sessions.config = replace(social.sessions.config, secret_key="")
-    refused = paste(social, social.discord.add())
+    refused = paste(social, new_project(social.client)["id"], social.discord.add())
     assert refused.status_code == 503 and social.discord.requests == []

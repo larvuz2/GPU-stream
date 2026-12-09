@@ -148,15 +148,20 @@
   request, and calls a build live only once that job sees it on the workspace Volume), and `POST`/`DELETE /v1/projects/{id}/game/share`, answer the project's owner alone; `GET
   /v1/play/{share}` gives anyone with a link the project's name and the play site's address of its build.
 - Moody's socials (`moody/control/socials.py`, `Sessions.connect_discord_webhook` and the routes under
-  `/v1/socials`): a person's Discord channels, each one webhook whose address is the whole credential to post there.
-  Its principal is the account that connected it, alone: every route reads the row by id and owner, and another
-  account's social is a 404. The address is kept only sealed under `MOODY_SECRET_KEY` (its own purpose, so no other
+  `/v1/projects/{id}/socials`): a project's Discord channels, each one webhook whose address is the whole credential
+  to post there. A social is reachable only from the project it was connected in, by that project's owner: every
+  route first loads the project as the caller's (404 for another's), then reads the row by id, project, and owner,
+  so a social of another project of the same account is a 404 as another account's is, and the project's state and
+  `social_post` list and reach that project's socials alone. Deleting a project deletes on Discord the webhooks Moody
+  made for its socials (best effort) before its rows cascade away. The address is kept only sealed under `MOODY_SECRET_KEY` (its own purpose, so no other
   sealed credential opens it), is never in an answer to the page or the agent, and never reaches a machine. A
   pasted address is taken only where it matches a Discord webhook's shape and is rebuilt on the constant
   `https://discord.com/api/v10/webhooks/` from its id and token, so the control plane never requests an address a
   person wrote. Discord's callback (`GET /v1/socials/discord/callback`) carries no credential of the person's: its
-  `state` is HMAC-signed for the `discord` flow, names the account and a page that must lie under the site's own
-  address, and expires in ten minutes, and a state signed for another flow is refused before any code is exchanged.
+  `state` is HMAC-signed for the `discord` flow, names the account, the project, and a page that must lie under the
+  site's own address, and expires in ten minutes, and a state signed for another flow, or naming no project, is
+  refused before any code is exchanged; a project that is no longer the account's keeps nothing, and the webhook
+  Discord made for it is deleted again.
   The access token the exchange returns (scopes `webhook.incoming` and `guilds`) is used once, to read the picked
   server's name from the person's list of servers, and is never kept. The project's agent posts through a social (`social_post`) only with the person's approval or their standing
   "always" for that project, with mentions never resolved, and from the main agent alone, never a subagent.

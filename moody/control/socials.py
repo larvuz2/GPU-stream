@@ -1,10 +1,12 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Socials: the places a person's agents post their work to, and Discord, the first of them.
+"""Socials: the places a project's agent posts its work to, and Discord, the first of them.
 
-A social belongs to a person's account and is reached by every project of it
-(`Sessions.socials`, `Agent.tool_social_post`). Discord needs no service
+A social belongs to the one project it was connected in, and is listed,
+posted to, renamed, tested, and disconnected only there (`Sessions.socials`,
+`Agent.tool_social_post`); another project of the same account has none until
+one is connected in it, the same channel included. Discord needs no service
 between Moody and it: a channel's webhook posts a message with files there,
 and its address is the whole credential, so a Discord social is one webhook.
 A person connects one of two ways (`Sessions.social_ways`):
@@ -18,7 +20,8 @@ A person connects one of two ways (`Sessions.social_ways`):
   (`guilds`), which names the social, since Discord names the webhook after
   the application and tells an app a channel's name only through a bot in the
   server; it is not kept. The `state` is signed and read as GitHub's is (`github_client.sign_state`
-  under the flow `discord`), which names the person and the page to return to.
+  under the flow `discord`), which names the person, the project, and the page to return to, since
+  Discord returns every project's authorization to the one callback its application registers.
 - **By pasting a webhook's address**, which needs no application: only a
   Discord webhook's address is taken (`webhook_address`), on any of Discord's
   hosts and API versions, and it is always rebuilt on `WEBHOOKS_URL` from its
@@ -160,6 +163,18 @@ def _refusal(response: httpx.Response) -> DiscordError:
     return DiscordError(response.status_code, said or response.reason_phrase or "Discord refused the request.")
 
 
+def _answer(response: httpx.Response) -> Any:
+    """The JSON of an answer of Discord's that succeeded.
+
+    Raises:
+        DiscordError: 502 where the answer is not JSON, as a proxy's page in Discord's place is not.
+    """
+    try:
+        return response.json()
+    except ValueError as error:
+        raise DiscordError(502, "Discord answered with something other than JSON.") from error
+
+
 def _webhook(found: Any) -> Webhook:
     """A webhook from Discord's description of it.
 
@@ -191,7 +206,7 @@ class Discord:
         """Trade an authorization's code for the webhook Discord made in the channel the person picked.
 
         Raises:
-            DiscordError: Discord's refusal, or 502 for an answer without a webhook.
+            DiscordError: Discord's refusal, or 502 for an answer that is not JSON or has no webhook.
             httpx.HTTPError: Discord did not answer.
         """
         response = self.http.post(
@@ -201,8 +216,8 @@ class Discord:
         )
         if response.is_error:
             raise _refusal(response)
-        granted = response.json()
-        webhook = _webhook(granted.get("webhook"))
+        granted = _answer(response)
+        webhook = _webhook(granted.get("webhook") if isinstance(granted, dict) else None)
         return replace(webhook, server=self.server_name(str(granted.get("access_token") or ""), webhook.guild_id))
 
     def server_name(self, access_token: str, guild_id: str) -> str:
@@ -229,13 +244,14 @@ class Discord:
         """A webhook as Discord describes it, by its id and token, which is how a pasted one is checked.
 
         Raises:
-            DiscordError: 404 (or 401) for a webhook Discord does not know, and any other refusal.
+            DiscordError: 404 (or 401) for a webhook Discord does not know, any other refusal, and 502 for an answer
+                that is not a webhook.
             httpx.HTTPError: Discord did not answer.
         """
         response = self.http.get(f"{WEBHOOKS_URL}{webhook_id}/{token}")
         if response.is_error:
             raise _refusal(response)
-        return _webhook(response.json())
+        return _webhook(_answer(response))
 
     def post(self, webhook: Webhook, text: str, files: list[Upload]) -> dict[str, Any]:
         """Post a message, with files, through a webhook, and return the message Discord made.
@@ -266,7 +282,7 @@ class Discord:
             break
         if response.is_error:
             raise _refusal(response)
-        message = response.json()
+        message = _answer(response)
         if not isinstance(message, dict) or not isinstance(message.get("id"), str):
             raise DiscordError(502, "Discord did not say what it posted.")
         return message

@@ -5,8 +5,8 @@
  */
 
 /*
- * The one stylesheet of both pages: the design tokens, the page backdrop, and the few components
- * whose look utilities cannot say in a class list (the native dialog, the radio cards and chips,
+ * The one stylesheet of the public pages and the studio: the design tokens, the page backdrop, and
+ * the few components whose look utilities cannot say in a class list (the native dialog, the radio cards and chips,
  * the hero's display, the landing page's illustration of the app). Layout stays in the markup as
  * Tailwind utilities.
  *

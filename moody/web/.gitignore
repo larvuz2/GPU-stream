@@ -1,4 +1,6 @@
 node_modules
 dist
+# The server bundle the prerender loads (vite build --ssr), which is not published
+dist-ssr
 # The apps' browser builds, fetched by scripts/engines.ts
 public/engines

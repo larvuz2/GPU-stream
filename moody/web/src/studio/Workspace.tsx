@@ -7,8 +7,8 @@
 /**
  * The open project: its header, conversation, and composer in the center, and in the right column
  * the Screen, then Environment (engines, repositories, and what the agent works with) right under
- * it, then Socials (where the person's agents post, the same in every project:
- * `SocialsPanel.tsx`), then the Subagents while one works, then the Latest (the newest version of
+ * it, then Socials (where this project's agent posts, each connected in this project alone:
+ * `SocialsPanel.tsx`, `useSocials.ts`), then the Subagents while one works, then the Latest (the newest version of
  * the piece, once the session has shown one) and the Library, which starts folded.
  *
  * It renders three regions of the studio's grid (`studio.css`) and is keyed by the project, so
@@ -104,12 +104,13 @@ import {
   type Reveal,
   type Version,
 } from './transcript';
-import { connected, type Account, type Epic, type GitHub, type Projects, type Socials } from './useAccount';
+import { connected, type Account, type Epic, type GitHub, type Projects } from './useAccount';
 import type { WebLinkCalls } from './ShareGame';
 import { useBrowserEngines } from './useBrowserEngine';
 import { useGameEngine, type GameView } from './useGameEngine';
 import { useAttachments } from './useAttachments';
 import { useProject } from './useProject';
+import { useSocials } from './useSocials';
 
 /** A module of the right column, by the id it folds under. */
 type Module = 'screen' | 'working' | 'latest' | 'environment' | 'socials' | 'library';
@@ -142,8 +143,6 @@ interface WorkspaceProps {
   epic: Epic;
   /** The outcome of a return from connecting Epic, shown once. */
   epicReturned: EpicReturn;
-  /** The places the person's agents post to, the account's, which every project shows. */
-  socials: Socials;
   /** The outcome of a return from Discord's page, until the Socials panel takes it. */
   socialReturned: SocialReturn;
   /** Called once the Socials panel has taken that return, so no other project shows it again. */
@@ -190,6 +189,7 @@ export function Workspace(props: WorkspaceProps) {
       window.history.replaceState(null, '', address);
     }
   }, []);
+  const socials = useSocials(client, project.id);
   const data = useProject(client, project, {
     onProject: projects.accept,
     onTouched: () => {
@@ -740,7 +740,7 @@ export function Workspace(props: WorkspaceProps) {
           </div>
           <div ref={socialsRef}>
             <SocialsPanel
-              socials={props.socials}
+              socials={socials}
               health={account.health}
               open={unfolded('socials')}
               onToggle={toggle('socials')}

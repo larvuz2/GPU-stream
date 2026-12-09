@@ -7,7 +7,7 @@
 /**
  * The site's build-time configuration, read in this one place.
  *
- * Every variable is optional: a build with none of them still renders both pages in full, with
+ * Every variable is optional: a build with none of them still renders every page in full, with
  * sign-up shown as opening soon and the dashboard as not connected. A variable set to an empty
  * string counts as unset, so a blank field in a host's settings does not turn a feature half on.
  * @module

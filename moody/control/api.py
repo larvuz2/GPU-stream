@@ -1005,36 +1005,37 @@ def create_app(
     def epic_disconnect(who: Who) -> dict[str, Any]:
         return service().epic_disconnect(who)
 
-    # Socials: the places every project's agent posts to (`socials.py`)
+    # Socials: the places a project's agent posts to, each connected in that project alone (`socials.py`). Discord's
+    # callback is one address for every project, as Discord's application registers it; its state names the project
 
-    @app.get("/v1/socials")
-    def list_socials(who: Who) -> dict[str, Any]:
-        return {"socials": service().socials(who)}
+    @app.get("/v1/projects/{project_id}/socials")
+    def list_socials(project_id: str, who: Who) -> dict[str, Any]:
+        return {"socials": service().socials(who, project_id)}
 
-    @app.post("/v1/socials/discord/webhook")
-    def connect_discord_webhook(body: DiscordWebhook, who: Who) -> dict[str, Any]:
-        return {"social": service().connect_discord_webhook(who, body.url, body.name)}
+    @app.post("/v1/projects/{project_id}/socials/discord/webhook")
+    def connect_discord_webhook(project_id: str, body: DiscordWebhook, who: Who) -> dict[str, Any]:
+        return {"social": service().connect_discord_webhook(who, project_id, body.url, body.name)}
 
-    @app.post("/v1/socials/discord/connect")
-    def discord_connect(body: Connect, request: Request, who: Who) -> dict[str, str]:
-        return {"url": service().discord_connect(who, body.return_to, str(request.base_url))}
+    @app.post("/v1/projects/{project_id}/socials/discord/connect")
+    def discord_connect(project_id: str, body: Connect, request: Request, who: Who) -> dict[str, str]:
+        return {"url": service().discord_connect(who, project_id, body.return_to, str(request.base_url))}
 
     @app.get("/v1/socials/discord/callback")
     def discord_callback(request: Request, state: str = "", code: str = "", error: str = "") -> Response:
         destination = service().discord_callback(code, state, error, str(request.base_url))
         return RedirectResponse(destination, status_code=303)
 
-    @app.patch("/v1/socials/{social_id}")
-    def rename_social(social_id: str, body: SocialChanges, who: Who) -> dict[str, Any]:
-        return {"social": service().rename_social(who, social_id, body.name)}
+    @app.patch("/v1/projects/{project_id}/socials/{social_id}")
+    def rename_social(project_id: str, social_id: str, body: SocialChanges, who: Who) -> dict[str, Any]:
+        return {"social": service().rename_social(who, project_id, social_id, body.name)}
 
-    @app.post("/v1/socials/{social_id}/test")
-    def test_social(social_id: str, who: Who) -> dict[str, Any]:
-        return service().test_social(who, social_id)
+    @app.post("/v1/projects/{project_id}/socials/{social_id}/test")
+    def test_social(project_id: str, social_id: str, who: Who) -> dict[str, Any]:
+        return service().test_social(who, project_id, social_id)
 
-    @app.delete("/v1/socials/{social_id}", status_code=204)
-    def disconnect_social(social_id: str, who: Who) -> Response:
-        service().disconnect_social(who, social_id)
+    @app.delete("/v1/projects/{project_id}/socials/{social_id}", status_code=204)
+    def disconnect_social(project_id: str, social_id: str, who: Who) -> Response:
+        service().disconnect_social(who, project_id, social_id)
         return Response(status_code=204)
 
     # The operator's admin page, only where the deployment sets its password (`admin.py`)
