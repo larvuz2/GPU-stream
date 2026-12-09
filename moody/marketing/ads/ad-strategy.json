@@ -1,0 +1,4290 @@
+{
+  "meta": {
+    "title": "Moody paid ads strategy",
+    "prepared": "2026-12-09",
+    "site": "https://moody.tools/",
+    "status": "Recommendation for founder approval; nothing here is launched",
+    "sources": {
+      "moody_claims": [
+        "/home/user/GPU-stream/moody/web/dist/llms-full.txt",
+        "/home/user/GPU-stream/moody/catalog.json"
+      ],
+      "competitor_evidence": [
+        "ads/higgsfield/",
+        "ads/runway/",
+        "ads/krea/"
+      ],
+      "keyword_metrics": [
+        "seo/keywords.csv (DataForSEO, US)",
+        "competitor keywords.csv (SpyFu, US)"
+      ],
+      "report": "ads/report/moody-ads-report.pdf"
+    },
+    "rules": [
+      "Recommendations and estimates are labeled as such",
+      "Only apps with catalog status 'available' appear in copy",
+      "Competitor names appear in keywords only, never in ad text"
+    ]
+  },
+  "positioning": {
+    "statement": "Moody is an AI creative studio whose agent makes films, music, 3D, games, and designs with you inside real creative apps, such as Blender, FilmCraft, and SoundCraft, on cloud GPUs in your browser, and you keep the project files.",
+    "message_hierarchy": [
+      {
+        "level": 1,
+        "message": "An AI agent that makes the work inside real creative apps",
+        "proof": "Drives Blender by Python in the window you watch; FilmCraft, PhotoCraft, SoundCraft, CADCraft through their command channels",
+        "source": "https://moody.tools/ai-creative-agent/"
+      },
+      {
+        "level": 2,
+        "message": "You keep the project, not just a clip",
+        "proof": "Every app opens one project folder; download any file; the .blend stays; ProRes masters; GLB, FBX, OBJ, STL, USD exports",
+        "source": "https://moody.tools/creative-ai/"
+      },
+      {
+        "level": 2,
+        "message": "Nothing to install, no workstation",
+        "proof": "Runs in Chrome, Edge, Firefox, or Safari; cloud tiers from CPU to NVIDIA T4, L4, A10; iPad and Chromebook",
+        "source": "https://moody.tools/ai-creative-studio/"
+      },
+      {
+        "level": 3,
+        "message": "It asks before it spends",
+        "proof": "Approvals with the model, price, and an estimate in credits; a cap on what one turn may spend on the model; idle machines stop after 10 minutes",
+        "source": "https://moody.tools/ai-creative-agent/"
+      },
+      {
+        "level": 3,
+        "message": "Film, music, 3D, games, and design in one project",
+        "proof": "12 disciplines, one library, one project folder",
+        "source": "https://moody.tools/about/"
+      },
+      {
+        "level": 4,
+        "message": "500 free credits, no card; plans from $20 a month",
+        "proof": "catalog.json",
+        "source": "https://moody.tools/pricing/"
+      }
+    ],
+    "do_not_claim": [
+      "Unreal Engine as a lead message, until Epic's written confirmation (UNREAL.md)",
+      "Nuke or any 'soon' app: EffectCraft, AniCraft, TextureCraft, MaterialCraft, FigCraft, WordCraft, DesignCraft, DeckCraft, GridCraft, Craft Anything, ComfyUI, Godot",
+      "User counts, customer logos, testimonials, ratings, or 'best', 'fastest', '#1'",
+      "Price comparisons with named competitors (no verified like-for-like figures; credits are different units)",
+      "Posting to TikTok, YouTube, or Instagram (only Discord is connected; the video editor page says nothing is posted for you)",
+      "Shared team projects, SSO, or enterprise terms (a project belongs to one account; no team plan in the catalog)",
+      "Commercial-use rights or indemnity (Moody's pages make no such promise)",
+      "Real people's likeness or voice (the sound agent never imitates a real person's voice)"
+    ]
+  },
+  "offers": {
+    "exists": [
+      {
+        "offer": "500 free credits at sign-up, no card",
+        "source": "catalog.json signup_credits = 500; https://moody.tools/pricing/"
+      },
+      {
+        "offer": "Lite: $20 a month for 2,000 credits",
+        "source": "catalog.json plans"
+      },
+      {
+        "offer": "Plus: $100 a month for 10,500 credits (5% more than $100 at the base rate)",
+        "source": "catalog.json plans; https://moody.tools/pricing/"
+      },
+      {
+        "offer": "Ultra: $200 a month for 22,000 credits (10% more)",
+        "source": "catalog.json plans; https://moody.tools/pricing/"
+      },
+      {
+        "offer": "Credit packs on a plan: 1,000 for $10, 2,500 for $25, 10,000 for $100",
+        "source": "catalog.json credit_packs"
+      },
+      {
+        "offer": "Unused credits carry over; change or cancel at any time",
+        "source": "https://moody.tools/pricing/"
+      }
+    ],
+    "do_not_advertise": [
+      "discounts, promo codes, or trials (none exist)",
+      "per-unit model or machine prices (the pricing page says they change and names none)",
+      "credit packs without a plan"
+    ],
+    "founder_decisions": [
+      "Whether to add a first-month discount or extra credits for paid traffic or creators (competitors: Runway 50% off the first month in 189 ads; Krea 50% off the first month and 60% off yearly; Higgsfield's creators announce 60-85% off). Recommendation: launch without one and test it in T7 only if CPP is above the cap."
+    ]
+  },
+  "channels": [
+    {
+      "channel": "google_search",
+      "phase": "launch (day 1)",
+      "why": "Every competitor's longest-running, highest-impression ad is a search ad (Higgsfield CR09500364175809970177, 225 days, 1.75M-2M; Runway CR18039330983613825025, 600 days, 2.0M-2.25M; Krea CR05596244882340446209, 202 days, its only always-on ad), and Moody has a page for each low-difficulty term."
+    },
+    {
+      "channel": "meta",
+      "phase": "launch (week 2, after tracking is verified)",
+      "why": "Runway (1,026 ads) and Krea (1,054) test angles on Meta at volume; their top-ranked ads are demonstrations and creator videos."
+    },
+    {
+      "channel": "creators",
+      "phase": "month 2",
+      "why": "Creators carry Higgsfield (73% of its promotion via creators and agencies) and Runway's #1 Meta ad; Krea runs 157 creator ads."
+    },
+    {
+      "channel": "youtube",
+      "phase": "month 2",
+      "why": "Runway's Demand Gen video CR01043172179522355201 ran 188 days; Higgsfield's channel-placement test (339 ads) stopped after 5 weeks, so use Demand Gen audiences, not placements."
+    },
+    {
+      "channel": "tiktok",
+      "phase": "month 2 (small test)",
+      "why": "Uncontested (no Krea or Higgsfield ads of their own) but unproven: Runway's 124 TikTok ads ran Nov 5-18 and 117 reached 0-1K."
+    },
+    {
+      "channel": "microsoft_search",
+      "phase": "month 3",
+      "why": "Low-effort import; Upspring lists it in Runway's stack."
+    },
+    {
+      "channel": "linkedin",
+      "phase": "not planned",
+      "why": "All three use LinkedIn for enterprise sales; Moody has no team or enterprise plan, and a project belongs to one account."
+    }
+  ],
+  "campaigns": [
+    {
+      "id": "gs_brand",
+      "name": "Search: Moody brand",
+      "channel": "google_search",
+      "objective": "sign_up",
+      "status": "launch",
+      "geo": "US",
+      "language": "en",
+      "budget_share_pct": {
+        "month_1": 3,
+        "month_2": 2,
+        "month_3": 2
+      },
+      "ad_groups": [
+        {
+          "id": "ag_brand",
+          "name": "Moody brand",
+          "status": "launch",
+          "landing_url": "https://moody.tools/",
+          "keywords": [
+            {
+              "keyword": "moody ai",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/",
+              "us_volume": "",
+              "cpc_usd": "",
+              "keyword_difficulty": "",
+              "source": "no volume or CPC in the study's data",
+              "note": ""
+            },
+            {
+              "keyword": "moody tools",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/",
+              "us_volume": "",
+              "cpc_usd": "",
+              "keyword_difficulty": "",
+              "source": "no volume or CPC in the study's data",
+              "note": ""
+            },
+            {
+              "keyword": "moody.tools",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/",
+              "us_volume": "",
+              "cpc_usd": "",
+              "keyword_difficulty": "",
+              "source": "no volume or CPC in the study's data",
+              "note": ""
+            },
+            {
+              "keyword": "moody ai studio",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/",
+              "us_volume": "",
+              "cpc_usd": "",
+              "keyword_difficulty": "",
+              "source": "no volume or CPC in the study's data",
+              "note": ""
+            },
+            {
+              "keyword": "moody creative agent",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/",
+              "us_volume": "",
+              "cpc_usd": "",
+              "keyword_difficulty": "",
+              "source": "no volume or CPC in the study's data",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "Moody: AI Creative Studio",
+              "Moody AI, Official Site",
+              "Films, Music, 3D and Games",
+              "An Agent in Real Creative Apps",
+              "Blender, FilmCraft, SoundCraft",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "Describe a film, game, song or design, and Moody's agent makes it with you in real apps.",
+              "Blender, FilmCraft, SoundCraft and more run on cloud GPUs, streamed to your browser tab.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        }
+      ],
+      "bidding": "Maximize clicks (cap $2) until 15 sign-ups, then Maximize conversions",
+      "negatives": [
+        "account_all_campaigns"
+      ]
+    },
+    {
+      "id": "gs_blender_cloud",
+      "name": "Search: Blender and cloud 3D",
+      "channel": "google_search",
+      "objective": "sign_up",
+      "status": "launch",
+      "geo": "US",
+      "language": "en",
+      "budget_share_pct": {
+        "month_1": 20,
+        "month_2": 14,
+        "month_3": 12
+      },
+      "ad_groups": [
+        {
+          "id": "ag_blender_online",
+          "name": "Blender online",
+          "status": "launch",
+          "landing_url": "https://moody.tools/blender-online/",
+          "keywords": [
+            {
+              "keyword": "blender online",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/blender-online/",
+              "us_volume": "1300",
+              "cpc_usd": "5.41",
+              "keyword_difficulty": "14",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "blender online",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/blender-online/",
+              "us_volume": "1300",
+              "cpc_usd": "5.41",
+              "keyword_difficulty": "14",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "blender web",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/blender-online/",
+              "us_volume": "590",
+              "cpc_usd": "2.27",
+              "keyword_difficulty": "31",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "blender in browser",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/blender-online/",
+              "us_volume": "140",
+              "cpc_usd": "2.11",
+              "keyword_difficulty": "22",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "blender in browser",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/blender-online/",
+              "us_volume": "140",
+              "cpc_usd": "2.11",
+              "keyword_difficulty": "22",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "blender online editor",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/blender-online/",
+              "us_volume": "20",
+              "cpc_usd": "2.33",
+              "keyword_difficulty": "",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "Blender Online in Your Browser",
+              "Real Blender 5.2 LTS Online",
+              "Blender on a Cloud GPU",
+              "No Install, No Workstation",
+              "Files Stay in Your Project",
+              "An AI Agent Works Beside You",
+              "Billed by the Minute It Runs",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "Moody runs the official Blender 5.2 LTS on a cloud machine and streams it to your tab.",
+              "Model, light and render with your own mouse, or ask Moody's agent to build the scene.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "Pick a tier from CPU only to NVIDIA T4, L4 or A10. Idle machines stop after 10 minutes."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        },
+        {
+          "id": "ag_blender_ipad",
+          "name": "Blender on iPad",
+          "status": "launch",
+          "landing_url": "https://moody.tools/blender-on-ipad/",
+          "keywords": [
+            {
+              "keyword": "blender on ipad",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/blender-on-ipad/",
+              "us_volume": "3600",
+              "cpc_usd": "2.99",
+              "keyword_difficulty": "11",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "blender on ipad",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/blender-on-ipad/",
+              "us_volume": "3600",
+              "cpc_usd": "2.99",
+              "keyword_difficulty": "11",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "blender for ipad",
+              "match_type": "phrase",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/blender-on-ipad/",
+              "us_volume": "",
+              "cpc_usd": "",
+              "keyword_difficulty": "",
+              "source": "no volume or CPC in the study's data",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "Blender on iPad, in Safari",
+              "Real Blender, Streamed to iPad",
+              "Desktop Blender on Your iPad",
+              "Add a Keyboard and Trackpad",
+              "Or Let the AI Agent Build It",
+              "Render on a Cloud GPU",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "Moody runs desktop Blender on a cloud machine and streams it to Safari on your iPad.",
+              "Attach a .blend up to 200 MB from Files, and download renders when they finish.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        },
+        {
+          "id": "ag_blender_chromebook",
+          "name": "Blender on Chromebook",
+          "status": "launch",
+          "landing_url": "https://moody.tools/blender-on-chromebook/",
+          "keywords": [
+            {
+              "keyword": "blender on chromebook",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/blender-on-chromebook/",
+              "us_volume": "720",
+              "cpc_usd": "5.91",
+              "keyword_difficulty": "0",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "blender on chromebook",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/blender-on-chromebook/",
+              "us_volume": "720",
+              "cpc_usd": "5.91",
+              "keyword_difficulty": "0",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "blender chromebook",
+              "match_type": "phrase",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/blender-on-chromebook/",
+              "us_volume": "",
+              "cpc_usd": "",
+              "keyword_difficulty": "",
+              "source": "no volume or CPC in the study's data",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "Blender on Chromebook",
+              "Blender 5.2 LTS in Chrome",
+              "Your Chromebook Runs Blender",
+              "Render on a Cloud GPU",
+              "Or Let the AI Agent Build It",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "Blender 5.2 LTS runs on a cloud machine and streams into Chrome. Nothing to install.",
+              "Work with the keyboard and touchpad, or ask Moody's agent to build and render.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        },
+        {
+          "id": "ag_cloud_blender_render",
+          "name": "Cloud Blender and rendering",
+          "status": "launch",
+          "landing_url": "https://moody.tools/cloud-blender/",
+          "keywords": [
+            {
+              "keyword": "cloud blender",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/cloud-blender/",
+              "us_volume": "210",
+              "cpc_usd": "3.61",
+              "keyword_difficulty": "0",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "cloud blender",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/cloud-blender/",
+              "us_volume": "210",
+              "cpc_usd": "3.61",
+              "keyword_difficulty": "0",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "blender render farm",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/blender-render-farm/",
+              "us_volume": "390",
+              "cpc_usd": "12.39",
+              "keyword_difficulty": "27",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "blender cloud rendering",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/blender-render-farm/",
+              "us_volume": "50",
+              "cpc_usd": "13.87",
+              "keyword_difficulty": "25",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "cloud gpu for blender",
+              "match_type": "phrase",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/cloud-blender/",
+              "us_volume": "",
+              "cpc_usd": "",
+              "keyword_difficulty": "",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "cloud render farm",
+              "match_type": "exact",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/blender-render-farm/",
+              "us_volume": "210",
+              "cpc_usd": "5.67",
+              "keyword_difficulty": "50",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": "The page says Moody is not a distributed farm; watch search terms."
+            },
+            {
+              "keyword": "render farm",
+              "match_type": "phrase",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/blender-render-farm/",
+              "us_volume": "1600",
+              "cpc_usd": "10.16",
+              "keyword_difficulty": "50",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": "Broad intent; test only with low bids."
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "Cloud Blender on a GPU",
+              "Render Blender on a Cloud GPU",
+              "Glimpse First, Then Render",
+              "An Estimate Before Each Render",
+              "Pick a T4, L4 or A10 GPU",
+              "Billed by the Minute It Runs",
+              "Files Outlive Every Machine",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "Render with Cycles on one cloud GPU you choose, with an estimate before each full render.",
+              "Blender 5.2 LTS streams to your tab, and the full render runs only when you approve it.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        },
+        {
+          "id": "ag_blender_ai",
+          "name": "Blender AI",
+          "status": "launch",
+          "landing_url": "https://moody.tools/blender-ai/",
+          "keywords": [
+            {
+              "keyword": "blender ai",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/blender-ai/",
+              "us_volume": "2400",
+              "cpc_usd": "6.8",
+              "keyword_difficulty": "5",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "blender ai",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/blender-ai/",
+              "us_volume": "2400",
+              "cpc_usd": "6.8",
+              "keyword_difficulty": "5",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai for blender",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/blender-ai/",
+              "us_volume": "110",
+              "cpc_usd": "8.25",
+              "keyword_difficulty": "0",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "blender ai addon",
+              "match_type": "phrase",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/blender-ai/",
+              "us_volume": "50",
+              "cpc_usd": "5.14",
+              "keyword_difficulty": "11",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": "Moody is not an add-on; keep only if search terms convert."
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "AI Agent That Works in Blender",
+              "Blender AI That Writes Python",
+              "It Models at Real Size",
+              "Watch It Build in Blender",
+              "Take the Controls Anytime",
+              "A Glimpse Before Each Render",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "The agent models, lights and renders by running Python in the Blender you watch.",
+              "It asks before each decision that is yours, and the .blend stays in your project.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        },
+        {
+          "id": "ag_blender_mcp",
+          "name": "Blender MCP",
+          "status": "launch",
+          "landing_url": "https://moody.tools/blender-mcp/",
+          "keywords": [
+            {
+              "keyword": "blender mcp",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/blender-mcp/",
+              "us_volume": "6600",
+              "cpc_usd": "17.19",
+              "keyword_difficulty": "16",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "blender mcp",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/blender-mcp/",
+              "us_volume": "6600",
+              "cpc_usd": "17.19",
+              "keyword_difficulty": "16",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "blender mcp server",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/blender-mcp/",
+              "us_volume": "720",
+              "cpc_usd": "19.28",
+              "keyword_difficulty": "14",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "Hosted Blender MCP Server",
+              "Blender MCP, Already Running",
+              "Connect Claude With an API Key",
+              "Python in a Live Cloud Blender",
+              "Screenshots Back to Your Agent",
+              "Watch the Same Blender Live",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "Connect Claude Code or any MCP client and it starts Blender 5.2 LTS on a cloud machine.",
+              "Your agent runs Python in Blender, checks screenshots, and stops the machine when done.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        },
+        {
+          "id": "ag_cloud_workstation",
+          "name": "Cloud workstation",
+          "status": "month_2",
+          "landing_url": "https://moody.tools/cloud-workstation/",
+          "keywords": [
+            {
+              "keyword": "cloud workstation",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/cloud-workstation/",
+              "us_volume": "210",
+              "cpc_usd": "32.82",
+              "keyword_difficulty": "2",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": "High CPC in DataForSEO; cap bids."
+            },
+            {
+              "keyword": "virtual workstation",
+              "match_type": "exact",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/cloud-workstation/",
+              "us_volume": "90",
+              "cpc_usd": "23.45",
+              "keyword_difficulty": "65",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": "High CPC; enterprise intent likely."
+            },
+            {
+              "keyword": "cloud gpu",
+              "match_type": "phrase",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/cloud-workstation/",
+              "us_volume": "1000",
+              "cpc_usd": "29.19",
+              "keyword_difficulty": "39",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": "High CPC; broad developer intent."
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "A Creative Cloud Workstation",
+              "Blender on an NVIDIA GPU",
+              "Stream Apps to a Browser Tab",
+              "Pay by the Minute It Runs",
+              "Files Outlive Every Machine",
+              "An AI Agent Beside You",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "Each machine runs one creative app, such as Blender or a video editor, streamed to a tab.",
+              "Choose CPU only or an NVIDIA T4, L4 or A10, and pay only while the machine runs.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        }
+      ],
+      "bidding": "See search bidding phases",
+      "negatives": [
+        "account_all_campaigns",
+        "blender_campaign"
+      ]
+    },
+    {
+      "id": "gs_film",
+      "name": "Search: AI film and video",
+      "channel": "google_search",
+      "objective": "sign_up",
+      "status": "launch",
+      "geo": "US",
+      "language": "en",
+      "budget_share_pct": {
+        "month_1": 14,
+        "month_2": 9,
+        "month_3": 8
+      },
+      "ad_groups": [
+        {
+          "id": "ag_ai_film_maker",
+          "name": "AI film maker",
+          "status": "launch",
+          "landing_url": "https://moody.tools/ai-film-maker/",
+          "keywords": [
+            {
+              "keyword": "ai film maker",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-film-maker/",
+              "us_volume": "2900",
+              "cpc_usd": "7.22",
+              "keyword_difficulty": "5",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai film maker",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-film-maker/",
+              "us_volume": "2900",
+              "cpc_usd": "7.22",
+              "keyword_difficulty": "5",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai filmmaking",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-filmmaking/",
+              "us_volume": "2900",
+              "cpc_usd": "7.22",
+              "keyword_difficulty": "9",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai filmmaking",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-filmmaking/",
+              "us_volume": "2900",
+              "cpc_usd": "7.22",
+              "keyword_difficulty": "9",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai movie maker",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-movie-maker/",
+              "us_volume": "2900",
+              "cpc_usd": "7.14",
+              "keyword_difficulty": "21",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai movie maker",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-movie-maker/",
+              "us_volume": "2900",
+              "cpc_usd": "7.14",
+              "keyword_difficulty": "21",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai movie generator",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-movie-maker/",
+              "us_volume": "2900",
+              "cpc_usd": "8.47",
+              "keyword_difficulty": "48",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai film studio",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-film-studio/",
+              "us_volume": "110",
+              "cpc_usd": "6.06",
+              "keyword_difficulty": "0",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai short film",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-film-maker/",
+              "us_volume": "590",
+              "cpc_usd": "6.08",
+              "keyword_difficulty": "0",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai short film generator",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-film-maker/",
+              "us_volume": "170",
+              "cpc_usd": "8.27",
+              "keyword_difficulty": "31",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai script to video",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/text-to-video/",
+              "us_volume": "170",
+              "cpc_usd": "8.67",
+              "keyword_difficulty": "25",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai trailer generator",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-movie-maker/",
+              "us_volume": "110",
+              "cpc_usd": "7.12",
+              "keyword_difficulty": "0",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai music video generator",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-movie-maker/",
+              "us_volume": "8100",
+              "cpc_usd": "9.72",
+              "keyword_difficulty": "58",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai music video",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-movie-maker/",
+              "us_volume": "2900",
+              "cpc_usd": "8.7",
+              "keyword_difficulty": "38",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "AI Film Maker, Script to Cut",
+              "Make the Whole Film With AI",
+              "Same Cast in Every Shot",
+              "Cut in a Real Film Editor",
+              "Score, Voices and Sound Too",
+              "You Direct. The Agent Makes.",
+              "ProRes Masters From FilmCraft",
+              "Short Films and Music Videos",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "The agent writes the script with you, designs the cast, generates each shot, and cuts it.",
+              "Shots come from reference images you approve, so a character stays the same shot to shot.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        },
+        {
+          "id": "ag_text_to_animation",
+          "name": "Text to animation",
+          "status": "launch",
+          "landing_url": "https://moody.tools/text-to-animation/",
+          "keywords": [
+            {
+              "keyword": "text to animation",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/text-to-animation/",
+              "us_volume": "1600",
+              "cpc_usd": "5.18",
+              "keyword_difficulty": "6",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "text to animation",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/text-to-animation/",
+              "us_volume": "1600",
+              "cpc_usd": "5.18",
+              "keyword_difficulty": "6",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai animation generator",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/text-to-animation/",
+              "us_volume": "3600",
+              "cpc_usd": "6.82",
+              "keyword_difficulty": "45",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai 3d animation",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/text-to-animation/",
+              "us_volume": "260",
+              "cpc_usd": "6.9",
+              "keyword_difficulty": "33",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai character animation",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/text-to-animation/",
+              "us_volume": "90",
+              "cpc_usd": "4.56",
+              "keyword_difficulty": "27",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai motion graphics",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/text-to-animation/",
+              "us_volume": "480",
+              "cpc_usd": "5",
+              "keyword_difficulty": "31",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai animated movie maker",
+              "match_type": "exact",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/text-to-animation/",
+              "us_volume": "10",
+              "cpc_usd": "4.43",
+              "keyword_difficulty": "",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "Text to Animation, Three Ways",
+              "3D Animation Built in Blender",
+              "Same Characters Every Shot",
+              "Motion Graphics From Text",
+              "Timed to Your Voiceover",
+              "It Asks Before It Spends",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "Animated clips in your style, motion graphics timed to a voiceover, or 3D in Blender.",
+              "Describe it in words; the agent recommends the route that fits and shows the cost first.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        },
+        {
+          "id": "ag_storyboard_script",
+          "name": "Storyboards and scripts",
+          "status": "launch",
+          "landing_url": "https://moody.tools/ai-storyboard-generator/",
+          "keywords": [
+            {
+              "keyword": "ai storyboard generator",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-storyboard-generator/",
+              "us_volume": "880",
+              "cpc_usd": "6.06",
+              "keyword_difficulty": "45",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai storyboard generator",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-storyboard-generator/",
+              "us_volume": "880",
+              "cpc_usd": "6.06",
+              "keyword_difficulty": "45",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai storyboard",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-storyboard-generator/",
+              "us_volume": "390",
+              "cpc_usd": "4.59",
+              "keyword_difficulty": "47",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "storyboard generator",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-storyboard-generator/",
+              "us_volume": "260",
+              "cpc_usd": "4.09",
+              "keyword_difficulty": "59",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai script writer",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-script-writer/",
+              "us_volume": "1000",
+              "cpc_usd": "6.58",
+              "keyword_difficulty": "25",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai script writer",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-script-writer/",
+              "us_volume": "1000",
+              "cpc_usd": "6.58",
+              "keyword_difficulty": "25",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai screenplay writer",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-script-writer/",
+              "us_volume": "110",
+              "cpc_usd": "6.25",
+              "keyword_difficulty": "19",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "AI Storyboard Generator",
+              "Script to Boards to Animatic",
+              "Same Characters in Every Panel",
+              "AI Script Writer for Film",
+              "Logline to Beats to Screenplay",
+              "Your Script Stays Yours",
+              "Script to Shot List",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "The agent breaks your script into shots and draws each frame from approved references.",
+              "Cut the frames into an animatic with a scratch voice and music, then make the film.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        },
+        {
+          "id": "ag_commercial_maker",
+          "name": "AI commercial maker",
+          "status": "launch",
+          "landing_url": "https://moody.tools/ai-commercial-maker/",
+          "keywords": [
+            {
+              "keyword": "ai commercial maker",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-commercial-maker/",
+              "us_volume": "210",
+              "cpc_usd": "25.11",
+              "keyword_difficulty": "29",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai commercial maker",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-commercial-maker/",
+              "us_volume": "210",
+              "cpc_usd": "25.11",
+              "keyword_difficulty": "29",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai video production",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-commercial-maker/",
+              "us_volume": "390",
+              "cpc_usd": "14.47",
+              "keyword_difficulty": "50",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": "High CPC in DataForSEO; cap bids."
+            },
+            {
+              "keyword": "ai ad generator",
+              "match_type": "exact",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/ai-commercial-maker/",
+              "us_volume": "1900",
+              "cpc_usd": "34.8",
+              "keyword_difficulty": "53",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": "CPC $34.80 in DataForSEO; test only if CPS allows."
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "AI Commercial Maker",
+              "Your Product Photo, Every Shot",
+              "6, 15, 30 or 60 Second Ads",
+              "Voiceover and a Music Bed",
+              "16:9, 9:16 and 1:1 Cutdowns",
+              "Your Logo, Never Generated",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "Your product photo becomes the reference every shot follows, and the script is timed.",
+              "A voiceover and music bed to choose from, cut as a widescreen hero with vertical cutdowns.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        },
+        {
+          "id": "ag_ai_vfx",
+          "name": "AI VFX",
+          "status": "launch",
+          "landing_url": "https://moody.tools/ai-vfx/",
+          "keywords": [
+            {
+              "keyword": "ai vfx",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-vfx/",
+              "us_volume": "260",
+              "cpc_usd": "7.5",
+              "keyword_difficulty": "5",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai vfx",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-vfx/",
+              "us_volume": "260",
+              "cpc_usd": "7.5",
+              "keyword_difficulty": "5",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "AI VFX in One Project",
+              "Plates, CG and Compositing",
+              "CG Elements Built in Blender",
+              "Set Extensions in PhotoCraft",
+              "Titles in HyperFrames",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "Generate plates and elements, build CG in Blender, and composite in PhotoCraft.",
+              "Layer picture over picture in FilmCraft. Every tool on the page is open to every account.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        }
+      ],
+      "bidding": "See search bidding phases",
+      "negatives": [
+        "account_all_campaigns",
+        "film_campaign"
+      ]
+    },
+    {
+      "id": "gs_games_3d",
+      "name": "Search: games and 3D",
+      "channel": "google_search",
+      "objective": "sign_up",
+      "status": "launch",
+      "geo": "US",
+      "language": "en",
+      "budget_share_pct": {
+        "month_1": 7,
+        "month_2": 5,
+        "month_3": 5
+      },
+      "ad_groups": [
+        {
+          "id": "ag_ai_game_maker",
+          "name": "AI game maker",
+          "status": "launch",
+          "landing_url": "https://moody.tools/ai-game-maker/",
+          "keywords": [
+            {
+              "keyword": "ai game maker",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-game-maker/",
+              "us_volume": "14800",
+              "cpc_usd": "5.33",
+              "keyword_difficulty": "51",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai game maker",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-game-maker/",
+              "us_volume": "14800",
+              "cpc_usd": "5.33",
+              "keyword_difficulty": "51",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "make a game with ai",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/make-a-game-with-ai/",
+              "us_volume": "720",
+              "cpc_usd": "9.16",
+              "keyword_difficulty": "28",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "make a game with ai",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/make-a-game-with-ai/",
+              "us_volume": "720",
+              "cpc_usd": "9.16",
+              "keyword_difficulty": "28",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai game generator",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-game-maker/",
+              "us_volume": "2900",
+              "cpc_usd": "4.71",
+              "keyword_difficulty": "31",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai game creator",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-game-maker/",
+              "us_volume": "1300",
+              "cpc_usd": "7.11",
+              "keyword_difficulty": "50",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai game builder",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-game-maker/",
+              "us_volume": "720",
+              "cpc_usd": "8.35",
+              "keyword_difficulty": "50",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "text to game",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/make-a-game-with-ai/",
+              "us_volume": "50",
+              "cpc_usd": "4.11",
+              "keyword_difficulty": "0",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "browser game maker",
+              "match_type": "exact",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/ai-game-maker/",
+              "us_volume": "110",
+              "cpc_usd": "2.23",
+              "keyword_difficulty": "59",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "AI Game Maker in Your Browser",
+              "Describe a Game, Then Play It",
+              "Your Own 3D Character",
+              "Share It as a Link",
+              "No Code to Write",
+              "Change It While You Play",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "Moody's agent builds a Three.js game that plays in your browser from the first minute.",
+              "Ask for a world, rules or sound in plain words, and share the game as a link.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        },
+        {
+          "id": "ag_threejs_editor",
+          "name": "Three.js editor",
+          "status": "launch",
+          "landing_url": "https://moody.tools/three-js-editor/",
+          "keywords": [
+            {
+              "keyword": "three.js editor",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/three-js-editor/",
+              "us_volume": "590",
+              "cpc_usd": "8.41",
+              "keyword_difficulty": "17",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "three.js editor",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/three-js-editor/",
+              "us_volume": "590",
+              "cpc_usd": "8.41",
+              "keyword_difficulty": "17",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "threejs editor",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/three-js-editor/",
+              "us_volume": "",
+              "cpc_usd": "",
+              "keyword_difficulty": "",
+              "source": "no volume or CPC in the study's data",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "A Three.js Editor by Chat",
+              "Describe It; the Game Changes",
+              "Plays in Your Tab at Once",
+              "No Cloud Machine Needed",
+              "Share It as a Link",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "Describe a character, a world or a rule, and Moody's agent changes the running game.",
+              "It runs in your own browser with no cloud machine, and anyone can play your link.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        },
+        {
+          "id": "ag_3d_model_generator",
+          "name": "AI 3D model generator",
+          "status": "launch",
+          "landing_url": "https://moody.tools/ai-3d-model-generator/",
+          "keywords": [
+            {
+              "keyword": "ai 3d model generator",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-3d-model-generator/",
+              "us_volume": "9900",
+              "cpc_usd": "6.79",
+              "keyword_difficulty": "53",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai 3d model generator",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-3d-model-generator/",
+              "us_volume": "9900",
+              "cpc_usd": "6.79",
+              "keyword_difficulty": "53",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "text to 3d",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-3d-model-generator/",
+              "us_volume": "1900",
+              "cpc_usd": "5.28",
+              "keyword_difficulty": "31",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "image to 3d model",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-3d-model-generator/",
+              "us_volume": "8100",
+              "cpc_usd": "6.03",
+              "keyword_difficulty": "52",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "image to 3d",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-3d-model-generator/",
+              "us_volume": "8100",
+              "cpc_usd": "7.15",
+              "keyword_difficulty": "37",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai 3d generator",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-3d-model-generator/",
+              "us_volume": "590",
+              "cpc_usd": "7.7",
+              "keyword_difficulty": "71",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "image to stl",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-3d-model-generator/",
+              "us_volume": "6600",
+              "cpc_usd": "4.83",
+              "keyword_difficulty": "38",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai 3d scene generator",
+              "match_type": "exact",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/ai-3d-model-generator/",
+              "us_volume": "10",
+              "cpc_usd": "3.95",
+              "keyword_difficulty": "",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "turn a picture into a 3d model",
+              "match_type": "phrase",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-3d-model-generator/",
+              "us_volume": "135",
+              "cpc_usd": "1.43",
+              "keyword_difficulty": "",
+              "source": "SpyFu (US, krea/keywords.csv; 4 paid competitors)",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "AI 3D Model Generator",
+              "Words or Pictures to 3D",
+              "Built in Blender at Real Size",
+              "Export GLB, FBX, OBJ, STL, USD",
+              "Keep the .blend File",
+              "Open It in Blender Later",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "The agent builds the model in Blender by writing Python, or runs an image-to-3D model.",
+              "Keep the .blend and export GLB, FBX, OBJ, STL or USD for an engine or a printer.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        },
+        {
+          "id": "ag_pixel_art",
+          "name": "Pixel art generator",
+          "status": "launch",
+          "landing_url": "https://moody.tools/pixel-art-generator/",
+          "keywords": [
+            {
+              "keyword": "pixel art generator",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/pixel-art-generator/",
+              "us_volume": "6600",
+              "cpc_usd": "2.39",
+              "keyword_difficulty": "26",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "pixel art generator",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/pixel-art-generator/",
+              "us_volume": "6600",
+              "cpc_usd": "2.39",
+              "keyword_difficulty": "26",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai pixel art generator",
+              "match_type": "phrase",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/pixel-art-generator/",
+              "us_volume": "",
+              "cpc_usd": "",
+              "keyword_difficulty": "",
+              "source": "no volume or CPC in the study's data",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "Pixel Art Generator",
+              "Sprites, Tiles and Icons",
+              "Pixel-True on a Real Grid",
+              "Held to a Palette",
+              "Transparent PNG for Any Engine",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "Generate a sprite; the agent snaps it to a grid, holds a palette, and cuts it out.",
+              "Touch it up pixel by pixel in PhotoCraft, or drop it into a Moody Three.js game.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        },
+        {
+          "id": "ag_texture",
+          "name": "AI texture generator",
+          "status": "launch",
+          "landing_url": "https://moody.tools/ai-texture-generator/",
+          "keywords": [
+            {
+              "keyword": "ai texture generator",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-texture-generator/",
+              "us_volume": "320",
+              "cpc_usd": "4.92",
+              "keyword_difficulty": "9",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai texture generator",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-texture-generator/",
+              "us_volume": "320",
+              "cpc_usd": "4.92",
+              "keyword_difficulty": "9",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "AI Texture Generator",
+              "Seamless Textures and PBR",
+              "Color, Roughness, Normal Maps",
+              "Procedural Blender Materials",
+              "Export in GLB or FBX",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "Generated surfaces or procedural materials from Blender's shader nodes, with no seams.",
+              "Baked into color, roughness and normal maps on the model's UV map, exported as GLB or FBX.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        },
+        {
+          "id": "ag_rigging",
+          "name": "AI rigging",
+          "status": "launch",
+          "landing_url": "https://moody.tools/ai-rigging/",
+          "keywords": [
+            {
+              "keyword": "ai rigging",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-rigging/",
+              "us_volume": "210",
+              "cpc_usd": "5.59",
+              "keyword_difficulty": "7",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai rigging",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-rigging/",
+              "us_volume": "210",
+              "cpc_usd": "5.59",
+              "keyword_difficulty": "7",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "AI Rigging for 3D Characters",
+              "Armature, Weights and IK",
+              "Rigged in Blender by Script",
+              "Checks the Mesh Follows Bones",
+              "Walk, Run and Jump Clips",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "The agent writes Python that builds the armature, weights the skin, and sets up IK.",
+              "It checks by numbers that the mesh follows the bones; you judge how it bends.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        }
+      ],
+      "bidding": "See search bidding phases",
+      "negatives": [
+        "account_all_campaigns",
+        "games_campaign"
+      ]
+    },
+    {
+      "id": "gs_design",
+      "name": "Search: CAD, architecture, and design",
+      "channel": "google_search",
+      "objective": "sign_up",
+      "status": "launch",
+      "geo": "US",
+      "language": "en",
+      "budget_share_pct": {
+        "month_1": 6,
+        "month_2": 4,
+        "month_3": 4
+      },
+      "ad_groups": [
+        {
+          "id": "ag_ai_cad",
+          "name": "AI CAD and text to CAD",
+          "status": "launch",
+          "landing_url": "https://moody.tools/ai-cad/",
+          "keywords": [
+            {
+              "keyword": "ai cad",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-cad/",
+              "us_volume": "1300",
+              "cpc_usd": "5.72",
+              "keyword_difficulty": "10",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai cad",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-cad/",
+              "us_volume": "1300",
+              "cpc_usd": "5.72",
+              "keyword_difficulty": "10",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "text to cad",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/text-to-cad/",
+              "us_volume": "1000",
+              "cpc_usd": "4.11",
+              "keyword_difficulty": "17",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "text to cad",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/text-to-cad/",
+              "us_volume": "1000",
+              "cpc_usd": "4.11",
+              "keyword_difficulty": "17",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "AI CAD That Drafts With You",
+              "Text to CAD at Real Size",
+              "PDF, DXF, DWG, SVG or PNG",
+              "Dimensioned and Checked",
+              "STL for Printing via Blender",
+              "Drafts in CADCraft",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "The agent drafts plans and part drawings at real size in CADCraft, then dimensions them.",
+              "Get a PDF, a DXF cutting file, or an STL for printing, built from the drawing in Blender.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        },
+        {
+          "id": "ag_floor_plan",
+          "name": "AI floor plan generator",
+          "status": "launch",
+          "landing_url": "https://moody.tools/ai-floor-plan-generator/",
+          "keywords": [
+            {
+              "keyword": "ai floor plan generator",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-floor-plan-generator/",
+              "us_volume": "1600",
+              "cpc_usd": "4.68",
+              "keyword_difficulty": "18",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai floor plan generator",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-floor-plan-generator/",
+              "us_volume": "1600",
+              "cpc_usd": "4.68",
+              "keyword_difficulty": "18",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "AI Floor Plan Generator",
+              "Drawn to Scale in Real CAD",
+              "Walls, Doors, Areas, Scale Bar",
+              "Dimension Chains That Close",
+              "Furnished Plans in CADCraft",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "Moody drafts your plan in CADCraft at real size, with room names and measured areas.",
+              "A design tool, not a permit service: a licensed professional confirms code compliance.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        },
+        {
+          "id": "ag_interior",
+          "name": "AI interior design",
+          "status": "launch",
+          "landing_url": "https://moody.tools/ai-interior-design/",
+          "keywords": [
+            {
+              "keyword": "ai interior design",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-interior-design/",
+              "us_volume": "5400",
+              "cpc_usd": "5.14",
+              "keyword_difficulty": "28",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai interior design",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-interior-design/",
+              "us_volume": "5400",
+              "cpc_usd": "5.14",
+              "keyword_difficulty": "28",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "AI Interior Design",
+              "Start From Your Own Room",
+              "Three Looks From One Photo",
+              "Plan to Scale in CADCraft",
+              "Your Room Built in Blender",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "A photo of your room guides three looks, and your measurements fix the layout.",
+              "The agent draws the furnished plan to scale and builds the room in Blender.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        },
+        {
+          "id": "ag_architecture",
+          "name": "AI architecture generator",
+          "status": "launch",
+          "landing_url": "https://moody.tools/ai-architecture-generator/",
+          "keywords": [
+            {
+              "keyword": "ai architecture generator",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-architecture-generator/",
+              "us_volume": "260",
+              "cpc_usd": "6.65",
+              "keyword_difficulty": "19",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai architecture visualization",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-architecture-generator/",
+              "us_volume": "10",
+              "cpc_usd": "6.36",
+              "keyword_difficulty": "22",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "AI Architecture Generator",
+              "Concept to Plan to Lit Model",
+              "Plans Drawn in CADCraft",
+              "Massing and Renders in Blender",
+              "Renders and an Orbit Clip",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "Three concept images for your site, then a furnished plan in CADCraft and a lit model.",
+              "Renders, an orbit clip and a presentation board, with sizes agreed in numbers first.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        },
+        {
+          "id": "ag_product_photo",
+          "name": "AI product photography",
+          "status": "launch",
+          "landing_url": "https://moody.tools/ai-product-photography/",
+          "keywords": [
+            {
+              "keyword": "ai product photography",
+              "match_type": "exact",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-product-photography/",
+              "us_volume": "390",
+              "cpc_usd": "18.74",
+              "keyword_difficulty": "26",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai product photography",
+              "match_type": "phrase",
+              "priority": "P1",
+              "landing_url": "https://moody.tools/ai-product-photography/",
+              "us_volume": "390",
+              "cpc_usd": "18.74",
+              "keyword_difficulty": "26",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "AI Product Photography",
+              "Your Product, Kept Exact",
+              "Checked Against the Original",
+              "Studio and Lifestyle Shots",
+              "Finished in PhotoCraft",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "Start from a real photo of your product; the agent checks every result for drift.",
+              "Cut-outs, shadows and retouching in PhotoCraft, with exports for each place they run.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        },
+        {
+          "id": "ag_fashion_logo",
+          "name": "AI fashion design and logos",
+          "status": "month_2",
+          "landing_url": "https://moody.tools/ai-fashion-design/",
+          "keywords": [
+            {
+              "keyword": "ai fashion design",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-fashion-design/",
+              "us_volume": "260",
+              "cpc_usd": "5.02",
+              "keyword_difficulty": "29",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai clothing design",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-fashion-design/",
+              "us_volume": "260",
+              "cpc_usd": "7.7",
+              "keyword_difficulty": "13",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai fashion design generator",
+              "match_type": "exact",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/ai-fashion-design/",
+              "us_volume": "90",
+              "cpc_usd": "4.2",
+              "keyword_difficulty": "19",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai logo generator",
+              "match_type": "exact",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/ai-logo-generator/",
+              "us_volume": "40500",
+              "cpc_usd": "5",
+              "keyword_difficulty": "79",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": "KD 79 in DataForSEO; low bids only."
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "AI Fashion Design",
+              "Lookbooks, Prints and Flats",
+              "Seamless Vector Repeats",
+              "Vector Logos in VectorCraft",
+              "SVG, PDF and PNG Files",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "Looks stay consistent across a lookbook, and prints are built as vector repeats.",
+              "Logos drawn with real geometry in VectorCraft, delivered as SVG, PDF and PNG.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        }
+      ],
+      "bidding": "See search bidding phases",
+      "negatives": [
+        "account_all_campaigns",
+        "design_campaign"
+      ]
+    },
+    {
+      "id": "gs_generators",
+      "name": "Search: music, sound, models, and agent",
+      "channel": "google_search",
+      "objective": "sign_up",
+      "status": "month_2",
+      "geo": "US",
+      "language": "en",
+      "budget_share_pct": {
+        "month_1": 0,
+        "month_2": 5,
+        "month_3": 4
+      },
+      "ad_groups": [
+        {
+          "id": "ag_music",
+          "name": "AI music generator",
+          "status": "month_2",
+          "landing_url": "https://moody.tools/ai-music-generator/",
+          "keywords": [
+            {
+              "keyword": "ai music generator",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-music-generator/",
+              "us_volume": "74000",
+              "cpc_usd": "4.64",
+              "keyword_difficulty": "71",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai song generator",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-music-generator/",
+              "us_volume": "60500",
+              "cpc_usd": "4.05",
+              "keyword_difficulty": "74",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai music producer",
+              "match_type": "exact",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/ai-music-generator/",
+              "us_volume": "320",
+              "cpc_usd": "5.49",
+              "keyword_difficulty": "87",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "AI Music Generator",
+              "Songs Up to Five Minutes",
+              "Lyrics or Instrumentals",
+              "Four Takes to Compare by Ear",
+              "Mix and Master in SoundCraft",
+              "WAV and MP3 Masters",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "MiniMax Music 3 writes a song from your description and lyrics, or an instrumental.",
+              "The agent cuts, layers, mixes and masters it in SoundCraft, a digital audio workstation.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        },
+        {
+          "id": "ag_sound_voice",
+          "name": "AI sound effects and voice",
+          "status": "month_2",
+          "landing_url": "https://moody.tools/ai-sound-effects-generator/",
+          "keywords": [
+            {
+              "keyword": "ai sound effects generator",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-sound-effects-generator/",
+              "us_volume": "1900",
+              "cpc_usd": "5.82",
+              "keyword_difficulty": "31",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai sound effects generator",
+              "match_type": "phrase",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-sound-effects-generator/",
+              "us_volume": "1900",
+              "cpc_usd": "5.82",
+              "keyword_difficulty": "31",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai voice generator",
+              "match_type": "exact",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/ai-voice-generator/",
+              "us_volume": "74000",
+              "cpc_usd": "4.06",
+              "keyword_difficulty": "55",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": "Informational intent and falling trend in DataForSEO."
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "AI Sound Effects Generator",
+              "Half a Second to 30 Seconds",
+              "Four Takes to Compare",
+              "Placed in Your Edit or Mix",
+              "Thirty Voices, Directed",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "Describe an effect and get up to four takes; the agent places the one you choose.",
+              "Voiceovers in thirty voices, directed for tone, pace and accent, laid under your cut.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        },
+        {
+          "id": "ag_models_agent",
+          "name": "Models and creative agent",
+          "status": "month_2",
+          "landing_url": "https://moody.tools/models/",
+          "keywords": [
+            {
+              "keyword": "video generation models",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/models/",
+              "us_volume": "8100",
+              "cpc_usd": "7.01",
+              "keyword_difficulty": "24",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai creative studio",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-creative-studio/",
+              "us_volume": "1300",
+              "cpc_usd": "9.17",
+              "keyword_difficulty": "0",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai creative agent",
+              "match_type": "exact",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-creative-agent/",
+              "us_volume": "170",
+              "cpc_usd": "18.93",
+              "keyword_difficulty": "23",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": "High CPC, low volume in DataForSEO."
+            },
+            {
+              "keyword": "creative ai",
+              "match_type": "phrase",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/creative-ai/",
+              "us_volume": "",
+              "cpc_usd": "",
+              "keyword_difficulty": "",
+              "source": "no volume or CPC in the study's data",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "Every AI Model Moody Uses",
+              "Seedance 2.5 for Video",
+              "An Agent That Uses Real Apps",
+              "Plans, Generates and Builds",
+              "One Balance for Everything",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "Video, images, music, sound effects and speech, plus any other model in fal's catalog.",
+              "The agent plans the project, generates what it needs, and builds it in real apps.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        },
+        {
+          "id": "ag_video_generator",
+          "name": "AI video generator (test)",
+          "status": "month_3",
+          "landing_url": "https://moody.tools/ai-video-generator/",
+          "keywords": [
+            {
+              "keyword": "ai video generator",
+              "match_type": "exact",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/ai-video-generator/",
+              "us_volume": "246000",
+              "cpc_usd": "6.05",
+              "keyword_difficulty": "65",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": "KD 65, CPC $6.05 in DataForSEO; crowded."
+            },
+            {
+              "keyword": "text to video ai",
+              "match_type": "exact",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/text-to-video/",
+              "us_volume": "8100",
+              "cpc_usd": "6.13",
+              "keyword_difficulty": "54",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "image to video ai",
+              "match_type": "exact",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/image-to-video/",
+              "us_volume": "33100",
+              "cpc_usd": "3.77",
+              "keyword_difficulty": "54",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "ai image to video",
+              "match_type": "exact",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/image-to-video/",
+              "us_volume": "22200",
+              "cpc_usd": "3.23",
+              "keyword_difficulty": "46",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "AI Video Generator",
+              "Then It Cuts the Film",
+              "Up to 30 References a Shot",
+              "Clips Up to 1080p",
+              "Draft at 480p First",
+              "500 Free Credits, No Card",
+              "Plans From $20 a Month",
+              "Runs in Your Browser",
+              "Nothing to Install",
+              "Asks Before It Spends",
+              "Keep the Project Files",
+              "Moody AI Creative Studio"
+            ],
+            "descriptions": [
+              "Shots from Seedance 2.5, kept in your library and cut into a film with sound.",
+              "A 480p draft checks motion and framing before you pay for the full shot.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "It asks before costly steps and shows a video's price in credits before it runs."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": ""
+        }
+      ],
+      "bidding": "See search bidding phases",
+      "negatives": [
+        "account_all_campaigns"
+      ]
+    },
+    {
+      "id": "gs_competitor",
+      "name": "Search: comparison terms (gated)",
+      "channel": "google_search",
+      "objective": "sign_up",
+      "status": "month_3_gated",
+      "geo": "US",
+      "language": "en",
+      "budget_share_pct": {
+        "month_1": 0,
+        "month_2": 0,
+        "month_3": 3
+      },
+      "ad_groups": [
+        {
+          "id": "ag_vs_runway",
+          "name": "Runway comparison",
+          "status": "month_3_gated",
+          "landing_url": "https://moody.tools/moody-vs-runway/",
+          "keywords": [
+            {
+              "keyword": "runway alternative",
+              "match_type": "phrase",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/moody-vs-runway/",
+              "us_volume": "",
+              "cpc_usd": "",
+              "keyword_difficulty": "",
+              "source": "no volume or CPC in the study's data",
+              "note": ""
+            },
+            {
+              "keyword": "runwayml alternative",
+              "match_type": "phrase",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/moody-vs-runway/",
+              "us_volume": "",
+              "cpc_usd": "",
+              "keyword_difficulty": "",
+              "source": "no volume or CPC in the study's data",
+              "note": ""
+            },
+            {
+              "keyword": "runway ml alternative",
+              "match_type": "phrase",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/moody-vs-runway/",
+              "us_volume": "",
+              "cpc_usd": "",
+              "keyword_difficulty": "",
+              "source": "no volume or CPC in the study's data",
+              "note": ""
+            },
+            {
+              "keyword": "runway ai alternative",
+              "match_type": "phrase",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/moody-vs-runway/",
+              "us_volume": "",
+              "cpc_usd": "",
+              "keyword_difficulty": "",
+              "source": "no volume or CPC in the study's data",
+              "note": ""
+            },
+            {
+              "keyword": "runwayml",
+              "match_type": "exact",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/moody-vs-runway/",
+              "us_volume": "4300",
+              "cpc_usd": "",
+              "keyword_difficulty": "",
+              "source": "SpyFu (US, higgsfield/keywords.csv; 35 paid competitors)",
+              "note": "Competitor brand term; legal review first."
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "Film Editor, Blender and a DAW",
+              "An Agent in Real Creative Apps",
+              "Blender, a Film Editor, a DAW",
+              "Compare Before You Choose",
+              "Keep the Project Files",
+              "500 Free Credits, No Card"
+            ],
+            "descriptions": [
+              "Moody's agent works in Blender, a full film editor and a music workstation for you.",
+              "Read the side-by-side, drawn from each service's own pages, then try it free.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "Every app opens one project folder, and you can download any file the project holds."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": "Competitor names appear in keywords only, never in ad text. Needs the trademark review in chapter 10."
+        },
+        {
+          "id": "ag_higgsfield_alt",
+          "name": "Higgsfield alternative",
+          "status": "month_3_gated",
+          "landing_url": "https://moody.tools/ai-creative-agent/",
+          "keywords": [
+            {
+              "keyword": "higgsfield alternative",
+              "match_type": "phrase",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-creative-agent/",
+              "us_volume": "",
+              "cpc_usd": "",
+              "keyword_difficulty": "",
+              "source": "no volume or CPC in the study's data",
+              "note": ""
+            },
+            {
+              "keyword": "higgsfield alternatives",
+              "match_type": "phrase",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-creative-agent/",
+              "us_volume": "",
+              "cpc_usd": "",
+              "keyword_difficulty": "",
+              "source": "no volume or CPC in the study's data",
+              "note": ""
+            },
+            {
+              "keyword": "higgsfield",
+              "match_type": "exact",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/ai-creative-agent/",
+              "us_volume": "44",
+              "cpc_usd": "2.25",
+              "keyword_difficulty": "",
+              "source": "SpyFu (US, krea/keywords.csv; 46 paid competitors)",
+              "note": "Competitor brand term; legal review first."
+            },
+            {
+              "keyword": "higgs field",
+              "match_type": "exact",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/ai-creative-agent/",
+              "us_volume": "4200",
+              "cpc_usd": "0.63",
+              "keyword_difficulty": "",
+              "source": "SpyFu (US, higgsfield/keywords.csv; 3 paid competitors)",
+              "note": "Also a physics term: add the physics negatives first."
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "An Agent in Real Creative Apps",
+              "Films, Music, 3D and Games",
+              "Blender on a Cloud GPU",
+              "It Asks Before It Spends",
+              "Keep the Project Files",
+              "500 Free Credits, No Card"
+            ],
+            "descriptions": [
+              "Describe the piece; the agent plans it, generates media, and builds it in real apps.",
+              "It asks before costly steps, and you can cap what one turn spends on the model.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "Every app opens one project folder, and you can download any file the project holds."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": "No Higgsfield comparison page exists; lands on the agent page."
+        },
+        {
+          "id": "ag_krea_alt",
+          "name": "Krea alternative",
+          "status": "month_3_gated",
+          "landing_url": "https://moody.tools/ai-creative-studio/",
+          "keywords": [
+            {
+              "keyword": "krea alternative",
+              "match_type": "phrase",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-creative-studio/",
+              "us_volume": "",
+              "cpc_usd": "",
+              "keyword_difficulty": "",
+              "source": "no volume or CPC in the study's data",
+              "note": ""
+            },
+            {
+              "keyword": "krea ai alternative",
+              "match_type": "phrase",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ai-creative-studio/",
+              "us_volume": "",
+              "cpc_usd": "",
+              "keyword_difficulty": "",
+              "source": "no volume or CPC in the study's data",
+              "note": ""
+            },
+            {
+              "keyword": "krea",
+              "match_type": "exact",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/ai-creative-studio/",
+              "us_volume": "480",
+              "cpc_usd": "0.2",
+              "keyword_difficulty": "",
+              "source": "SpyFu (US, krea/keywords.csv; 16 paid competitors)",
+              "note": "Competitor brand term; legal review first."
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "An AI Creative Studio",
+              "An Agent in Real Creative Apps",
+              "Films, Music, 3D and Games",
+              "Plans Drawn in Real CAD",
+              "Keep the Project Files",
+              "500 Free Credits, No Card"
+            ],
+            "descriptions": [
+              "Projects in 12 disciplines, a library of every file, and apps on cloud GPUs.",
+              "The agent builds in Blender, FilmCraft, SoundCraft and CADCraft while you watch.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "Every app opens one project folder, and you can download any file the project holds."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": "No Krea comparison page exists; lands on the studio page."
+        },
+        {
+          "id": "ag_ltx_vagon_alt",
+          "name": "LTX Studio and Vagon alternatives",
+          "status": "month_3_gated",
+          "landing_url": "https://moody.tools/ltx-studio-alternative/",
+          "keywords": [
+            {
+              "keyword": "ltx studio alternative",
+              "match_type": "phrase",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/ltx-studio-alternative/",
+              "us_volume": "",
+              "cpc_usd": "",
+              "keyword_difficulty": "",
+              "source": "no volume or CPC in the study's data",
+              "note": ""
+            },
+            {
+              "keyword": "vagon alternative",
+              "match_type": "phrase",
+              "priority": "P2",
+              "landing_url": "https://moody.tools/vagon-alternative/",
+              "us_volume": "",
+              "cpc_usd": "",
+              "keyword_difficulty": "",
+              "source": "no volume or CPC in the study's data",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": {
+            "headlines": [
+              "Script to Final Cut",
+              "An Agent Carries the Film",
+              "Cut, Graded and Mixed",
+              "Blender on a Cloud GPU",
+              "Agent Included, Connected",
+              "500 Free Credits, No Card"
+            ],
+            "descriptions": [
+              "An agent writes, designs and generates the film, then cuts it in full editing apps.",
+              "Blender and editors on a cloud GPU with the agent already connected to them.",
+              "Start with 500 free credits and no card. Plans from $20 a month, cancel any time.",
+              "Every app opens one project folder, and you can download any file the project holds."
+            ],
+            "pinning": "Pin headline 1 to position 1; leave the rest unpinned."
+          },
+          "note": "Vagon terms land on /vagon-alternative/ through the keyword's own final URL."
+        }
+      ],
+      "gate": "Founder approval after legal review of trademark use and comparative claims (chapter 10).",
+      "bidding": "Maximize clicks with max CPC $3, never above the cap",
+      "negatives": [
+        "account_all_campaigns",
+        "competitor_campaign"
+      ]
+    },
+    {
+      "id": "gs_unreal",
+      "name": "Search: Unreal Engine online (held)",
+      "channel": "google_search",
+      "objective": "sign_up",
+      "status": "held_until_epic_confirmation",
+      "geo": "US",
+      "language": "en",
+      "budget_share_pct": {
+        "month_1": 0,
+        "month_2": 0,
+        "month_3": 0
+      },
+      "ad_groups": [
+        {
+          "id": "ag_unreal_online",
+          "name": "Unreal Engine online (held)",
+          "status": "held_until_epic_confirmation",
+          "landing_url": "https://moody.tools/unreal-engine-online/",
+          "keywords": [
+            {
+              "keyword": "unreal engine online",
+              "match_type": "exact",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/unreal-engine-online/",
+              "us_volume": "40",
+              "cpc_usd": "8.91",
+              "keyword_difficulty": "37",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "unreal engine in browser",
+              "match_type": "exact",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/unreal-engine-online/",
+              "us_volume": "30",
+              "cpc_usd": "6.87",
+              "keyword_difficulty": "0",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "unreal engine on mac",
+              "match_type": "exact",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/unreal-engine-online/",
+              "us_volume": "110",
+              "cpc_usd": "",
+              "keyword_difficulty": "6",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            },
+            {
+              "keyword": "unreal engine cloud",
+              "match_type": "exact",
+              "priority": "P3",
+              "landing_url": "https://moody.tools/unreal-engine-online/",
+              "us_volume": "10",
+              "cpc_usd": "",
+              "keyword_difficulty": "7",
+              "source": "DataForSEO (Moody SEO study, US, seo/keywords.csv)",
+              "note": ""
+            }
+          ],
+          "responsive_search_ad": null,
+          "note": "Do not build or launch until Epic's written confirmation is recorded (UNREAL.md). Write copy then."
+        }
+      ],
+      "gate": "Epic's written confirmation recorded (moody/UNREAL.md)."
+    },
+    {
+      "id": "meta_test",
+      "name": "Meta: concept test (prospecting)",
+      "channel": "meta",
+      "status": "launch",
+      "objective": "Leads (conversion location: website; performance goal: maximize conversions; event: CompleteRegistration)",
+      "geo": "US",
+      "language": "en",
+      "budget_share_pct": {
+        "month_1": 40,
+        "month_2": 22,
+        "month_3": 16
+      },
+      "structure": "One campaign, ad-set budgets (ABO): one ad set per concept (C1, C2, C3, C4, C5 in month 1), equal budgets; 2 hooks x 2 placements' cuts (9:16 and 4:5) = 4 ads per ad set.",
+      "audience": "Advantage+ audience, US, 18-54, with each concept's interest suggestions; exclude existing sign-ups (custom audience from the sign_up event).",
+      "placements": "Advantage+ placements (Reels, Stories, Feed on Facebook and Instagram, Threads)",
+      "bidding": "Highest volume; add a cost-per-result goal at the CPS cap after 50 conversions",
+      "concepts": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "url_parameters": "utm_source=meta&utm_medium=paid-social&utm_campaign={{campaign.name}}&utm_content={{ad.name}}"
+    },
+    {
+      "id": "meta_retarget",
+      "name": "Meta: retargeting",
+      "channel": "meta",
+      "status": "month_2",
+      "objective": "Leads (CompleteRegistration), then Sales (Purchase) once 30 purchases a month are recorded",
+      "geo": "US",
+      "language": "en",
+      "budget_share_pct": {
+        "month_1": 0,
+        "month_2": 6,
+        "month_3": 6
+      },
+      "audience": "Site visitors 30 days without sign_up; video viewers 50% (30 days); sign-ups without first_project (14 days) for the C5 and C6 ads.",
+      "concepts": [
+        "C5",
+        "C6"
+      ],
+      "bidding": "Highest volume",
+      "url_parameters": "utm_source=meta&utm_medium=paid-social&utm_campaign={{campaign.name}}&utm_content={{ad.name}}"
+    },
+    {
+      "id": "tiktok_spark",
+      "name": "TikTok: Spark Ads test",
+      "channel": "tiktok",
+      "status": "month_2",
+      "objective": "Website conversions (optimization event: Complete Registration)",
+      "geo": "US",
+      "language": "en",
+      "budget_share_pct": {
+        "month_1": 0,
+        "month_2": 5,
+        "month_3": 5
+      },
+      "audience": "18-44; interests Art & Design, Film & Animation, Games; exclude sign-ups.",
+      "creative": "Spark Ads of creators' posts (with their authorization codes) and of Moody's own posts of C1, C3, C4",
+      "concepts": [
+        "C1",
+        "C3",
+        "C4"
+      ],
+      "bidding": "Maximum delivery, then cost cap at the CPS cap",
+      "url_parameters": "utm_source=tiktok&utm_medium=paid-social&utm_campaign=__CAMPAIGN_NAME__&utm_content=__CID_NAME__"
+    },
+    {
+      "id": "yt_demand_gen",
+      "name": "YouTube: Demand Gen",
+      "channel": "youtube",
+      "status": "month_2",
+      "objective": "Conversions (sign_up), Maximize conversions",
+      "geo": "US",
+      "language": "en",
+      "budget_share_pct": {
+        "month_1": 0,
+        "month_2": 9,
+        "month_3": 9
+      },
+      "audience": "Custom segments of people who searched the P1 keywords; lookalike segments of sign-ups once 1,000 exist; no channel-by-channel placements (see Higgsfield's Veritas test).",
+      "creative": "The Meta winner in 16:9, 9:16, and 1:1, plus creator videos used with permission",
+      "concepts": [
+        "C1",
+        "C3",
+        "C6"
+      ],
+      "url_suffix": "utm_source=youtube&utm_medium=paid-video&utm_campaign=yt_demand_gen&utm_content={creative}"
+    },
+    {
+      "id": "creator_pilot",
+      "name": "Creators and affiliates pilot",
+      "channel": "creators",
+      "status": "month_2",
+      "objective": "Sign-ups and first paid plans from creators' audiences",
+      "geo": "US first; English-language creators anywhere",
+      "language": "en",
+      "budget_share_pct": {
+        "month_1": 0,
+        "month_2": 15,
+        "month_3": 15
+      },
+      "structure": "5 to 8 creators: Blender and 3D tutorial channels, AI filmmakers, indie game makers, interior and architecture visualization. One unique link per creator; their posts can be run as paid partnership ads (Meta) or Spark Ads (TikTok) with their written permission.",
+      "link_format": "https://moody.tools/blender-ai/?utm_source=creator&utm_medium=affiliate&utm_campaign=creator_pilot&utm_content=<handle>",
+      "terms": "Founder's decision; see creator_program.decisions_for_founder"
+    },
+    {
+      "id": "ms_search",
+      "name": "Microsoft Advertising: imported search",
+      "channel": "microsoft_search",
+      "status": "month_3",
+      "objective": "sign_up",
+      "geo": "US",
+      "language": "en",
+      "budget_share_pct": {
+        "month_1": 0,
+        "month_2": 0,
+        "month_3": 5
+      },
+      "structure": "Import the Google Search campaigns that met the CPS cap; same negatives and copy.",
+      "evidence": "Upspring lists Microsoft Advertising in Runway's marketing stack."
+    }
+  ],
+  "reserve_pct": {
+    "month_1": 10,
+    "month_2": 4,
+    "month_3": 6
+  },
+  "negative_keyword_lists": {
+    "account_all_campaigns": {
+      "match_type": "phrase",
+      "terms": [
+        "crack",
+        "cracked",
+        "torrent",
+        "apk",
+        "mod apk",
+        "free download",
+        "serial key",
+        "license key",
+        "jobs",
+        "job",
+        "salary",
+        "careers",
+        "internship",
+        "resume",
+        "nsfw",
+        "porn",
+        "nude",
+        "naked",
+        "hentai",
+        "deepfake",
+        "no sign up",
+        "without sign up",
+        "no login",
+        "nuke",
+        "comfyui",
+        "godot",
+        "unreal"
+      ],
+      "why": "Piracy, jobs, adult, and no-sign-up intent; Nuke is team-only, ComfyUI and Godot are 'soon' in the catalog, and Unreal is held until Epic confirms (remove 'unreal' when the held ad group launches)."
+    },
+    "blender_campaign": {
+      "match_type": "phrase",
+      "terms": [
+        "vitamix",
+        "ninja",
+        "nutribullet",
+        "smoothie",
+        "juice",
+        "juicer",
+        "kitchen",
+        "immersion",
+        "hand blender",
+        "portable blender",
+        "blender bottle",
+        "food processor",
+        "recipe",
+        "margarita",
+        "oster",
+        "kitchenaid",
+        "magic bullet",
+        "cuisinart",
+        "hamilton beach",
+        "blender parts",
+        "blender jar",
+        "blender blade",
+        "download",
+        "tutorial",
+        "course",
+        "certification",
+        "for kids"
+      ],
+      "why": "'blender' also means the kitchen appliance; desktop download and tutorial searches do not want a cloud studio."
+    },
+    "film_campaign": {
+      "match_type": "phrase",
+      "terms": [
+        "watch",
+        "streaming",
+        "netflix",
+        "imdb",
+        "cast",
+        "spielberg",
+        "showtimes",
+        "full movie",
+        "release date",
+        "festival tickets",
+        "rotten tomatoes"
+      ],
+      "why": "'ai movie' and 'ai film' queries include people looking for films about AI."
+    },
+    "games_campaign": {
+      "match_type": "phrase",
+      "terms": [
+        "roblox",
+        "minecraft",
+        "unblocked",
+        "for kids",
+        "cheats"
+      ],
+      "why": "Players looking for games, not people making them."
+    },
+    "design_campaign": {
+      "match_type": "phrase",
+      "terms": [
+        "near me",
+        "degree",
+        "school",
+        "for rent",
+        "apartment",
+        "usd",
+        "exchange rate",
+        "crane",
+        "sling",
+        "hardware",
+        "sailing",
+        "boat",
+        "theater",
+        "hair",
+        "skin"
+      ],
+      "why": "Local designers, schools, rentals, the CAD currency, rigging hardware, and hair or skin texture."
+    },
+    "competitor_campaign": {
+      "match_type": "phrase",
+      "terms": [
+        "login",
+        "log in",
+        "sign in",
+        "support",
+        "careers",
+        "stock",
+        "fashion",
+        "airport",
+        "airstrip",
+        "model runway",
+        "runway lights",
+        "boson",
+        "physics",
+        "particle",
+        "cern",
+        "explained",
+        "university",
+        "kera"
+      ],
+      "why": "Navigational searches by existing customers, 'runway' as fashion or aviation, 'higgs field' as physics, and 'kera' as an unrelated organization."
+    }
+  },
+  "excluded_keywords": [
+    {
+      "keyword": "nuke cloud / nuke online",
+      "why": "Nuke is status 'team' in the catalog (Moody's own team only)."
+    },
+    {
+      "keyword": "blender (alone)",
+      "why": "450,000 searches, KD 77 (DataForSEO): mostly the desktop download and kitchen appliances."
+    },
+    {
+      "keyword": "ai movie",
+      "why": "40,500 searches but mixed intent (films about AI); use 'ai movie maker' instead."
+    },
+    {
+      "keyword": "threejs",
+      "why": "18,100 searches of developer-documentation intent; bid on 'three.js editor' only."
+    },
+    {
+      "keyword": "ai image generator, ai photo editor, ai logo generator (P1)",
+      "why": "KD 79-90 and crowded; Moody's difference is weakest on a single image. 'ai logo generator' is kept at P3 only."
+    },
+    {
+      "keyword": "sora / kling / veo / midjourney / canva / invideo / capcut product terms",
+      "why": "Other companies' model and product names; trademark exposure and a promise Moody's presets do not make."
+    },
+    {
+      "keyword": "unreal engine terms",
+      "why": "Held: Epic's written confirmation is pending beyond the closed beta (UNREAL.md)."
+    }
+  ],
+  "search_settings": {
+    "networks": "Google Search only; Search Partners off; Display expansion off",
+    "geo": "United States (location option: presence, people in the location)",
+    "language": "English",
+    "ad_schedule": "All hours",
+    "bidding_phases": [
+      "Days 1-21: Maximize clicks with a max CPC cap of 1.2x the keyword's DataForSEO CPC (or $4 where none), to buy data while conversions are few.",
+      "From 15 sign-ups per campaign in 30 days: Maximize conversions (primary goal: sign_up).",
+      "From 30 conversions per campaign in 30 days: Target CPA at the KPI cap, then value-based bidding on first_paid_plan once 30 paid plans a month are recorded."
+    ],
+    "assets": {
+      "sitelinks": [
+        {
+          "text": "500 Free Credits",
+          "desc1": "Start with no card.",
+          "desc2": "Plans from $20 a month.",
+          "url": "https://moody.tools/pricing/"
+        },
+        {
+          "text": "Blender Online",
+          "desc1": "Real Blender in a browser tab.",
+          "desc2": "Cloud GPUs, nothing to install.",
+          "url": "https://moody.tools/blender-online/"
+        },
+        {
+          "text": "AI Film Maker",
+          "desc1": "Script, shots, cut and sound.",
+          "desc2": "You direct; the agent makes.",
+          "url": "https://moody.tools/ai-film-maker/"
+        },
+        {
+          "text": "AI Game Maker",
+          "desc1": "Describe a game, then play it.",
+          "desc2": "Share it as a link.",
+          "url": "https://moody.tools/ai-game-maker/"
+        },
+        {
+          "text": "AI Music Generator",
+          "desc1": "Songs up to five minutes.",
+          "desc2": "Mix and master in SoundCraft.",
+          "url": "https://moody.tools/ai-music-generator/"
+        },
+        {
+          "text": "What Is Moody",
+          "desc1": "An AI creative studio.",
+          "desc2": "An agent in real creative apps.",
+          "url": "https://moody.tools/about/"
+        }
+      ],
+      "callouts": [
+        "500 Free Credits",
+        "No Card Needed",
+        "Runs in Your Browser",
+        "Nothing to Install",
+        "Keep Your Project Files",
+        "Asks Before It Spends",
+        "Cloud GPUs by the Minute",
+        "Credits Carry Over"
+      ],
+      "structured_snippets": {
+        "header": "Types",
+        "values": [
+          "Films",
+          "Music",
+          "3D Models",
+          "Games",
+          "Floor Plans",
+          "Logos",
+          "Commercials",
+          "Storyboards"
+        ]
+      }
+    }
+  },
+  "creative_concepts": [
+    {
+      "id": "C1",
+      "name": "Watch it build in Blender",
+      "landing_url": "https://moody.tools/blender-ai/",
+      "priority": "launch",
+      "audience": "3D hobbyists and artists, 18-54. Meta interest suggestions: Blender (software), 3D modeling, 3D computer graphics, Autodesk Maya, Cinema 4D, ZBrush. TikTok: interests Art & Design; hashtags #blender3d #b3d. YouTube: custom segment of people who searched 'blender ai', 'blender online', 'blender mcp'.",
+      "hooks": [
+        "I typed one sentence. It opened Blender.",
+        "This AI doesn't make a clip. It uses Blender."
+      ],
+      "beats": [
+        "0-2s: the hook over a browser tab with the real Blender viewport filling in as code runs.",
+        "2-6s: the prompt box: 'A lighthouse on a cliff at dusk, real size, ready to render'; the plan checklist appears.",
+        "6-9s: the approval to start Blender on a cloud machine; the user taps Allow once.",
+        "9-18s: the Screen panel: Blender, the agent running Python; tower, cliff, and light appear (label it 'sped up').",
+        "18-22s: the quick glimpse render, then the agent asks before the full render.",
+        "22-26s: the user takes the mouse and orbits the camera in the same Blender.",
+        "26-30s: the download icon beside the .blend and the render; end card with the offer."
+      ],
+      "on_screen_text": [
+        "Real Blender. In a browser tab.",
+        "It asks before it spends.",
+        "Take the controls any time.",
+        "500 free credits. No card."
+      ],
+      "meta": {
+        "primary_text": "Moody's agent builds your scene in real Blender on a cloud GPU while you watch. Take over any time. 500 free credits.",
+        "headline": "Real Blender, run by an AI agent",
+        "description": "Nothing to install",
+        "cta": "Sign up"
+      },
+      "tiktok_ad_text": "It opened Blender and built the scene while I watched. 500 free credits, no card.",
+      "youtube": {
+        "headline": "An AI agent that works in Blender",
+        "description": "Describe a scene; Moody's agent builds it in real Blender on a cloud GPU while you watch."
+      },
+      "formats": [
+        "9:16 1080x1920, 20-30 s (Reels, Stories, TikTok, Shorts)",
+        "4:5 1080x1350 feed cut",
+        "16:9 1920x1080 for YouTube Demand Gen and in-stream"
+      ],
+      "film_these_moments": [
+        "Prompt box and plan checklist",
+        "Approval card before the machine starts",
+        "Screen panel with Blender and the agent's Python running",
+        "Glimpse render, then the full render on yes",
+        "User taking the mouse",
+        "Download icon beside the .blend"
+      ],
+      "claims_and_sources": [
+        [
+          "Blender 5.2 LTS on a cloud machine, streamed to the tab",
+          "https://moody.tools/blender-online/"
+        ],
+        [
+          "Drives Blender by Python script in the window you watch",
+          "https://moody.tools/ai-creative-agent/"
+        ],
+        [
+          "Asks before starting a cloud machine",
+          "https://moody.tools/ai-creative-agent/"
+        ],
+        [
+          "The .blend stays in the project",
+          "https://moody.tools/ai-3d-model-generator/"
+        ],
+        [
+          "500 free credits, no card",
+          "https://moody.tools/pricing/"
+        ]
+      ],
+      "evidence": "0 of 2,792 own-account competitor ads mention Blender (recount). Krea's three highest-ranked Meta ads are demonstrations (4775393829354733, 1446062844346544, 1092710243600612); Upspring labels Krea's hook 'Demo / proof-first'."
+    },
+    {
+      "id": "C2",
+      "name": "Blender on a device that cannot run it",
+      "landing_url": "https://moody.tools/blender-on-ipad/",
+      "priority": "launch",
+      "variants": [
+        {
+          "device": "iPad",
+          "landing_url": "https://moody.tools/blender-on-ipad/"
+        },
+        {
+          "device": "Chromebook",
+          "landing_url": "https://moody.tools/blender-on-chromebook/"
+        }
+      ],
+      "audience": "Students, hobbyists, and artists without a workstation, 18-44. Meta: interests Blender (software), iPad, Chromebook, 3D modeling. YouTube: custom segment 'blender on ipad', 'blender on chromebook'.",
+      "hooks": [
+        "Blender on an iPad. The real one.",
+        "My Chromebook can't run Blender. It just did."
+      ],
+      "beats": [
+        "0-2s: the device on a desk with the full Blender interface on screen.",
+        "2-6s: Safari or Chrome opens moody.tools, then a 3D project.",
+        "6-12s: the Blender window streams; the user orbits and models with keyboard and trackpad.",
+        "12-18s: a render on a cloud GPU tier, with the glimpse first.",
+        "18-24s: 'or ask the agent': a typed request adds an object while the user watches.",
+        "24-30s: end card with the offer."
+      ],
+      "on_screen_text": [
+        "Real Blender, streamed from a cloud GPU.",
+        "Nothing to install.",
+        "500 free credits. No card."
+      ],
+      "meta": {
+        "primary_text": "Real Blender on your iPad: Moody streams it from a cloud GPU to Safari. Model by hand or let the agent build.",
+        "headline": "Blender on iPad, in Safari",
+        "description": "500 free credits",
+        "cta": "Sign up"
+      },
+      "tiktok_ad_text": "Real Blender on an iPad, streamed from a cloud GPU. 500 free credits, no card.",
+      "youtube": {
+        "headline": "Blender on iPad and Chromebook",
+        "description": "Moody runs desktop Blender on a cloud machine and streams it to your browser tab."
+      },
+      "formats": [
+        "9:16 1080x1920, 15-25 s",
+        "4:5 1080x1350",
+        "16:9 1920x1080"
+      ],
+      "film_these_moments": [
+        "A real iPad with keyboard and trackpad, and a real Chromebook",
+        "Opening a 3D project",
+        "Streaming Blender with live input",
+        "A cloud render",
+        "An agent request mid-session"
+      ],
+      "claims_and_sources": [
+        [
+          "Desktop Blender on a cloud machine, streamed to Safari",
+          "https://moody.tools/blender-on-ipad/"
+        ],
+        [
+          "Blender 5.2 LTS in a Chrome tab, nothing to install",
+          "https://moody.tools/blender-on-chromebook/"
+        ],
+        [
+          "500 free credits, no card",
+          "https://moody.tools/pricing/"
+        ]
+      ],
+      "evidence": "DataForSEO: 'blender on ipad' 3,600 US searches, KD 11; 'blender on chromebook' 720, KD 0. No competitor ad in the 4,803 collected mentions iPad or Chromebook Blender use (Blender appears in 0 own-account ads)."
+    },
+    {
+      "id": "C3",
+      "name": "One sentence to a cut film with its own score",
+      "landing_url": "https://moody.tools/ai-film-maker/",
+      "priority": "launch",
+      "audience": "Filmmakers, video creators, and storytellers, 18-54. Meta: interests Filmmaking, Video editing, Short film, Adobe Premiere Pro, DaVinci Resolve. YouTube: custom segment 'ai film maker', 'ai filmmaking'.",
+      "hooks": [
+        "One sentence in. A cut film with its own score out.",
+        "Same character in every shot. Here's how."
+      ],
+      "beats": [
+        "0-2s: the strongest shot of the finished film, with the hook.",
+        "2-5s: the logline typed in the prompt box.",
+        "5-9s: the library: characters and places with the reference images the user approved (@tags).",
+        "9-14s: the shot list with each shot's length and cost; the user approves the batch.",
+        "14-20s: takes compared side by side; the user picks.",
+        "20-25s: the Cut Room assembles the cut; the score from the music model is laid; a voice line plays.",
+        "25-30s: FilmCraft timeline and the export; end card with the offer."
+      ],
+      "on_screen_text": [
+        "You direct. The agent makes it.",
+        "Same cast in every shot.",
+        "Score, voices, and sound.",
+        "500 free credits. No card."
+      ],
+      "meta": {
+        "primary_text": "Moody's agent writes the script with you, keeps your cast the same in every shot, then cuts the film with music.",
+        "headline": "From one sentence to a cut film",
+        "description": "Free to start",
+        "cta": "Sign up"
+      },
+      "tiktok_ad_text": "One sentence in, a cut film with its own score out. Made in Moody. 500 free credits.",
+      "youtube": {
+        "headline": "An AI film maker that cuts the film",
+        "description": "Script, consistent cast, shots, cut, music, and voices in one project. You direct."
+      },
+      "formats": [
+        "9:16 1080x1920, 20-30 s",
+        "16:9 1920x1080, 30 s for YouTube",
+        "1:1 1080x1080 feed"
+      ],
+      "film_these_moments": [
+        "Library entries with approved references",
+        "Shot list with costs and the batch approval",
+        "Takes compared",
+        "Cut Room assembly",
+        "SoundCraft or the score under the cut",
+        "FilmCraft export presets"
+      ],
+      "claims_and_sources": [
+        [
+          "Writes the script, designs the cast, generates shots, cuts with sound",
+          "https://moody.tools/ai-film-maker/"
+        ],
+        [
+          "Reference images keep a character the same shot to shot",
+          "https://moody.tools/ai-creative-studio/"
+        ],
+        [
+          "Music from MiniMax Music 3, voices from Gemini 3.8 Flash TTS",
+          "https://moody.tools/models/"
+        ],
+        [
+          "FilmCraft exports ProRes 422 HQ and platform presets",
+          "https://moody.tools/ai-video-editor/"
+        ]
+      ],
+      "evidence": "Krea's film-from-prompt ads hold Meta impression ranks #1 and #2 (4775393829354733, 96,937 UK reach; 1446062844346544, 111,030). Music generation is claimed by 0 Krea ads and 0 Higgsfield own ads."
+    },
+    {
+      "id": "C4",
+      "name": "Describe a game, then play it",
+      "landing_url": "https://moody.tools/ai-game-maker/",
+      "priority": "launch",
+      "audience": "Aspiring game makers, 18-44. Meta: interests Indie game development, Game design, Video game development. TikTok: interests Games; hashtags #gamedev #indiegame.",
+      "hooks": [
+        "I described this game. Then I played it.",
+        "No code. My own character. A link to share."
+      ],
+      "beats": [
+        "0-2s: gameplay of the user's own 3D character running and jumping in the browser.",
+        "2-6s: the request: 'make my character a fox in a lava world'.",
+        "6-12s: the running game changes in place while the user plays.",
+        "12-18s: 'add a double jump and a coin counter'; the change appears.",
+        "18-24s: the share link opens on a phone and the game plays.",
+        "24-30s: end card with the offer."
+      ],
+      "on_screen_text": [
+        "Describe it. Play it.",
+        "Your own 3D character.",
+        "Share it as a link.",
+        "Free to start."
+      ],
+      "meta": {
+        "primary_text": "Describe a game and Moody's agent builds it in your browser. Change it while you play, then share the link.",
+        "headline": "Make a game by describing it",
+        "description": "500 free credits",
+        "cta": "Sign up"
+      },
+      "tiktok_ad_text": "I described a game, then played it in my browser. No code. 500 free credits.",
+      "youtube": {
+        "headline": "Describe a game, then play it",
+        "description": "Moody's agent builds a Three.js game in your browser and changes it as you ask."
+      },
+      "formats": [
+        "9:16 1080x1920, 15-25 s",
+        "1:1 1080x1080",
+        "16:9 1920x1080"
+      ],
+      "film_these_moments": [
+        "Three.js game in the tab from the first minute",
+        "Live change after a typed request",
+        "Share link opened on a phone"
+      ],
+      "claims_and_sources": [
+        [
+          "A Three.js game plays in the browser from the first minute, with your own 3D character",
+          "https://moody.tools/ai-game-maker/"
+        ],
+        [
+          "Changes the running game in place; share as a link",
+          "https://moody.tools/three-js-editor/"
+        ]
+      ],
+      "evidence": "Games appear in 2 of 2,792 own-account competitor ads (Krea's June Google text ads, e.g. CR09906969554356011009); 0 for Higgsfield and Runway (recount). DataForSEO: 'ai game maker' 14,800 US searches."
+    },
+    {
+      "id": "C5",
+      "name": "An AI that asks before it spends",
+      "landing_url": "https://moody.tools/pricing/",
+      "priority": "launch",
+      "audience": "Broad creative-AI users, 18-54; retargeting of site visitors who viewed pricing.",
+      "hooks": [
+        "An AI tool that asks before it spends your credits.",
+        "See the price before the video runs."
+      ],
+      "beats": [
+        "0-3s: close-up of a real approval card naming the model and an estimate in credits.",
+        "3-8s: the choices: allow once, always allow for this project, or decline.",
+        "8-14s: a result with what it cost, reported by the agent.",
+        "14-20s: the setting that caps what one turn may spend on the model.",
+        "20-25s: a machine idle for 10 minutes shutting itself down and saving.",
+        "25-30s: 'One balance. Credits carry over. 500 free to start.'"
+      ],
+      "on_screen_text": [
+        "It asks before it spends.",
+        "Price shown before it runs.",
+        "Idle machines stop after 10 minutes.",
+        "500 free credits. No card."
+      ],
+      "meta": {
+        "primary_text": "Moody shows the price in credits before a video or a machine runs, and asks you first. 500 free credits, no card.",
+        "headline": "An AI that asks before it spends",
+        "description": "Plans from $20 a month",
+        "cta": "Learn more"
+      },
+      "tiktok_ad_text": "This AI asks before it spends my credits. Price first, then it runs. 500 free.",
+      "youtube": {
+        "headline": "It asks before it spends",
+        "description": "Approvals show the model and a price in credits before costly steps run."
+      },
+      "formats": [
+        "9:16 1080x1920, 15-20 s",
+        "4:5 1080x1350"
+      ],
+      "film_these_moments": [
+        "The approval card",
+        "The cost line after a generation",
+        "The cap on one turn's model spend",
+        "An idle machine stopping"
+      ],
+      "claims_and_sources": [
+        [
+          "Approvals show model, price, and an estimate in credits",
+          "https://moody.tools/models/"
+        ],
+        [
+          "You can cap what one turn may spend on the model",
+          "https://moody.tools/ai-creative-agent/"
+        ],
+        [
+          "Idle machines stop after 10 minutes; credits carry over",
+          "https://moody.tools/pricing/"
+        ]
+      ],
+      "evidence": "234 ads from 16 advertisers attack Higgsfield on price (Zeely 46, Renoise 57, Topview 36); Runway runs 54 price/value ads and Krea 265 discount ads. Moody has no discount to match; transparency is the answer. Show real numbers only as captured, and no per-unit prices in copy (the pricing page says prices change)."
+    },
+    {
+      "id": "C6",
+      "name": "You keep the project, not just a clip",
+      "landing_url": "https://moody.tools/creative-ai/",
+      "priority": "month_2",
+      "audience": "Working creatives and freelancers, 22-54. Meta: interests Adobe Creative Cloud, Freelancing, Motion graphics, 3D modeling.",
+      "hooks": [
+        "AI that hands you the project files.",
+        "Not a folder of clips. The .blend, the master, the stems."
+      ],
+      "beats": [
+        "0-3s: a file grid: .blend, a ProRes master, WAV stems, an SVG logo, a DXF plan.",
+        "3-12s: each file's app open for a second: Blender, FilmCraft, SoundCraft, VectorCraft, CADCraft.",
+        "12-20s: the user changes something by hand in one of them.",
+        "20-25s: download icons; optional GitHub branch with the script and library.",
+        "25-30s: end card with the offer."
+      ],
+      "on_screen_text": [
+        "The work, and the files behind it.",
+        "Open them. Change them. Keep them.",
+        "500 free credits."
+      ],
+      "meta": {
+        "primary_text": "Moody's agent makes the work in real apps, so you keep the .blend, the master, and the stems, not just a clip.",
+        "headline": "Keep the project, not just a clip",
+        "description": "Free to start",
+        "cta": "Sign up"
+      },
+      "tiktok_ad_text": "AI that gives you the project files: the .blend, the master, the stems. 500 free credits.",
+      "youtube": {
+        "headline": "Keep the project files",
+        "description": "Moody's agent works in Blender, FilmCraft, and SoundCraft, so the files are yours."
+      },
+      "formats": [
+        "9:16 1080x1920, 20-30 s",
+        "16:9 1920x1080",
+        "1:1 1080x1080"
+      ],
+      "film_these_moments": [
+        "Export dialogs in Blender, FilmCraft, SoundCraft, VectorCraft, CADCraft",
+        "Download icons"
+      ],
+      "claims_and_sources": [
+        [
+          "Export the piece and keep every file of the project",
+          "https://moody.tools/creative-ai/"
+        ],
+        [
+          "FilmCraft ProRes 422 HQ; SoundCraft master and stems; VectorCraft SVG; CADCraft DXF",
+          "https://moody.tools/ai-video-editor/"
+        ],
+        [
+          "Exports GLB, FBX, OBJ, STL, or USD; keep the .blend",
+          "https://moody.tools/ai-3d-model-generator/"
+        ]
+      ],
+      "evidence": "'Project files / editable' appears in 2 own-account ads across the three (Runway); Higgsfield's own LinkedIn headline says 'The render is only half the job'; Krea runs 'Edit it. Don't regenerate it.' (10 variants); Runway's 10 Google ads sell 'No timeline. No layers. No editing software'."
+    },
+    {
+      "id": "C7",
+      "name": "The commercial in every aspect ratio",
+      "landing_url": "https://moody.tools/ai-commercial-maker/",
+      "priority": "month_2",
+      "audience": "Small businesses and e-commerce owners, 24-54. Meta: interests Small business, E-commerce, Shopify, Online advertising.",
+      "hooks": [
+        "One product photo. A 15-second ad in three shapes.",
+        "Your real logo. Never generated."
+      ],
+      "beats": [
+        "0-2s: the same ad playing in 16:9, 9:16, and 1:1 side by side.",
+        "2-6s: the product photo dropped into the conversation as the reference.",
+        "6-10s: the script timed to 15 seconds; the user types the claim on screen.",
+        "10-15s: three voiceover takes and a music bed; the user picks.",
+        "15-22s: shots generated from the product reference; the Cut Room trims to length.",
+        "22-27s: the real logo file as the end card in FilmCraft; platform presets export.",
+        "27-30s: end card with the offer."
+      ],
+      "on_screen_text": [
+        "Your product in every shot.",
+        "Voiceover and music to choose from.",
+        "16:9, 9:16, 1:1.",
+        "500 free credits."
+      ],
+      "meta": {
+        "primary_text": "Turn one product photo into a timed ad with a voiceover and music, cut for every platform. 500 free credits.",
+        "headline": "An AI commercial maker",
+        "description": "Free to start",
+        "cta": "Sign up"
+      },
+      "tiktok_ad_text": "One product photo, a 15-second ad with voiceover and music, cut for every platform.",
+      "youtube": {
+        "headline": "Make the ad from one product photo",
+        "description": "Timed script, voiceover, music bed, and widescreen, vertical, and square cutdowns."
+      },
+      "formats": [
+        "9:16 1080x1920, 15 s",
+        "1:1 1080x1080",
+        "16:9 1920x1080"
+      ],
+      "film_these_moments": [
+        "Product photo as library reference",
+        "Voiceover takes",
+        "Cut Room trim",
+        "FilmCraft logo end card",
+        "Export presets"
+      ],
+      "claims_and_sources": [
+        [
+          "Product photo as reference; 6, 15, 30, or 60 seconds; voiceover and music bed; cutdowns",
+          "https://moody.tools/ai-commercial-maker/"
+        ],
+        [
+          "The real logo is never generated; every claim on screen is typed by you",
+          "https://moody.tools/ai-commercial-maker/"
+        ]
+      ],
+      "evidence": "Runway's ads/UGC angle: 278 ads, median 41 days, 146 active; Krea's product-ad angle: 100 ads ('Four video ads. Ten minutes. $10.', 1094333803280387). Proven demand, crowded field."
+    },
+    {
+      "id": "C8",
+      "name": "From floor plan to lit room",
+      "landing_url": "https://moody.tools/ai-interior-design/",
+      "priority": "month_2",
+      "audience": "Homeowners planning a remodel, interior designers, architecture students, 25-54. Meta: interests Interior design, Architecture, Home improvement, SketchUp.",
+      "hooks": [
+        "A floor plan at real size, then the room in 3D.",
+        "From a photo of your room to a plan you can build from."
+      ],
+      "beats": [
+        "0-2s: split screen: a CADCraft plan with dimension chains and the lit Blender room.",
+        "2-6s: a phone photo of the room and the measurements typed in.",
+        "6-12s: three generated looks; the user picks one.",
+        "12-18s: the furnished plan drawn to scale in CADCraft.",
+        "18-25s: the room built in Blender with the chosen palette and light; a render.",
+        "25-30s: the board of views, plan, and materials; end card."
+      ],
+      "on_screen_text": [
+        "Drawn to scale.",
+        "Built in 3D.",
+        "Your room, your measurements.",
+        "500 free credits."
+      ],
+      "meta": {
+        "primary_text": "Start from a photo of your room: three looks, a furnished plan to scale, and the room built in 3D.",
+        "headline": "AI interior design, drawn to scale",
+        "description": "Free to start",
+        "cta": "Learn more"
+      },
+      "tiktok_ad_text": "A photo of my room became three looks, a plan to scale, and a 3D render.",
+      "youtube": {
+        "headline": "AI interior design, drawn to scale",
+        "description": "Three looks from your photo, a furnished plan in CADCraft, and the room in Blender."
+      },
+      "formats": [
+        "9:16 1080x1920, 20-30 s",
+        "4:5 1080x1350"
+      ],
+      "film_these_moments": [
+        "CADCraft plan with dimensions",
+        "Blender room render",
+        "PhotoCraft board"
+      ],
+      "claims_and_sources": [
+        [
+          "Photo guides three looks; plan to scale in CADCraft; room in Blender; board in PhotoCraft",
+          "https://moody.tools/ai-interior-design/"
+        ],
+        [
+          "Not a permit service; a licensed professional confirms code compliance",
+          "https://moody.tools/ai-floor-plan-generator/"
+        ]
+      ],
+      "evidence": "Krea runs 156 architecture ads (Henning Larsen named in 9); its pitch is renders ('Clients can't read a sketch'). CAD or floor plans appear in 7 own-account Krea ads and 0 for the others; none offer a CAD drawing. DataForSEO: 'ai interior design' 5,400 US searches, KD 28."
+    }
+  ],
+  "creator_program": {
+    "mechanics_seen": [
+      {
+        "competitor": "Higgsfield",
+        "mechanic": "Affiliate program: 'up to 25% commission' for 'up to 12 months', paid in cash; referred buyers get 'up to 50% off for three hours' (higgsfield.ai/affiliate, FirstPromoter referral links)"
+      },
+      {
+        "competitor": "Higgsfield",
+        "mechanic": "Per-creator short links higgsfield.ai/s/<campaign>-<creator>-<code> that redirect with utm_creator and invite_code; 88 YouTube ads from 16 creators (top: CR16514963793667686401, 100k-125k impressions)"
+      },
+      {
+        "competitor": "Higgsfield",
+        "mechanic": "Higgsfield Earn: pays per approved video, 3 tiers, '$1,000' first-day cap, '$2,500' per video; $500,000 contests"
+      },
+      {
+        "competitor": "Higgsfield",
+        "mechanic": "Creator whitelisting through an agency (OHM SmallData BV, 58 German YouTube ads, utm_creator) and channel placements (Veritas Media, 339 ads)"
+      },
+      {
+        "competitor": "Runway",
+        "mechanic": "203 Meta partnership ads from 65 creators run through Runway's page; each creator has a 50% first-month code (EDU50, ASTRA50, MCP50, ...); 179 ads use comment-to-DM; the #1 Meta ad by impressions is a creator's (2547591879060004)"
+      },
+      {
+        "competitor": "Krea",
+        "mechanic": "107 Meta partnership ads from creators' handles and 50 LinkedIn Thought Leader Ads from 17 creators (Oct 22 - Nov 23, 2026); creator-specific 40% first-month code (Jamey, 'Comment K2')"
+      }
+    ],
+    "proposed_structure": [
+      "Pilot of 5 to 8 creators in Moody's strongest niches: Blender and 3D tutorials, AI filmmaking, indie game making, interior and architecture visualization.",
+      "Each creator gets a unique tracked link to the page that matches their niche, and a project made in Moody on camera.",
+      "Usage rights to run the creator's post as a paid partnership ad (Meta) or Spark Ad (TikTok) for 30-90 days.",
+      "Disclosure on every post: the platform's paid-partnership label plus '#ad' (chapter 10).",
+      "Comment-to-DM is optional: it is common at Runway (179 ads) and Higgsfield (54 ads from 27 pages), but it needs a person or a tool to answer the DMs."
+    ],
+    "decisions_for_founder": [
+      {
+        "decision": "Payment model",
+        "options": [
+          "flat fee per post",
+          "commission on first paid plan",
+          "recurring commission (Higgsfield: up to 25% for up to 12 months)",
+          "credits instead of cash"
+        ]
+      },
+      {
+        "decision": "Commission rate and duration",
+        "options": [
+          "to set; must fit the CPP cap"
+        ]
+      },
+      {
+        "decision": "A referral offer for the creator's audience",
+        "options": [
+          "none (500 free credits only)",
+          "extra credits",
+          "a first-month discount (Runway and Krea use 40-50%)"
+        ],
+        "note": "Any discount or extra credit is the founder's decision; no such offer exists in the catalog today."
+      },
+      {
+        "decision": "Tracking tool",
+        "options": [
+          "UTM links only",
+          "an affiliate platform such as the FirstPromoter links Higgsfield uses"
+        ]
+      },
+      {
+        "decision": "Usage rights and whitelisting length",
+        "options": [
+          "30 days",
+          "60 days",
+          "90 days"
+        ]
+      },
+      {
+        "decision": "Creative approval",
+        "options": [
+          "Moody approves claims before posting (recommended: the claims list in chapter 8.1)"
+        ]
+      }
+    ]
+  },
+  "tracking": {
+    "utm_convention": {
+      "utm_source": "google | meta | tiktok | youtube | microsoft | creator",
+      "utm_medium": "cpc (search) | paid-social | paid-video | affiliate",
+      "utm_campaign": "the campaign id in this file (gs_blender_cloud, meta_test, ...) or the platform's campaign-name macro",
+      "utm_content": "the ad group id (search), the ad name '<concept>-<hook>-<ratio>' such as 'C1-A-9x16' (social), or the creator handle",
+      "utm_term": "{keyword} (Google ValueTrack) on search",
+      "rules": [
+        "Lowercase, hyphens or underscores, no spaces",
+        "Store the first-touch and last-touch UTMs and the click ids (gclid, gbraid, wbraid, fbclid, ttclid) on the user record at sign-up",
+        "Never put personal data in a URL"
+      ]
+    },
+    "google_final_url_suffix_template": "utm_source=google&utm_medium=cpc&utm_campaign={campaign_id}&utm_content={ad_group_id}&utm_term={keyword}",
+    "events": [
+      {
+        "name": "sign_up",
+        "trigger": "Account created and the 500 starting credits granted",
+        "value": 0,
+        "google_ads": "Sign-up (primary in month 1)",
+        "ga4": "sign_up",
+        "meta": "CompleteRegistration",
+        "tiktok": "CompleteRegistration",
+        "send_from": "browser tag and server (Meta Conversions API, TikTok Events API), deduplicated by event_id"
+      },
+      {
+        "name": "first_project",
+        "trigger": "The account's first project is created",
+        "value": 0,
+        "google_ads": "First project (secondary)",
+        "ga4": "first_project",
+        "meta": "custom event FirstProject",
+        "tiktok": "custom event FirstProject",
+        "send_from": "server"
+      },
+      {
+        "name": "first_app_started",
+        "trigger": "The first app opens (cloud machine or in-tab)",
+        "value": 0,
+        "google_ads": "not imported",
+        "ga4": "first_app_started",
+        "meta": "custom event FirstApp",
+        "tiktok": "not sent",
+        "send_from": "server",
+        "optional": true
+      },
+      {
+        "name": "first_paid_plan",
+        "trigger": "First successful Stripe payment for Lite, Plus, or Ultra",
+        "value": "plan price in USD (20, 100, or 200)",
+        "google_ads": "Purchase (primary from month 2; offline import with gclid or enhanced conversions)",
+        "ga4": "purchase",
+        "meta": "Purchase (value, currency USD)",
+        "tiktok": "CompletePayment (value, currency USD)",
+        "send_from": "server, from the Stripe webhook"
+      },
+      {
+        "name": "credit_pack_purchase",
+        "trigger": "A credit pack payment succeeds",
+        "value": "10, 25, or 100",
+        "google_ads": "secondary",
+        "ga4": "purchase (item: credit pack)",
+        "meta": "Purchase",
+        "tiktok": "CompletePayment",
+        "send_from": "server"
+      }
+    ],
+    "checks": [
+      "Tag Assistant shows the Google tag and conversion on a test sign-up",
+      "Meta Events Manager test events show browser and server CompleteRegistration deduplicated",
+      "TikTok Pixel Helper and Events API test show the event",
+      "A test Stripe payment fires first_paid_plan once with the right value"
+    ]
+  },
+  "budget": {
+    "label": "Recommendation with explicit assumptions; not a forecast",
+    "month_1_tiers_usd": {
+      "lean": 2500,
+      "base": 5000,
+      "growth": 10000
+    },
+    "month_2_tiers_usd": {
+      "lean": 3500,
+      "base": 7500,
+      "growth": 15000
+    },
+    "month_3_tiers_usd": {
+      "lean": 3500,
+      "base": 7500,
+      "growth": 15000
+    },
+    "shares": "budget_share_pct on each campaign plus reserve_pct; month-3 shares are the default before the kill and scale rules move money",
+    "reserve_pct": {
+      "month_1": 10,
+      "month_2": 4,
+      "month_3": 6
+    },
+    "assumptions": [
+      "Search CPCs: DataForSEO's top-of-page CPCs for each keyword (keywords-moody.csv); actual CPCs will differ.",
+      "Click to sign-up: 10-20% (assumption; no Moody data exists yet).",
+      "Sign-up to first paid plan: 3-10% (assumption).",
+      "Meta, TikTok, and YouTube costs: no data in this study; read week-1 actuals before changing shares.",
+      "Gross margin: catalog.json margins are 15-40% over cost (agent 20, images 40, videos 15, sound 30, connectors 30, machines 30), so roughly 13-29% of revenue; 20% over cost (about 17% of revenue) is used as the blended estimate."
+    ],
+    "founder_inputs_needed": [
+      "Monthly cap and tier",
+      "Acceptable loss in the 90-day learning phase",
+      "Real retention and plan mix once known (replaces the learning caps on day 60)"
+    ]
+  },
+  "kpis": [
+    {
+      "kpi": "Cost per sign-up (CPS)",
+      "formula": "spend / sign_up",
+      "guardrail": "learning-phase cap $20 per sign-up",
+      "label": "recommendation"
+    },
+    {
+      "kpi": "Sign-up to first project rate",
+      "formula": "first_project / sign_up",
+      "guardrail": ">= 50%; below 30% after 200 sign-ups, stop scaling and fix onboarding",
+      "label": "assumption to calibrate"
+    },
+    {
+      "kpi": "Cost per first project",
+      "formula": "spend / first_project",
+      "guardrail": "<= $40",
+      "label": "recommendation"
+    },
+    {
+      "kpi": "Cost per first paid plan (CPP)",
+      "formula": "spend / first_paid_plan",
+      "guardrail": "learning-phase cap $200; from day 60, the allowable CPP is the measured 12-month gross profit per payer",
+      "label": "recommendation"
+    },
+    {
+      "kpi": "Paid plan mix",
+      "formula": "share of first paid plans that are Plus or Ultra",
+      "guardrail": "track; bid on value once 30 paid plans a month",
+      "label": "recommendation"
+    },
+    {
+      "kpi": "Search CTR",
+      "formula": "clicks / impressions per ad group",
+      "guardrail": ">= 5% on exact match",
+      "label": "assumption"
+    },
+    {
+      "kpi": "Irrelevant search spend",
+      "formula": "spend on search terms that do not fit / total spend",
+      "guardrail": "< 10%; review search terms twice a week",
+      "label": "recommendation"
+    },
+    {
+      "kpi": "Hook rate (Meta, TikTok)",
+      "formula": "3-second views / impressions",
+      "guardrail": ">= 25%",
+      "label": "assumption"
+    },
+    {
+      "kpi": "Link CTR (Meta, TikTok)",
+      "formula": "link clicks / impressions",
+      "guardrail": ">= 0.8%",
+      "label": "assumption"
+    },
+    {
+      "kpi": "Frequency (prospecting)",
+      "formula": "impressions / reach over 7 days",
+      "guardrail": "<= 3",
+      "label": "assumption"
+    },
+    {
+      "kpi": "Creator cost per paid plan",
+      "formula": "creator fees and commissions / first_paid_plan from the creator's link",
+      "guardrail": "<= the CPP cap",
+      "label": "recommendation"
+    }
+  ],
+  "kill_scale_rules": [
+    {
+      "scope": "search keyword",
+      "kill": "Spend >= $40 (2x the CPS cap) and 0 sign-ups; or CTR < 2% after 500 impressions once the copy has been rewritten once",
+      "scale": "CPS <= $20 with >= 5 sign-ups: raise its max CPC 15%"
+    },
+    {
+      "scope": "search ad group",
+      "kill": "CPS > $40 after $300 spend",
+      "scale": "CPS <= $20 for 14 days with >= 10 sign-ups and > 20% impression share lost to budget: raise the campaign budget 25% a week"
+    },
+    {
+      "scope": "RSA assets",
+      "kill": "Replace assets Google rates 'Low' after 2,000 impressions",
+      "scale": "Keep ad strength Good or better"
+    },
+    {
+      "scope": "Meta or TikTok ad",
+      "kill": "After 1,500 impressions: hook rate < 20% or link CTR < 0.5%; or spend >= $40 with 0 sign-ups",
+      "scale": "Keep while CPS <= $20"
+    },
+    {
+      "scope": "concept (ad set)",
+      "kill": "CPS > $30 after $400 spend, or the lowest sign-up to first project rate of the test",
+      "scale": "CPS <= $15 on >= 20 sign-ups: move to a scaling ad set and raise its budget 20% every 72 hours while CPS stays within 20% of the cap"
+    },
+    {
+      "scope": "creator",
+      "kill": "Within 30 days of a post: CPS > $30 and no paid plan",
+      "scale": "CPP <= $200: renew and offer the next post or paid usage rights"
+    },
+    {
+      "scope": "channel",
+      "kill": "CPS > 2x the best channel's after $1,000 spend: cut to 10% of its budget",
+      "scale": "The best channel by CPP takes the month-3 reserve"
+    },
+    {
+      "scope": "account",
+      "kill": "Sign-up to first project < 30% after 200 sign-ups, or > 10% of sign-ups look like bots: pause scaling and fix onboarding or add bot filtering",
+      "scale": "Replace the learning caps with LTV-based targets on day 60"
+    }
+  ],
+  "test_plan": [
+    {
+      "window": "Days 1-30",
+      "goal": "Find the cheapest sign-ups and the concept that people finish a first project from.",
+      "tests": [
+        {
+          "id": "T1",
+          "what": "Search clusters: Blender and cloud 3D vs film vs games vs design",
+          "metric": "CPS and first project rate per campaign",
+          "decide": "Day 30: the two best clusters get the month-2 search budget"
+        },
+        {
+          "id": "T2",
+          "what": "Meta concepts C1, C2, C3, C4, C5, equal budgets",
+          "metric": "CPS, hook rate, first project rate",
+          "decide": "Day 21: kill per the rules; the best two concepts go to scaling"
+        },
+        {
+          "id": "T3",
+          "what": "Two hooks per concept",
+          "metric": "hook rate and CPS",
+          "decide": "Keep the better hook, write a new challenger"
+        }
+      ]
+    },
+    {
+      "window": "Days 31-60",
+      "goal": "Add the channels the data in chapter 6 supports, and find a paid-plan signal.",
+      "tests": [
+        {
+          "id": "T4",
+          "what": "Creator pilot: 5 to 8 creators, one link each",
+          "metric": "CPS and CPP per creator",
+          "decide": "Day 60: renew creators under the CPP cap"
+        },
+        {
+          "id": "T5",
+          "what": "YouTube Demand Gen with the Meta winner",
+          "metric": "CPS",
+          "decide": "Keep if within 1.5x of Meta's CPS"
+        },
+        {
+          "id": "T6",
+          "what": "TikTok Spark Ads (C1, C3, C4)",
+          "metric": "CPS, hook rate",
+          "decide": "Keep if within 1.5x of Meta's CPS"
+        },
+        {
+          "id": "T7",
+          "what": "Offer line: '500 free credits, no card' vs 'Plans from $20 a month' vs none",
+          "metric": "CPS and CPP",
+          "decide": "Keep the line with the lower CPP"
+        },
+        {
+          "id": "T8",
+          "what": "Generator ad groups (music, sound, models)",
+          "metric": "CPS",
+          "decide": "Keep under the cap"
+        }
+      ]
+    },
+    {
+      "window": "Days 61-90",
+      "goal": "Scale what pays, set LTV-based targets, and open gated tests.",
+      "tests": [
+        {
+          "id": "T9",
+          "what": "Comparison terms (after legal review)",
+          "metric": "CPS and CPP",
+          "decide": "Keep under the cap"
+        },
+        {
+          "id": "T10",
+          "what": "Value-based bidding on first_paid_plan",
+          "metric": "CPP and plan mix",
+          "decide": "Switch when >= 30 paid plans a month"
+        },
+        {
+          "id": "T11",
+          "what": "Geo expansion: Canada, United Kingdom, Australia as separate campaigns",
+          "metric": "CPS vs US",
+          "decide": "Keep a country within 1.3x of US CPS"
+        },
+        {
+          "id": "T12",
+          "what": "Microsoft Advertising import of winning search campaigns",
+          "metric": "CPS",
+          "decide": "Keep under the cap"
+        }
+      ]
+    }
+  ],
+  "prerequisites": [
+    {
+      "item": "Public sign-up",
+      "detail": "Sign-up must be open to the public before any spend; the deployment may be invite-only. The founder confirms.",
+      "owner": "founder",
+      "blocking": true
+    },
+    {
+      "item": "Tracking",
+      "detail": "Google tag, Meta Pixel and Conversions API, TikTok Pixel and Events API, Stripe webhook events, click ids and UTMs stored at sign-up",
+      "owner": "developer",
+      "blocking": true
+    },
+    {
+      "item": "Ad accounts and payment",
+      "detail": "Google Ads, Meta Business (Page, Instagram, ad account, domain verification), TikTok Ads Manager, YouTube channel, Microsoft Advertising (month 3)",
+      "owner": "founder",
+      "blocking": true
+    },
+    {
+      "item": "Claims review",
+      "detail": "Approve the claims list (8.1) and the comparison pages' wording before ads point at them",
+      "owner": "founder or counsel",
+      "blocking": true
+    },
+    {
+      "item": "Trademark review",
+      "detail": "Before comparison keywords: competitor names in keywords only, never in ad text; platform trademark policies",
+      "owner": "counsel",
+      "blocking": "gs_competitor only"
+    },
+    {
+      "item": "Creator disclosures",
+      "detail": "Paid-partnership labels and #ad; written contracts",
+      "owner": "founder",
+      "blocking": "creator_pilot only"
+    },
+    {
+      "item": "Unreal Engine",
+      "detail": "Do not lead ads with Unreal until Epic's written confirmation (UNREAL.md)",
+      "owner": "founder",
+      "blocking": "gs_unreal only"
+    },
+    {
+      "item": "Video assets",
+      "detail": "C1-C5 filmed from the real product in 9:16, 4:5, and 16:9",
+      "owner": "founder or editor",
+      "blocking": "meta_test"
+    }
+  ]
+}
