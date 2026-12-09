@@ -23,14 +23,15 @@
  * the studio, which opens this dialog again on what it came to (`SocialsPanel.tsx`): the social
  * connected, or Discord's step with a line saying it did not connect.
  *
- * The last step says the social is connected and where the agents post, with its name to change
- * (saved as the field is left, or on Enter, or on Done), a test that posts a line to the channel,
- * and Done. Pressing a social's row in the panel opens the dialog there too.
+ * The last step says the social is connected and that this project's agent posts there, and no
+ * other project's, with its name to change (saved as the field is left, or on Enter, or on Done), a
+ * test that posts a line to the channel, and Done. Pressing a social's row in the panel opens the
+ * dialog there too.
  *
  * Each step puts the focus on its main control as it shows: the first network, Discord's button or
- * the webhook's field, and Done, which is also what a social no longer among the person's offers. The dialog is drawn at the end of the page rather than inside the
- * panel, so it shows whatever the right column is doing: folded away, or behind the conversation on
- * a narrow screen.
+ * the webhook's field, and Done, which is also what a social no longer among the project's offers.
+ * The dialog is drawn at the end of the page rather than inside the panel, so it shows whatever the
+ * right column is doing: folded away, or behind the conversation on a narrow screen.
  * @module
  */
 import { useEffect, useId, useRef, useState, type RefObject, type SubmitEvent } from 'react';
@@ -42,7 +43,7 @@ import { brand, catalog, findSocialNetwork, type SocialNetwork } from '../lib/ca
 import { cx } from '../lib/cx';
 import { ErrorNotice, Notice } from './Notice';
 import { SocialMark } from './SocialMarks';
-import type { Socials } from './useAccount';
+import type { Socials } from './useSocials';
 
 /** The network whose step this dialog has. */
 const DISCORD = 'discord';
@@ -62,7 +63,7 @@ interface ConnectSocialDialogProps {
   start: ConnectStart | null;
   /** Closes it. */
   onClose: () => void;
-  /** The person's socials, which a step connects to and reads. */
+  /** The project's socials, which a step connects to and reads. */
   socials: Socials;
   /** What the control plane can do, or `null` until it answers, when only the manual steps are offered. */
   health: Health | null;
@@ -128,7 +129,7 @@ interface StepsProps {
   titleId: string;
   /** The step the dialog opened on. */
   start: ConnectStart;
-  /** The person's socials. */
+  /** The project's socials. */
   socials: Socials;
   /** What the control plane can do. */
   health: Health | null;
@@ -216,7 +217,7 @@ function Networks({ titleId, health, onPick }: NetworksProps) {
       <h2 id={titleId} className="display pr-10 text-[1.6rem]">
         Connect a social
       </h2>
-      <p className="lede mt-1.5 text-sm">Where your agents and routines post what they make.</p>
+      <p className="lede mt-1.5 text-sm">Where this project&rsquo;s agent and routines post what they make.</p>
       <ul className="mt-5 grid grid-cols-3 gap-2">
         {catalog.socials.map((network) => {
           const here = connectable(network, health);
@@ -258,7 +259,7 @@ interface DiscordStepProps {
   ways: readonly SocialWay[] | null;
   /** Whether the last attempt through Discord's page did not connect. */
   failed: boolean;
-  /** The person's socials. */
+  /** The project's socials. */
   socials: Socials;
   /** Goes back to the networks. */
   onBack: () => void;
@@ -378,7 +379,7 @@ interface WebhookFormProps {
   id: string;
   /** Whether its address field takes the focus as it shows, where it is the step. */
   takesFocus: boolean;
-  /** The person's socials. */
+  /** The project's socials. */
   socials: Socials;
   /** Goes on to the social connected. */
   onConnected: (social: Social) => void;
@@ -504,14 +505,14 @@ interface ConnectedProps {
   titleId: string;
   /** The social. */
   social: Social;
-  /** The person's socials, which rename and test it. */
+  /** The project's socials, which rename and test it. */
   socials: Socials;
   /** Closes the dialog. */
   onDone: () => void;
 }
 
 /**
- * Renders a social connected: where the agents post, its name to change, its test, and Done.
+ * Renders a social connected: that this project's agent posts there, its name to change, its test, and Done.
  *
  * A name is saved once, however it is left: a press on Done while the field's own save is on its
  * way waits for that save rather than sending a second. An empty name is not one, and puts the
@@ -600,7 +601,8 @@ function Connected({ titleId, social, socials, onDone }: ConnectedProps) {
         <span className="min-w-0 break-words">Posting to {social.name}</span>
       </h2>
       <p className="lede mt-2 text-sm">
-        Your agents can post to this {network} channel now. They ask before each post, unless you always allow it.
+        This project&rsquo;s agent can post to this {network} channel now, and no other project&rsquo;s. It asks before
+        each post, unless you always allow it here.
       </p>
       <form
         className="mt-5"
@@ -712,7 +714,7 @@ function Missing({ titleId, loading, onDone }: MissingProps) {
       </h2>
       {loading ? null : (
         <>
-          <p className="lede mt-2 text-sm">That social is not among yours any more.</p>
+          <p className="lede mt-2 text-sm">That social is not among this project&rsquo;s any more.</p>
           <div className="mt-6 flex justify-end">
             <button ref={done} type="button" className="btn btn-primary" onClick={onDone}>
               Done

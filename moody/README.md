@@ -192,7 +192,7 @@ and set:
 | `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` | The client ID and a client secret of the GitHub App users connect their accounts through (below) |
 | `GITHUB_APP_SLUG` | That app's name in its address, `https://github.com/apps/<slug>`, where "Don't see your repository?" sends a user to install it |
 | `EPIC_GITHUB_CLIENT_ID`, `EPIC_GITHUB_CLIENT_SECRET` | The client ID and a client secret of the OAuth App that reads packages, through which a user's own copy of Unreal Engine is pulled (below) |
-| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | The client ID and secret of the Discord application through which a person picks a channel for their socials on Discord's own page (below); without them a channel is connected by its webhook's address. Socials need `MOODY_SECRET_KEY`, which seals each channel's webhook |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | The client ID and secret of the Discord application through which a person picks a channel for a project's socials on Discord's own page (below); without them a channel is connected by its webhook's address. Socials need `MOODY_SECRET_KEY`, which seals each channel's webhook |
 | `MOODY_SECRET_KEY` | A long random string (`python -c 'import secrets; print(secrets.token_urlsafe(48))'`) that signs GitHub's `state` and encrypts the tokens GitHub grants and the Anthropic keys people bring (`STUDIO.md`). Changing it disconnects every GitHub and Epic connection, which their users connect again, and drops every person's own Anthropic key, whose turns run on Moody's key until they add it again. Without it, nobody can bring their own key |
 | `MOODY_INVITE_ONLY` | `true` to serve only the accounts the database's `invites` names (above); unset, anyone who signs in gets an account |
 | `MOODY_TEAM_EMAILS` | The accounts, by email and comma-separated, that may start apps of status `team` (Nuke) |
@@ -286,8 +286,10 @@ used for `GITHUB_CLIENT_ID` asked for `repo` too: make a new one for Epic, and
 delete the old one (its page, Advanced, Delete application) with any
 `moody-ghcr-<user id>` Secret it left in Modal.
 
-**Discord.** The Socials panel connects a Discord channel to post to on
-Discord's own page where the deployment has a Discord application. In the
+**Discord.** A project's Socials panel connects a Discord channel for that
+project's agent to post to, on Discord's own page where the deployment has a
+Discord application; the channel is that project's alone. The one redirect
+serves every project, which the signed state names. In the
 [Developer Portal](https://discord.com/developers/applications), New
 Application, named as people should see it on Discord's page (its name is the
 webhook's in the channel); under OAuth2, add the redirect

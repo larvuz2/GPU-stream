@@ -6,8 +6,8 @@
 
 /**
  * The studio's account-wide data: the account and its balance, what the control plane can do, the
- * projects, the GitHub connection, the Epic connection, the socials the person's agents post to, and
- * the loops and models the agent can run on.
+ * projects, the GitHub connection, the Epic connection, and the loops and models the agent can run
+ * on. The socials a project's agent posts to are the project's own (`useSocials.ts`).
  *
  * Each is read once when the studio opens. The account, its health, the projects, and the agent's
  * offer can start from what the last visit showed (`lastKnown.ts`), which counts as loaded, so the
@@ -18,7 +18,7 @@
  * which they change through it. An account the control plane does not serve, as one outside the
  * invite list of a deployment open by invitation, is reported with what the control plane said
  * (`refused`), which the studio shows in place of itself.
- * A control plane from before the studio answers the project, GitHub, and socials routes with 404;
+ * A control plane from before the studio answers the project and GitHub routes with 404;
  * that is reported as `missing`, which the studio shows as a calm "not here yet" rather than an
  * error, while the account, credits, and keys keep working.
  * @module
@@ -38,8 +38,6 @@ import {
   type NewProject,
   type Project,
   type ProjectChanges,
-  type Social,
-  type SocialTest,
 } from '../lib/api';
 import { NOT_CONFIGURED, NOT_SERVED } from './messages';
 
@@ -379,6 +377,9 @@ export interface GitHub {
   repos: () => Promise<GitHubRepo[]>;
 }
 
+/** The query parameter that names the open project, which a return from GitHub or Discord comes back to. */
+export const PROJECT_PARAMETER = 'project';
+
 /** The query parameter GitHub's callback reports the outcome in, which the studio reads once. */
 export const GITHUB_RESULT_PARAMETER = 'github';
 
@@ -398,7 +399,7 @@ export const SOCIAL_ID_PARAMETER = 'social_id';
  * @param back The address to come back to, where not this page's.
  * @returns The address.
  */
-function returnAddress(back?: URL): string {
+export function returnAddress(back?: URL): string {
   const address = new URL(back ?? window.location.href);
   for (const parameter of [GITHUB_RESULT_PARAMETER, EPIC_RESULT_PARAMETER, SOCIAL_RESULT_PARAMETER, SOCIAL_ID_PARAMETER]) {
     address.searchParams.delete(parameter);
@@ -535,120 +536,6 @@ export function useEpic(client: ControlPlane | null): Epic {
   }, [client]);
 
   return { status, availability, connect, refresh, disconnect };
-}
-
-/** The places the person's agents post to, and the actions over them. */
-export interface Socials {
-  /** The socials, oldest first. */
-  list: Social[];
-  /** How far they have come. */
-  availability: Availability;
-  /** Connects the Discord channel of a webhook the person pasted, and lists it. Rejects with an `ApiError`. */
-  connectWebhook: (url: string, name?: string) => Promise<Social>;
-  /**
-   * Sends the browser to Discord's page to pick a server and a channel, returning to the address it
-   * left from. Rejects with an `ApiError`.
-   */
-  connectDiscord: () => Promise<void>;
-  /** Renames a social. Rejects with an `ApiError`. */
-  rename: (id: string, name: string) => Promise<Social>;
-  /** Posts a line to a social's channel saying it is connected. Rejects with an `ApiError`. */
-  test: (id: string) => Promise<SocialTest>;
-  /** Disconnects a social. Rejects with an `ApiError`. */
-  disconnect: (id: string) => Promise<void>;
-}
-
-/**
- * Loads the person's socials.
- *
- * They belong to the account, so they are read once when the studio opens, and every project shows
- * the same list; each action keeps the list as the control plane answered it. A return from
- * Discord's page reloads the studio, which reads the list with the new social in it. Connecting
- * through Discord's page comes back to the address it left from, as connecting GitHub does.
- *
- * @param client The control plane, or `null` when none is connected.
- * @returns The socials.
- */
-export function useSocials(client: ControlPlane | null): Socials {
-  const [list, setList] = useState<Social[]>([]);
-  const [availability, setAvailability] = useState<Availability>(client === null ? 'offline' : 'loading');
-
-  useEffect(() => {
-    if (client === null) {
-      return;
-    }
-    let current = true;
-    client
-      .socials()
-      .then((next) => {
-        if (current) {
-          setList(next);
-          setAvailability('ready');
-        }
-      })
-      .catch((failure: unknown) => {
-        if (current) {
-          setAvailability(isMissing(failure) ? 'missing' : 'failed');
-        }
-      });
-    return () => {
-      current = false;
-    };
-  }, [client]);
-
-  /**
-   * Takes a social as the control plane answered it, in place of the one held, or last.
-   *
-   * @param social The social.
-   */
-  const keep = useCallback((social: Social): void => {
-    setList((previous) =>
-      previous.some((other) => other.id === social.id)
-        ? previous.map((other) => (other.id === social.id ? social : other))
-        : [...previous, social],
-    );
-  }, []);
-
-  const connectWebhook = useCallback(
-    async (url: string, name?: string): Promise<Social> => {
-      const social = await connected(client).connectDiscordWebhook(url, name);
-      keep(social);
-      return social;
-    },
-    [client, keep],
-  );
-
-  const connectDiscord = useCallback(async (): Promise<void> => {
-    window.location.assign(await connected(client).connectDiscord(returnAddress()));
-  }, [client]);
-
-  const rename = useCallback(
-    async (id: string, name: string): Promise<Social> => {
-      const social = await connected(client).renameSocial(id, name);
-      keep(social);
-      return social;
-    },
-    [client, keep],
-  );
-
-  const test = useCallback(
-    async (id: string): Promise<SocialTest> => {
-      const tested = await connected(client).testSocial(id);
-      keep(tested.social);
-      return tested;
-    },
-    [client, keep],
-  );
-
-  const disconnect = useCallback(
-    async (id: string): Promise<void> => {
-      await connected(client).disconnectSocial(id);
-      setList((previous) => previous.filter((social) => social.id !== id));
-    },
-    [client],
-  );
-
-  return { list, availability, connectWebhook, connectDiscord, rename, test, disconnect };
 }
 
 /** The loops and models the person may run the agent on, as the control plane offers them. */

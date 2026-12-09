@@ -345,11 +345,17 @@ with the "Connect Epic" button.
 
 ## Socials
 
-A person connects the places their work is posted to once, and every project's
-agent can post there: a render a routine made every morning goes to the
-team's Discord channel without anyone carrying it. A social belongs to the
-account, as GitHub does, so each project's Socials panel lists the same ones.
-The networks the panel offers are `catalog.json`'s `socials`, each
+A person connects to a project the places its work is posted to, and that
+project's agent can post there: a render a routine made every morning goes to
+the team's Discord channel without anyone carrying it. A social belongs to the
+one project it was connected in, unlike GitHub, which is the account's: that
+project's Socials panel lists it, and it is posted to, renamed, tested, and
+disconnected there alone. Every other project of the account lists none of it,
+and shows "Connect socials" until one is connected in it; the same channel may
+be connected in several projects, each its own social. This holds for every
+network. A project connects up to `MAX_SOCIALS` (20), and deleting a project
+forgets its socials, deleting on Discord first the webhooks Moody made there
+(a failure there does not keep the project). The networks the panel offers are `catalog.json`'s `socials`, each
 `available` or `soon`; the ways this deployment can connect each are the
 health's `socials`, which is empty where it cannot keep a credential (no
 `MOODY_SECRET_KEY`).
@@ -360,10 +366,13 @@ whole credential. A person connects a channel one of two ways:
 
 - **Through Discord's page** (`oauth`), where the deployment has a Discord
   application (`DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, its redirect
-  `<api>/v1/socials/discord/callback`): the control plane sends the person to
-  Discord's authorization with the `webhook.incoming` and `guilds` scopes and a
-  signed `state`, Discord has them pick a server and a channel, and the code it
-  returns is traded for the webhook Discord made there. The access token that
+  `<api>/v1/socials/discord/callback`, one address for every project): the
+  control plane sends the person to Discord's authorization with the
+  `webhook.incoming` and `guilds` scopes and a signed `state` that names the
+  person, the project, and the page to return to, Discord has them pick a server and a channel, and the code it
+  returns is traded for the webhook Discord made there, which is kept in the
+  project the state names where that project is still the person's (else the
+  webhook is deleted on Discord again). The access token that
   comes with it reads the picked server's name once, from the person's list of
   servers, which names the social (Discord names the webhook after the
   application, and names a channel to an app only through a bot in its server);
@@ -392,8 +401,9 @@ one, unless they answered "always" for the project, which is what a routine
 that posts runs on. That approval is no way of asking: the agent posts only
 when the person asks for a post (or a routine they set up says to), and files
 the person asks to be sent or shown go to the conversation (`preview`). The
-project's state lists the connected socials by id and name each turn. Discord answers a post with the message, whose link the tool
-returns.
+project's state lists its socials by id and name each turn, and the agent
+posts to those alone: an id of another project's social is refused as unknown.
+Discord answers a post with the message, whose link the tool returns.
 
 ## Contract: the control plane's API
 
@@ -532,23 +542,31 @@ GET    /v1/epic                            {configured, connected, login?, linke
 POST   /v1/epic/connect                    {return_to} -> {url}: the Epic OAuth App's authorization page
 GET    /v1/epic/callback                   GitHub returns here; redirects to return_to?epic=connected|failed
 DELETE /v1/epic                            disconnects -> the same as GET /v1/epic
-GET    /v1/socials                         {socials: [Social]}: the person's connected socials, oldest first
-POST   /v1/socials/discord/webhook         {url, name?} -> {social}: connects the Discord channel of a webhook the
-                                           person made; 400 for an address that is not a Discord webhook's, 404
-                                           where Discord does not know it, 409 where it is connected already or
-                                           the account has MAX_SOCIALS (20), 502 where Discord did not answer, 503
-                                           where socials are off
-POST   /v1/socials/discord/connect         {return_to} -> {url}: Discord's page where the person picks a server
-                                           and a channel; 503 without a Discord application, 400 for a return_to
-                                           off the site
-GET    /v1/socials/discord/callback        Discord returns here; redirects to return_to?social=connected&
-                                           social_id=<id>, or social=failed
-PATCH  /v1/socials/{id}                    {name} -> {social}: renames it; 400 for an empty name or one over 80
-                                           characters, 404 for no such social of the person's
-POST   /v1/socials/{id}/test               -> {social, url}: posts one line saying the channel is connected, and
-                                           the message's link; 404 as above, 409 where Discord no longer takes
-                                           the webhook (deleted in the channel), 502 where it did not answer
-DELETE /v1/socials/{id}                    -> 204; forgets it, and deletes a webhook Moody made on Discord
+GET    /v1/projects/{id}/socials           {socials: [Social]}: the project's socials, oldest first; every route
+                                           of a project's socials is 404 for a project that is not the person's
+POST   /v1/projects/{id}/socials/discord/webhook
+                                           {url, name?} -> {social}: connects in the project the Discord channel
+                                           of a webhook the person made; 400 for an address that is not a Discord
+                                           webhook's, 404 where Discord does not know it, 409 where it is
+                                           connected in the project already or the project has MAX_SOCIALS (20),
+                                           502 where Discord did not answer, 503 where socials are off
+POST   /v1/projects/{id}/socials/discord/connect
+                                           {return_to} -> {url}: Discord's page where the person picks a server
+                                           and a channel for the project; 503 without a Discord application, 400
+                                           for a return_to off the site, 409 where the project has MAX_SOCIALS
+GET    /v1/socials/discord/callback        Discord returns here, for every project (the state names it);
+                                           redirects to return_to?social=connected&social_id=<id>, or
+                                           social=failed, as for a project deleted meanwhile
+PATCH  /v1/projects/{id}/socials/{social}  {name} -> {social}: renames it; 400 for an empty name or one over 80
+                                           characters, 404 for no such social of the project's, as one of
+                                           another project of the person's is
+POST   /v1/projects/{id}/socials/{social}/test
+                                           -> {social, url}: posts one line saying the channel is connected to
+                                           the project, and the message's link; 404 as above, 409 where Discord
+                                           no longer takes the webhook (deleted in the channel), 502 where it
+                                           did not answer
+DELETE /v1/projects/{id}/socials/{social}  -> 204; forgets it, and deletes a webhook Moody made on Discord; 404 as
+                                           above
 ```
 
 ```text
@@ -1086,8 +1104,8 @@ PATCH  /v1/me                              {turn_budget_usd?: number | null, tur
 ```text
 Project      also {permissions: {tool: "always"}}
 Social       {id, network: "discord", name, via: "webhook" | "oauth", server: string | null,
-              url: string | null, connected_at, last_posted_at: string | null}: a place the
-              person's agents post to. `name` is the person's for it, else its server's, else the
+              url: string | null, connected_at, last_posted_at: string | null}: a place one
+              project's agent posts to, listed by that project alone. `name` is the person's for it, else its server's, else the
               webhook's in Discord; `server` names the server its channel is in where Discord's page
               did, `null` for a pasted webhook; `url` opens the channel in Discord, `null` where
               Discord did not say its server. The credential is never in it

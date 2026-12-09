@@ -87,14 +87,16 @@
  * `webhook-only` is the film on a server without a Discord application, which connects Discord by
  * a pasted webhook alone.
  *
- * The account starts with no socials, and its server connects Discord both ways but offline and in
- * `legacy`. A pasted webhook is checked as the control plane checks one, short of asking Discord:
- * an address that is not a Discord webhook's is refused, and so is a webhook connected already or
- * one past {@link MAX_SOCIALS}; it is named after Discord's first webhook where the person named
+ * Every project starts with no socials, and the server connects Discord both ways but offline and
+ * in `legacy`. A social is its project's, as the control plane keeps it: another project lists
+ * none of it and reaches none of it by its identifier, and it goes with its project. A pasted
+ * webhook is checked as the control plane checks one, short of asking Discord: an address that is
+ * not a Discord webhook's is refused, and so is a webhook connected in the project already or one
+ * past {@link MAX_SOCIALS} there; it is named after Discord's first webhook where the person named
  * none. Discord's own page cannot be shown without Discord, so the demo goes straight back to the
  * page as Discord's callback would, and a return that names a social
- * (`?demo&social=connected&social_id=`) opens with that social connected through Discord's page,
- * named after the server picked there.
+ * (`?demo&project=&social=connected&social_id=`) opens with that social connected through Discord's
+ * page in the project the address names, named after the server picked there.
  *
  * A running engine's clock is the control plane's: it stops {@link MACHINE_IDLE} after its last
  * use, which `keepEngine` makes now, and restarts at {@link MACHINE_LIMIT}. Reading the clock is
@@ -1953,9 +1955,14 @@ const DISCORD_SERVER = 'Short Film Club';
  * @param scene The state to open in, as the page's `demo` parameter gave it.
  * @param discordReturn What the page's address says Discord's page came back with: a social it
  *   names is connected as the demo opens, as Discord's callback would have connected it.
+ * @param discordProject The project the page's address names, which that social is connected in.
  * @returns The control plane.
  */
-export function createDemoControlPlane(scene: string | null, discordReturn: SocialReturn = null): ControlPlane {
+export function createDemoControlPlane(
+  scene: string | null,
+  discordReturn: SocialReturn = null,
+  discordProject: string | null = null,
+): ControlPlane {
   const opened = Date.now();
   const legacy = scene === 'legacy';
   const offline = scene === 'offline';
@@ -2062,10 +2069,11 @@ export function createDemoControlPlane(scene: string | null, discordReturn: Soci
     offline || legacy ? [] : scene === 'webhook-only' ? ['webhook'] : ['webhook', 'oauth'];
   /** The webhook each connected social posts through, by the social's identifier, which the page never sees. */
   const webhooks = new Map<string, string>();
-  let socials: Social[] = [];
-  if (discordReturn?.outcome === 'connected') {
+  /** Each project's socials, oldest first, by the project's identifier. */
+  const socials = new Map<string, Social[]>();
+  if (discordReturn?.outcome === 'connected' && discordProject !== null) {
     webhooks.set(discordReturn.id, `${discordReturn.id}-webhook`);
-    socials = [
+    socials.set(discordProject, [
       {
         id: discordReturn.id,
         network: 'discord',
@@ -2076,7 +2084,7 @@ export function createDemoControlPlane(scene: string | null, discordReturn: Soci
         connected_at: new Date(opened).toISOString(),
         last_posted_at: null,
       },
-    ];
+    ]);
   }
   let keys: ApiKey[] = [
     {
@@ -2195,14 +2203,28 @@ export function createDemoControlPlane(scene: string | null, discordReturn: Soci
   const missing = (): Promise<never> => Promise.reject(new ApiError(404, 'Not Found'));
 
   /**
-   * Finds one of the account's socials.
+   * Lists one of the projects' socials.
    *
+   * @param projectId The project's identifier.
+   * @returns Its socials, oldest first.
+   * @throws ApiError With status 404 for an unknown project.
+   */
+  function socialsOf(projectId: string): Social[] {
+    find(projectId);
+    return socials.get(projectId) ?? [];
+  }
+
+  /**
+   * Finds one of a project's socials.
+   *
+   * @param projectId The project's identifier.
    * @param id The social's identifier.
    * @returns The social.
-   * @throws ApiError With status 404 for one the account does not have.
+   * @throws ApiError With status 404 for an unknown project, or a social it does not have, as one of
+   *   another project is.
    */
-  function findSocial(id: string): Social {
-    const social = socials.find((candidate) => candidate.id === id);
+  function findSocial(projectId: string, id: string): Social {
+    const social = socialsOf(projectId).find((candidate) => candidate.id === id);
     if (social === undefined) {
       throw new ApiError(404, 'No such social.');
     }
@@ -2210,14 +2232,30 @@ export function createDemoControlPlane(scene: string | null, discordReturn: Soci
   }
 
   /**
-   * Keeps a social as it now is, in its place among the account's.
+   * Keeps a social as it now is, in its place among its project's.
    *
+   * @param projectId The project's identifier.
    * @param social The social.
    * @returns The same social.
    */
-  function keepSocial(social: Social): Social {
-    socials = socials.map((candidate) => (candidate.id === social.id ? social : candidate));
+  function keepSocial(projectId: string, social: Social): Social {
+    socials.set(
+      projectId,
+      socialsOf(projectId).map((candidate) => (candidate.id === social.id ? social : candidate)),
+    );
     return social;
+  }
+
+  /**
+   * Refuses a project that has {@link MAX_SOCIALS} socials already.
+   *
+   * @param projectId The project's identifier.
+   * @throws ApiError With status 409 where it has.
+   */
+  function roomForSocial(projectId: string): void {
+    if (socialsOf(projectId).length >= MAX_SOCIALS) {
+      throw new ApiError(409, `A project connects up to ${String(MAX_SOCIALS)} socials. Disconnect one first.`);
+    }
   }
 
   /**
@@ -2826,6 +2864,10 @@ export function createDemoControlPlane(scene: string | null, discordReturn: Soci
       soon(() => {
         find(id);
         projects = projects.filter((project) => project.id !== id);
+        for (const social of socials.get(id) ?? []) {
+          webhooks.delete(social.id);
+        }
+        socials.delete(id);
       }),
     listEngines: (projectId) =>
       legacy
@@ -3144,8 +3186,8 @@ export function createDemoControlPlane(scene: string | null, discordReturn: Soci
       soon(() => {
         epic = { ...epic, connected: false, login: null, linked: null, detail: null };
       }),
-    socials: () => (legacy ? missing() : soon(() => socials, 300)),
-    connectDiscordWebhook: (url, given) =>
+    socials: (projectId) => (legacy ? missing() : soon(() => socialsOf(projectId), 300)),
+    connectDiscordWebhook: (projectId, url, given) =>
       legacy
         ? missing()
         : soon(() => {
@@ -3163,13 +3205,11 @@ export function createDemoControlPlane(scene: string | null, discordReturn: Soci
             if (name.length > SOCIAL_NAME_LIMIT) {
               throw new ApiError(400, `Name it in at most ${String(SOCIAL_NAME_LIMIT)} characters.`);
             }
-            const same = socials.find((social) => webhooks.get(social.id) === webhook);
+            const same = socialsOf(projectId).find((social) => webhooks.get(social.id) === webhook);
             if (same !== undefined) {
               throw new ApiError(409, `This channel’s webhook is connected already, as ${same.name}.`);
             }
-            if (socials.length >= MAX_SOCIALS) {
-              throw new ApiError(409, `An account connects up to ${String(MAX_SOCIALS)} socials. Disconnect one first.`);
-            }
+            roomForSocial(projectId);
             counter += 1;
             const social: Social = {
               id: `demo-social-${String(counter)}`,
@@ -3182,10 +3222,10 @@ export function createDemoControlPlane(scene: string | null, discordReturn: Soci
               last_posted_at: null,
             };
             webhooks.set(social.id, webhook);
-            socials = [...socials, social];
+            socials.set(projectId, [...socialsOf(projectId), social]);
             return social;
           }, 700),
-    connectDiscord: (returnTo) =>
+    connectDiscord: (projectId, returnTo) =>
       legacy
         ? missing()
         : soon(() => {
@@ -3195,19 +3235,18 @@ export function createDemoControlPlane(scene: string | null, discordReturn: Soci
                 'Connecting through Discord’s page is not switched on here. Paste a webhook’s address instead.',
               );
             }
-            if (socials.length >= MAX_SOCIALS) {
-              throw new ApiError(409, `An account connects up to ${String(MAX_SOCIALS)} socials. Disconnect one first.`);
-            }
+            roomForSocial(projectId);
             // Discord's page is not the demo's to show: the person comes straight back as its callback sends them.
             counter += 1;
             const back = new URL(returnTo);
             back.searchParams.set('social', 'connected');
-            back.searchParams.set('social_id', `demo-social-${String(counter)}`);
+            // Apart from a pasted one's, since the demo opens afresh on return and counts from the start again.
+            back.searchParams.set('social_id', `demo-social-discord-${String(counter)}`);
             return back.href;
           }),
-    renameSocial: (id, given) =>
+    renameSocial: (projectId, id, given) =>
       soon(() => {
-        const social = findSocial(id);
+        const social = findSocial(projectId, id);
         const name = given.split(/\s+/).filter(Boolean).join(' ');
         if (name === '') {
           throw new ApiError(400, 'Give it a name.');
@@ -3215,19 +3254,22 @@ export function createDemoControlPlane(scene: string | null, discordReturn: Soci
         if (name.length > SOCIAL_NAME_LIMIT) {
           throw new ApiError(400, `Name it in at most ${String(SOCIAL_NAME_LIMIT)} characters.`);
         }
-        return keepSocial({ ...social, name });
+        return keepSocial(projectId, { ...social, name });
       }),
-    testSocial: (id) =>
+    testSocial: (projectId, id) =>
       soon(() => {
-        const social = keepSocial({ ...findSocial(id), last_posted_at: new Date().toISOString() });
+        const social = keepSocial(projectId, { ...findSocial(projectId, id), last_posted_at: new Date().toISOString() });
         counter += 1;
         return { social, url: social.url === null ? null : `${social.url}/11827364555${String(counter).padStart(8, '0')}` };
       }, 800),
-    disconnectSocial: (id) =>
+    disconnectSocial: (projectId, id) =>
       soon(() => {
-        findSocial(id);
+        findSocial(projectId, id);
         webhooks.delete(id);
-        socials = socials.filter((social) => social.id !== id);
+        socials.set(
+          projectId,
+          socialsOf(projectId).filter((social) => social.id !== id),
+        );
       }),
     // An app in the person's tab is the real one in the demo too: only what it stores with the
     // project is kept here, in memory, and every request the demo's agent makes is this page's.

@@ -82,7 +82,13 @@ import {
   type Owner,
 } from './lastKnown';
 import { Studio, StudioShell } from './Studio';
-import { EPIC_RESULT_PARAMETER, GITHUB_RESULT_PARAMETER, SOCIAL_ID_PARAMETER, SOCIAL_RESULT_PARAMETER } from './useAccount';
+import {
+  EPIC_RESULT_PARAMETER,
+  GITHUB_RESULT_PARAMETER,
+  PROJECT_PARAMETER,
+  SOCIAL_ID_PARAMETER,
+  SOCIAL_RESULT_PARAMETER,
+} from './useAccount';
 
 /** The query parameter that asks for the demo. */
 const DEMO_PARAMETER = 'demo';
@@ -210,7 +216,7 @@ async function boot(show: (page: ReactNode) => void): Promise<void> {
     const socialReturned = takeSocialReturn(parameters);
     show(
       <Studio
-        client={createDemoControlPlane(parameters.get(DEMO_PARAMETER), socialReturned)}
+        client={createDemoControlPlane(parameters.get(DEMO_PARAMETER), socialReturned, parameters.get(PROJECT_PARAMETER))}
         email={DEMO_EMAIL}
         demo
         draft={linked}

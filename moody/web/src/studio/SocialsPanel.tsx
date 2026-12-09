@@ -5,10 +5,10 @@
  */
 
 /**
- * The Socials panel: the places the person's agents and routines post their work to, right under
+ * The Socials panel: the places this project's agent and routines post their work to, right under
  * the Environment panel. It is not one of the agent's connectors, which Environment lists: a social
- * is somewhere work goes out to, connected once for the whole account, so every project shows the
- * same ones.
+ * is somewhere work goes out to, connected in this project and listed in no other, so another
+ * project shows its own, or "Connect socials" until one is connected there.
  *
  * Every social is a quiet row, as Environment's are (`.env-line` in `studio.css`): the network's
  * mark and the social's name, which opens it in the connect dialog, where it is renamed. At the
@@ -39,7 +39,7 @@ import { ConnectSocialDialog, type ConnectStart } from './ConnectSocial';
 import { ErrorNotice } from './Notice';
 import { Panel } from './Panel';
 import { SocialMark } from './SocialMarks';
-import type { Socials } from './useAccount';
+import type { Socials } from './useSocials';
 
 /** The outcome of returning from Discord's page, as its callback reports it. */
 export type SocialReturn = { outcome: 'connected'; id: string } | { outcome: 'failed' } | null;
@@ -49,7 +49,7 @@ const SENT_SHOWN_MS = 2000;
 
 /** Props of {@link SocialsPanel}. */
 interface SocialsPanelProps {
-  /** The person's socials. */
+  /** The project's socials. */
   socials: Socials;
   /** What the control plane can do, which says how each network can be connected; `null` until it answers. */
   health: Health | null;
@@ -170,7 +170,7 @@ export function SocialsPanel({ socials, health, open, onToggle, returned, onRetu
   } else if (availability === 'missing' || availability === 'offline') {
     content = <p className="env-note">Socials arrive with the studio&rsquo;s backend.</p>;
   } else if (availability === 'failed') {
-    content = <p className="env-note text-bad">Could not read your socials.</p>;
+    content = <p className="env-note text-bad">Could not read this project&rsquo;s socials.</p>;
   } else {
     content = (
       <>
