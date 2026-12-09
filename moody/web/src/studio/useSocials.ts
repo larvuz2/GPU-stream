@@ -18,7 +18,7 @@
  * does (`returnAddress`), so the project it was connected in is the one open on return; the
  * studio is loaded afresh then, and reads that project's list with the new social in it.
  *
- * Instagram, TikTok, and YouTube ({@link HostedNetwork}) connect through a hosted sign-in page that
+ * Instagram, TikTok, YouTube, and X ({@link HostedNetwork}) connect through a hosted sign-in page that
  * comes back the same way, but says only which network it came back from: what the person
  * connected there is the control plane's to read again (`syncSocials`), so the return is finished
  * by a sync, and what it connected is told from what the project had as the page left. That is kept

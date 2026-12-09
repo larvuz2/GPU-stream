@@ -50,8 +50,8 @@
  * that an Unreal project's web build is a record in one of its states whose build ids never name a path,
  * that a social is its project's, one per webhook and network there is, and named, its server unnamed unless Discord
  * named it, and goes with its project, and that one connected before it was its project's moves to its account's most
- * recently updated project, or goes where the account has none, that a project holds one Instagram, TikTok, and
- * YouTube account each, through Upload-Post and with no credential, where a Discord social holds its webhook,
+ * recently updated project, or goes where the account has none, that a project holds one Instagram, TikTok,
+ * YouTube, and X account each, through Upload-Post and with no credential, where a Discord social holds its webhook,
  * and that the keys a browser holds reach no row and no function. The migrations also
  * apply to a database with no Storage at all, as the first did, moving to the
  * GitHub App drops the OAuth App's grants a database already held, and moving
@@ -784,6 +784,13 @@ check("Discord is connected by a webhook and the others through Upload-Post alon
   && /check constraint/.test(await refused(uploadPost, [A, pb.id, "youtube", "x", "oauth", "UC9", "gAAAA-hook", ""]) ?? ""));
 check("a handle has at most 100 characters",
   /check constraint/.test(await refused(uploadPost, [A, pb.id, "youtube", "x", "upload-post", "UC8", "", "x".repeat(101)]) ?? ""));
+check("a project connects one X account through Upload-Post, holding no credential, and never by a webhook",
+  (await refused(uploadPost, [A, pa.id, "x", "Mara", "upload-post", "1446000000", "", "marafilms"])) === null
+  && /duplicate key/.test(await refused(uploadPost, [A, pa.id, "x", "Other", "upload-post", "1446000001", "", ""]) ?? "")
+  && /check constraint/.test(await refused(uploadPost, [A, pb.id, "x", "Mara", "webhook", "1446000002", "gAAAA-hook", ""]) ?? "")
+  && /check constraint/.test(await refused(uploadPost, [A, pb.id, "x", "Mara", "upload-post", "1446000003", "gAAAA-hook", ""]) ?? ""));
+check("twitter is no network there is: X is called x",
+  /check constraint/.test(await refused(uploadPost, [A, pb.id, "twitter", "Mara", "upload-post", "1446000004", "", ""]) ?? ""));
 
 // What a browser's keys can reach: nothing, and the sealed Anthropic key least of all.
 await db.exec(`update profiles set anthropic_key_encrypted = 'gAAAA-own', anthropic_key_hint = 'wxyz' where id='${A}'`);

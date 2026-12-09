@@ -950,7 +950,7 @@ export const filmPages: readonly ContentPage[] = [
           'YouTube refuses downloads from the editing machine, so upload the file or share it from Google Drive instead of pasting a YouTube link.',
           'FilmCraft’s release builds have no speech-to-text, so its captions come from a script; the Cut Room is where footage is transcribed.',
           'The agent reads frames, transcripts, and loudness, but it does not watch or hear: what plays is yours to judge.',
-          'Nothing is posted to TikTok, YouTube, or Instagram for you; you get the file and the words to post with it.',
+          'It posts only to a Discord channel or an Instagram, TikTok, YouTube, or X account you connected in the project, and asks before each post; anywhere else, you get the file and the words to post with it.',
         ],
       },
       {

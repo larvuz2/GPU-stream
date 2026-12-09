@@ -13,7 +13,7 @@
  * network can be chosen where this dialog has a step for it and the server reports a way to
  * connect it (`Health.socials`; before the server answers, where the catalog says it is
  * `available`); any other is dimmed and says "Soon", or that it is not here yet where the catalog
- * has it available. Discord has a step of its own, and Instagram, TikTok, and YouTube
+ * has it available. Discord has a step of its own, and Instagram, TikTok, YouTube, and X
  * ({@link HostedNetwork}) share one.
  *
  * Their step is as small as it can be: the network's mark, one sentence of what happens, the one

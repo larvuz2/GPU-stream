@@ -1,12 +1,12 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Instagram, TikTok, and YouTube socials through Upload-Post: connecting, syncing, disconnecting, and the agent posting.
+"""Instagram, TikTok, YouTube, and X socials through Upload-Post: connecting, syncing, disconnecting, and the agent posting.
 
 Upload-Post is `FakeUploadPost`, reached through the real client
 (`uploadpost.UploadPost`) over a transport that answers as Upload-Post's API
 does, so what is checked is the requests the control plane builds: the
-profile it names, the connect page's settings, and a post's multipart form.
+profile it names, the connect page's settings, and a post's form.
 Its waits between reads of a post's status run on a clock the fake moves, so
 no test waits.
 """
@@ -125,7 +125,7 @@ class FakeUploadPost:
                 return httpx.Response(404, json={"success": False, "message": "Profile not found", "feedback": {"message": "AI agents: ..."}})
             accounts = {"tiktok": "", **self.profiles[username]}
             return httpx.Response(200, json={"success": True, "profile": {"username": username, "social_accounts": accounts}})
-        if path in ("/api/upload", "/api/upload_photos"):
+        if path in ("/api/upload", "/api/upload_photos", "/api/upload_text"):
             self.posts.append({"path": path, **self.read_form(request)})
             if self.answer_at_once is not None:
                 return httpx.Response(200, json={"success": True, "results": self.answer_at_once})
@@ -139,8 +139,10 @@ class FakeUploadPost:
 
     @staticmethod
     def read_form(request: httpx.Request) -> dict[str, Any]:
-        """A post's fields, and its files by field as (name, bytes), from its multipart form."""
+        """A post's fields, and its files by field as (name, bytes), from its multipart form or its fields alone."""
         kind = request.headers["content-type"]
+        if kind == "application/x-www-form-urlencoded":
+            return {"fields": {name: value for name, (value,) in parse_qs(request.content.decode()).items()}, "files": []}
         parsed = BytesParser(policy=email_policy).parsebytes(f"Content-Type: {kind}\r\n\r\n".encode() + request.content)
         fields: dict[str, str] = {}
         files: list[tuple[str, str, bytes]] = []
@@ -183,9 +185,9 @@ def connected(studio: SimpleNamespace, project_id: str, network: str, handle: st
     return next(one for one in synced.json()["socials"] if one["network"] == network)
 
 
-def test_health_offers_instagram_tiktok_and_youtube_only_where_the_deployment_has_an_upload_post_key():
+def test_health_offers_instagram_tiktok_youtube_and_x_only_where_the_deployment_has_an_upload_post_key():
     store = FakeStore()
-    through = {network: ["upload-post"] for network in ("instagram", "tiktok", "youtube")}
+    through = {network: ["upload-post"] for network in ("instagram", "tiktok", "youtube", "x")}
     for settings, ways in (
         (config(), {}),
         (config(upload_post_key=KEY), through),
@@ -479,3 +481,136 @@ def test_the_projects_state_names_each_socials_network_and_one_that_needs_reconn
     message(upload.client, film["id"], "Hi")
     _, state = said(upload.model.requests[0])
     assert f"{instagram['id']} (Instagram: Mara, needs reconnecting)" in state and f"{youtube['id']} (YouTube: Mara TV)" in state
+
+
+def test_connecting_x_asks_upload_post_for_a_page_that_connects_x_alone(upload):
+    film = new_project(upload.client, name="Mara")["id"]
+    assert connect(upload, film, "x").status_code == 200
+    (page,) = upload.upload.pages
+    assert page["platforms"] == ["x"] and page["connect_title"] == "Connect X to Moody"
+    assert parse_qs(urlsplit(page["redirect_url"]).query)["network"] == ["x"]
+    upload.sessions.config = replace(upload.sessions.config, upload_post_key="")
+    off = connect(upload, film, "x")
+    assert off.status_code == 503 and "X is not switched on" in off.json()["detail"]
+
+
+def test_sync_adds_an_x_account_with_its_profile_link_and_disconnecting_it_disconnects_x_alone(upload):
+    film = new_project(upload.client)["id"]
+    instagram = connected(upload, film, "instagram", "mara.films")
+    x = connected(upload, film, "x", "marafilms", display_name="Mara Films", external_id="1446")
+    assert (x["network"], x["name"], x["handle"], x["url"], x["via"]) == (
+        "x", "Mara Films", "marafilms", "https://x.com/marafilms", "upload-post"
+    )
+    assert connected(upload, film, "x", "marafilms", display_name="Mara Films", external_id="1446")["id"] == x["id"]
+    tested = upload.client.post(f"{base(film)}/{x['id']}/test", headers=auth("alice-token"))
+    assert tested.status_code == 400 and "public" in tested.json()["detail"] and upload.upload.posts == []
+    assert upload.client.delete(f"{base(film)}/{x['id']}", headers=auth("alice-token")).status_code == 204
+    assert upload.upload.disconnected == [(f"moody-{film}", "x")] and listed(upload, film) == [instagram]
+
+
+def test_the_agent_posts_text_alone_to_x_through_the_text_endpoint(upload):
+    fake = upload.upload
+    film = new_project(upload.client)
+    x = connected(upload, film["id"], "x", "marafilms")
+    fake.answer_at_once = {"x": {"success": True, "url": "https://x.com/marafilms/status/1"}}
+    result = post(upload, film["id"], social=x["id"], text="The teaser is out tonight.")
+    assert not result.get("is_error"), result
+    (sent,) = fake.posts
+    assert sent["path"] == "/api/upload_text" and sent["files"] == []
+    assert sent["fields"] == {"user": f"moody-{film['id']}", "platform[]": "x", "async_upload": "true",
+                              "title": "The teaser is out tonight."}, "never x_long_text_as_post, which threads nothing"
+    said_back = json.loads(result["content"])
+    assert said_back["url"] == "https://x.com/marafilms/status/1" and said_back["files"] == []
+    started = [e["data"] for e in events(upload.client, film["id"])["events"] if e["kind"] == "tool_start"]
+    assert started[-1]["title"] == "Posting to @marafilms on X"
+
+
+def test_the_agent_posts_up_to_four_images_to_x_as_photos_and_one_video_as_a_video(upload):
+    fake = upload.upload
+    film = new_project(upload.client)
+    stills = [(f"still{index}.{kind}", f"S{index}".encode(), "image/png") for index, kind in enumerate(("jpg", "png", "gif", "webp"))]
+    for name, data, kind in stills:
+        keep(upload, film["id"], name.split(".")[0], (name, data, kind))
+    keep(upload, film["id"], "teaser", ("teaser.mp4", b"FILM", "video/mp4"))
+    x = connected(upload, film["id"], "x", "marafilms")
+    fake.answer_at_once = {"x": {"success": True, "url": "https://x.com/marafilms/status/2"}}
+
+    one = post(upload, film["id"], social=x["id"], text="A still", files=[{"tag": "@still0"}])
+    four = post(upload, film["id"], social=x["id"], text="Stills", files=[{"tag": f"@still{index}"} for index in range(4)])
+    video = post(upload, film["id"], social=x["id"], files=[{"tag": "@teaser"}])
+    assert not any(result.get("is_error") for result in (one, four, video)), (one, four, video)
+    first, second, third = fake.posts
+    assert first["path"] == "/api/upload_photos" and first["files"] == [("photos[]", "still0.jpg", b"S0")]
+    assert first["fields"]["title"] == "A still"
+    assert second["path"] == "/api/upload_photos" and [name for _, name, _ in second["files"]] == [one[0] for one in stills]
+    assert third["path"] == "/api/upload" and third["files"] == [("video", "teaser.mp4", b"FILM")]
+    assert "title" not in third["fields"], "a video without text carries no words"
+
+
+def test_an_x_post_is_refused_before_any_upload_for_too_many_images_a_mix_no_words_281_characters_a_title_or_privacy(upload):
+    fake = upload.upload
+    film = new_project(upload.client)
+    for index in range(5):
+        keep(upload, film["id"], f"still{index}", (f"still{index}.jpg", b"S", "image/jpeg"))
+    keep(upload, film["id"], "teaser", ("teaser.mp4", b"FILM", "video/mp4"))
+    x = connected(upload, film["id"], "x", "marafilms")
+    for arguments, words in (
+        ({"text": "Stills", "files": [{"tag": f"@still{index}"} for index in range(5)]}, "up to 4 images; this has 5"),
+        ({"text": "Both", "files": [{"tag": "@still0"}, {"tag": "@teaser"}]}, "one video, or images alone"),
+        ({"text": "  "}, "needs its words"),
+        ({"text": "a" * 281}, "holds 280 characters; this has 281"),
+        ({"text": "Hi", "title": "A title"}, "X has no title"),
+        ({"text": "Hi", "privacy": "private"}, "X posts are public"),
+        ({"text": "Hi", "privacy": "unlisted"}, "X posts are public"),
+    ):
+        result = post(upload, film["id"], social=x["id"], **arguments)
+        assert result["is_error"] and words in result["content"], (arguments, result)
+    assert fake.posts == []
+    fake.answer_at_once = {"x": {"success": True, "url": "https://x.com/marafilms/status/3"}}
+    assert not post(upload, film["id"], social=x["id"], text="a" * 280).get("is_error"), "280 characters is one post"
+    assert fake.posts[0]["fields"]["title"] == "a" * 280
+
+
+def test_x_refusing_past_its_daily_limit_or_without_confirming_the_post_is_said_plainly(upload):
+    fake = upload.upload
+    film = new_project(upload.client)
+    x = connected(upload, film["id"], "x", "marafilms")
+    fake.answer_at_once = {"x": {"success": False, "retryable": False, "error_code": "x_daily_budget_reached",
+                                 "error": "Daily X budget of your plan reached."}}
+    refused = post(upload, film["id"], social=x["id"], text="Hi")
+    assert refused["is_error"] and "X's daily post limit is reached" in refused["content"]
+    fake.answer_at_once = None
+    fake.refusing = (429, {"success": False, "error_code": "x_daily_write_limit", "limit": 20, "retry_after": 3600})
+    refused = post(upload, film["id"], social=x["id"], text="Hi")
+    assert refused["is_error"] and "X's daily post limit is reached" in refused["content"]
+    fake.statuses = [{"status": "failed", "results": [{"platform": "x", "success": False, "error_code": "x_unknown_outcome",
+                                                       "error": "X did not confirm the post."}]}]
+    unknown = post(upload, film["id"], social=x["id"], text="Hi")
+    assert unknown["is_error"] and "may or may not have gone out" in unknown["content"]
+    assert "Check the account on X before posting again" in unknown["content"]
+    assert len(fake.posts) == 2, "a post X did not confirm is never sent again"
+
+
+def test_a_text_alone_post_to_x_asks_the_person_without_counting_files(upload):
+    film = new_project(upload.client, asks=True)
+    x = connected(upload, film["id"], "x", "marafilms")
+    call = use("social_post", social=x["id"], text="Out tonight")
+    upload.model.script(reply(call), reply(say("Not posted.")))
+    waiter = answering(upload, film["id"], "deny")
+    message(upload.client, film["id"], "Post it on X")
+    waiter.join()
+    asked = next(e["data"] for e in events(upload.client, film["id"])["events"] if e["kind"] == "approval")
+    assert asked["title"] == "Posting to @marafilms on X" and asked["detail"] == "A post everyone there sees, in your name."
+    assert upload.upload.posts == []
+
+
+def test_the_projects_state_says_x_takes_text_alone_only_where_an_x_account_is_connected(upload):
+    film = new_project(upload.client)
+    connected(upload, film["id"], "instagram", "mara")
+    upload.model.script(reply(say("Hello.")), reply(say("Hello again.")))
+    message(upload.client, film["id"], "Hi")
+    assert "X takes text alone" not in said(upload.model.requests[0])[1]
+    x = connected(upload, film["id"], "x", "marafilms", display_name="Mara")
+    message(upload.client, film["id"], "Hi")
+    _, state = said(upload.model.requests[-1])
+    assert f"{x['id']} (X: Mara)" in state and "(X: Mara); X takes text alone\n" in state

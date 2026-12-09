@@ -1365,7 +1365,7 @@ export type SocialWay = (typeof SOCIAL_WAYS)[number];
  * ({@link ControlPlane.syncSocials}). Their accounts post as the person's own, and none takes the
  * test post Discord's channels do.
  */
-export const HOSTED_NETWORKS = ['instagram', 'tiktok', 'youtube'] as const;
+export const HOSTED_NETWORKS = ['instagram', 'tiktok', 'youtube', 'x'] as const;
 
 /** A network connected through a hosted sign-in page. */
 export type HostedNetwork = (typeof HOSTED_NETWORKS)[number];

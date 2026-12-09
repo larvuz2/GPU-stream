@@ -52,7 +52,7 @@
  * the GitHub App installed on more repositories, `requested` for an installation an organization's
  * owners were asked for, or `failed`), the Epic connection's with `?epic=connected` or
  * `?epic=failed`, Discord's with `?social=connected&social_id=` and the social it made, or
- * `?social=failed`, and a hosted sign-in page's (Instagram, TikTok, YouTube) with
+ * `?social=failed`, and a hosted sign-in page's (Instagram, TikTok, YouTube, X) with
  * `?social=returned&network=` and the network; each is read once and dropped from the address. The
  * demo takes those returns too, holding the social Discord's names and connecting an account of the
  * network a hosted page's names, so each round trip can be shown without the network.
