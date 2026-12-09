@@ -24,7 +24,7 @@
 import type { Slug } from './slugs';
 
 /** The groups the site's pages fall in, each with a hub its pages link up to. */
-export type Cluster = 'hub' | 'generate' | 'engines' | 'film' | 'design' | 'games';
+export type Cluster = 'hub' | 'generate' | 'engines' | 'film' | 'design' | 'games' | 'compare';
 
 /** A question a visitor asks about the page's job, and its answer, which becomes `FAQPage` data. */
 export interface FaqEntry {
@@ -116,4 +116,5 @@ export const CLUSTERS: readonly ClusterInfo[] = [
   { id: 'engines', label: 'Apps in the browser', summary: 'Blender, Unreal Engine, Nuke, and Three.js on a cloud GPU, in a browser tab.' },
   { id: 'games', label: 'Games and 3D', summary: 'Games, 3D models, rigs, textures, and pixel art made with an agent.' },
   { id: 'design', label: 'Design and architecture', summary: 'CAD, buildings, interiors, products, logos, and fashion.' },
+  { id: 'compare', label: 'Comparisons', summary: 'How Moody differs from other AI video and cloud workstation tools.' },
 ];

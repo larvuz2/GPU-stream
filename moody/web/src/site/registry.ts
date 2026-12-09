@@ -9,6 +9,7 @@
  * prerender writes, the sitemap and `llms.txt` list, and the footer and hubs link to.
  * @module
  */
+import { comparePages } from './content/compare';
 import { designPages } from './content/design';
 import { enginePages } from './content/engines';
 import { filmPages } from './content/film';
@@ -26,6 +27,7 @@ export const pages: readonly ContentPage[] = [
   ...enginePages,
   ...gamePages,
   ...designPages,
+  ...comparePages,
 ];
 
 /**

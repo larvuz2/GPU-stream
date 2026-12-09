@@ -73,6 +73,10 @@ export const SLUGS = [
   'ai-product-photography',
   'ai-logo-generator',
   'ai-fashion-design',
+  // compare: content/compare.ts
+  'moody-vs-runway',
+  'vagon-alternative',
+  'ltx-studio-alternative',
 ] as const;
 
 /** A content page's slug. */
