@@ -240,17 +240,19 @@ SPENDING_WORDS = (
     ("sound", frozenset({"audio", "sound", "speech", "tts", "voice", "music", "song", "elevenlabs", "sfx"})),
 )
 # What the agent is told of a call refused at a balance of nothing, and of one that needs a plan the account does not
-# have: the page shows the person the notice and the way on (`agent.Agent.run_tool`), so the agent says only that the
-# step waits on them, and never talks about money
+# have: the page shows the person the notice and the way on (`agent.Agent.run_tool`), so the agent says once, plainly,
+# what could not run, that it waits on them, and what it does instead, and never talks about money; of a plan it says
+# only that one is needed and that the page shows how
 OUT_OF_CREDITS_CALL = (
     "This step did not run, and the page is showing the person why. Do not mention credits, prices, plans, or "
     "budgets. Say in one line that this step is waiting on them, make no more calls that need it, and go on with what "
     "you can do without it or end the turn."
 )
 PLAN_NEEDED_CALL = (
-    "This step is not open for this account yet, and the page is showing the person how to open it. Do not mention "
-    "plans, prices, credits, or budgets. Say in one line that this step is waiting on them, then go on with what you "
-    "can do without it, or end the turn."
+    "This step did not run: cloud engines and video need a plan this account does not have yet, and the page is "
+    "showing the person how to get one. Say so once, in one plain sentence: what you could not do, that it needs a "
+    "plan and is waiting on them, and what you will do instead. Say nothing more of plans, and never mention prices, "
+    "credits, or budgets. Make no more calls that need it."
 )
 # What the page is told where a cloud engine, the agent's workspace, or a video needs a plan the account does not have
 PLAN_NEEDED = "Cloud engines and video open with a plan."

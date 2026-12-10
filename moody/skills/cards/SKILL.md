@@ -24,7 +24,8 @@ Use the lightest thing that settles the matter:
 | The moment | Use |
 |---|---|
 | The person already said it: an instruction, a model or a value they named | No card and no question: do it |
-| One of a few answers that need no picture | `ask_user` |
+| The person asked you something | No card and no question: answer it in words, first |
+| A decision of theirs that steers substantial work, among a few answers that need no picture | `ask_user` |
 | Work in progress to look at, nothing to decide | `preview` |
 | One choice that sets where the work goes next: a kind, a way in, a platform | `show_ui` with `instant` |
 | A decision made by looking, hearing, comparing, ordering, or tuning | `show_ui` with `submit` |
@@ -218,7 +219,8 @@ what was made along the way: the voices, the faces, the places. It holds nothing
 input, no `submit`, no `waits`, and never a "What next?" row, which a card with a button would
 turn into a lock-in the person did not ask for. After the card, close the turn in this order:
 one short paragraph of what you did, then the next steps as `ask_user` options with no
-`recommended`, so nothing more is made until the person picks one.
+`recommended`, so nothing more is made until the person picks one. A revision, a fix, or an
+answer is not a delivery: it ends on its result, with no card and no question.
 
 ```json
 {

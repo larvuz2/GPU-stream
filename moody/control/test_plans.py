@@ -120,4 +120,7 @@ def test_the_no_plan_and_out_of_credits_results_carry_no_money_wording_for_the_a
     for text in (PLAN_NEEDED_CALL, OUT_OF_CREDITS_CALL):
         assert not any(word in text.lower() for word in PAGE_MONEY_WORDS), text
         assert "waiting on them" in text
+    # A plan's refusal is said once and plainly, with what is done instead
+    for said in ("Say so once, in one plain sentence", "what you will do instead", "need a plan"):
+        assert said in PLAN_NEEDED_CALL, said
     assert limits_shown(studio, film["id"]) == ["plan", "credits", "credits"], "the page is shown each limit once a turn"

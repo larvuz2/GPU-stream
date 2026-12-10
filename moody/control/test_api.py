@@ -3282,7 +3282,7 @@ def test_one_question_ends_a_turn_and_a_second_in_it_is_refused(studio):
     film = new_project(client)
     first = use("ask_user", question="Color or black and white?", options=["Color", "Black and white"], recommended="Color")
     second = use("ask_user", question="How long?", options=["Short", "Feature"], recommended="Short")
-    turn = SimpleNamespace(asked=False, event=lambda kind, data: None)
+    turn = SimpleNamespace(asked=False, questioned=False, event=lambda kind, data: None)
     assert studio.agent.tool_ask_user(turn, **first["input"]).ends_turn
     with pytest.raises(Refused, match="one question at a time"):
         studio.agent.tool_ask_user(turn, **second["input"])
@@ -3291,6 +3291,28 @@ def test_one_question_ends_a_turn_and_a_second_in_it_is_refused(studio):
     model.script(reply(first))
     message(client, film["id"], "Hi")
     assert kinds(client, film["id"]).count("ask") == 1
+
+
+def test_a_question_the_person_asks_is_answered_in_words_before_any_card_and_a_card_in_its_place_is_sent_back(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    card = use("ask_user", question="How do you want to get the pictures?", options=["From the engine", "Keep the stand-ins"])
+    model.script(reply(card), reply(say("They are generated pictures, not captures from the engine.")))
+    message(client, film["id"], "How are we getting the pictures now")
+    told = tool_results(model.requests[1])[card["id"]]
+    assert told["is_error"] and told["content"] == agent_module.UNANSWERED, "the card stood in for the answer"
+    assert "ask" not in kinds(client, film["id"]), "no card reached the person"
+
+    # Once the answer is written, a decision that is theirs may follow it in the same turn
+    model.steps.clear()
+    model.script(reply(say("They are generated pictures, not captures from the engine."), card))
+    message(client, film["id"], "But did you make them in the engine?")
+    assert kinds(client, film["id"]).count("ask") == 1 and len(model.requests) == 3
+
+    # A message that asks nothing leaves a question free to come first, and a request worded as one only needs a line
+    for words, asks in (("Make the poster", False), ("Wait for the real ones", False), ("ok, what next", True),
+                        ("Can you make it warmer", True), ("Again... why is it gray?", True), ("Keep the second one", False)):
+        assert bool(agent_module.ASKING.search(words)) is asks, words
 
 
 def test_a_question_may_name_the_option_the_agent_would_choose_and_one_named_wrongly_is_sent_back(studio):
@@ -7257,6 +7279,28 @@ def test_the_prompt_tells_the_agent_to_end_a_delivery_with_a_card_to_look_at_a_s
     # The tools say it too: the next steps wait for the person, and a delivery's card asks nothing
     assert "next steps that close a delivery" in SPECS["ask_user"]["input_schema"]["properties"]["recommended"]["description"]
     assert "never to ask what next" in SPECS["show_ui"]["description"]
+
+
+def test_the_prompt_answers_a_question_first_keeps_asking_for_decisions_that_steer_big_work_and_says_how_a_picture_was_made():
+    skills = [skill.name for skill in read_skills(skills_directory())]
+    for discipline in CATALOG.disciplines:
+        flat = " ".join(system_prompt(CATALOG, {"id": "p", "discipline": discipline, "format": ""}, frozenset({"cpu"}), skills).split())
+        for said_once in ("gets its plain answer first", "never a card in its place", "Asking is rare.", "steers substantial work",
+                          "Asked how a picture was made, say it plainly: an engine's capture, a render, or a generated picture",
+                          "A refused step is said once, in a sentence, with what you do instead",
+                          "A revision, a fix, or an answer is no delivery: it ends on its result"):
+            assert flat.count(said_once) == 1, (discipline, said_once)
+        for habit in ("End every turn on a next step you have already prepared, or on one decision made easy",
+                      "the one decision that is theirs, asked last", "so give one whenever you have a view", "ask before you build on one"):
+            assert habit not in flat, (discipline, habit)
+    # The tool says when it is not for, and the studio skill says the same
+    described = " ".join(SPECS["ask_user"]["description"].split())
+    assert "never in reply to a question they asked you" in described and "not as a habit at a turn's end" in described
+    studio_skill = next(skill for skill in read_skills(skills_directory()) if skill.name == "studio")
+    body = " ".join(studio_skill.body.split())
+    for said in ("**A question gets its answer.**", "**Asking is rare.**"):
+        assert said in body, said
+    assert "or one decision made easy" not in body
 
 
 def test_the_system_prompt_says_how_to_work_fast_and_how_to_speak_once_and_stays_within_its_budget_in_every_discipline():
