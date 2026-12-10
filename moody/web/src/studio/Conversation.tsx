@@ -13,6 +13,9 @@
  * choice, the one the agent recommends marked as such, and the media its tools produced, inline. A
  * question is the next step, not the answer, so an open one is the last and quietest entry of its
  * turn, after the words and media the turn showed whatever order they came in ({@link questionLast}).
+ * The newest question or card of an ended turn that carries `decide_seconds` counts down to its
+ * recommendation and goes ahead on it at zero, unless the person acts on it or types in the composer
+ * first (`decide.ts`, `Countdown.tsx`).
  * Its steps (thoughts and tool calls) between two things it shows the person are a stretch
  * (`calls.ts`), drawn as one quiet line set as its reasoning is (`ToolCard.tsx`): once the agent has
  * moved past it, the line says what it was ("12 FilmCraft commands" or "5 steps") and unfolds to
@@ -111,6 +114,7 @@ import { MessageAttachments } from './Attachments';
 import { GitHubMark } from './Menu';
 import { foldStretches } from './calls';
 import { CatchingUp, ConnectionNotice } from './Connection';
+import { Countdown, type DecideClock } from './Countdown';
 import { ErrorNotice, Notice } from './Notice';
 import { Placeholder } from './Placeholder';
 import { DisciplineIcon } from '../components/DisciplineIcon';
@@ -406,6 +410,8 @@ interface ConversationProps {
   onPlay: (() => void) | null;
   /** The loops and models the control plane offers, which name a turn's in its footer; `null` until read. */
   agent: AgentModels | null;
+  /** How many times the person has typed in the composer, which stops a question's count (`Countdown.tsx`). */
+  typed: number;
 }
 
 /**
@@ -417,6 +423,8 @@ interface ConversationProps {
 export function Conversation(props: ConversationProps) {
   const { project, data, items, reveal, onStale, canSend } = props;
   const question = openQuestion(items);
+  // Only the newest question or card counts down to its recommendation.
+  const deciding = items.findLast((item) => item.type === 'ask' || item.type === 'ui')?.key ?? null;
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(() => new Set());
   const folds = useMemo(() => foldPreviews(items, PREVIEWS_IN_VIEW, unfolded), [items, unfolded]);
   // A folded preview is out of view and ends no stretch; the line that unfolds them is in view, and does.
@@ -673,7 +681,15 @@ export function Conversation(props: ConversationProps) {
                     </li>
                   );
                 }
-                return <Entry key={item.key} item={item} open={item.key === question?.key} {...props} />;
+                return (
+                  <Entry
+                    key={item.key}
+                    item={item}
+                    open={item.key === question?.key}
+                    deciding={item.key === deciding}
+                    {...props}
+                  />
+                );
               })}
               {data.pending === null ? null : data.pending.ui === undefined ? (
                 <UserMessage
@@ -829,6 +845,8 @@ interface UiEntryProps {
   onLock: (ui: UiData, value: unknown) => Promise<void>;
   /** Takes a file the card's upload input was given into the library. */
   onUpload: ConversationProps['onUpload'];
+  /** What the card is told about counting down to its default, where it has `decide_seconds`. */
+  decide: DecideClock;
 }
 
 /**
@@ -837,7 +855,7 @@ interface UiEntryProps {
  * @param props The component's props.
  * @returns The card.
  */
-function UiEntry({ ui, locked, live, onLock, onUpload }: UiEntryProps) {
+function UiEntry({ ui, locked, live, onLock, onUpload, decide }: UiEntryProps) {
   const [error, setError] = useState<unknown>(null);
   return (
     <>
@@ -852,6 +870,7 @@ function UiEntry({ ui, locked, live, onLock, onUpload }: UiEntryProps) {
           });
         }}
         onUpload={onUpload}
+        decide={decide}
       />
       {error === null ? null : (
         <div className="mt-2">
@@ -995,6 +1014,8 @@ interface EntryProps extends Omit<ConversationProps, 'items' | 'onStale'> {
   item: TranscriptItem;
   /** Whether it is the question the person has yet to answer. */
   open: boolean;
+  /** Whether it is the newest question or card, the one that may count down to its recommendation. */
+  deciding: boolean;
 }
 
 /**
@@ -1006,6 +1027,8 @@ interface EntryProps extends Omit<ConversationProps, 'items' | 'onStale'> {
 function Entry({
   item,
   open,
+  deciding,
+  typed,
   data,
   canSend,
   tags,
@@ -1062,14 +1085,16 @@ function Entry({
     case 'ui': {
       const sent = data.pending?.ui?.ui_id === item.ui.ui_id ? { value: data.pending.ui.value } : null;
       const locked = item.locked ?? sent;
+      const live = item.current && locked === null && canSend && !data.running;
       return (
         <AgentRow first={item.first} entry={item.key} card>
           <UiEntry
             ui={item.ui}
             locked={locked}
-            live={item.current && locked === null && canSend && !data.running}
+            live={live}
             onLock={onLock}
             onUpload={onUpload}
+            decide={{ at: item.at, armed: deciding && live && data.pending === null, touches: typed, confirm: data.readFresh }}
           />
         </AgentRow>
       );
@@ -1109,6 +1134,13 @@ function Entry({
             answer={item.answer}
             live={open && canSend && !data.running}
             onChoose={onChoose}
+            decideSeconds={item.decideSeconds}
+            clock={{
+              at: item.at,
+              armed: deciding && open && canSend && !data.running && data.pending === null,
+              touches: typed,
+              confirm: data.readFresh,
+            }}
           />
         </AgentRow>
       );
@@ -1253,6 +1285,10 @@ interface AskCardProps {
   live: boolean;
   /** Sends a choice. */
   onChoose: (text: string) => Promise<void>;
+  /** How long the person has before the recommendation is sent for them, in seconds, or `null` for no limit. */
+  decideSeconds: number | null;
+  /** What the conversation says of counting down. */
+  clock: DecideClock;
 }
 
 /**
@@ -1268,12 +1304,23 @@ interface AskCardProps {
  * in the empty composer (`Composer.tsx`), which the line under the options says while the question
  * is open.
  *
+ * A question that carries `decide_seconds` and is the newest thing asked counts down to its
+ * recommendation, in a line directly above the recommended option (`Countdown.tsx`), and at zero
+ * sends that option as a click on it would. A pointer down, a key, or the focus moving anywhere in
+ * the question stops it for good, and so does typing in the composer.
+ *
  * @param props The component's props.
  * @returns The question and its options.
  */
-function AskCard({ question, options, recommended, answer, live, onChoose }: AskCardProps) {
+function AskCard({ question, options, recommended, answer, live, onChoose, decideSeconds, clock }: AskCardProps) {
   const [sending, setSending] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const [touches, setTouches] = useState(0);
+
+  /** Counts an action of the person's inside the question, which stops its count. */
+  function touch(): void {
+    setTouches((count) => count + 1);
+  }
 
   /**
    * Sends a choice as the person's message.
@@ -1294,7 +1341,7 @@ function AskCard({ question, options, recommended, answer, live, onChoose }: Ask
 
   const answered = answer !== null;
   return (
-    <div className="ask">
+    <div className="ask" onPointerDownCapture={touch} onKeyDownCapture={touch} onFocusCapture={touch}>
       <p className="ai-label ask-label">Moody asks</p>
       <p className="ask-question">{question}</p>
       <ul className="ask-options">
@@ -1302,6 +1349,15 @@ function AskCard({ question, options, recommended, answer, live, onChoose }: Ask
           const chosen = answered && sameAnswer(option, answer);
           return (
             <li key={option}>
+              {option === recommended ? (
+                <Countdown
+                  seconds={decideSeconds}
+                  clock={{ ...clock, armed: clock.armed && !answered && sending === null, touches: clock.touches + touches }}
+                  onDecide={() => {
+                    void choose(option);
+                  }}
+                />
+              ) : null}
               <button
                 type="button"
                 className="ask-option"

@@ -348,6 +348,16 @@ def test_a_cinematic_take_is_waited_for_longer_than_every_measured_take_took_and
     assert IMAGE_PRESETS["storyboard"].wait_seconds(45, "2K", 300, 2700) == 300, "a preset with no measured pace waits the floor"
 
 
+def test_a_cinematic_take_is_expected_to_take_about_what_the_measured_takes_took_and_is_waited_for_longer_than_that():
+    cinematic = VIDEO_PRESETS["cinematic"]
+    for seconds, resolution, took in [(2, "480p", 265), (4, "480p", 221), (18, "480p", 466), (2, "720p", 246)]:
+        expected = cinematic.expected_seconds(seconds, resolution)
+        assert expected is not None and took <= expected < 1.5 * took, (seconds, resolution)
+        assert expected < cinematic.wait_seconds(seconds, resolution, 0, 1e9), "the expectation is not the timeout"
+    assert cinematic.expected_seconds(45, "720p") > cinematic.expected_seconds(45, "480p") > cinematic.expected_seconds(18, "480p")
+    assert IMAGE_PRESETS["storyboard"].expected_seconds(45, "2K") is None, "no measured pace, no expectation"
+
+
 def test_a_reference_past_what_cinematic_documents_is_refused_in_one_sentence_and_one_of_unknown_length_is_left_to_fal():
     cinematic = VIDEO_PRESETS["cinematic"]
     voice, clip = ("@mara-voice", "audio"), ("@pier", "video")

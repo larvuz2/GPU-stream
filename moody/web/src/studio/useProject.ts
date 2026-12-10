@@ -298,6 +298,11 @@ export interface ProjectData {
   refreshLinks: () => void;
   /** Reads what is new in the log at once, after an action elsewhere that starts a turn (linking a repository). */
   readNow: () => void;
+  /**
+   * Reads what is new in the log at once, and settles once that read has, so what is decided next
+   * (a question answered for the person when their time runs out) goes by the log as it is now.
+   */
+  readFresh: () => Promise<void>;
   /** How far the log has come. */
   eventsStatus: Availability;
   /** The connection, while it is lost and the person has not closed its notice; else `null`. */
@@ -919,6 +924,15 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     wake.current();
   }, []);
 
+  const readFresh = useCallback(
+    (): Promise<void> =>
+      new Promise<void>((resolve) => {
+        readWaiters.current.push(resolve);
+        wake.current();
+      }),
+    [],
+  );
+
   const linksRead = useRef(0);
   const refreshLinks = useCallback((): void => {
     if (client === null || Date.now() - linksRead.current < LINK_REFRESH_MS) {
@@ -1176,6 +1190,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     events,
     refreshLinks,
     readNow,
+    readFresh,
     eventsStatus,
     connection: dismissed ? null : lost,
     trying,

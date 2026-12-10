@@ -263,6 +263,9 @@ class Host(Protocol):
     def title(self, turn: Any, name: str, arguments: dict[str, Any]) -> str:
         """A line that says what a call does, for the page."""
 
+    def expected_seconds(self, turn: Any, name: str, arguments: dict[str, Any]) -> int | None:
+        """How long a call usually takes, where that was measured, for its `tool_start`; nothing where it was not."""
+
     def approved(
         self, turn: Any, name: str, arguments: dict[str, Any], agent_id: str | None
     ) -> tuple[bool, str]:
@@ -726,22 +729,25 @@ class BaseTurn:
         await self.emit("message_read", {"event_id": queued.event_id})
 
     async def start_call(
-        self, call_id: str, tool: str, title: str, activity: str, agent_id: str | None
+        self,
+        call_id: str,
+        tool: str,
+        title: str,
+        activity: str,
+        agent_id: str | None,
+        expected: int | None = None,
     ) -> None:
-        """Write a call's `tool_start`, keep it open until its end, and show its subagent doing it."""
+        """Write a call's `tool_start`, keep it open until its end, and show its subagent doing it.
+
+        `expected` is how long the call usually takes, where that was
+        measured (`Host.expected_seconds`), so the page can say so beside the
+        time it has run; a call without one says nothing of how long it takes.
+        """
         self.open[call_id] = agent_id
-        await self.emit(
-            "tool_start",
-            self.owned(
-                {
-                    "call_id": call_id,
-                    "tool": tool,
-                    "title": title,
-                    "activity": activity,
-                },
-                agent_id,
-            ),
-        )
+        started: dict[str, Any] = {"call_id": call_id, "tool": tool, "title": title, "activity": activity}
+        if expected is not None:
+            started["expected_seconds"] = expected
+        await self.emit("tool_start", self.owned(started, agent_id))
         await self.cards.doing(agent_id, activity, title)
 
     async def end_call(self, call_id: str, ok: bool, summary: str) -> None:

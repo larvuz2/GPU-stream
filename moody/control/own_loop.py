@@ -1068,25 +1068,32 @@ class OwnTurn(BaseTurn):
         ]
         return f"Input validation error: {'; '.join(problems)}" if problems else None
 
-    async def shown(self, name: str, arguments: dict[str, Any]) -> tuple[str, str, str]:
-        """How a call is shown: the name the page knows its tool by, its title, and its activity.
+    async def shown(self, name: str, arguments: dict[str, Any]) -> tuple[str, str, str, int | None]:
+        """How a call is shown: the name the page knows its tool by, its title, its activity, and how long it usually takes.
 
         A title is the agent's to give for its own tools; one it cannot give
         for the input the model wrote is the tool's name, since a call that
-        is about to be refused for its input still shows.
+        is about to be refused for its input still shows. How long a call
+        takes is the agent's to say too (`Host.expected_seconds`), and a
+        call it cannot say it for shows without it.
         """
         if name == SKILL_TOOL:
             built = BUILT_INS["skill"]
-            return "skill", built.title(arguments), built.activity
+            return "skill", built.title(arguments), built.activity, None
         if name == READ_TOOL:
             built = BUILT_INS["read"]
-            return "read", built.title(arguments), built.activity
+            return "read", built.title(arguments), built.activity, None
         try:
             title = await anyio.to_thread.run_sync(self.host.title, self.turn, name, arguments)
         except Exception:
             traceback.print_exc()
             title = name
-        return name, title, self.activities.get(name, "processing")
+        try:
+            expected = await anyio.to_thread.run_sync(self.host.expected_seconds, self.turn, name, arguments)
+        except Exception:
+            traceback.print_exc()
+            expected = None
+        return name, title, self.activities.get(name, "processing"), expected
 
     async def call(self, actor: Actor, call: ToolCallPart) -> ToolResultPart:
         """Run one call of an actor's that is not a subagent's job, with its start and end, and return its result.
@@ -1105,8 +1112,8 @@ class OwnTurn(BaseTurn):
             source = located(str(arguments["file_path"]), actor.skills, actor.skill)
             if source is None:
                 return failure(call_id, READ_REFUSED)
-        tool, title, activity = await self.shown(name, arguments)
-        await self.start_call(call_id, tool, title, activity, agent_id)
+        tool, title, activity, expected = await self.shown(name, arguments)
+        await self.start_call(call_id, tool, title, activity, agent_id, expected)
         if problem is not None:
             await self.cards.doing(agent_id, "confused", problem)
             await self.end_call(call_id, False, summary_of(problem))

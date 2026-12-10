@@ -36,7 +36,8 @@
  *   linked: it answers no `ask` and locks in no card.
  * - An `ask` is answered by the person's next message, whichever way it was sent: a choice button
  *   or the composer. The option it names as `recommended` is kept as the agent's recommendation
- *   where it is one of the options offered.
+ *   where it is one of the options offered, and so is how long the person has before the page
+ *   answers with it (`decide_seconds`), counted from the event's time.
  * - An `approval` is answered by its `approval_result`.
  * - An `error` is a line of its own. One that names the `limit` of the person's the turn stopped
  *   at keeps it, since that line is no failure and offers the setting; so does one that stopped
@@ -136,6 +137,8 @@ export type TranscriptItem =
       title: string;
       /** What the tool looks like while it runs, as one of the catalog's `activities`. */
       activity: string;
+      /** How long the call usually takes, in seconds, where the control plane can say; else `null`. */
+      expectedSeconds: number | null;
       state: ToolState;
       summary: string | null;
       media: Media[];
@@ -148,6 +151,10 @@ export type TranscriptItem =
       options: string[];
       /** The option the agent would choose, or `null` where it named none of them. */
       recommended: string | null;
+      /** How long the person has before the page answers with the recommendation, in seconds, or `null` for no limit. */
+      decideSeconds: number | null;
+      /** When it was asked, as an ISO 8601 timestamp, which that time counts from. */
+      at: string;
       answer: string | null;
       first: boolean;
     }
@@ -178,6 +185,8 @@ export type TranscriptItem =
       locked: Locked | null;
       /** Whether nothing the person sent has followed it, so it can still be answered. */
       current: boolean;
+      /** When it was shown, as an ISO 8601 timestamp, which its `decide_seconds` count from. */
+      at: string;
       first: boolean;
     }
   | {
@@ -538,6 +547,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
           tool: event.data.tool,
           title: event.data.title,
           activity: event.data.activity ?? TOOL_ACTIVITY,
+          expectedSeconds: event.data.expected_seconds ?? null,
           state: 'running',
           summary: null,
           media: [],
@@ -562,6 +572,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
             tool: '',
             title: event.data.call_id,
             activity: TOOL_ACTIVITY,
+            expectedSeconds: null,
             first: false,
             ...ended,
           });
@@ -625,7 +636,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
       }
       case 'ui':
         cards.set(event.data.ui_id, items.length);
-        items.push({ type: 'ui', key, ui: event.data, locked: null, current: true, first: false });
+        items.push({ type: 'ui', key, ui: event.data, locked: null, current: true, at: event.created_at, first: false });
         break;
       case 'artifact':
         items.push({ type: 'artifact', key, artifact: event.data, first: false });
@@ -638,6 +649,8 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
           question: event.data.question,
           options: event.data.options,
           recommended: event.data.options.find((option) => sameAnswer(option, event.data.recommended)) ?? null,
+          decideSeconds: event.data.decide_seconds ?? null,
+          at: event.created_at,
           answer: null,
           first: false,
         });

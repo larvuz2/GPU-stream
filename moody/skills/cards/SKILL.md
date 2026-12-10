@@ -55,6 +55,14 @@ a time, in the conversation. And a card never offers again an option the person 
 One card waits at a time. A card that was locked in cannot be reopened: to revisit a choice, show
 a new card that starts from the values they chose.
 
+**A card that could be locked in as it opens decides itself.** Where a `components` card with
+`submit` opens on a value for every input that needs one (a `pick` on the option you recommend,
+a required field already filled), the person sees a one-minute countdown above its button, and
+the card locks in on those values unless they touch it. So open it on your choice, and say why in
+the line before it. A `pick` with no `value`, an `html` card, and an `instant` card never count
+down. Give `public: true` to a card whose answer has something done in the person's name that
+others see (publishing, posting, sending): it waits for them.
+
 ## What comes back
 
 The person's next message carries the card's answer.

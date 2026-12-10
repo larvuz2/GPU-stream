@@ -680,6 +680,11 @@ export interface ToolStartData {
    * control plane that does not say.
    */
   activity?: string;
+  /**
+   * How long the call usually takes, in seconds, where the control plane holds a measured pace for
+   * it (a video on a preset it timed); absent where nobody can honestly say.
+   */
+  expected_seconds?: number;
 }
 
 /** A tool call finished. */
@@ -705,6 +710,12 @@ export interface AskData {
    * agent recommended.
    */
   recommended?: string;
+  /**
+   * How long the person has, in seconds from the event's time, before the page answers with
+   * `recommended` for them; absent where the question waits for them however long it takes (no
+   * recommendation, or a decision about something others see).
+   */
+  decide_seconds?: number;
 }
 
 /** The agent's plan changed. */
@@ -1195,6 +1206,11 @@ export interface UiData {
   waits: boolean;
   /** The files the card shows, each signed for the reading of the log that returned it. */
   media: UiMedia[];
+  /**
+   * How long the person has, in seconds from the event's time, before the page locks the card in
+   * as it opened; present only on a card whose untouched state is a valid answer.
+   */
+  decide_seconds?: number;
 }
 
 /**
@@ -2463,7 +2479,8 @@ const isToolStart: Guard<ToolStartData> = (value): value is ToolStartData =>
   isString(value.call_id) &&
   isString(value.tool) &&
   isString(value.title) &&
-  optional(isString)(value.activity);
+  optional(isString)(value.activity) &&
+  optional(isNumber)(value.expected_seconds);
 
 /** Checks a value into an {@link AgentData}. */
 const isAgent: Guard<AgentData> = (value): value is AgentData =>
@@ -2517,7 +2534,8 @@ const isUi: Guard<UiData> = (value): value is UiData =>
   optional(isBoolean)(value.instant) &&
   optional(isString)(value.sets) &&
   isBoolean(value.waits) &&
-  arrayOf(isUiMedia)(value.media);
+  arrayOf(isUiMedia)(value.media) &&
+  optional(isNumber)(value.decide_seconds);
 
 /** Checks a value into an {@link ArtifactData}. */
 const isArtifact: Guard<ArtifactData> = (value): value is ArtifactData =>
@@ -2552,7 +2570,9 @@ const isToolEnd: Guard<ToolEndData> = (value): value is ToolEndData =>
 
 /** Checks a value into an {@link AskData}. */
 const isAsk: Guard<AskData> = (value): value is AskData =>
-  isRecord(value) && isString(value.question) && isStrings(value.options) && optional(isString)(value.recommended);
+  isRecord(value) && isString(value.question) && isStrings(value.options) &&
+  optional(isString)(value.recommended) &&
+  optional(isNumber)(value.decide_seconds);
 
 /**
  * Reads one event of a page, by the kind it names.

@@ -1,0 +1,154 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/**
+ * The count over a question or card that goes ahead on its recommendation, and the line that shows
+ * it directly above the answer it would send ({@link Countdown}).
+ *
+ * The rule (when it counts, from when, what stops it, and what is sent) is `decide.ts`'s; this
+ * module runs it on the page's clock and draws it. The line is the seconds left in words beside a
+ * small dial whose shade sweeps round once over the whole window, the way a clock hand's shadow
+ * would: a soft conic gradient with no hand of its own, in the agent's lavender, never a warning
+ * color, and not a spinner, since it moves once and ends. With less motion asked for, the dial is
+ * left out and the number alone counts. Once the person stops it, a quiet "Waiting for you" stands
+ * in its place.
+ *
+ * The number on screen is hidden from assistive technology, which hears the time in a polite live
+ * region that changes as the count starts and at ten seconds (`spokenText`), and "Waiting for you"
+ * once it is stopped.
+ * @module
+ */
+import { useEffect, useRef, useState } from 'react';
+import { countdownText, decideWindow, secondsLeft, spokenText, WAITING_TEXT } from './decide';
+import { useNow } from './hooks';
+import { useReducedMotion } from './ui/hooks';
+
+/** How often the count is read while it runs, in milliseconds: often enough that each second shows on time. */
+const TICK_MS = 250;
+
+/** What the conversation tells a question or card about counting down. */
+export interface DecideClock {
+  /** When it was asked, as an ISO 8601 timestamp, which the count runs from. */
+  at: string;
+  /**
+   * Whether the page may answer it now: it is the newest thing the person is asked, its turn has
+   * ended, nothing answered it, and nothing the person sent is on its way.
+   */
+  armed: boolean;
+  /**
+   * How many times the person has acted on it or beside it: typed in the composer, or put a
+   * pointer down, pressed a key, or moved the focus inside it. A change stops the count for good.
+   */
+  touches: number;
+  /** Reads the log afresh, settling once read, so the answer goes by the log as it is now. */
+  confirm: () => Promise<void>;
+}
+
+/** Where a count stands. */
+type DecideView =
+  | { phase: 'off' }
+  | { phase: 'counting'; left: number; first: number; span: number; elapsed: number }
+  | { phase: 'waiting' };
+
+/**
+ * Runs the count of a question or card and answers it for the person at zero.
+ *
+ * @param seconds The event's `decide_seconds`, or `null` for one that waits however long.
+ * @param clock What the conversation says of it.
+ * @param onDecide Sends what pressing the recommended answer, or the untouched card's button, sends.
+ * @returns Where the count stands.
+ */
+function useDecide(seconds: number | null, clock: DecideClock, onDecide: () => void): DecideView {
+  const [shown] = useState(() => Date.now());
+  const [touchedFirst] = useState(clock.touches);
+  const [confirmed, setConfirmed] = useState(false);
+  const asked = useRef(false);
+  const sent = useRef(false);
+  const stopped = clock.touches !== touchedFirst;
+  // Once the answer is sent the question is no longer armed (its answer is on its way), so the count leaves with it.
+  const running = seconds !== null && clock.armed && !stopped;
+  const now = useNow(running, TICK_MS);
+  const span = seconds === null ? null : decideWindow(clock.at, seconds, shown);
+  const left = span === null ? 0 : secondsLeft(span.deadline, now);
+  const [first] = useState(() => (span === null ? 0 : secondsLeft(span.deadline, shown)));
+  const due = running && left === 0;
+  const { confirm, armed } = clock;
+
+  // At zero the log is read afresh first, so a question another page answered meanwhile is not answered again.
+  useEffect(() => {
+    if (!due || asked.current) {
+      return;
+    }
+    asked.current = true;
+    void confirm().then(() => {
+      setConfirmed(true);
+    });
+  }, [due, confirm]);
+
+  // The render after that read holds the log as it now is: the answer goes only where the question is still open.
+  useEffect(() => {
+    if (confirmed && !sent.current && armed && !stopped) {
+      sent.current = true;
+      onDecide();
+    }
+  }, [confirmed, armed, stopped, onDecide]);
+
+  if (span === null || !armed) {
+    return { phase: 'off' };
+  }
+  if (stopped) {
+    return { phase: 'waiting' };
+  }
+  return { phase: 'counting', left, first, span: span.span, elapsed: span.span - (span.deadline - shown) };
+}
+
+/** Props of {@link Countdown}. */
+interface CountdownProps {
+  /** The event's `decide_seconds`, or `null` for a question or card that waits however long. */
+  seconds: number | null;
+  /** What the conversation says of it. */
+  clock: DecideClock;
+  /** Sends what pressing the recommended answer, or the untouched card's button, sends. */
+  onDecide: () => void;
+}
+
+/**
+ * Counts down a question or card, answers it for the person at zero, and renders the count: the
+ * dial and the seconds left, or "Waiting for you" once stopped. It stands where it is drawn,
+ * directly above the answer it would send.
+ *
+ * @param props The component's props.
+ * @returns The line, or nothing where nothing counts.
+ */
+export function Countdown({ seconds, clock, onDecide }: CountdownProps) {
+  const view = useDecide(seconds, clock, onDecide);
+  const reduced = useReducedMotion();
+  if (view.phase === 'off') {
+    return null;
+  }
+  if (view.phase === 'waiting') {
+    return (
+      <p className="decide-line" data-phase="waiting" role="status">
+        {WAITING_TEXT}
+      </p>
+    );
+  }
+  return (
+    <p className="decide-line" data-phase="counting">
+      {reduced ? null : (
+        <span
+          className="decide-dial"
+          aria-hidden="true"
+          style={{ '--decide-span': `${view.span}ms`, '--decide-delay': `${-Math.max(0, view.elapsed)}ms` }}
+        />
+      )}
+      <span aria-hidden="true">{countdownText(view.left)}</span>
+      <span className="sr-only" aria-live="polite">
+        {spokenText(view.left, view.first)}
+      </span>
+    </p>
+  );
+}

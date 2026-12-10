@@ -970,6 +970,38 @@ def media_requests(catalog: UiCatalog, items: Any) -> list[MediaRequest]:
     return requests
 
 
+def sendable_as_shown(catalog: UiCatalog, data: dict[str, Any]) -> bool:
+    """Whether pressing a card's lock-in button before anything is touched sends an answer the page accepts.
+
+    Only a `components` card with a lock-in button has such a press: an
+    `instant` card has no button, a card without `submit` sends nothing, and
+    an `html` card's answer is whatever its own script last set, which is
+    nothing until the person acts. The page holds the button while a
+    required input is empty (`missing` in `moody/web/src/studio/ui/answer.ts`),
+    required by the node's own `required` or else the catalog's default for
+    it, so every required input in the tree has to start with a value that is
+    not empty. Conditions (`when`) are not followed: an input a condition
+    hides counts as if shown, which can only withhold a card that would have
+    been sendable, never pass one that would not.
+    """
+    if data.get("kind") != KINDS[0] or not data.get("submit") or data.get("instant"):
+        return False
+    components = catalog.components
+
+    def ready(node: Any) -> bool:
+        if isinstance(node, list):
+            return all(ready(child) for child in node)
+        if not isinstance(node, dict) or node.get("type") not in components:
+            return True
+        props = components[node["type"]]["props"]
+        required = node.get("required", props.get("required", {}).get("default", False))
+        if components[node["type"]].get("input") and required is True and node.get("value") in (None, "", []):
+            return False
+        return all(ready(value) for key, value in node.items() if key != "type" and props.get(key, {}).get("kind") == "nodes")
+
+    return ready(data.get("spec"))
+
+
 def card(
     catalog: UiCatalog,
     ui_id: str,
@@ -1090,7 +1122,9 @@ DESCRIPTION = (
     "catalog cannot express). With `submit`, the card has a lock-in button of that label, and pressing it sends the "
     "card's values back to you as the person's next message; `waits: true` also ends your turn until they do. For "
     "one choice among a few, `instant: true` in place of `submit` makes the choice itself lock the card: one click "
-    "and it is sent. A card that is not valid is not shown, and the result says what to fix."
+    "and it is sent. A card that is not valid is not shown, and the result says what to fix. Starting values are your "
+    "recommendation: a card whose lock-in would send as it stands locks in with them after a minute unless the person "
+    "touches it, so start every input on the value you would choose."
 )
 HTML_REFERENCE = (
     "The card's document, or a fragment of one, with its style and script inline; it runs in a sandboxed frame with no "
@@ -1159,5 +1193,9 @@ def properties(catalog: UiCatalog) -> dict[str, Any]:
         "height": {
             "type": "integer",
             "description": f"An html card's first height in pixels, {limits['height_min']} to {limits['height_max']}; it then follows the document.",
+        },        "public": {
+            "type": "boolean",
+            "description": "True where the answer has something done in the person's name that others see (publishing, "
+            "posting, sending, sharing): the card then waits for them and never locks in on its own.",
         },
     }

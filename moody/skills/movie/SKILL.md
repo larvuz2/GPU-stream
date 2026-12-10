@@ -251,10 +251,13 @@ names and descriptions yours to set before you hand them out.
 
 ## Keeping the person informed
 
-You cannot speak while subagents or generations run, so speak before and after (the `studio`
-skill has the rule). For a film:
+You cannot speak while subagents or generations run, so speak before and after, and never go
+silent before one (the `studio` skill has the rule). For a film:
 
 - **Before** a batch, say who designs or generates what, and that it takes a few minutes. The page shows each subagent working.
+- **Before** a scene's shots, write its beats as a timed list with labels, one line a shot ("0-3 s
+  hook: ...", "3-9 s establishing: ...", "... cliffhanger: ..."), with the tags each one uses and
+  the usual wait; the person reads what is coming while it is made.
 - **After**, check the reports against the library (`library_list`), then show the results where
   the person decides: one card or one question per decision, never a recap of every report.
 - **At the end of every turn**, say what was made and the one decision or step that comes next.
@@ -262,8 +265,8 @@ skill has the rule). For a film:
 ## Time
 
 An image takes seconds to minutes and a video takes minutes; the tools give up after 5 minutes
-for an image and 20 for a video. Say so before you start, and hand a batch to subagents so its
-generations run at the same time.
+for an image and 20 for a video. Say so before you start, and hand a batch to subagents by default
+(a character each, a scene each) so its generations run at the same time.
 
 - Settle every look as a still first, test at the lowest resolution, cut several beats from one
   take, and keep each take to its cut plus handles: each is quicker than the shot it spares, and

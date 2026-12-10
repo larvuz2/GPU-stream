@@ -13,13 +13,16 @@ and your `workspace`.
 ## A chunk's takes
 
 1. **Pre-flight** (the skill's checklist), silently.
-2. **Say it** in one line: how many takes, their seconds, and how long each takes (about 3 to
-   4 minutes for 2 seconds, 7 to 8 for 18, around 15 for 45, at 480p).
+2. **Say it**: the chunk's beats as a timed, labeled list, one line a shot (the skill's "Time"
+   has the form: hook, establishing, turn, cliffhanger), then in one line how many takes, their
+   seconds, and how long each takes (about 3 to 4 minutes for 2 seconds, 7 to 8 for 18, around
+   15 for 45, at 480p). Never start a take in silence.
 3. **The first take with dialogue** in the piece is made alone and heard before any other:
    ask the person to listen for whether each voice matches its reference and whether any music
    came in. Where either is wrong, change one thing (prompt.md, "Fixing a take") before more.
 4. **Generate** two takes, or three or four for a chunk that carries the story's turn, each a
-   call of its own with the same prompt and references, saved as `@p1-c02-a`, `@p1-c02-b`, and
+   call of its own with the same prompt and references (independent, so subagents can run them
+   together), saved as `@p1-c02-a`, `@p1-c02-b`, and
    on. Record what made each:
 
    ```text

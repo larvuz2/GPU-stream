@@ -39,7 +39,7 @@ from agent import (
     skills_for,
 )
 from api import create_app
-from genui import ID, Check, Invalid, MediaRequest, card, catalog, media_requests
+from genui import ID, Check, Invalid, MediaRequest, card, catalog, media_requests, sendable_as_shown
 from service import Refused, Sessions
 from test_api import (
     ALICE,
@@ -702,6 +702,36 @@ def test_a_card_that_asks_opens_on_the_values_it_gives_and_needs_none():
     )
 
 
+def test_a_card_is_sendable_as_shown_only_where_its_button_would_take_it_untouched():
+    bare = {
+        "type": "stack",
+        "children": [
+            {"type": "row", "children": [{"type": "pick", "id": "lead", "options": ["Mara", "Iris"]}]},
+            {"type": "slider", "id": "grain"},
+            {"type": "field", "id": "note", "required": True},
+        ],
+    }
+    # A pick is required unless it says otherwise, and so is a field that says so: empty, the button is held
+    assert not sendable_as_shown(CATALOG, shown(components=bare, submit="Lock it in", waits=True)[0])
+    given = copy.deepcopy(bare)
+    given["children"][0]["children"][0]["value"] = "Iris"
+    assert not sendable_as_shown(CATALOG, shown(components=given, submit="Lock it in")[0]), "a nested pick counts"
+    given["children"][2]["value"] = "A line"
+    ready = shown(components=given, submit="Lock it in", waits=True)[0]
+    assert sendable_as_shown(CATALOG, ready)
+    loose = copy.deepcopy(bare)
+    loose["children"][0]["children"][0]["required"] = False
+    loose["children"][2]["required"] = False
+    assert sendable_as_shown(CATALOG, shown(components=loose, submit="Lock it in")[0]), "nothing required, nothing missing"
+
+    # Only a button sends a card as it stands: none on an instant card, a card that sends nothing, or a document
+    one = {"type": "pick", "id": "lead", "options": ["Mara", "Iris"], "value": "Iris"}
+    assert not sendable_as_shown(CATALOG, shown(components=one, instant=True)[0])
+    assert not sendable_as_shown(CATALOG, shown(components=given)[0])
+    page = "<script>moody.setState({taps: 1})</script>"
+    assert not sendable_as_shown(CATALOG, shown(html=page, submit="Keep this", height=480)[0])
+
+
 def test_an_html_card_is_bounded_and_has_to_report_its_value_to_be_locked_in():
     limits = CATALOG.limits
     page = "<canvas id=c></canvas><script>c.onclick = () => moody.setState({taps: 1})</script>"
@@ -1067,6 +1097,7 @@ def test_show_ui_is_a_tool_whose_definition_carries_the_catalog():
         "media",
         "height",
         "instant",
+        "public",
     }
     assert (
         "segmented or pick, not many" in schema["properties"]["instant"]["description"]

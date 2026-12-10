@@ -945,17 +945,21 @@ class TurnLoop(BaseTurn):
         call.agent_id = agent_id
         with anyio.move_on_after(SEEN_SECONDS):
             await call.seen.wait()
+        expected = None
         if tool in BUILT_INS:
             title, activity = BUILT_INS[tool].title(arguments), BUILT_INS[tool].activity
         else:
             title = await anyio.to_thread.run_sync(
                 self.host.title, self.turn, tool, arguments
             )
+            expected = await anyio.to_thread.run_sync(
+                self.host.expected_seconds, self.turn, tool, arguments
+            )
             activity = self.activities[tool]
             self.announced.setdefault(
                 (tool, json.dumps(arguments, sort_keys=True)), deque()
             ).append(call)
-        await self.start_call(call.call_id, tool, title, activity, agent_id)
+        await self.start_call(call.call_id, tool, title, activity, agent_id, expected)
         return {}
 
     @staticmethod

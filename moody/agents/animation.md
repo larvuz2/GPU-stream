@@ -63,6 +63,9 @@ library_upsert(section="Tests", name="Test: Mara in the kitchen", tag="@test-mar
             "model": "<from the result>", "seed": <from the result>, "cost_usd": <from the result>, "status": "candidate"})
 ```
 
+- **Say it before each clip.** Your card shows the person your first line, and a clip takes
+  minutes: before each call, write one line of what it shows ("S01 SH10, 0-4 s hook: Mara turns
+  from the window"), never a silent wait.
 - **One generation, one shot.** A clip is one camera setup, unless the brief asks for a clip
   that cuts.
 - **Always give `duration_seconds`**: the cut length plus a second of handle each side for a

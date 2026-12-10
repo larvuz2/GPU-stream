@@ -122,7 +122,11 @@ as HTML, compose it there.
 An opening is cards, questions, and words, and answers at once. From there, a kind takes the
 time its workflow does: generated pictures take seconds to minutes and video minutes (the
 `movie` skill's "Time"), and the `studio` skill has when an engine starts and stops. Each
-reference says where its workflow first generates and where its first engine starts.
+reference says where its workflow first generates and where its first engine starts. Before
+any video is generated, its beats go to the person as a timed, labeled list (hook, establishing,
+turn, the end or cliffhanger) with the usual wait, as the `studio` skill's "Never silent before
+long work" says, and independent pieces (each character, the voice, the music) go to subagents
+at once.
 
 ## What is not possible yet
 

@@ -686,7 +686,7 @@ Event    {id, turn_id, kind, data, created_at}, kind one of
                                               entries the message attaches, in order
            message_read  {event_id}     the agent was handed a queued message
            text          {text}            a piece of the agent's reply, in order
-           tool_start    {call_id, tool, title}
+           tool_start    {call_id, tool, title, expected_seconds?}
                                               `title` says what the step does in the work: the
                                               agent's own `description` of it on the tools
                                               whose input says little (a shell command, an app's
@@ -696,7 +696,7 @@ Event    {id, turn_id, kind, data, created_at}, kind one of
                                               gone is left out. `cost_usd` and `credits` are on a
                                               call that spent: what it cost Moody, and what it was
                                               charged the person
-           ask           {question, options: [string]}
+           ask           {question, options: [string], recommended?, decide_seconds?}
            plan          {items}
            library       {asset}, or {sections} when the agent set the sections; the asset
                                               is the entry as that event left it
@@ -1277,8 +1277,14 @@ user_message     {text, ui?: {ui_id, value}, queued?, priority?, after_stop?, me
                                             message does
 message_read     {event_id}                 the agent was handed the queued message of that event: from
                                             then on it is a message like any other
-ask              {question, options: [string], recommended?}   `recommended` is the option the agent
-                                            would choose, one of `options`, where it has a view
+ask              {question, options: [string], recommended?, decide_seconds?}
+                                            `recommended` is the option the agent would choose, one of
+                                            `options`, where it has a view. `decide_seconds` (60) is on
+                                            a question with a recommendation that is not about
+                                            something others see done in the person's name
+                                            (`ask_user`'s `public`): the page counts down from the
+                                            event's time and, untouched, sends the recommendation as
+                                            the answer
 text             {text, block?, partial?}   `block` names the block of the answer this is; a later
                                             event with the same `block` replaces it, which is how an
                                             answer appears while it is written (`partial: true`).
@@ -1286,9 +1292,12 @@ text             {text, block?, partial?}   `block` names the block of the answe
                                             each event carrying all of it so far, and once whole,
                                             without `partial`
 thinking         {text, block?, partial?}   the model's reasoning, summarized; folded the same way
-tool_start       {call_id, tool, title, activity}
+tool_start       {call_id, tool, title, activity, expected_seconds?}
                                             written as the call is about to run, after the words the
-                                            model wrote before it. `tool` is Moody's name for it. A
+                                            model wrote before it. `expected_seconds` is how long the
+                                            call usually takes, where that was measured: a video on a
+                                            preset with a measured pace (`cinematic`), from the pace
+                                            its wait is twice of (`CatalogPreset.expected_seconds`). `tool` is Moody's name for it. A
                                             call the loop refuses for its input writes no event, and
                                             handing a job to a subagent writes none: its card stands
                                             for it
@@ -1305,7 +1314,7 @@ approval         {approval_id, tool, title, detail}   the agent waits for the pe
                                             the call does and where others will see it
 approval_result  {approval_id, decision: "once" | "always" | "deny" | "expired"}
 ui               {ui_id, title, kind: "components" | "html", spec?, html?, height?, submit: string | null,
-                 waits, media: [{name, kind, url, thumb_url?}]}
+                 waits, instant?, media: [{name, kind, url, thumb_url?}], decide_seconds?}
                                             an interactive card. `spec` is a tree of the components
                                             `moody/ui.json` defines; `html` is a document the page
                                             runs in a sandboxed frame, opened on the control
@@ -1313,7 +1322,13 @@ ui               {ui_id, title, kind: "components" | "html", spec?, html?, heigh
                                             document's policy and not to the site's. `submit` is the lock-in
                                             button's label, null for a card with nothing to send
                                             back. `media` are the files the card shows, signed for
-                                            each reading of the log
+                                            each reading of the log. `decide_seconds` (60) is on a
+                                            `components` card with a `submit` whose untouched lock-in
+                                            the page accepts (every required input opens on a value;
+                                            `genui.sendable_as_shown`) and that is not `public`: the
+                                            page counts down and, untouched, locks it in as it opened.
+                                            Nothing on the control plane answers on its own: with no
+                                            page open, a question waits
 artifact         {name, title, path, url, tag, media: [{name, kind, url, thumb_url?}]}
                                             the agent published or updated an artifact: the page at
                                             `path` in the library's bucket, its `url` and its

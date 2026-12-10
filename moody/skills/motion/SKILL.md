@@ -142,7 +142,9 @@ its minutes), and any change to a version they approved.
 ## Time
 
 The work runs on the Cut Room, `engine_start("cutroom", "cpu")`. `render` stops on any problem `check` finds, else prints its estimated minutes before it
-starts; say them, and run a render over three minutes as a job. Stop the engine when the person
+starts; say them, with the beat table's timed beats (hook, the turn, the end) as what the render
+will show, and run a render over three minutes as a job. The voice and any generated picture
+can go to subagents while you draw the stills. Stop the engine when the person
 is watching a version and has nothing for you yet.
 
 ## What is not possible yet

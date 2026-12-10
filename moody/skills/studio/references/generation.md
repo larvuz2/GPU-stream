@@ -84,6 +84,11 @@ again with `fal_models` before you trust a row.
 
 - **What the person asked for runs at once**: a picture, a clip, a sound, or a `fal_run` asks
   nothing of them, and the result comes in when it is made.
+- **A call that takes minutes is announced first**, never run in silence: what it will make (a
+  video's timed, labeled beats), what it references, and the usual wait. A picture takes seconds;
+  a video from about two minutes up, and a `cinematic` take from about four at 480p to a quarter
+  of an hour for 45 seconds at 720p, which the call's line shows as it runs. Several such calls,
+  or one beside other work, go to subagents in one step so they run together.
 - **Nothing runs that the person did not ask for**: a second model "to compare", a render to feed
   a model, an upscale nobody wanted. Propose it in a line, and go on with what they asked.
 

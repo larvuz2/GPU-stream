@@ -3198,7 +3198,7 @@ def test_ask_user_ends_the_turn_and_the_answer_starts_the_next_on_the_same_sessi
         "user_message", "text", "tool_start", "tool_end", "tool_start", "ask", "tool_end", "usage", "turn_end"]
     asked = next(e["data"] for e in log["events"] if e["kind"] == "ask")
     assert asked == {"question": "Do you have a script, or shall we write one?", "options": ["I have one", "Let's write one"],
-                     "recommended": "Let's write one"}, "the question carries the answer the agent would give"
+                     "recommended": "Let's write one", "decide_seconds": agent_module.DECIDE_SECONDS}, "the question carries the answer the agent would give"
     assert log["running"] is False and len(model.requests) == 1, "the turn ended at the question: no machine waits for the person"
 
     model.steps.clear()
@@ -3241,7 +3241,8 @@ def test_a_question_may_name_the_option_the_agent_would_choose_and_one_named_wro
     assert "An option's text is only the option" in told[1]["content"] and "name that option in recommended" in told[1]["content"]
     log = events(client, film["id"])["events"]
     assert [e["data"] for e in log if e["kind"] == "ask"] == [
-        {"question": "Color or black and white?", "options": ["Color", "Black and white"], "recommended": "Black and white"}
+        {"question": "Color or black and white?", "options": ["Color", "Black and white"], "recommended": "Black and white",
+         "decide_seconds": agent_module.DECIDE_SECONDS}
     ], "one question reached the person, its recommendation as the option is written"
     assert [e["kind"] for e in log][-3:] == ["tool_end", "usage", "turn_end"]
 
@@ -3251,6 +3252,38 @@ def test_a_question_may_name_the_option_the_agent_would_choose_and_one_named_wro
     message(client, film["id"], "Black and white")
     asked = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "ask"]
     assert asked[-1] == {"question": "What is the story?", "options": ["I have a script", "I have an idea"]}
+
+
+def test_a_question_or_card_the_page_can_answer_as_it_stands_decides_itself_and_one_others_will_see_waits(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    asks = [
+        (use("ask_user", question="Color or black and white?", options=["Color", "Black and white"], recommended="Color"), True),
+        (use("ask_user", question="Post the trailer now?", options=["Post it", "Not yet"], recommended="Post it", public=True), False),
+        (use("ask_user", question="What is the story?", options=["I have a script", "I have an idea"]), False),
+    ]
+    for question, _ in asks:
+        model.script(reply(question))
+        message(client, film["id"], "Go on")
+    asked = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "ask"]
+    assert [("decide_seconds" in data) for data in asked] == [decides for _, decides in asks]
+    assert asked[0]["decide_seconds"] == agent_module.DECIDE_SECONDS and asked[1]["recommended"] == "Post it", (
+        "a public question keeps its recommendation and waits"
+    )
+
+    chosen = {"type": "pick", "id": "lead", "options": ["Mara", "Iris"], "value": "Iris"}
+    unchosen = {"type": "pick", "id": "lead", "options": ["Mara", "Iris"]}
+    cards = [
+        (use("show_ui", title="Cast the lead", components=chosen, submit="Cast her"), True),
+        (use("show_ui", title="Cast the lead", components=unchosen, submit="Cast her"), False),
+        (use("show_ui", title="Where it goes", components=chosen, submit="Post it", public=True), False),
+        (use("show_ui", title="A sketch", html="<script>moody.setState(1)</script>", submit="Keep it"), False),
+    ]
+    model.script(reply(*(card for card, _ in cards)), reply(say("Pick when you like.")))
+    message(client, film["id"], "Show me")
+    shown = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "ui"]
+    assert [("decide_seconds" in data) for data in shown] == [decides for _, decides in cards]
+    assert shown[0]["decide_seconds"] == agent_module.DECIDE_SECONDS
 
 
 def test_a_tool_input_that_fails_its_schema_is_answered_not_run(studio):
@@ -10252,6 +10285,27 @@ def test_a_long_cinematic_take_is_waited_for_longer_than_a_short_one_and_never_p
     short, long, sharp = waits
     assert short == agent_module.VIDEO_SECONDS, "a short take keeps the wait every video has"
     assert short < long < sharp == agent_module.VIDEO_WAIT_CEILING, "a longer or sharper take is waited longer, to the ceiling"
+
+
+def test_a_cinematic_take_says_from_its_start_how_long_it_usually_takes_and_other_calls_say_nothing_of_it(studio, fal_catalog):
+    client, model = studio.client, studio.model
+    film = new_project(client, asks=True)
+    picture_entry(studio, film["id"], "@mara", "Mara")
+    calls = [
+        use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=2, resolution="480p", model="cinematic"),
+        use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=18, resolution="480p", model="cinematic"),
+        use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=18, model="cinematic"),
+        use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=5, model="standard"),
+        use("library_list"),
+    ]
+    for call in calls:
+        model.script(reply(call), reply(say("Made.")))
+        message(client, film["id"], "A take")
+    started = {e["data"]["call_id"]: e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start"}
+    short, long, sharp, standard, listed = (started[call["id"]] for call in calls)
+    assert 187 <= short["expected_seconds"] < long["expected_seconds"] < sharp["expected_seconds"], "longer or sharper is expected to take longer"
+    assert 420 <= long["expected_seconds"] < 600, "about what the measured 18-second takes took"
+    assert "expected_seconds" not in standard and "expected_seconds" not in listed, "no figure where none was measured"
 
 
 def test_a_cinematic_take_past_its_endpoints_limits_is_refused_in_a_sentence_before_anything_is_spent(studio, fal_catalog):

@@ -30,6 +30,10 @@
  * way, or one that was refused and not removed, would be sent as less than the person sees. A
  * message may be files alone, sent mid-turn as any other.
  *
+ * While subagents work, a small blue tag over the box counts them ("3 subagents working") and opens
+ * their list in the right column; it sits above the box, never in it, so the field and its send
+ * arrow stay as they are, and the person goes on talking to the agent while they work.
+ *
  * While the agent's open question recommends an answer (`agree`), Enter in the empty field sends
  * that answer: agreeing with the agent is then as short as saying yes, and the field's placeholder
  * says so. Anything typed is sent as it is, as ever.
@@ -67,6 +71,10 @@ interface ComposerProps {
   onStop: () => Promise<void>;
   /** The files attached to the message. */
   attachments: Attaching;
+  /** How many subagents are working now, which the tag over the box counts while there are any. */
+  subagents: number;
+  /** Shows the subagents at work in the right column. */
+  onSubagents: () => void;
 }
 
 /**
@@ -75,7 +83,18 @@ interface ComposerProps {
  * @param props The component's props.
  * @returns The composer.
  */
-export function Composer({ value, onChange, running, blocked, agree, onSend, onStop, attachments }: ComposerProps) {
+export function Composer({
+  value,
+  onChange,
+  running,
+  blocked,
+  agree,
+  onSend,
+  onStop,
+  attachments,
+  subagents,
+  onSubagents,
+}: ComposerProps) {
   const fieldId = useId();
   const field = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -184,6 +203,13 @@ export function Composer({ value, onChange, running, blocked, agree, onSend, onS
       {error === null ? null : (
         <div className="mb-2.5">
           {refusal === null ? <ErrorNotice error={error} /> : <Notice tone="warn">{refusal}</Notice>}
+        </div>
+      )}
+      {subagents === 0 ? null : (
+        <div className="mb-2 flex">
+          <button type="button" className="subagent-tag" title="See each one in the side panel" onClick={onSubagents}>
+            {subagents} {subagents === 1 ? 'subagent' : 'subagents'} working
+          </button>
         </div>
       )}
       <div className="composer">

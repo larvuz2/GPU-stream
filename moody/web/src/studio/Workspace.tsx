@@ -55,6 +55,9 @@
  * leads to it with one button, which on a narrow screen opens the Screen's view and on a wide one
  * enters focus mode with the keys in the game.
  *
+ * While subagents work, the tag over the composer that counts them leads to the Subagents panel the
+ * same way, unfolding it and showing the right column (on a narrow screen, its view).
+ *
  * Files dropped anywhere on the center pane, the conversation or the composer, are attached to
  * the next message (`useAttachments.ts`), which the composer shows and sends.
  * @module
@@ -287,6 +290,9 @@ export function Workspace(props: WorkspaceProps) {
   const environmentRef = useRef<HTMLDivElement>(null);
   const socialsRef = useRef<HTMLDivElement>(null);
   const libraryRef = useRef<HTMLDivElement>(null);
+  const workingRef = useRef<HTMLDivElement>(null);
+  // Each time the person types in the composer, which stops a question counting down to its recommendation.
+  const [typed, setTyped] = useState(0);
   const firstTaken = useRef(false);
 
   const agentShown = data.screenRequest;
@@ -617,16 +623,26 @@ export function Workspace(props: WorkspaceProps) {
                   }
             }
             agent={props.agent}
+            typed={typed}
           />
           <Composer
             value={draft}
-            onChange={setDraft}
+            onChange={(value) => {
+              setDraft(value);
+              if (value !== '') {
+                setTyped((count) => count + 1);
+              }
+            }}
             running={data.running}
             blocked={blocked}
             agree={openQuestion(items)?.recommended ?? null}
             onSend={(text, attachments, priority) => data.send(text, undefined, priority, attachments)}
             onStop={data.stop}
             attachments={attaching}
+            subagents={working.length}
+            onSubagents={() => {
+              reveal('working', workingRef);
+            }}
           />
         </main>
 
@@ -757,14 +773,16 @@ export function Workspace(props: WorkspaceProps) {
             />
           </div>
           {working.length === 0 ? null : (
-            <Panel
-              title="Subagents"
-              open={unfolded('working')}
-              onToggle={toggle('working')}
-              badge={String(working.length)}
-            >
-              <WorkingBody working={working} />
-            </Panel>
+            <div ref={workingRef}>
+              <Panel
+                title="Subagents"
+                open={unfolded('working')}
+                onToggle={toggle('working')}
+                badge={String(working.length)}
+              >
+                <WorkingBody working={working} />
+              </Panel>
+            </div>
           )}
           {shown.length === 0 || versionsOnScreen ? null : (
             <Panel

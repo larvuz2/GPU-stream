@@ -66,7 +66,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from agent import SPECS, TOOL_NAMES, Agent
+from agent import DECIDE_SECONDS, SPECS, TOOL_NAMES, Agent
 from api import create_app
 from definitions import operators, read_agents, read_skills
 from loop import PREFIX, LoopClient, bundled_cli, sdk_loop
@@ -613,6 +613,7 @@ def test_a_question_ends_the_turn_and_holds_no_process_and_the_answer_resumes_th
         "question": "Color or black and white?",
         "options": ["Color", "Black and white"],
         "recommended": "Black and white",
+        "decide_seconds": DECIDE_SECONDS,
     }
     assert not any(e["kind"] == "error" for e in log["events"])
 

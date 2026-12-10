@@ -16,7 +16,9 @@ Nothing is animated until every reference of the chunk exists and the person app
 take made from a guess about a face is a whole take lost, minutes of waiting; a face fixed
 first is one picture.
 Once an entry exists, every generation that shows it names its tag; you never describe from
-memory what a reference can show.
+memory what a reference can show. Entries that do not depend on each other (two characters, a
+plate and a prop, the voices) are cast by subagents in parallel, one each, in one step; you
+brief each with this file's recipe for its kind, and the person picks from their candidates.
 
 ## Sections and tags
 

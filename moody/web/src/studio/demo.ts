@@ -75,7 +75,10 @@
  * open by invitation, `still-there` for the film's machine unused long enough that it stops in
  * under two minutes, and `time-limit` for one near the longest a machine runs at a stretch, both
  * of which the Screen says in a line of its own, and `working` for the film with a third turn under
- * way, which shows how the conversation follows the agent's work as it happens. `sessions` gives
+ * way, which shows how the conversation follows the agent's work as it happens. `decide` is the film
+ * with a third turn under way too: a teaser whose video's usual length is known, three subagents at
+ * work beside it, and a question at its end that goes ahead on its recommendation after a minute
+ * unless the person acts first, then a card that does the same. `sessions` gives
  * the film weeks of earlier turns, thousands of events, so it opens at its end and fills in behind
  * (each page before the end answers slowly, and every third poll fails as a dropped request does),
  * beside a game whose agent waits on the person and a score with a finished turn they have not seen.
@@ -144,6 +147,7 @@ import {
   MAX_SOCIALS,
   NETWORK_ERROR,
   SOCIAL_NAME_LIMIT,
+  type AgentData,
   type AgentModel,
   type AgentModels,
   type ApiKey,
@@ -175,6 +179,7 @@ import {
   type EventPage,
   type TurnId,
   type TurnLimits,
+  type UiData,
   type UnrealProject,
   type WebBuild,
   type WebRead,
@@ -1256,6 +1261,201 @@ function filmWorking(now: number, engine: Session): Scheduled[] {
 }
 
 /**
+ * How long a question or card with a recommendation gives the person before it goes ahead on it,
+ * in seconds: the control plane's `DECIDE_SECONDS`.
+ */
+const DECIDE_SECONDS = 60;
+
+/** The endings the teaser's question offers, the first of them the agent's recommendation. */
+const TEASER_ENDINGS = ['Hold on the last lamp going out', 'Cut to the title over black', 'End on Pip’s face in the dark'];
+
+/**
+ * The film's third turn in the `decide` scene, under way as the page opens: the person asked for a
+ * teaser, and the agent says what it is making, beat by beat, before the long job starts. The
+ * video's usual length is known (`expected_seconds`), so its row reads its clock against it; three
+ * subagents work beside it, so the tag over the composer counts them down as each finishes. The
+ * turn ends on a question that goes ahead on its recommendation after {@link DECIDE_SECONDS} unless
+ * the person acts first; going with it brings a card that does the same ({@link teaserMusic}).
+ *
+ * @param now When the page opened.
+ * @returns The events, with their times, the second half of them still to come.
+ */
+function filmDeciding(now: number): Scheduled[] {
+  const turn = 'turn-3';
+  const at = (seconds: number): number => now + seconds * SECOND;
+  const helper = (
+    [name, title, task, activity]: readonly [string, string, string, string],
+    state: AgentData['state'],
+    detail: string,
+    seconds?: number,
+  ): EventBody => ({
+    turn_id: turn,
+    kind: 'agent',
+    data: {
+      agent_id: `d-${name}`,
+      group: 'd-help',
+      name,
+      title,
+      task,
+      state,
+      activity: state === 'working' ? activity : 'satisfied',
+      detail,
+      ...(seconds === undefined ? {} : { seconds }),
+    },
+  });
+  const research = ['research', 'Research agent', 'Find a lamp hum and a low gong for the hook', 'searching'] as const;
+  const continuity = ['character', 'Continuity agent', 'Check Pip matches his reference in every beat', 'analyzing'] as const;
+  const grade = ['art-direction', 'Art direction agent', 'Match the teaser’s grade to the dusk frames', 'curious'] as const;
+  return [
+    {
+      at: at(-500),
+      event: { turn_id: turn, kind: 'user_message', data: { text: 'Make a fifteen-second teaser of the cold open' } },
+    },
+    {
+      at: at(-497),
+      event: {
+        turn_id: turn,
+        kind: 'text',
+        data: {
+          text: [
+            'Here is the teaser I am making, fifteen seconds:',
+            '- **0–3 s, hook:** the lamp flickers over Pip’s hands at the bench',
+            '- **3–9 s, build:** the street goes dark, window by window',
+            '- **9–15 s, cliffhanger:** one lamp left, and it starts to dim',
+            '',
+            'A video like this usually takes about nine minutes. Meanwhile three helpers find the sound, check Pip’s continuity, and match the grade.',
+          ].join('\n'),
+        },
+      },
+    },
+    {
+      at: at(-490),
+      event: {
+        turn_id: turn,
+        kind: 'tool_start',
+        data: {
+          call_id: 'd-video',
+          tool: 'generate_video',
+          title: 'Generating the teaser on cinematic',
+          activity: 'creating',
+          expected_seconds: 510,
+        },
+      },
+    },
+    { at: at(-486), event: helper(research, 'working', 'Listening to lamp hums') },
+    { at: at(-486), event: helper(continuity, 'working', 'Comparing Pip across the beats') },
+    { at: at(-486), event: helper(grade, 'working', 'Matching the dusk grade') },
+    { at: at(6), event: helper(research, 'completed', 'Found a lamp hum and a low gong', 492) },
+    { at: at(12), event: helper(continuity, 'completed', 'Pip matches in all three beats', 498) },
+    { at: at(18), event: helper(grade, 'completed', 'Graded to the dusk frames', 504) },
+    {
+      at: at(22),
+      event: {
+        turn_id: turn,
+        kind: 'tool_end',
+        data: {
+          call_id: 'd-video',
+          ok: true,
+          summary: 'teaser.mp4 · 15 s · 1280 × 720',
+          media: [{ ...ANIMATIC, name: 'teaser.mp4' }],
+        },
+      },
+    },
+    {
+      at: at(23),
+      event: {
+        turn_id: turn,
+        kind: 'text',
+        data: {
+          text: 'The teaser is in. Pip matches his reference in every beat, the grade follows the dusk frames, and the hook has its lamp hum. One choice left before I cut the final:',
+        },
+      },
+    },
+    {
+      at: at(25),
+      event: {
+        turn_id: turn,
+        kind: 'ask',
+        data: {
+          question: 'How should the teaser end?',
+          options: TEASER_ENDINGS,
+          recommended: TEASER_ENDINGS[0],
+          decide_seconds: DECIDE_SECONDS,
+        },
+      },
+    },
+    {
+      at: at(25.3),
+      event: {
+        turn_id: turn,
+        kind: 'usage',
+        data: { input_tokens: 21400, output_tokens: 612, cost_usd: 0.14, seconds: 525, agents: 3 },
+      },
+    },
+    { at: at(25.5), event: { turn_id: turn, kind: 'turn_end', data: {} } },
+  ];
+}
+
+/** The card the `decide` scene's agent asks the teaser's music with: it opens on its recommendation. */
+const TEASER_MUSIC_CARD: UiData = {
+  ui_id: 'ui-teaser-music',
+  title: 'Music for the teaser',
+  kind: 'components',
+  spec: {
+    type: 'stack',
+    children: [
+      {
+        type: 'pick',
+        id: 'music',
+        label: 'Under the three beats',
+        options: [
+          { value: 'hum', label: 'The lamp hum alone', note: 'Quiet, close, and it dies with the light.' },
+          { value: 'strings', label: 'Low strings', note: 'Builds to the last lamp.' },
+          { value: 'silence', label: 'Silence, then the gong', note: 'Nothing until the cliffhanger.' },
+        ],
+        value: 'hum',
+      },
+      { type: 'field', id: 'note', label: 'Anything else?', placeholder: 'Louder at the end…', lines: 2 },
+    ],
+  },
+  submit: 'Use this music',
+  waits: true,
+  media: [],
+  decide_seconds: DECIDE_SECONDS,
+};
+
+/**
+ * The `decide` scene's answer to how the teaser ends: the agent takes it and asks the music with a
+ * card that opens on its recommendation and goes ahead on it after {@link DECIDE_SECONDS} too.
+ *
+ * @param turn The turn.
+ * @param at When each event is written, by seconds into the turn.
+ * @returns The turn's events.
+ */
+function teaserMusic(turn: TurnId, at: (seconds: number) => number): Scheduled[] {
+  return [
+    {
+      at: at(1),
+      event: {
+        turn_id: turn,
+        kind: 'text',
+        data: { text: 'Ending on the last lamp. The music is the last thing to settle, and I would keep it to the lamp’s hum:' },
+      },
+    },
+    { at: at(1.6), event: { turn_id: turn, kind: 'ui', data: TEASER_MUSIC_CARD } },
+    {
+      at: at(1.8),
+      event: {
+        turn_id: turn,
+        kind: 'usage',
+        data: { input_tokens: 8800, output_tokens: 120, cost_usd: 0.04, seconds: 1.8, agents: 0 },
+      },
+    },
+    { at: at(2), event: { turn_id: turn, kind: 'turn_end', data: {} } },
+  ];
+}
+
+/**
  * The game's conversation: the agent starting an Unreal engine and putting its Desktop on the
  * screen, the developer cloning the game there, and the agent reporting what it found.
  *
@@ -1851,6 +2051,9 @@ function reply(
       ],
     };
   }
+  if (project.id === 'demo-film' && TEASER_ENDINGS.includes(text)) {
+    return { events: teaserMusic(turn, at) };
+  }
   const opening = /cold open|workshop|violet flats|title card/i.test(text) && project.id === 'demo-film';
   if (opening) {
     return { events: filmOpening(turn, at) };
@@ -2089,6 +2292,9 @@ export function createDemoControlPlane(
   }
   if (scene === 'broke') {
     logs.get('demo-film')?.push(...creditsRanOut(opened - 3 * MINUTE));
+  }
+  if (scene === 'decide') {
+    logs.get('demo-film')?.push(...filmDeciding(opened));
   }
   if (scene === 'sessions') {
     logs.set('demo-film', [...earlierTurns(opened - 3 * DAY), ...log('demo-film')]);
