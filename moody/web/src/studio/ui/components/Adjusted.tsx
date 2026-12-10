@@ -100,6 +100,7 @@ export function Adjusted({ media, look, alt, loop = false, className, onSize }: 
       {media.kind === 'video' ? (
         <VideoPlayer
           src={media.url}
+          poster={media.thumb_url}
           label={alt}
           loop={loop}
           className="h-full"

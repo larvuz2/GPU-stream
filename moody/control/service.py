@@ -54,8 +54,12 @@ folder of the user's workspace. The library's entries are rows of the project
 and their files objects of a private Storage bucket, handed out only as signed
 links that expire, each beside a small picture of it where one was made
 (`thumbs.py`, `thumbnailed`, `make_thumbnails`); a link a person follows is
-signed again as they follow it (`fresh_link`). What the agent does in a
-project arrives as an append-only log of events the page polls (`events`), and
+signed again as they follow it (`fresh_link`), and the picture of a file an
+address names is signed for a page that holds the address alone
+(`picture_link`). What the agent does in a
+project arrives as an append-only log of events the page polls (`events`),
+whose files alone gain their pictures' paths once written
+(`make_event_thumbnails`), and
 a message to the agent claims the project's one turn in the database before a
 job runs it (`send_message`, `agent.py`), or, sent while that turn runs, is
 queued in it to be read as it works. A message may lock in an interactive card the agent showed
@@ -275,6 +279,9 @@ MEDIA_LIMIT_BYTES = 200 * MEGABYTE
 PREVIEWS = "previews"
 # The events that carry files, by kind, and the field of each that lists them by their paths in the bucket
 SIGNED_FILES = {"preview": "items", "ui": "media", "artifact": "media", "browser_request": "files"}
+# The events whose files the page shows, each by the key its files are under, which get the pictures they lack
+# (`make_event_thumbnails`): a page's imports (`browser_request`) are handed to a page, never shown
+PICTURED_FILES = {"preview": "items", "ui": "media", "artifact": "media", "tool_end": "media"}
 # The event whose payload is a Three.js game's manifest, the newest of which is the game's state (`Sessions.game`)
 GAME_EVENT = "game"
 # The fields of a game's character that name a file of the library, each `{name, path}` in the log
@@ -320,7 +327,7 @@ BUILD_NOT_ARRIVED = "The published game did not reach the site. Try again."
 BUILD_STOPPED = "The 3D model was stopped before it was ready."
 # What an app's `tab` says of one that runs in the project's page in the game frame
 GAME_TAB = "game"
-# How many files of a project's library one job makes pictures of, where they have none (`make_thumbnails`)
+# How many files of a project one job makes pictures of, where they have none (`make_thumbnails`)
 THUMBS_PER_JOB = 24
 # The tier that is no machine: an engine of it runs in the person's own browser tab, hosted by the page
 BROWSER_TIER = "browser"
@@ -1414,15 +1421,36 @@ def own_path(project_id: str, path: Any) -> bool:
     return len(parts) > 2 and parts[1] == project_id and ".." not in parts and "." not in parts and not path.startswith("/")
 
 
+def picture_path(item: dict[str, Any]) -> str | None:
+    """Where a media item's picture is, or may be by now: its `thumb` where one is kept, else where `thumbs.path_of` puts one.
+
+    An item keeps `thumb` once its picture was made (its path) or could not
+    be (null). One without it may have gained a picture since it was
+    written: a card's or a page's file named by its library entry's tag,
+    whose picture the entry's job made later, or a preview's or a
+    generation's file the job of its event made (`make_event_thumbnails`).
+    Its picture is always stored at the one path beside its file, so a
+    reading signs that path too, and Storage signs it only where it exists.
+    """
+    if "thumb" in item:
+        return item["thumb"]
+    return thumbs.path_of(item["path"]) if thumbs.source_of(item) else None
+
+
 def media_paths(items: list[dict[str, Any]]) -> list[str]:
-    """The paths in the bucket to sign for these media items: each file's, and its picture's where it has one."""
-    return [path for item in items for path in (item["path"], item.get("thumb")) if path]
+    """The paths in the bucket to sign for these media items: each file's, and its picture's where it has or may have one."""
+    return [path for item in items for path in (item["path"], picture_path(item)) if path]
 
 
 def thumb_link(item: dict[str, Any], links: dict[str, str]) -> dict[str, str]:
     """The `thumb_url` a media item is shown with, from the links signed for a reading, or nothing where it has no picture."""
-    thumb = item.get("thumb")
+    thumb = picture_path(item)
     return {"thumb_url": links[thumb]} if thumb and thumb in links else {}
+
+
+def wants_picture(item: dict[str, Any]) -> bool:
+    """Whether a media item is of a file that has a picture to make and has none made or refused yet."""
+    return bool(thumbs.source_of(item)) and "thumb" not in item
 
 
 def later(stamp: str) -> str:
@@ -3888,15 +3916,42 @@ class Sessions:
             Refused: 404 for a project that is not the user's, for an address that is no link of
                 Storage's to a file under that project's folder, and where the file is gone.
         """
+        path = self.held_path(user, project_id, link)
+        links = self.store.sign(LIBRARY_BUCKET, [path], SIGNED_URL_SECONDS)
+        if path not in links:
+            raise Refused(404, "No such file.")
+        return links[path]
+
+    def picture_link(self, user: User, project_id: str, link: str) -> str | None:
+        """A link signed now to the small picture of the project's file that a link signed earlier reads; `None` where it has none.
+
+        A reading signs each file it shows with its picture, but an address
+        the agent wrote in a reply (`rich/Embeds.tsx`) reaches the page as
+        text, with no picture beside it, and a video shown by it would show
+        no picture before it plays. A file's picture is always stored beside
+        it (`thumbs.path_of`), so the page asks here for the picture of a
+        file named by its link, checked as `fresh_link` checks one.
+
+        Raises:
+            Refused: 404 for a project that is not the user's, or for an address that is no link of
+                Storage's to a file under that project's folder.
+        """
+        picture = thumbs.path_of(self.held_path(user, project_id, link))
+        return self.store.sign(LIBRARY_BUCKET, [picture], SIGNED_URL_SECONDS).get(picture)
+
+    def held_path(self, user: User, project_id: str, link: str) -> str:
+        """The path in the bucket of the user's project's file that a link Storage signed reads.
+
+        Raises:
+            Refused: 404 for a project that is not the user's, or for an address that is no link of
+                Storage's to a file under that project's own folder, so no link reaches another's files.
+        """
         project = self.owned_project(user, project_id)
         path = self.store.signed_path(LIBRARY_BUCKET, link)
         parts = path.split("/") if path else []
         if parts[:2] != [project["user_id"], project["id"]] or not parts[2:] or any(part in ("", ".", "..") for part in parts):
             raise Refused(404, "No such file.")
-        links = self.store.sign(LIBRARY_BUCKET, [path], SIGNED_URL_SECONDS)
-        if path not in links:
-            raise Refused(404, "No such file.")
-        return links[path]
+        return path
 
     # The library
 
@@ -3963,9 +4018,11 @@ class Sessions:
         return {"sections": project["library_sections"], "assets": self.shown_assets(rows)}
 
     def make_thumbnails(self, project_id: str) -> int:
-        """Make the pictures a project's library files have none of, up to `THUMBS_PER_JOB`, and return how many were made.
+        """Make the pictures a project's files have none of, up to `THUMBS_PER_JOB`, and return how many were made.
 
-        A job's work (`Jobs.thumbnails`), off any request. Each entry's files
+        A job's work (`Jobs.thumbnails`), off any request: the library's files
+        first, then those of the log's events (`make_event_thumbnails`) with
+        what is left of the batch. Each entry's files
         are claimed before they are read: their items are marked `thumb:
         null` in one write that holds only while the entry is as it was read
         (`mark_thumbnails`), so two jobs asked at once never make the same
@@ -3979,6 +4036,8 @@ class Sessions:
         """
         made, settled, left = 0, 0, THUMBS_PER_JOB
         for row in self.store.every("assets", project_id=f"eq.{project_id}", order="created_at.asc"):
+            if left <= 0:
+                break
             wanted = [item for item in row["media"] if thumbs.source_of(item) and "thumb" not in item][:left]
             if not wanted or not self.mark_thumbnails(row, {item["path"]: None for item in wanted}):
                 continue
@@ -3999,8 +4058,9 @@ class Sessions:
             if not found:
                 # The entry went while its pictures were made
                 self.store.remove(LIBRARY_BUCKET, [picture for picture in pictures.values() if picture])
-            if left <= 0:
-                break
+        if left > 0:
+            events_made, events_settled, left = self.make_event_thumbnails(project_id, left)
+            made, settled = made + events_made, settled + events_settled
         if left <= 0 and settled:
             try:
                 self.jobs.thumbnails(project_id)
@@ -4008,6 +4068,67 @@ class Sessions:
                 # The next reading of the library asks again
                 pass
         return made
+
+    def make_event_thumbnails(self, project_id: str, budget: int) -> tuple[int, int, int]:
+        """Make the pictures the files of a project's log lack, up to `budget`; returns how many were made, settled, and left.
+
+        A preview's, a card's, a page's, and a generation's files are kept on
+        their events (`PICTURED_FILES`), and each is given its picture as it
+        arrives (`thumbnailed`); one whose picture this machine could not
+        make then, or one written before pictures were made, has no `thumb`
+        and would show no picture before it plays. The newest events are
+        done first, since they are the ones a person is looking at. A file
+        whose picture is already stored beside it (a card's file named by its
+        library entry's tag, whose picture the entry's job made) is only
+        recorded; any other is made as a library file's is
+        (`stored_thumbnail`). The one change ever made to a written event is
+        this: its files gain `thumb`, the picture's path or null for a file
+        that has none, so it is never read for one again, while a file this
+        machine could not read now (`thumbs.Unavailable`) is left without, for
+        a later job. The event is read again just before it is written, and
+        only files still without `thumb` are changed, so a write from another
+        job meanwhile is kept; two jobs at once may make one picture twice,
+        at the same path, which costs a second making and nothing else.
+        """
+        made = settled = 0
+        kinds = ",".join(PICTURED_FILES)
+        for row in self.store.every("project_events", project_id=f"eq.{project_id}", kind=f"in.({kinds})", order="id.desc"):
+            if budget <= 0:
+                break
+            held = PICTURED_FILES[row["kind"]]
+            files = row["data"].get(held)
+            if not isinstance(files, list):
+                continue
+            wanted = list({item["path"]: item for item in files if isinstance(item, dict) and wants_picture(item)}.values())[:budget]
+            if not wanted:
+                continue
+            budget -= len(wanted)
+            stored = self.store.sign(LIBRARY_BUCKET, [thumbs.path_of(item["path"]) for item in wanted], SIGNED_URL_SECONDS)
+            pictures: dict[str, str | None] = {}
+            for item in wanted:
+                if thumbs.path_of(item["path"]) in stored:
+                    pictures[item["path"]] = thumbs.path_of(item["path"])
+                    continue
+                try:
+                    pictures[item["path"]] = self.stored_thumbnail(item, None)
+                except thumbs.Unavailable:
+                    continue
+                made += 1 if pictures[item["path"]] else 0
+            settled += len(pictures)
+            if not pictures:
+                continue
+            found = self.store.rows("project_events", id=f"eq.{row['id']}")
+            if not found or not isinstance(found[0]["data"].get(held), list):
+                continue
+            data = found[0]["data"]
+            kept = [
+                {**item, "thumb": pictures[item["path"]]}
+                if isinstance(item, dict) and wants_picture(item) and item.get("path") in pictures
+                else item
+                for item in data[held]
+            ]
+            self.store.update("project_events", {"data": {**data, held: kept}}, id=f"eq.{row['id']}")
+        return made, settled, budget
 
     def mark_thumbnails(
         self, row: dict[str, Any], marks: dict[str, str | None], released: frozenset[str] = frozenset()
@@ -4434,7 +4555,9 @@ class Sessions:
         link expires within the hour, and a conversation is what a person
         scrolls back through the next day. So each page of events is signed
         as it is read, in one request for all of its files (`event_files`) and
-        their pictures, each shown as its file's `thumb_url` (`thumb_link`). A
+        their pictures, each shown as its file's `thumb_url` (`thumb_link`);
+        a file that has no picture yet is given one by a job the reading asks
+        for (`picture_events`), which a later reading shows. A
         preview's or a card's file, a file a page is asked to import, or a
         call's result, that is gone is left out; a library entry keeps its
         place with no link, as the library shows it. An event of a kind that
@@ -4448,6 +4571,7 @@ class Sessions:
         false, so a newer event landing meanwhile cannot slim it.
         """
         rows = self.slim_games(rows) if slim else rows
+        self.picture_events(rows)
         paths = media_paths([item for row in rows for item in self.event_files(row)])
         links = self.store.sign(LIBRARY_BUCKET, paths, SIGNED_URL_SECONDS) if paths else {}
         shown = []
@@ -4477,6 +4601,29 @@ class Sessions:
                 event["data"] = self.shown_game(row, links)
             shown.append(event)
         return shown
+
+    def picture_events(self, rows: list[dict[str, Any]]) -> None:
+        """Ask for the pictures the files of these events lack (`make_event_thumbnails`), once for each project that has any.
+
+        A file kept on its event before its picture was made, or whose
+        picture this machine could not make as it arrived, gets one this way,
+        the first time a reading shows it, with nothing to run by hand; a
+        later reading shows it. The reading neither waits for the job nor
+        fails for it.
+        """
+        projects = {
+            row["project_id"]
+            for row in rows
+            if row["kind"] in PICTURED_FILES
+            and isinstance(row["data"].get(PICTURED_FILES[row["kind"]]), list)
+            and any(isinstance(item, dict) and wants_picture(item) for item in row["data"][PICTURED_FILES[row["kind"]]])
+        }
+        for project_id in projects:
+            try:
+                self.jobs.thumbnails(project_id)
+            except Exception:
+                # The pictures are asked for again by the next reading
+                pass
 
     def slim_games(self, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """The rows with every `game` event but each project's newest served without its world, scripts, and files (`GAME_HEAVY`).

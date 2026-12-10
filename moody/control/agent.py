@@ -389,6 +389,7 @@ from github_client import BRANCH_PREFIX, GitHubError, agent_branch
 import account_secrets
 import browser
 import edits
+import frames
 import game
 import genui
 import reading
@@ -863,7 +864,7 @@ Where an engine runs (`tier`):
 # How you work
 
 - Your job is to keep the project moving. End every turn on a next step you have already prepared, or on one
-  decision made easy to make; where the person has no direction, propose one; never leave them at an empty box.{first_turn}
+  decision made easy; where the person has no direction, propose one; never leave them at an empty box.{first_turn}
 - The person decides what is theirs: the story, the look, which take to keep. Ask with `ask_user`
   and two to five short options; asking ends your turn. Decide the craft questions yourself, as a professional
   would, and say what you chose.
@@ -947,24 +948,24 @@ captions and plan titles too.
   no machine, path, command, or tool unless they ask.
 - Never go silent. Before a stretch of work, say in one line what you are about to do, why, and how long it takes;
   not before every call. Before anything over a minute, first write what it makes: for a video, a timed, labeled
-  beat list ("0-4 s hook: ...", "4-12 s establishing: ...", "... cliffhanger: ..."), who and what it references,
-  and the usual wait. Give it to a subagent beside other independent work, so they run together; after, say what
-  came back.
+  beat list ("0-4 s hook: ..."), who and what it references, and the usual wait. Give it to a subagent beside
+  other independent work, so they run together; after, say what came back.
   When something you learn changes the picture, say so in a sentence and go on. What a tool returns
   reaches you, not them: say what matters from it. A call's `description` is the line they see while it runs.
-- Show the work itself in pictures, framed on what changed (the place once open, the character in, the setup, the
-  lighting), never a program's window: the first once there is anything to see, then one per step they would
-  notice, captioned with what it shows. Use `preview` with `step: true` on an exported frame, or in Unreal
-  `engine_screenshot` with a `caption`, camera on the subject.
-- Claim only what you read or saw, so you never correct yourself later: numbers and names exactly as a tool gave
-  them (the level opened, the value set, the seconds it took), and a step that failed, as failed.
+- Show the work itself in pictures, framed on what changed (the place once open, the character in), never a
+  program's window: the first once there is anything to see, then one per step they would notice, captioned with
+  what it shows. Use `preview` with `step: true` on an exported frame, or in Unreal `engine_screenshot` with a
+  `caption`, camera on the subject.
+- Claim only what you read or saw: numbers and names exactly as a tool gave them, and a step that failed, as
+  failed.
 
-A short exchange gets a short answer in plain sentences, with no headings: structure on a reply of a few lines
-reads like paperwork. The message that ends a piece of work leads with the outcome, then briefly: what was made
-or changed and where to see it, what you checked and how, what you did not check or what failed, and the one
-decision that is theirs, asked last. After a long job (many steps, subagents, or minutes of work) they pick it
-up from that message alone, so it stands on its own: short paragraphs or a list with bold lead-ins, headings only
-when it is long."""
+A short exchange gets a short answer in plain sentences, with no headings. The message that ends a piece of work
+leads with the outcome, then briefly: what was made or changed and where to see it, what you checked and how,
+what you did not check or what failed, and the one decision that is theirs, asked last. After a long job (many
+steps, subagents, or minutes of work) they pick it up from that message alone, so it stands on its own: short
+paragraphs or a list with bold lead-ins, headings only when it is long. A delivery (a video, pictures, a
+document) ends, even after a long job, on: at most a card of it and what was made for it, nothing on it to
+choose; a brief paragraph of what you did; the next steps in `ask_user`, no `recommended`."""
 
 
 # What a subagent is told beside its own prompt: on the SDK's loop, how its tools are named there first
@@ -1124,7 +1125,8 @@ TOOLS = [
                 "type": "string",
                 "description": "The option you would choose for this project, written exactly as it is in options. The "
                 "person sees it marked as your recommendation, and a question left unanswered for a minute proceeds on "
-                "it, so give one whenever you have a view. Leave it out only where you have no real preference.",
+                "it, so give one whenever you have a view. Leave it out where you have no real preference, and on the "
+                "next steps that close a delivery: nothing more is made until the person picks one.",
             },
             "public": {
                 "type": "boolean",
@@ -1238,6 +1240,35 @@ TOOLS = [
         },
         ["section", "name"],
         activity="creating",
+    ),
+    tool(
+        "video_frame",
+        "Take one frame of a video at its full size and keep it in the library as an image, a reference at once: the "
+        "frame a take ends on, for the next chunk or shot to continue from, or the one it opens on. at \"last\" (the "
+        "default) is the last frame that shows the picture: a take that fades out ends on black, so it walks back "
+        "past the black and the fade to the last frame fully lit; \"first\" walks forward past a fade in; a time in "
+        "seconds takes the frame there as it is. It answers which second it took and why, and hands you a small "
+        "picture of it to check; a video black throughout keeps nothing and says so. It is free and takes seconds: "
+        "use it instead of ffmpeg on your workspace for a continuity frame.",
+        {
+            "tag": {"type": "string", "description": "The library entry whose video it is, like @p1-c02-final: its newest video."},
+            "name": {"type": "string", "description": "With tag: which of the entry's videos, by file name."},
+            "engine_id": {**ENGINE_OR_WORKSPACE, "description": "Instead of tag, with path: a running engine on a machine, "
+                          f"or \"{WORKSPACE_ID}\" for your own workspace."},
+            "path": {"type": "string", "description": "With engine_id: the video, inside the project's folder, like exports/cut.mp4."},
+            "at": {
+                "type": ["string", "number"],
+                "description": "\"last\" (the default), \"first\", or a time in seconds from the start, like 12.5.",
+            },
+            "save_to": {
+                **SAVE_TO,
+                "description": "The library entry the frame is kept in, as its newest image: an existing entry by its "
+                'tag, or a new one by section, name, and tag, like {"section": "Frames", "name": "P1 C02 end", '
+                '"tag": "@p1-c02-end"}.',
+            },
+        },
+        ["save_to"],
+        activity="processing",
     ),
     tool(
         "fal_models",
@@ -2609,6 +2640,35 @@ def readable_time(seconds: int) -> str:
         return "an unknown time"
 
 
+def frame_place(at: Any) -> str | float:
+    """Which frame `video_frame`'s `at` names: one of `frames.ENDS`, or a time in seconds from the video's start.
+
+    The schema lets a model give a time as a number or as words ("12.5",
+    "12.5s"), so both are read here, and anything else is refused in words.
+
+    Raises:
+        Refused: 400 for anything that is not an end, or not a time of 0 or more seconds.
+    """
+    if isinstance(at, str) and at.strip().lower() in frames.ENDS:
+        return at.strip().lower()
+    try:
+        seconds = float(at.strip().lower().removesuffix("s")) if isinstance(at, str) else float(at)
+    except (TypeError, ValueError):
+        seconds = math.nan
+    if isinstance(at, bool) or not math.isfinite(seconds) or seconds < 0:
+        raise Refused(400, f'at is "last", "first", or a time in seconds from the video\'s start, like 12.5, not {at!r}.')
+    return seconds
+
+
+def frame_title(at: Any) -> str:
+    """The frame a `video_frame` call takes, as its title says it: "the last frame", "the frame at 12.5 s"."""
+    try:
+        place = frame_place(at)
+    except Refused:
+        return "a frame"
+    return f"the {place} frame" if isinstance(place, str) else f"the frame at {place:g} s"
+
+
 def media_kind(name: str) -> str:
     """What a file is to a preview, by its name's ending: `image`, `audio`, or `video`, and `file` for anything else.
 
@@ -3956,6 +4016,8 @@ class Agent:
             "library_read": f"Reading {arguments.get('tag', '')}"
             + (f"'s {PurePosixPath(arguments['path']).name}" if arguments.get("path") else ""),
             "library_upsert": f"Saving {arguments.get('tag') or arguments.get('name', '')} to the library",
+            "video_frame": f"Taking {frame_title(arguments.get('at', frames.ENDS[0]))} of "
+            f"{arguments.get('tag') or PurePosixPath(str(arguments.get('path') or '')).name or 'a video'}",
             "fal_models": f"Searching fal for {arguments['query']}" if arguments.get("query")
             else f"Listing fal's {arguments.get('category') or 'models'}",
             "fal_model": f"Reading {arguments.get('endpoint', '')} on fal",
@@ -6945,6 +7007,114 @@ class Agent:
             "into any app by the entry's tag, one in the person's browser included.",
         }
         return Result(json.dumps(answer), f"Kept {item['name']} in {row['tag']} ({row['section']}), {size}"[:200])
+
+    def tool_video_frame(
+        self,
+        turn: Turn,
+        save_to: dict[str, Any],
+        tag: str | None = None,
+        name: str | None = None,
+        engine_id: str | None = None,
+        path: str | None = None,
+        at: Any = frames.ENDS[0],
+    ) -> Result:
+        """Keep one frame of a video, at its full size, as the newest image of a library entry (`video_frame`).
+
+        Which frame is `frames.take`'s to choose: the last or the first that
+        shows the picture, past a fade and black, or the one at a time. The
+        frame and the entry are held to being ones before the video is read
+        (`frame_place`, `keeping_in`), and the video is read as `library_look`
+        reads an entry's file or `library_keep` an engine's (`video_source`).
+        The model is handed the small picture `look` hands it of the frame,
+        after a line that says which second it is, and the facts after it;
+        the person sees the entry change in the library, as `library_keep`
+        shows it. It spends nothing, so it is no spending tool and asks no
+        one.
+
+        Raises:
+            Refused: as `frame_place`, `keeping_in`, and `video_source` do; 422 for a video no frame
+                can be taken of (black throughout, too short, not a video), in `frames.NoFrame`'s
+                words; 503 where this machine cannot read one now.
+        """
+        place = frame_place(at)
+        entry = self.keeping_in(turn, save_to)
+        data, label, source = self.video_source(turn, tag, name, engine_id, path)
+        try:
+            frame = frames.take(data, place)
+        except frames.NoFrame as reason:
+            raise Refused(422, f"{label}: {reason}") from None
+        except frames.Unavailable as reason:
+            raise Refused(503, f"No frame can be taken on the machine this turn runs on now: {reason}.") from None
+        stem = re.sub(r"[^a-z0-9]+", "-", PurePosixPath(source).stem.lower()).strip("-")[:60] or "video"
+        filename = f"{stem}-{frame.seconds:.2f}s.png"
+        row = self.sessions.store_media(turn.project, entry or self.new_entry(turn, save_to), frame.picture, "image/png", filename)
+        turn.event("library", {"asset": self.sessions.kept_asset(row)})
+        of = f" of {frame.length:.2f} s" if frame.length else ""
+        answer = {
+            "seconds": frame.seconds,
+            "why": frame.why,
+            "tag": row["tag"],
+            "section": row["section"],
+            "kept": {"name": row["media"][0]["name"], "kind": "image", "size": readable_size(len(frame.picture))},
+            "note": "The picture above is the frame, made small for you; the entry keeps it at the video's full size as its "
+            "newest image. Give the entry's tag in references to continue from it.",
+        }
+        return Result(
+            [
+                {"type": "text", "text": f"{label}, the frame at {frame.seconds:.2f} s{of}: {frame.why}"},
+                self.picture_block(frame.look),
+                {"type": "text", "text": json.dumps(answer)},
+            ],
+            f"Took the frame at {frame.seconds:.2f} s into {row['tag'] or row['name']}"[:200],
+        )
+
+    def video_source(
+        self, turn: Turn, tag: str | None, name: str | None, engine_id: str | None, path: str | None
+    ) -> tuple[bytes, str, str]:
+        """The video a `video_frame` call names, a label that says which, and its file's name: an entry's, or an engine's.
+
+        An entry's is its newest video, or the one of its videos `name`
+        names, fetched as `library_look` fetches one. An engine's is a file
+        of the project's folder on a running machine, or the workspace, held
+        to being one as `library_keep` holds it (`file_on_engine`) before it
+        is read. Either is read up to `LOOK_SOURCE_BYTES`, what the worker
+        reads to make any picture of.
+
+        Raises:
+            Refused: 400 for both forms or neither, or a path outside the folder; 404 for a tag no
+                entry has or a file that is not there; 409 for an entry with no such video; 413 for
+                a file over the limit; and as `engine_sandbox` does.
+        """
+        if tag and (engine_id or path):
+            raise Refused(400, "Name the video by its library tag, or by engine_id and path, not both.")
+        if tag:
+            (row,) = self.sessions.assets_by_tags(turn.project, [tag])
+            videos = [item for item in row["media"] if item["kind"] == "video"]
+            chosen = next((item for item in videos if item["name"] == name), None) if name else (videos or [None])[0]
+            if chosen is None:
+                held = ", ".join(item["name"] for item in videos)
+                raise Refused(409, f"{row['tag']} has no video {name}; its videos are {held}." if name and held else
+                              f"{row['tag']} has no video to take a frame of.")
+            label = f"{row['tag']}: {chosen['name']}"
+            try:
+                return self.store.download(LIBRARY_BUCKET, chosen["path"], LOOK_SOURCE_BYTES), label, chosen["name"]
+            except ValueError:
+                raise Refused(413, f"{label} is larger than the {readable_size(LOOK_SOURCE_BYTES)} a frame is taken of here.") from None
+        if not (engine_id and path):
+            raise Refused(400, "Name the video by its library tag, or by engine_id and path in the project's folder.")
+        _, sandbox = self.engine_sandbox(turn, engine_id)
+        folder = project_folder(turn.project_id)
+        inside = folder_path(path, folder)
+        if not inside:
+            raise Refused(400, "Name a video inside the project's folder, not the folder itself.")
+        size, _ = self.file_on_engine(sandbox, folder, inside, [], "name the video in it")
+        too_large = f"{inside} is larger than the {readable_size(LOOK_SOURCE_BYTES)} a frame is taken of here."
+        if size > LOOK_SOURCE_BYTES:
+            raise Refused(413, too_large)
+        try:
+            return self.sessions.launcher.read_file(sandbox, f"{folder}/{inside}", LOOK_SOURCE_BYTES), inside, inside
+        except ValueError:
+            raise Refused(413, too_large) from None
 
     def channel_call(
         self, turn: Turn, engine_id: str, method: str, params: dict[str, Any] | None, only: str | None = None

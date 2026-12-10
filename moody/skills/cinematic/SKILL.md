@@ -54,7 +54,7 @@ any project runs; the `cards` skill has the components of every card named here.
 | 3. Storyboard | One realistic grid per chunk with the cast attached | The grid; yes, or what to change | `@p1-c03-board`, its panels |
 | 4. Prompt | The chunk's prompt in the fixed structure | Nothing to answer: one line of what will happen | The prompt, in the take's metadata |
 | 5. Takes | Two to four takes at 480p, then the winner at 720p | Which performance; whether to go higher | Takes in Takes; the final |
-| 6. Continuity | The end of each chunk carried into the next | Nothing new | `@p1-c03-end`; `cast.md` |
+| 6. Continuity | The end of each chunk carried into the next, its last lit frame taken with `video_frame` | Nothing new | `@p1-c03-end`; `cast.md` |
 | 7. Assembly | The picked finals cut in the Cut Room, music added there | The cut, as a glimpse, then the render | The cut |
 
 Keep `update_plan(items)` current: Story, Casting, then one item per chunk (Board, Takes, Final),
@@ -144,7 +144,8 @@ watch for (takes.md). The winner is made again at 720p with the same prompt and 
 
 Every chunk names the same cast tags, plates, and voices, keeps each character on the same side
 of the frame, and starts where the last one ended: the previous final's last frame as a
-reference, or a short reference clip of its end when motion has to carry over. `cast.md` is the memory between sessions: read it before every prompt. takes.md has the
+reference, taken with `video_frame`, which walks back past a fade to black to the last frame
+fully lit and costs nothing, or a short reference clip of its end when motion has to carry over. `cast.md` is the memory between sessions: read it before every prompt. takes.md has the
 recipe.
 
 ## Step 7: assembly
@@ -215,4 +216,8 @@ they run together, and say what came back after.
   takes.md have each card). Generated pictures, video, and sound also appear by themselves.
 - **Before each step**, one line: what you are about to make and how long it takes.
 - **After each step**, what was made and the one decision next.
+- **A finished final or episode is a delivery** (the `studio` skill, "A delivery ends the same
+  way every time"): a card of it with the voices and faces made for it and nothing to choose,
+  then a short paragraph of what you did, then the next steps (a sharper final, the next
+  episode, another take, a change) as `ask_user` with no `recommended`.
 - The cut in the Cut Room is shown as a glimpse before it is rendered (the `cutroom` skill).

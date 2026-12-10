@@ -25,6 +25,10 @@
  *   answered now (the agent is working, or the conversation moved past it), and it says so.
  * - **Locked**: the controls show what was locked in and take no change, and the card lists it.
  *
+ * A card that asks nothing (`asksAnything`), such as a delivery shown beside the voices and
+ * pictures made for it, is none of these: it is there to look at and play, so it has no foot at
+ * all, neither a button nor a line about locking in, and never counts down.
+ *
  * An input may hold the card open while it is at work (`Card.hold`): a file on its way to the
  * library is not yet the input's value, so until it is in the card says so in place of locking
  * in an answer without it.
@@ -47,7 +51,7 @@
 import { useCallback, useId, useMemo, useState } from 'react';
 import { isRecord } from '../../lib/narrow';
 import { Countdown, type DecideClock } from '../Countdown';
-import { changed, inputsOf, missing, startState, summarize, wordsOf } from './answer';
+import { asksAnything, changed, inputsOf, missing, startState, summarize, wordsOf } from './answer';
 import { CardContext, type Card, type UploadFile } from './context';
 import { useSending } from './hooks';
 import { HtmlCard } from './HtmlCard';
@@ -93,7 +97,7 @@ export interface UiCardProps {
 export function UiCard({ ui, locked, live, onSubmit, draft, onUpload, decide }: UiCardProps) {
   const title = useId();
   const [touches, setTouches] = useState(0);
-  const asks = ui.submit !== null || instantOf(ui);
+  const asks = asksAnything(ui);
   const state = locked !== null ? 'Locked in' : !asks ? 'Take a look' : live ? 'Your call' : 'On hold';
   /** Counts an action of the person's inside the card, which stops its count for good. */
   const touch = (): void => {
@@ -202,15 +206,17 @@ function ComponentsCard({ ui, locked, live, onSubmit, draft, onUpload, decide }:
     return <p className="ui-text-muted">This card cannot be shown here.</p>;
   }
   const unchosen = missing(root, inputs, state);
+  // A card with no input asks nothing, so it has no button to press and nothing to count down to.
+  const button = instant || inputs.size === 0 ? null : ui.submit;
   // The card goes ahead on how it opened only where that is an answer its button would send.
-  const ready = !frozen && !instant && ui.submit !== null && missing(root, inputs, start) === null;
+  const ready = !frozen && button !== null && missing(root, inputs, start) === null;
   return (
     <CardContext value={card}>
       <div className="ui-body">
         <NodeView node={root} />
       </div>
       <LockBar
-        label={instant ? null : ui.submit}
+        label={button}
         instant={instant ? (sending ? 'sending' : 'open') : undefined}
         locked={frozen}
         live={live}

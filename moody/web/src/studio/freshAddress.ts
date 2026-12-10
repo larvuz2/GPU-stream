@@ -7,8 +7,10 @@
 /**
  * Signing one of the open project's files' addresses afresh, which `FileLinks` (`FileLink.tsx`)
  * offers what is drawn inside an open project: a link the person follows signs its address as it
- * is followed, a view that reads a file itself signs it with {@link useFreshAddress}, and a video or
- * a sound plays from an address kept live by {@link useLiveSource}.
+ * is followed, a view that reads a file itself signs it with {@link useFreshAddress}, a video or
+ * a sound plays from an address kept live by {@link useLiveSource}, and a video's picture before it
+ * plays is kept live the same way, or looked up by the video's address where the page holds no
+ * picture of it ({@link usePoster}).
  *
  * An address the control plane signs carries the moment it lapses, in the `exp` claim of the token
  * Storage signs into it ({@link lapsesAt}), and the page keeps the addresses of the reading that
@@ -122,6 +124,12 @@ export interface LiveSource {
    * takes no failure of the lapsed address for one of the file.
    */
   renewing: () => boolean;
+  /**
+   * Called from the element's `ended`: loads the file again from its start, as it was before it
+   * first played, so the element shows its poster rather than its last frame. An address about to
+   * lapse is signed afresh first, and giving the element that one loads it the same way.
+   */
+  rewind: (element: HTMLMediaElement) => void;
 }
 
 /**
@@ -204,5 +212,66 @@ export function useLiveSource(held: string | undefined): LiveSource {
 
   const renewing = useCallback((): boolean => renewal.current !== null, []);
 
-  return { src, renewIfLapsing, warm, resume, renewing };
+  const rewind = useCallback(
+    (element: HTMLMediaElement): void => {
+      if (held === undefined || src === undefined || renewal.current !== null) {
+        return;
+      }
+      void live(src).then((address) => {
+        if (address === src) {
+          element.load();
+        } else {
+          setChecked({ held, address });
+        }
+      });
+    },
+    [held, src, live],
+  );
+
+  return { src, renewIfLapsing, warm, resume, renewing, rewind };
+}
+
+/**
+ * Looks up the small picture of one of the open project's files by its address; `null` outside an
+ * open project. It resolves to the picture's address signed now, or to `null` where the file has
+ * none or the address names no file of the project.
+ */
+export const PictureContext = createContext<((url: string) => Promise<string | null>) | null>(null);
+
+/**
+ * Gives the picture a video shows before it plays, kept live as its address is.
+ *
+ * A caller that holds the file's small picture (`thumb_url`) passes it, and it is signed afresh
+ * where it is about to lapse ({@link useLiveSource}), so a card scrolled to hours after it was
+ * read still shows it. A caller that holds the file's address alone, such as a video the agent
+ * named in a reply, has it looked up by that address ({@link PictureContext}), once per file
+ * while the project is open.
+ *
+ * @param src The video's address, or none while the caller holds it back.
+ * @param poster The picture the caller holds, where it holds one.
+ * @returns The picture's address, or none while there is none, or none yet.
+ */
+export function usePoster(src: string | undefined, poster: string | undefined): string | undefined {
+  const lookUp = useContext(PictureContext);
+  const [found, setFound] = useState<{ src: string; picture: string | undefined } | null>(null);
+
+  useEffect(() => {
+    if (poster !== undefined || src === undefined || lookUp === null) {
+      return;
+    }
+    let current = true;
+    void lookUp(src.split('#')[0] ?? src)
+      .catch(() => null)
+      .then((picture) => {
+        if (current) {
+          setFound({ src, picture: picture ?? undefined });
+        }
+      });
+    return () => {
+      current = false;
+    };
+  }, [poster, src, lookUp]);
+
+  const held = poster ?? (found !== null && found.src === src ? found.picture : undefined);
+  return useLiveSource(held).src;
 }

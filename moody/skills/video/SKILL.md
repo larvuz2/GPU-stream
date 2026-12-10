@@ -77,6 +77,9 @@ this way:
   person's material or wish calls for something else (a social clip made of generated shots, a
   film cut from real footage, a commercial that is one unbroken take), take what fits, and say
   in a line what you changed and why. Their own rules for their work outrank the reference.
+- **A finished video closes the same way in every kind**: the `studio` skill's "A delivery ends
+  the same way every time" (a card with nothing to choose, a short paragraph, then the next
+  steps as `ask_user` with no `recommended`).
 
 ## The story
 

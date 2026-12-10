@@ -80,16 +80,20 @@ after the first:
   the location plate, and the voices, with the same "take this, ignore that" lines from
   `cast.md`.
 - **The same sides of frame** for the same pair, chunk after chunk.
-- **The previous final's last frame** as an image reference:
+- **The previous final's last frame** as an image reference, in one call that costs nothing:
 
   ```text
-  engine_import(engine_id="workspace", tags=["@p1-c02-final"])
-  workspace("mkdir -p frames && f=$(ls library/p1-c02-final/* | tail -1) && ffmpeg -loglevel error -y -sseof -0.2 -i \"$f\" -frames:v 1 -update 1 frames/p1-c02-end.png")
-  library_keep(engine_id="workspace", path="frames/p1-c02-end.png",
-    save_to={"section": "Frames", "name": "P1 C02 end", "tag": "@p1-c02-end"})
+  video_frame(tag="@p1-c02-final", save_to={"section": "Frames", "name": "P1 C02 end", "tag": "@p1-c02-end"})
   ```
 
-  It also goes into the next chunk's storyboard grid, so its first panel continues it.
+  The literal last frame of a take that fades out is black, and the next chunk would start from
+  the dark: `video_frame` walks back past the black and the fade to the last frame fully lit, at
+  the take's full size, and says which second it took and why ("the last 1.2 s fade to black").
+  Check the small picture it hands you: the positions, the light, and the costume are what the
+  next chunk continues from. A final black throughout is refused in words; a time in seconds
+  (`at=41.5`) takes the frame there as it is, for a chunk that should continue from a moment
+  before its end. It also goes into the next chunk's storyboard grid, so its first panel
+  continues it.
 - **A short reference clip of the end**, only where motion has to carry over (a walk, a fall, a
   car in motion): the last 2 to 4 seconds of the previous final.
 

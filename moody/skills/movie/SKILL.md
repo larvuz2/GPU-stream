@@ -261,6 +261,9 @@ silent before one (the `studio` skill has the rule). For a film:
 - **After**, check the reports against the library (`library_list`), then show the results where
   the person decides: one card or one question per decision, never a recap of every report.
 - **At the end of every turn**, say what was made and the one decision or step that comes next.
+  A delivered cut or scene ends as the `studio` skill's "A delivery ends the same way every
+  time" says: a card to look at with nothing to choose, a short paragraph, then the next steps
+  as `ask_user` with no `recommended`.
 
 ## Time
 
@@ -335,7 +338,8 @@ Never call a picture good that you were not shown.
   person, and titles are set in the edit.
 - **A take cannot be regenerated sharper.** A new call at a higher resolution is a new take.
   `generate_video` takes no seed, no first or last frame, and no instruction to extend or edit a
-  clip; a shot is continued by giving the take before it as a reference (shots.md).
+  clip; a shot is continued by giving the take before it as a reference, or its last frame taken
+  with `video_frame` (prompting.md, "Continuing a shot").
 - **A shot's own sound comes with its picture.** The video model makes ambience and spoken lines
   with each shot, and they cannot be changed afterwards. A song, a voice-over, or a sound effect
   on its own is made with `generate_audio`, supplied by the person, or made in a sound engine.

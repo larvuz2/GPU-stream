@@ -732,6 +732,24 @@ def test_a_card_is_sendable_as_shown_only_where_its_button_would_take_it_untouch
     assert not sendable_as_shown(CATALOG, shown(html=page, submit="Keep this", height=480)[0])
 
 
+def test_a_card_with_nothing_to_decide_has_no_button_is_not_sendable_and_refuses_a_lock_in_label():
+    delivery = {
+        "type": "stack",
+        "children": [
+            {"type": "image", "src": "shot"},
+            {"type": "text", "text": "The finished shot, and the voice made for it."},
+        ],
+    }
+    data, inputs = shown(components=delivery)
+    assert inputs == {} and data["submit"] is None and data["waits"] is False
+    assert not sendable_as_shown(CATALOG, data), "a card with nothing to decide never counts down"
+
+    # A lock-in button over no input would send nothing: the agent is told to show the card without one
+    said = refusal(components=delivery, submit="Go")
+    assert "the card has no input, so locking it in would send nothing" in said and "ask_user" in said
+    assert "the card has no input" in refusal(components=delivery, submit="Go", waits=True)
+
+
 def test_an_html_card_is_bounded_and_has_to_report_its_value_to_be_locked_in():
     limits = CATALOG.limits
     page = "<canvas id=c></canvas><script>c.onclick = () => moody.setState({taps: 1})</script>"
@@ -1475,15 +1493,21 @@ def test_the_cards_skill_is_read_for_every_project_and_names_only_what_exists():
 
 def test_every_card_the_cards_skill_writes_out_passes_the_check():
     examples = skill_examples()
-    assert len(examples) == 6 and sum("html" in example for example in examples) == 1
+    assert len(examples) == 7 and sum("html" in example for example in examples) == 1
     assert sum(example.get("instant", False) for example in examples) == 1
-    for example in examples:
-        data, inputs = checked(example)
-        # Each asks for an answer, by its button or by its one choice, and waits for it
+    shows = [checked(example) for example in examples]
+    delivered = [(data, inputs) for data, inputs in shows if data["kind"] == "components" and not inputs]
+    assert len(delivered) == 1, "one card only shows: the delivery"
+    for data, inputs in shows:
+        if (data, inputs) in delivered:
+            # The delivery asks nothing: no button, no choice, and no wait
+            assert data["submit"] is None and not data.get("instant") and data["waits"] is False
+            continue
+        # Each other asks for an answer, by its button or by its one choice, and waits for it
         assert (
             bool(data["submit"]) != bool(data.get("instant")) and data["waits"] is True
         )
-        assert inputs or data["kind"] == "html", example["title"]
+        assert inputs or data["kind"] == "html", data["title"]
 
 
 def test_every_card_any_skill_writes_out_passes_the_check():

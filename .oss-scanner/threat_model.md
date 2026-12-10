@@ -147,6 +147,13 @@
   `POST /v1/projects/{id}/web/publish` (a publish runs the project's own machine command in a job, never in the
   request, and calls a build live only once that job sees it on the workspace Volume), and `POST`/`DELETE /v1/projects/{id}/game/share`, answer the project's owner alone; `GET
   /v1/play/{share}` gives anyone with a link the project's name and the play site's address of its build.
+- Moody's signed file links (`moody/control/service.py`, `Sessions.fresh_link`, `Sessions.picture_link`, `held_path`):
+  `POST /v1/projects/{id}/links` signs again the file of the project an earlier Storage link names, and
+  `POST /v1/projects/{id}/links/picture` signs that file's small picture beside it (`thumbs.path_of`), or answers
+  `null` where it has none. Their principal is the project's owner alone. Storage signs any path for the service, so
+  the link's path must lie under `<owner>/<project>/` with no empty, `.`, or `..` part before anything is signed; an
+  address the agent wrote in a reply reaches the picture route as text from the page, and anything outside that
+  folder is a 404 whatever it names.
 - Moody's socials (`moody/control/socials.py`, `Sessions.connect_discord_webhook` and the routes under
   `/v1/projects/{id}/socials`): a project's Discord channels, each one webhook whose address is the whole credential
   to post there. A social is reachable only from the project it was connected in, by that project's owner: every

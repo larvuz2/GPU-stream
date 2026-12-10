@@ -581,6 +581,9 @@ DELETE /v1/projects/{pid}/library/{aid}    204
 POST   /v1/projects/{pid}/links            {url} -> {url}: a link signed now to the file an earlier link of the
                                            project's reads. 404 for an address that is no such link, for a
                                            file outside the project's folder, and where the file is gone
+POST   /v1/projects/{pid}/links/picture    {url} -> {url | null}: a link signed now to the small picture of the
+                                           file an earlier link of the project's reads, or null where it has
+                                           none. 404 as above for an address that is no such link
 GET    /v1/github                          {configured, connected, login?, avatar_url?}
 POST   /v1/github/connect                  {return_to} -> {url}: the GitHub App's authorization page
 POST   /v1/github/install                  {return_to} -> {url}: the GitHub App's installation page
@@ -739,9 +742,18 @@ conversation open for hours starts as it does in one just read. A file's
 it, and signed in the same reading. A file stored before it had one gets it
 the first time its project's library is read: that reading asks a job to make
 the missing pictures, a bounded batch a job, each full batch asking for the
-next, and a later reading shows them. A file whose picture cannot be made is
+next, and a later reading shows them. The log's files (a preview's, a card's,
+a page's, a generation's) get theirs the same way, the first time a reading of
+the log shows them; a reading also signs the place beside a file where its
+picture is stored, so a card that named a library entry before the entry had
+a picture shows the one made since. A file whose picture cannot be made is
 tried once and goes without one; one the machine or Storage failed to read for
-a passing reason is tried again by a later job.
+a passing reason is tried again by a later job. A video's picture is the first
+of its opening ten seconds' frames that is not black and not still fading in,
+and a video black throughout them has none, so the page draws its neutral
+placeholder in its place rather than a black frame. A video an address in the
+agent's reply names asks `POST /v1/projects/{pid}/links/picture` for its
+picture.
 
 ### The operator's admin routes
 
@@ -888,6 +900,26 @@ every step re-reads the whole session; the next turn resumes from the summary.
   held to what every platform a model is served from takes (5 MB each as
   base64) and to 8 MB in all: one past that is replaced by a line saying how
   large it was and why, and the turn goes on (`agent.within_reach`).
+- **A frame of a video.** `video_frame(tag | engine_id and path, at, save_to)`
+  keeps one frame of a video, at the video's full size and as a PNG, as the
+  newest image of a library entry, which a generation takes as a reference
+  at once: how a chunk or a shot continues from the one before. `at` is
+  `last` (the default), `first`, or a time in seconds. `last` is the last
+  frame fully lit: walking back from the end past black frames (the
+  thumbnails' black test, a mean brightness under 24 of 255) and past frames
+  mid-fade (under nine tenths of the brightest of the half second before
+  them), then back over a fade's gentle start; `first` is the mirror, past a
+  fade in; a time takes the frame there as it is (`moody/control/frames.py`).
+  The answer says which second it took and why ("the last 1.5 s fade to
+  black") and hands the model the small picture `look` makes; a video black
+  throughout keeps nothing and is answered in a sentence. The turn's worker
+  reads the video as it reads one for `library_look`, by ffmpeg as another
+  user with an empty environment and no network, a minute at most for each
+  of its readings (its length, the brightness of every frame of its last
+  minute, then the frame), and a frame over 50 million pixels refused before
+  it is decoded.
+  It spends nothing and asks no one; the agent and the animation subagent
+  have it.
 - **Generation on fal, any model.** `generate_image`, `generate_video`, and
   `generate_audio` take a preset (`best`, `cheap`, and the like, each mapped
   to one endpoint) or any endpoint id of fal's catalog in `model`.
@@ -1321,7 +1353,8 @@ ui               {ui_id, title, kind: "components" | "html", spec?, html?, heigh
                                             plane's `/v1/card-frame` so that it answers to that
                                             document's policy and not to the site's. `submit` is the lock-in
                                             button's label, null for a card with nothing to send
-                                            back. `media` are the files the card shows, signed for
+                                            back; a `components` card with a `submit` and no input
+                                            is refused, so a delivery card only shows. `media` are the files the card shows, signed for
                                             each reading of the log. `decide_seconds` (60) is on a
                                             `components` card with a `submit` whose untouched lock-in
                                             the page accepts (every required input opens on a value;

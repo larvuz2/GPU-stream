@@ -171,4 +171,6 @@ is watching a version and has nothing for you yet.
 - The stills sheet with `look: true` as a step: `preview(engine_id, path="motion/NAME/stills.jpg",
   caption=..., look=true, step=true)`. Look at it yourself before the person sees anything moving.
 - The glimpse with no `version`, said to be small and quick.
-- The finished MP4 with a `version`, and its contact sheet beside it as a step.
+- The finished MP4 with a `version`, and its contact sheet beside it as a step. Then close as
+  the `studio` skill's "A delivery ends the same way every time" says: a short paragraph of what
+  you did, then the next steps as `ask_user` with no `recommended`.

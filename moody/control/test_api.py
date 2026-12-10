@@ -7154,6 +7154,18 @@ def test_the_system_prompt_carries_no_skill_and_says_how_the_agent_works_with_en
     assert "Starting one there tells you what its app does and does not do in a tab." in designed
 
 
+def test_the_prompt_tells_the_agent_to_end_a_delivery_with_a_card_to_look_at_a_short_paragraph_and_next_steps_that_wait():
+    skills = [skill.name for skill in read_skills(skills_directory())]
+    for discipline in CATALOG.disciplines:
+        flat = " ".join(system_prompt(CATALOG, {"id": "p", "discipline": discipline, "format": ""}, frozenset({"cpu"}), skills).split())
+        assert flat.count("A delivery (a video, pictures, a document) ends, even after a long job, on:") == 1, discipline
+        for said in ("nothing on it to choose", "a brief paragraph of what you did", "the next steps in `ask_user`, no `recommended`"):
+            assert said in flat, (discipline, said)
+    # The tools say it too: the next steps wait for the person, and a delivery's card asks nothing
+    assert "next steps that close a delivery" in SPECS["ask_user"]["input_schema"]["properties"]["recommended"]["description"]
+    assert "never to ask what next" in SPECS["show_ui"]["description"]
+
+
 def test_the_system_prompt_says_how_to_work_fast_and_how_to_speak_once_and_stays_within_its_budget_in_every_discipline():
     skills = [skill.name for skill in read_skills(skills_directory())]
     for discipline in CATALOG.disciplines:

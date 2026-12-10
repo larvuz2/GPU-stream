@@ -82,6 +82,7 @@ import { Prose } from './Prose';
 import { leadOf, type Lead, type LibraryLeads } from './leads';
 import type { ProcessEntry } from './transcript';
 import type { ProjectData } from './useProject';
+import { VideoStill } from './VideoPlayer';
 
 /**
  * The height the library's body keeps through a press of a tab, so the column does not move.
@@ -698,7 +699,7 @@ function ProcessTile({ entry, onView, onShow, onStale }: ProcessTileProps) {
               }}
             />
           ) : (
-            <video src={media.url} muted playsInline preload="metadata" onError={fail} />
+            <VideoStill src={media.url} onError={fail} />
           )}
           {media.kind === 'video' && !gone ? (
             <span className="preview-badge bottom-1.5 left-1.5 px-1">

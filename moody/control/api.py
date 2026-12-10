@@ -250,7 +250,7 @@ class NewAsset(BaseModel):
 
 
 class HeldLink(BaseModel):
-    """What `POST /v1/projects/{pid}/links` takes: the link the page holds to a file of the project."""
+    """What `POST /v1/projects/{pid}/links` and `.../links/picture` take: the link the page holds to a file of the project."""
 
     url: str
 
@@ -919,6 +919,10 @@ def create_app(
     @app.post("/v1/projects/{project_id}/links")
     def fresh_link(project_id: str, body: HeldLink, who: Who) -> dict[str, str]:
         return {"url": service().fresh_link(who, project_id, body.url)}
+
+    @app.post("/v1/projects/{project_id}/links/picture")
+    def picture_link(project_id: str, body: HeldLink, who: Who) -> dict[str, str | None]:
+        return {"url": service().picture_link(who, project_id, body.url)}
 
     # The library
 

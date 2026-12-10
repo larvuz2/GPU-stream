@@ -223,7 +223,10 @@ can still cut inside it in the edit.
 
 **Continuing a shot:** give the previous take's tag as a reference, where it reaches the model as
 `@Video1`, and say what continues: "Continuing @s01-sh20-t1: @jonas steps inside and closes the
-door behind him ...".
+door behind him ...". Where the new shot has to start on the exact picture the take ended on
+(the same positions, light, and costume), give its last frame as an image reference instead or
+beside it: `video_frame(tag="@s01-sh20-t1", save_to={"section": "Frames", "name": "S01 SH20 T1 end",
+"tag": "@s01-sh20-t1-end"})` takes the last frame fully lit, past a fade to black, at no cost.
 
 ## Fixing a take
 

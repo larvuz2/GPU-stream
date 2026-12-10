@@ -38,7 +38,9 @@
  * lists the boards cut before it. A third project, Lighthouse theme, is a score in SoundCraft
  * whose agent plays the person the first eight bars as a preview, a version too. The clips, the
  * graded frame, and the eight bars are made for the demo: the clips and the frame from the site's
- * own artwork with ffmpeg, the bars synthesized with it (`public/media/preview-*`).
+ * own artwork with ffmpeg, the bars synthesized with it, and each clip's picture drawn from its
+ * opening frame with it too (`public/media/preview-*`). A clip whose event carries no picture finds
+ * it by its address (`pictureLink`), as a player does in a project.
  *
  * Beside the film is a game, Ember Ridge, part way through a studio's onboarding (`moody/UNREAL.md`):
  * the agent started an Unreal engine and put its Desktop on the screen, the developer cloned the
@@ -78,7 +80,8 @@
  * way, which shows how the conversation follows the agent's work as it happens. `decide` is the film
  * with a third turn under way too: a teaser whose video's usual length is known, three subagents at
  * work beside it, and a question at its end that goes ahead on its recommendation after a minute
- * unless the person acts first, then a card that does the same. `sessions` gives
+ * unless the person acts first, then a card that does the same, playing the teaser as cut above its
+ * choices. `sessions` gives
  * the film weeks of earlier turns, thousands of events, so it opens at its end and fills in behind
  * (each page before the end answers slowly, and every third poll fails as a dropped request does),
  * beside a game whose agent waits on the person and a score with a finished turn they have not seen.
@@ -368,6 +371,15 @@ const RUNNERS = still('discipline-fashion.webp', 'runners.webp');
 
 /** Cog's voice, a sound the film's agent generated: the card gallery's bell. */
 const CHIME: Media = { kind: 'audio', url: '/media/card-sfx-bell.m4a', name: 'cog-chime.m4a' };
+
+/**
+ * The small picture of each of the demo's clips, by its path: each one's opening frame, drawn with
+ * ffmpeg from the clip itself, as the control plane draws a stored video's (`thumbs.py`).
+ */
+const DEMO_POSTERS: Readonly<Record<string, string>> = {
+  '/media/preview-cut.mp4': '/media/preview-cut-poster.webp',
+  '/media/preview-boards.mp4': '/media/preview-boards-poster.webp',
+};
 
 /** The opening's animatic, which the film's agent kept in the library once it had shown it. */
 const ANIMATIC: Media = {
@@ -1396,7 +1408,11 @@ function filmDeciding(now: number): Scheduled[] {
   ];
 }
 
-/** The card the `decide` scene's agent asks the teaser's music with: it opens on its recommendation. */
+/**
+ * The card the `decide` scene's agent asks the teaser's music with, over the teaser as cut: it
+ * opens on its recommendation. Its video carries its picture, as a card's file does when the
+ * control plane signs it.
+ */
 const TEASER_MUSIC_CARD: UiData = {
   ui_id: 'ui-teaser-music',
   title: 'Music for the teaser',
@@ -1404,6 +1420,7 @@ const TEASER_MUSIC_CARD: UiData = {
   spec: {
     type: 'stack',
     children: [
+      { type: 'video', src: 'teaser', caption: 'The teaser as cut, with no music yet' },
       {
         type: 'pick',
         id: 'music',
@@ -1420,7 +1437,7 @@ const TEASER_MUSIC_CARD: UiData = {
   },
   submit: 'Use this music',
   waits: true,
-  media: [],
+  media: [{ name: 'teaser', kind: 'video', url: '/media/preview-cut.mp4', thumb_url: '/media/preview-cut-poster.webp' }],
   decide_seconds: DECIDE_SECONDS,
 };
 
@@ -3259,7 +3276,7 @@ export function createDemoControlPlane(
         const kind = answered === null ? null : chosenKind(answered, ui?.value);
         const project = kind === null ? find(projectId) : takeKind(projectId, kind);
         const answer =
-          openingTurn(project, answered, ui?.value, turn, now) ??
+          openingTurn(project, answered, ui?.value, text, turn, now) ??
           reply(project, text, turn, now, epicLinked, entries, limits());
         play(projectId, { ...answer, events: [message, ...answer.events] });
         change(projectId, { updated_at: new Date(now).toISOString() });
@@ -3319,6 +3336,8 @@ export function createDemoControlPlane(
           }),
     // A demo address never expires, so the one held is as fresh as any.
     freshLink: (_projectId, url) => Promise.resolve(url),
+    // A clip whose event carries no picture is found by its address, as the control plane finds the picture beside its file.
+    pictureLink: (_projectId, url) => Promise.resolve(DEMO_POSTERS[new URL(url, window.location.href).pathname] ?? null),
     createAsset: (projectId, fields) =>
       soon(() => {
         const project = find(projectId);

@@ -5,13 +5,22 @@
  */
 
 /**
- * The studio's one video player: quiet controls drawn over the picture in place of the browser's.
+ * The studio's one video player, quiet controls drawn over the picture in place of the browser's,
+ * and the still a video is drawn by where it does not play ({@link VideoStill}).
  *
  * The browser's own controls cover a third of a small video in the conversation, so the player
  * draws its own and shows them only when they are wanted:
  *
- * - Before the first play there is the picture (its poster, or its first frame) and one play
- *   button in its center; a press anywhere on the picture plays it.
+ * - Before the first play there is the picture and one play button in its center; a press
+ *   anywhere on the picture plays it. The picture is the video's poster, its opening frame as the
+ *   control plane drew it ({@link usePoster}: the caller's `poster`, or the one looked up by the
+ *   video's address where the caller holds none); with no poster, the frame a tenth of a second in
+ *   (`videoAddress`), which is a real one where the first frame is black. Until either is drawn the
+ *   frame is a quiet shape on the theme's surface, never a black box, and the same surface fills
+ *   the frame around a picture of another shape, as it does around a still.
+ * - Played to its end (and not looping), the video is loaded again from its start, so it shows
+ *   its poster and the play button as it did before it played, not a last frame that may be
+ *   black. Paused part way, it keeps the frame it is on.
  * - While it plays there is only a small speaker in the bottom right corner that mutes and
  *   unmutes it, drawn small with a larger hit area around it for a thumb.
  * - A mouse moving over the picture brings up a slim bar along the bottom: play and pause, the
@@ -54,7 +63,8 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Poin
 import { Maximize, Minimize, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { clock } from '../lib/format';
 import { cx } from '../lib/cx';
-import { useLiveSource } from './freshAddress';
+import { useLiveSource, usePoster } from './freshAddress';
+import { videoAddress } from './present';
 import './video-player.css';
 
 /** How long the bar stays up after the pointer last moved or the picture was tapped, in milliseconds. */
@@ -77,7 +87,7 @@ function isOnFullScreen(element: Element | null): boolean {
 interface VideoPlayerProps {
   /** The file's address; none while the caller holds it back, such as until the video is near the viewport. */
   src?: string;
-  /** The picture shown before it plays. */
+  /** The picture shown before it plays and after it ends: the file's `thumb_url`, where the caller holds one. */
   poster?: string;
   /** What the video is, for someone who cannot see it. */
   label: string;
@@ -130,7 +140,8 @@ export function VideoPlayer({
   const [onBar, setOnBar] = useState(false);
   const [scrubbing, setScrubbing] = useState(false);
   const [full, setFull] = useState(false);
-  const live = useLiveSource(src);
+  const picture = usePoster(src, poster);
+  const live = useLiveSource(src === undefined ? undefined : videoAddress(src, poster));
 
   const attach = useCallback(
     (video: HTMLVideoElement | null): void => {
@@ -273,7 +284,7 @@ export function VideoPlayer({
       <video
         ref={attach}
         src={live.src}
-        poster={poster}
+        poster={picture}
         loop={loop}
         playsInline
         preload="metadata"
@@ -298,8 +309,9 @@ export function VideoPlayer({
         onPause={() => {
           setPaused(true);
         }}
-        onEnded={() => {
+        onEnded={(event) => {
           setPaused(true);
+          live.rewind(event.currentTarget);
         }}
         onEmptied={() => {
           if (live.renewing()) {
@@ -395,5 +407,50 @@ export function VideoPlayer({
         </>
       ) : null}
     </div>
+  );
+}
+
+/** Props of {@link VideoStill}. */
+interface VideoStillProps {
+  /** The file's address. */
+  src: string;
+  /** The file's small picture, where the caller holds one. */
+  poster?: string;
+  /** Classes for the picture: its size and its fit. */
+  className?: string;
+  /** Is told when the file, or its picture, fails to load. */
+  onError?: () => void;
+}
+
+/**
+ * Renders a video where it does not play, such as a tile that opens it: its picture alone.
+ *
+ * It keeps the player's rule: the poster where there is one ({@link usePoster}), drawn as a
+ * picture, which costs no read of the film; else the frame a tenth of a second in
+ * (`videoAddress`), on the theme's surface until it is drawn.
+ *
+ * @param props The component's props.
+ * @returns The picture, or the video that draws its frame.
+ */
+export function VideoStill({ src, poster, className, onError }: VideoStillProps) {
+  const picture = usePoster(src, poster);
+  const live = useLiveSource(picture === undefined ? videoAddress(src) : undefined);
+  if (picture !== undefined) {
+    return <img src={picture} alt="" loading="lazy" decoding="async" className={cx('video-still', className)} onError={onError} />;
+  }
+  return (
+    <video
+      src={live.src}
+      muted
+      playsInline
+      preload="metadata"
+      aria-hidden="true"
+      className={cx('video-still', className)}
+      onError={() => {
+        if (!live.renewing()) {
+          onError?.();
+        }
+      }}
+    />
   );
 }

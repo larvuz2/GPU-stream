@@ -95,6 +95,7 @@ MODULES = (
     "definitions.py",
     "looking.py",
     "thumbs.py",
+    "frames.py",
     "reading.py",
     "edits.py",
     "browser.py",

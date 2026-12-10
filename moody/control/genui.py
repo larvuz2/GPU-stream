@@ -44,7 +44,10 @@ A card with a `submit` label locks when its button is pressed. A card may be
 `instant` instead: it has no button, and choosing locks it at once. That is
 only sound where the choice is all there is to set, so the check allows it for
 a `components` card whose one input is a single choice: a component the
-catalog marks `instant`, not taking several.
+catalog marks `instant`, not taking several. A `components` card with no
+input has nothing to lock in, so it takes no `submit` either: a card that
+shows a delivery is for looking and playing, and the next steps after it are
+the agent's question (`ask_user`), never a button on the card.
 
 A card names the files it shows in `media`, each by a library tag or by a
 file an engine wrote in the project's folder (`media_requests`); the
@@ -1002,6 +1005,14 @@ def sendable_as_shown(catalog: UiCatalog, data: dict[str, Any]) -> bool:
     return ready(data.get("spec"))
 
 
+# What a components card with a lock-in button and no input is told: it would send nothing, so it shows without one
+NOTHING_TO_DECIDE = (
+    "submit is set, but the card has no input, so locking it in would send nothing. A card that only shows something "
+    "(a delivery, results to look at or play) leaves submit and waits out; the next steps go after your message, "
+    "as ask_user."
+)
+
+
 def card(
     catalog: UiCatalog,
     ui_id: str,
@@ -1023,8 +1034,9 @@ def card(
 
     Raises:
         Invalid: for a card that is not exactly one of the two kinds, one the catalog does not
-            allow, one over a limit, one that waits for an answer it gives no way to send, or an
-            instant card that is anything but one single choice.
+            allow, one over a limit, one that waits for an answer it gives no way to send, a
+            components card with a lock-in button and no input to send, or an instant card that is
+            anything but one single choice.
     """
     limits = catalog.limits
     problems: list[str] = []
@@ -1075,6 +1087,8 @@ def card(
     if html is None:
         check = Check(catalog, media)
         check.run(components)
+        if submit is not None and not check.inputs:
+            raise Invalid([NOTHING_TO_DECIDE])
         if instant:
             refused = check.single_choice()
             if refused is not None:
@@ -1124,7 +1138,8 @@ DESCRIPTION = (
     "one choice among a few, `instant: true` in place of `submit` makes the choice itself lock the card: one click "
     "and it is sent. A card that is not valid is not shown, and the result says what to fix. Starting values are your "
     "recommendation: a card whose lock-in would send as it stands locks in with them after a minute unless the person "
-    "touches it, so start every input on the value you would choose."
+    "touches it, so start every input on the value you would choose. A card that shows a delivery (the finished work "
+    "and what was made for it) has no input and no `submit`: it is to look at and play, never to ask what next."
 )
 HTML_REFERENCE = (
     "The card's document, or a fragment of one, with its style and script inline; it runs in a sandboxed frame with no "

@@ -92,6 +92,17 @@ again with `fal_models` before you trust a row.
 - **Nothing runs that the person did not ask for**: a second model "to compare", a render to feed
   a model, an upscale nobody wanted. Propose it in a line, and go on with what they asked.
 
+## Continuing a clip
+
+A clip that continues another starts from the frame the other ended on, given as an image
+reference. Take that frame with `video_frame`, never with ffmpeg on the workspace or an engine:
+one call, free, at the clip's full size, kept in the library under the tag `save_to` gives.
+Its `at` is `"last"` unless said: the last frame fully lit, walked back past a fade to black,
+since a clip that fades out ends on black and the next would start from the dark. `"first"` is
+the mirror, past a fade in, for a clip made to lead into another; a time in seconds takes that
+frame as it is. The answer says which second it took and why, and hands you the frame small:
+check it before it goes into a prompt.
+
 ## A picture of something being designed
 
 A render, a drawing, or a photo of what the person is designing (a building, a room, a product, a

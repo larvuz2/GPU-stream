@@ -43,7 +43,6 @@ import type { Picture } from './calls';
 import { FileLink, SaveLink } from './FileLink';
 import { LiveAudio } from './LiveAudio';
 import { PictureDialog } from './PictureDialog';
-import { videoAddress } from './present';
 import { VideoPlayer } from './VideoPlayer';
 
 /** How far outside the view, in CSS pixels, a card's sound and video are given their address. */
@@ -409,10 +408,10 @@ function PreviewVideo({ file, save }: PreviewFileProps) {
     <div className="min-w-0">
       <div ref={frame} className="preview-frame relative" style={framed(file)}>
         <VideoPlayer
-          src={near ? videoAddress(file.url, file.thumb_url) : undefined}
+          src={near ? file.url : undefined}
           poster={file.thumb_url}
           label={file.name}
-          className="size-full bg-black"
+          className="size-full"
           pictureClassName="w-full object-contain"
           onError={() => {
             setFailed(true);

@@ -11,8 +11,8 @@
  * placeholder naming it rather than a broken image. A video plays inline only when asked, in the
  * studio's own player ({@link VideoPlayer}), whose controls stay out of the picture while it plays.
  *
- * A video always shows a picture before it plays: its `thumb_url` as its poster where the control
- * plane made one, else a frame from just after its start (`videoAddress` in `present.ts`).
+ * A video always shows a picture before it plays and after it ends: its `thumb_url` as its poster
+ * where the control plane made one, else what the player finds for it (`VideoPlayer.tsx`).
  *
  * A document is a row whose link is stretched over all of it, so the whole row opens the file but
  * for a control the caller puts at its end.
@@ -24,7 +24,6 @@ import type { Media } from '../lib/api';
 import { cx } from '../lib/cx';
 import { FileLink } from './FileLink';
 import { LiveAudio } from './LiveAudio';
-import { videoAddress } from './present';
 import { VideoPlayer } from './VideoPlayer';
 
 /** Props of {@link MediaView}. */
@@ -82,10 +81,10 @@ export function MediaView({ media, label, className, cover = false, onPlayer, as
     case 'video':
       return (
         <VideoPlayer
-          src={videoAddress(media.url, media.thumb_url)}
+          src={media.url}
           poster={media.thumb_url}
           label={name}
-          className={cx('bg-black', className)}
+          className={className}
           pictureClassName={cx('w-full', cover ? 'object-cover' : 'object-contain')}
           onPlayer={onPlayer}
           onError={fail}

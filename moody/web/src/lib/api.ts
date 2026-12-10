@@ -1174,6 +1174,11 @@ export interface UiMedia {
   kind: string;
   /** Its address, signed for the reading of the log that returned it. */
   url: string;
+  /**
+   * Its small picture, signed with it: of a video, its opening frame, which its player shows before
+   * it plays. Absent where the control plane has made none yet.
+   */
+  thumb_url?: string;
 }
 
 /**
@@ -1690,6 +1695,17 @@ export interface ControlPlane {
    * @throws ApiError With status 404 when the address names no file of the project, or the file is gone.
    */
   freshLink(projectId: string, url: string): Promise<string>;
+  /**
+   * Signs the small picture of one of a project's files, named by an address the page holds alone,
+   * such as one the agent wrote in a reply: a video shown by it then has its opening frame to show
+   * before it plays.
+   *
+   * @param projectId The project.
+   * @param url The address the page holds for the file.
+   * @returns An address to its picture, signed now, or `null` where it has none.
+   * @throws ApiError With status 404 when the address names no file of the project.
+   */
+  pictureLink(projectId: string, url: string): Promise<string | null>;
   /** Adds an asset to a project's library. */
   createAsset(projectId: string, asset: NewAsset): Promise<Asset>;
   /** Uploads a media file to an asset. */
@@ -2510,7 +2526,11 @@ const isApprovalResult: Guard<ApprovalResultData> = (value): value is ApprovalRe
 
 /** Checks a value into a {@link UiMedia}. */
 const isUiMedia: Guard<UiMedia> = (value): value is UiMedia =>
-  isRecord(value) && isString(value.kind) && isWebUrl(value.url) && isString(value.name);
+  isRecord(value) &&
+  isString(value.kind) &&
+  isWebUrl(value.url) &&
+  isString(value.name) &&
+  optional(isWebUrl)(value.thumb_url);
 
 /**
  * Reads a card's file as ordinary media, where its kind is one the rest of the page shows.
@@ -2519,7 +2539,11 @@ const isUiMedia: Guard<UiMedia> = (value): value is UiMedia =>
  * @returns The file as media, or `null` for a kind only cards show, such as a 3D model.
  */
 export function cardMedia(file: UiMedia): Media | null {
-  return oneOf(MEDIA_KINDS)(file.kind) ? { kind: file.kind, url: file.url, name: file.name } : null;
+  if (!oneOf(MEDIA_KINDS)(file.kind)) {
+    return null;
+  }
+  const media: Media = { kind: file.kind, url: file.url, name: file.name };
+  return file.thumb_url === undefined ? media : { ...media, thumb_url: file.thumb_url };
 }
 
 /** Checks a value into a {@link UiData}; its `spec` is left for the card to check. */
@@ -3241,6 +3265,8 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     getLibrary: async (projectId) => expect(await request('GET', projectPath(projectId, '/library')), isLibrary),
     freshLink: async (projectId, url) =>
       field(await request('POST', projectPath(projectId, '/links'), { url }), 'url', isWebUrl),
+    pictureLink: async (projectId, url) =>
+      field(await request('POST', projectPath(projectId, '/links/picture'), { url }), 'url', nullable(isWebUrl)),
     createAsset: async (projectId, asset) =>
       field(await request('POST', projectPath(projectId, '/library'), asset), 'asset', isAsset),
     uploadMedia: async (projectId, assetId, file) => {

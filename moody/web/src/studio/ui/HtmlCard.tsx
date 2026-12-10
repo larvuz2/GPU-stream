@@ -45,7 +45,7 @@ import { summarizeValue } from './answer';
 import { limit } from './catalog';
 import { LockBar } from './LockBar';
 import { cardWindow, handShell, useFrameFont } from './frame';
-import { cardDocument, FRAME_GUTTER, mediaAddresses, policy, shellDocument, themeDeclarations } from './sandbox';
+import { cardDocument, FRAME_GUTTER, mediaAddresses, policy, posterAddresses, shellDocument, themeDeclarations } from './sandbox';
 import type { UiCardProps } from './UiCard';
 import { clamp, sameValue } from './values';
 
@@ -85,7 +85,7 @@ export function HtmlCard({ ui, locked, live, onSubmit }: UiCardProps) {
       locked: first.locked !== null,
       media: mediaAddresses(first.media),
     };
-    const card = cardDocument(html, init, csp, themeDeclarations(), font);
+    const card = cardDocument(html, init, csp, themeDeclarations(), font, posterAddresses(first.media));
     return { card, shell: cardFrameUrl === null ? shellDocument(card, csp, ui.title) : null };
   }, [html, id, first, font, ui.title]);
 
