@@ -57,7 +57,9 @@ The image is made in two steps so that another app can stand on it:
 `packages` is what is installed (ffmpeg, with which a turn's worker makes the
 pictures the agent looks at a file by, `looking.py`; poppler's programs, with
 which it reads a PDF's text and draws its pages, and the API counts the pages
-of one a person attaches, `reading.py`; and the Python the requirements name),
+of one a person attaches, `reading.py`; glslang, which compiles a shader, and
+Mesa's EGL and OpenGL ES with its llvmpipe driver, which renders one on the
+CPU, `shaders.py`; and the Python the requirements name),
 and `carried` puts the control plane's code and data on an image. `trial.py`
 builds its own from the two, with the test modules beside the code.
 """
@@ -99,6 +101,7 @@ MODULES = (
     "looking.py",
     "thumbs.py",
     "frames.py",
+    "shaders.py",
     "reading.py",
     "edits.py",
     "browser.py",
@@ -113,6 +116,9 @@ MODULES = (
     "playsite.py",
     # Data the tools read beside the code: every tool of the Unreal Editor's MCP (`agent.unreal_mcp_catalog`)
     "unreal_mcp_catalog.json",
+    # The page a shader runs live in, and the program that renders one, run as a child (`shaders.py`)
+    "shader_player.html",
+    "shader_raster.py",
 )
 # A turn's worker may run this long; a turn is a few model calls, a few generations, and an engine's start
 AGENT_TURN_SECONDS = 3600
@@ -162,7 +168,7 @@ secret = modal.Secret.from_name("moody")
 workspace = modal.Volume.from_name(workspace_volume())
 packages = (
     modal.Image.debian_slim(python_version="3.12")
-    .apt_install("ffmpeg", "poppler-utils")
+    .apt_install("ffmpeg", "poppler-utils", "glslang-tools", "libegl1", "libgles2", "libegl-mesa0", "libgl1-mesa-dri")
     .pip_install_from_requirements(str(HERE / "requirements.txt"))
 )
 

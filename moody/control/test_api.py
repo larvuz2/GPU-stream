@@ -3959,7 +3959,8 @@ def test_every_module_the_control_plane_imports_from_its_own_folder_is_carried_o
         if isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id == "MODULES" for target in node.targets)
     )
     own = {path.name for path in here.glob("*.py")}
-    for module in sorted(carried):
+    # The data carried beside the code (a catalog, a page) imports nothing
+    for module in sorted(name for name in carried if name.endswith(".py")):
         tree = ast.parse((here / module).read_text())
         names = {alias.name.split(".")[0] for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names}
         names |= {node.module.split(".")[0] for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.module and not node.level}
@@ -5782,8 +5783,8 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
         "library_list", "library_look", "library_read", "engine_list", "engine_files", "github_read", "github_checks",
         "unreal_assets", "unreal_projects", "fal_models", "fal_model", "treg_search", "treg_tool", "connectors"}
     assert [name for name, definition in SPECS.items() if definition["main_only"]] == [
-        "ask_user", "game_character", "game_set", "game_world", "game_prop", "game_script", "show_ui", "artifact", "github_pr",
-        "github_merge", "social_post"]
+        "ask_user", "game_character", "game_set", "game_world", "game_prop", "game_script", "show_ui", "artifact", "shader_check",
+        "github_pr", "github_merge", "social_post"]
     fewer = tmp_path / "catalog.json"
     fewer.write_text(json.dumps({**CATALOG.data, "activities": [a for a in CATALOG.data["activities"] if a["id"] != "creating"]}))
     with pytest.raises(ValueError, match="generate_image"):
