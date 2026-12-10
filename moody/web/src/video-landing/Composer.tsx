@@ -12,15 +12,19 @@
  * so a card's "Make one like this" or a chip changes both and the visitor never loses what they
  * typed. Submitting opens the project's address (`newProjectUrl` in `landing/studio.ts`) in the
  * Animation discipline with the Motion graphics format, its prompt the idea with the chosen style
- * named after it (`composePrompt` in `page.ts`). Without a script the form still opens a project,
- * with the idea alone: it names that address as its action and its fields as its parameters.
+ * named after it (`composePrompt` in `page.ts`), where the studio shows it sent at once and, for a
+ * visitor not signed in yet, answers it before asking for an account (`studio/GuestStudio.tsx`).
+ * Without a script the form still opens a project, with the idea alone: it names that address as
+ * its action and its fields as its parameters.
  *
  * As in a chat composer, Enter sends and Shift+Enter breaks the line, and the wordmark reacts to the
- * field taking the focus and the pointer reaching the button (`lib/mood.ts`).
+ * field taking the focus and the pointer reaching the button (`lib/mood.ts`); the focus also wakes
+ * the control plane (`wakeControlPlane`).
  * @module
  */
 import { useId, type KeyboardEvent, type Ref, type SubmitEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
+import { wakeControlPlane } from '../lib/wake';
 import { express } from '../lib/mood';
 import { ANIMATION } from '../lib/moody';
 import { DASHBOARD_PATH } from '../lib/supabase';
@@ -99,6 +103,7 @@ export function Composer({ id, idea, styleId, onIdea, onStyle, fieldRef, action 
           onKeyDown={onKeyDown}
           onFocus={() => {
             express(ANIMATION.surprised);
+            wakeControlPlane();
           }}
         />
         <div className="flex items-center gap-2 border-t border-line px-3 py-3">

@@ -52,7 +52,7 @@ const FACTS: readonly Note[] = [
   {
     icon: Gift,
     title: 'Start free',
-    body: `${creditCount(catalog.signup_credits)} credits when you sign up. No card needed.`,
+    body: `${creditCount(catalog.signup_credits)} credits for your first pictures. No card needed.`,
   },
   {
     icon: Plus,
@@ -98,7 +98,7 @@ export function Pricing() {
           id="pricing-title"
           eyebrow="Pricing"
           title="Start free. Pick a plan when you need more."
-          lede={`Every account starts with ${creditCount(catalog.signup_credits)} free credits. After that, a monthly plan adds more each month. One balance pays for everything.`}
+          lede={`Every account starts with ${creditCount(catalog.signup_credits)} free credits for its first pictures. Engines and video come with a monthly plan, which adds credits each month. One balance pays for everything.`}
         />
 
         <ul className="mt-12 grid gap-5 md:grid-cols-3">

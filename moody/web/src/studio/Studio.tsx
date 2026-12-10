@@ -44,13 +44,19 @@
  * of them offers anything. A return from a payment page (`?billing=`) is settled as the studio opens and
  * celebrated once (`billing/useCheckoutReturn.ts`, `billing/Celebration.tsx`).
  *
+ * A visitor who wrote a first prompt before signing in arrives with it (`GuestStudio.tsx`): the reply
+ * they were written becomes a new project's first two messages (`GuestHandover`), which opens with
+ * the whole reply, the message box focused, and a polite word that they are signed in; where no
+ * reply was written, or it is gone, the prompt is sent as a new project's first message.
+ *
  * It is written against the {@link ControlPlane} interface and renders the same whatever answers
  * it: the HTTP client, the demo's fixtures, or none at all (no API address in the build), which it
  * says in one notice and requests nothing.
  * @module
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import type { ControlPlane } from '../lib/api';
+import type { ControlPlane, GuestReplyKey, Project } from '../lib/api';
+import type { GuestService } from '../lib/guest';
 import { brand, catalog, findDiscipline, shortcutDiscipline, type Discipline, type Shortcut } from '../lib/catalog';
 import { engineInAddress } from '../lib/engineHost';
 import { isBoolean, isNumber } from '../lib/narrow';
@@ -62,7 +68,8 @@ import { CreditsWayContext, wayFor, type CreditsOffer, type CreditsWay } from '.
 import { useCheckoutReturn } from './billing/useCheckoutReturn';
 import { useMediaQuery, usePreference } from './hooks';
 import { useKeepLastKnown, type Keeping } from './lastKnown';
-import type { ProjectDraft } from './deeplink';
+import { SEND_FIRST, type ProjectDraft } from './deeplink';
+import { GuestHandover } from './GuestStudio';
 import { NewChat } from './NewChat';
 import { ErrorNotice, Notice } from './Notice';
 import { Placeholder } from './Placeholder';
@@ -70,7 +77,6 @@ import { SettingsDialog } from './settings/SettingsDialog';
 import { AGENT, BILLING, CONNECTIONS, PROFILE, targetInAddress, writeTabToAddress, type SettingsTarget } from './settings/tabs';
 import { Sidebar } from './Sidebar';
 import type { StreamStandIn } from './Stage';
-import { Uninvited } from './Uninvited';
 import { PROJECT_PARAMETER, connected, useAccount, useAgentChoices, useEpic, useGitHub, useProjects } from './useAccount';
 import { AGENT_OFF, SidebarButton, Workspace, type FirstMessage } from './Workspace';
 
@@ -104,6 +110,8 @@ interface StudioProps {
   draft: ProjectDraft | null;
   /** Called once that draft has been used or dismissed. */
   onDraftDone: () => void;
+  /** The control plane's routes for a reply written before a sign-in, which a draft may claim; `null` for none. */
+  guest: GuestService | null;
   /** The outcome of a return from GitHub, shown once. */
   githubReturned: GitHubReturn;
   /** The outcome of a return from connecting Epic, shown once. */
@@ -154,6 +162,7 @@ export function Studio({
   onSignOut,
   draft,
   onDraftDone,
+  guest,
   githubReturned,
   epicReturned,
   socialReturned,
@@ -174,8 +183,14 @@ export function Studio({
   // The new conversation shown in place of the open project, keyed so that each "New project" opens a fresh one; a
   // link that names no kind opens on one with its prompt.
   const [newChat, setNewChat] = useState<{ key: number; text: string } | null>(() =>
-    draft !== null && linkedKind(draft) === null ? { key: 1, text: draft.prompt ?? '' } : null,
+    draft !== null && draft.guest === undefined && linkedKind(draft) === null ? { key: 1, text: draft.prompt ?? '' } : null,
   );
+  // A reply written before the sign-in, while it becomes a project.
+  const [handover, setHandover] = useState<{ prompt: string | null; key: GuestReplyKey } | null>(() =>
+    draft?.guest === undefined || draft.guest === SEND_FIRST ? null : { prompt: draft.prompt ?? null, key: draft.guest },
+  );
+  // The project such a reply became, which opens with its message box focused.
+  const [arrived, setArrived] = useState<string | null>(null);
   // Whether the link's draft has been started yet, which waits for the project list.
   const linkTaken = useRef(false);
   // What Settings is open on, or `null` while it is closed; a link that names a tab opens it there.
@@ -226,7 +241,7 @@ export function Studio({
   // A new conversation stands in for the open project, and an account with no project opens on one.
   const blank = selected === null && client !== null && projects.status === 'ready' && !awaited;
   const chat = newChat ?? (blank ? { key: 0, text: '' } : null);
-  const open = chat === null ? selected : null;
+  const open = chat === null && handover === null ? selected : null;
   useKeepLastKnown(
     client,
     keeping?.owner ?? null,
@@ -343,6 +358,48 @@ export function Studio({
     openMade(made.id, first);
   };
 
+  /**
+   * Makes a project of what a visitor wrote before signing in, with no reply to claim, and sends
+   * it as the project's first message; in the kind the link named, where it named one.
+   *
+   * @param prompt What they wrote.
+   * @param first The draft it came with.
+   */
+  const sendFirst = (prompt: string, first: ProjectDraft): void => {
+    if (prompt.trim() === '') {
+      startNewChat();
+      return;
+    }
+    const kind = linkedKind(first);
+    projects
+      .create(
+        kind === null
+          ? {}
+          : { discipline: kind.discipline.id, ...(kind.format === undefined ? {} : { format: kind.format }) },
+      )
+      .then((made) => {
+        openMade(made.id, { text: prompt, send: true, files: [] });
+      })
+      .catch(() => {
+        startNewChat(prompt);
+      });
+  };
+
+  const claimReply = useCallback((key: GuestReplyKey): Promise<Project> => projects.create({ guest: key }), [projects]);
+  const replyClaimed = useCallback(
+    (project: Project): void => {
+      setHandover(null);
+      setArrived(project.id);
+      select(project.id);
+    },
+    [select],
+  );
+  const replyGone = (): void => {
+    const prompt = handover?.prompt ?? '';
+    setHandover(null);
+    sendFirst(prompt, draft ?? {});
+  };
+
   // A link that names a kind starts it once the list is read, so that a project of that kind still waiting is found.
   useEffect(() => {
     if (draft === null || linkTaken.current || client === null || projects.status !== 'ready') {
@@ -352,6 +409,15 @@ export function Studio({
     onDraftDone();
     const kind = linkedKind(draft);
     const prompt = draft.prompt ?? '';
+    if (draft.guest !== undefined) {
+      // Written before a sign-in: a reply to claim is the handover's; none is sent as the first message.
+      if (draft.guest === SEND_FIRST) {
+        window.setTimeout(() => {
+          sendFirst(prompt, draft);
+        }, 0);
+      }
+      return;
+    }
     if (kind !== null) {
       // Started as a task of its own, so that this render is not changed under it; nothing cancels it.
       window.setTimeout(() => {
@@ -369,10 +435,6 @@ export function Studio({
   const takeSocialReturn = useCallback(() => {
     setSocialReturn(null);
   }, []);
-
-  if (account.refused !== null) {
-    return <Uninvited message={account.refused} onRetry={account.refreshMe} onSignOut={onSignOut} />;
-  }
 
   const clampedWidth = Math.min(PANE_MAX, Math.max(PANE_MIN, paneWidth));
   const paneFolded = narrow ? !panelsShown : paneCollapsed;
@@ -426,7 +488,18 @@ export function Studio({
         />
 
         <div className="contents" inert={narrow && drawerOpen}>
-          {chat !== null ? (
+          {handover !== null ? (
+            <GuestHandover
+              prompt={handover.prompt}
+              replyKey={handover.key}
+              service={guest}
+              ready={client !== null && projects.status !== 'loading'}
+              claim={claimReply}
+              onClaimed={replyClaimed}
+              onGone={replyGone}
+              onOpenSidebar={narrow ? openDrawer : null}
+            />
+          ) : chat !== null ? (
             <NewChat
               key={chat.key}
               initialText={chat.text}
@@ -470,6 +543,7 @@ export function Studio({
                 }
               }}
               firstMessage={firstMessage?.project === open.id ? firstMessage : null}
+              arrived={arrived === open.id}
               onFirstMessageTaken={takeFirstMessage}
               onConnections={() => {
                 setSettings({ tab: CONNECTIONS.id });

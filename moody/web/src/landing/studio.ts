@@ -13,8 +13,8 @@
  * available to anyone; every other discipline says its engines are on the way, whatever its own
  * list holds. Every way into the product from the page is one address, the app's
  * (`/app/?discipline=<id>&format=<format>&prompt=<text>`): the app opens a new project of that
- * kind with the prompt waiting in its message box, and asks a signed-out visitor to sign up first,
- * so the page needs no account state to send someone on.
+ * kind, and for a signed-out visitor shows the prompt sent and answers it before asking them to
+ * sign up (`studio/GuestStudio.tsx`), so the page needs no account state to send someone on.
  * @module
  */
 import {

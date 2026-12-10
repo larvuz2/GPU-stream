@@ -34,7 +34,9 @@
  * and leads from each file back to the entry it appeared in (`reveal`).
  *
  * A project created from a link into the studio arrives with its first message, which is sent
- * once the project is open, so it shows as sent at once.
+ * once the project is open, so it shows as sent at once. One that a visitor's first reply became
+ * as they signed in (`arrived`) opens with that reply in full, the message box focused, and a
+ * polite word that they are signed in.
  *
  * A page the agent published opens in a viewer that takes the right column's place
  * (`ArtifactViewer.tsx`): when the person opens its card, or, on a wide screen, as the agent
@@ -58,6 +60,9 @@
  * While subagents work, the tag over the composer that counts them leads to the Subagents panel the
  * same way, unfolding it and showing the right column (on a narrow screen, its view).
  *
+ * A step of the agent's refused for want of a plan (a cloud engine, a video) opens the plans as it
+ * arrives, once per such step, beside the line it leaves in the conversation.
+ *
  * Files dropped anywhere on the center pane, the conversation or the composer, are attached to
  * the next message (`useAttachments.ts`), which the composer shows and sends.
  * @module
@@ -75,9 +80,10 @@ import {
   type Session,
   type TurnLimit,
 } from '../lib/api';
-import { AUTO_REGION, asksKind, findDiscipline } from '../lib/catalog';
+import { AUTO_REGION, asksKind, brand, findDiscipline } from '../lib/catalog';
 import { ENGINE_PARAMETER, engineInAddress } from '../lib/engineHost';
 import { ArtifactViewer } from './ArtifactViewer';
+import { useCreditsWay } from './billing/credits';
 import { Composer } from './Composer';
 import { Conversation } from './Conversation';
 import { AgentEnvironment } from './EnvironmentAgent';
@@ -182,6 +188,8 @@ interface WorkspaceProps {
   firstMessage: FirstMessage | null;
   /** Called once the first message has been sent or put in the composer. */
   onFirstMessageTaken: () => void;
+  /** Whether the project is the one a first reply written before the sign-in just became. */
+  arrived?: boolean;
   /** Opens Settings on Connections, where the accounts the agent's connectors stand on are managed. */
   onConnections: () => void;
   /** Opens Settings on the Agent tab, at the limit a turn reached, or `null` where there are none to set. */
@@ -208,6 +216,8 @@ export function Workspace(props: WorkspaceProps) {
       window.history.replaceState(null, '', address);
     }
   }, []);
+  // A step the agent could not take without a plan opens the plans as it is refused.
+  const creditsWay = useCreditsWay();
   const socials = useSocials(
     client,
     project.id,
@@ -231,6 +241,9 @@ export function Workspace(props: WorkspaceProps) {
           open?.name === artifact.name && !open.leaving ? open : { name: artifact.name, takeFocus: false, leaving: false },
         );
       }
+    },
+    onPlanNeeded: () => {
+      creditsWay?.open();
     },
     onBrowserRequest: (request) => {
       const played = gameRef.current;
@@ -671,7 +684,13 @@ export function Workspace(props: WorkspaceProps) {
             onSubagents={() => {
               reveal('working', workingRef);
             }}
+            autoFocus={props.arrived === true}
           />
+          {props.arrived === true ? (
+            <p className="sr-only" role="status">
+              Signed in. {brand}&rsquo;s reply is above the message box.
+            </p>
+          ) : null}
         </main>
 
         <Stage

@@ -43,7 +43,8 @@
  * `AgentModels`), and its subagents. A turn that stopped
  * at one of the person's own limits (an `error` that names the `limit`) is no failure: its line is
  * a caution, not an error, and offers the dialog where that limit is set, beside the message where
- * both fit on a line and under it on a phone.
+ * both fit on a line and under it on a phone. A step refused for want of a plan (`limit: 'plan'`:
+ * a cloud engine, a video) is a quiet line with the way to one, since the turn goes on past it.
  *
  * A page the agent published (`artifact`) is a small card that opens it beside the conversation
  * (`ArtifactViewer.tsx`); the card of an older version opens the newest.
@@ -97,7 +98,7 @@
  * @module
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowDown, Check, ChevronRight, CircleAlert, Clock, Copy, Lock, MonitorPlay, Play } from 'lucide-react';
+import { ArrowDown, Check, ChevronRight, CircleAlert, Clock, Copy, Lock, MonitorPlay, Play, Sparkles } from 'lucide-react';
 import { MoodyFace } from '../components/Moody';
 import { ArtifactCard } from './ArtifactViewer';
 import { MoodyEyes } from '../components/MoodyEyes';
@@ -746,7 +747,7 @@ interface ActivityLineProps {
  * @param props The component's props.
  * @returns The list item.
  */
-function ActivityLine({ activity }: ActivityLineProps) {
+export function ActivityLine({ activity }: ActivityLineProps) {
   const shown = showActivity(activity.activity);
   return (
     <li className="activity-line mt-2" role="status">
@@ -783,7 +784,7 @@ interface UserMessageProps {
  * @param props The component's props.
  * @returns The list item.
  */
-function UserMessage({ text, queue, attachments, assets, onOpen, pending = false }: UserMessageProps) {
+export function UserMessage({ text, queue, attachments, assets, onOpen, pending = false }: UserMessageProps) {
   return (
     <li className={pending ? 'mt-5' : 'mt-5 first:mt-0'}>
       <MessageAttachments ids={attachments} assets={assets} onOpen={onOpen} pending={pending || queue !== null} />
@@ -1180,6 +1181,9 @@ function Entry({
       if (limit === 'credits') {
         return <CreditsStop message={item.message} />;
       }
+      if (limit === 'plan') {
+        return <PlanStop message={item.message} />;
+      }
       return limit === null ? (
         <li className="pl-10">
           <Notice tone="bad">{item.message}</Notice>
@@ -1234,6 +1238,30 @@ function CreditsStop({ message }: { message: string }) {
   );
 }
 
+/**
+ * Renders the quiet line a step that needs a plan leaves in the conversation (a cloud engine, a
+ * video), with the way to one. The turn goes on past it, so it is no warning: one line in the
+ * agent's gutter, its words and the button that opens the plans.
+ *
+ * @param props The component's props.
+ * @param props.message What the control plane said.
+ * @returns The list item.
+ */
+function PlanStop({ message }: { message: string }) {
+  const way = useCreditsWay();
+  return (
+    <li className="plan-stop pl-10" data-limit="plan">
+      <Sparkles className="size-3.5 flex-none text-lavender" aria-hidden="true" />
+      <span className="min-w-0 flex-1">{message}</span>
+      {way === null ? null : (
+        <button type="button" className="link flex-none font-semibold" onClick={way.open}>
+          {way.label}
+        </button>
+      )}
+    </li>
+  );
+}
+
 /** Props of {@link AgentRow}. */
 interface AgentRowProps {
   /** Whether it starts a run of the agent's entries, which shows its mark. */
@@ -1254,7 +1282,7 @@ interface AgentRowProps {
  * @param props The component's props.
  * @returns The list item.
  */
-function AgentRow({ first, mark, entry, card = false, children }: AgentRowProps) {
+export function AgentRow({ first, mark, entry, card = false, children }: AgentRowProps) {
   return (
     <li className={cx('flex gap-3', first && 'mt-5 first:mt-0')} data-entry={entry} data-card={card ? '' : undefined}>
       {mark === undefined ? (

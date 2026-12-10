@@ -124,8 +124,8 @@ steps it may take (`profiles.turn_budget_usd`, `profiles.turn_limit`), then
 which keeps a person's name and the settings they changed (`profiles.name`,
 `profiles.settings`), then
 [`20261129000000_invites.sql`](supabase/migrations/20261129000000_invites.sql),
-which adds the list of who is invited (`invites`) for a deployment open by
-invitation (below), then `20261130000000_browser_engines.sql`,
+which adds the list of invites (`invites`, whose credits still set what an
+invited account starts with), then `20261130000000_browser_engines.sql`,
 `20261201000000_queued_messages.sql`, and `20261201000001_attachments.sql`,
 each of which says at its top what it adds, then
 [`20261202000000_linked_turn.sql`](supabase/migrations/20261202000000_linked_turn.sql),
@@ -134,9 +134,14 @@ then
 [`20261203000000_many_machines.sql`](supabase/migrations/20261203000000_many_machines.sql),
 which lifts the cap of one machine per account, then the later ones in date
 order, each of which says at its top what it adds; the newest,
-[`20261217000000_transcript_start.sql`](supabase/migrations/20261217000000_transcript_start.sql),
-has a resumed session read its transcript from its last compaction on
-(`moody_transcript_start`). A project that already ran the earlier ones runs
+[`20261218100000_signup_grant.sql`](supabase/migrations/20261218100000_signup_grant.sql),
+gives the free credits once per person and lets an operator exempt an account
+from the plan (`profiles.plan_free`), after
+[`20261218000000_guest_replies.sql`](supabase/migrations/20261218000000_guest_replies.sql),
+which keeps a signed-out visitor's first reply for an hour under its caps
+(`STUDIO.md`, "Contract: a signed-out visitor's first reply"). Apply both before
+deploying the control plane that reads them: without the first, every new
+account starts with no credits. A project that already ran the earlier ones runs
 only those it has not. `github_app` deletes the GitHub connections an OAuth
 App made before, whose users connect again. `agent_loop` drops
 `agent_messages`, the conversation the agent replayed to the model before it
@@ -149,25 +154,23 @@ Site URL to the site's address and add
 ways people may sign in: Google, GitHub, and email (a password or a magic
 link). The sign-in dialog reads which are on from the project and offers those
 and no other, so a project with Google alone shows one button. Leave "Confirm
-email" on: an account's address is who it is to the team's apps and to the
-invite list, which holds only while a sign-up has to prove its address.
+email" on: an account's address is who it is to the team's apps, and the free
+credits are given once per address, which holds only while a sign-up has to
+prove it. Under Attack Protection, turn on captcha with Cloudflare Turnstile
+and the same site's secret.
 
-**Opening by invitation.** With `MOODY_INVITE_ONLY` set (below), the control
-plane serves an account only while its address is a row of `invites`, and
-answers everything else with 403; the site shows that person a page that says
-so in place of the studio. Invite someone by adding the address they sign in
-with, in lowercase, in the table editor or in SQL:
+**Sign-up is open.** Anyone who signs in gets an account, with the catalog's
+`signup_credits` once per person (`STUDIO.md`). An invite still sets what an
+account starts with where that is not the sign-up credits; leave `credits`
+null for those:
 
 ```sql
-insert into invites (email, credits, note) values ('mara@example.com', 300, 'first testers');
+insert into invites (email, credits, note) values ('mara@example.com', 1000, 'first testers');
 ```
 
-`credits` is what the account starts with where that is not the catalog's
-`signup_credits`; leave it null for those. It is read once, when the person
-first signs in. Deleting the row keeps the person out from their next sign-in,
-within a minute for a page already open and at once for an API key, and leaves
-their projects as they were. Nothing of the list is in this repository or in
-the Secret, so inviting someone needs no deploy.
+It is read once, when the person first signs in. To let an account start cloud
+engines and make video without a plan (a tester, a partner), set its
+`profiles.plan_free` in the table editor.
 
 **Modal.** Edit the Secret named `moody` (the deploy below needs it to exist)
 and set:
@@ -201,8 +204,11 @@ and set:
 | `EPIC_GITHUB_CLIENT_ID`, `EPIC_GITHUB_CLIENT_SECRET` | The client ID and a client secret of the OAuth App that reads packages, through which a user's own copy of Unreal Engine is pulled (below) |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | The client ID and secret of the Discord application through which a person picks a channel for a project's socials on Discord's own page (below); without them a channel is connected by its webhook's address. Socials need `MOODY_SECRET_KEY`, which seals each channel's webhook |
 | `UPLOAD_POST_API_KEY` | Upload-Post's API key, through which a project connects and posts to Instagram, TikTok, YouTube, and X (below); without it those networks are not offered. It never leaves the control plane |
-| `MOODY_SECRET_KEY` | A long random string (`python -c 'import secrets; print(secrets.token_urlsafe(48))'`) that signs GitHub's `state` and encrypts the tokens GitHub grants and the Anthropic keys people bring (`STUDIO.md`). Changing it disconnects every GitHub and Epic connection, which their users connect again, and drops every person's own Anthropic key, whose turns run on Moody's key until they add it again, and every account's secrets, which their agents no longer get until they are set again. Without it, nobody can bring their own key or keep a secret |
-| `MOODY_INVITE_ONLY` | `true` to serve only the accounts the database's `invites` names (above); unset, anyone who signs in gets an account |
+| `MOODY_SECRET_KEY` | A long random string (`python -c 'import secrets; print(secrets.token_urlsafe(48))'`) that signs GitHub's `state` and encrypts the tokens GitHub grants and the Anthropic keys people bring (`STUDIO.md`). Changing it disconnects every GitHub and Epic connection, which their users connect again, and drops every person's own Anthropic key, whose turns run on Moody's key until they add it again, and every account's secrets, which their agents no longer get until they are set again, and starts the count of who had the free credits anew, since inboxes and networks are kept as hashes under it. Without it, nobody can bring their own key or keep a secret, and no signed-out first reply is written |
+| `MOODY_TURNSTILE_SECRET`, `MOODY_TURNSTILE_SITE_KEY` | The secret and the public site key of a Cloudflare Turnstile site for the site's domain. With both (and `MOODY_SECRET_KEY`), a signed-out visitor's first prompt is answered before they sign in (`STUDIO.md`); without either, the page asks them to sign in first. The site key is served to the page by `/v1/health` |
+| `MOODY_GUEST_HOUR_CAP`, `MOODY_GUEST_DAY_CAP` | A network's signed-out first replies an hour and a day, `3` and `10` unless set |
+| `MOODY_GUEST_DAY_USD` | What the signed-out first replies may cost across everyone in a day, in dollars, `25` unless set |
+| `MOODY_SIGNUP_GRANTS_PER_NETWORK` | How many new accounts from one network a day are given the sign-up credits, `3` unless set |
 | `MOODY_TEAM_EMAILS` | The accounts, by email and comma-separated, that may start apps of status `team` (Nuke) |
 | `MOODY_NUKE_SEATS` | Nuke sessions that may be open at once across all users, `2` unless set: the seats its license has |
 | `MOODY_WORKSPACE_CAPACITY` | The agents' workspaces that may run at once across all users, `50` unless set, apart from `MOODY_CAPACITY`; more are queued |

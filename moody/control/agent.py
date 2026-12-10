@@ -413,6 +413,7 @@ from service import (
     MEGABYTE,
     OPEN,
     OUT_OF_CREDITS_CALL,
+    PLAN_NEEDED_CALL,
     PLAN_STATUSES,
     PREVIEWS,
     PUBLISH_SECONDS,
@@ -424,6 +425,7 @@ from service import (
     WORKSPACE as WORKSPACE_ID,
     Catalog,
     Config,
+    PlanNeeded,
     Refused,
     Sessions,
     User,
@@ -443,7 +445,7 @@ from transcript import Transcript
 from treg import SEARCH_LISTED as TREG_LISTED, SEARCH_MOST as TREG_MOST, NotFetched, TooLarge as TregTooLarge, Treg, TregRefused, urls_in
 from treg import Upload as TregUpload, forwardable as treg_forwardable, media_type_of
 import treg as treg_module
-from turn import BUILT_INS, CREDITS_STOPPED, STOPPED, Job, Subagent, ToolSpec
+from turn import BUILT_INS, CREDITS_NEEDED, CREDITS_STOPPED, PLAN_STOPPED, STOPPED, Job, Subagent, ToolSpec
 import unreal
 
 # Where a charge that failed, or a balance that could not be read, is told, at WARNING
@@ -559,6 +561,9 @@ TREG_DEFAULT_USD = 0.2
 # The tools that spend the person's credits on a provider of Moody's, each refused before it reaches the provider at a
 # balance of nothing (`Turn.spent_out`); `connector_call` is refused where the relay counts it (`Sessions.connector_admit`)
 SPENDING_TOOLS = frozenset({"generate_image", "generate_video", "generate_audio", "fal_run", "game_character", "game_prop", "treg_call"})
+# The tools that need a plan whatever they are asked for (`Sessions.has_plan`); `fal_run` and `treg_call` need one for a
+# video model alone, and `engine_start` and `workspace` for a cloud machine, which each refuses where it knows
+PLAN_TOOLS = frozenset({"generate_video"})
 # The margin item a generation tool's work is charged under, by what it makes
 MADE_ITEMS = {"image": "images", "video": "videos", "audio": "sound"}
 TREG_MOST_USD = 25.0
@@ -2945,6 +2950,8 @@ class Turn:
         self.shown = False
         # The engines this turn asked to stop, which the end of the turn does not raise as open again
         self.stopping: set[str] = set()
+        # The limits a refused call has shown the page this turn (`Agent.run_tool`), each once
+        self.limits_shown: set[str] = set()
         # The subagent the tool running on this thread was called by, where it was one; the call running on it
         # (`call_id`), and what that call was charged, as its `tool_end` says (`charge`)
         self.actor = threading.local()
@@ -3617,6 +3624,8 @@ class Agent:
                 *([f"A video edited by code is made in: {self.app_name(editor)} (app `{editor}`)"] if editor else []),
                 *(f'The person turned on "{label}" in Settings: follow the skill `{skill}`' for label, skill in asked),
                 f"Credits the person has: {credits}",
+                "Cloud machines, your workspace, and video: "
+                + ("open" if account["has_plan"] else "not open for this account yet; work without them, and a browser-tab engine is open"),
                 f"The person no longer wants to be asked before: {', '.join(always) or '(nothing; they are asked each time)'}",
                 "Plan:",
                 *(plan or ["- (empty)"]),
@@ -3808,9 +3817,17 @@ class Agent:
         (`within_reach`), on both loops. A tool that spends is refused at a
         balance of nothing before it reaches its provider (`SPENDING_TOOLS`),
         and what a call was charged (`Turn.charged`) is in its `tool_end` as
-        the provider's cost (`cost_usd`) and the credits (`credits`). What the
-        call answers, refusals and failures included, has the account's
+        the provider's cost (`cost_usd`) and the credits (`credits`). A video
+        needs a plan (`PLAN_TOOLS`, and the tools that refuse `PlanNeeded`
+        themselves), and is refused before it reaches its provider too. What
+        the call answers, refusals and failures included, has the account's
         secrets redacted before the model or the log sees it (`Turn.redact`).
+
+        The agent never talks about money: the page does (`limited`). A call
+        refused for a plan is answered `PLAN_NEEDED_CALL`, and one refused at
+        a balance of nothing (any 402 but a plan's) `OUT_OF_CREDITS_CALL`,
+        whatever words the refusal had for the page, and the page is shown the
+        limit as an `error` event once a turn.
         """
         with turn.acting(agent_id):
             turn.actor.call_id, turn.actor.charge = call_id, None
@@ -3821,6 +3838,8 @@ class Agent:
                     raise Refused(409, f"Only the agent itself can use {name}. Put what you need from the person in your report.")
                 if name in SPENDING_TOOLS and turn.spent_out():
                     raise Refused(402, OUT_OF_CREDITS_CALL)
+                if name in PLAN_TOOLS:
+                    self.sessions.plan_needed(turn.user)
                 given = {key: value for key, value in arguments.items() if not (key == "description" and name in TITLED)}
                 began, pictures = time.monotonic(), turn.pictures
                 result: Result = self.serving(name, given)(turn, **given)
@@ -3829,7 +3848,7 @@ class Agent:
                 elif on_machine(arguments):
                     turn.unseen_work(time.monotonic() - began)
             except Refused as refused:
-                result = Result(refused.message, refused.message, ok=False)
+                result = Result(self.limited(turn, refused), refused.message, ok=False)
             except GitHubError as error:
                 refused = self.sessions.github_refusal(error)
                 result = Result(refused.message, refused.message, ok=False)
@@ -3847,6 +3866,24 @@ class Agent:
                 ended["media"] = result.media
             turn.event("tool_end", ended)
         return result
+
+    def limited(self, turn: Turn, refused: Refused) -> str:
+        """What the agent is told of a refused call, and the page shown the limit it met, once a turn.
+
+        A plan's refusal is `PLAN_NEEDED_CALL` with `PLAN_STOPPED`, and any
+        other 402 is a balance of nothing, `OUT_OF_CREDITS_CALL` with
+        `CREDITS_NEEDED`; the turn goes on, so the agent can say the step
+        waits on the person and carry on without it. Any other refusal is
+        told as it is.
+        """
+        if refused.status != 402:
+            return refused.message
+        plan = isinstance(refused, PlanNeeded)
+        shown = dict(PLAN_STOPPED if plan else CREDITS_NEEDED)
+        if shown["limit"] not in turn.limits_shown:
+            turn.limits_shown.add(shown["limit"])
+            turn.event("error", shown)
+        return PLAN_NEEDED_CALL if plan else OUT_OF_CREDITS_CALL
 
     def serving(self, name: str, arguments: dict[str, Any]) -> Callable[..., Result]:
         """The method that runs a call: the tool's own, or its form for an engine in the person's browser.
@@ -5023,6 +5060,8 @@ class Agent:
             Refused: as `fal_input`, `save_target`, and `require_generator` do.
         """
         found, arguments, sent = self.fal_input(turn, endpoint, input, references)
+        if fal_item(found.category) == "videos":
+            self.sessions.plan_needed(turn.user)
         target = self.save_target(turn, save_to)
         output, files, left, credits = self.fal_ran(turn, found, arguments, sent)
         stem = ((target or {}).get("tag") or found.id.rsplit("/", 1)[-1]).lstrip("@")
@@ -5667,6 +5706,8 @@ class Agent:
         charged: list[float | None] = []
         try:
             item = self.treg_item(tool)
+            if item == "videos":
+                self.sessions.plan_needed(turn.user)
             called = treg.call(
                 tool, input, max_usd, meta, turn.alive, TREG_WAIT_SECONDS, uploads=uploads, extra_headers=extra,
                 answered=lambda answer: charged.append(turn.charged(item, answer.cost_usd)),

@@ -104,6 +104,11 @@
     border-radius: 0.375rem;
   }
 
+  /* A modal takes focus itself when Tab cycles past its last control; its controls carry the ring, not its frame. */
+  dialog:focus-visible {
+    outline: none;
+  }
+
   button:not(:disabled),
   summary,
   label:has(input:not(:disabled)) {
@@ -986,6 +991,47 @@
     animation: fade-in 0.2s ease;
   }
 
+  /*
+   * A dialog over something to keep reading: low on the screen over a lighter backdrop, and on a
+   * phone a sheet from the bottom edge, its top corners rounded, at most three quarters of the
+   * height, so the first lines of what it stands over stay in view above it.
+   */
+  dialog.dialog-sheet {
+    --dialog-width: 25rem;
+    margin-block: auto 7dvh;
+    max-height: min(100dvh - 9rem, 40rem);
+    box-shadow:
+      0 24px 64px -12px rgb(0 0 0 / 0.7),
+      0 0 0 1px rgb(255 255 255 / 0.02);
+  }
+
+  dialog.dialog-sheet::backdrop {
+    background: linear-gradient(to bottom, rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.55) 55%, rgb(0 0 0 / 0.7));
+  }
+
+  @media (max-width: 639.98px) {
+    dialog.dialog-sheet {
+      width: 100vw;
+      max-height: 75dvh;
+      margin-block: auto 0;
+      border-width: 1px 0 0;
+      border-radius: 1.25rem 1.25rem 0 0;
+      overscroll-behavior: contain;
+    }
+
+    dialog.dialog-sheet[open] {
+      animation: sheet-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+  }
+
+  /* Where a Turnstile check draws itself, for a visitor Cloudflare asks to act (`lib/turnstile.ts`). */
+  .turnstile-holder {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 60;
+  }
+
   /* The FAQ's disclosure: the mark turns from a plus to a minus when it is open. */
   .faq summary {
     list-style: none;
@@ -1052,6 +1098,12 @@
 @keyframes fade-in {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
   }
 }
 

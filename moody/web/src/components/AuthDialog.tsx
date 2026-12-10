@@ -12,10 +12,19 @@
  * there, and a password sign-in navigates there itself. A sign-up that Supabase holds for email
  * confirmation shows a "check your inbox" state instead. The dialog offers the ways the Supabase
  * project has turned on and no other (`signInWays`), so a project that takes Google alone shows
- * one button; the read starts when the page mounts the dialog, and a visitor who opens it before
- * the answer sees the form wait rather than change under their hand. A build without a Supabase
- * project has no form to offer, so the dialog says that sign-ups open soon rather than showing one
- * that cannot work.
+ * one button; the read starts when the page mounts the dialog, and until it answers the dialog
+ * shows its title and nothing in the place of the ways, which then appear. A build without a
+ * Supabase project has no form to offer, so the dialog says that sign-ups open soon rather than
+ * showing one that cannot work.
+ *
+ * The studio opens the same form for a visitor who wrote a first prompt before signing in
+ * (`guest`, `studio/GuestStudio.tsx`): with the wordmark over a title and a line of its own, low
+ * on the screen so the conversation above it stays in view, and as a sheet from the bottom on a
+ * phone. The providers and the email links return to the address the studio names, which carries
+ * the first reply's key, and a password sign-in calls back rather than leaving the page, so the
+ * conversation carries on where it is. A click outside does not close it; Escape and its close
+ * button do, and what that leaves is the studio's to say. In the demo every way signs in at once,
+ * with no Supabase project.
  * @module
  */
 import { useEffect, useId, useRef, useState, type SubmitEvent, type ReactNode } from 'react';
@@ -27,6 +36,7 @@ import { supabaseConfig } from '../lib/env';
 import { DASHBOARD_PATH, dashboardUrl, loadSupabase, signInWays, type SignInWays } from '../lib/supabase';
 import { BrandMark } from './Brand';
 import { Dialog } from './Dialog';
+import { MoodyLogo } from './Moody';
 
 /** Which of its two forms the dialog shows. */
 export type AuthMode = 'sign-up' | 'sign-in';
@@ -45,6 +55,20 @@ type Outcome =
 /** The shortest password the sign-up form accepts before Supabase applies the project's own rule. */
 const MIN_PASSWORD_LENGTH = 8;
 
+/** What the dialog is, for a visitor who wrote a first prompt before signing in. */
+export interface GuestSignIn {
+  /** The title. */
+  title: string;
+  /** The line under it. */
+  lede: string;
+  /** The absolute address the providers and the email links return to. */
+  returnTo: string;
+  /** Called once a sign-in completes on this page, as a password one does. */
+  onSignedIn: () => void;
+  /** Whether every way signs in at once, as the demo's do, with no Supabase project. */
+  demo: boolean;
+}
+
 /** Props of {@link AuthDialog}. */
 interface AuthDialogProps {
   /** The form to show, or `null` while the dialog is closed. */
@@ -53,7 +77,12 @@ interface AuthDialogProps {
   onClose: () => void;
   /** Called when the visitor switches between signing up and signing in. */
   onModeChange: (mode: AuthMode) => void;
+  /** What the dialog is for a visitor who wrote before signing in, or absent for the site's own. */
+  guest?: GuestSignIn;
 }
+
+/** The ways the demo offers: Google and an email, as a deployment that takes those two would. */
+const DEMO_WAYS: SignInWays = { google: true, github: false, email: true };
 
 /**
  * Renders the sign-up and sign-in dialog.
@@ -61,15 +90,32 @@ interface AuthDialogProps {
  * @param props The component's props.
  * @returns The dialog.
  */
-export function AuthDialog({ mode, onClose, onModeChange }: AuthDialogProps) {
+export function AuthDialog({ mode, onClose, onModeChange, guest }: AuthDialogProps) {
   const titleId = useId();
-  const ways = useSignInWays();
+  const ledeId = useId();
+  const demo = guest?.demo === true;
+  const read = useSignInWays(!demo);
+  const ways = demo ? DEMO_WAYS : read;
   return (
-    <Dialog open={mode !== null} onClose={onClose} labelledBy={titleId}>
-      {mode === null ? null : supabaseConfig === null ? (
+    <Dialog
+      open={mode !== null}
+      onClose={onClose}
+      labelledBy={titleId}
+      describedBy={guest === undefined ? undefined : ledeId}
+      sheet={guest !== undefined}
+      required={guest !== undefined}
+    >
+      {mode === null ? null : supabaseConfig === null && !demo ? (
         <OpeningSoon titleId={titleId} onClose={onClose} />
       ) : (
-        <AuthForm mode={mode} ways={ways} titleId={titleId} onModeChange={onModeChange} />
+        <AuthForm
+          mode={mode}
+          ways={ways}
+          titleId={titleId}
+          ledeId={ledeId}
+          onModeChange={onModeChange}
+          guest={guest}
+        />
       )}
     </Dialog>
   );
@@ -78,12 +124,13 @@ export function AuthDialog({ mode, onClose, onModeChange }: AuthDialogProps) {
 /**
  * Reads the ways to sign in that are on, once, for as long as the component is mounted.
  *
+ * @param wanted Whether to read them at all; the demo's are its own.
  * @returns The ways, or `null` until the project has answered.
  */
-function useSignInWays(): SignInWays | null {
+function useSignInWays(wanted: boolean): SignInWays | null {
   const [ways, setWays] = useState<SignInWays | null>(null);
   useEffect(() => {
-    if (supabaseConfig === null) {
+    if (supabaseConfig === null || !wanted) {
       return;
     }
     let current = true;
@@ -95,7 +142,7 @@ function useSignInWays(): SignInWays | null {
     return () => {
       current = false;
     };
-  }, []);
+  }, [wanted]);
   return ways;
 }
 
@@ -133,7 +180,7 @@ function OpeningSoon({ titleId, onClose }: OpeningSoonProps) {
         <button type="button" className="btn btn-primary" onClick={onClose}>
           Got it
         </button>
-        <a href="#apps" className="btn btn-ghost">
+        <a href="/#apps" className="btn btn-ghost">
           See the apps
         </a>
       </div>
@@ -149,8 +196,12 @@ interface AuthFormProps {
   ways: SignInWays | null;
   /** The `id` the dialog is titled by. */
   titleId: string;
+  /** The `id` the dialog is described by. */
+  ledeId: string;
   /** Called when the visitor switches to the other form. */
   onModeChange: (mode: AuthMode) => void;
+  /** What the dialog is for a visitor who wrote before signing in, or absent for the site's own. */
+  guest: GuestSignIn | undefined;
 }
 
 /**
@@ -184,7 +235,7 @@ async function attempt(run: (supabase: SupabaseClient) => Promise<Outcome>): Pro
  * @param props The component's props.
  * @returns The form.
  */
-function AuthForm({ mode, ways, titleId, onModeChange }: AuthFormProps) {
+function AuthForm({ mode, ways, titleId, ledeId, onModeChange, guest }: AuthFormProps) {
   const emailId = useId();
   const passwordId = useId();
   const emailInput = useRef<HTMLInputElement>(null);
@@ -197,6 +248,17 @@ function AuthForm({ mode, ways, titleId, onModeChange }: AuthFormProps) {
   const modeSwitch = useRef<HTMLButtonElement>(null);
   const waited = useRef(ways === null);
   const signingUp = mode === 'sign-up';
+  const returnTo = guest?.returnTo ?? dashboardUrl();
+
+  /** Finishes a sign-in made on this page: back to the studio's conversation, or on to the dashboard. */
+  function signedIn(): Outcome {
+    if (guest === undefined) {
+      window.location.assign(DASHBOARD_PATH);
+    } else {
+      guest.onSignedIn();
+    }
+    return { kind: 'leaving' };
+  }
 
   useEffect(() => {
     if (ways === null || !waited.current) {
@@ -233,11 +295,15 @@ function AuthForm({ mode, ways, titleId, onModeChange }: AuthFormProps) {
   async function continueWith(provider: Provider): Promise<void> {
     setBusy(provider);
     setError(null);
+    if (guest?.demo === true) {
+      settle(signedIn());
+      return;
+    }
     settle(
       await attempt(async (supabase) => {
         const { error: problem } = await supabase.auth.signInWithOAuth({
           provider,
-          options: { redirectTo: dashboardUrl() },
+          options: { redirectTo: returnTo },
         });
         return problem === null ? { kind: 'leaving' } : { kind: 'error', message: problem.message };
       }),
@@ -253,6 +319,10 @@ function AuthForm({ mode, ways, titleId, onModeChange }: AuthFormProps) {
     event.preventDefault();
     setBusy('password');
     setError(null);
+    if (guest?.demo === true) {
+      settle(signedIn());
+      return;
+    }
     settle(
       await attempt(async (supabase): Promise<Outcome> => {
         if (!signingUp) {
@@ -260,20 +330,18 @@ function AuthForm({ mode, ways, titleId, onModeChange }: AuthFormProps) {
           if (problem !== null) {
             return { kind: 'error', message: problem.message };
           }
-          window.location.assign(DASHBOARD_PATH);
-          return { kind: 'leaving' };
+          return signedIn();
         }
         const { data, error: problem } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: dashboardUrl() },
+          options: { emailRedirectTo: returnTo },
         });
         if (problem !== null) {
           return { kind: 'error', message: problem.message };
         }
         if (data.session !== null) {
-          window.location.assign(DASHBOARD_PATH);
-          return { kind: 'leaving' };
+          return signedIn();
         }
         // Supabase answers a sign-up for a registered address with a user that has no identities,
         // so that the response does not reveal the account to a stranger; the owner needs the hint.
@@ -292,11 +360,15 @@ function AuthForm({ mode, ways, titleId, onModeChange }: AuthFormProps) {
     }
     setBusy('magic-link');
     setError(null);
+    if (guest?.demo === true) {
+      settle(signedIn());
+      return;
+    }
     settle(
       await attempt(async (supabase) => {
         const { error: problem } = await supabase.auth.signInWithOtp({
           email,
-          options: { emailRedirectTo: dashboardUrl() },
+          options: { emailRedirectTo: returnTo },
         });
         return problem === null ? { kind: 'sent', what: 'magic-link' } : { kind: 'error', message: problem.message };
       }),
@@ -316,8 +388,12 @@ function AuthForm({ mode, ways, titleId, onModeChange }: AuthFormProps) {
           {sent === 'confirmation' ? 'We sent a confirmation link to ' : 'We sent a sign-in link to '}
           <strong className="font-semibold break-all text-fg">{email}</strong>.{' '}
           {sent === 'confirmation'
-            ? 'Open it to finish creating your account.'
-            : 'Open it on this device and you land in your studio.'}
+            ? guest === undefined
+              ? 'Open it to finish creating your account.'
+              : 'Open it to finish creating your account, and your project is there.'
+            : guest === undefined
+              ? 'Open it on this device and you land in your studio.'
+              : 'Open it and your project is there, with the whole reply.'}
         </p>
         <button
           type="button"
@@ -343,22 +419,29 @@ function AuthForm({ mode, ways, titleId, onModeChange }: AuthFormProps) {
     );
   return (
     <div>
-      <BrandMark className="h-6 text-fg" />
-      <h2 id={titleId} className="display mt-4 text-[1.7rem]">
-        {signingUp ? `Create your ${brand} account` : 'Welcome back'}
-      </h2>
-      <p className="lede mt-2 text-[0.9375rem]">
-        {signingUp
-          ? `Start with ${catalog.signup_credits} free credits. No card needed.`
-          : 'Sign in to open your studio.'}
-      </p>
-
-      {ways === null ? (
-        <p className="mt-6 flex items-center gap-2.5 text-sm text-muted" role="status">
-          <span className="spinner" aria-hidden="true" />
-          Getting sign-in ready
-        </p>
-      ) : null}
+      {guest === undefined ? (
+        <>
+          <BrandMark className="h-6 text-fg" />
+          <h2 id={titleId} className="display mt-4 text-[1.7rem]">
+            {signingUp ? `Create your ${brand} account` : 'Welcome back'}
+          </h2>
+          <p id={ledeId} className="lede mt-2 text-[0.9375rem]">
+            {signingUp
+              ? `Start with ${catalog.signup_credits} free credits. No card needed.`
+              : 'Sign in to open your studio.'}
+          </p>
+        </>
+      ) : (
+        <div className="text-center">
+          <MoodyLogo className="mx-auto h-11" />
+          <h2 id={titleId} className="display mt-4 text-[1.6rem] leading-tight">
+            {guest.title}
+          </h2>
+          <p id={ledeId} className="lede mx-auto mt-2 max-w-[21rem] text-[0.9375rem]">
+            {guest.lede}
+          </p>
+        </div>
+      )}
 
       <div ref={offered}>
         {providers ? (

@@ -21,6 +21,47 @@ declare global {
     readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string;
     /** The control plane's base URL, with no trailing slash. */
     readonly VITE_MOODY_API_URL?: string;
+    /** The Cloudflare Turnstile site key a signed-out visitor's first prompt is checked with. */
+    readonly VITE_TURNSTILE_SITE_KEY?: string;
+  }
+
+  interface Window {
+    /** Cloudflare Turnstile, once its script has loaded on the guest path (`lib/turnstile.ts`). */
+    turnstile?: TurnstileApi;
+  }
+
+  /** The part of Cloudflare Turnstile's script the page uses. */
+  interface TurnstileApi {
+    /**
+     * Renders a widget into a container and runs its check.
+     *
+     * @param container The element the widget is drawn in.
+     * @param options The site key and the callbacks the outcome arrives through.
+     * @returns The widget's identifier.
+     */
+    render: (container: HTMLElement, options: TurnstileOptions) => string | undefined;
+    /**
+     * Removes a widget.
+     *
+     * @param widget The widget's identifier.
+     */
+    remove: (widget: string) => void;
+  }
+
+  /** The options a Turnstile widget is rendered with. */
+  interface TurnstileOptions {
+    /** The site key. */
+    sitekey: string;
+    /** Shows the widget only where the visitor has to act, which an invisible site never asks. */
+    appearance?: 'always' | 'execute' | 'interaction-only';
+    /** Called with the token once the check passes. */
+    callback?: (token: string) => void;
+    /** Called when the check fails. */
+    'error-callback'?: () => void;
+    /** Called when a token expires unused. */
+    'expired-callback'?: () => void;
+    /** Called when the check runs out of time waiting for the visitor. */
+    'timeout-callback'?: () => void;
   }
 
   interface ImportMeta {

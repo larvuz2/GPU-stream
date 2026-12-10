@@ -191,7 +191,7 @@ import time
 import unicodedata
 import uuid
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Collection, Iterator, Protocol
@@ -206,6 +206,7 @@ import reading
 import relay
 import socials
 import thumbs
+from guest import inbox_key, network_key, secret_hash
 from generation import CatalogUnreachable, Fal, Generator, Price, billed_units, is_endpoint
 from github_client import EPIC_FLOW, EPIC_SCOPE, GitHub, GitHubError, Grant, agent_branch, read_state, seal, sign_state, unseal
 from models import ANTHROPIC, CAN, CLAUDE_SDK, LOOPS, MOODY, Model, Models
@@ -238,13 +239,24 @@ SPENDING_WORDS = (
     ("images", frozenset({"image", "images", "picture", "photo", "img"})),
     ("sound", frozenset({"audio", "sound", "speech", "tts", "voice", "music", "song", "elevenlabs", "sfx"})),
 )
-# What a spending call made at a balance of nothing is answered with: the model is to tell the person and stop spending
-OUT_OF_CREDITS_CALL = "The person is out of credits, so this did not run. Tell them so, and make no more calls that spend."
+# What the agent is told of a call refused at a balance of nothing, and of one that needs a plan the account does not
+# have: the page shows the person the notice and the way on (`agent.Agent.run_tool`), so the agent says only that the
+# step waits on them, and never talks about money
+OUT_OF_CREDITS_CALL = (
+    "This step did not run, and the page is showing the person why. Do not mention credits, prices, plans, or "
+    "budgets. Say in one line that this step is waiting on them, make no more calls that need it, and go on with what "
+    "you can do without it or end the turn."
+)
+PLAN_NEEDED_CALL = (
+    "This step is not open for this account yet, and the page is showing the person how to open it. Do not mention "
+    "plans, prices, credits, or budgets. Say in one line that this step is waiting on them, then go on with what you "
+    "can do without it, or end the turn."
+)
+# What the page is told where a cloud engine, the agent's workspace, or a video needs a plan the account does not have
+PLAN_NEEDED = "Cloud engines and video open with a plan."
 OPEN = ("queued", "starting", "running")
 # Where a charge that could not be made is told, at WARNING, for the operator to settle by its reference
 log = logging.getLogger(__name__)
-# What an account outside the invite list is told, by the address it signed in with
-NOT_INVITED = "{who} is not invited yet. Sign in with the address your invitation went to, or ask for one."
 # The catalog statuses an app can be started under: anyone's, the team's, or with a part on the user's own license
 STARTABLE = ("available", "team", "byol")
 # What a session's link opens, and the name of each picture an engine streams
@@ -442,6 +454,18 @@ class Refused(Exception):
         self.message = message
 
 
+class PlanNeeded(Refused):
+    """A refusal of something only an account with a plan does: a cloud engine, the agent's workspace, or a video.
+
+    It is a 402, the status the page pairs with its way on (choosing a plan
+    where the account has none), and the agent is told it apart from a
+    refusal at a balance of nothing (`PLAN_NEEDED_CALL`).
+    """
+
+    def __init__(self) -> None:
+        super().__init__(402, PLAN_NEEDED)
+
+
 class Taken(Exception):
     """A row the database did not take, because another already holds its place under a unique index."""
 
@@ -581,10 +605,17 @@ class Admitted:
 
 @dataclass(frozen=True)
 class User:
-    """Who a request is for, as its credential named them."""
+    """Who a request is for, as its credential named them, and the address it came from where a request carries one.
+
+    `address` is the client's address as the API reads it
+    (`guest.client_address`); it decides which network a new account's free
+    credits count under (`Sessions.profile`), and is empty for a call that
+    is not a person's request, such as a job's.
+    """
 
     id: str
     email: str
+    address: str = ""
 
 
 @dataclass(frozen=True)
@@ -675,8 +706,16 @@ class Config:
     secret_key: str = ""
     # The accounts, by email in lowercase, that may start apps of status `team`
     team_emails: frozenset[str] = field(default_factory=frozenset)
-    # Whether only the accounts the database's `invites` names are served (`Sessions.admitted`)
-    invite_only: bool = False
+    # Cloudflare Turnstile's secret and its public site key, without both of which no guest reply is admitted
+    # (`guest.Guests.open`); the site key is served to the page by `/v1/health`
+    turnstile_secret: str = ""
+    turnstile_site_key: str = ""
+    # The guest replies' caps (`guest.py`): replies per network an hour and a day, and dollars a day across everyone
+    guest_hour_cap: int = 3
+    guest_day_cap: int = 10
+    guest_day_usd: float = 25.0
+    # How many new accounts from one network a day are given the sign-up credits (`moody_signup_grant`)
+    signup_grants_per_network: int = 3
     # Nuke sessions that may be open at once across all users: the seats its license has
     nuke_seats: int = 2
     # The agents' workspaces (`Sessions.workspace`): how many may run at once across all users, apart from `capacity`,
@@ -921,6 +960,13 @@ class Store:
         ),
         "turn_running": (409, "The agent is still working on this project. Wait for it, or stop it."),
         "no_approval": (404, "The agent is not waiting for that approval."),
+        # A guest reply's admission at a cap, and its claim (`guest.py`): every cap is answered alike, and the page
+        # asks the visitor to sign in without saying why
+        "guest_network_hour": (429, "Sign in to keep going."),
+        "guest_network_day": (429, "Sign in to keep going."),
+        "guest_day_spend": (429, "Sign in to keep going."),
+        "guest_reply_gone": (404, "That first reply is no longer here."),
+        "guest_reply_writing": (409, "That first reply is still being written."),
     }
     # The database's functions that change nothing, so are sent again as a read is
     READ_FUNCTIONS = frozenset({"moody_transcript_start", "moody_transcript_page"})
@@ -1585,56 +1631,40 @@ class Sessions:
 
     # Who is asking
 
-    def authenticate(self, credential: str) -> User:
-        """The user a bearer credential names: an API key of ours, or a Supabase access token.
+    def authenticate(self, credential: str, address: str = "") -> User:
+        """The user a bearer credential names, an API key of ours or a Supabase access token, asking from `address`.
 
-        Every request comes through here, the site's and an agent's alike, so
-        this is also where a deployment open by invitation keeps everyone else
-        out (`admitted`): an account outside the list reaches nothing, rather
-        than everything but the routes someone remembered to close.
+        Every request comes through here, the site's and an agent's alike.
+        Sign-up is open: any account the auth server vouches for is served, and
+        what a new one is given is decided once per person (`profile`).
+        A token's user is remembered for a minute, so most requests cost no
+        call to the auth server.
 
         Raises:
-            Refused: 401 where the credential names nobody, 403 where it names an account the deployment does not serve.
+            Refused: 401 where the credential names nobody.
         """
         if credential.startswith(API_KEY_PREFIX):
             user_id = self.store.rpc("moody_use_api_key", p_key_hash=hash_key(credential))
             if not user_id:
                 raise Refused(401, "This API key is not valid. Create a new one in your dashboard.")
-            return self.admitted(User(id=user_id, email=""))
+            return User(id=user_id, email="", address=address)
         seen = self._seen.get(credential)
         if seen and seen[0] > time.monotonic():
-            return seen[1]
+            return replace(seen[1], address=address)
         user = self.store.user_of_token(credential)
         if user is None:
             raise Refused(401, "Your sign-in has expired. Sign in again.")
-        self.admitted(user)
         if len(self._seen) > 1000:
             self._seen.clear()
         self._seen[credential] = (time.monotonic() + 60, user)
-        return user
-
-    def admitted(self, user: User) -> User:
-        """The user, where the deployment serves them: anyone, or only whom the invite list names.
-
-        The list is the database's (`invites`), so a person is invited by a
-        row there and not by a deploy. It is asked for each credential not
-        seen in the last minute: an address added gets in on its next request,
-        and one taken off is out within that minute, by an API key at once. An
-        API key names no address, and the database goes by its profile's. The
-        address is the auth server's word for whose the account is, which is
-        why the project has to make a sign-up prove it.
-
-        Raises:
-            Refused: 403 where the deployment is open by invitation and this account is not invited.
-        """
-        if self.config.invite_only and not self.store.rpc("moody_invited", p_user=user.id, p_email=user.email):
-            raise Refused(403, NOT_INVITED.format(who=user.email or "This account"))
-        return user
+        return replace(user, address=address)
 
     def me(self, user: User) -> dict[str, Any]:
         """The user's profile, made the first time it is asked for with its invite's credits, or the sign-up credits.
 
-        `own_key` names the person's own Anthropic key by its last four
+        `has_plan` is whether cloud engines and video are open to the account
+        (`has_plan`), which the page reads to offer a plan in their place;
+        `plan` is the subscription alone. `own_key` names the person's own Anthropic key by its last four
         characters where one is kept that this deployment can open
         (`opened_key`), and is `None` otherwise; the key itself is never in it.
         """
@@ -1649,6 +1679,7 @@ class Sessions:
             "limits": self.limits(profile),
             "settings": self.settings(profile),
             "plan": self.public_plan(profile),
+            "has_plan": self.has_plan(profile),
             "own_key": {"hint": profile.get("anthropic_key_hint") or key[-4:]} if key else None,
         }
 
@@ -1663,6 +1694,31 @@ class Sessions:
             "renews_at": profile.get("plan_renews_at"),
             "ends": bool(profile.get("plan_ends")),
         }
+
+    def has_plan(self, profile: dict[str, Any]) -> bool:
+        """Whether cloud engines, the agent's workspace, and video are open to an account.
+
+        They are with a plan (`public_plan`), and for an account that is
+        exempt: a team address (`Config.team_emails`), or one an operator
+        marked `plan_free`. Engines in the person's own browser tab and the
+        in-browser game need none, since they cost nothing; neither do
+        pictures, writing, or the conversation, which the sign-up credits pay
+        for.
+        """
+        return (
+            self.public_plan(profile) is not None
+            or bool(profile.get("plan_free"))
+            or str(profile.get("email") or "").lower() in self.config.team_emails
+        )
+
+    def plan_needed(self, user: User) -> None:
+        """Refuse what needs a plan to an account that has none (`has_plan`).
+
+        Raises:
+            PlanNeeded: The account has no plan and is not exempt.
+        """
+        if not self.has_plan(self.profile(user)):
+            raise PlanNeeded()
 
     # The person's own Anthropic key
 
@@ -2054,12 +2110,14 @@ class Sessions:
 
         The tier `browser` is no machine and is refused: an engine of it is hosted by the
         project's page in the person's own tab, so no session is ever recorded for one. So is
-        a game app (`Catalog.game_apps`) on any tier: it plays only in the page.
+        a game app (`Catalog.game_apps`) on any tier: it plays only in the page. A machine
+        opens only for an account with a plan (`has_plan`); the tab's engines and the game
+        need none.
 
         Raises:
             Refused: 400 for an app, tier, or region that is not on offer, the tier that runs in the
                 browser or a game app, or a tier without the GPU the app needs (`requires_gpu`: Unreal's editor renders
-                only on one), 402 without the credits for a first minute of every open machine with this
+                only on one), 402 without a plan (`PlanNeeded`) or without the credits for a first minute of every open machine with this
                 one (at a balance below a minute of it, with the way on `out_of_credits` names), 403 for a team app outside the team, 409 at a cap an operator put on the account, with
                 every seat of the app taken, or for a tier that is switched off.
         """
@@ -2080,9 +2138,11 @@ class Sessions:
             raise Refused(409, "That tier is not switched on yet. Pick another one.")
         if offered.get("requires_gpu") and not self.catalog.tiers[tier]["gpu"]:
             raise Refused(400, f"{offered['name']} needs a GPU. Pick a tier with one.")
-        profile = self.me(user)
+        profile = self.profile(user)
         if offered["status"] == "team" and (profile["email"] or user.email).lower() not in self.config.team_emails:
             raise Refused(403, f"{offered['name']} is open to the team's accounts only.")
+        if not self.has_plan(profile):
+            raise PlanNeeded()
         try:
             row = self.store.rpc(
                 "moody_request_session",
@@ -2419,9 +2479,31 @@ class Sessions:
             raise Refused(502, "Stripe did not answer as expected. Try again in a moment.") from failed
 
     def profile(self, user: User) -> dict[str, Any]:
-        """The user's profile row, made first where it is not there yet, with its invite's or the sign-up credits."""
+        """The user's profile row, made first where it is not there yet, with its invite's credits or none, then its sign-up credits.
+
+        Sign-up is open to everyone, so the free credits are decided once per
+        person rather than once per account (`moody_signup_grant`): a new
+        profile is made with nothing (or its invite's credits), and the first
+        reading of it decides its sign-up credits, `Catalog.signup_credits`
+        where its inbox was never granted (`guest.inbox_key`, which folds an
+        address's aliases into one) and the network it signed up from has not
+        had `Config.signup_grants_per_network` grants in the last day
+        (`guest.network_key`), else none, and no word of it: the account works
+        all the same. The decision is made once, so every later reading costs
+        nothing more. A reading with no address (a job's, an API key's) leaves
+        the network out of it.
+        """
+        profile = self.store.rpc("moody_ensure_profile", p_user=user.id, p_email=user.email, p_signup_credits=0)
+        if profile.get("signup_decided", True):
+            return profile
+        secret = self.config.secret_key
         return self.store.rpc(
-            "moody_ensure_profile", p_user=user.id, p_email=user.email, p_signup_credits=self.catalog.signup_credits
+            "moody_signup_grant",
+            p_user=user.id,
+            p_inbox=inbox_key(secret, profile.get("email") or user.email),
+            p_network=network_key(secret, user.address),
+            p_credits=self.catalog.signup_credits,
+            p_network_day_cap=self.config.signup_grants_per_network,
         )
 
     def plan_prices(self) -> dict[str, dict[str, Any]]:
@@ -2847,6 +2929,7 @@ class Sessions:
         project_format: str,
         github_repo: str | None = None,
         github_branch: str | None = None,
+        guest: tuple[str, str] | None = None,
     ) -> dict[str, Any]:
         """Make a project of one of the catalog's disciplines, in one of its formats, with that format's first sections.
 
@@ -2863,10 +2946,25 @@ class Sessions:
         given), which is checked as `link_repo` checks it before anything is made: what the studio's
         "Import from GitHub" makes.
 
+        With `guest`, a guest reply's id and secret (`guest.py`), the project
+        starts from the first reply the person was given before they signed
+        in: it is checked before anything is made, the project takes the
+        discipline and kind the reply was asked under where none is given here,
+        and the database writes the person's words and the reply as its first
+        two events and deletes the reply, once (`moody_claim_guest_reply`). The
+        project is then named from the words as a first message names one
+        (`name_soon`), and its first real turn continues from the two events
+        (`agent.recap`). A claim that loses a race to another leaves no
+        project behind.
+
         Raises:
             Refused: 400 for a discipline the catalog does not have, or a format its discipline does not;
-                for a repository, what `link_repo` refuses.
+                for a repository, what `link_repo` refuses; for a guest reply, 404 where it is unknown, its
+                secret wrong, or it expired, failed, or was claimed, and 409 while it is still being written.
         """
+        claimed = self.guest_reply(guest) if guest is not None else None
+        if claimed is not None and not discipline:
+            discipline, project_format = claimed["discipline"], claimed["format"]
         offered = self.catalog.disciplines.get(discipline) if discipline else {"name": "A project", "formats": []}
         if offered is None:
             raise Refused(400, "Unknown discipline.")
@@ -2887,10 +2985,49 @@ class Sessions:
                 "github_branch": linked[1],
             },
         )
+        if guest is not None and claimed is not None:
+            try:
+                self.store.rpc(
+                    "moody_claim_guest_reply",
+                    p_id=guest[0],
+                    p_secret_hash=secret_hash(guest[1]),
+                    p_user=user.id,
+                    p_project=row["id"],
+                )
+            except Refused:
+                self.store.delete("projects", id=f"eq.{row['id']}")
+                raise
+            self.name_soon(row, claimed["prompt"])
+            return self.public_project(row)
         card = None if project_format else self.opening_card(offered)
         if card is not None:
             self.add_event(row["id"], None, "ui", card)
         return self.public_project(row)
+
+    def guest_reply(self, guest: tuple[str, str]) -> dict[str, Any]:
+        """A finished guest reply a project may start from, by its id and secret, before anything is made of it.
+
+        Raises:
+            Refused: 404 for an unknown id, a wrong secret, or a reply expired, failed, or claimed; 409 while
+                it is still being written.
+        """
+        reply_id, secret = guest
+        rows = (
+            self.store.rows(
+                "guest_replies",
+                id=f"eq.{reply_id}",
+                secret_hash=f"eq.{secret_hash(secret)}",
+                expires_at=f"gte.{now()}",
+                select="prompt,discipline,format,status",
+            )
+            if is_id(reply_id) and secret
+            else []
+        )
+        if not rows or rows[0]["status"] == "failed":
+            raise Refused(*Store.REFUSALS["guest_reply_gone"])
+        if rows[0]["status"] != "done":
+            raise Refused(*Store.REFUSALS["guest_reply_writing"])
+        return rows[0]
 
     def opening_card(self, discipline: dict[str, Any]) -> dict[str, Any] | None:
         """The card that asks a new project's kind, as its `ui` event, or nothing for a discipline that does not ask.
@@ -3191,14 +3328,16 @@ class Sessions:
         reconciler closes one (`ended_reason`), and another is asked for, so a
         command never goes to a machine that is gone.
 
-        An account whose credits do not pay a minute of it is refused a new
-        one by the database (`insufficient_credits`), which the agent is told
-        as it is told every spend refused at a balance of nothing
+        A new one opens only for an account with a plan (`has_plan`), as every
+        cloud machine does. An account whose credits do not pay a minute of it is
+        refused a new one by the database (`insufficient_credits`), which the
+        agent is told as it is told every spend refused at a balance of nothing
         (`OUT_OF_CREDITS_CALL`); one already open is handed back as it stands.
 
         Raises:
             Refused: 404 for a project that is not the user's, 409 where the account has open all the
-                workspaces it may, 402 (`OUT_OF_CREDITS_CALL`) where its credits do not pay a minute of a new one.
+                workspaces it may, 402 without a plan (`PlanNeeded`), or (`OUT_OF_CREDITS_CALL`) where its
+                credits do not pay a minute of a new one.
         """
         project = self.owned_project(user, project_id)
         rows = self.store.rows(
@@ -3212,6 +3351,7 @@ class Sessions:
             self.store.rpc("moody_end_session", p_session=rows[0]["id"], p_reason=reason, p_failed=crashed)
         elif rows:
             return rows[0]
+        self.plan_needed(user)
         entry = self.catalog.workspace
         asked = str(uuid.uuid4())
         try:
@@ -6521,7 +6661,9 @@ class Sessions:
         A machine that costs nothing a minute is not stopped when its
         account's credits run out; every other is, the agent's workspace
         among them. Each pool's queue fills its own free places
-        (`moody_claim_queued`).
+        (`moody_claim_queued`). Guest replies past their hour, and their
+        admissions past the day they count in, are deleted (`moody_guest_purge`,
+        `guest.py`).
         """
         did = {"ended": 0, "out_of_credits": 0, "failed": 0, "started": 0, "restarted": 0}
         for session in self.store.rows("sessions", status="eq.running"):
@@ -6549,4 +6691,5 @@ class Sessions:
         for session in claimed or []:
             self.jobs.start(session["id"])
             did["started"] += 1
+        did["guest_purged"] = int(self.store.rpc("moody_guest_purge") or 0)
         return did

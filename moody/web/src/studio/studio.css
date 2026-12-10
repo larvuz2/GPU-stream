@@ -2948,6 +2948,52 @@
     font-size: 0.875rem;
   }
 
+  /* A step that needs a plan: one quiet line in the agent's gutter, its words and the way to a plan. */
+  .plan-stop {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.625rem;
+    font-size: 0.875rem;
+    color: var(--color-muted);
+  }
+
+  /*
+   * A signed-out visitor's first reply once the sign-in dialog has come up: its first lines stay
+   * readable and the rest fades out under them, still growing, until they sign in.
+   */
+  .guest-masked {
+    max-height: 9.5rem;
+    overflow: hidden;
+    mask-image: linear-gradient(to bottom, #000 40%, transparent);
+  }
+
+  /* The bar that stands in for the composer until the visitor signs in. */
+  .guest-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 46rem;
+    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  }
+
+  .guest-bar-inner {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    padding: 0.75rem 0.75rem 0.75rem 1.125rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 1rem;
+    background: var(--color-ink-900);
+  }
+
   /*
    * Subagents at work: one block per group of them, a card each. The surfaces are the Color
    * Bible's neutrals, a step apart: the block is the ground's own color, so its cards read as one

@@ -219,6 +219,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "credit_ledger": {"session_id": None, "reference": None, "cost_usd": None, "project_id": None},
     "margins": {},
     "fal_prices": {},
+    "guest_replies": {},
 }
 
 
@@ -286,10 +287,16 @@ class FakeStore:
                 table: {}
                 for table in (
                     "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections",
-                    "credit_ledger", "margins", "fal_prices", "social_accounts", "account_secrets",
+                    "credit_ledger", "margins", "fal_prices", "social_accounts", "account_secrets", "guest_replies",
                 )
             },
         }
+        # The guest replies' admissions and the sign-up grants, which outlive what they count (`guest.py`)
+        self.guest_admissions: dict[str, dict[str, Any]] = {}
+        self.signup_grants: dict[str, dict[str, Any]] = {}
+        # Whether a new account is exempt from the plan cloud engines and video need: tests of something else start
+        # engines without buying a plan first, and the tests of the plan gate turn this off
+        self.plan_free = True
         self.files: dict[str, tuple[bytes, str]] = {}
         self.serial = Counter()
         self.clock = Counter()
@@ -318,8 +325,73 @@ class FakeStore:
             p_user,
             {"id": p_user, "email": p_email, "credits": p_signup_credits if granted is None else granted, "max_sessions": None,
              "turn_budget_usd": None, "turn_limit": None, "name": "", "settings": {}, "plan": None, "plan_status": None,
-             "plan_renews_at": None, "plan_ends": False, "stripe_customer": None, "stripe_subscription": None},
+             "plan_renews_at": None, "plan_ends": False, "stripe_customer": None, "stripe_subscription": None,
+             "signup_decided": False, "plan_free": self.plan_free},
         )
+
+    def moody_signup_grant(self, p_user: str, p_inbox: str | None, p_network: str | None, p_credits: float,
+                           p_network_day_cap: int) -> dict[str, Any]:
+        profile = self.profiles[p_user]
+        if profile["signup_decided"]:
+            return dict(profile)
+        granted = 0.0
+        if p_inbox and self.invites.get(profile["email"].lower()) is None and p_inbox not in self.signup_grants:
+            day = moment() - timedelta(days=1)
+            recent = [g for g in self.signup_grants.values() if g["network"] == p_network and g["credits"] > 0 and g["at"] > day]
+            if p_network is None or len(recent) < p_network_day_cap:
+                granted = max(p_credits, 0)
+            self.signup_grants[p_inbox] = {"user_id": p_user, "network": p_network, "credits": granted, "at": moment()}
+        profile["signup_decided"] = True
+        profile["credits"] += granted
+        if granted > 0:
+            self.ledger.append((p_user, granted, "signup"))
+        return dict(profile)
+
+    def moody_guest_admit(self, p_network: str, p_secret_hash: str, p_prompt: str, p_discipline: str, p_format: str,
+                          p_hour_cap: int, p_day_cap: int, p_day_usd: float, p_reserve_usd: float) -> dict[str, Any]:
+        hour, day = moment() - timedelta(hours=1), moment() - timedelta(days=1)
+        mine = [a for a in self.guest_admissions.values() if a["network"] == p_network]
+        if sum(a["at"] > hour for a in mine) >= p_hour_cap:
+            raise Refused(*Store.REFUSALS["guest_network_hour"])
+        if sum(a["at"] > day for a in mine) >= p_day_cap:
+            raise Refused(*Store.REFUSALS["guest_network_day"])
+        if sum(a["cost_usd"] for a in self.guest_admissions.values() if a["at"] > day) + p_reserve_usd > p_day_usd:
+            raise Refused(*Store.REFUSALS["guest_day_spend"])
+        made = {
+            "id": str(uuid.uuid4()), "secret_hash": p_secret_hash, "prompt": p_prompt, "discipline": p_discipline,
+            "format": p_format, "reply": "", "status": "writing", "created_at": moment().isoformat(),
+            "expires_at": (moment() + timedelta(hours=1)).isoformat(),
+        }
+        self.tables["guest_replies"][made["id"]] = made
+        self.guest_admissions[made["id"]] = {"network": p_network, "cost_usd": p_reserve_usd, "at": moment()}
+        return dict(made)
+
+    def moody_guest_spent(self, p_id: str, p_usd: float) -> None:
+        self.guest_admissions[p_id]["cost_usd"] = max(p_usd, 0)
+
+    def moody_claim_guest_reply(self, p_id: str, p_secret_hash: str, p_user: str, p_project: str) -> dict[str, Any]:
+        claimed = self.tables["guest_replies"].get(p_id)
+        if (
+            self.tables["projects"].get(p_project, {}).get("user_id") != p_user or claimed is None
+            or claimed["secret_hash"] != p_secret_hash or datetime.fromisoformat(claimed["expires_at"]) <= moment()
+            or claimed["status"] == "failed"
+        ):
+            raise Refused(*Store.REFUSALS["guest_reply_gone"])
+        if claimed["status"] == "writing":
+            raise Refused(*Store.REFUSALS["guest_reply_writing"])
+        del self.tables["guest_replies"][p_id]
+        self.insert("project_events", {"project_id": p_project, "turn_id": None, "kind": "user_message", "data": {"text": claimed["prompt"]}})
+        self.insert("project_events", {"project_id": p_project, "turn_id": None, "kind": "text", "data": {"text": claimed["reply"]}})
+        return claimed
+
+    def moody_guest_purge(self) -> int:
+        gone = [k for k, r in self.tables["guest_replies"].items() if datetime.fromisoformat(r["expires_at"]) <= moment()]
+        old = [k for k, a in self.guest_admissions.items() if a["at"] <= moment() - timedelta(days=2)]
+        for key in gone:
+            del self.tables["guest_replies"][key]
+        for key in old:
+            del self.guest_admissions[key]
+        return len(gone) + len(old)
 
     def moody_request_session(
         self, p_user: str, p_app: str, p_tier: str, p_region: str, p_credits_per_minute: float, p_capacity: int,
@@ -1472,7 +1544,7 @@ def test_health_is_open_and_says_what_is_configured(world):
     assert client.get("/v1/health").json() == {
         "ok": True, "agent": False, "github": False, "epic": False, "generation": False, "supabase": True,
         "billing": False, "tiers": ["cpu", "t4"], "rates": {"cpu": 49, "t4": 194}, "media_limit_bytes": MEDIA_LIMIT_BYTES,
-        "outside_tools": False, "socials": {},
+        "outside_tools": False, "socials": {}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
     }
 
 
@@ -1523,6 +1595,7 @@ def test_no_credential_and_a_wrong_one_are_refused(world):
 
 def test_a_first_visit_makes_a_profile_with_the_sign_up_credits(world):
     client = world[0]
+    world[2].plan_free = False
     me = client.get("/v1/me", headers=auth("alice-token")).json()
     limits = {
         "turn_budget_usd": 15.0, "turn_limit": 200,
@@ -1531,45 +1604,27 @@ def test_a_first_visit_makes_a_profile_with_the_sign_up_credits(world):
         "max": {"turn_budget_usd": 100.0, "turn_limit": 1000},
     }
     assert me == {"id": ALICE.id, "email": ALICE.email, "name": "", "credits": CATALOG.signup_credits, "max_sessions": None, "limits": limits,
-                  "settings": {"video_hyperframes": False, "video_versions": False, **AGENT_DEFAULTS}, "plan": None, "own_key": None}
+                  "settings": {"video_hyperframes": False, "video_versions": False, **AGENT_DEFAULTS}, "plan": None, "has_plan": False,
+                  "own_key": None}
 
 
-def test_a_deployment_open_by_invitation_serves_only_the_addresses_on_its_list(world, monkeypatch):
+def test_nobody_is_turned_away_by_an_invite_list_even_where_the_old_switch_is_still_set(world, monkeypatch):
     client, sessions, store, launcher = world
-    sessions.config = replace(sessions.config, invite_only=True)
+    monkeypatch.setenv("MOODY_INVITE_ONLY", "true")
+    import app
 
+    sessions.config = replace(app.config(), **{name: getattr(sessions.config, name) for name in (
+        "supabase_url", "supabase_key", "site_url", "play_url", "tiers", "pin_regions", "approval_seconds")})
+    store.invites[ALICE.email] = 900
     for method, path, body in (
         ("GET", "/v1/me", None), ("GET", "/v1/projects", None), ("POST", "/v1/projects", {"name": "Film", "discipline": "media"}),
         ("POST", "/v1/sessions", {"app": "blender", "tier": "cpu"}), ("POST", "/v1/api-keys", {"name": "laptop"}),
     ):
-        refused = client.request(method, path, headers=auth("alice-token"), json=body)
-        assert refused.status_code == 403 and ALICE.email in refused.json()["error"], (path, refused.text)
-    assert store.profiles == {} and launcher.started == [], "an account outside the list is given nothing, a profile included"
-
-    store.invites[ALICE.email] = 300
-    me = client.get("/v1/me", headers=auth("alice-token"))
-    assert me.status_code == 200 and me.json()["credits"] == 300, "an invite names what its account starts with"
-    assert client.get("/v1/me", headers=auth("bob-token")).status_code == 403, "and lets in nobody else"
-    store.invites[BOB.email] = None
-    assert client.get("/v1/me", headers=auth("bob-token")).json()["credits"] == CATALOG.signup_credits
-
-    key = client.post("/v1/api-keys", headers=auth("alice-token"), json={"name": "claude"}).json()["secret"]
-    assert not tool(client, "list_sessions", {}, key).get("isError")
-    del store.invites[ALICE.email]
-    out = tool(client, "start_session", {}, key)
-    assert out["isError"] and "not invited" in out["content"][0]["text"] and launcher.started == [], "an agent's key is out with its account"
-    assert client.get("/v1/me", headers=auth(key)).status_code == 403
-    monkeypatch.setitem(TOKENS, "alice-signed-in-again", ALICE)
-    assert client.get("/v1/me", headers=auth("alice-signed-in-again")).status_code == 403
-    assert store.profiles[ALICE.id]["credits"] == 300, "what the account made stays as it was"
-
-
-def test_an_address_is_invited_however_it_is_capitalized(world, monkeypatch):
-    client, sessions, store, _ = world
-    sessions.config = replace(sessions.config, invite_only=True)
-    store.invites["mara@example.test"] = None
-    monkeypatch.setitem(TOKENS, "mara-token", User(id="00000000-0000-0000-0000-00000000000c", email="Mara@Example.test"))
-    assert client.get("/v1/me", headers=auth("mara-token")).status_code == 200
+        served = client.request(method, path, headers=auth("bob-token"), json=body)
+        assert served.status_code == 200, (path, served.text)
+    assert launcher.started, "an account on no list starts an engine like any other"
+    assert client.get("/v1/me", headers=auth("bob-token")).json()["credits"] > 0
+    assert client.get("/v1/me", headers=auth("alice-token")).json()["credits"] == 900, "an invite's credits still name what its account starts with"
 
 
 def test_settings_are_the_persons_each_one_of_the_catalogs_and_on_its_default_until_changed(studio, monkeypatch):
@@ -1947,7 +2002,7 @@ def test_sessions_past_capacity_queue_and_start_when_there_is_room(world):
     queued = client.post("/v1/sessions", headers=auth("bob-token"), json={"app": "blender", "tier": "cpu"}).json()["session"]
     assert queued["status"] == "queued" and queued["queue_position"] == 1 and len(launcher.started) == 1
     launcher.exits["sb-1"] = 0
-    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 0, "started": 1, "restarted": 0}
+    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 0, "started": 1, "restarted": 0, "guest_purged": 0}
     statuses = {s["id"]: s["status"] for u in ("alice-token", "bob-token") for s in client.get("/v1/sessions", headers=auth(u)).json()["sessions"]}
     assert statuses == {first["id"]: "ended", queued["id"]: "running"}
 
@@ -1957,7 +2012,7 @@ def test_the_reconciler_names_how_a_sandbox_ended(world):
     client.post("/v1/sessions", headers=auth("alice-token"), json={"app": "blender", "tier": "cpu"})
     client.post("/v1/sessions", headers=auth("bob-token"), json={"app": "blender", "tier": "cpu"})
     launcher.exits.update({"sb-1": 143, "sb-2": 137})
-    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 1, "started": 0, "restarted": 0}
+    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 1, "started": 0, "restarted": 0, "guest_purged": 0}
     reasons = sorted(s["end_reason"] for s in store.sessions.values())
     assert reasons == ["crashed (exit 137)", "stopped"]
 
@@ -2030,7 +2085,7 @@ def test_an_engine_at_its_time_limit_ends_as_such_and_starts_again_in_its_projec
     client, sessions, store, launcher = world
     project, engine = project_engine(client, app="blender", tier="t4")
     launcher.exits["sb-1"] = status
-    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 0, "started": 0, "restarted": 1}
+    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 0, "started": 0, "restarted": 1, "guest_purged": 0}
     assert store.sessions[engine["id"]]["status"] == "ended" and store.sessions[engine["id"]]["end_reason"] == "time limit"
     engines = client.get(f"/v1/projects/{project['id']}/engines", headers=auth("alice-token")).json()["engines"]
     successor = next(listed for listed in engines if listed["id"] != engine["id"])
@@ -2539,7 +2594,7 @@ def test_health_says_which_integrations_are_configured(studio, world):
     assert studio.client.get("/v1/health").json() == {
         "ok": True, "agent": True, "github": True, "epic": True, "generation": True, "supabase": True, "billing": False,
         "tiers": ["cpu", "t4"], "rates": {"cpu": 49, "t4": 194}, "media_limit_bytes": MEDIA_LIMIT_BYTES, "outside_tools": False,
-        "socials": {"discord": ["webhook"]},
+        "socials": {"discord": ["webhook"]}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
     }
     bare = world[0].get("/v1/health").json()
     assert (bare["agent"], bare["github"], bare["epic"], bare["generation"], bare["socials"]) == (False, False, False, False, {})
@@ -3079,6 +3134,7 @@ def test_a_clip_longer_than_its_model_makes_is_refused_before_fal_is_asked(studi
 def test_the_agent_works_through_its_tools_and_its_conversation_is_one_session_in_the_database(studio):
     client, fal, model, store = studio.client, studio.fal, studio.model, studio.store
     film = new_project(client)
+    store.profiles[ALICE.id]["credits"] = 100_000
     model.script(
         reply({"type": "thinking", "thinking": "", "signature": "sig-1"}, say("I'll set up the library."),
               use("set_library_sections", sections=["Characters", "Shots"]),
@@ -6162,6 +6218,7 @@ def test_the_agent_is_handed_pictures_of_what_it_generates_and_of_the_library_wh
     client, fal, model, store = studio.client, studio.fal, studio.model, studio.store
     fal.files = media
     film = new_project(client)
+    store.profiles[ALICE.id]["credits"] = 100_000
     sheet = use("generate_image", prompt="Mara, two ways", count=2, look=True, save_to={"section": "Characters", "name": "Mara", "tag": "@mara"})
     shot = use("generate_video", prompt="Mara climbs", duration_seconds=6, look=True, save_to={"section": "Shots", "name": "Climb", "tag": "@climb"})
     plain = use("generate_image", prompt="A lamp")
@@ -9286,7 +9343,8 @@ def seed_use(store: FakeStore) -> dict[str, str]:
     for who, name, signed_up, credits in ((ALICE, "Alice Archer", ago(days=40), 120), (BOB, "", ago(days=3), 40),
                                           (CAROL, "Carol", ago(days=25), 0)):
         store.profiles[who.id] = {"id": who.id, "email": who.email, "name": name, "credits": credits, "max_sessions": 1,
-                                  "created_at": signed_up, "settings": {"agent_loop": "moody"}, "turn_budget_usd": None, "turn_limit": None}
+                                  "created_at": signed_up, "settings": {"agent_loop": "moody"}, "turn_budget_usd": None, "turn_limit": None,
+                                  "plan_free": True}
     store.invites[ALICE.email] = None
     films = store.insert("projects", {"user_id": ALICE.id, "name": "Mara", "discipline": "media", "format": "Film & TV",
                                       "created_at": ago(days=39), "updated_at": ago(hours=2)})["id"]
@@ -10277,6 +10335,7 @@ def test_a_cinematic_take_names_its_pictures_clips_and_voices_as_happy_wan_docum
 ):
     client, model = studio.client, studio.model
     film = new_project(client, asks=True)
+    studio.store.profiles[ALICE.id]["credits"] = 100_000
     mara = picture_entry(studio, film["id"], "@mara", "Mara")
     pier = media_entry(studio, film["id"], "@pier", "Pier at dawn", "video", 8.0)
     voice = media_entry(studio, film["id"], "@mara-voice", "Mara's voice", "audio", 6.0)
@@ -10337,6 +10396,7 @@ def test_a_long_cinematic_take_is_waited_for_longer_than_a_short_one_and_never_p
 def test_a_cinematic_take_says_from_its_start_how_long_it_usually_takes_and_other_calls_say_nothing_of_it(studio, fal_catalog):
     client, model = studio.client, studio.model
     film = new_project(client, asks=True)
+    studio.store.profiles[ALICE.id]["credits"] = 100_000
     picture_entry(studio, film["id"], "@mara", "Mara")
     calls = [
         use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=2, resolution="480p", model="cinematic"),

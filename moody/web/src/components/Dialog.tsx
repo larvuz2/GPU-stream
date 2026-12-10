@@ -18,6 +18,12 @@
  * A dialog is as tall as its content, padded, and scrolls as a whole. One that is a page of its
  * own (`page`) is as tall as the window allows and leaves the padding and the scrolling to its
  * content, which lays out its own regions; on a phone it fills the screen.
+ *
+ * A dialog over something the person should still see (`sheet`) sits low on a wide screen, over a
+ * lighter backdrop, and is a sheet from the bottom edge on a phone, so what it stands over stays
+ * readable above it. A dialog that has to be answered (`required`) is not closed by a click
+ * outside, which is easy to make by accident; Escape and its close button still close it, so the
+ * keyboard is never held in it, and what closing leaves is the caller's to decide.
  * @module
  */
 import { useEffect, useRef, type ReactNode } from 'react';
@@ -38,6 +44,12 @@ interface DialogProps {
   page?: boolean;
   /** Whether the dialog opens with focus on its title (`labelledBy`) rather than its first control. */
   focusTitle?: boolean;
+  /** The `id` of the element that describes the dialog, where one does. */
+  describedBy?: string;
+  /** Whether the dialog stands low over a lighter backdrop, and as a sheet from the bottom on a phone. */
+  sheet?: boolean;
+  /** Whether a click outside leaves the dialog open. */
+  required?: boolean;
   /** The dialog's content, mounted only while it is open so its state starts fresh each time. */
   children: ReactNode;
 }
@@ -48,7 +60,18 @@ interface DialogProps {
  * @param props The component's props.
  * @returns The dialog element, which the browser shows in its top layer while open.
  */
-export function Dialog({ open, onClose, labelledBy, wide = false, page = false, focusTitle = false, children }: DialogProps) {
+export function Dialog({
+  open,
+  onClose,
+  labelledBy,
+  wide = false,
+  page = false,
+  focusTitle = false,
+  describedBy,
+  sheet = false,
+  required = false,
+  children,
+}: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const pressedOutside = useRef(false);
 
@@ -71,14 +94,15 @@ export function Dialog({ open, onClose, labelledBy, wide = false, page = false, 
     <dialog
       ref={ref}
       aria-labelledby={labelledBy}
-      className={cx('dialog', wide && 'dialog-wide', page && 'dialog-page')}
+      aria-describedby={describedBy}
+      className={cx('dialog', wide && 'dialog-wide', page && 'dialog-page', sheet && 'dialog-sheet')}
       onClose={onClose}
       // The dialog has no padding of its own, so only its backdrop reports it as the target.
       onPointerDown={(event) => {
         pressedOutside.current = event.target === event.currentTarget;
       }}
       onClick={(event) => {
-        if (pressedOutside.current && event.target === event.currentTarget) {
+        if (!required && pressedOutside.current && event.target === event.currentTarget) {
           onClose();
         }
       }}

@@ -8,11 +8,14 @@
  * Entry point of the studio (`/app/`): decides who may see it, then mounts {@link Studio}.
  *
  * A signed-in visitor gets the studio over the HTTP control plane, authenticated by their Supabase
- * token on every request. A signed-out one is sent to the landing page's sign-in dialog; so is
- * anyone on a build with no Supabase project, where nobody can be signed in. Supabase picks up a
- * sign-in that a provider or an email link just returned in this page's URL before the session is
- * read, so arriving from either lands here signed in. A link into the studio that starts a project
- * (`deeplink.ts`) is kept across that sign-in.
+ * token on every request. A signed-out one who arrives with a prompt they typed on the site gets
+ * the studio's frame at once, their prompt sent and the agent's first reply written to it before
+ * the sign-in dialog comes up over it (`GuestStudio.tsx`); a sign-in completed there, as a
+ * password one is, opens the studio in place with what they wrote. A signed-out visitor with
+ * nothing typed is sent to the landing page's sign-in dialog. Supabase picks up a sign-in that a
+ * provider or an email link just returned in this page's URL before the session is read, so
+ * arriving from either lands here signed in. A link into the studio that starts a project
+ * (`deeplink.ts`) is kept across that sign-in, with the first reply's key where one was written.
  *
  * Reading the session can take a while: after an hour away its token has expired and is
  * refreshed over the network first. So the page does not wait on it to draw. Where this browser
@@ -40,8 +43,10 @@
  * `?demo=legacy` a control plane from before the studio, `?demo=movie` a new film played from
  * its first message: the agent thinking, asking, handing work to subagents, and asking before it
  * starts an engine, `?demo=limit` that film further on, where a long job has stopped at the
- * spend the account allows a turn, `?demo=uninvited` an account outside the invite list of a
- * deployment open by invitation, and `?demo=still-there` and `?demo=time-limit` the film's
+ * spend the account allows a turn, `?demo=guest` a visitor's first prompt from the site, its reply
+ * written before the sign-in and the sign-in completing into the conversation (`?demo=guest-refused`
+ * where no reply is written, and `&prompt=` for a prompt of one's own), `?demo=no-plan` the film
+ * with a step that waited on a plan, and `?demo=still-there` and `?demo=time-limit` the film's
  * machine about to stop unused or to restart at its limit, which the Screen says in a quiet line;
  * `?demo=web-live`, `?demo=web-updating`, `?demo=web-publishing`, and `?demo=web-failed` open the
  * Unreal game's Share in each state of its link, `?demo=webhook-only` a server that connects
@@ -64,7 +69,8 @@ import '../styles.css';
 import './studio.css';
 import { createControlPlane, isHostedNetwork, type ControlPlane } from '../lib/api';
 import { apiUrl } from '../lib/env';
-import type { Session as AuthSession } from '@supabase/supabase-js';
+import { createGuestService } from '../lib/guest';
+import type { Session as AuthSession, SupabaseClient } from '@supabase/supabase-js';
 import {
   accessToken,
   currentSession,
@@ -73,7 +79,15 @@ import {
   SignInUnreachable,
   storedSessionUser,
 } from '../lib/supabase';
-import { clearDraftFromAddress, draftFromAddress, keepDraft, takeKeptDraft } from './deeplink';
+import {
+  clearDraftFromAddress,
+  draftFromAddress,
+  keepDraft,
+  SEND_FIRST,
+  takeKeptDraft,
+  type ProjectDraft,
+} from './deeplink';
+import { GuestStudio } from './GuestStudio';
 import type { EpicReturn, GitHubReturn } from './EnvironmentPanel';
 import type { SocialReturn } from './SocialsPanel';
 import {
@@ -212,6 +226,20 @@ async function settledSession(): Promise<{ session: AuthSession | null; waited: 
 }
 
 /**
+ * Whether a draft was written by a visitor before signing in: a prompt to send, or the key of a
+ * reply already written to one.
+ *
+ * @param draft The draft.
+ * @returns `true` where the guest studio has something to show.
+ */
+function wroteFirst(draft: ProjectDraft): boolean {
+  return (draft.prompt ?? '').trim() !== '' || (draft.guest !== undefined && draft.guest !== SEND_FIRST);
+}
+
+/** The demo's scenes that open on a visitor's first prompt, before the sign-in. */
+const GUEST_SCENES: ReadonlySet<string> = new Set(['guest', 'guest-refused']);
+
+/**
  * Works out what this visit shows, and shows it.
  *
  * @param show Puts a page on screen in place of what is there.
@@ -221,31 +249,55 @@ async function boot(show: (page: ReactNode) => void): Promise<void> {
   const linked = draftFromAddress(parameters);
 
   if (parameters.has(DEMO_PARAMETER)) {
-    const [{ createDemoControlPlane, DEMO_EMAIL }, { DemoScreen }] = await Promise.all([
-      import('./demo'),
-      import('./DemoScreen'),
-    ]);
+    const scene = parameters.get(DEMO_PARAMETER);
+    const [{ createDemoControlPlane, DEMO_EMAIL }, { DemoScreen }, { createDemoGuestService, DEMO_GUEST_PROMPT }] =
+      await Promise.all([import('./demo'), import('./DemoScreen'), import('./demoGuest')]);
     const socialReturned = takeSocialReturn(parameters);
-    show(
+    const guest = createDemoGuestService(scene);
+    const githubReturned = takeGitHubReturn(parameters);
+    const epicReturned = takeEpicReturn(parameters);
+    const demoStudio = (draft: ProjectDraft | null): ReactNode => (
       <Studio
-        client={createDemoControlPlane(parameters.get(DEMO_PARAMETER), socialReturned, parameters.get(PROJECT_PARAMETER))}
+        client={createDemoControlPlane(scene, socialReturned, parameters.get(PROJECT_PARAMETER))}
         email={DEMO_EMAIL}
         demo
-        draft={linked}
+        draft={draft}
         onDraftDone={clearDraftFromAddress}
-        githubReturned={takeGitHubReturn(parameters)}
-        epicReturned={takeEpicReturn(parameters)}
+        guest={guest}
+        githubReturned={githubReturned}
+        epicReturned={epicReturned}
         socialReturned={socialReturned}
         standIn={DemoScreen}
         onSignOut={() => {
           window.location.assign('/');
         }}
-      />,
+      />
     );
+    if (scene !== null && GUEST_SCENES.has(scene)) {
+      // A visitor's first prompt from the site, and a sign-in that completes at once into the studio.
+      const draft: ProjectDraft = {
+        discipline: linked?.discipline,
+        format: linked?.format,
+        prompt: linked?.prompt ?? DEMO_GUEST_PROMPT,
+      };
+      show(
+        <GuestStudio
+          draft={draft}
+          service={guest}
+          demo
+          onSignedIn={(carried) => {
+            show(demoStudio(carried));
+          }}
+        />,
+      );
+      return;
+    }
+    show(demoStudio(linked));
     return;
   }
 
   const kept = takeKeptDraft();
+  const guest = apiUrl === null ? null : createGuestService(apiUrl);
   const githubReturned = takeGitHubReturn(parameters);
   const epicReturned = takeEpicReturn(parameters);
   const socialReturned = takeSocialReturn(parameters);
@@ -256,16 +308,24 @@ async function boot(show: (page: ReactNode) => void): Promise<void> {
    * @param restored What the last visit left of it, or `null` to open afresh.
    * @param client The control plane, which the logs of `restored` are held for.
    * @param again Whether to open it anew in place of the one already open, which reads the account again.
+   * @param draft What a link, or a visitor before signing in, starts a project with.
    * @returns The studio.
    */
-  const studio = (owner: Owner, restored: LastKnown | null, client: ControlPlane | null, again = false): ReactNode => (
+  const studio = (
+    owner: Owner,
+    restored: LastKnown | null,
+    client: ControlPlane | null,
+    again = false,
+    draft: ProjectDraft | null = linked ?? kept,
+  ): ReactNode => (
     <Studio
       key={again ? `${owner.id}:again` : owner.id}
       client={client}
       email={owner.email}
       demo={false}
-      draft={linked ?? kept}
+      draft={draft}
       onDraftDone={clearDraftFromAddress}
+      guest={guest}
       githubReturned={githubReturned}
       epicReturned={epicReturned}
       socialReturned={socialReturned}
@@ -293,24 +353,38 @@ async function boot(show: (page: ReactNode) => void): Promise<void> {
   if (session === null || supabase === null || supabase === undefined) {
     stopKeepingLastKnown();
     const draft = linked ?? kept;
+    if (draft !== null && wroteFirst(draft)) {
+      // The guest studio keeps the draft in this browser itself, with the reply's key once it has one.
+      clearDraftFromAddress();
+      show(
+        <GuestStudio
+          draft={draft}
+          service={guest}
+          demo={false}
+          onSignedIn={(carried) => {
+            void settledSession().then(async ({ session: now }) => {
+              const client = await loadSupabase()?.catch(() => null);
+              if (now === null || client === null || client === undefined) {
+                keepDraft(carried);
+                window.location.replace(SIGN_IN_PATH);
+                return;
+              }
+              follow(client, ownerOf(now));
+              show(studio(ownerOf(now), null, connect(), false, carried));
+            });
+          }}
+        />,
+      );
+      return;
+    }
     if (draft !== null) {
       keepDraft(draft);
     }
     window.location.replace(SIGN_IN_PATH);
     return;
   }
-  const owner: Owner = { id: session.user.id, email: session.user.email ?? '' };
-  supabase.auth.onAuthStateChange((event, changed) => {
-    if (event === 'SIGNED_OUT') {
-      // Signing out, here or in another tab, leaves nothing to show.
-      stopKeepingLastKnown();
-      window.location.replace('/');
-    } else if (changed !== null && changed.user.id !== owner.id) {
-      // Another account signed in in another tab: this page opens again as that account.
-      stopKeepingLastKnown();
-      window.location.reload();
-    }
-  });
+  const owner = ownerOf(session);
+  follow(supabase, owner);
   if (known !== null && early !== null && known.owner.id === owner.id) {
     // The same account: the studio already open stays, with the email address the session has.
     // One whose reads went unanswered while the auth server was waited for opens anew, since what
@@ -322,6 +396,35 @@ async function boot(show: (page: ReactNode) => void): Promise<void> {
     forgetLastKnown();
   }
   show(studio(owner, null, connect()));
+}
+
+/**
+ * The account a session is of.
+ *
+ * @param session The session.
+ * @returns Its user's identifier and email address.
+ */
+function ownerOf(session: AuthSession): Owner {
+  return { id: session.user.id, email: session.user.email ?? '' };
+}
+
+/**
+ * Follows the sign-in from here on: signing out, here or in another tab, leaves for the landing
+ * page, and another account signing in in another tab opens this page again as that account.
+ *
+ * @param supabase The page's Supabase client.
+ * @param owner The account the studio is open as.
+ */
+function follow(supabase: SupabaseClient, owner: Owner): void {
+  supabase.auth.onAuthStateChange((event, changed) => {
+    if (event === 'SIGNED_OUT') {
+      stopKeepingLastKnown();
+      window.location.replace('/');
+    } else if (changed !== null && changed.user.id !== owner.id) {
+      stopKeepingLastKnown();
+      window.location.reload();
+    }
+  });
 }
 
 /**

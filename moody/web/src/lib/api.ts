@@ -322,6 +322,18 @@ export interface Health {
    * credential, and from one that does not report it, which has no socials either.
    */
   socials: Readonly<Record<string, readonly SocialWay[]>>;
+  /** Whether a signed-out visitor's first prompt gets a reply before they sign in, or `null` where it is not reported. */
+  guest: GuestOffer | null;
+}
+
+/** What the control plane offers a signed-out visitor who writes a first prompt (`lib/guest.ts`). */
+export interface GuestOffer {
+  /** Whether it writes them a first reply at all. */
+  open: boolean;
+  /** The Cloudflare Turnstile site key the visitor is checked with, or the empty string for none. */
+  turnstile_site_key: string;
+  /** The longest prompt it replies to, in characters after trimming. */
+  prompt_characters: number;
 }
 
 /** What a checkout sells: a plan, or a top-up for an account that has one. */
@@ -472,6 +484,20 @@ export interface NewProject {
   format?: string;
   /** The repository it starts linked to, as `owner/name`: a project imported from GitHub. */
   github_repo?: string;
+  /**
+   * The first reply a visitor was written before signing in (`lib/guest.ts`), which the project
+   * starts with: their prompt and that reply become its first two messages, and its kind is the
+   * one they were sent with where none is given here.
+   */
+  guest?: GuestReplyKey;
+}
+
+/** What reads or claims the first reply a signed-out visitor was written: its identifier and its secret. */
+export interface GuestReplyKey {
+  /** The reply's identifier. */
+  id: string;
+  /** The secret only the visitor's browser holds. */
+  secret: string;
 }
 
 /** The fields of a project that can be changed; each is left as it is when absent. */
@@ -1091,8 +1117,11 @@ export interface PreviewData {
   step?: boolean;
 }
 
-/** What a turn can stop at: one of the person's limits, or a balance that ran out. */
-const STOP_LIMITS = [...TURN_LIMITS, 'credits'] as const;
+/**
+ * What a turn can stop at, or a step of it be refused for: one of the person's limits, a balance
+ * that ran out, or a step that needs a plan (a cloud engine, a video), which the turn goes on past.
+ */
+const STOP_LIMITS = [...TURN_LIMITS, 'credits', 'plan'] as const;
 
 /** What a turn stopped at. */
 export type StopLimit = (typeof STOP_LIMITS)[number];
@@ -1101,7 +1130,7 @@ export type StopLimit = (typeof STOP_LIMITS)[number];
 export interface ErrorData {
   /** What went wrong, for the person. */
   message: string;
-  /** What the turn stopped at: a limit of the person's, or the account's credits running out. */
+  /** What the turn stopped at, or a step of it was refused for: a limit of the person's, credits, or a plan. */
   limit?: StopLimit;
 }
 
@@ -2246,7 +2275,13 @@ interface HealthReport {
   rates?: Record<string, number> | null;
   /** The ways each social network can be connected, by network, ways this page does not know among them. */
   socials?: Record<string, unknown[]> | null;
+  /** What a signed-out visitor's first prompt is offered. */
+  guest?: GuestOffer | null;
 }
+
+/** Checks a value into a {@link GuestOffer}. */
+const isGuestOffer: Guard<GuestOffer> = (value): value is GuestOffer =>
+  isRecord(value) && isBoolean(value.open) && isString(value.turnstile_site_key) && isNumber(value.prompt_characters);
 
 /** Checks a value into the ways each social network can be connected, each a list of anything yet. */
 const isSocialOffer: Guard<Record<string, unknown[]>> = (value): value is Record<string, unknown[]> =>
@@ -2264,7 +2299,8 @@ export const isHealthReport: Guard<HealthReport> = (value): value is HealthRepor
   optional(isNullableStrings)(value.tiers) &&
   optional(nullable(isRates))(value.rates) &&
   optional(isNullableNumber)(value.media_limit_bytes) &&
-  optional(nullable(isSocialOffer))(value.socials);
+  optional(nullable(isSocialOffer))(value.socials) &&
+  optional(nullable(isGuestOffer))(value.guest);
 
 /**
  * Reads a health report, a field it does not report as unknown, and a social network's ways as
@@ -2290,6 +2326,7 @@ export function toHealth(report: HealthReport): Health {
     socials: Object.fromEntries(
       Object.entries(report.socials ?? {}).map(([network, ways]) => [network, ways.filter(oneOf(SOCIAL_WAYS))]),
     ),
+    guest: report.guest ?? null,
   };
 }
 

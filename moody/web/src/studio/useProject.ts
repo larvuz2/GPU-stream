@@ -396,6 +396,8 @@ export interface ProjectCallbacks {
   onBrowserRequest: (request: BrowserRequest) => void;
   /** Takes a page the agent published or updated, as it is published, to open it beside the conversation. */
   onArtifact: (artifact: ArtifactData) => void;
+  /** Called as a step of a turn is refused for want of a plan (a cloud engine, a video), to offer one. */
+  onPlanNeeded: () => void;
 }
 
 /**
@@ -661,6 +663,8 @@ export function useProject(client: ControlPlane | null, project: Project, callba
                 latest.current.onBrowserRequest(event.data);
               } else if (event.kind === 'artifact') {
                 latest.current.onArtifact(event.data);
+              } else if (event.kind === 'error' && event.data.limit === 'plan') {
+                latest.current.onPlanNeeded();
               }
             }
           }

@@ -143,7 +143,7 @@ function aboutMoody(): string {
     '',
     'Pricing:',
     '',
-    `- A new account starts with ${creditCount(catalog.signup_credits)} free credits, with no card.`,
+    `- A new account starts with ${creditCount(catalog.signup_credits)} free credits for its first pictures, with no card. Engines and video come with a monthly plan.`,
     `- Monthly plans: ${plans.join('; ')}.`,
     `- On a plan, credits can be topped up at any time: ${or.format(packs)}.`,
     '- One balance of credits pays for the agent, what it generates, and the cloud machines apps run on, by the hour; with your own Claude key, Anthropic bills you for Claude instead.',

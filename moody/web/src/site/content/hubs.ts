@@ -275,7 +275,7 @@ export const hubPages: readonly ContentPage[] = [
       {
         heading: 'What creative AI costs in Moody',
         paragraphs: [
-          `Moody runs on credits, and every new account starts with ${SIGNUP} free credits and no card. One credit is worth ${CREDIT_VALUE}. The same balance pays for the agent’s work, for what it generates, and for cloud machines by the minute while they run. A machine with no activity for ${IDLE_SHUTDOWN_MINUTES} minutes shuts itself down, so a forgotten tab does not keep spending, and apps that run inside your tab use no machine time.`,
+          `Moody runs on credits, and every new account starts with ${SIGNUP} free credits for its first pictures and no card; engines and video come with a plan. One credit is worth ${CREDIT_VALUE}. The same balance pays for the agent’s work, for what it generates, and for cloud machines by the minute while they run. A machine with no activity for ${IDLE_SHUTDOWN_MINUTES} minutes shuts itself down, so a forgotten tab does not keep spending, and apps that run inside your tab use no machine time.`,
           `When the starting credits run out, a monthly plan adds credits each month: ${PLANS}. Unused credits carry over, and on a plan you can top up at any time. The [Moody pricing](/pricing/) page has every figure, and the models page explains how a generation is charged.`,
         ],
       },
@@ -784,10 +784,10 @@ export const hubPages: readonly ContentPage[] = [
     cluster: 'hub',
     keyword: 'moody pricing',
     title: 'Moody Pricing: AI Creative Studio Plans and Credits',
-    description: `Moody pricing: ${SIGNUP} free credits to start, then plans from ${FROM_PRICE} a month. One credit balance pays for the AI agent, generation, and cloud GPU time.`,
+    description: `Moody pricing: ${SIGNUP} free credits for first pictures; engines and video come with a plan, from ${FROM_PRICE} a month. One credit balance pays for the AI agent, generation, and cloud GPU time.`,
     eyebrow: 'Pricing',
     h1: 'Moody pricing: plans, credits, and what they pay for',
-    lede: `Moody is priced in credits: every account starts with ${SIGNUP} free credits and no card, one credit is worth ${CREDIT_VALUE}, and when the starting credits run out a monthly plan adds more, from ${FROM_PRICE} a month. One balance pays for the agent, for the images, video, and sound it generates, and for cloud machines by the minute.`,
+    lede: `Moody is priced in credits: every account starts with ${SIGNUP} free credits for its first pictures and no card, one credit is worth ${CREDIT_VALUE}, and engines and video come with a monthly plan, from ${FROM_PRICE} a month. One balance pays for the agent, for the images, video, and sound it generates, and for cloud machines by the minute.`,
     start: {
       discipline: 'design',
       format: 'Poster',
@@ -848,7 +848,7 @@ export const hubPages: readonly ContentPage[] = [
       },
     ],
     steps: [
-      { title: 'Sign up', body: `Start with ${SIGNUP} free credits and no card.` },
+      { title: 'Sign up', body: `Start with ${SIGNUP} free credits for your first pictures, and no card.` },
       {
         title: 'Make something',
         body: 'Describe a project; approvals show prices before the costly steps, and each result shows what it cost.',
@@ -960,7 +960,7 @@ export const hubPages: readonly ContentPage[] = [
       {
         heading: 'Moody AI pricing in brief',
         paragraphs: [
-          `Every account starts with ${SIGNUP} free credits and no card. One credit is worth ${CREDIT_VALUE}. Monthly plans: ${PLANS}. On a plan, a credit pack adds ${PACKS}. Credits pay for the agent, for generation, and for cloud machines by the minute, and a machine stops after ${IDLE_SHUTDOWN_MINUTES} minutes without activity. Unused credits carry over. The [pricing page](/pricing/) has the rest.`,
+          `Every account starts with ${SIGNUP} free credits for its first pictures and no card. One credit is worth ${CREDIT_VALUE}. Engines and video come with a monthly plan: ${PLANS}. On a plan, a credit pack adds ${PACKS}. Credits pay for the agent, for generation, and for cloud machines by the minute, and a machine stops after ${IDLE_SHUTDOWN_MINUTES} minutes without activity. Unused credits carry over. The [pricing page](/pricing/) has the rest.`,
         ],
       },
       {

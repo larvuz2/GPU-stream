@@ -135,6 +135,10 @@ PICTURE_NOTE = (
 # What a turn on Moody's key is told when the balance, not the person's own limit, is what stopped it, named in `limit`
 # so the page offers the way to more credits
 CREDITS_STOPPED = {"message": "You ran out of credits, so this turn stopped.", "limit": "credits"}
+# What the page is shown, once a turn that goes on, of a call refused at a balance of nothing and of one that needs a
+# plan the account does not have, named in `limit` so the page offers the way on (`agent.Agent.limited`)
+CREDITS_NEEDED = {"message": "This step needs more credits.", "limit": "credits"}
+PLAN_STOPPED = {"message": "This step opens with a plan.", "limit": "plan"}
 # The summary of a call the person's stop ended, whoever ends it: the only trace a stop leaves in the log, which the
 # admin reports read (`admin.TurnFacts.outcome`)
 STOPPED = "Stopped"

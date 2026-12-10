@@ -75,9 +75,10 @@
  * answers with the steps that link it, `movie` for a new film that starts from its first
  * message with no engine, which plays the agent thinking, asking, delegating to subagents, and
  * asking before it starts one (`demoMovie.ts`), `limit` for that film further on, on an
- * account that set its spend for a turn low, where a long job has stopped at it, `uninvited`
- * for an account the control plane does not serve, as one outside the invite list of a deployment
- * open by invitation, `still-there` for the film's machine unused long enough that it stops in
+ * account that set its spend for a turn low, where a long job has stopped at it, `guest` and
+ * `guest-refused` for an account just made by a visitor who wrote a first prompt before signing in
+ * (`demoGuest.ts`), which has no projects until the sign-in claims the first reply into one,
+ * `no-plan` for the film with a turn whose video step waited on a plan, `still-there` for the film's machine unused long enough that it stops in
  * under two minutes, and `time-limit` for one near the longest a machine runs at a stretch, both
  * of which the Screen says in a line of its own, and `working` for the film with a third turn under
  * way, which shows how the conversation follows the agent's work as it happens. `decide` is the film
@@ -229,7 +230,7 @@ import {
   movieSoFar,
   movieTurn,
 } from './demoMovie';
-import { NOT_SERVED } from './messages';
+import { claimDemoGuestReply } from './demoGuest';
 import { normalizeTag } from './present';
 
 /** The address the demo's account is shown under. */
@@ -1148,6 +1149,38 @@ function creditsRanOut(at: number): Scheduled[] {
         turn_id: turn,
         kind: 'error',
         data: { message: 'Your credits ran out, so I stopped here.', limit: 'credits' },
+      },
+    },
+    { at: at + 9 * SECOND, event: { turn_id: turn, kind: 'turn_end', data: {} } },
+  ];
+}
+
+/**
+ * A turn of the film's whose video step needed a plan, for the `no-plan` scene: the step was
+ * refused, the turn went on with what it could do, and the line that leads to the plans stands
+ * where the step was.
+ *
+ * @param at When the person wrote.
+ * @returns The events, with their times.
+ */
+function planNeeded(at: number): Scheduled[] {
+  const turn = 'turn-plan';
+  return [
+    { at, event: { turn_id: turn, kind: 'user_message', data: { text: 'Can you turn the boards into a 15-second teaser video?' } } },
+    {
+      at: at + 4 * SECOND,
+      event: { turn_id: turn, kind: 'text', data: { text: 'The teaser video is the next step, and it is waiting on you.' } },
+    },
+    {
+      at: at + 5 * SECOND,
+      event: { turn_id: turn, kind: 'error', data: { message: 'This step opens with a plan.', limit: 'plan' } },
+    },
+    {
+      at: at + 9 * SECOND,
+      event: {
+        turn_id: turn,
+        kind: 'text',
+        data: { text: 'Meanwhile I lined up the four boards it opens on, in order, with a beat for each.' },
       },
     },
     { at: at + 9 * SECOND, event: { turn_id: turn, kind: 'turn_end', data: {} } },
@@ -2261,7 +2294,8 @@ export function createDemoControlPlane(
   const movie = scene === 'movie' || atLimit;
   // When the film's machine came up: long enough ago, in the `time-limit` scene, to be near its limit.
   const filmRunning = scene === 'time-limit' ? opened - MACHINE_LIMIT + 9 * MINUTE + 30 * SECOND : opened - 11 * MINUTE;
-  let projects = scene === 'empty' ? [] : [...(movie ? [movieProject(opened)] : []), ...demoProjects(opened)];
+  const fresh = scene === 'empty' || scene === 'guest' || scene === 'guest-refused';
+  let projects = fresh ? [] : [...(movie ? [movieProject(opened)] : []), ...demoProjects(opened)];
   const libraries = new Map<string, Asset[]>([['demo-film', filmLibrary(opened)]]);
   const filmSimulation: Simulation = {
     id: 'demo-engine-1',
@@ -2335,6 +2369,9 @@ export function createDemoControlPlane(
   }
   if (scene === 'broke') {
     logs.get('demo-film')?.push(...creditsRanOut(opened - 3 * MINUTE));
+  }
+  if (scene === 'no-plan') {
+    logs.get('demo-film')?.push(...planNeeded(opened - 3 * MINUTE));
   }
   if (scene === 'decide') {
     logs.get('demo-film')?.push(...filmDeciding(opened));
@@ -2488,6 +2525,7 @@ export function createDemoControlPlane(
     rates: demoRates(),
     tiers: catalog.tiers.slice(0, Math.max(1, catalog.tiers.length - 1)).map((tier) => tier.id),
     media_limit_bytes: DEMO_MEDIA_LIMIT_BYTES,
+    guest: null,
     socials:
       discordWays.length === 0
         ? {}
@@ -3052,15 +3090,7 @@ export function createDemoControlPlane(
 
   return {
     health: () => Promise.resolve(health),
-    me: () =>
-      scene === 'uninvited'
-        ? Promise.reject(
-            new ApiError(
-              NOT_SERVED,
-              `${DEMO_EMAIL} is not invited yet. Sign in with the address your invitation went to, or ask for one.`,
-            ),
-          )
-        : Promise.resolve(me()),
+    me: () => Promise.resolve(me()),
     updateMe: (changes) =>
       legacy
         ? missing()
@@ -3175,6 +3205,13 @@ export function createDemoControlPlane(
     listProjects: () => (legacy ? missing() : soon(() => projects, 350)),
     createProject: (fields) =>
       soon(() => {
+        const claimed = fields.guest === undefined ? null : claimDemoGuestReply(fields.guest);
+        if (claimed === 'writing') {
+          throw new ApiError(409, 'That first reply is still being written.');
+        }
+        if (fields.guest !== undefined && claimed === null) {
+          throw new ApiError(404, 'That first reply is no longer here.');
+        }
         counter += 1;
         const now = new Date().toISOString();
         const discipline = fields.discipline === undefined ? undefined : findDiscipline(fields.discipline);
@@ -3191,6 +3228,15 @@ export function createDemoControlPlane(
           plan: [],
         };
         projects = [project, ...projects];
+        if (claimed !== null) {
+          // The visitor's prompt and the reply they were written, with no turn, then named from the prompt.
+          log(project.id).push(
+            { at: Date.now(), event: { turn_id: null, kind: 'user_message', data: { text: claimed.prompt } } },
+            { at: Date.now(), event: { turn_id: null, kind: 'text', data: { text: claimed.reply } } },
+          );
+          nameSoon(project.id, claimed.prompt);
+          return project;
+        }
         // A project without a format opens on the card that asks its kind, written with no turn.
         const card =
           fields.format === undefined && discipline !== undefined ? kindCard(discipline, `${project.id}-kind`) : null;

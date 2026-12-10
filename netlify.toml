@@ -4,8 +4,9 @@
 
 # Netlify builds the Moody site (moody/web) from this file alone: connecting the repository needs no
 # setting in the dashboard. The Supabase project and the control plane's address are the site's
-# environment variables (VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY, VITE_MOODY_API_URL); the site
-# builds and renders in full without them, with sign-up shown as opening soon.
+# environment variables (VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY, VITE_MOODY_API_URL, and
+# VITE_TURNSTILE_SITE_KEY, the Cloudflare Turnstile site key a signed-out visitor's first prompt is
+# checked with); the site builds and renders in full without them, with sign-up shown as opening soon.
 
 [build]
   base = "moody/web"
@@ -58,7 +59,9 @@
 [[headers]]
   for = "/*"
   [headers.values]
-    # Scripts and styles come from the site itself. Styles also allow inline, for the style
+    # Scripts and styles come from the site itself, and scripts from Cloudflare's Turnstile, which the
+    # studio loads only for a signed-out visitor's first prompt (moody/web/src/lib/turnstile.ts) and
+    # which draws its check in a frame of challenges.cloudflare.com. Styles also allow inline, for the style
     # attributes that carry each app's accent color. Connections are open to any HTTPS origin
     # because the Supabase project and the control plane are named by the build's environment,
     # which this file cannot read. So are pictures, sound, and video, which are the library's files
@@ -76,7 +79,7 @@
     # hold for every page because header rules for one path add to these and cannot loosen them. None
     # of the four uses SharedArrayBuffer, so none needs cross-origin isolation (COOP and COEP), which
     # would also hold every other page of the studio to it; their hosting notes say so.
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self'; connect-src 'self' https:; frame-src 'self' https:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self'; connect-src 'self' https:; frame-src 'self' https:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"
     # This host only: a site moved to a domain of its own decides for that domain's other hosts itself
     Strict-Transport-Security = "max-age=31536000"
     X-Content-Type-Options = "nosniff"
