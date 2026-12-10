@@ -975,7 +975,9 @@ function Welcome({ project, canSend, onSuggest, onPlay }: WelcomeProps) {
       </span>
       <h2 className="display mt-5 text-2xl sm:text-3xl">{project.name}</h2>
       <p className="lede mt-2 max-w-md text-sm">
-        {project.format === ''
+        {project.discipline === ''
+          ? 'A new project.'
+          : project.format === ''
           ? `A new project in ${disciplineName(project.discipline)}.`
           : `${/^[aeiou]/i.test(project.format) ? 'An' : 'A'} ${midSentence(project.format)} in ${disciplineName(project.discipline)}.`}{' '}
         Bring what you have, or start from an

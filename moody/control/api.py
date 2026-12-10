@@ -136,10 +136,15 @@ class Grant(BaseModel):
 
 
 class NewProject(BaseModel):
-    """What `POST /v1/projects` takes; with `github_repo`, the project starts linked to it."""
+    """What `POST /v1/projects` takes; with `github_repo`, the project starts linked to it.
+
+    Every field may be left out: a project made with no name and no
+    discipline is named, and given its discipline and kind, from its first
+    message (`Sessions.create_project`).
+    """
 
     name: str = ""
-    discipline: str
+    discipline: str = ""
     format: str = ""
     github_repo: str | None = None
     github_branch: str | None = None

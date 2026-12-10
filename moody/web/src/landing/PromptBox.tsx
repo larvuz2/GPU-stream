@@ -14,7 +14,7 @@
  * field shows the page's placeholder, and the page's example prompts are chips that fill the field.
  * Both groups are native radio groups drawn as chips, so the arrow keys move through them and a
  * screen reader announces each as a choice of one. Submitting opens the project's address
- * (`newProjectUrl` in `studio.ts`), where the app prefills a new project and has a signed-out
+ * (`newProjectUrl` in `studio.ts`), where the app starts a new project with it and has a signed-out
  * visitor sign up first; the form also names that address as its action, with fields named as its
  * parameters, so it opens the same project before the page's script has run. As in a chat
  * composer, Enter sends and Shift+Enter breaks the line.

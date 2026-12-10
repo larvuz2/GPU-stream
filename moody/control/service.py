@@ -844,6 +844,8 @@ class Catalog:
         # What a person may set for themselves beyond the limits of a turn, by id (`Sessions.settings`)
         self.settings = {setting["id"]: setting for setting in self.data.get("settings", [])}
         self.signup_credits: int = self.data["signup_credits"]
+        # The name a project made without one keeps until its first message names it (`naming.py`)
+        self.untitled: str = self.data["untitled"]
         # What one credit is worth, in US dollars
         self.credit_usd: float = self.data["credit_usd"]
         # The margin items, by id, each with its name, what it covers, and its default percent
@@ -1214,6 +1216,9 @@ class Jobs(Protocol):
 
     def thumbnails(self, project_id: str) -> None:
         """Have `Sessions.make_thumbnails` run for this project."""
+
+    def name(self, project_id: str, text: str) -> None:
+        """Have `naming.name_project` name this project from the person's first words."""
 
     def publish(self, project_id: str, if_changed: bool, claimed: str | None) -> None:
         """Have `Sessions.publish_web` run for this project, on the publish `claimed` names where one is claimed already."""
@@ -2848,6 +2853,12 @@ class Sessions:
         A project made without a format, in a discipline that asks its kind, opens on the card that
         asks it (`opening_card`): the project's first event, written here with no turn and no model.
 
+        A project may also be made with neither a name nor a discipline, as the studio makes one
+        from the person's first message: it is named the catalog's `untitled` and has no discipline
+        (the empty string) until its first message names it and finds its discipline and kind
+        (`name_soon`, `naming.py`). A format without a discipline is refused, since a kind is one
+        of a discipline's.
+
         With `github_repo`, the project starts linked to that repository (and `github_branch`, where
         given), which is checked as `link_repo` checks it before anything is made: what the studio's
         "Import from GitHub" makes.
@@ -2856,7 +2867,7 @@ class Sessions:
             Refused: 400 for a discipline the catalog does not have, or a format its discipline does not;
                 for a repository, what `link_repo` refuses.
         """
-        offered = self.catalog.disciplines.get(discipline)
+        offered = self.catalog.disciplines.get(discipline) if discipline else {"name": "A project", "formats": []}
         if offered is None:
             raise Refused(400, "Unknown discipline.")
         if project_format and project_format not in offered["formats"]:
@@ -2867,7 +2878,7 @@ class Sessions:
             "projects",
             {
                 "user_id": user.id,
-                "name": " ".join(name.split())[:120] or "Untitled project",
+                "name": " ".join(name.split())[:120] or self.catalog.untitled,
                 "discipline": discipline,
                 "format": project_format,
                 "library_sections": default_sections(offered, project_format),
@@ -4746,13 +4757,33 @@ class Sessions:
             p_attachments=attached or None,
         )
         if sent["queued"]:
+            self.name_soon(project, text)
             return sent
         turn_id = sent["turn_id"]
         if kind is not None:
             # After the turn is the project's and before its job reads the project: the turn begins knowing its kind
             self.set_kind(project, kind)
         self.run_turn(project["id"], turn_id)
+        self.name_soon(project, text)
         return {"turn_id": turn_id, "queued": False}
+
+    def name_soon(self, project: dict[str, Any], text: str) -> None:
+        """Have an unnamed project named from the person's words, beside the turn they start and never before it.
+
+        A project still called the catalog's `untitled` is handed to a job
+        with the words (`Jobs.name`, `naming.name_project`), which names it
+        and, where it has none yet, finds its discipline and kind. The turn's
+        job is started first, so the first answer waits on nothing here, and a
+        naming that cannot be started leaves the project as it is: the next
+        message tries again, and the person can always rename it.
+        """
+        if not text or project["name"] != self.catalog.untitled:
+            return
+        try:
+            self.jobs.name(project["id"], text)
+        except Exception:
+            # Whatever the job runner raised, the message was taken and its turn runs
+            log.warning("project %s could not be handed to its naming", project["id"], exc_info=True)
 
     def runs_on_own_key(self, profile: dict[str, Any]) -> bool:
         """Whether a person's turns run their model on their own Anthropic key: they keep one, and their model is Anthropic's."""

@@ -1,6 +1,6 @@
 ---
 name: studio
-description: Run any project the way a studio does. Read it at the start of every project, and before you start or stop an engine, choose a model to generate with, hand a job to a subagent, answer with an interactive card, publish an artifact, or pass work between engines. It holds how to keep a project moving (how a turn ends, proposing a direction, the limits on pushing), how to do what the person asks (what they name is used, an instruction is done, a limit is said first, nothing is made unasked), how the person's rules are kept, what needs no engine (planning, writing, research, generating, the library, and your own commands, which run on your workspace) and what does, how an engine is started and stopped when its work is done, what makes a good job for a subagent, how to brief one and use its report, how to keep the person informed (the line before a stretch of work, each step's line, small pictures of the work, and how a piece of work ends), the project folder and hand-offs as files, how to show work in progress in the conversation, how a fal model is chosen and a picture made from a render keeps the design (references/generation.md), when and how treg's outside tools are searched and called (references/outside-tools.md), and how a reply shows tables, diagrams, math, pages, data, charts, decks, and media in place (references/replies.md).
+description: Run any project the way a studio does. Read it as a project's work begins, after your first words to the person, and before you start or stop an engine, choose a model to generate with, hand a job to a subagent, answer with an interactive card, publish an artifact, or pass work between engines. It holds how to keep a project moving (how a turn ends, proposing a direction, the limits on pushing), how to do what the person asks (what they name is used, an instruction is done, a limit is said first, nothing is made unasked), how the person's rules are kept, what needs no engine (planning, writing, research, generating, the library, and your own commands, which run on your workspace) and what does, how an engine is started and stopped when its work is done, what makes a good job for a subagent, how to brief one and use its report, how to keep the person informed (the line before a stretch of work, each step's line, small pictures of the work, and how a piece of work ends), the project folder and hand-offs as files, how to show work in progress in the conversation, how a fal model is chosen and a picture made from a render keeps the design (references/generation.md), when and how treg's outside tools are searched and called (references/outside-tools.md), and how a reply shows tables, diagrams, math, pages, data, charts, decks, and media in place (references/replies.md).
 disciplines: all
 ---
 
@@ -386,7 +386,8 @@ parameter and its value), never a machine, a path, a command, or a tool's name.
 
 `show_ui` puts an interactive card in the conversation: components such as a gallery to pick
 from, an image with live sliders, tabs, a 3D viewer, or a small page of its own. The `cards`
-skill has the components and their rules; read it before your first card.
+skill has the components and their rules; read it before the first card you write yourself. A card
+a reference writes out whole, as a kind's opening card, is shown as written.
 
 | The answer is | Use |
 |---|---|

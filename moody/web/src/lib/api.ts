@@ -392,9 +392,12 @@ export interface PlanItem {
 export interface Project {
   /** The project's identifier. */
   id: string;
-  /** The name its owner gave it. */
+  /** The name its owner gave it, or the one inferred from its first message, `catalog.untitled` until then. */
   name: string;
-  /** The catalog discipline it belongs to. */
+  /**
+   * The catalog discipline it belongs to, or the empty string for a project made from a first
+   * message whose discipline is not known yet.
+   */
   discipline: string;
   /**
    * The kind of work within the discipline, such as `Film & TV`, or the empty string for a project
@@ -452,12 +455,16 @@ const ATTENTIONS = ['input', 'done'] as const;
 /** The answer kept for a tool the person always allows. */
 export const ALWAYS = 'always';
 
-/** What a project is created with. */
+/**
+ * What a project is created with. Every field may be left out: a project made without a name is
+ * called `catalog.untitled` until its first message names it, and one made without a discipline
+ * has none (the empty string) until that message is read for it too.
+ */
 export interface NewProject {
-  /** Its name; the control plane names a project made without one. */
+  /** Its name. */
   name?: string;
   /** The catalog discipline. */
-  discipline: string;
+  discipline?: string;
   /**
    * The kind of work within the discipline. Left out, in a discipline that asks its kind, the
    * project opens on the card that asks.

@@ -410,6 +410,64 @@
     opacity: 0.8;
   }
 
+  /* The kinds a new conversation offers under its title (`NewChat.tsx`): two columns on a phone, three wider. */
+  .new-kinds {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  @media (min-width: 40rem) {
+    .new-kinds {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .new-kind {
+    display: flex;
+    width: 100%;
+    min-height: 3.25rem;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.9rem;
+    background: rgb(255 255 255 / 0.02);
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-align: left;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  button.new-kind:not(:disabled):hover,
+  button.new-kind:focus-visible {
+    border-color: var(--color-line-strong);
+    background: var(--color-ink-700);
+    color: var(--color-fg);
+  }
+
+  button.new-kind:not(:disabled):hover svg,
+  button.new-kind:focus-visible svg {
+    color: var(--color-fg);
+  }
+
+  button.new-kind:disabled {
+    cursor: default;
+  }
+
+  .new-kind[data-soon] {
+    opacity: 0.5;
+  }
+
+  button.new-kind[data-soon]:hover,
+  button.new-kind[data-soon]:focus-visible {
+    opacity: 0.8;
+  }
+
   /*
    * A card of what is coming: a picture with rounded corners under a black layer that deepens
    * toward the foot, where the name and its line are read. It is not a control and does not react.
@@ -3339,7 +3397,7 @@
     }
   }
 
-  /* Format chips of the new-project dialog. */
+  /* A choice among a few, written small: a setting's options, and what a card offers. */
   .chip {
     display: inline-flex;
     align-items: center;
@@ -3376,7 +3434,7 @@
     outline-offset: 2px;
   }
 
-  /* The discipline cards of the new-project dialog. */
+  /* A tile of a choice with a mark and a name, such as a network to connect. */
   .discipline-card {
     display: flex;
     flex-direction: column;

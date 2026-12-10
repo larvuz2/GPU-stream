@@ -61,6 +61,9 @@
  *
  * A project made here without a format opens on the card that asks its kind, and the agent then
  * opens that kind with cards of its own, up to a first version of the piece (`demoOpenings.ts`).
+ * One made without a name is named from its first message a moment after it is sent, as the
+ * control plane's naming model would ({@link cannedNaming}), and one made without a discipline is
+ * given one then too.
  * A project whose kind is a Three.js game has the game on its Screen from the start, played in the
  * same frame as anywhere (`gameEngine.ts`), with the figure every game starts with: the demo builds
  * no character, so its game has none.
@@ -2212,6 +2215,29 @@ function hostedAccount(network: HostedNetwork, id: string, connectedAt: string):
   };
 }
 
+/** How long after a first message the demo's naming arrives, about as long as the naming model takes. */
+const NAMING_MS = 1800;
+
+/**
+ * What the demo's naming makes of a first message, in place of the naming model's answer: its
+ * first words as the name, without a leading article, and the first discipline the words name,
+ * Media where they name none.
+ *
+ * @param text The person's words.
+ * @returns The name, the discipline's identifier, and the kind, or the empty string for none.
+ */
+function cannedNaming(text: string): { name: string; discipline: string; format: string } {
+  const words = text.replace(/[^\p{L}\p{N}\s'-]/gu, ' ').split(/\s+/).filter((word) => word !== '');
+  const first = /^(a|an|the)$/i.test(words[0] ?? '') ? words.slice(1) : words;
+  const name = first
+    .slice(0, 4)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+  const said = new Set(words.map((word) => word.toLowerCase()));
+  const named = catalog.disciplines.find((discipline) => said.has(discipline.name.toLowerCase()));
+  return { name, discipline: (named ?? catalog.disciplines[0])?.id ?? '', format: '' };
+}
+
 /**
  * Builds a control plane that answers from memory.
  *
@@ -2568,6 +2594,38 @@ export function createDemoControlPlane(
     const next = { ...find(id), ...changes };
     projects = projects.map((project) => (project.id === id ? next : project));
     return next;
+  }
+
+  /**
+   * Names an unnamed project from the person's words a moment later, beside the turn they start,
+   * and gives it a discipline and kind where it has none, as the control plane's naming does.
+   *
+   * @param id The project's identifier.
+   * @param text The person's words.
+   */
+  function nameSoon(id: string, text: string): void {
+    if (text.trim() === '' || find(id).name !== catalog.untitled) {
+      return;
+    }
+    window.setTimeout(() => {
+      const project = projects.find((one) => one.id === id);
+      if (project?.name !== catalog.untitled) {
+        return;
+      }
+      const named = cannedNaming(text);
+      const kindless = project.discipline === '';
+      const discipline = findDiscipline(kindless ? named.discipline : project.discipline);
+      change(id, {
+        ...(named.name === '' ? {} : { name: named.name }),
+        ...(kindless && discipline !== undefined
+          ? {
+              discipline: discipline.id,
+              format: named.format,
+              library_sections: defaultSections(discipline, named.format),
+            }
+          : {}),
+      });
+    }, NAMING_MS);
   }
 
   /**
@@ -3119,11 +3177,11 @@ export function createDemoControlPlane(
       soon(() => {
         counter += 1;
         const now = new Date().toISOString();
-        const discipline = findDiscipline(fields.discipline);
+        const discipline = fields.discipline === undefined ? undefined : findDiscipline(fields.discipline);
         const project: Project = {
           id: `demo-project-${counter}`,
-          name: fields.name ?? 'Untitled project',
-          discipline: fields.discipline,
+          name: fields.name ?? catalog.untitled,
+          discipline: fields.discipline ?? '',
           format: fields.format ?? '',
           pinned: false,
           created_at: now,
@@ -3280,6 +3338,7 @@ export function createDemoControlPlane(
           reply(project, text, turn, now, epicLinked, entries, limits());
         play(projectId, { ...answer, events: [message, ...answer.events] });
         change(projectId, { updated_at: new Date(now).toISOString() });
+        nameSoon(projectId, text);
         return { turn_id: turn, queued: false };
       }),
     stopTurn: (projectId) =>

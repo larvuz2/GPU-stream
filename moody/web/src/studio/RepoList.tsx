@@ -12,8 +12,7 @@
  * under it "Don't see your repository?" opens the app's installation page, where the person
  * installs it on their account or an organization, or, as an organization member who may not,
  * sends the request to its owners, who approve once. The Environment panel links a project with
- * it, showing the repositories it already links without offering them, and the new-project dialog
- * imports one.
+ * it, showing the repositories it already links without offering them.
  * @module
  */
 import { useEffect, useState } from 'react';

@@ -24,7 +24,6 @@ import {
   findTier,
   isGameApp,
   isOwnLicense,
-  ownLicenseLabel,
   settingApp,
   type CatalogApp,
 } from '../lib/catalog';
@@ -108,27 +107,6 @@ export function appsSetAside(values: Readonly<Record<string, boolean | string>> 
     }
   }
   return aside;
-}
-
-/**
- * What an app's status says beside its name.
- *
- * @param app The catalog app.
- * @returns A word or two, or an empty string for an available app.
- */
-export function appStatusLabel(app: CatalogApp): string {
-  switch (app.status) {
-    case 'available':
-      return '';
-    case 'byol':
-      return ownLicenseLabel(app);
-    case 'team':
-      return 'Team';
-    case 'next':
-      return 'Coming next';
-    default:
-      return 'Soon';
-  }
 }
 
 /**

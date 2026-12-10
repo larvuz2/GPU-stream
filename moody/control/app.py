@@ -91,6 +91,7 @@ MODULES = (
     "provider_anthropic.py",
     "provider_openrouter.py",
     "models.py",
+    "naming.py",
     "transcript.py",
     "definitions.py",
     "looking.py",
@@ -295,6 +296,9 @@ class ModalJobs:
     def thumbnails(self, project_id: str) -> None:
         thumbnail_job.spawn(project_id)
 
+    def name(self, project_id: str, text: str) -> None:
+        name_job.spawn(project_id, text)
+
     def publish(self, project_id: str, if_changed: bool, claimed: str | None) -> None:
         publish_job.spawn(project_id, if_changed, claimed)
 
@@ -330,6 +334,16 @@ def stop_job(session_id: str, reason: str) -> None:
 def thumbnail_job(project_id: str) -> None:
     """Make the pictures a project's library files have none of (`Sessions.make_thumbnails`)."""
     sessions().make_thumbnails(project_id)
+
+
+@app.function(image=image, secrets=[secret], timeout=120)
+def name_job(project_id: str, text: str) -> None:
+    """Name a project from the person's first message, beside the turn it starts (`naming.name_project`)."""
+    from agent import deployed_providers
+    from naming import name_project
+
+    service = sessions()
+    name_project(service, deployed_providers(service), project_id, text)
 
 
 @app.function(

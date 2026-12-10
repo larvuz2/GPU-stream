@@ -68,7 +68,13 @@ from fastapi.testclient import TestClient
 
 from agent import DECIDE_SECONDS, SPECS, TOOL_NAMES, Agent
 from api import create_app
-from definitions import operators, read_agents, read_skills
+from definitions import (
+    agents_directory,
+    operators,
+    read_agents,
+    read_skills,
+    skills_directory,
+)
 from loop import PREFIX, LoopClient, bundled_cli, sdk_loop
 from scripted_api import ScriptedAPI, system_text
 from scripted_loop import Reply
@@ -777,6 +783,87 @@ def test_a_project_asked_its_kind_begins_its_first_turn_knowing_it(studio):
         "usage",
         "turn_end",
     ]
+
+
+def test_a_first_turn_shows_its_kinds_card_in_one_request_with_the_skills_listed_and_none_of_their_text(
+    tmp_path,
+):
+    api = ScriptedAPI()
+    made = backend(
+        tmp_path, api.url, definitions=(skills_directory(), agents_directory())
+    )
+    with TestClient(made.app) as client:
+        project = client.post(
+            "/v1/projects",
+            headers=auth("alice-token"),
+            json={"name": "Reel", "discipline": "media"},
+        ).json()["project"]
+        (kind_card,) = [e["data"] for e in events(client, project["id"])["events"]]
+
+        def from_state(body: dict[str, Any]) -> Reply:
+            # The card the state hands over is shown as written: one call of show_ui, beside the first line
+            state = next(
+                block["text"]
+                for block in body["messages"][0]["content"]
+                if block["text"].startswith("<project_state>")
+            )
+            written = re.search(r"```json\n(.*?)\n```", state, re.S)
+            if written is None:
+                return reply(say("What are we making?"))
+            return reply(
+                say("Let's make something for the feed."),
+                use("show_ui", **json.loads(written.group(1))),
+            )
+
+        api.script(AGENT, from_state, reply(say("TikTok it is. Send the footage.")))
+        client.post(
+            f"/v1/projects/{project['id']}/messages",
+            headers=auth("alice-token"),
+            json={
+                "text": "",
+                "ui": {"ui_id": kind_card["ui_id"], "value": {"format": "Social Media"}},
+            },
+        )
+        (first,) = api.asked(AGENT)
+        told = spoken(first) + system_text(first)
+        assert (
+            "The opening card of this kind, from the `video` skill's references/social-media.md"
+            in told
+        )
+        video = next(s for s in read_skills(skills_directory()) if s.name == "video")
+        assert "- video: Start and steer a video project by its kind." in told, (
+            "the skills are listed by name and a line"
+        )
+        assert video.body.strip()[:200] not in told.replace("\\n", "\n"), (
+            "and no skill's text is in the first request"
+        )
+        assert "## What each post teaches" not in told.replace("\\n", "\n"), (
+            "nor the rest of the kind's reference"
+        )
+        log = events(client, project["id"])["events"]
+        assert [e["kind"] for e in log] == [
+            "ui", "user_message", "text", "tool_start", "ui", "tool_end", "usage", "turn_end",
+        ], "a line, then the card, with no skill opened before them"
+        (_, card) = [e["data"] for e in log if e["kind"] == "ui"]
+        assert card["title"] == "A video for the feed" and card["waits"]
+
+        client.post(
+            f"/v1/projects/{project['id']}/messages",
+            headers=auth("alice-token"),
+            json={"text": "", "ui": {"ui_id": card["ui_id"], "value": {"platform": "TikTok"}}},
+        )
+        states = [
+            block["text"]
+            for message in api.asked(AGENT)[-1]["messages"]
+            if isinstance(message["content"], list)
+            for block in message["content"]
+            if block.get("type") == "text" and block["text"].startswith("<project_state>")
+        ]
+        assert len(states) == 2 and "The opening card of this kind" not in states[-1], (
+            "a later turn's state carries no opening card"
+        )
+    api.close()
+    assert not api.ran_dry and not children()
 
 
 def test_a_session_resumes_in_a_fresh_process_that_has_nothing_of_the_first_but_the_database(

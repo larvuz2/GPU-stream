@@ -13,7 +13,7 @@ The app is three panes, the layout of a coding agent's workspace:
 
 | Pane | Holds |
 | --- | --- |
-| Left sidebar | New project, **Create** (the short list of things to start, which is `catalog.json`'s `shortcuts`: each starts a project of a discipline, with a format where it means one, and one that is not available yet shows what is coming instead), **Pinned** and **Recent** projects with search opened from the Recent row, the account (**Settings**, the balance, sign out; Settings is a dialog of tabs: Profile, Billing, Agent, Video editing, Connections, API keys) |
+| Left sidebar | New project (an empty conversation, ready to type into), **Create** (the short list of things to start, which is `catalog.json`'s `shortcuts`: each starts a project of a discipline, with a format where it means one, and one that is not available yet shows what is coming instead), **Pinned** and **Recent** projects with search opened from the Recent row, the account (**Settings**, the balance, sign out; Settings is a dialog of tabs: Profile, Billing, Agent, Video editing, Connections, API keys) |
 | Center | The project's conversation with the agent: messages, tool activity, the agent's plan as a checklist under the turn's work, the agent's questions as choices, generated images and videos inline, a faint icon by each file the agent shows that downloads it, the composer |
 | Right pane | Modular panels the project shows as it needs them, each folded and unfolded by a quiet arrow: **Screen** (the live stream of an engine, and with none on it, the versions of a video over their tracks where the project keeps them with their edits), **Latest** (the newest version of the piece, to play, to open full screen, and to download, with the versions before it), **Environment** (the engines running, start and stop, **Connect GitHub**, and, for Unreal Engine, **Connect Epic**), **Library** (the project's characters, environments, props, products, or whatever sections the project has) |
 
@@ -34,7 +34,17 @@ the project's own, never a fixed list: a film has characters, environments, and
 props; a commercial has products and shots; the agent adds sections as the work
 needs them.
 
-A new project starts from one of twelve disciplines (`catalog.json`,
+**New project** opens an empty conversation with the cursor in the composer
+and nothing asked: above it, "What are we building?" and the `shortcuts` as
+cards, which disappear once the conversation begins. Picking one starts that
+kind's opening; writing without picking is as good. No project exists until
+the first message, a card picked, or a file added, and none is ever asked a
+name: a project made from its first message carries the catalog's placeholder
+(`untitled`) and no discipline, and a small model names it, and gives it a
+discipline where it has none, from that message ("Contract: starting a project
+by its kind").
+
+A project is of one of twelve disciplines (`catalog.json`,
 `disciplines`), the first being **Media**, which is video of every kind: film
 and television, social media, vertical shows, commercials, music videos, and
 education. A video opens on the card that asks which kind it is, and the agent
@@ -497,7 +507,7 @@ GET    /v1/play/{share}                    {name, game: GameManifest | null, web
                                            `Cache-Control: no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy:
                                            no-referrer`. "Contract: a Three.js game" has its rules
 GET    /v1/projects                        {projects: [Project]}, most recently updated first
-POST   /v1/projects                        {name, discipline, format, github_repo?, github_branch?} -> {project}
+POST   /v1/projects                        {name?, discipline?, format?, github_repo?, github_branch?} -> {project}
 GET    /v1/projects/{pid}                  {project}
 PATCH  /v1/projects/{pid}                  {name?, pinned?, library_sections?} -> {project}
 DELETE /v1/projects/{pid}                  204
@@ -1502,6 +1512,23 @@ project's `Game`) is shown and named as it is, and only plays no game.
   `sections`). The project's state names the kind at the start of every turn
   (`Kind:`, and `not chosen yet` where the person wrote before choosing), and
   the turn that chose it reads that as a line after the person's words.
+- **A project may start with nothing.** `POST /v1/projects` takes an empty
+  body: the project is named the catalog's `untitled` ("New project") and has
+  no discipline (`""`), which the sidebar draws as a plain block. Its first
+  turn runs on a system prompt for any discipline (the catalog's disciplines
+  listed, the general skills offered), and the next turn reads whatever the
+  naming below decided. Beside that first turn, never before it, the control
+  plane hands the message to `name_job` (`naming.py`), which asks the default
+  provider's light tier (one short request, no thinking, no tools, a JSON
+  answer) for a name of a few words and, where the project has none, a
+  discipline and format from the catalog. Each is written only where the
+  person has not set it since: the name while it is still `untitled`, the
+  discipline and format while unset, and a format only where the discipline
+  asks no kind or the discipline came from the same answer, so the card that
+  asks the kind is never bypassed. A naming that fails changes nothing, and
+  the next message tries again. The page re-reads the project for a short
+  while after the first message until its name changes, and the sidebar and
+  header follow in place. Naming is not charged to the account.
 - **An empty project offers words to start from.** A project made with its
   kind already chosen opens on no card, and until its first message the page
   offers a few lines to put in the composer: the discipline's `starters` in
@@ -1521,6 +1548,14 @@ project's `Game`) is shown and named as it is, and only plays no game.
   gathers what the work needs in as few, as easy answers as it can, and keeps
   the project moving: every turn ends on a next step it has already prepared
   or on one decision made easy.
+- **The first answer waits on no skill.** A project's first turn is handed,
+  after its state, the section of its kind's reference headed "The opening
+  card" (`references/<kind>.md` in the opening skill, the kind's name in
+  lowercase words joined by hyphens: one to four kilobytes), so the agent
+  answers with a line and that card in its first request to the model. It
+  opens the opening skill, and the rest of the reference, when the work goes
+  past the card; no skill is opened before a turn's first words, which the
+  agent writes in the step that opens it.
 - **Cards for these openings.** A `pick` option may carry `icon` (a pixel
   icon as rows of `0` and `1`, a square of eight to sixteen cells) in place
   of an image, or `audio` (the name of one of the card's files), which makes
@@ -1801,7 +1836,7 @@ GET    /v1/me                              also {name, settings: {id: value}}: e
 PATCH  /v1/me                              also {name?, settings?: {id: value | null}}: `null` puts a setting
                                            back on its default; 400 for an id or a value the catalog does
                                            not offer
-POST   /v1/projects                        {name?, discipline, format?, ...}: without a format, the project
+POST   /v1/projects                        {name?, discipline?, format?, ...}: without a format, the project
                                            opens on the card that asks its kind
 ui               also {instant?, sets?: "format"}
 preview          also {version?}; an item of a v2 version's render also carries

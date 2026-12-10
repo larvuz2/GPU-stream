@@ -9,7 +9,7 @@
  * in, and the social it connected.
  *
  * The networks are the catalog's (`socials` in `catalog.json`), in its order, each a tile with its
- * mark and name, drawn as the new-project dialog draws its disciplines (`.discipline-card`). A
+ * mark and name (`.discipline-card`). A
  * network can be chosen where this dialog has a step for it and the server reports a way to
  * connect it (`Health.socials`; before the server answers, where the catalog says it is
  * `available`); any other is dimmed and says "Soon", or that it is not here yet where the catalog

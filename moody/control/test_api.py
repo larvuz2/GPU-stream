@@ -93,7 +93,9 @@ from definitions import (
     agents_directory,
     agents_for,
     AgentSpec,
+    kind_reference,
     matching,
+    opening_card,
     operators,
     read_agents,
     read_skills,
@@ -900,6 +902,9 @@ class InlineJobs:
     def __init__(self) -> None:
         self.agent: Agent | None = None
         self.turns: list[tuple[str, str]] = []
+        # The projects handed to their naming with the words, and what names them where a test gives it
+        self.names: list[tuple[str, str]] = []
+        self.namer: Callable[[str, str], None] | None = None
 
     def start(self, session_id: str) -> None:
         self.sessions.run_start(session_id)
@@ -914,6 +919,11 @@ class InlineJobs:
 
     def thumbnails(self, project_id: str) -> None:
         self.sessions.make_thumbnails(project_id)
+
+    def name(self, project_id: str, text: str) -> None:
+        self.names.append((project_id, text))
+        if self.namer is not None:
+            self.namer(project_id, text)
 
     def publish(self, project_id: str, if_changed: bool, claimed: str | None) -> None:
         self.sessions.publish_web(project_id, if_changed, claimed)
@@ -2574,9 +2584,10 @@ def test_a_project_is_of_a_discipline_and_format_the_catalog_offers(studio):
     post = lambda body: client.post("/v1/projects", headers=auth("alice-token"), json=body)
     assert post({"name": "x", "discipline": "cooking"}).status_code == 400
     assert post({"name": "x", "discipline": "media", "format": "Opera"}).status_code == 400
-    refused = post({"name": "x"})
-    assert refused.status_code == 422 and refused.json()["detail"] == "discipline: Field required"
-    assert post({"name": "", "discipline": "music"}).json()["project"]["name"] == "Untitled project"
+    assert post({"name": "x", "format": "Song"}).status_code == 400, "a kind is one of a discipline's"
+    unnamed = post({}).json()["project"]
+    assert (unnamed["name"], unnamed["discipline"], unnamed["format"]) == (CATALOG.untitled, "", "")
+    assert post({"name": "", "discipline": "music"}).json()["project"]["name"] == CATALOG.untitled
 
 
 def test_another_users_project_does_not_exist_for_this_one(studio):
@@ -2688,7 +2699,7 @@ def test_a_project_made_without_its_kind_opens_on_the_card_that_asks_it_and_lock
     monkeypatch.setitem(CATALOG.disciplines["media"], "opening_skill", "filmcraft")
     model.script(reply(say("Hello.")))
     message(client, plain["id"], "And now?")
-    assert "open the `filmcraft` skill and show that kind's opening card" in " ".join(model.requests[-1]["system"][0]["text"].split()), (
+    assert "The `filmcraft` skill holds what follows" in " ".join(model.requests[-1]["system"][0]["text"].split()), (
         "a turn's prompt names the skill where the project is offered it"
     )
 
@@ -7138,20 +7149,44 @@ def test_the_system_prompt_carries_no_skill_and_says_how_the_agent_works_with_en
     assert SPECS["engine_send"]["input_schema"]["required"] == ["from_engine_id", "to_engine_id"], "from an engine in the browser no path is named"
     assert "Its kinds: Film & TV, Social Media" in flat and "Kind: " not in flat, "which kind it is can change, so the state says it"
 
-    # A project's first turn opens with its kind's card, from the skill the catalog names, where the project has that skill
+    # A project's first turn answers with its kind's card from its state at once, and opens the skill the catalog names
+    # only past it, where the project has that skill; no skill is opened before a turn's first words
     assert CATALOG.disciplines["media"]["opening_skill"] == "video" and "opening card" not in flat
     opened = " ".join(system_prompt(CATALOG, project, frozenset({"cpu"}), ["studio", "video"]).split())
-    assert opened.count("open the `video` skill and show that kind's opening card from it, in place of questions in words") == 1
+    assert opened.count("the state holds that kind's opening card: answer at once, yourself, with a line and that card in place "
+                        "of questions in words. The `video` skill holds what follows; open it when the work goes past the card") == 1
+    assert flat.count("write a turn's first words before it, in the same step") == 1
     assert "opening card" not in system_prompt(CATALOG, {**project, "discipline": "music"}, frozenset({"cpu"}), ["studio", "video"])
     building = {**project, "discipline": "architecture", "format": "Building"}
     designed = " ".join(system_prompt(CATALOG, building, frozenset({"cpu"}), ["studio", "architecture"]).split())
-    assert designed.count("open the `architecture` skill and show that kind's opening card from it") == 1
+    assert designed.count("The `architecture` skill holds what follows; open it when the work goes past the card") == 1
     assert "Its kinds: Building, Interior, Product" in designed
 
     # What an app does in a tab is told for the discipline's own engines; any other app says it when it starts there
     assert designed.count(browser.MEASURED["cadcraft"]) == 1 and browser.MEASURED["filmcraft"] not in designed
     assert not any(browser.MEASURED[app] in flat for app in browser.MEASURED if app != "filmcraft")
     assert "Starting one there tells you what its app does and does not do in a tab." in designed
+
+
+def test_every_kind_hands_its_first_turn_an_opening_card_and_no_skill_asks_to_be_read_before_the_first_reply():
+    skills = read_skills(skills_directory())
+    named = {skill.name: skill for skill in skills}
+    for discipline in CATALOG.disciplines.values():
+        if not discipline.get("opening_skill"):
+            continue
+        skill = named[discipline["opening_skill"]]
+        for kind in discipline["formats"]:
+            card = opening_card(skill, kind)
+            whole = (skill.directory / "references" / kind_reference(kind)).read_text()
+            assert card.count("```json") >= 1 and '"waits": true' in card, kind
+            assert len(card) < len(whole) // 2 or len(whole) < 2000, (kind, "the card's section, not the whole reference")
+            assert not re.search(r"^## ", card, re.M), (kind, "one section")
+    assert opening_card(named["video"], "Opera") == "", "a kind with no reference hands nothing"
+    # The loop lists each skill by the start of its description, which is what the agent decides when to open it by
+    for skill in skills:
+        flat = " ".join(skill.description.split())
+        for forcing in ("before your first reply", "at the start of every project"):
+            assert forcing not in flat, (skill.name, forcing)
 
 
 def test_the_prompt_tells_the_agent_to_end_a_delivery_with_a_card_to_look_at_a_short_paragraph_and_next_steps_that_wait():

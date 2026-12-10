@@ -197,6 +197,14 @@
   engine start), and a call with no price is refused rather than run unpriced. A model steered by what it reads can
   therefore spend the account's credits on its own work, which is the account's power, never another's, and bounded
   by its balance and each turn's limits; it cannot publish, merge, or write to the person's services without them.
+- Moody's project naming (`moody/control/naming.py`, `Sessions.name_soon`, the Modal function `name_job`):
+  `POST /v1/projects` takes an empty body, and a project made so carries the catalog's placeholder name and no
+  discipline until its first message. That message's text (its first 4000 characters) then goes, beside the first
+  turn, to the deployment's cheapest model of the default provider on the deployment's own key, uncharged, with no
+  tool and no other project's data. What it may change is bounded in code, not by the model: the name only while it
+  is still the placeholder, a discipline and format only from the catalog and only while still unset, each write a
+  compare-and-set on the project's own row, so a person's rename or card pick always wins and a message steering the
+  namer can at worst give its own project a wrong name or kind.
 - Moody's Instagram, TikTok, YouTube, and X socials (`moody/control/uploadpost.py`, `Sessions.upload_post_connect`,
   `Sessions.sync_socials`, and the routes `POST /v1/projects/{id}/socials/{network}/connect` and
   `POST /v1/projects/{id}/socials/sync`): reached through Upload-Post (`api.upload-post.com`, an outbound service) with

@@ -32,8 +32,9 @@ and, as in the deployment, does not reach the loop's program (`loop.py`).
 `modal run moody/control/trial.py::opening_turn --discipline architecture
 --kind Building` asks what no script can: whether the agent follows a skill.
 It runs the first turn of a project opened by its kind with a real model and
-the repository's own skills and subagents, and reads it: the opening skill and
-the kind's reference opened, one card that waits at the end, and nothing spent
+the repository's own skills and subagents, and reads it: a first line and the
+kind's card in the turn's first step, with no skill opened or file read before
+them, one card that waits at the end, and nothing spent
 but the model's tokens, of which it says the price.
 
 The checks read the conversation the page would be shown, the project's
@@ -471,15 +472,16 @@ def started(sent: float, discipline: str, kind: str) -> dict[str, Any]:
     This is the check a skill's guide asks for and nothing scripted can make:
     whether the agent follows the skill. The project is made without a kind,
     as a Create shortcut makes it, the card the control plane wrote is locked
-    on `kind`, and the turn that follows is read: did the agent open the
-    discipline's opening skill and that kind's reference, end on a card that
-    waits, and spend nothing but the model's tokens. Engines and generation
+    on `kind`, and the turn that follows is read: did the agent answer with a
+    line and the kind's card from its state before opening any skill or
+    reading any file, end on that card waiting, and spend nothing but the
+    model's tokens. Engines and generation
     are stand-ins, and the turn may spend at most `OPENING_BUDGET_USD`.
     """
     arrived = time.time()
     trial = Trial(True, None, own_definitions=True)
     from fastapi.testclient import TestClient
-    from test_api import CATALOG, auth, events
+    from test_api import auth, events
 
     with TestClient(trial.made.app) as client:
         headers = auth("alice-token")
@@ -498,10 +500,14 @@ def started(sent: float, discipline: str, kind: str) -> dict[str, Any]:
     steps = [e["data"] for e in log if e["kind"] == "tool_start"]
     titles = [step.get("title", "") for step in steps]
     cards = [e["data"] for e in log if e["kind"] == "ui"]
-    skill = CATALOG.disciplines[discipline].get("opening_skill", "")
-    reference = "-".join(word for word in "".join(c if c.isalnum() else " " for c in kind.lower()).split())
-    trial.check(f"the agent opened the {skill} skill", f"Opening the {skill} skill" in titles, titles)
-    trial.check(f"and read {reference}.md", f"Reading {reference}.md" in titles, titles)
+    before = titles[: next((at for at, step in enumerate(steps) if step["tool"] == "show_ui"), len(steps))]
+    trial.check(
+        "the card came before any skill was opened or file read",
+        len(before) < len(titles) and not any(title.startswith(("Opening the", "Reading")) for title in before),
+        titles,
+    )
+    first = next((e["kind"] for e in log if e["kind"] in ("text", "tool_start")), None)
+    trial.check("the agent's first words came before its first call", first == "text", first)
     trial.check(
         "the turn ended on one card that waits for its answer",
         len(cards) == 1 and cards[0]["waits"] and log[-1]["kind"] == "turn_end",

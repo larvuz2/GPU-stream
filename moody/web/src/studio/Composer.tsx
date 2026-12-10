@@ -39,7 +39,7 @@
  * says so. Anything typed is sent as it is, as ever.
  * @module
  */
-import { useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { ArrowUp, Plus, Square } from 'lucide-react';
 import type { MessagePriority } from '../lib/api';
 import { AttachmentChips } from './Attachments';
@@ -75,6 +75,10 @@ interface ComposerProps {
   subagents: number;
   /** Shows the subagents at work in the right column. */
   onSubagents: () => void;
+  /** Whether the message box takes the focus as it appears, as it does in a new conversation. */
+  autoFocus?: boolean;
+  /** What the empty message box says, where not what it says in a conversation under way. */
+  placeholder?: string;
 }
 
 /**
@@ -94,6 +98,8 @@ export function Composer({
   attachments,
   subagents,
   onSubagents,
+  autoFocus = false,
+  placeholder,
 }: ComposerProps) {
   const fieldId = useId();
   const field = useRef<HTMLTextAreaElement>(null);
@@ -108,6 +114,12 @@ export function Composer({
   const content = text !== '' || attached;
   const canSend = blocked === null && !busy && content && filesReady;
   const canAgree = idle && text === '' && !attached && agree !== null;
+
+  useEffect(() => {
+    if (autoFocus) {
+      field.current?.focus();
+    }
+  }, [autoFocus]);
 
   useLayoutEffect(() => {
     const element = field.current;
@@ -226,7 +238,7 @@ export function Composer({
               ? 'The agent is working. Write here and it reads it as it goes'
               : canAgree
                 ? 'Enter to agree with the recommendation, or answer in your own words'
-                : 'Describe what to make next, or answer the agent'
+                : (placeholder ?? 'Describe what to make next, or answer the agent')
           }
           value={value}
           disabled={blocked !== null}

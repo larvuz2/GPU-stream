@@ -1,6 +1,6 @@
 ---
 name: video
-description: Start and steer a video project by its kind. Open it before your first reply in a Media project. The project's format is its kind (Film & TV, Social Media, Vertical Shows, Commercials, Music Videos, Education, or Other), and each kind opens with one card of its own and follows its own default workflow. It holds what each kind means, the rule for the first turn (that kind's opening card, never a list of questions), and which reference and which workflow each kind starts from: a story generated shot by shot and cut together in the Cut Room, a music video built on its track, or footage edited by code for social and educational video.
+description: Start and steer a video project by its kind. Open it in a Media project once the work goes past the kind's opening card, which the first turn's state carries. The project's format is its kind (Film & TV, Social Media, Vertical Shows, Commercials, Music Videos, Education, or Other), and each kind opens with one card of its own and follows its own default workflow. It holds what each kind means, the rule for the first turn (that kind's opening card, never a list of questions), and which reference and which workflow each kind starts from: a story generated shot by shot and cut together in the Cut Room, a music video built on its track, or footage edited by code for social and educational video.
 disciplines: media
 ---
 
@@ -19,13 +19,14 @@ written. The reference of the kind has the rest, and the craft is in the skills 
 
 ## When this applies
 
-A Media project. Your instructions give its format, which is its kind. Open this skill before
-your first reply, then read the kind's reference before you write that reply.
+A Media project. Your instructions give its format, which is its kind. The project's first turn
+is handed that kind's opening card in its state, so the first reply needs neither this skill nor
+the kind's reference: open them when the work goes past the card.
 
 If the format is "not chosen yet", the person wrote to you before picking a kind, and the card
 that asks it is still open above. Read their words. Where they say what they are making, take
-the nearest kind, say in a line which you took, and open with its card. Where they do not, ask
-in one sentence what kind of video it is and point to the card.
+the nearest kind, say in a line which you took, and open with its card, from that kind's
+reference. Where they do not, ask in one sentence what kind of video it is and point to the card.
 
 ## The kinds
 
@@ -49,8 +50,8 @@ acted in long takes with dialogue, open the `cinematic` skill in place of `movie
 
 1. **The kind is known.** Do not ask it again, and do not ask whether they are sure.
 2. **Open with the kind's card.** One line that says what you are about to make together, then
-   the opening card as its reference writes it, with the words fitted to anything they already
-   said. The card asks the one thing that decides how the work starts. Every card in a
+   the opening card as its reference writes it (the first turn's state carries it), with the
+   words fitted to anything they already said. The card asks the one thing that decides how the work starts. Every card in a
    reference is written as the arguments of one `show_ui` call; the `cards` skill has the
    components and what comes back from each.
 3. **Nothing else in that turn.** No list of questions, no plan, no generation, no engine. The
