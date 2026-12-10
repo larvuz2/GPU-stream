@@ -197,6 +197,19 @@
   engine start), and a call with no price is refused rather than run unpriced. A model steered by what it reads can
   therefore spend the account's credits on its own work, which is the account's power, never another's, and bounded
   by its balance and each turn's limits; it cannot publish, merge, or write to the person's services without them.
+- Moody's shaders (`moody/control/shaders.py`, `shader_raster.py`, `shader_player.html`; the agent's
+  `shader_check` and `shader_render`): GLSL the model writes, which a person's words or a file it read can steer,
+  is bundled with the vendored library of `moody/skills/shaders`, compiled by `glslangValidator`, and drawn by Mesa's
+  llvmpipe in a child Python (`-I`, the stdlib and ctypes alone). Both run as `nobody` with an empty environment
+  and their own process group, so they reach no secret of the deployment and no file of the worker's but their
+  temporary folder; GLSL has no file, socket, or process call, so the program itself reaches nothing outside its
+  frame. Their bounds: a source of 256 KB and a bundle of 768 KB, a compile of 30 seconds, a render of 300 seconds
+  in all with the process group killed past it (a clip whose measured frames would run past it is refused before it
+  is drawn), sides of 16 to 1920 pixels and at most 1920x1080, a clip of 0.5 to 20 seconds at 1 to 60 fps. ffmpeg
+  encodes the raw frames as it does for `look`. The player page is an artifact like any other (the same 1 MB, the
+  same sandboxed frame), its own CSP refusing every request (`default-src 'none'`, images only from `data:`), and a
+  render reads a shader only from an artifact of the turn's own project. Neither tool spends: each runs on the
+  turn's own worker.
 - Moody's project naming (`moody/control/naming.py`, `Sessions.name_soon`, the Modal function `name_job`):
   `POST /v1/projects` takes an empty body, and a project made so carries the catalog's placeholder name and no
   discipline until its first message. That message's text (its first 4000 characters) then goes, beside the first

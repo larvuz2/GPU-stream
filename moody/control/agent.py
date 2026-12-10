@@ -395,6 +395,7 @@ import frames
 import game
 import genui
 import reading
+import shaders
 from looking import LOOK_BYTES, PICTURE_BYTES, RESULT_PICTURE_BYTES, NoPicture, look_arguments, picture_of
 from history import PROJECT_KEY, History, shaped
 from loop import PREFIX, Brief, Loop, Settings, TurnLoop, Workspace, sdk_loop
@@ -2018,6 +2019,62 @@ TOOLS = [
         },
         ["title", "html"],
         activity="creating", main_only=True,
+    ),
+    tool(
+        "shader_check",
+        "Check a shader written as the shaders skill teaches (a Shadertoy-style mainImage that calls the skill's GLSL "
+        "library by name), and with show, run it live for the person. It bundles the library functions the shader "
+        "calls, lints it, and compiles it as the person's browser will (GLSL ES 3.00). A shader that fails answers its "
+        "problems, each with the line of your source it is on: fix them and check again. One that compiles answers "
+        "the library functions it used, any warnings, and with show publishes it as an artifact the person watches "
+        "running beside the chat (a WebGL2 page that pauses off screen), with a picture of its first frame for you. "
+        "Free; it takes seconds.",
+        {
+            "source": {"type": "string", "description": f"The whole shader, with its mainImage, up to {shaders.SOURCE_BYTES // 1024} KB: "
+                       "library functions called by name, never pasted."},
+            "show": {"type": "boolean", "description": "true to publish it as a live page once it compiles."},
+            "title": {"type": "string", "description": "With show: what it is, in a few words, like Glass jellyfish."},
+            "name": {"type": "string", "description": "With show: a shown shader's name, to update that page in place. Left "
+                     "out: a new page, named from the title."},
+            "bundled": {"type": "boolean", "description": "true to be handed the paste-ready single file (the library code it "
+                        "uses, then yours), for a person who wants the code itself; tens of KB."},
+        },
+        ["source"],
+        activity="creating", main_only=True,
+    ),
+    tool(
+        "shader_render",
+        "Render a shader to a PNG still or a looping MP4 kept in the library. Give a shown shader by its name (the one "
+        "shader_check published), or its source, which is checked first. A still is the frame at a time; a clip runs "
+        f"from that time for seconds at fps. It draws on the CPU, so it takes from a second to minutes: a clip that "
+        f"would take more than {shaders.RENDER_SECONDS // 60} minutes is refused at once, with how long a frame takes. "
+        "It answers how long a frame took and hands you a picture of it to check. Free.",
+        {
+            "name": {"type": "string", "description": "A shown shader's name, like glass-jellyfish."},
+            "source": {"type": "string", "description": "Instead of name: the shader's whole source."},
+            "kind": {"type": "string", "enum": ["still", "clip"], "description": "still (the default), or clip."},
+            "at": {"type": "number", "minimum": 0, "description": "Seconds into the shader: the still's time, or where the "
+                   "clip starts. 0 by default."},
+            "seconds": {"type": "number", "minimum": shaders.CLIP_SECONDS[0], "maximum": shaders.CLIP_SECONDS[1],
+                        "description": f"A clip's length, {shaders.CLIP_DEFAULTS[0]:g} by default."},
+            "fps": {"type": "integer", "minimum": shaders.CLIP_RATES[0], "maximum": shaders.CLIP_RATES[1],
+                    "description": f"A clip's frames a second, {shaders.CLIP_DEFAULTS[1]} by default."},
+            "width": {"type": "integer", "minimum": shaders.SIDE_PIXELS[0], "maximum": shaders.SIDE_PIXELS[1],
+                      "description": f"Pixels, {shaders.SIZE[0]} by default; 1080 with height 1920 for vertical."},
+            "height": {"type": "integer", "minimum": shaders.SIDE_PIXELS[0], "maximum": shaders.SIDE_PIXELS[1],
+                       "description": f"Pixels, {shaders.SIZE[1]} by default. At most {shaders.MOST_PIXELS:,} in all."},
+            "loop": {"type": "boolean", "description": "true for a clip that loops seamlessly: its last second is "
+                     "crossfaded into its opening. A shader whose motion repeats exactly over the clip's length loops "
+                     "without it."},
+            "save_to": {
+                **SAVE_TO,
+                "description": "The library entry the render is kept in, as its newest file: an existing entry by its tag, "
+                'or a new one by section, name, and tag, like {"section": "Shaders", "name": "Jellyfish loop", '
+                '"tag": "@jellyfish-loop"}.',
+            },
+        },
+        ["save_to"],
+        activity="creating",
     ),
     tool(
         "filmcraft",
@@ -4135,6 +4192,10 @@ class Agent:
             "preview": "Preparing a preview",
             "show_ui": f"Showing {arguments.get('title') or 'a card'}",
             "artifact": f"Publishing {arguments.get('title') or 'a page'}",
+            "shader_check": f"Running {arguments.get('title') or arguments.get('name') or 'the shader'}" if arguments.get("show")
+            else "Checking the shader",
+            "shader_render": f"Rendering {arguments.get('name') or 'the shader'} as "
+            + ("a clip" if arguments.get("kind") == "clip" else "a still"),
             "filmcraft": f"{self.app_name('filmcraft')}: {command}",
             "github_save": f"Saving {arguments.get('path', '')} to the agent's branch {hub}",
             "github_import": f"Bringing {arguments.get('path', '')} from {repo or 'GitHub'} into the library",
@@ -6866,7 +6927,22 @@ class Agent:
     def tool_artifact(
         self, turn: Turn, title: str, html: str, name: str | None = None, media: list[dict[str, Any]] | None = None
     ) -> Result:
-        """Publish a page the person opens beside the chat (`artifact`), as the newest file of its library entry.
+        """Publish a page the person opens beside the chat (`artifact`), as `published_page` publishes one, and say so."""
+        title, name, tag, created = self.published_page(turn, title, html, name, media)
+        answer = {
+            "published" if created else "updated": title,
+            "name": name,
+            "tag": tag,
+            "note": "The person sees a card for it in the conversation, and it opens beside the chat. Say in a line what "
+            "it is; do not paste the page's code into your reply. To change it, read it back with library_read and "
+            "publish it again with this name; with no name, a new artifact is published.",
+        }
+        return Result(json.dumps(answer), f"{'Published' if created else 'Updated'} {title}"[:200])
+
+    def published_page(
+        self, turn: Turn, title: str, html: str, name: str | None, media: list[dict[str, Any]] | None
+    ) -> tuple[str, str, str, bool]:
+        """Publish a page the person opens beside the chat as the newest file of its library entry: its title, name, tag, and whether it is new.
 
         An artifact is the entry of the section `ARTIFACTS` tagged with its
         name, marked as one in its metadata (`ARTIFACT_MARK`), so the library's
@@ -6948,15 +7024,7 @@ class Agent:
         row = self.sessions.store_media(turn.project, row, page, "text/html", f"{name}.html")
         turn.event("library", {"asset": self.sessions.kept_asset(row)})
         turn.event("artifact", {"name": name, "title": title, "path": row["media"][0]["path"], "tag": tag, "media": files})
-        answer = {
-            "published" if created else "updated": title,
-            "name": name,
-            "tag": tag,
-            "note": "The person sees a card for it in the conversation, and it opens beside the chat. Say in a line what "
-            "it is; do not paste the page's code into your reply. To change it, read it back with library_read and "
-            "publish it again with this name; with no name, a new artifact is published.",
-        }
-        return Result(json.dumps(answer), f"{'Published' if created else 'Updated'} {title}"[:200])
+        return title, name, tag, created
 
     def tool_engine_exec(self, turn: Turn, engine_id: str, command: str) -> Result:
         _, sandbox = self.engine_sandbox(turn, engine_id)
@@ -7202,6 +7270,164 @@ class Agent:
             return self.sessions.launcher.read_file(sandbox, f"{folder}/{inside}", LOOK_SOURCE_BYTES), inside, inside
         except ValueError:
             raise Refused(413, too_large) from None
+
+    @staticmethod
+    def checked_shader(source: str) -> shaders.Checked:
+        """A shader bundled, linted, and compiled (`shaders.check`), or why not, in the words the model fixes it by.
+
+        Raises:
+            Refused: 422 with each problem on a line of its own, 503 where this machine cannot compile now.
+        """
+        try:
+            return shaders.check(source)
+        except shaders.Broken as broken:
+            raise Refused(422, "The shader did not compile. Fix these and check it again:\n" + "\n".join(f"- {one}" for one in broken.problems)) from None
+        except shaders.Unavailable as reason:
+            raise Refused(503, f"No shader can be checked on the machine this turn runs on now: {reason}.") from None
+
+    def tool_shader_check(
+        self, turn: Turn, source: str, show: bool = False, title: str | None = None, name: str | None = None, bundled: bool = False
+    ) -> Result:
+        """Check a shader, and where `show` asks, publish it as a page the person watches run (`shader_check`).
+
+        The check is `shaders.check`'s. A shader shown is the player page
+        filled with it (`shaders.player_page`), published as any artifact is
+        (`published_page`), so it is kept in the library under Artifacts, and
+        `name` updates a page shown before. Its first frame is drawn here
+        (`shaders.poster`): the page shows it where a browser cannot run the
+        shader, and the model is handed it, so it sees what the person sees
+        before saying anything of it. A shader that compiles but that the
+        renderer refuses is not published; a machine that cannot draw it
+        publishes the page with no first frame, and says so. It spends
+        nothing.
+
+        Raises:
+            Refused: as `checked_shader` and `published_page` do; 400 for show without a title, 422
+                for a shader the renderer refused.
+        """
+        checked = self.checked_shader(source)
+        answer: dict[str, Any] = {"compiled": True, "library": list(checked.functions), "lines": len(checked.bundled.splitlines())}
+        if checked.warnings:
+            answer["warnings"] = list(checked.warnings)
+        if bundled:
+            answer["bundled"] = checked.bundled
+        compiled = f"The shader compiles, with {len(checked.functions)} library function{'s' if len(checked.functions) != 1 else ''}"
+        if not show:
+            answer["note"] = "show: true runs it live for the person; shader_render makes a still or a clip of it."
+            return Result(json.dumps(answer), compiled)
+        if not (title or "").strip():
+            raise Refused(400, "Give a title with show: what the shader is, in a few words, like Glass jellyfish.")
+        try:
+            first: bytes | None = shaders.poster(checked)
+            drawn = "Its first frame, as drawn here:"
+        except shaders.Broken as broken:
+            raise Refused(422, "It compiles, but the renderer refused it, so it was not shown:\n" + "\n".join(f"- {one}" for one in broken.problems)) from None
+        except shaders.Unavailable as reason:
+            first, drawn = None, f"No first frame could be drawn on this machine now ({reason}), so look at nothing of it yet."
+        page = shaders.player_page(checked, " ".join(str(title).split()), first)
+        title, name, tag, created = self.published_page(turn, str(title), page, name, None)
+        answer |= {
+            "shown" if created else "updated": title,
+            "name": name,
+            "tag": tag,
+            "note": "The person sees a card for it in the conversation, and it runs live beside the chat. Say in a line what "
+            "it is and what to watch for; do not paste its code. Offer a still or a looping clip of it (shader_render "
+            "with this name). To change it, check it again with show and this name.",
+        }
+        blocks: list[dict[str, Any]] = [{"type": "text", "text": drawn}]
+        if first is not None:
+            blocks.append(self.picture_block(first))
+        blocks.append({"type": "text", "text": json.dumps(answer)})
+        return Result(blocks, f"{'Showing' if created else 'Updated'} {title}"[:200])
+
+    def shown_shader(self, turn: Turn, name: str) -> str:
+        """The bundled shader of a page `shader_check` showed, read back from the newest file of its artifact.
+
+        Raises:
+            Refused: 404 for a name no entry has, 409 for an entry that is not a shown shader, 413 for a
+                page larger than an artifact may be.
+        """
+        tag = name if name.startswith("@") else f"@{name}"
+        (row,) = self.sessions.assets_by_tags(turn.project, [tag])
+        pages = [item for item in row["media"] if item.get("content_type") == "text/html"]
+        if not row["metadata"].get(ARTIFACT_MARK) or not pages:
+            raise Refused(409, f"{row['tag']} is not a shown shader. Give the shader's source, or show it with shader_check first.")
+        try:
+            page = self.store.download(LIBRARY_BUCKET, pages[0]["path"], ARTIFACT_BYTES).decode(errors="replace")
+        except ValueError:
+            raise Refused(413, f"{row['tag']}'s page is larger than an artifact may be.") from None
+        source = shaders.published_shader(page)
+        if source is None:
+            raise Refused(409, f"{row['tag']} is a page, not a shown shader. Give the shader's source, or show it with shader_check first.")
+        return source
+
+    def tool_shader_render(
+        self,
+        turn: Turn,
+        save_to: dict[str, Any],
+        name: str | None = None,
+        source: str | None = None,
+        kind: str = "still",
+        at: float = 0.0,
+        seconds: float = shaders.CLIP_DEFAULTS[0],
+        fps: int = shaders.CLIP_DEFAULTS[1],
+        width: int = shaders.SIZE[0],
+        height: int = shaders.SIZE[1],
+        loop: bool = False,
+    ) -> Result:
+        """Render a shader to a PNG still or an MP4 clip, kept as the newest file of a library entry (`shader_render`).
+
+        The shader is a shown one, read back from its page (`shown_shader`),
+        or a source, and either is checked again (`checked_shader`), so what
+        is drawn is what compiles now. The entry is held to being one before
+        anything is drawn (`keeping_in`), and the render is `shaders`'s, which
+        refuses bounds it does not meet and a clip too slow to draw before it
+        draws it. The file is stored as `video_frame` stores its frame, so a
+        clip's tile is drawn from its opening as every video's is; the model
+        is handed the small picture `look` hands it (the still, or four frames
+        of the clip), told how long a frame took, and told where the opening
+        is black. It spends nothing.
+
+        Raises:
+            Refused: 400 for both forms or neither; as `keeping_in`, `shown_shader`, and
+                `checked_shader` do; 422 for a render out of bounds, refused, or too slow, in
+                `shaders.Broken`'s words; 503 where this machine cannot render now.
+        """
+        if bool(name) == bool(source):
+            raise Refused(400, "Give the shader by name (one shader_check showed) or by its source, not both.")
+        entry = self.keeping_in(turn, save_to)
+        checked = self.checked_shader(self.shown_shader(turn, name) if name else str(source))
+        clip = kind == "clip"
+        try:
+            if clip:
+                made = shaders.render_clip(checked, float(at), float(seconds), int(fps), int(width), int(height), bool(loop))
+            else:
+                made = shaders.render_still(checked, float(at), int(width), int(height))
+        except shaders.Broken as broken:
+            raise Refused(422, "It was not rendered:\n" + "\n".join(f"- {one}" for one in broken.problems)) from None
+        except shaders.Unavailable as reason:
+            raise Refused(503, f"No shader can be rendered on the machine this turn runs on now: {reason}.") from None
+        stem = re.sub(r"[^a-z0-9]+", "-", str(name or "shader").lower()).strip("-")[:60] or "shader"
+        played = made.frames / fps
+        filename = f"{stem}-{played:g}s.mp4" if clip else f"{stem}-{at:g}s.png"
+        content_type = "video/mp4" if clip else "image/png"
+        facts = {"seconds": round(played, 2)} if clip else None
+        row = self.sessions.store_media(turn.project, entry or self.new_entry(turn, save_to), made.data, content_type, filename, facts)
+        turn.event("library", {"asset": self.sessions.kept_asset(row)})
+        answer: dict[str, Any] = {
+            "tag": row["tag"],
+            "section": row["section"],
+            "kept": {"name": row["media"][0]["name"], "kind": "video" if clip else "image", "size": readable_size(len(made.data))},
+            "seconds_per_frame": made.seconds_per_frame,
+        }
+        if made.opens_black:
+            answer["warning"] = "It opens black. Start it later (at) or light its opening, so its tile and first look are not black."
+        drawn = (f"{made.frames} frames at {fps} fps, {played:g} s{', looping' if loop else ''}, four of them" if clip
+                 else f"The frame at {at:g} s")
+        return Result(
+            [{"type": "text", "text": f"{drawn}:"}, self.picture_block(made.look), {"type": "text", "text": json.dumps(answer)}],
+            f"Rendered {'a clip' if clip else 'a still'} into {row['tag'] or row['name']}"[:200],
+        )
 
     def channel_call(
         self, turn: Turn, engine_id: str, method: str, params: dict[str, Any] | None, only: str | None = None

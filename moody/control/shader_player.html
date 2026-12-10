@@ -1,0 +1,209 @@
+<!doctype html>
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+  The page a shader runs live in: one WebGL2 canvas that fills the frame, filled by `shaders.player_page`.
+
+  The shader arrives as data in the `moody-shader` script (the prelude that declares Shadertoy's uniforms,
+  the bundled shader, and the `main` that calls its `mainImage`), so the program the browser compiles is the
+  one `shader_check` compiled. The page asks nothing of the network: its policy lets in inline script and
+  style and `data:` pictures alone. Time runs only while the canvas is on screen and the tab is shown, so a
+  page scrolled away or hidden costs nothing and resumes where it stopped. A slow device draws at a lower
+  resolution rather than at a lower frame rate. Where the browser has no WebGL2, or its driver refuses the
+  shader, the first frame rendered when the page was made is shown still, with a line that says why.
+
+  A render draws the same program off the page, with the same uniforms (`shader_raster.py`).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>{{title}}</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000}
+canvas,img{position:absolute;inset:0;display:block;width:100%;height:100%}
+canvas{touch-action:none}
+img{object-fit:cover}
+p{position:absolute;left:12px;right:12px;bottom:12px;margin:0;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.72);
+color:#fff;font:13px/1.4 system-ui,sans-serif;white-space:pre-wrap;max-height:40%;overflow:auto}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<canvas id="moody-view" role="img" aria-label="{{title}}"></canvas>
+<img id="moody-still" alt="{{title}}" hidden>
+<p id="moody-note" role="status" hidden></p>
+<script type="application/json" id="moody-shader">{{config}}</script>
+<script>
+(() => {
+  'use strict';
+  const config = JSON.parse(document.getElementById('moody-shader').textContent);
+  const canvas = document.getElementById('moody-view');
+  const still = document.getElementById('moody-still');
+  const note = document.getElementById('moody-note');
+
+  function stop(reason) {
+    if (config.poster) {
+      still.src = config.poster;
+      still.hidden = false;
+      canvas.hidden = true;
+    }
+    note.textContent = reason;
+    note.hidden = false;
+  }
+
+  const gl = canvas.getContext('webgl2', {
+    alpha: false, antialias: false, depth: false, stencil: false,
+    preserveDrawingBuffer: false, powerPreference: 'high-performance',
+  });
+  if (!gl) {
+    stop('This browser cannot run the shader live, so its first frame is shown.');
+    return;
+  }
+
+  function shader(kind, source) {
+    const made = gl.createShader(kind);
+    gl.shaderSource(made, source);
+    gl.compileShader(made);
+    if (!gl.getShaderParameter(made, gl.COMPILE_STATUS)) {
+      throw new Error(gl.getShaderInfoLog(made) || 'it did not compile');
+    }
+    return made;
+  }
+
+  const program = gl.createProgram();
+  try {
+    // One triangle that covers the frame, from the vertex index alone: no buffer to fill
+    gl.attachShader(program, shader(gl.VERTEX_SHADER, '#version 300 es\nvoid main() {\n'
+      + '  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));\n'
+      + '  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);\n}\n'));
+    gl.attachShader(program, shader(gl.FRAGMENT_SHADER, config.prelude + config.source + config.main));
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      throw new Error(gl.getProgramInfoLog(program) || 'it did not link');
+    }
+  } catch (error) {
+    stop('This browser refused the shader, so its first frame is shown.\n' + error.message);
+    return;
+  }
+  gl.useProgram(program);
+  gl.bindVertexArray(gl.createVertexArray());
+  const at = (name) => gl.getUniformLocation(program, name);
+  const uniforms = {
+    resolution: at('iResolution'), time: at('iTime'), delta: at('iTimeDelta'), rate: at('iFrameRate'),
+    frame: at('iFrame'), mouse: at('iMouse'), date: at('iDate'),
+  };
+  const mouse = [0, 0, 0, 0];
+
+  function draw(time, delta, frame) {
+    const now = new Date();
+    const seconds = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds() + now.getMilliseconds() / 1000;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform3f(uniforms.resolution, canvas.width, canvas.height, 1);
+    gl.uniform1f(uniforms.time, time);
+    gl.uniform1f(uniforms.delta, delta);
+    gl.uniform1f(uniforms.rate, delta > 0 ? 1 / delta : 60);
+    gl.uniform1i(uniforms.frame, frame);
+    gl.uniform4f(uniforms.mouse, mouse[0], mouse[1], mouse[2], mouse[3]);
+    gl.uniform4f(uniforms.date, now.getFullYear(), now.getMonth(), now.getDate(), seconds);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  // The share of the device's pixels drawn: lowered while frames take longer than `SLOW` on average
+  const SLOW = 1 / 30;
+  let scale = 1;
+  let time = 0;
+  let frame = 0;
+  let last = 0;
+  let spent = 0;
+  let counted = 0;
+  let onScreen = true;
+  let pending = 0;
+
+  function fit() {
+    const ratio = Math.min(window.devicePixelRatio || 1, 2) * scale;
+    const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
+    const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+  }
+
+  function tick(stamp) {
+    pending = 0;
+    const delta = last ? Math.min((stamp - last) / 1000, 0.1) : 0;
+    last = stamp;
+    time += delta;
+    if (delta > 0) {
+      spent += delta;
+      counted += 1;
+      if (counted === 30) {
+        if (spent / counted > SLOW && scale > 0.35) {
+          scale *= 0.75;
+        }
+        spent = 0;
+        counted = 0;
+      }
+    }
+    fit();
+    draw(time, delta, frame);
+    frame += 1;
+    if (mouse[3] > 0) {
+      mouse[3] = -mouse[3];
+    }
+    schedule();
+  }
+
+  function schedule() {
+    if (onScreen && !document.hidden && !pending) {
+      pending = requestAnimationFrame(tick);
+    } else if ((!onScreen || document.hidden) && pending) {
+      cancelAnimationFrame(pending);
+      pending = 0;
+      last = 0;
+    }
+  }
+
+  function place(event) {
+    const box = canvas.getBoundingClientRect();
+    return [
+      (event.clientX - box.left) * canvas.width / box.width,
+      (box.bottom - event.clientY) * canvas.height / box.height,
+    ];
+  }
+
+  canvas.addEventListener('pointerdown', (event) => {
+    const [x, y] = place(event);
+    mouse.splice(0, 4, x, y, x, y);
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    if (mouse[2] > 0) {
+      [mouse[0], mouse[1]] = place(event);
+    }
+  });
+  const release = () => {
+    mouse[2] = -Math.abs(mouse[2]);
+  };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    stop('The browser stopped the shader, so its first frame is shown.');
+  });
+  document.addEventListener('visibilitychange', schedule);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => {
+      onScreen = entries[entries.length - 1].isIntersecting;
+      schedule();
+    }).observe(canvas);
+  }
+  schedule();
+})();
+</script>
+</body>
+</html>

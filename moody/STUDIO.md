@@ -933,6 +933,31 @@ every step re-reads the whole session; the next turn resumes from the summary.
   of its readings (its length, the brightness of every frame of its last
   minute, then the frame), and a frame over 50 million pixels refused before
   it is decoded.
+- **A shader.** The `shaders` skill (`moody/skills/shaders`, every
+  discipline) carries a library of GLSL functions, templates, and references,
+  vendored from gokayfem/shader-skills under its MIT license.
+  `shader_check(source, show, title, name)` bundles a Shadertoy-style
+  `mainImage` with the library functions it calls by name and what those call,
+  holds it to the library's rules (no WebGL1 names, no `#version`, no sine
+  hash, whose pattern differs between GPUs), and compiles it as GLSL ES 3.00
+  with `glslangValidator`;
+  each problem comes back on the line of the model's own source, or names the
+  library function it surfaced in. With `show` it also publishes the shader as
+  an artifact: Moody's own WebGL2 player (`shader_player.html`) with `iTime`,
+  `iResolution`, `iMouse`, and `iFrame`, which pauses off screen, lowers its
+  resolution where frames run slow, and shows its first frame, drawn on the
+  server, where WebGL2 is missing or fails; it asks nothing of the network.
+  The model is handed that first frame. `shader_render(name | source, kind,
+  at, seconds, fps, width, height, loop, save_to)` draws a shown shader (by
+  its artifact's name) or a source into the library: a PNG still at `at`
+  seconds, or an H.264 clip of 0.5 to 20 seconds at 1 to 60 fps, sides up to
+  1920 and 1920x1080 at most. `loop` crossfades a clip's first second (a
+  quarter of a short one) from the shader one clip length later, so its last
+  frame runs on into its first. The worker draws with Mesa's llvmpipe through
+  EGL in a child process (`shader_raster.py`) as another user with an empty
+  environment, five minutes at most; a clip whose second frame shows the
+  whole would run past that is refused before it is drawn, with the seconds
+  each frame took. Neither tool spends anything.
   It spends nothing and asks no one; the agent and the animation subagent
   have it.
 - **Generation on fal, any model.** `generate_image`, `generate_video`, and
