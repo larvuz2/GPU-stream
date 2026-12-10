@@ -32,7 +32,7 @@ import { useFreshAddress } from './freshAddress';
 import type { ArtifactVersion } from './transcript';
 import { ARTIFACT_HOSTS } from './ui/catalog';
 import { useShellHandoff } from './ui/frame';
-import { mediaAddresses, pageDocument, policy, shellDocument } from './ui/sandbox';
+import { mediaAddresses, pageDocument, policy, posterAddresses, shellDocument } from './ui/sandbox';
 
 /** Props of {@link ArtifactCard}. */
 interface ArtifactCardProps {
@@ -130,14 +130,19 @@ export function ArtifactViewer({ version, expanded, onExpand, takeFocus, leaving
       try {
         const [address, files] = await Promise.all([
           sign(read.url),
-          Promise.all(read.media.map(async (file) => ({ ...file, url: await sign(file.url) }))),
+          Promise.all(
+            read.media.map(async (file) => {
+              const url = await sign(file.url);
+              return file.thumb_url === undefined ? { ...file, url } : { ...file, url, thumb_url: await sign(file.thumb_url) };
+            }),
+          ),
         ]);
         const response = await fetch(address);
         if (!response.ok) {
           return { id, page: null, shell: null };
         }
         const csp = policy(files, ARTIFACT_HOSTS);
-        const page = pageDocument(await response.text(), mediaAddresses(files), csp);
+        const page = pageDocument(await response.text(), mediaAddresses(files), csp, posterAddresses(files));
         return { id, page, shell: artifactFrameUrl === null ? shellDocument(page, csp, read.title) : null };
       } catch {
         return { id, page: null, shell: null };

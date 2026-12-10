@@ -93,7 +93,9 @@ from definitions import (
     agents_directory,
     agents_for,
     AgentSpec,
+    kind_reference,
     matching,
+    opening_card,
     operators,
     read_agents,
     read_skills,
@@ -217,6 +219,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "credit_ledger": {"session_id": None, "reference": None, "cost_usd": None, "project_id": None},
     "margins": {},
     "fal_prices": {},
+    "guest_replies": {},
 }
 
 
@@ -284,10 +287,16 @@ class FakeStore:
                 table: {}
                 for table in (
                     "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections",
-                    "credit_ledger", "margins", "fal_prices", "social_accounts", "account_secrets",
+                    "credit_ledger", "margins", "fal_prices", "social_accounts", "account_secrets", "guest_replies",
                 )
             },
         }
+        # The guest replies' admissions and the sign-up grants, which outlive what they count (`guest.py`)
+        self.guest_admissions: dict[str, dict[str, Any]] = {}
+        self.signup_grants: dict[str, dict[str, Any]] = {}
+        # Whether a new account is exempt from the plan cloud engines and video need: tests of something else start
+        # engines without buying a plan first, and the tests of the plan gate turn this off
+        self.plan_free = True
         self.files: dict[str, tuple[bytes, str]] = {}
         self.serial = Counter()
         self.clock = Counter()
@@ -316,8 +325,73 @@ class FakeStore:
             p_user,
             {"id": p_user, "email": p_email, "credits": p_signup_credits if granted is None else granted, "max_sessions": None,
              "turn_budget_usd": None, "turn_limit": None, "name": "", "settings": {}, "plan": None, "plan_status": None,
-             "plan_renews_at": None, "plan_ends": False, "stripe_customer": None, "stripe_subscription": None},
+             "plan_renews_at": None, "plan_ends": False, "stripe_customer": None, "stripe_subscription": None,
+             "signup_decided": False, "plan_free": self.plan_free},
         )
+
+    def moody_signup_grant(self, p_user: str, p_inbox: str | None, p_network: str | None, p_credits: float,
+                           p_network_day_cap: int) -> dict[str, Any]:
+        profile = self.profiles[p_user]
+        if profile["signup_decided"]:
+            return dict(profile)
+        granted = 0.0
+        if p_inbox and self.invites.get(profile["email"].lower()) is None and p_inbox not in self.signup_grants:
+            day = moment() - timedelta(days=1)
+            recent = [g for g in self.signup_grants.values() if g["network"] == p_network and g["credits"] > 0 and g["at"] > day]
+            if p_network is None or len(recent) < p_network_day_cap:
+                granted = max(p_credits, 0)
+            self.signup_grants[p_inbox] = {"user_id": p_user, "network": p_network, "credits": granted, "at": moment()}
+        profile["signup_decided"] = True
+        profile["credits"] += granted
+        if granted > 0:
+            self.ledger.append((p_user, granted, "signup"))
+        return dict(profile)
+
+    def moody_guest_admit(self, p_network: str, p_secret_hash: str, p_prompt: str, p_discipline: str, p_format: str,
+                          p_hour_cap: int, p_day_cap: int, p_day_usd: float, p_reserve_usd: float) -> dict[str, Any]:
+        hour, day = moment() - timedelta(hours=1), moment() - timedelta(days=1)
+        mine = [a for a in self.guest_admissions.values() if a["network"] == p_network]
+        if sum(a["at"] > hour for a in mine) >= p_hour_cap:
+            raise Refused(*Store.REFUSALS["guest_network_hour"])
+        if sum(a["at"] > day for a in mine) >= p_day_cap:
+            raise Refused(*Store.REFUSALS["guest_network_day"])
+        if sum(a["cost_usd"] for a in self.guest_admissions.values() if a["at"] > day) + p_reserve_usd > p_day_usd:
+            raise Refused(*Store.REFUSALS["guest_day_spend"])
+        made = {
+            "id": str(uuid.uuid4()), "secret_hash": p_secret_hash, "prompt": p_prompt, "discipline": p_discipline,
+            "format": p_format, "reply": "", "status": "writing", "created_at": moment().isoformat(),
+            "expires_at": (moment() + timedelta(hours=1)).isoformat(),
+        }
+        self.tables["guest_replies"][made["id"]] = made
+        self.guest_admissions[made["id"]] = {"network": p_network, "cost_usd": p_reserve_usd, "at": moment()}
+        return dict(made)
+
+    def moody_guest_spent(self, p_id: str, p_usd: float) -> None:
+        self.guest_admissions[p_id]["cost_usd"] = max(p_usd, 0)
+
+    def moody_claim_guest_reply(self, p_id: str, p_secret_hash: str, p_user: str, p_project: str) -> dict[str, Any]:
+        claimed = self.tables["guest_replies"].get(p_id)
+        if (
+            self.tables["projects"].get(p_project, {}).get("user_id") != p_user or claimed is None
+            or claimed["secret_hash"] != p_secret_hash or datetime.fromisoformat(claimed["expires_at"]) <= moment()
+            or claimed["status"] == "failed"
+        ):
+            raise Refused(*Store.REFUSALS["guest_reply_gone"])
+        if claimed["status"] == "writing":
+            raise Refused(*Store.REFUSALS["guest_reply_writing"])
+        del self.tables["guest_replies"][p_id]
+        self.insert("project_events", {"project_id": p_project, "turn_id": None, "kind": "user_message", "data": {"text": claimed["prompt"]}})
+        self.insert("project_events", {"project_id": p_project, "turn_id": None, "kind": "text", "data": {"text": claimed["reply"]}})
+        return claimed
+
+    def moody_guest_purge(self) -> int:
+        gone = [k for k, r in self.tables["guest_replies"].items() if datetime.fromisoformat(r["expires_at"]) <= moment()]
+        old = [k for k, a in self.guest_admissions.items() if a["at"] <= moment() - timedelta(days=2)]
+        for key in gone:
+            del self.tables["guest_replies"][key]
+        for key in old:
+            del self.guest_admissions[key]
+        return len(gone) + len(old)
 
     def moody_request_session(
         self, p_user: str, p_app: str, p_tier: str, p_region: str, p_credits_per_minute: float, p_capacity: int,
@@ -900,6 +974,9 @@ class InlineJobs:
     def __init__(self) -> None:
         self.agent: Agent | None = None
         self.turns: list[tuple[str, str]] = []
+        # The projects handed to their naming with the words, and what names them where a test gives it
+        self.names: list[tuple[str, str]] = []
+        self.namer: Callable[[str, str], None] | None = None
 
     def start(self, session_id: str) -> None:
         self.sessions.run_start(session_id)
@@ -914,6 +991,11 @@ class InlineJobs:
 
     def thumbnails(self, project_id: str) -> None:
         self.sessions.make_thumbnails(project_id)
+
+    def name(self, project_id: str, text: str) -> None:
+        self.names.append((project_id, text))
+        if self.namer is not None:
+            self.namer(project_id, text)
 
     def publish(self, project_id: str, if_changed: bool, claimed: str | None) -> None:
         self.sessions.publish_web(project_id, if_changed, claimed)
@@ -1462,7 +1544,7 @@ def test_health_is_open_and_says_what_is_configured(world):
     assert client.get("/v1/health").json() == {
         "ok": True, "agent": False, "github": False, "epic": False, "generation": False, "supabase": True,
         "billing": False, "tiers": ["cpu", "t4"], "rates": {"cpu": 49, "t4": 194}, "media_limit_bytes": MEDIA_LIMIT_BYTES,
-        "outside_tools": False, "socials": {},
+        "outside_tools": False, "socials": {}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
     }
 
 
@@ -1513,6 +1595,7 @@ def test_no_credential_and_a_wrong_one_are_refused(world):
 
 def test_a_first_visit_makes_a_profile_with_the_sign_up_credits(world):
     client = world[0]
+    world[2].plan_free = False
     me = client.get("/v1/me", headers=auth("alice-token")).json()
     limits = {
         "turn_budget_usd": 15.0, "turn_limit": 200,
@@ -1521,45 +1604,27 @@ def test_a_first_visit_makes_a_profile_with_the_sign_up_credits(world):
         "max": {"turn_budget_usd": 100.0, "turn_limit": 1000},
     }
     assert me == {"id": ALICE.id, "email": ALICE.email, "name": "", "credits": CATALOG.signup_credits, "max_sessions": None, "limits": limits,
-                  "settings": {"video_hyperframes": False, "video_versions": False, **AGENT_DEFAULTS}, "plan": None, "own_key": None}
+                  "settings": {"video_hyperframes": False, "video_versions": False, **AGENT_DEFAULTS}, "plan": None, "has_plan": False,
+                  "own_key": None}
 
 
-def test_a_deployment_open_by_invitation_serves_only_the_addresses_on_its_list(world, monkeypatch):
+def test_nobody_is_turned_away_by_an_invite_list_even_where_the_old_switch_is_still_set(world, monkeypatch):
     client, sessions, store, launcher = world
-    sessions.config = replace(sessions.config, invite_only=True)
+    monkeypatch.setenv("MOODY_INVITE_ONLY", "true")
+    import app
 
+    sessions.config = replace(app.config(), **{name: getattr(sessions.config, name) for name in (
+        "supabase_url", "supabase_key", "site_url", "play_url", "tiers", "pin_regions", "approval_seconds")})
+    store.invites[ALICE.email] = 900
     for method, path, body in (
         ("GET", "/v1/me", None), ("GET", "/v1/projects", None), ("POST", "/v1/projects", {"name": "Film", "discipline": "media"}),
         ("POST", "/v1/sessions", {"app": "blender", "tier": "cpu"}), ("POST", "/v1/api-keys", {"name": "laptop"}),
     ):
-        refused = client.request(method, path, headers=auth("alice-token"), json=body)
-        assert refused.status_code == 403 and ALICE.email in refused.json()["error"], (path, refused.text)
-    assert store.profiles == {} and launcher.started == [], "an account outside the list is given nothing, a profile included"
-
-    store.invites[ALICE.email] = 300
-    me = client.get("/v1/me", headers=auth("alice-token"))
-    assert me.status_code == 200 and me.json()["credits"] == 300, "an invite names what its account starts with"
-    assert client.get("/v1/me", headers=auth("bob-token")).status_code == 403, "and lets in nobody else"
-    store.invites[BOB.email] = None
-    assert client.get("/v1/me", headers=auth("bob-token")).json()["credits"] == CATALOG.signup_credits
-
-    key = client.post("/v1/api-keys", headers=auth("alice-token"), json={"name": "claude"}).json()["secret"]
-    assert not tool(client, "list_sessions", {}, key).get("isError")
-    del store.invites[ALICE.email]
-    out = tool(client, "start_session", {}, key)
-    assert out["isError"] and "not invited" in out["content"][0]["text"] and launcher.started == [], "an agent's key is out with its account"
-    assert client.get("/v1/me", headers=auth(key)).status_code == 403
-    monkeypatch.setitem(TOKENS, "alice-signed-in-again", ALICE)
-    assert client.get("/v1/me", headers=auth("alice-signed-in-again")).status_code == 403
-    assert store.profiles[ALICE.id]["credits"] == 300, "what the account made stays as it was"
-
-
-def test_an_address_is_invited_however_it_is_capitalized(world, monkeypatch):
-    client, sessions, store, _ = world
-    sessions.config = replace(sessions.config, invite_only=True)
-    store.invites["mara@example.test"] = None
-    monkeypatch.setitem(TOKENS, "mara-token", User(id="00000000-0000-0000-0000-00000000000c", email="Mara@Example.test"))
-    assert client.get("/v1/me", headers=auth("mara-token")).status_code == 200
+        served = client.request(method, path, headers=auth("bob-token"), json=body)
+        assert served.status_code == 200, (path, served.text)
+    assert launcher.started, "an account on no list starts an engine like any other"
+    assert client.get("/v1/me", headers=auth("bob-token")).json()["credits"] > 0
+    assert client.get("/v1/me", headers=auth("alice-token")).json()["credits"] == 900, "an invite's credits still name what its account starts with"
 
 
 def test_settings_are_the_persons_each_one_of_the_catalogs_and_on_its_default_until_changed(studio, monkeypatch):
@@ -1937,7 +2002,7 @@ def test_sessions_past_capacity_queue_and_start_when_there_is_room(world):
     queued = client.post("/v1/sessions", headers=auth("bob-token"), json={"app": "blender", "tier": "cpu"}).json()["session"]
     assert queued["status"] == "queued" and queued["queue_position"] == 1 and len(launcher.started) == 1
     launcher.exits["sb-1"] = 0
-    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 0, "started": 1, "restarted": 0}
+    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 0, "started": 1, "restarted": 0, "guest_purged": 0}
     statuses = {s["id"]: s["status"] for u in ("alice-token", "bob-token") for s in client.get("/v1/sessions", headers=auth(u)).json()["sessions"]}
     assert statuses == {first["id"]: "ended", queued["id"]: "running"}
 
@@ -1947,7 +2012,7 @@ def test_the_reconciler_names_how_a_sandbox_ended(world):
     client.post("/v1/sessions", headers=auth("alice-token"), json={"app": "blender", "tier": "cpu"})
     client.post("/v1/sessions", headers=auth("bob-token"), json={"app": "blender", "tier": "cpu"})
     launcher.exits.update({"sb-1": 143, "sb-2": 137})
-    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 1, "started": 0, "restarted": 0}
+    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 1, "started": 0, "restarted": 0, "guest_purged": 0}
     reasons = sorted(s["end_reason"] for s in store.sessions.values())
     assert reasons == ["crashed (exit 137)", "stopped"]
 
@@ -2020,7 +2085,7 @@ def test_an_engine_at_its_time_limit_ends_as_such_and_starts_again_in_its_projec
     client, sessions, store, launcher = world
     project, engine = project_engine(client, app="blender", tier="t4")
     launcher.exits["sb-1"] = status
-    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 0, "started": 0, "restarted": 1}
+    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 0, "started": 0, "restarted": 1, "guest_purged": 0}
     assert store.sessions[engine["id"]]["status"] == "ended" and store.sessions[engine["id"]]["end_reason"] == "time limit"
     engines = client.get(f"/v1/projects/{project['id']}/engines", headers=auth("alice-token")).json()["engines"]
     successor = next(listed for listed in engines if listed["id"] != engine["id"])
@@ -2529,7 +2594,7 @@ def test_health_says_which_integrations_are_configured(studio, world):
     assert studio.client.get("/v1/health").json() == {
         "ok": True, "agent": True, "github": True, "epic": True, "generation": True, "supabase": True, "billing": False,
         "tiers": ["cpu", "t4"], "rates": {"cpu": 49, "t4": 194}, "media_limit_bytes": MEDIA_LIMIT_BYTES, "outside_tools": False,
-        "socials": {"discord": ["webhook"]},
+        "socials": {"discord": ["webhook"]}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
     }
     bare = world[0].get("/v1/health").json()
     assert (bare["agent"], bare["github"], bare["epic"], bare["generation"], bare["socials"]) == (False, False, False, False, {})
@@ -2574,9 +2639,10 @@ def test_a_project_is_of_a_discipline_and_format_the_catalog_offers(studio):
     post = lambda body: client.post("/v1/projects", headers=auth("alice-token"), json=body)
     assert post({"name": "x", "discipline": "cooking"}).status_code == 400
     assert post({"name": "x", "discipline": "media", "format": "Opera"}).status_code == 400
-    refused = post({"name": "x"})
-    assert refused.status_code == 422 and refused.json()["detail"] == "discipline: Field required"
-    assert post({"name": "", "discipline": "music"}).json()["project"]["name"] == "Untitled project"
+    assert post({"name": "x", "format": "Song"}).status_code == 400, "a kind is one of a discipline's"
+    unnamed = post({}).json()["project"]
+    assert (unnamed["name"], unnamed["discipline"], unnamed["format"]) == (CATALOG.untitled, "", "")
+    assert post({"name": "", "discipline": "music"}).json()["project"]["name"] == CATALOG.untitled
 
 
 def test_another_users_project_does_not_exist_for_this_one(studio):
@@ -2688,7 +2754,7 @@ def test_a_project_made_without_its_kind_opens_on_the_card_that_asks_it_and_lock
     monkeypatch.setitem(CATALOG.disciplines["media"], "opening_skill", "filmcraft")
     model.script(reply(say("Hello.")))
     message(client, plain["id"], "And now?")
-    assert "open the `filmcraft` skill and show that kind's opening card" in " ".join(model.requests[-1]["system"][0]["text"].split()), (
+    assert "The `filmcraft` skill holds what follows" in " ".join(model.requests[-1]["system"][0]["text"].split()), (
         "a turn's prompt names the skill where the project is offered it"
     )
 
@@ -3068,6 +3134,7 @@ def test_a_clip_longer_than_its_model_makes_is_refused_before_fal_is_asked(studi
 def test_the_agent_works_through_its_tools_and_its_conversation_is_one_session_in_the_database(studio):
     client, fal, model, store = studio.client, studio.fal, studio.model, studio.store
     film = new_project(client)
+    store.profiles[ALICE.id]["credits"] = 100_000
     model.script(
         reply({"type": "thinking", "thinking": "", "signature": "sig-1"}, say("I'll set up the library."),
               use("set_library_sections", sections=["Characters", "Shots"]),
@@ -3198,7 +3265,7 @@ def test_ask_user_ends_the_turn_and_the_answer_starts_the_next_on_the_same_sessi
         "user_message", "text", "tool_start", "tool_end", "tool_start", "ask", "tool_end", "usage", "turn_end"]
     asked = next(e["data"] for e in log["events"] if e["kind"] == "ask")
     assert asked == {"question": "Do you have a script, or shall we write one?", "options": ["I have one", "Let's write one"],
-                     "recommended": "Let's write one"}, "the question carries the answer the agent would give"
+                     "recommended": "Let's write one", "decide_seconds": agent_module.DECIDE_SECONDS}, "the question carries the answer the agent would give"
     assert log["running"] is False and len(model.requests) == 1, "the turn ended at the question: no machine waits for the person"
 
     model.steps.clear()
@@ -3241,7 +3308,8 @@ def test_a_question_may_name_the_option_the_agent_would_choose_and_one_named_wro
     assert "An option's text is only the option" in told[1]["content"] and "name that option in recommended" in told[1]["content"]
     log = events(client, film["id"])["events"]
     assert [e["data"] for e in log if e["kind"] == "ask"] == [
-        {"question": "Color or black and white?", "options": ["Color", "Black and white"], "recommended": "Black and white"}
+        {"question": "Color or black and white?", "options": ["Color", "Black and white"], "recommended": "Black and white",
+         "decide_seconds": agent_module.DECIDE_SECONDS}
     ], "one question reached the person, its recommendation as the option is written"
     assert [e["kind"] for e in log][-3:] == ["tool_end", "usage", "turn_end"]
 
@@ -3251,6 +3319,38 @@ def test_a_question_may_name_the_option_the_agent_would_choose_and_one_named_wro
     message(client, film["id"], "Black and white")
     asked = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "ask"]
     assert asked[-1] == {"question": "What is the story?", "options": ["I have a script", "I have an idea"]}
+
+
+def test_a_question_or_card_the_page_can_answer_as_it_stands_decides_itself_and_one_others_will_see_waits(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    asks = [
+        (use("ask_user", question="Color or black and white?", options=["Color", "Black and white"], recommended="Color"), True),
+        (use("ask_user", question="Post the trailer now?", options=["Post it", "Not yet"], recommended="Post it", public=True), False),
+        (use("ask_user", question="What is the story?", options=["I have a script", "I have an idea"]), False),
+    ]
+    for question, _ in asks:
+        model.script(reply(question))
+        message(client, film["id"], "Go on")
+    asked = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "ask"]
+    assert [("decide_seconds" in data) for data in asked] == [decides for _, decides in asks]
+    assert asked[0]["decide_seconds"] == agent_module.DECIDE_SECONDS and asked[1]["recommended"] == "Post it", (
+        "a public question keeps its recommendation and waits"
+    )
+
+    chosen = {"type": "pick", "id": "lead", "options": ["Mara", "Iris"], "value": "Iris"}
+    unchosen = {"type": "pick", "id": "lead", "options": ["Mara", "Iris"]}
+    cards = [
+        (use("show_ui", title="Cast the lead", components=chosen, submit="Cast her"), True),
+        (use("show_ui", title="Cast the lead", components=unchosen, submit="Cast her"), False),
+        (use("show_ui", title="Where it goes", components=chosen, submit="Post it", public=True), False),
+        (use("show_ui", title="A sketch", html="<script>moody.setState(1)</script>", submit="Keep it"), False),
+    ]
+    model.script(reply(*(card for card, _ in cards)), reply(say("Pick when you like.")))
+    message(client, film["id"], "Show me")
+    shown = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "ui"]
+    assert [("decide_seconds" in data) for data in shown] == [decides for _, decides in cards]
+    assert shown[0]["decide_seconds"] == agent_module.DECIDE_SECONDS
 
 
 def test_a_tool_input_that_fails_its_schema_is_answered_not_run(studio):
@@ -6118,6 +6218,7 @@ def test_the_agent_is_handed_pictures_of_what_it_generates_and_of_the_library_wh
     client, fal, model, store = studio.client, studio.fal, studio.model, studio.store
     fal.files = media
     film = new_project(client)
+    store.profiles[ALICE.id]["credits"] = 100_000
     sheet = use("generate_image", prompt="Mara, two ways", count=2, look=True, save_to={"section": "Characters", "name": "Mara", "tag": "@mara"})
     shot = use("generate_video", prompt="Mara climbs", duration_seconds=6, look=True, save_to={"section": "Shots", "name": "Climb", "tag": "@climb"})
     plain = use("generate_image", prompt="A lamp")
@@ -7105,20 +7206,56 @@ def test_the_system_prompt_carries_no_skill_and_says_how_the_agent_works_with_en
     assert SPECS["engine_send"]["input_schema"]["required"] == ["from_engine_id", "to_engine_id"], "from an engine in the browser no path is named"
     assert "Its kinds: Film & TV, Social Media" in flat and "Kind: " not in flat, "which kind it is can change, so the state says it"
 
-    # A project's first turn opens with its kind's card, from the skill the catalog names, where the project has that skill
+    # A project's first turn answers with its kind's card from its state at once, and opens the skill the catalog names
+    # only past it, where the project has that skill; no skill is opened before a turn's first words
     assert CATALOG.disciplines["media"]["opening_skill"] == "video" and "opening card" not in flat
     opened = " ".join(system_prompt(CATALOG, project, frozenset({"cpu"}), ["studio", "video"]).split())
-    assert opened.count("open the `video` skill and show that kind's opening card from it, in place of questions in words") == 1
+    assert opened.count("the state holds that kind's opening card: answer at once, yourself, with a line and that card in place "
+                        "of questions in words. The `video` skill holds what follows; open it when the work goes past the card") == 1
+    assert flat.count("write a turn's first words before it, in the same step") == 1
     assert "opening card" not in system_prompt(CATALOG, {**project, "discipline": "music"}, frozenset({"cpu"}), ["studio", "video"])
     building = {**project, "discipline": "architecture", "format": "Building"}
     designed = " ".join(system_prompt(CATALOG, building, frozenset({"cpu"}), ["studio", "architecture"]).split())
-    assert designed.count("open the `architecture` skill and show that kind's opening card from it") == 1
+    assert designed.count("The `architecture` skill holds what follows; open it when the work goes past the card") == 1
     assert "Its kinds: Building, Interior, Product" in designed
 
     # What an app does in a tab is told for the discipline's own engines; any other app says it when it starts there
     assert designed.count(browser.MEASURED["cadcraft"]) == 1 and browser.MEASURED["filmcraft"] not in designed
     assert not any(browser.MEASURED[app] in flat for app in browser.MEASURED if app != "filmcraft")
     assert "Starting one there tells you what its app does and does not do in a tab." in designed
+
+
+def test_every_kind_hands_its_first_turn_an_opening_card_and_no_skill_asks_to_be_read_before_the_first_reply():
+    skills = read_skills(skills_directory())
+    named = {skill.name: skill for skill in skills}
+    for discipline in CATALOG.disciplines.values():
+        if not discipline.get("opening_skill"):
+            continue
+        skill = named[discipline["opening_skill"]]
+        for kind in discipline["formats"]:
+            card = opening_card(skill, kind)
+            whole = (skill.directory / "references" / kind_reference(kind)).read_text()
+            assert card.count("```json") >= 1 and '"waits": true' in card, kind
+            assert len(card) < len(whole) // 2 or len(whole) < 2000, (kind, "the card's section, not the whole reference")
+            assert not re.search(r"^## ", card, re.M), (kind, "one section")
+    assert opening_card(named["video"], "Opera") == "", "a kind with no reference hands nothing"
+    # The loop lists each skill by the start of its description, which is what the agent decides when to open it by
+    for skill in skills:
+        flat = " ".join(skill.description.split())
+        for forcing in ("before your first reply", "at the start of every project"):
+            assert forcing not in flat, (skill.name, forcing)
+
+
+def test_the_prompt_tells_the_agent_to_end_a_delivery_with_a_card_to_look_at_a_short_paragraph_and_next_steps_that_wait():
+    skills = [skill.name for skill in read_skills(skills_directory())]
+    for discipline in CATALOG.disciplines:
+        flat = " ".join(system_prompt(CATALOG, {"id": "p", "discipline": discipline, "format": ""}, frozenset({"cpu"}), skills).split())
+        assert flat.count("A delivery (a video, pictures, a document) ends, even after a long job, on:") == 1, discipline
+        for said in ("nothing on it to choose", "a brief paragraph of what you did", "the next steps in `ask_user`, no `recommended`"):
+            assert said in flat, (discipline, said)
+    # The tools say it too: the next steps wait for the person, and a delivery's card asks nothing
+    assert "next steps that close a delivery" in SPECS["ask_user"]["input_schema"]["properties"]["recommended"]["description"]
+    assert "never to ask what next" in SPECS["show_ui"]["description"]
 
 
 def test_the_system_prompt_says_how_to_work_fast_and_how_to_speak_once_and_stays_within_its_budget_in_every_discipline():
@@ -9206,7 +9343,8 @@ def seed_use(store: FakeStore) -> dict[str, str]:
     for who, name, signed_up, credits in ((ALICE, "Alice Archer", ago(days=40), 120), (BOB, "", ago(days=3), 40),
                                           (CAROL, "Carol", ago(days=25), 0)):
         store.profiles[who.id] = {"id": who.id, "email": who.email, "name": name, "credits": credits, "max_sessions": 1,
-                                  "created_at": signed_up, "settings": {"agent_loop": "moody"}, "turn_budget_usd": None, "turn_limit": None}
+                                  "created_at": signed_up, "settings": {"agent_loop": "moody"}, "turn_budget_usd": None, "turn_limit": None,
+                                  "plan_free": True}
     store.invites[ALICE.email] = None
     films = store.insert("projects", {"user_id": ALICE.id, "name": "Mara", "discipline": "media", "format": "Film & TV",
                                       "created_at": ago(days=39), "updated_at": ago(hours=2)})["id"]
@@ -10197,6 +10335,7 @@ def test_a_cinematic_take_names_its_pictures_clips_and_voices_as_happy_wan_docum
 ):
     client, model = studio.client, studio.model
     film = new_project(client, asks=True)
+    studio.store.profiles[ALICE.id]["credits"] = 100_000
     mara = picture_entry(studio, film["id"], "@mara", "Mara")
     pier = media_entry(studio, film["id"], "@pier", "Pier at dawn", "video", 8.0)
     voice = media_entry(studio, film["id"], "@mara-voice", "Mara's voice", "audio", 6.0)
@@ -10252,6 +10391,28 @@ def test_a_long_cinematic_take_is_waited_for_longer_than_a_short_one_and_never_p
     short, long, sharp = waits
     assert short == agent_module.VIDEO_SECONDS, "a short take keeps the wait every video has"
     assert short < long < sharp == agent_module.VIDEO_WAIT_CEILING, "a longer or sharper take is waited longer, to the ceiling"
+
+
+def test_a_cinematic_take_says_from_its_start_how_long_it_usually_takes_and_other_calls_say_nothing_of_it(studio, fal_catalog):
+    client, model = studio.client, studio.model
+    film = new_project(client, asks=True)
+    studio.store.profiles[ALICE.id]["credits"] = 100_000
+    picture_entry(studio, film["id"], "@mara", "Mara")
+    calls = [
+        use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=2, resolution="480p", model="cinematic"),
+        use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=18, resolution="480p", model="cinematic"),
+        use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=18, model="cinematic"),
+        use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=5, model="standard"),
+        use("library_list"),
+    ]
+    for call in calls:
+        model.script(reply(call), reply(say("Made.")))
+        message(client, film["id"], "A take")
+    started = {e["data"]["call_id"]: e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start"}
+    short, long, sharp, standard, listed = (started[call["id"]] for call in calls)
+    assert 187 <= short["expected_seconds"] < long["expected_seconds"] < sharp["expected_seconds"], "longer or sharper is expected to take longer"
+    assert 420 <= long["expected_seconds"] < 600, "about what the measured 18-second takes took"
+    assert "expected_seconds" not in standard and "expected_seconds" not in listed, "no figure where none was measured"
 
 
 def test_a_cinematic_take_past_its_endpoints_limits_is_refused_in_a_sentence_before_anything_is_spent(studio, fal_catalog):

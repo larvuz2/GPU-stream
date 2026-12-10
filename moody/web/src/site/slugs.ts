@@ -10,7 +10,8 @@
  * build error until a page for it does.
  *
  * A slug is the search term it answers, hyphenated, at the root of the site. None may name a path
- * the site already serves (`app`, `play`, `cards`, `admin`, `engines`, `media`, `assets`).
+ * the site already serves (`app`, `play`, `cards`, `admin`, `engines`, `media`, `assets`, and the
+ * legal pages' `terms` and `privacy`).
  * @module
  */
 

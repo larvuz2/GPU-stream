@@ -13,7 +13,7 @@ The app is three panes, the layout of a coding agent's workspace:
 
 | Pane | Holds |
 | --- | --- |
-| Left sidebar | New project, **Create** (the short list of things to start, which is `catalog.json`'s `shortcuts`: each starts a project of a discipline, with a format where it means one, and one that is not available yet shows what is coming instead), **Pinned** and **Recent** projects with search opened from the Recent row, the account (**Settings**, the balance, sign out; Settings is a dialog of tabs: Profile, Billing, Agent, Video editing, Connections, API keys) |
+| Left sidebar | New project (an empty conversation, ready to type into), **Create** (the short list of things to start, which is `catalog.json`'s `shortcuts`: each starts a project of a discipline, with a format where it means one, and one that is not available yet shows what is coming instead), **Pinned** and **Recent** projects with search opened from the Recent row, the account (**Settings**, the balance, sign out; Settings is a dialog of tabs: Profile, Billing, Agent, Video editing, Connections, API keys) |
 | Center | The project's conversation with the agent: messages, tool activity, the agent's plan as a checklist under the turn's work, the agent's questions as choices, generated images and videos inline, a faint icon by each file the agent shows that downloads it, the composer |
 | Right pane | Modular panels the project shows as it needs them, each folded and unfolded by a quiet arrow: **Screen** (the live stream of an engine, and with none on it, the versions of a video over their tracks where the project keeps them with their edits), **Latest** (the newest version of the piece, to play, to open full screen, and to download, with the versions before it), **Environment** (the engines running, start and stop, **Connect GitHub**, and, for Unreal Engine, **Connect Epic**), **Library** (the project's characters, environments, props, products, or whatever sections the project has) |
 
@@ -34,7 +34,17 @@ the project's own, never a fixed list: a film has characters, environments, and
 props; a commercial has products and shots; the agent adds sections as the work
 needs them.
 
-A new project starts from one of twelve disciplines (`catalog.json`,
+**New project** opens an empty conversation with the cursor in the composer
+and nothing asked: above it, "What are we building?" and the `shortcuts` as
+cards, which disappear once the conversation begins. Picking one starts that
+kind's opening; writing without picking is as good. No project exists until
+the first message, a card picked, or a file added, and none is ever asked a
+name: a project made from its first message carries the catalog's placeholder
+(`untitled`) and no discipline, and a small model names it, and gives it a
+discipline where it has none, from that message ("Contract: starting a project
+by its kind").
+
+A project is of one of twelve disciplines (`catalog.json`,
 `disciplines`), the first being **Media**, which is video of every kind: film
 and television, social media, vertical shows, commercials, music videos, and
 education. A video opens on the card that asks which kind it is, and the agent
@@ -463,8 +473,9 @@ alone, since a post on these is public.
 
 Every route takes the Supabase access token (`Authorization: Bearer`), as the
 existing routes do, except GitHub's and Discord's callbacks, which their
-redirects reach with a signed `state` instead, and the play route (`GET /v1/play/{share}`),
-which anyone with a shared game's link reaches without one, and answers JSON. Refusals are
+redirects reach with a signed `state` instead, the play route (`GET /v1/play/{share}`),
+which anyone with a shared game's link reaches without one, and answers JSON, and the two
+guest routes ("Contract: a signed-out visitor's first reply"). Refusals are
 `{"detail": "..."}`, with the same text under `error` for the first pages, and
 the status that says why.
 
@@ -476,7 +487,9 @@ GET    /v1/health                          {ok, agent, github, epic, generation,
                                            ["upload-post"], "youtube": ["upload-post"], "x": ["upload-post"]}`
                                            at most, `{}` for none),
                                            the largest file the library takes, and each machine tier's price in
-                                           credits an hour, by tier
+                                           credits an hour, by tier; `guest: {open, turnstile_site_key,
+                                           prompt_characters}`, whether a signed-out visitor's first prompt is
+                                           answered here and the Turnstile site key its page uses
 GET    /v1/card-frame                      the document an `html` card's frame is opened on, with the policy that
                                            confines the card; no credential, the same for everyone
 GET    /v1/artifact-frame                  the same document, for an artifact's page, with the card's policy
@@ -497,7 +510,9 @@ GET    /v1/play/{share}                    {name, game: GameManifest | null, web
                                            `Cache-Control: no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy:
                                            no-referrer`. "Contract: a Three.js game" has its rules
 GET    /v1/projects                        {projects: [Project]}, most recently updated first
-POST   /v1/projects                        {name, discipline, format, github_repo?, github_branch?} -> {project}
+POST   /v1/projects                        {name?, discipline?, format?, github_repo?, github_branch?, guest?: {id,
+                                           secret}} -> {project}; with `guest`, the project starts from that
+                                           first reply (404 gone, 409 still being written, no project made)
 GET    /v1/projects/{pid}                  {project}
 PATCH  /v1/projects/{pid}                  {name?, pinned?, library_sections?} -> {project}
 DELETE /v1/projects/{pid}                  204
@@ -518,9 +533,9 @@ ANY    /v1/relay/{connector}/{path}        a machine's request to a connected se
                                            token, 403 for another host or path, 402 at a limit or at no
                                            credits. A call treg names a cost for is charged it under what it
                                            made, as the agent's calls are
-POST   /v1/sessions                        a start at no credits is refused 402, "You are out of credits.
-                                           Choose a plan to start a session.", or "Top up to start a
-                                           session." with a plan
+POST   /v1/sessions                        a start without a plan is refused 402, "Cloud engines and video open
+                                           with a plan."; at no credits 402, "You are out of credits. Top up to
+                                           start a session."
 POST   /v1/sessions/{sid}/link             {stream?} -> {url}: a fresh link to the desktop, or to the stream named
 DELETE /v1/sessions/{sid}                  stops an engine (existing)
 GET    /v1/projects/{pid}/events?after=N   {events: [Event], more, running}: up to 500 events after N, as a page
@@ -581,6 +596,9 @@ DELETE /v1/projects/{pid}/library/{aid}    204
 POST   /v1/projects/{pid}/links            {url} -> {url}: a link signed now to the file an earlier link of the
                                            project's reads. 404 for an address that is no such link, for a
                                            file outside the project's folder, and where the file is gone
+POST   /v1/projects/{pid}/links/picture    {url} -> {url | null}: a link signed now to the small picture of the
+                                           file an earlier link of the project's reads, or null where it has
+                                           none. 404 as above for an address that is no such link
 GET    /v1/github                          {configured, connected, login?, avatar_url?}
 POST   /v1/github/connect                  {return_to} -> {url}: the GitHub App's authorization page
 POST   /v1/github/install                  {return_to} -> {url}: the GitHub App's installation page
@@ -686,7 +704,7 @@ Event    {id, turn_id, kind, data, created_at}, kind one of
                                               entries the message attaches, in order
            message_read  {event_id}     the agent was handed a queued message
            text          {text}            a piece of the agent's reply, in order
-           tool_start    {call_id, tool, title}
+           tool_start    {call_id, tool, title, expected_seconds?}
                                               `title` says what the step does in the work: the
                                               agent's own `description` of it on the tools
                                               whose input says little (a shell command, an app's
@@ -696,7 +714,7 @@ Event    {id, turn_id, kind, data, created_at}, kind one of
                                               gone is left out. `cost_usd` and `credits` are on a
                                               call that spent: what it cost Moody, and what it was
                                               charged the person
-           ask           {question, options: [string]}
+           ask           {question, options: [string], recommended?, decide_seconds?}
            plan          {items}
            library       {asset}, or {sections} when the agent set the sections; the asset
                                               is the entry as that event left it
@@ -739,9 +757,18 @@ conversation open for hours starts as it does in one just read. A file's
 it, and signed in the same reading. A file stored before it had one gets it
 the first time its project's library is read: that reading asks a job to make
 the missing pictures, a bounded batch a job, each full batch asking for the
-next, and a later reading shows them. A file whose picture cannot be made is
+next, and a later reading shows them. The log's files (a preview's, a card's,
+a page's, a generation's) get theirs the same way, the first time a reading of
+the log shows them; a reading also signs the place beside a file where its
+picture is stored, so a card that named a library entry before the entry had
+a picture shows the one made since. A file whose picture cannot be made is
 tried once and goes without one; one the machine or Storage failed to read for
-a passing reason is tried again by a later job.
+a passing reason is tried again by a later job. A video's picture is the first
+of its opening ten seconds' frames that is not black and not still fading in,
+and a video black throughout them has none, so the page draws its neutral
+placeholder in its place rather than a black frame. A video an address in the
+agent's reply names asks `POST /v1/projects/{pid}/links/picture` for its
+picture.
 
 ### The operator's admin routes
 
@@ -888,6 +915,26 @@ every step re-reads the whole session; the next turn resumes from the summary.
   held to what every platform a model is served from takes (5 MB each as
   base64) and to 8 MB in all: one past that is replaced by a line saying how
   large it was and why, and the turn goes on (`agent.within_reach`).
+- **A frame of a video.** `video_frame(tag | engine_id and path, at, save_to)`
+  keeps one frame of a video, at the video's full size and as a PNG, as the
+  newest image of a library entry, which a generation takes as a reference
+  at once: how a chunk or a shot continues from the one before. `at` is
+  `last` (the default), `first`, or a time in seconds. `last` is the last
+  frame fully lit: walking back from the end past black frames (the
+  thumbnails' black test, a mean brightness under 24 of 255) and past frames
+  mid-fade (under nine tenths of the brightest of the half second before
+  them), then back over a fade's gentle start; `first` is the mirror, past a
+  fade in; a time takes the frame there as it is (`moody/control/frames.py`).
+  The answer says which second it took and why ("the last 1.5 s fade to
+  black") and hands the model the small picture `look` makes; a video black
+  throughout keeps nothing and is answered in a sentence. The turn's worker
+  reads the video as it reads one for `library_look`, by ffmpeg as another
+  user with an empty environment and no network, a minute at most for each
+  of its readings (its length, the brightness of every frame of its last
+  minute, then the frame), and a frame over 50 million pixels refused before
+  it is decoded.
+  It spends nothing and asks no one; the agent and the animation subagent
+  have it.
 - **Generation on fal, any model.** `generate_image`, `generate_video`, and
   `generate_audio` take a preset (`best`, `cheap`, and the like, each mapped
   to one endpoint) or any endpoint id of fal's catalog in `model`.
@@ -1277,8 +1324,14 @@ user_message     {text, ui?: {ui_id, value}, queued?, priority?, after_stop?, me
                                             message does
 message_read     {event_id}                 the agent was handed the queued message of that event: from
                                             then on it is a message like any other
-ask              {question, options: [string], recommended?}   `recommended` is the option the agent
-                                            would choose, one of `options`, where it has a view
+ask              {question, options: [string], recommended?, decide_seconds?}
+                                            `recommended` is the option the agent would choose, one of
+                                            `options`, where it has a view. `decide_seconds` (60) is on
+                                            a question with a recommendation that is not about
+                                            something others see done in the person's name
+                                            (`ask_user`'s `public`): the page counts down from the
+                                            event's time and, untouched, sends the recommendation as
+                                            the answer
 text             {text, block?, partial?}   `block` names the block of the answer this is; a later
                                             event with the same `block` replaces it, which is how an
                                             answer appears while it is written (`partial: true`).
@@ -1286,9 +1339,12 @@ text             {text, block?, partial?}   `block` names the block of the answe
                                             each event carrying all of it so far, and once whole,
                                             without `partial`
 thinking         {text, block?, partial?}   the model's reasoning, summarized; folded the same way
-tool_start       {call_id, tool, title, activity}
+tool_start       {call_id, tool, title, activity, expected_seconds?}
                                             written as the call is about to run, after the words the
-                                            model wrote before it. `tool` is Moody's name for it. A
+                                            model wrote before it. `expected_seconds` is how long the
+                                            call usually takes, where that was measured: a video on a
+                                            preset with a measured pace (`cinematic`), from the pace
+                                            its wait is twice of (`CatalogPreset.expected_seconds`). `tool` is Moody's name for it. A
                                             call the loop refuses for its input writes no event, and
                                             handing a job to a subagent writes none: its card stands
                                             for it
@@ -1305,15 +1361,22 @@ approval         {approval_id, tool, title, detail}   the agent waits for the pe
                                             the call does and where others will see it
 approval_result  {approval_id, decision: "once" | "always" | "deny" | "expired"}
 ui               {ui_id, title, kind: "components" | "html", spec?, html?, height?, submit: string | null,
-                 waits, media: [{name, kind, url, thumb_url?}]}
+                 waits, instant?, media: [{name, kind, url, thumb_url?}], decide_seconds?}
                                             an interactive card. `spec` is a tree of the components
                                             `moody/ui.json` defines; `html` is a document the page
                                             runs in a sandboxed frame, opened on the control
                                             plane's `/v1/card-frame` so that it answers to that
                                             document's policy and not to the site's. `submit` is the lock-in
                                             button's label, null for a card with nothing to send
-                                            back. `media` are the files the card shows, signed for
-                                            each reading of the log
+                                            back; a `components` card with a `submit` and no input
+                                            is refused, so a delivery card only shows. `media` are the files the card shows, signed for
+                                            each reading of the log. `decide_seconds` (60) is on a
+                                            `components` card with a `submit` whose untouched lock-in
+                                            the page accepts (every required input opens on a value;
+                                            `genui.sendable_as_shown`) and that is not `public`: the
+                                            page counts down and, untouched, locks it in as it opened.
+                                            Nothing on the control plane answers on its own: with no
+                                            page open, a question waits
 artifact         {name, title, path, url, tag, media: [{name, kind, url, thumb_url?}]}
                                             the agent published or updated an artifact: the page at
                                             `path` in the library's bucket, its `url` and its
@@ -1454,6 +1517,23 @@ project's `Game`) is shown and named as it is, and only plays no game.
   `sections`). The project's state names the kind at the start of every turn
   (`Kind:`, and `not chosen yet` where the person wrote before choosing), and
   the turn that chose it reads that as a line after the person's words.
+- **A project may start with nothing.** `POST /v1/projects` takes an empty
+  body: the project is named the catalog's `untitled` ("New project") and has
+  no discipline (`""`), which the sidebar draws as a plain block. Its first
+  turn runs on a system prompt for any discipline (the catalog's disciplines
+  listed, the general skills offered), and the next turn reads whatever the
+  naming below decided. Beside that first turn, never before it, the control
+  plane hands the message to `name_job` (`naming.py`), which asks the default
+  provider's light tier (one short request, no thinking, no tools, a JSON
+  answer) for a name of a few words and, where the project has none, a
+  discipline and format from the catalog. Each is written only where the
+  person has not set it since: the name while it is still `untitled`, the
+  discipline and format while unset, and a format only where the discipline
+  asks no kind or the discipline came from the same answer, so the card that
+  asks the kind is never bypassed. A naming that fails changes nothing, and
+  the next message tries again. The page re-reads the project for a short
+  while after the first message until its name changes, and the sidebar and
+  header follow in place. Naming is not charged to the account.
 - **An empty project offers words to start from.** A project made with its
   kind already chosen opens on no card, and until its first message the page
   offers a few lines to put in the composer: the discipline's `starters` in
@@ -1473,6 +1553,14 @@ project's `Game`) is shown and named as it is, and only plays no game.
   gathers what the work needs in as few, as easy answers as it can, and keeps
   the project moving: every turn ends on a next step it has already prepared
   or on one decision made easy.
+- **The first answer waits on no skill.** A project's first turn is handed,
+  after its state, the section of its kind's reference headed "The opening
+  card" (`references/<kind>.md` in the opening skill, the kind's name in
+  lowercase words joined by hyphens: one to four kilobytes), so the agent
+  answers with a line and that card in its first request to the model. It
+  opens the opening skill, and the rest of the reference, when the work goes
+  past the card; no skill is opened before a turn's first words, which the
+  agent writes in the step that opens it.
 - **Cards for these openings.** A `pick` option may carry `icon` (a pixel
   icon as rows of `0` and `1`, a square of eight to sixteen cells) in place
   of an image, or `audio` (the name of one of the card's files), which makes
@@ -1523,14 +1611,36 @@ project's `Game`) is shown and named as it is, and only plays no game.
 - **Every module of the right pane folds**, and so does each section inside
   Environment, by a quiet arrow that shows on hover and focus.
 
-- **A deployment may be open by invitation.** Where `MOODY_INVITE_ONLY` is
-  set, the control plane authenticates a request only for an account whose
-  address the database's `invites` names, and answers any other with 403 and a
-  sentence that names the address. It does so where it authenticates, so that
-  no route, the agent's endpoint included, serves an account outside the list.
-  The site reads the account first; on that 403 it shows the sentence on a
-  page of its own, with a way to ask again and to sign out, and no studio
-  around it. An invite may name the credits its account starts with.
+- **Sign-up is open to everyone, and the free credits are given once per
+  person.** Any account the auth server vouches for is served; no list turns
+  anyone away. A new account's sign-up credits (`catalog.json`
+  `signup_credits`, 300) are decided on its first reading
+  (`Sessions.profile`, `moody_signup_grant`): granted where its inbox was never
+  granted (the address lowercased, without a `+tag`, and for Gmail without
+  dots, kept only as a keyed hash) and its network has had fewer than
+  `MOODY_SIGNUP_GRANTS_PER_NETWORK` (3) grants that day, else none, with no word
+  of it. Accounts from before keep what they have. `invites` stays as data: an
+  invite that names credits still sets what its account starts with, and the
+  admin page still shows who was invited.
+- **Cloud engines, the agent's workspace, and video need a plan.** One check
+  decides it (`Sessions.has_plan`): a plan, a team address, or an account an
+  operator marked `profiles.plan_free`. Without one, starting a machine (the
+  panel, `POST /v1/sessions`, the agent's `engine_start` on a machine tier, or
+  its workspace) and every video (`generate_video`, a video model through
+  `fal_run` or `treg_call`) is refused 402 (`PlanNeeded`) before anything is
+  started or reaches a provider. Engines in the person's own browser tab and the
+  in-browser game need none; nor do pictures, writing, or the conversation.
+  `GET /v1/me` says `has_plan`, which the page reads to offer a plan in place of
+  a start or a video.
+- **The agent never talks about money.** It never asks about spending, quotes
+  a price, or talks budgets, credits, or plans; the page shows those. A call
+  refused for a plan is answered `PLAN_NEEDED_CALL`, and one refused at a
+  balance of nothing (any other 402) `OUT_OF_CREDITS_CALL`: both tell it to say
+  only that the step waits on the person and to go on without it, and the page
+  is shown the limit once a turn as an `error` event that does not end the
+  turn, `{message, limit: "plan"}` or `{message, limit: "credits"}`, which
+  renders as the way on. A turn's state says whether machines and video are
+  open, so the agent plans around them.
 
 - **Settings are the person's, and one place holds them.** The account menu
   opens Settings: Profile (name, email), Billing (credits, the plan, top-ups),
@@ -1584,7 +1694,8 @@ project's `Game`) is shown and named as it is, and only plays no game.
 
 ```text
 GET    /v1/me                              also {plan: {id, status, renews_at, ends} | null}: null without a
-                                           subscription that is active, trialing, or past due
+                                           subscription that is active, trialing, or past due; and {has_plan}:
+                                           a plan, or an exempt account (`Sessions.has_plan`)
 POST   /v1/billing/checkout                {plan} or {pack}, one of them -> {url}: Stripe Checkout, a
                                            subscription for a plan, a payment on the account's customer for
                                            a pack; it returns to /app/?billing=plan|topup&session_id=...
@@ -1753,7 +1864,7 @@ GET    /v1/me                              also {name, settings: {id: value}}: e
 PATCH  /v1/me                              also {name?, settings?: {id: value | null}}: `null` puts a setting
                                            back on its default; 400 for an id or a value the catalog does
                                            not offer
-POST   /v1/projects                        {name?, discipline, format?, ...}: without a format, the project
+POST   /v1/projects                        {name?, discipline?, format?, ...}: without a format, the project
                                            opens on the card that asks its kind
 ui               also {instant?, sets?: "format"}
 preview          also {version?}; an item of a v2 version's render also carries
@@ -2153,6 +2264,54 @@ GET    /v1/secrets                         {secrets: [{name, updated_at}]}, sort
 PUT    /v1/secrets/{name}                  {value} -> {secret: {name, updated_at}}
 DELETE /v1/secrets/{name}                  -> 204
 http_request     {url, method?, headers?, body?}: one HTTPS request, {{secret:NAME}} placed server-side
+```
+
+## Contract: a signed-out visitor's first reply
+
+A visitor who types a prompt before signing in is answered at once: the studio
+opens on their message and Moody's reply, and the sign-in dialog opens over the
+reply. After sign-in, the new account's first project starts from the two. It is
+the one thing Moody does for someone it does not know, so it is narrow
+(`moody/control/guest.py`):
+
+- **One short reply, no tools.** One streamed request of the deployment's default
+  model, with no tools, no web search, no thinking, and at most 700 tokens, under
+  a system prompt of its own that opens the work in Moody's voice and never
+  mentions prices, credits, plans, accounts, or signing in. It cannot spend,
+  start, or read anything.
+- **Protected, or not served.** A Cloudflare Turnstile token, checked
+  server-side with `MOODY_TURNSTILE_SECRET` against the visitor's address, then
+  the database's caps in one transaction every container shares: 3 replies per
+  network an hour and 10 a day, and $25 a day across everyone, each reply
+  reserved at the most it can cost and settled to what it cost. Without the
+  secret, or past any cap, the route refuses; it never runs unprotected. The page
+  treats every refusal as "sign in first" and sends the prompt as the first
+  message after sign-in.
+- **Kept an hour, claimed once.** The reply is written to a row as it streams,
+  so a sign-in that leaves the page finds it, under an id and the hash of a
+  secret only the page holds. `POST /v1/projects` with `guest` checks it, makes
+  the project, and the database writes the visitor's words and the reply as its
+  first two events with no turn, then deletes the row. The project is named from
+  the words as a first message names one, and its first real turn goes on from
+  the reply through the recap a new session opens with. A wrong or expired
+  secret is a plain 404, and no project is made.
+- **Addresses.** The visitor's address is the socket's peer, or behind the
+  platform's proxy (a private or loopback peer) the last `X-Forwarded-For`
+  entry, the one that proxy appended; an IPv6 address counts by its /64.
+  Networks and inboxes are kept only as keyed hashes under `MOODY_SECRET_KEY`.
+  Where the platform's proxy passes a client's own header on unchanged, a client
+  could name its own address, and the captcha and the dollar cap are what hold.
+
+```text
+POST   /v1/guest/replies                   {prompt, discipline?, format?, captcha} -> 200 application/x-ndjson,
+                                           no-store: {"type":"start","id","secret","expires_at"}, then
+                                           {"type":"text","delta"} lines, then {"type":"done"} or
+                                           {"type":"failed"}. No credential. 422 for no captcha, an empty
+                                           prompt, or one over 2,000 characters; 403 where Turnstile refuses
+                                           the token; 429 at a cap; 503 where the deployment has no Turnstile
+                                           secret and site key, no `MOODY_SECRET_KEY`, or no model
+GET    /v1/guest/replies/{id}              X-Moody-Guest: <secret> -> {reply, done, failed}, no-store; 404 for an
+                                           unknown id, a wrong secret, or a reply expired or claimed, alike
 ```
 
 ## What is done when

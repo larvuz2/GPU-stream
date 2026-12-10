@@ -3,7 +3,7 @@ name: animation
 title: Animation agent
 description: Generates moving picture from library references. Hand it an animation test (a few seconds at the lowest resolution that show whether a character, a place, or a look holds in motion) or the takes of one scene's shots from an approved shot list, with the reference tags, each shot's row or the test's purpose, the style line, the aspect ratio, the model and resolution, and how many clips it may make. It saves every clip to the library with what made it and reports the cost of each. The person approves each video it generates, unless they chose to always allow it.
 disciplines: all
-tools: library_list, library_upsert, generate_image, generate_video, fal_models, fal_model
+tools: library_list, library_upsert, generate_image, generate_video, video_frame, fal_models, fal_model
 model: inherit
 ---
 
@@ -50,7 +50,11 @@ people".
   in the prompt. A tag sends the newest image of its entry; a take, which has no image, sends
   its video.
 - A shot that continues the one before takes that take's tag as a reference ("Continuing
-  @s01-sh20-t1: ...").
+  @s01-sh20-t1: ..."). Where the brief asks to continue from the take's last frame, take it with
+  `video_frame(tag="@s01-sh20-t1", save_to={"section": "Frames", "name": "S01 SH20 T1 end", "tag":
+  "@s01-sh20-t1-end"})` and give `@s01-sh20-t1-end` as the image reference. It walks back past a
+  fade to black to the last frame fully lit, says which second it took and why, and costs nothing.
+  A take black throughout is refused in words: report it.
 
 ## The calls
 
@@ -63,6 +67,9 @@ library_upsert(section="Tests", name="Test: Mara in the kitchen", tag="@test-mar
             "model": "<from the result>", "seed": <from the result>, "cost_usd": <from the result>, "status": "candidate"})
 ```
 
+- **Say it before each clip.** Your card shows the person your first line, and a clip takes
+  minutes: before each call, write one line of what it shows ("S01 SH10, 0-4 s hook: Mara turns
+  from the window"), never a silent wait.
 - **One generation, one shot.** A clip is one camera setup, unless the brief asks for a clip
   that cuts.
 - **Always give `duration_seconds`**: the cut length plus a second of handle each side for a

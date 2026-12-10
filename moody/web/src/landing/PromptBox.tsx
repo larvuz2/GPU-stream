@@ -14,10 +14,12 @@
  * field shows the page's placeholder, and the page's example prompts are chips that fill the field.
  * Both groups are native radio groups drawn as chips, so the arrow keys move through them and a
  * screen reader announces each as a choice of one. Submitting opens the project's address
- * (`newProjectUrl` in `studio.ts`), where the app prefills a new project and has a signed-out
- * visitor sign up first; the form also names that address as its action, with fields named as its
- * parameters, so it opens the same project before the page's script has run. As in a chat
- * composer, Enter sends and Shift+Enter breaks the line.
+ * (`newProjectUrl` in `studio.ts`), the studio, where the prompt shows as sent at once: a
+ * signed-in visitor's starts a new project, and a signed-out one's is answered before the sign-in
+ * asks for an account (`studio/GuestStudio.tsx`). The form also names that address as its action,
+ * with fields named as its parameters, so it opens the same project before the page's script has
+ * run. As in a chat composer, Enter sends and Shift+Enter breaks the line. The field taking the
+ * focus wakes the control plane (`wakeControlPlane`), so the reply does not wait on it starting.
  *
  * The box tells the page's wordmark what it feels (`lib/mood.ts`): surprised when the field takes
  * the focus, happy when the pointer reaches the button that sends.
@@ -38,6 +40,7 @@ import { DisciplineIcon } from '../components/DisciplineIcon';
 import { cx } from '../lib/cx';
 import { midSentence } from '../lib/format';
 import { replaceHash, useHash } from '../lib/hash';
+import { wakeControlPlane } from '../lib/wake';
 import { express } from '../lib/mood';
 import { ANIMATION } from '../lib/moody';
 import { DASHBOARD_PATH } from '../lib/supabase';
@@ -136,6 +139,7 @@ export function PromptBox({ start, compact = false }: PromptBoxProps) {
           onKeyDown={onKeyDown}
           onFocus={() => {
             express(ANIMATION.surprised);
+            wakeControlPlane();
           }}
         />
         <div

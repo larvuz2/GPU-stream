@@ -45,6 +45,13 @@ export const supabaseConfig: SupabaseConfig | null =
 export const apiUrl: string | null = setting(import.meta.env.VITE_MOODY_API_URL)?.replace(/\/+$/, '') ?? null;
 
 /**
+ * The Cloudflare Turnstile site key that checks a signed-out visitor before the control plane
+ * writes them a first reply, or `null` when none is set: the visitor then signs in before any
+ * reply is written.
+ */
+export const turnstileSiteKey: string | null = setting(import.meta.env.VITE_TURNSTILE_SITE_KEY);
+
+/**
  * The address of the document a custom card's frame is opened on, which the control plane serves
  * with a policy of its own (`studio/ui/sandbox.ts`), or `null` when no control plane is connected.
  */

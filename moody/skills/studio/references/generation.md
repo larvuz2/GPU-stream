@@ -84,8 +84,24 @@ again with `fal_models` before you trust a row.
 
 - **What the person asked for runs at once**: a picture, a clip, a sound, or a `fal_run` asks
   nothing of them, and the result comes in when it is made.
+- **A call that takes minutes is announced first**, never run in silence: what it will make (a
+  video's timed, labeled beats), what it references, and the usual wait. A picture takes seconds;
+  a video from about two minutes up, and a `cinematic` take from about four at 480p to a quarter
+  of an hour for 45 seconds at 720p, which the call's line shows as it runs. Several such calls,
+  or one beside other work, go to subagents in one step so they run together.
 - **Nothing runs that the person did not ask for**: a second model "to compare", a render to feed
   a model, an upscale nobody wanted. Propose it in a line, and go on with what they asked.
+
+## Continuing a clip
+
+A clip that continues another starts from the frame the other ended on, given as an image
+reference. Take that frame with `video_frame`, never with ffmpeg on the workspace or an engine:
+one call, free, at the clip's full size, kept in the library under the tag `save_to` gives.
+Its `at` is `"last"` unless said: the last frame fully lit, walked back past a fade to black,
+since a clip that fades out ends on black and the next would start from the dark. `"first"` is
+the mirror, past a fade in, for a clip made to lead into another; a time in seconds takes that
+frame as it is. The answer says which second it took and why, and hands you the frame small:
+check it before it goes into a prompt.
 
 ## A picture of something being designed
 

@@ -1,6 +1,6 @@
 ---
 name: motion
-description: Make a motion-graphics video from an idea, a script, or a voice-over, drawn in code in the Cut Room in any style - one made for that video from the person's own pictures (a screenshot, a frame they like, a brand sheet, their artwork) or their words, or chosen from two or three directions drawn as frames - with every piece landing on the word that names it. Seven ready-made styles (a map story, bold kinetic words, an evidence board, a whiteboard sketch, a chart story, a paper theater, a shadow play) are the quickest start when one fits. Open it whenever a person wants a motion-graphics video, an animated explainer, or a story told in animation from an idea, a script, or a voice-over (a map story, kinetic type, a whiteboard explainer, data in motion, a fable or a history told with paper puppets or shadows, or any look of their own), and before your first reply in an Animation project whose format is Motion graphics. It holds how a style is found and shown before work starts, the rule that a video is vertical unless the person asks for horizontal and as long as its story, the plan the person approves before anything is drawn, the commands (`cutroom motion`), and where the guides to making a style and to each ready-made style are.
+description: Make a motion-graphics video from an idea, a script, or a voice-over, drawn in code in the Cut Room in any style - one made for that video from the person's own pictures (a screenshot, a frame they like, a brand sheet, their artwork) or their words, or chosen from two or three directions drawn as frames - with every piece landing on the word that names it. Seven ready-made styles (a map story, bold kinetic words, an evidence board, a whiteboard sketch, a chart story, a paper theater, a shadow play) are the quickest start when one fits. Open it whenever a person wants a motion-graphics video, an animated explainer, or a story told in animation from an idea, a script, or a voice-over (a map story, kinetic type, a whiteboard explainer, data in motion, a fable or a history told with paper puppets or shadows, or any look of their own), and as the work of an Animation project whose format is Motion graphics begins. It holds how a style is found and shown before work starts, the rule that a video is vertical unless the person asks for horizontal and as long as its story, the plan the person approves before anything is drawn, the commands (`cutroom motion`), and where the guides to making a style and to each ready-made style are.
 disciplines: media, animation
 ---
 
@@ -142,7 +142,9 @@ its minutes), and any change to a version they approved.
 ## Time
 
 The work runs on the Cut Room, `engine_start("cutroom", "cpu")`. `render` stops on any problem `check` finds, else prints its estimated minutes before it
-starts; say them, and run a render over three minutes as a job. Stop the engine when the person
+starts; say them, with the beat table's timed beats (hook, the turn, the end) as what the render
+will show, and run a render over three minutes as a job. The voice and any generated picture
+can go to subagents while you draw the stills. Stop the engine when the person
 is watching a version and has nothing for you yet.
 
 ## What is not possible yet
@@ -169,4 +171,6 @@ is watching a version and has nothing for you yet.
 - The stills sheet with `look: true` as a step: `preview(engine_id, path="motion/NAME/stills.jpg",
   caption=..., look=true, step=true)`. Look at it yourself before the person sees anything moving.
 - The glimpse with no `version`, said to be small and quick.
-- The finished MP4 with a `version`, and its contact sheet beside it as a step.
+- The finished MP4 with a `version`, and its contact sheet beside it as a step. Then close as
+  the `studio` skill's "A delivery ends the same way every time" says: a short paragraph of what
+  you did, then the next steps as `ask_user` with no `recommended`.

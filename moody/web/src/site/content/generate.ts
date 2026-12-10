@@ -698,7 +698,7 @@ export const generatePages: readonly ContentPage[] = [
       },
       {
         question: 'Is there a free AI video generator?',
-        answer: `Not free, but you start with free credits: ${FREE_CREDITS} for a new account, with no card. Video costs more to generate than pictures, so the agent tests at 480p first and asks your approval, with the estimate, before every clip.`,
+        answer: `Video comes with a plan; the ${FREE_CREDITS} free credits a new account gets make its first pictures. Video costs more to generate than pictures, so the agent tests at 480p first and asks your approval, with the estimate, before every clip.`,
       },
       {
         question: 'Can AI make a whole film?',
@@ -831,7 +831,7 @@ export const generatePages: readonly ContentPage[] = [
     faq: [
       {
         question: 'Can I turn a photo into a video for free?',
-        answer: `With the free credits, yes: a new account gets ${FREE_CREDITS}, and no card is needed. Video costs more than images, so start with a 480p draft of four or five seconds, which is the cheapest way to see your photo move.`,
+        answer: `Video comes with a plan; a new account’s ${FREE_CREDITS} free credits make its first pictures. Video costs more than images, so start with a 480p draft of four or five seconds, which is the cheapest way to see your photo move.`,
       },
       {
         question: 'How many images can I use in one video?',
@@ -970,7 +970,7 @@ export const generatePages: readonly ContentPage[] = [
       },
       {
         question: 'Is text to video free?',
-        answer: `There are free credits to start: ${FREE_CREDITS} for a new account, with no card. Video costs more than pictures, so drafts at 480p come first, and every clip shows its estimate before it runs.`,
+        answer: `Video comes with a plan; the ${FREE_CREDITS} free credits a new account gets make its first pictures. Video costs more than pictures, so drafts at 480p come first, and every clip shows its estimate before it runs.`,
       },
       {
         question: 'Can I add a voiceover to a text to video?',

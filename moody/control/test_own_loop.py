@@ -49,6 +49,7 @@ from service import Sessions
 from test_api import (
     ALICE,
     CATALOG,
+    FAL_KEY,
     OWN,
     SECRET,
     FakeFal,
@@ -69,6 +70,7 @@ from test_api import (
     looks,
     message,
     new_project,
+    picture_entry,
     probe,
     queue_on,
     reply,
@@ -80,6 +82,8 @@ from test_api import (
     with_config,
     write_definitions,
 )
+from generation import Fal
+from scripted_fal import ScriptedFal
 from transcript import Transcript
 import turn as turn_module
 from turn import API_FAILURES, CREDITS_STOPPED, OWN_KEY_REFUSED, PICTURE_NOTE, PICTURE_REMINDERS, QUIET_NOTE, QUIET_REMINDERS, QUIET_STEPS, engines_note
@@ -263,6 +267,27 @@ def test_an_answer_a_tool_a_tool_that_fails_and_one_there_is_none_of_show_the_sa
     assert "'section' is a required property" in text_of(next(iter(told[1].values())))
     assert text_of(next(iter(told[3].values()))) == "There is no tool nonsense." and all(
         next(iter(results.values()))["is_error"] for results in told[1:])
+
+
+def test_a_call_says_how_long_it_usually_takes_from_its_start_the_same_on_both_loops(moody):
+    client = moody.client
+    moody.agent.generator = Fal(FAL_KEY, transport=ScriptedFal().transport)
+
+    def scenario(loop: str, model: Loop, film: dict[str, Any]) -> None:
+        picture_entry(moody, film["id"], "@mara", "Mara")
+        model.script(
+            reply(use("generate_video", prompt="@mara at the rail", references=["@mara"], duration_seconds=18, resolution="480p",
+                      model="cinematic")),
+            reply(use("library_list")),
+            reply(say("Made.")),
+        )
+        message(client, film["id"], "A take")
+
+    logs = played(moody, scenario)
+    starts = {loop: [e["data"] for e in log if e["kind"] == "tool_start"] for loop, log in logs.items()}
+    assert [start.get("expected_seconds") for start in starts[MOODY]] == [start.get("expected_seconds") for start in starts[CLAUDE_SDK]]
+    take, listed = starts[MOODY]
+    assert take["tool"] == "generate_video" and 420 <= take["expected_seconds"] < 600 and "expected_seconds" not in listed
 
 
 def test_reads_in_one_reply_show_the_same_calls_on_both_loops_each_start_before_its_end(moody):

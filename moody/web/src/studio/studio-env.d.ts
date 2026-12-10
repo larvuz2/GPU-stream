@@ -18,5 +18,9 @@ declare module 'react' {
     '--versions-shape'?: number;
     /** The shape of a preview's frame as `aspect-ratio` takes it, such as `1080 / 1920` (`studio.css`). */
     '--preview-aspect'?: string;
+    /** How long a question's count runs in all, which its dial's shade sweeps round once (`Countdown.tsx`). */
+    '--decide-span'?: string;
+    /** How far into that sweep the dial starts, as a negative delay (`Countdown.tsx`). */
+    '--decide-delay'?: string;
   }
 }

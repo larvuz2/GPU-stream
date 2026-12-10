@@ -22,9 +22,6 @@ import { IDLE_SHUTDOWN_MINUTES } from '../lib/catalog';
 /** The status of a request the account lacks the credits for. */
 export const OUT_OF_CREDITS = PAYMENT_REQUIRED;
 
-/** The status of an account the control plane does not serve: one outside its invite list. */
-export const NOT_SERVED = 403;
-
 /** The status of a feature the control plane has not been configured for. */
 export const NOT_CONFIGURED = 503;
 

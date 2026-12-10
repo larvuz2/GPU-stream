@@ -22,10 +22,14 @@ generate_video(model="cinematic", prompt="<the prompt below>",
 
 Write each reference's tag in the prompt where it is named, and list `references` in the order
 the tags first appear. The control plane sends each tag's newest image, video, or sound and
-writes it into the prompt in the form the model reads; you write tags, never positions. Video
+writes it into the prompt in the form the model reads; you write tags, never positions. The
+chunk before's end frame (`@p1-c01-end`) is its final's last lit frame, taken with
+`video_frame` before this call (takes.md, "From one chunk to the next"). Video
 references are 2 to 45 seconds each and 45 in all; all voices together are at most 45 seconds. `duration_seconds` is the chunk's length, which the SHOTS add up to: always give it,
 since left out the take is 5 seconds. Leave `audio` out (on): the take's own sound carries the
-dialogue and the room. `resolution` left out is 720p, so give `"480p"` for every take before
+dialogue and the room. Before the call, the person reads the chunk's beats, not this prompt: one
+line a shot of SHOTS, its seconds and a label (hook, establishing, turn, cliffhanger), in plain
+words (the skill's "Time"). `resolution` left out is 720p, so give `"480p"` for every take before
 the final.
 
 ## The template

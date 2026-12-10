@@ -22,6 +22,7 @@ import { brand, catalog } from '../lib/catalog';
 import { creditCount } from '../lib/format';
 import { crumbCluster, linkLabel } from './data';
 import { clusterAnchor, pagePath } from './links';
+import { LEGAL_UPDATED, type LegalDocument } from './legal';
 import { plainText } from './prose';
 import type { ContentPage } from './types';
 
@@ -129,6 +130,28 @@ export function webPage(page: ContentPage, origin: string): JsonLd {
     about: { '@id': siteNode(origin, 'software') },
     publisher: { '@id': siteNode(origin, 'organization') },
     breadcrumb: { '@id': `${url}#breadcrumb` },
+  };
+}
+
+/**
+ * A legal page.
+ *
+ * @param legal The page.
+ * @param origin The site's origin.
+ * @returns The `WebPage` node.
+ */
+export function legalWebPage(legal: LegalDocument, origin: string): JsonLd {
+  const url = `${origin}${pagePath(legal.slug)}`;
+  return {
+    '@type': 'WebPage',
+    '@id': `${url}#webpage`,
+    url,
+    name: legal.title,
+    description: legal.description,
+    inLanguage: 'en',
+    dateModified: LEGAL_UPDATED,
+    isPartOf: { '@id': siteNode(origin, 'website') },
+    publisher: { '@id': siteNode(origin, 'organization') },
   };
 }
 

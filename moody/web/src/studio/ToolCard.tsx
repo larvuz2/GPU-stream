@@ -19,7 +19,10 @@
  * line's start is small and muted: a spinner while a call runs, with a dim clock of how long it
  * has run, a check in a low tint once it is done, a warning in a muted amber where one failed,
  * with the word "failed" beside it so the color is not the only sign, and a stop square for one
- * the turn's end stopped. A failed call is marked on its own row only: a stretch's folded line
+ * the turn's end stopped. Where the control plane knows how long a call usually takes
+ * (`expected_seconds`), its clock says that too ("17:16 of about 15 min"), on the live line and on
+ * the call's own row while it runs, so a long job is never a bare clock; a call it cannot say that
+ * of keeps the bare clock on the live line alone. A failed call is marked on its own row only: a stretch's folded line
  * says what the stretch did, with no warning or count of failures, and its row unfolded keeps it. A thought's mark is its lavender sparkle and its own words, with no
  * label. The tool's own name is left out of the row, where its monospace was the loudest thing on
  * the line, and kept in the unfolded detail of a single call, for whoever needs it.
@@ -29,7 +32,7 @@ import { useState } from 'react';
 import { Check, ChevronRight, CircleStop, LoaderCircle, Sparkle, TriangleAlert, type LucideIcon } from 'lucide-react';
 import type { Media } from '../lib/api';
 import { cx } from '../lib/cx';
-import { clock } from '../lib/format';
+import { clock, spanText } from '../lib/format';
 import { callOutcome, stretchLabel, type Call, type Step, type Stretch } from './calls';
 import { SaveLink } from './FileLink';
 import { useNow } from './hooks';
@@ -96,6 +99,9 @@ export function ToolCard({ call, compact = false }: ToolCardProps) {
         <summary>
           <StateMark state={state} />
           <span className="tool-title">{title}</span>
+          {state === 'running' && call.expectedSeconds !== null ? (
+            <Elapsed at={call.at} expected={call.expectedSeconds} />
+          ) : null}
           {state === 'failed' ? <span className="tool-failed">· failed</span> : null}
           <ChevronRight className="tool-chevron" aria-hidden="true" />
         </summary>
@@ -215,9 +221,6 @@ function StepRow({ step, compact = false }: StepProps) {
  * @returns The line's contents, announced politely as they change.
  */
 function LiveStep({ step }: StepProps) {
-  const running = step.type === 'tool' && step.state === 'running';
-  const now = useNow(running);
-  const began = Date.parse(step.at);
   return step.type === 'thinking' ? (
     <>
       <Sparkle className="thinking-mark" aria-hidden="true" />
@@ -231,9 +234,38 @@ function LiveStep({ step }: StepProps) {
       <span className="tool-title" aria-live="polite">
         {step.title}
       </span>
-      {running && !Number.isNaN(began) ? <span className="tool-elapsed">{clock(now - began)}</span> : null}
+      {step.state === 'running' ? <Elapsed at={step.at} expected={step.expectedSeconds} /> : null}
       {step.state === 'failed' ? <span className="tool-failed">· failed</span> : null}
     </>
+  );
+}
+
+/** Props of {@link Elapsed}. */
+interface ElapsedProps {
+  /** When the call started, as an ISO 8601 timestamp. */
+  at: string;
+  /** How long such a call usually takes, in seconds, or `null` where that is not known. */
+  expected: number | null;
+}
+
+/**
+ * Renders how long a running call has run, dimmer than its words, and how long it usually takes
+ * where that is known.
+ *
+ * @param props The component's props.
+ * @returns Text such as `4:07` or `17:16 of about 15 min`, or nothing for a start time that does not parse.
+ */
+function Elapsed({ at, expected }: ElapsedProps) {
+  const now = useNow(true);
+  const began = Date.parse(at);
+  if (Number.isNaN(began)) {
+    return null;
+  }
+  return (
+    <span className="tool-elapsed">
+      {clock(now - began)}
+      {expected === null ? null : ` of about ${spanText(expected * 1000)}`}
+    </span>
   );
 }
 

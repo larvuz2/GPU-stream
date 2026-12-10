@@ -34,7 +34,9 @@
  * and leads from each file back to the entry it appeared in (`reveal`).
  *
  * A project created from a link into the studio arrives with its first message, which is sent
- * once the project is open, so it shows as sent at once.
+ * once the project is open, so it shows as sent at once. One that a visitor's first reply became
+ * as they signed in (`arrived`) opens with that reply in full, the message box focused, and a
+ * polite word that they are signed in.
  *
  * A page the agent published opens in a viewer that takes the right column's place
  * (`ArtifactViewer.tsx`): when the person opens its card, or, on a wide screen, as the agent
@@ -55,6 +57,12 @@
  * leads to it with one button, which on a narrow screen opens the Screen's view and on a wide one
  * enters focus mode with the keys in the game.
  *
+ * While subagents work, the tag over the composer that counts them leads to the Subagents panel the
+ * same way, unfolding it and showing the right column (on a narrow screen, its view).
+ *
+ * A step of the agent's refused for want of a plan (a cloud engine, a video) opens the plans as it
+ * arrives, once per such step, beside the line it leaves in the conversation.
+ *
  * Files dropped anywhere on the center pane, the conversation or the composer, are attached to
  * the next message (`useAttachments.ts`), which the composer shows and sends.
  * @module
@@ -72,9 +80,10 @@ import {
   type Session,
   type TurnLimit,
 } from '../lib/api';
-import { AUTO_REGION } from '../lib/catalog';
+import { AUTO_REGION, asksKind, brand, findDiscipline } from '../lib/catalog';
 import { ENGINE_PARAMETER, engineInAddress } from '../lib/engineHost';
 import { ArtifactViewer } from './ArtifactViewer';
+import { useCreditsWay } from './billing/credits';
 import { Composer } from './Composer';
 import { Conversation } from './Conversation';
 import { AgentEnvironment } from './EnvironmentAgent';
@@ -110,6 +119,7 @@ import type { WebLinkCalls } from './ShareGame';
 import { useBrowserEngines } from './useBrowserEngine';
 import { useGameEngine, type GameView } from './useGameEngine';
 import { useAttachments } from './useAttachments';
+import { useNaming } from './useNaming';
 import { useProject } from './useProject';
 import { useSocials } from './useSocials';
 
@@ -122,6 +132,20 @@ interface Picked {
   engineId: string;
   /** The picture's name. */
   stream: string;
+}
+
+/** Why the agent cannot be reached where the control plane says it is not switched on. */
+export const AGENT_OFF =
+  'The agent is not switched on for this server yet: it needs its model key. Engines and the library still work.';
+
+/** What a project made in a new conversation (`NewChat.tsx`) starts with. */
+export interface FirstMessage {
+  /** The words written there. */
+  text: string;
+  /** Whether they are sent at once, rather than left in the composer. */
+  send: boolean;
+  /** The files attached there, which the composer attaches. */
+  files: readonly File[];
 }
 
 /** Props of {@link Workspace}. */
@@ -160,10 +184,12 @@ interface WorkspaceProps {
   paneCollapsed: boolean;
   /** Folds or unfolds the right column, or, on a narrow screen, switches to the conversation or to it. */
   onPaneCollapsed: (collapsed: boolean) => void;
-  /** The first message to send, for a project just created with one. */
-  firstMessage: string | null;
-  /** Called once the first message has been handed to the composer's send. */
+  /** What a project just made in a new conversation starts with, or `null`. */
+  firstMessage: FirstMessage | null;
+  /** Called once the first message has been sent or put in the composer. */
   onFirstMessageTaken: () => void;
+  /** Whether the project is the one a first reply written before the sign-in just became. */
+  arrived?: boolean;
   /** Opens Settings on Connections, where the accounts the agent's connectors stand on are managed. */
   onConnections: () => void;
   /** Opens Settings on the Agent tab, at the limit a turn reached, or `null` where there are none to set. */
@@ -190,6 +216,8 @@ export function Workspace(props: WorkspaceProps) {
       window.history.replaceState(null, '', address);
     }
   }, []);
+  // A step the agent could not take without a plan opens the plans as it is refused.
+  const creditsWay = useCreditsWay();
   const socials = useSocials(
     client,
     project.id,
@@ -213,6 +241,9 @@ export function Workspace(props: WorkspaceProps) {
           open?.name === artifact.name && !open.leaving ? open : { name: artifact.name, takeFocus: false, leaving: false },
         );
       }
+    },
+    onPlanNeeded: () => {
+      creditsWay?.open();
     },
     onBrowserRequest: (request) => {
       const played = gameRef.current;
@@ -257,10 +288,13 @@ export function Workspace(props: WorkspaceProps) {
   const engines = game === null ? machines : [game.session, ...machines];
   const folds = useFolds(project.id);
   const unfolded = (module: Module): boolean => !folds.folded.has(module);
-  // A first message for a project that opened on the card asking its kind waits here, since the
-  // kind is answered first.
+  // A project that opened on the card asking its kind has the kind answered first.
+  const discipline = findDiscipline(project.discipline);
+  const asking = project.format === '' && discipline !== undefined && asksKind(discipline);
+  // A first message waits here where it is not to be sent at once: the kind is asked first, or the
+  // person picked a kind or attached files before sending anything.
   const [draft, setDraft] = useState(() =>
-    props.firstMessage !== null && project.format === '' ? props.firstMessage : '',
+    props.firstMessage !== null && (asking || !props.firstMessage.send) ? props.firstMessage.text : '',
   );
   const [screenId, setScreenId] = useState<string | null>(takenOver === null ? null : browserEngineId(takenOver));
   // When the person last put an engine on screen, which one that had already ended is shown from.
@@ -287,6 +321,9 @@ export function Workspace(props: WorkspaceProps) {
   const environmentRef = useRef<HTMLDivElement>(null);
   const socialsRef = useRef<HTMLDivElement>(null);
   const libraryRef = useRef<HTMLDivElement>(null);
+  const workingRef = useRef<HTMLDivElement>(null);
+  // Each time the person types in the composer, which stops a question counting down to its recommendation.
+  const [typed, setTyped] = useState(0);
   const firstTaken = useRef(false);
 
   const agentShown = data.screenRequest;
@@ -325,8 +362,7 @@ export function Workspace(props: WorkspaceProps) {
   if (client === null) {
     blocked = 'The control plane is not connected, so the agent cannot be reached from here.';
   } else if (account.health?.agent === false) {
-    blocked =
-      'The agent is not switched on for this server yet: it needs its model key. Engines and the library still work.';
+    blocked = AGENT_OFF;
   } else if (data.eventsStatus === 'missing') {
     blocked = 'This server does not run the studio’s agent yet.';
   }
@@ -351,20 +387,31 @@ export function Workspace(props: WorkspaceProps) {
 
   const { firstMessage, onFirstMessageTaken } = props;
   const { send } = data;
+  const { add: attach } = attaching;
   useEffect(() => {
     if (firstMessage === null || firstTaken.current || blocked !== null || data.eventsStatus !== 'ready') {
       return;
     }
     firstTaken.current = true;
     onFirstMessageTaken();
-    if (project.format === '') {
+    if (firstMessage.files.length > 0) {
+      attach(firstMessage.files);
+    }
+    if (asking || !firstMessage.send) {
       return;
     }
-    send(firstMessage).catch(() => {
+    send(firstMessage.text).catch(() => {
       // Refused (a turn already running, say): the message waits in the composer instead.
-      setDraft(firstMessage);
+      setDraft(firstMessage.text);
     });
-  }, [firstMessage, onFirstMessageTaken, send, blocked, data.eventsStatus, project.format]);
+  }, [firstMessage, onFirstMessageTaken, send, attach, blocked, data.eventsStatus, asking]);
+
+  useNaming(
+    client,
+    project,
+    data.events.some((event) => event.kind === 'user_message' && event.data.text.trim() !== ''),
+    projects.accept,
+  );
 
   /**
    * Unfolds a panel and brings it into view, showing the right column.
@@ -617,17 +664,33 @@ export function Workspace(props: WorkspaceProps) {
                   }
             }
             agent={props.agent}
+            typed={typed}
           />
           <Composer
             value={draft}
-            onChange={setDraft}
+            onChange={(value) => {
+              setDraft(value);
+              if (value !== '') {
+                setTyped((count) => count + 1);
+              }
+            }}
             running={data.running}
             blocked={blocked}
             agree={openQuestion(items)?.recommended ?? null}
             onSend={(text, attachments, priority) => data.send(text, undefined, priority, attachments)}
             onStop={data.stop}
             attachments={attaching}
+            subagents={working.length}
+            onSubagents={() => {
+              reveal('working', workingRef);
+            }}
+            autoFocus={props.arrived === true}
           />
+          {props.arrived === true ? (
+            <p className="sr-only" role="status">
+              Signed in. {brand}&rsquo;s reply is above the message box.
+            </p>
+          ) : null}
         </main>
 
         <Stage
@@ -757,14 +820,16 @@ export function Workspace(props: WorkspaceProps) {
             />
           </div>
           {working.length === 0 ? null : (
-            <Panel
-              title="Subagents"
-              open={unfolded('working')}
-              onToggle={toggle('working')}
-              badge={String(working.length)}
-            >
-              <WorkingBody working={working} />
-            </Panel>
+            <div ref={workingRef}>
+              <Panel
+                title="Subagents"
+                open={unfolded('working')}
+                onToggle={toggle('working')}
+                badge={String(working.length)}
+              >
+                <WorkingBody working={working} />
+              </Panel>
+            </div>
           )}
           {shown.length === 0 || versionsOnScreen ? null : (
             <Panel

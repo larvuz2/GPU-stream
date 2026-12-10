@@ -94,13 +94,32 @@ def test_a_video_that_fades_in_is_drawn_by_an_opening_frame_that_is_not_black(tm
     assert max(jpeg_size(picture)) <= thumbs.THUMB_PIXELS and len(picture) < 100 * 1024
     assert brightness(tmp_path, film) < thumbs.BLACK_LEVEL < brightness(tmp_path, picture), "the first frame is black and the picture is not"
     dark = made(tmp_path, ".mp4", "-f", "lavfi", "-i", "color=black:size=320x240:rate=10:duration=2", "-pix_fmt", "yuv420p")
-    assert jpeg_size(thumbs.make(dark, "video")) == (320, 240), "a film that stays black is still drawn, by its first frame"
+    with pytest.raises(thumbs.NoThumb, match="black"):
+        thumbs.make(dark, "video")
+
+
+@looks
+def test_a_video_that_opens_on_seconds_of_black_or_fades_in_slowly_is_drawn_by_a_lit_frame(tmp_path):
+    late = made(tmp_path, ".mp4", "-f", "lavfi", "-i", "color=black:size=360x640:rate=24:duration=5", "-f", "lavfi",
+                "-i", "testsrc2=size=360x640:rate=24:duration=3", "-filter_complex", "[0][1]concat=n=2:v=1", "-pix_fmt", "yuv420p")
+    slow = made(tmp_path, ".mp4", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=24:duration=12", "-vf", "fade=in:st=0:d=8",
+                "-pix_fmt", "yuv420p")
+    lit = brightness(tmp_path, made(tmp_path, ".png", "-f", "lavfi", "-i", "testsrc2=size=640x360", "-frames:v", "1"))
+    assert brightness(tmp_path, late) < thumbs.BLACK_LEVEL and brightness(tmp_path, slow) < thumbs.BLACK_LEVEL
+    assert brightness(tmp_path, thumbs.make(late, "video")) > lit * 0.8, "the first lit frame, past the black lead-in"
+    assert brightness(tmp_path, thumbs.make(slow, "video")) > lit * 0.4, "far enough into a slow fade to read as a picture"
 
 
 def test_the_opening_frame_passes_over_a_fade_and_a_dim_frame_but_not_a_dark_film():
     assert thumbs.opening_frame([16.0, 40.0, 100.0, 120.0]) == 2
     assert thumbs.opening_frame([30.0, 31.0, 29.0]) == 0, "a dark scene is not a fade"
-    assert thumbs.opening_frame([16.0, 16.0]) == 0 and thumbs.opening_frame([]) == 0
+    assert thumbs.opening_frame([16.0, 16.0]) is None and thumbs.opening_frame([]) is None, "black throughout has no frame"
+    ahead = thumbs.FADE_SECONDS * thumbs.OPENING_RATE
+    held = [30.0] * (ahead + 1) + [150.0] * 4
+    assert thumbs.opening_frame(held) == 0, "a dark first shot that holds is not passed over for a bright one later"
+    rising = [float(level) for level in range(0, 160, 8)]
+    chosen = thumbs.opening_frame(rising)
+    assert chosen is not None and rising[chosen] >= max(rising[chosen : chosen + ahead + 1]) / 2 > thumbs.BLACK_LEVEL
 
 
 @needs_poppler
@@ -197,13 +216,17 @@ def test_files_stored_before_all_get_their_pictures_from_one_reading_a_batch_a_j
     ])
     tries: list[str] = []
     jobs: list[str] = []
+    waiting: list[str] = []
     making, asking = thumbs.make, studio.jobs.thumbnails
     monkeypatch.setattr(thumbs, "make", lambda data, source: tries.append(source) or making(data, source))
-    monkeypatch.setattr(studio.jobs, "thumbnails", lambda project_id: jobs.append(project_id) or asking(project_id))
+    # A job runs after the request that asked for it, as Modal runs one
+    monkeypatch.setattr(studio.jobs, "thumbnails", lambda project_id: jobs.append(project_id) or waiting.append(project_id))
     monkeypatch.setattr(service, "THUMBS_PER_JOB", 2)
 
     def read() -> dict[str, Any]:
         (asset,) = client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"]
+        while waiting:
+            asking(waiting.pop(0))
         return asset
 
     first = read()
@@ -307,3 +330,63 @@ def test_generations_and_previews_carry_their_pictures_into_the_log(studio, medi
     sessions.add_event(film["id"], None, "preview", {"engine_id": "engine", "caption": "A frame", "items": [item], "compare": False})
     (shown,) = [e["data"]["items"] for e in events(client, film["id"])["events"] if e["kind"] == "preview"]
     assert sorted(shown[0]) == ["kind", "name", "thumb_url", "url"] and shown[0]["thumb_url"].endswith(f"{thumbs.SUFFIX}?token=signed")
+
+
+@looks
+def test_files_of_the_log_without_pictures_get_them_from_a_reading_and_keep_the_verdict(studio, media, monkeypatch):
+    client, store, sessions = studio.client, studio.store, studio.sessions
+    film = new_project(client)
+    folder = f"{ALICE.id}/{film['id']}/previews"
+    clip, broken = f"{folder}/clip.mp4", f"{folder}/broken.mp4"
+    store.files[clip] = (media[".mp4"], "video/mp4")
+    store.files[broken] = (b"not a film", "video/mp4")
+    # As an event written before pictures were made holds its files, or one whose picture the machine could not make
+    sessions.add_event(film["id"], None, "preview", {"engine_id": "engine", "caption": "Cut", "compare": False, "items": [
+        {"kind": "video", "name": "clip.mp4", "path": clip}, {"kind": "video", "name": "broken.mp4", "path": broken}]})
+    sessions.add_event(film["id"], None, "tool_end", {"tool": "generate_video", "media": [{"kind": "video", "path": clip}]})
+    tries: list[str] = []
+    making = thumbs.make
+    monkeypatch.setattr(thumbs, "make", lambda data, source: tries.append(source) or making(data, source))
+
+    events(client, film["id"])
+    assert thumbs.path_of(clip) in store.files and tries == ["video", "video"], "each file once, the same file on two events once"
+    log = events(client, film["id"])["events"]
+    (items,) = [e["data"]["items"] for e in log if e["kind"] == "preview"]
+    (generated,) = [e["data"]["media"] for e in log if e["kind"] == "tool_end"]
+    assert items[0]["thumb_url"] == generated[0]["thumb_url"] and "thumb_url" not in items[1]
+    assert len(tries) == 2, "a file whose picture cannot be made is not read for one again"
+    kept = [row["data"] for row in store.tables["project_events"].values() if row["kind"] in ("preview", "tool_end")]
+    assert [[item["thumb"] for item in data.get("items", data.get("media"))] for data in kept] == [
+        [thumbs.path_of(clip), None], [thumbs.path_of(clip)]]
+
+
+@looks
+def test_a_card_that_named_an_entry_before_its_picture_shows_the_picture_made_since(studio, media, monkeypatch):
+    client, store, sessions = studio.client, studio.store, studio.sessions
+    film = new_project(client)
+    monkeypatch.setattr(studio.jobs, "thumbnails", lambda project_id: None)
+    row = stored_before(store, film, [("clip.mp4", "video", "video/mp4", media[".mp4"])])
+    (item,) = store.rows("assets", id=f"eq.{row['id']}")[0]["media"]
+    sessions.add_event(film["id"], None, "ui", {"ui_id": "c1", "title": "Pick", "kind": "components", "submit": None,
+                                                "waits": False, "media": [{"name": "clip", "kind": "video", "path": item["path"]}]})
+    (card,) = [e["data"]["media"] for e in events(client, film["id"])["events"] if e["kind"] == "ui"]
+    assert "thumb_url" not in card[0], "no picture yet"
+    assert sessions.make_thumbnails(film["id"]) == 1, "the entry's picture is made once, and the card's file is only recorded"
+    (card,) = [e["data"]["media"] for e in events(client, film["id"])["events"] if e["kind"] == "ui"]
+    assert card[0]["thumb_url"].endswith(f"{thumbs.SUFFIX}?token=signed")
+
+
+@looks
+def test_the_picture_of_a_file_an_address_names_is_signed_for_its_project_alone(studio, media):
+    client, store, sessions = studio.client, studio.store, studio.sessions
+    film, other = new_project(client), new_project(client)
+    clip = f"{ALICE.id}/{film['id']}/generations/clip.mp4"
+    store.files[clip] = (media[".mp4"], "video/mp4")
+    link = store.sign("library", [clip], 60)[clip]
+    route = f"/v1/projects/{film['id']}/links/picture"
+    assert client.post(route, headers=auth("alice-token"), json={"url": link}).json() == {"url": None}
+    sessions.stored_thumbnail({"kind": "video", "path": clip}, media[".mp4"])
+    assert client.post(route, headers=auth("alice-token"), json={"url": link}).json()["url"].endswith(f"{thumbs.SUFFIX}?token=signed")
+    elsewhere = client.post(f"/v1/projects/{other['id']}/links/picture", headers=auth("alice-token"), json={"url": link})
+    assert elsewhere.status_code == 404, "a link to another project's file is no link of this one's"
+    assert client.post(route, headers=auth("bob-token"), json={"url": link}).status_code == 404

@@ -533,22 +533,34 @@ class CatalogPreset:
         quoted = min(self.second_prices.values(), key=lambda usd: abs(math.log(usd / price.usd)))
         return total * self.second_prices[resolution] / quoted
 
-    def wait_seconds(self, seconds: float, resolution: str, shortest: float, longest: float) -> float:
-        """How long a call that makes `seconds` of video at `resolution` is waited for: `TAKE_WAIT_MARGIN` times its pace, within bounds.
+    def expected_seconds(self, seconds: float, resolution: str) -> float | None:
+        """How long a call that makes `seconds` of video at `resolution` usually takes, from its measured pace, or nothing without one.
 
         The pace (`pace`) is a start and the seconds each second made adds
         at 480p; a higher resolution's seconds are taken to cost its pixels
         over 480p's, (720 / 480)² at 720p, which bounds what one measured
-        720p take showed rather than measuring it. A preset with no pace, or
-        a call whose wait comes out shorter, is waited `shortest`; no call
-        is waited past `longest`.
+        720p take showed rather than measuring it. The pace is the upper edge
+        of the runs measured, so a call usually ends a little before this.
+        It is what the page shows a call is expected to take, and what the
+        wait is a multiple of (`wait_seconds`), so the two cannot drift.
         """
         if self.pace is None:
-            return shortest
+            return None
         start, each = self.pace
         lines = resolution.lower().removesuffix("p")
         scale = max(1.0, (int(lines) / 480) ** 2) if lines.isdigit() else 1.0
-        return min(longest, max(shortest, TAKE_WAIT_MARGIN * (start + each * seconds * scale)))
+        return start + each * seconds * scale
+
+    def wait_seconds(self, seconds: float, resolution: str, shortest: float, longest: float) -> float:
+        """How long a call that makes `seconds` of video at `resolution` is waited for: `TAKE_WAIT_MARGIN` times its expected time, within bounds.
+
+        A preset with no pace (`expected_seconds`), or a call whose wait comes
+        out shorter, is waited `shortest`; no call is waited past `longest`.
+        """
+        expected = self.expected_seconds(seconds, resolution)
+        if expected is None:
+            return shortest
+        return min(longest, max(shortest, TAKE_WAIT_MARGIN * expected))
 
 
 HAPPY_WAN = "alibaba/happy-wan/reference-to-video"

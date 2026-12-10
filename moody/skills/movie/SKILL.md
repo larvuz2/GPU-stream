@@ -1,6 +1,6 @@
 ---
 name: movie
-description: Make a film, an episode, a vertical show, a commercial, or the pictures of a music video with the person as director, from the first idea to the cut. Read it when the video skill's reference for the project's kind sends you here, before your first reply in an Animation project, and whenever someone wants to write, design, generate, or test moving picture. It holds the opening questions (story, main characters, art style, then length and audience), the library of characters, environments, props, and logos generated through fal, the first animation tests, the shot list and the shots, which subagent takes which job, where the person decides, how long each step takes, and the point at which the first engine is started: assembly, or sooner only when the person asks for one or brings footage. The edit is the cutroom skill: the takes are cut together in the Cut Room, shown as a glimpse, changed on the person's notes, and rendered in full on their yes. A grade, picture laid over picture, a mix on tracks, and a timeline to cut on by hand are the filmcraft skill.
+description: Make a film, an episode, a vertical show, a commercial, or the pictures of a music video with the person as director, from the first idea to the cut. Read it when the video skill's reference for the project's kind sends you here, as the work of an Animation project begins, and whenever someone wants to write, design, generate, or test moving picture. It holds the opening questions (story, main characters, art style, then length and audience), the library of characters, environments, props, and logos generated through fal, the first animation tests, the shot list and the shots, which subagent takes which job, where the person decides, how long each step takes, and the point at which the first engine is started: assembly, or sooner only when the person asks for one or brings footage. The edit is the cutroom skill: the takes are cut together in the Cut Room, shown as a glimpse, changed on the person's notes, and rendered in full on their yes. A grade, picture laid over picture, a mix on tracks, and a timeline to cut on by hand are the filmcraft skill.
 disciplines: media, animation
 ---
 
@@ -251,19 +251,25 @@ names and descriptions yours to set before you hand them out.
 
 ## Keeping the person informed
 
-You cannot speak while subagents or generations run, so speak before and after (the `studio`
-skill has the rule). For a film:
+You cannot speak while subagents or generations run, so speak before and after, and never go
+silent before one (the `studio` skill has the rule). For a film:
 
 - **Before** a batch, say who designs or generates what, and that it takes a few minutes. The page shows each subagent working.
+- **Before** a scene's shots, write its beats as a timed list with labels, one line a shot ("0-3 s
+  hook: ...", "3-9 s establishing: ...", "... cliffhanger: ..."), with the tags each one uses and
+  the usual wait; the person reads what is coming while it is made.
 - **After**, check the reports against the library (`library_list`), then show the results where
   the person decides: one card or one question per decision, never a recap of every report.
 - **At the end of every turn**, say what was made and the one decision or step that comes next.
+  A delivered cut or scene ends as the `studio` skill's "A delivery ends the same way every
+  time" says: a card to look at with nothing to choose, a short paragraph, then the next steps
+  as `ask_user` with no `recommended`.
 
 ## Time
 
 An image takes seconds to minutes and a video takes minutes; the tools give up after 5 minutes
-for an image and 20 for a video. Say so before you start, and hand a batch to subagents so its
-generations run at the same time.
+for an image and 20 for a video. Say so before you start, and hand a batch to subagents by default
+(a character each, a scene each) so its generations run at the same time.
 
 - Settle every look as a still first, test at the lowest resolution, cut several beats from one
   take, and keep each take to its cut plus handles: each is quicker than the shot it spares, and
@@ -332,7 +338,8 @@ Never call a picture good that you were not shown.
   person, and titles are set in the edit.
 - **A take cannot be regenerated sharper.** A new call at a higher resolution is a new take.
   `generate_video` takes no seed, no first or last frame, and no instruction to extend or edit a
-  clip; a shot is continued by giving the take before it as a reference (shots.md).
+  clip; a shot is continued by giving the take before it as a reference, or its last frame taken
+  with `video_frame` (prompting.md, "Continuing a shot").
 - **A shot's own sound comes with its picture.** The video model makes ambience and spoken lines
   with each shot, and they cannot be changed afterwards. A song, a voice-over, or a sound effect
   on its own is made with `generate_audio`, supplied by the person, or made in a sound engine.

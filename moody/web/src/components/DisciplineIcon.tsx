@@ -13,7 +13,8 @@
  * a twelve-cell grid an icon is sharp at any multiple of twelve pixels, so it is sized `size-3`
  * beside small text and `size-6` and up where it leads. The icons are chosen here by discipline
  * identifier, since the catalog says what a discipline is and not how it looks; one the catalog
- * adds later is drawn as a plain block until it is given its own.
+ * adds later is drawn as a plain block until it is given its own, and so is a project whose
+ * discipline is not known yet, until its first message names it.
  *
  * A shortcut is drawn with its discipline's icon (Video is Media's camera, Image is Art's picture)
  * unless its name is something its discipline's icon does not show, in which case it has one of

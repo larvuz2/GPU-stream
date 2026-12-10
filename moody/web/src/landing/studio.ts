@@ -12,9 +12,9 @@
  * Nothing here repeats a value of the catalog. A discipline is live while one of its engines is
  * available to anyone; every other discipline says its engines are on the way, whatever its own
  * list holds. Every way into the product from the page is one address, the app's
- * (`/app/?discipline=<id>&format=<format>&prompt=<text>`): the app opens a new project prefilled
- * from those parameters and asks a signed-out visitor to sign up first, so the page needs no
- * account state to send someone on.
+ * (`/app/?discipline=<id>&format=<format>&prompt=<text>`): the app opens a new project of that
+ * kind, and for a signed-out visitor shows the prompt sent and answers it before asking them to
+ * sign up (`studio/GuestStudio.tsx`), so the page needs no account state to send someone on.
  * @module
  */
 import {
@@ -133,7 +133,7 @@ export interface ProjectStart {
  * The address that opens a new project in the app, prefilled.
  *
  * @param start What the project starts from. A format or a prompt left empty is left out of the
- *   address, so the app asks for it instead of opening on a blank.
+ *   address: the app's card asks the kind where the discipline asks one, and the message box waits.
  * @returns The app's address with the project's parameters.
  */
 export function newProjectUrl({ discipline, format, prompt }: ProjectStart): string {

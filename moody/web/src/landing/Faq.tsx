@@ -71,7 +71,7 @@ function questions(): Question[] {
     },
     {
       question: 'How is it billed?',
-      answer: `With credits. A new account starts with ${creditCount(catalog.signup_credits)} free credits and no card. When they run out, choose a monthly plan of ${choiceFormat.format(catalog.plans.map((plan) => `${creditCount(plan.credits)} credits for ${usd(plan.usd)}`))}, and top up on it any time without changing the fee. Unused credits carry over. One balance pays for the agent, what it generates, and the machines engines run on by the hour; with your own Claude key in Settings, Anthropic bills you for Claude instead.`,
+      answer: `With credits. A new account starts with ${creditCount(catalog.signup_credits)} free credits and no card, which make its first pictures. Engines and video come with a monthly plan of ${choiceFormat.format(catalog.plans.map((plan) => `${creditCount(plan.credits)} credits for ${usd(plan.usd)}`))}, and you can top up on it any time without changing the fee. Unused credits carry over. One balance pays for the agent, what it generates, and the machines engines run on by the hour; with your own Claude key in Settings, Anthropic bills you for Claude instead.`,
     },
   ];
   for (const app of appsWithStatus('byol')) {

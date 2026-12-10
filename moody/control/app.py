@@ -40,8 +40,9 @@ holds its worker for that long and no other.
 Everything the deployment is configured with is the environment of the Modal
 Secret `moody`, read once per container (`config`). The Supabase secret key,
 the Anthropic, OpenRouter, fal, and Upload-Post keys, the GitHub App's and the Epic OAuth App's client
-secrets, the secret that seals GitHub's tokens and a person's own Anthropic key, and the operator's admin password (`MOODY_ADMIN_PASSWORD`,
-without which the admin routes are off, `admin.py`) live only there; Modal's own credentials are the function's identity,
+secrets, the secret that seals GitHub's tokens and a person's own Anthropic key, the Cloudflare Turnstile secret
+(`MOODY_TURNSTILE_SECRET`, without which no signed-out visitor's first reply is written, `guest.py`), and the operator's
+admin password (`MOODY_ADMIN_PASSWORD`, without which the admin routes are off, `admin.py`) live only there; Modal's own credentials are the function's identity,
 so this app starts Sandboxes without holding a Modal token.
 
 The Sandboxes are the launcher's (`addons/modal/sandbox.py`), which this image
@@ -91,10 +92,13 @@ MODULES = (
     "provider_anthropic.py",
     "provider_openrouter.py",
     "models.py",
+    "naming.py",
+    "guest.py",
     "transcript.py",
     "definitions.py",
     "looking.py",
     "thumbs.py",
+    "frames.py",
     "reading.py",
     "edits.py",
     "browser.py",
@@ -218,20 +222,26 @@ def config() -> Any:
             loop_cli="MOODY_LOOP_CLI",
             agent_loop="MOODY_AGENT_LOOP",
             admin_password="MOODY_ADMIN_PASSWORD",
+            turnstile_secret="MOODY_TURNSTILE_SECRET",
+            turnstile_site_key="MOODY_TURNSTILE_SITE_KEY",
         ),
         **given(
             float,
             turn_budget_usd="MOODY_TURN_BUDGET_USD",
             turn_budget_max_usd="MOODY_TURN_BUDGET_MAX_USD",
             approval_seconds="MOODY_APPROVAL_SECONDS",
+            guest_day_usd="MOODY_GUEST_DAY_USD",
         ),
         **given(
             int,
             turn_limit="MOODY_TURN_LIMIT",
             turn_limit_max="MOODY_TURN_LIMIT_MAX",
             agent_context_tokens="MOODY_AGENT_CONTEXT_TOKENS",
+            guest_hour_cap="MOODY_GUEST_HOUR_CAP",
+            guest_day_cap="MOODY_GUEST_DAY_CAP",
+            signup_grants_per_network="MOODY_SIGNUP_GRANTS_PER_NETWORK",
         ),
-        **given(switch, agent_thinking="MOODY_AGENT_THINKING", invite_only="MOODY_INVITE_ONLY"),
+        **given(switch, agent_thinking="MOODY_AGENT_THINKING"),
         **given(listed, loop_env="MOODY_LOOP_ENV", agent_loops="MOODY_AGENT_LOOPS"),
         supabase_url=os.environ.get("SUPABASE_URL", ""),
         supabase_key=os.environ.get("SUPABASE_SECRET_KEY", ""),
@@ -294,6 +304,9 @@ class ModalJobs:
     def thumbnails(self, project_id: str) -> None:
         thumbnail_job.spawn(project_id)
 
+    def name(self, project_id: str, text: str) -> None:
+        name_job.spawn(project_id, text)
+
     def publish(self, project_id: str, if_changed: bool, claimed: str | None) -> None:
         publish_job.spawn(project_id, if_changed, claimed)
 
@@ -329,6 +342,16 @@ def stop_job(session_id: str, reason: str) -> None:
 def thumbnail_job(project_id: str) -> None:
     """Make the pictures a project's library files have none of (`Sessions.make_thumbnails`)."""
     sessions().make_thumbnails(project_id)
+
+
+@app.function(image=image, secrets=[secret], timeout=120)
+def name_job(project_id: str, text: str) -> None:
+    """Name a project from the person's first message, beside the turn it starts (`naming.name_project`)."""
+    from agent import deployed_providers
+    from naming import name_project
+
+    service = sessions()
+    name_project(service, deployed_providers(service), project_id, text)
 
 
 @app.function(

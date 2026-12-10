@@ -22,6 +22,7 @@ import { lookOf, type Look } from '../adjust';
 import { useCard } from '../context';
 import { fill, items, number, text, type UiMedia } from '../tree';
 import type { ViewProps } from '../view';
+import { VideoStill } from '../../VideoPlayer';
 import { Adjusted, Missing } from './Adjusted';
 
 /** A look that changes nothing. */
@@ -159,7 +160,7 @@ function Thumbnail({ media, caption }: ThumbnailProps) {
         }}
       >
         {media.kind === 'video' ? (
-          <video src={media.url} muted playsInline preload="metadata" className="ui-cover" />
+          <VideoStill src={media.url} poster={media.thumb_url} className="ui-cover" />
         ) : (
           <img src={media.url} alt="" loading="lazy" decoding="async" className="ui-cover" />
         )}
@@ -180,7 +181,7 @@ function Thumbnail({ media, caption }: ThumbnailProps) {
           {name}
         </p>
         <div className="mt-3">
-          <Adjusted media={media} look={PLAIN} alt={name} className="max-h-[72dvh] w-full rounded-lg bg-black object-contain" />
+          <Adjusted media={media} look={PLAIN} alt={name} className="max-h-[72dvh] w-full rounded-lg bg-ink-800 object-contain" />
         </div>
       </Dialog>
     </figure>

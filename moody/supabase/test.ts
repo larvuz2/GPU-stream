@@ -52,7 +52,10 @@
  * named it, and goes with its project, and that one connected before it was its project's moves to its account's most
  * recently updated project, or goes where the account has none, that a project holds one Instagram, TikTok,
  * YouTube, and X account each, through Upload-Post and with no credential, where a Discord social holds its webhook,
- * and that the keys a browser holds reach no row and no function. The migrations also
+ * that a signed-out visitor's first reply is admitted under its caps per network and on the day's dollars and claimed
+ * once, only by its secret and into its account's project, that the sign-up credits are granted once per inbox and to
+ * a few inboxes a day per network, an invite's credits still winning, and every account from before keeping what it
+ * has, and that the keys a browser holds reach no row and no function. The migrations also
  * apply to a database with no Storage at all, as the first did, moving to the
  * GitHub App drops the OAuth App's grants a database already held, and moving
  * to the agent's loop keeps a project's events while its replayed conversation
@@ -731,6 +734,8 @@ const moved = (await upgraded.query<Row>("select user_id, project_id, external_i
 check("moving socials to projects gives an account's to its most recently updated project, and drops one of an account with none",
   moved.length === 2 && moved.every((row) => row.user_id === A && row.project_id === linkedBefore.id), moved);
 for (const sql of migrations.slice(migration("social_project") + 1)) await upgraded.exec(sql);
+const decided = (await upgraded.query<Row>("select bool_and(signup_decided) ok, sum(credits)::int n from profiles")).rows[0] ?? {};
+check("every account from before the sign-up grant is decided already and keeps what it has", decided.ok === true && decided.n === 120, decided);
 const listedNow = (await upgraded.query<Row>("select github_repos, github_repo, github_branch from projects where id=$1", [linkedBefore.id])).rows[0] ?? {};
 check("moving to several repositories makes a project's one repository its list, with its branch",
   JSON.stringify(listedNow.github_repos) === '["studio/game"]' && listedNow.github_repo === "studio/game" && listedNow.github_branch === "release", listedNow);
@@ -792,6 +797,63 @@ check("a project connects one X account through Upload-Post, holding no credenti
 check("twitter is no network there is: X is called x",
   /check constraint/.test(await refused(uploadPost, [A, pb.id, "twitter", "Mara", "upload-post", "1446000004", "", ""]) ?? ""));
 
+// A signed-out visitor's first reply: admitted under the caps, claimed once into its account's project.
+const admit = "select * from moody_guest_admit($1,'h-secret',$2,'media','',$3,$4,$5,$6)";
+const g1 = await one(admit, ["net-1", "a lighthouse", 2, 3, 1, 0.3]);
+check("a guest reply is admitted as one being written, for an hour",
+  g1.status === "writing" && g1.reply === "" && (await one("select (expires_at - created_at) = interval '1 hour' ok from guest_replies where id=$1", [g1.id])).ok === true, g1);
+await one(admit, ["net-1", "a radio", 2, 3, 1, 0.3]);
+check("a network's replies an hour are capped", /guest_network_hour/.test(await refused(admit, ["net-1", "a third", 2, 3, 1, 0.3]) ?? ""));
+await db.exec("update guest_admissions set admitted_at = now() - interval '2 hours' where network = 'net-1'");
+await one(admit, ["net-1", "a third", 2, 3, 1, 0.3]);
+check("and its replies a day, the hour's room or not", /guest_network_day/.test(await refused(admit, ["net-1", "a fourth", 9, 3, 1, 0.3]) ?? ""));
+check("the day's dollars across every network count each reply at its reserve",
+  /guest_day_spend/.test(await refused(admit, ["net-2", "another", 9, 9, 1, 0.3]) ?? ""));
+await db.query("select moody_guest_spent($1, 0.01)", [g1.id]);
+check("a reply settled to what it cost makes room under the day's dollars", (await refused(admit, ["net-2", "another", 9, 9, 1, 0.3])) === null);
+check("a prompt is at most 2000 characters", /check/.test(await refused(admit, ["net-3", "x".repeat(2001), 9, 9, 99, 0]) ?? ""));
+const pg = await one("insert into projects (user_id,name,discipline) values ($1,'Untitled','') returning *", [B]);
+const claim = "select * from moody_claim_guest_reply($1,$2,$3,$4)";
+check("a reply still being written is not claimed", /guest_reply_writing/.test(await refused(claim, [g1.id, "h-secret", B, pg.id]) ?? ""));
+await db.query("update guest_replies set reply = 'A keeper and a radio.', status = 'done' where id = $1", [g1.id]);
+check("nor one under another secret, or into another account's project",
+  /guest_reply_gone/.test(await refused(claim, [g1.id, "h-other", B, pg.id]) ?? "")
+  && /guest_reply_gone/.test(await refused(claim, [g1.id, "h-secret", A, pg.id]) ?? ""));
+const took = await one(claim, [g1.id, "h-secret", B, pg.id]);
+const firsts = (await db.query<Row>("select kind, data, turn_id from project_events where project_id = $1 order by id", [pg.id])).rows;
+check("a claim writes the words and the reply as the project's first events, with no turn",
+  took.prompt === "a lighthouse" && JSON.stringify(firsts) === JSON.stringify([
+    { kind: "user_message", data: { text: "a lighthouse" }, turn_id: null }, { kind: "text", data: { text: "A keeper and a radio." }, turn_id: null }]), firsts);
+check("and is made once", /guest_reply_gone/.test(await refused(claim, [g1.id, "h-secret", B, pg.id]) ?? ""));
+await db.exec("update guest_replies set expires_at = now() - interval '1 second', status = 'done'");
+check("a reply past its hour is gone", /guest_reply_gone/.test(await refused(claim, [g1.id, "h-secret", B, pg.id]) ?? ""));
+await db.exec("update guest_admissions set admitted_at = now() - interval '3 days' where network = 'net-2'");
+check("the upkeep deletes replies past their hour and admissions past their day",
+  Number((await one("select moody_guest_purge() n")).n) >= 3 && (await one("select count(*)::int n from guest_replies")).n === 0
+  && (await one("select count(*)::int n from guest_admissions where network = 'net-2'")).n === 0);
+
+// The sign-up credits, decided once per person.
+const [G1, G2, G3, G4] = ["f1", "f2", "f3", "f4"].map((n) => `00000000-0000-0000-0000-0000000000${n}`);
+await db.exec(`insert into auth.users values ('${G1}','g1@x.test'),('${G2}','g2@x.test'),('${G3}','g3@x.test'),('${G4}','dee2@x.test')`);
+const grant = "select * from moody_signup_grant($1,$2,$3,300,2)";
+let g = await one("select * from moody_ensure_profile($1,$2,0)", [G1, "g1@x.test"]);
+check("a new profile starts with nothing, its sign-up credits undecided", g.credits === 0 && g.signup_decided === false && g.plan_free === false, g);
+g = await one(grant, [G1, "inbox-1", "net-a"]);
+check("its first decision grants the sign-up credits, in the ledger", g.credits === 300 && g.signup_decided === true
+  && (await one("select count(*)::int n from credit_ledger where user_id=$1 and reason='signup'", [G1])).n === 1, g);
+check("and deciding again grants nothing", (await one(grant, [G1, "inbox-1", "net-a"])).credits === 300);
+await one("select * from moody_ensure_profile($1,$2,0)", [G2, "g2@x.test"]);
+check("an inbox granted once is granted nothing on another account", (await one(grant, [G2, "inbox-1", "net-b"])).credits === 0);
+await one("select * from moody_ensure_profile($1,$2,0)", [G3, "g3@x.test"]);
+await one(grant, [G3, "inbox-3", "net-a"]);
+await one("select * from moody_ensure_profile($1,$2,0)", [G4, "dee2@x.test"]);
+check("a network grants a few inboxes a day", (await one(grant, [G4, "inbox-4", "net-a"])).credits === 0);
+await db.exec("insert into invites (email, credits) values ('inv@x.test', 900)");
+const GI = "00000000-0000-0000-0000-0000000000f5";
+await db.exec(`insert into auth.users values ('${GI}','inv@x.test')`);
+await one("select * from moody_ensure_profile($1,$2,0)", [GI, "inv@x.test"]);
+check("an invite's credits still win, and nothing is added to them", (await one(grant, [GI, "inbox-inv", "net-c"])).credits === 900);
+
 // What a browser's keys can reach: nothing, and the sealed Anthropic key least of all.
 await db.exec(`update profiles set anthropic_key_encrypted = 'gAAAA-own', anthropic_key_hint = 'wxyz' where id='${A}'`);
 check("no policy opens a profile to anyone, so its owner's browser does not read the sealed key either",
@@ -806,7 +868,8 @@ for (const role of ["anon", "authenticated"]) {
   check(`${role} sees no session rows`, (await one("select count(*)::int n from sessions")).n === 0);
   check(`${role} sees no api key rows`, (await one("select count(*)::int n from api_keys")).n === 0);
   for (const table of ["projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "invites",
-    "connector_usage", "connector_daily", "connector_resources", "margins", "credit_ledger", "fal_prices", "social_accounts"]) {
+    "connector_usage", "connector_daily", "connector_resources", "margins", "credit_ledger", "fal_prices", "social_accounts",
+    "guest_replies", "guest_admissions", "signup_grants"]) {
     check(`${role} sees no ${table} rows`, (await one(`select count(*)::int n from ${table}`)).n === 0);
   }
   check(`${role} cannot start a turn`, /permission denied/.test(await refused("select moody_begin_turn($1,$2,'x',120)", [pa.id, A]) ?? "")
@@ -831,6 +894,11 @@ for (const role of ["anon", "authenticated"]) {
   check(`${role} cannot charge an account or set a margin`,
     /permission denied/.test(await refused("select moody_charge($1,1,'agent',0.01,null,null)", [A]) ?? "")
     && /row-level security/.test(await refused("insert into margins (item, percent) values ('agent', 0)") ?? ""));
+  check(`${role} cannot admit, read, or claim a guest reply, or grant sign-up credits`,
+    /permission denied/.test(await refused("select * from moody_guest_admit('n','h','p','','',9,9,9,0)") ?? "")
+    && /permission denied/.test(await refused("select * from moody_claim_guest_reply($1,'h',$2,$3)", [pa.id, A, pa.id]) ?? "")
+    && /permission denied/.test(await refused("select moody_guest_purge()") ?? "")
+    && /permission denied/.test(await refused("select * from moody_signup_grant($1,'i','n',300,3)", [A]) ?? ""));
   check(`${role} cannot grant itself credits`, /permission denied/.test(await refused("select moody_add_credits($1,999,'grant',null)", [A]) ?? ""));
   check(`${role} cannot insert a profile`, /row-level security/.test(await refused(`insert into profiles (id) values ('${C}')`) ?? "") || /duplicate/.test(await refused(`insert into profiles (id) values ('${C}')`) ?? "x") === false);
   await db.exec("reset role");

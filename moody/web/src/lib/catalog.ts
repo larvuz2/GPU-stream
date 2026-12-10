@@ -419,6 +419,11 @@ export interface AgentCatalog {
 export interface Catalog {
   /** The product's name. */
   brand: string;
+  /**
+   * The name a project has until one is inferred from the person's first message: the control
+   * plane gives it to a project made without a name, and the sidebar shows it meanwhile.
+   */
+  untitled: string;
   /** What one credit is worth, in US dollars. */
   credit_usd: number;
   /** Credits a new account starts with. */

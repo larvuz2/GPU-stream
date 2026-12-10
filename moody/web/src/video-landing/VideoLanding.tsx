@@ -179,7 +179,7 @@ export function VideoLanding({ site }: VideoLandingProps) {
                   </ul>
                 </div>
                 <p className="mt-3 text-sm text-faint">
-                  Start with {creditCount(catalog.signup_credits)} free credits. No card needed.
+                  Start with {creditCount(catalog.signup_credits)} free credits for your first pictures. Videos come with a plan.
                 </p>
                 <p className="sr-only" aria-live="polite">
                   {status}

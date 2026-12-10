@@ -41,7 +41,7 @@
 import { useContext, useMemo, type AnchorHTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 import { Download } from 'lucide-react';
 import { downloadAddress, isFullAddress, type ControlPlane, type Media } from '../lib/api';
-import { MintContext } from './freshAddress';
+import { MintContext, PictureContext } from './freshAddress';
 import { openMintedTab } from './present';
 
 /** Props of {@link FileLinks}. */
@@ -55,17 +55,42 @@ interface FileLinksProps {
 }
 
 /**
- * Offers the links drawn inside an open project a way to sign its files' addresses afresh.
+ * Offers the links drawn inside an open project a way to sign its files' addresses afresh, and the
+ * players a way to find a file's small picture by its address.
+ *
+ * A picture is asked for once per file while the project is open, by the file's address without
+ * its query (the signature, which differs from one reading to the next), so ten players of one
+ * file, or one drawn again, ask once.
  *
  * @param props The component's props.
- * @returns The children, under the context.
+ * @returns The children, under the contexts.
  */
 export function FileLinks({ client, projectId, children }: FileLinksProps) {
   const mint = useMemo(
     () => (client === null ? null : (url: string) => client.freshLink(projectId, url)),
     [client, projectId],
   );
-  return <MintContext value={mint}>{children}</MintContext>;
+  const picture = useMemo(() => {
+    if (client === null) {
+      return null;
+    }
+    const asked = new Map<string, Promise<string | null>>();
+    return (url: string): Promise<string | null> => {
+      if (/^(blob|data):/i.test(url)) {
+        // A file the page holds itself, such as one picked to upload, is no file of the project's.
+        return Promise.resolve(null);
+      }
+      const file = url.split('?')[0] ?? url;
+      const held = asked.get(file) ?? client.pictureLink(projectId, url).catch(() => null);
+      asked.set(file, held);
+      return held;
+    };
+  }, [client, projectId]);
+  return (
+    <MintContext value={mint}>
+      <PictureContext value={picture}>{children}</PictureContext>
+    </MintContext>
+  );
 }
 
 /** Props of {@link FileLink}: an anchor's, but for its address and its click. */

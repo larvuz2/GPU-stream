@@ -1115,7 +1115,7 @@ export const filmPages: readonly ContentPage[] = [
       },
       {
         question: 'Is there a free way to try AI VFX in Moody?',
-        answer: `New accounts start with ${START_CREDITS} free credits and no card, which pay for generated elements and machine minutes in Blender, PhotoCraft, FilmCraft, and the Cut Room. FilmCraft in your own browser tab costs no credits for the app.`,
+        answer: `New accounts start with ${START_CREDITS} free credits and no card for their first pictures; video and machine minutes in Blender, PhotoCraft, FilmCraft, and the Cut Room come with a plan. FilmCraft in your own browser tab costs no credits for the app.`,
       },
       {
         question: 'Can I composite my own footage?',

@@ -18,11 +18,13 @@
  * @module
  */
 import { brand } from '../lib/catalog';
+import type { LegalDocument } from './legal';
 import { pagePath } from './links';
 import { escapeAttribute, escapeText, scriptJson } from './html';
 import {
   breadcrumbList,
   faqPage,
+  legalWebPage,
   organization,
   softwareApplication,
   webPage,
@@ -113,6 +115,23 @@ export function contentHead(page: ContentPage, context: HeadContext): Head {
       ...(faq === null ? [] : [faq]),
       ...(page.slug === 'pricing' ? [softwareApplication(origin, LANDING_DESCRIPTION, pricingUrl(context))] : []),
     ],
+  };
+}
+
+/**
+ * A legal page's head.
+ *
+ * @param legal The page.
+ * @param context What the build knows.
+ * @returns The head.
+ */
+export function legalHead(legal: LegalDocument, context: HeadContext): Head {
+  return {
+    title: legal.title,
+    description: legal.description,
+    path: pagePath(legal.slug),
+    noindex: false,
+    graph: [legalWebPage(legal, context.origin)],
   };
 }
 

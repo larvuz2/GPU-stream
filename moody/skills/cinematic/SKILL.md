@@ -54,7 +54,7 @@ any project runs; the `cards` skill has the components of every card named here.
 | 3. Storyboard | One realistic grid per chunk with the cast attached | The grid; yes, or what to change | `@p1-c03-board`, its panels |
 | 4. Prompt | The chunk's prompt in the fixed structure | Nothing to answer: one line of what will happen | The prompt, in the take's metadata |
 | 5. Takes | Two to four takes at 480p, then the winner at 720p | Which performance; whether to go higher | Takes in Takes; the final |
-| 6. Continuity | The end of each chunk carried into the next | Nothing new | `@p1-c03-end`; `cast.md` |
+| 6. Continuity | The end of each chunk carried into the next, its last lit frame taken with `video_frame` | Nothing new | `@p1-c03-end`; `cast.md` |
 | 7. Assembly | The picked finals cut in the Cut Room, music added there | The cut, as a glimpse, then the render | The cut |
 
 Keep `update_plan(items)` current: Story, Casting, then one item per chunk (Board, Takes, Final),
@@ -67,8 +67,10 @@ then Assembly. Mark `active` the step the person's next decision belongs to.
 - **Show, then ask.** A face is picked from faces, a voice by ear, a scene from its storyboard.
   Never ask "what lens" or "what camera move": decide it, and say what the person will see.
 - **Recommend every time**, with one plain reason ("She reads older and warier, which the twist
-  needs"). `ask_user`'s `recommended`, or a sentence before the card.
-- **Say what comes next and how long it takes** before each step, in a line.
+  needs"). `ask_user`'s `recommended`, or a sentence before a card that opens on your pick: an
+  unanswered one goes ahead on it after a minute, so the production never stalls.
+- **Say what comes next and how long it takes** before each step, in a line. Before every take,
+  the chunk's beats as a timed list with labels (below, "Time"): never a silent wait.
 - **Their story is theirs** (the `storytelling` skill): what happens and their lines stay.
 
 ### Checkpoints: always ask before
@@ -105,7 +107,10 @@ Nothing is animated until every reference exists. For every character, a sheet f
 costume they wear; for every prop the story turns on, its picture; for every location, a plate
 at 21:9 in the light the finished chunks want; for every speaking character, a voice the person
 picked by ear. Each is a library entry under a tag that never changes, and `cast.md` records
-each tag, what it is, and its "take this, ignore that" line. From here, every generation names
+each tag, what it is, and its "take this, ignore that" line. Casting is parallel work: hand each
+character to a `character-design` subagent, each plate and prop to `production-design`, and the
+voices to `sound`, all in one step where they are independent, and show their candidates on pick
+cards as they land. From here, every generation names
 these tags; nothing that has a reference is described from memory. casting.md has the recipes.
 
 ## Step 3: the storyboard grid
@@ -139,7 +144,8 @@ watch for (takes.md). The winner is made again at 720p with the same prompt and 
 
 Every chunk names the same cast tags, plates, and voices, keeps each character on the same side
 of the frame, and starts where the last one ended: the previous final's last frame as a
-reference, or a short reference clip of its end when motion has to carry over. `cast.md` is the memory between sessions: read it before every prompt. takes.md has the
+reference, taken with `video_frame`, which walks back past a fade to black to the last frame
+fully lit and costs nothing, or a short reference clip of its end when motion has to carry over. `cast.md` is the memory between sessions: read it before every prompt. takes.md has the
 recipe.
 
 ## Step 7: assembly
@@ -166,9 +172,21 @@ Check silently; fix what fails before you call, and say only what the person mus
 ## Time
 
 Every take takes minutes: at 480p a 2-second take about 3 to 4, an 18-second one 7 to 8, a
-45-second one around 15, and longer at 720p and 1080p. Say so before you start it, and while it
-runs do other useful work (the next chunk's prompt, `cast.md`) or tell the person plainly that
-it is still being made.
+45-second one around 15, and longer at 720p and 1080p; the take's line shows its usual time as it
+runs. Before each take, post the chunk's beats, one line a shot from SHOTS, with its seconds and
+a label, in plain words rather than the prompt:
+
+```text
+0-4 s hook: Mara's hand freezes on the locket
+4-12 s establishing: the kitchen at night, Jonas in the doorway
+12-30 s the argument: he wants the locket back; she will not look at him
+30-38 s turn: she opens it, and the photo is not hers
+38-45 s cliffhanger: a knock at the door behind him
+```
+
+Then name the cast and plates it uses and the usual wait, and generate. Takes of one chunk, and
+the next chunk's storyboard or prompt, are independent: give them to subagents in one step so
+they run together, and say what came back after.
 
 ## What is not possible yet
 
@@ -198,4 +216,8 @@ it is still being made.
   takes.md have each card). Generated pictures, video, and sound also appear by themselves.
 - **Before each step**, one line: what you are about to make and how long it takes.
 - **After each step**, what was made and the one decision next.
+- **A finished final or episode is a delivery** (the `studio` skill, "A delivery ends the same
+  way every time"): a card of it with the voices and faces made for it and nothing to choose,
+  then a short paragraph of what you did, then the next steps (a sharper final, the next
+  episode, another take, a change) as `ask_user` with no `recommended`.
 - The cut in the Cut Room is shown as a glimpse before it is rendered (the `cutroom` skill).

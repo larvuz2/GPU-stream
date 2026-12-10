@@ -30,6 +30,17 @@ redirect and whose signed `state` names the user instead
 (`Sessions.github_callback`, `Sessions.epic_callback`), and Stripe's webhook,
 which Stripe's signature admits instead (`Sessions.stripe_event`).
 
+Two more take no credential, and are the only routes that serve someone Moody
+does not know: a signed-out visitor's first reply (`POST /v1/guest/replies`,
+streamed as newline-delimited JSON) and its reading by the secret the
+visitor's page holds (`GET /v1/guest/replies/{id}`, the secret in
+`X-Moody-Guest`). `guest.py` holds their rules: a Turnstile token, caps per
+network and on the day's spend, one short reply with no tools. A new account
+claims the reply into its first project (`POST /v1/projects` with `guest`).
+Every route reads the client's address once, as `guest.client_address` says,
+for the caps and for the network a new account's free credits count under
+(`User.address`).
+
 The API is open to any origin. It answers only to a bearer credential, which a
 browser never attaches by itself, so another site's page gains nothing by
 calling it, and the site's own origin need not be known in advance.
@@ -74,6 +85,7 @@ import billing
 import genui
 import relay
 from definitions import AgentSpec, Skill, agents_directory, agents_for, operators, read_agents, read_skills, skills_directory, skills_for
+from guest import PROMPT_CHARACTERS, Guests, Turnstile, client_address
 from launcher import origin
 from service import MEDIA_LIMIT_BYTES, Catalog, Config, Refused, Sessions, User
 from turn import PRIORITIES
@@ -135,14 +147,37 @@ class Grant(BaseModel):
     reference: str
 
 
+class GuestClaim(BaseModel):
+    """A guest reply a new project starts from: its id, and the secret the visitor's page was given with it."""
+
+    id: str
+    secret: str
+
+
 class NewProject(BaseModel):
-    """What `POST /v1/projects` takes; with `github_repo`, the project starts linked to it."""
+    """What `POST /v1/projects` takes; with `github_repo`, the project starts linked to it.
+
+    Every field may be left out: a project made with no name and no
+    discipline is named, and given its discipline and kind, from its first
+    message (`Sessions.create_project`). With `guest`, it starts from the
+    first reply the person was given before they signed in.
+    """
 
     name: str = ""
-    discipline: str
+    discipline: str = ""
     format: str = ""
     github_repo: str | None = None
     github_branch: str | None = None
+    guest: GuestClaim | None = None
+
+
+class GuestPrompt(BaseModel):
+    """What `POST /v1/guest/replies` takes: the visitor's prompt, the discipline and kind they started from, and Turnstile's token."""
+
+    prompt: str
+    discipline: str = ""
+    format: str = ""
+    captcha: str
 
 
 class ProjectChanges(BaseModel):
@@ -250,7 +285,7 @@ class NewAsset(BaseModel):
 
 
 class HeldLink(BaseModel):
-    """What `POST /v1/projects/{pid}/links` takes: the link the page holds to a file of the project."""
+    """What `POST /v1/projects/{pid}/links` and `.../links/picture` take: the link the page holds to a file of the project."""
 
     url: str
 
@@ -466,6 +501,7 @@ def create_app(
     skills: list[Skill] | None = None,
     agents: list[AgentSpec] | None = None,
     derived: list[AgentSpec] | None = None,
+    guests: Guests | None = None,
 ) -> FastAPI:
     """The ASGI app: the `/v1` routes, and the MCP endpoint mounted beside them.
 
@@ -473,7 +509,9 @@ def create_app(
     still answers `/v1/health`, which is how the site tells an unconfigured
     service from one that is down, and refuses the rest with 503. The skills
     and subagents a project's environment lists are read from the image's
-    definitions (`definitions.py`) unless given.
+    definitions (`definitions.py`) unless given, and the guest replies are
+    checked by Turnstile and written through the deployment's providers
+    (`agent.deployed_providers`) unless `guests` is given.
     """
     if skills is None:
         skills = read_skills(skills_directory())
@@ -481,6 +519,10 @@ def create_app(
         agents = read_agents(agents_directory())
     if derived is None:
         derived = operators(agents_directory(), catalog, skills)
+    if guests is None and sessions is not None:
+        from agent import deployed_providers
+
+        guests = Guests(sessions, Turnstile(config.turnstile_secret), deployed_providers(sessions))
     agent = mcp_server(sessions, catalog)
     agent_app = agent.streamable_http_app(
         json_response=True,
@@ -500,7 +542,7 @@ def create_app(
         CORSMiddleware,
         allow_origins=["*"],
         allow_methods=["*"],
-        allow_headers=["authorization", "content-type", "x-moody-admin"],
+        allow_headers=["authorization", "content-type", "x-moody-admin", "x-moody-guest"],
     )
 
     @app.exception_handler(Refused)
@@ -519,8 +561,17 @@ def create_app(
             raise Refused(503, "The service is not configured yet.")
         return sessions
 
-    def user(authorization: Annotated[str | None, Header()] = None) -> User:
-        return service().authenticate(bearer(authorization))
+    def address(request: Request) -> str:
+        """The client's address, as `guest.client_address` reads it behind the platform's proxy."""
+        return client_address(request.client.host if request.client else "", request.headers.get("x-forwarded-for"))
+
+    def user(request: Request, authorization: Annotated[str | None, Header()] = None) -> User:
+        return service().authenticate(bearer(authorization), address(request))
+
+    def guest_replies() -> Guests:
+        if guests is None:
+            raise Refused(503, "The service is not configured yet.")
+        return guests
 
     Who = Annotated[User, Depends(user)]
 
@@ -543,7 +594,35 @@ def create_app(
             "rates": hour_rates(sessions, catalog, tiers),
             # The largest file the library takes, which a page checks before it uploads one
             "media_limit_bytes": MEDIA_LIMIT_BYTES,
+            # Whether a signed-out visitor's first prompt is answered here, and the Turnstile site key its page uses
+            "guest": {
+                "open": guests is not None and guests.open(),
+                "turnstile_site_key": config.turnstile_site_key,
+                "prompt_characters": PROMPT_CHARACTERS,
+            },
         }
+
+    @app.post("/v1/guest/replies")
+    def guest_reply(body: GuestPrompt, request: Request) -> StreamingResponse:
+        """A signed-out visitor's first reply, streamed as it is written (`guest.Guests.stream`).
+
+        It takes no credential: Turnstile's token and the caps admit it
+        (`Guests.admit`), and every refusal is answered before the stream
+        starts, with its status. The stream is newline-delimited JSON, never
+        stored by a browser or a cache.
+        """
+        replies = guest_replies()
+        admitted = replies.admit(body.prompt, body.discipline, body.format, body.captcha, address(request))
+        return StreamingResponse(
+            replies.stream(admitted),
+            media_type="application/x-ndjson",
+            headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "X-Accel-Buffering": "no"},
+        )
+
+    @app.get("/v1/guest/replies/{reply_id}")
+    def read_guest_reply(reply_id: str, x_moody_guest: Annotated[str | None, Header()] = None) -> JSONResponse:
+        """A guest reply as it stands, for the page that holds its secret (`Guests.read`), never stored."""
+        return JSONResponse(guest_replies().read(reply_id, x_moody_guest or ""), headers={"Cache-Control": "no-store"})
 
     @app.get("/v1/card-frame", response_class=HTMLResponse)
     def card_frame() -> HTMLResponse:
@@ -600,6 +679,7 @@ def create_app(
 
     @app.get("/v1/me")
     def me(who: Who) -> dict[str, Any]:
+        """The account, with its sign-up credits decided on its first reading from the address it came from (`Sessions.profile`)."""
         return service().me(who)
 
     @app.patch("/v1/me")
@@ -752,8 +832,9 @@ def create_app(
 
     @app.post("/v1/projects")
     def create_project(body: NewProject, who: Who) -> dict[str, Any]:
+        guest = (body.guest.id, body.guest.secret) if body.guest is not None else None
         project = service().create_project(
-            who, body.name, body.discipline, body.format, body.github_repo, body.github_branch
+            who, body.name, body.discipline, body.format, body.github_repo, body.github_branch, guest
         )
         return {"project": project}
 
@@ -912,13 +993,17 @@ def create_app(
         tries.
         """
         return JSONResponse(
-            service().played(share, request.client.host if request.client else ""),
+            service().played(share, address(request)),
             headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer"},
         )
 
     @app.post("/v1/projects/{project_id}/links")
     def fresh_link(project_id: str, body: HeldLink, who: Who) -> dict[str, str]:
         return {"url": service().fresh_link(who, project_id, body.url)}
+
+    @app.post("/v1/projects/{project_id}/links/picture")
+    def picture_link(project_id: str, body: HeldLink, who: Who) -> dict[str, str | None]:
+        return {"url": service().picture_link(who, project_id, body.url)}
 
     # The library
 
@@ -1059,7 +1144,7 @@ def create_app(
             Supabase project tells nothing to a caller without the password.
             """
             response.headers["Cache-Control"] = "no-store"
-            gate.check(x_moody_admin, request.client.host if request.client else "")
+            gate.check(x_moody_admin, address(request))
             if reports is None:
                 raise Refused(503, "The service is not configured yet.")
             return reports

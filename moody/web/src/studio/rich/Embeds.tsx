@@ -24,7 +24,6 @@ import { ExternalLink, FileText, ImageOff } from 'lucide-react';
 import { Dialog } from '../../components/Dialog';
 import type { Embed } from '../markdown';
 import { LiveAudio } from '../LiveAudio';
-import { videoAddress } from '../present';
 import { VideoPlayer } from '../VideoPlayer';
 
 /** Props of {@link Embeds}. */
@@ -132,7 +131,7 @@ function OtherFile({ item }: FileProps) {
   switch (item.kind) {
     case 'video':
       return (
-        <VideoPlayer className="rich-video" pictureClassName="w-full object-contain" src={videoAddress(item.url)} label={item.label} onError={fail} />
+        <VideoPlayer className="rich-video" pictureClassName="w-full object-contain" src={item.url} label={item.label} onError={fail} />
       );
     case 'audio':
       return (

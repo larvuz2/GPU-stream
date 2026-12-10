@@ -21,10 +21,14 @@
  * the answer, renders the card locked. Between the two the button shows that it was pressed and
  * takes no second press (`useSending`).
  *
+ * Where the card counts down to how it opened (`Countdown.tsx`), the count stands on a line of its
+ * own directly above the button.
+ *
  * An instant card has no button: its one choice locks it. Its foot is the line alone, which says
  * that choosing is the answer, so a press is never a surprise, and then what was locked in.
  * @module
  */
+import type { ReactNode } from 'react';
 import { Check, Lock, RotateCcw } from 'lucide-react';
 import { brand } from '../../lib/catalog';
 import type { AnswerLine } from './answer';
@@ -56,6 +60,8 @@ interface LockBarProps {
   onDefault: () => void;
   /** Locks the card in. */
   onLock: () => void;
+  /** The count to the card's default, which stands directly above the button while it runs. */
+  countdown?: ReactNode;
 }
 
 /**
@@ -74,6 +80,7 @@ export function LockBar({
   changed,
   onDefault,
   onLock,
+  countdown,
 }: LockBarProps) {
   const [sending, send] = useSending();
 
@@ -125,6 +132,7 @@ export function LockBar({
     : (blocked ?? 'Nothing is sent until you lock it in.');
   return (
     <footer className="ui-lockbar">
+      {countdown}
       <button
         type="button"
         className="btn btn-primary btn-sm"

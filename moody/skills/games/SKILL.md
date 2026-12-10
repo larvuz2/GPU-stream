@@ -1,6 +1,6 @@
 ---
 name: games
-description: Start and steer a game project by its kind (Three.js game, Unreal Engine game, World, or Game assets). Open it before your first reply in a Games project. It holds each kind's opening card and the Three.js path - the game on the Screen changed in place, its character with game_character, its world and look with game_world, a model from a picture with game_prop, its rules and sound with game_script, and how it plays with game_set - and sends Unreal games and Worlds to the unreal skill.
+description: Start and steer a game project by its kind (Three.js game, Unreal Engine game, World, or Game assets). Open it in a Games project once the work goes past the kind's opening card, which the first turn's state carries. It holds each kind's opening card and the Three.js path - the game on the Screen changed in place, its character with game_character, its world and look with game_world, a model from a picture with game_prop, its rules and sound with game_script, and how it plays with game_set - and sends Unreal games and Worlds to the unreal skill.
 disciplines: games
 ---
 
@@ -18,13 +18,14 @@ and the whole of the Three.js path; the reference of each kind has its opening c
 
 ## When this applies
 
-A Games project. Your instructions give its format, which is its kind. Open this skill before your
-first reply, then read the kind's reference before you write that reply.
+A Games project. Your instructions give its format, which is its kind. The project's first turn is
+handed that kind's opening card in its state, so the first reply needs neither this skill nor the
+kind's reference: open them when the work goes past the card.
 
 If the format is "not chosen yet", the person wrote before picking a kind, and the card that asks
 it is still open above. Where their words say what they are making, take the nearest kind, say in
-a line which you took, and open with its card. Where they do not, ask in one sentence what kind of
-game it is and point to the card. A format this table does not list (an older project's "Game")
+a line which you took, and open with its card, from that kind's reference. Where they do not, ask
+in one sentence what kind of game it is and point to the card. A format this table does not list (an older project's "Game")
 is read from the person's words: a game to play in the browser is a Three.js game, anything else
 follows the `unreal` skill.
 
@@ -41,7 +42,8 @@ follows the `unreal` skill.
 
 1. **The kind is known.** Do not ask it again.
 2. **Open with the kind's card.** One line that says what you are about to make, then the opening
-   card as its reference writes it, fitted to anything they already said. Each card is the
+   card as its reference writes it (the first turn's state carries it), fitted to anything they
+   already said. Each card is the
    arguments of one `show_ui` call; the `cards` skill has the components.
 3. **Nothing else in that turn.** No plan, no generation, no engine.
 4. **Skip the card when it is already answered.** A first message that names the character or

@@ -410,6 +410,64 @@
     opacity: 0.8;
   }
 
+  /* The kinds a new conversation offers under its title (`NewChat.tsx`): two columns on a phone, three wider. */
+  .new-kinds {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  @media (min-width: 40rem) {
+    .new-kinds {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .new-kind {
+    display: flex;
+    width: 100%;
+    min-height: 3.25rem;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.9rem;
+    background: rgb(255 255 255 / 0.02);
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-align: left;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  button.new-kind:not(:disabled):hover,
+  button.new-kind:focus-visible {
+    border-color: var(--color-line-strong);
+    background: var(--color-ink-700);
+    color: var(--color-fg);
+  }
+
+  button.new-kind:not(:disabled):hover svg,
+  button.new-kind:focus-visible svg {
+    color: var(--color-fg);
+  }
+
+  button.new-kind:disabled {
+    cursor: default;
+  }
+
+  .new-kind[data-soon] {
+    opacity: 0.5;
+  }
+
+  button.new-kind[data-soon]:hover,
+  button.new-kind[data-soon]:focus-visible {
+    opacity: 0.8;
+  }
+
   /*
    * A card of what is coming: a picture with rounded corners under a black layer that deepens
    * toward the foot, where the name and its line are read. It is not a control and does not react.
@@ -1500,7 +1558,7 @@
   .versions-side > :is(video, img) {
     width: 100%;
     height: 100%;
-    background: #000;
+    background: var(--color-ink-800);
     object-fit: contain;
   }
 
@@ -2297,9 +2355,12 @@
     white-space: nowrap;
   }
 
-  /* How long the step under way has run: there so a long step visibly moves, dimmer than its words. */
+  /*
+   * How long the step under way has run, and how long such a step usually takes where that is
+   * known: there so a long step visibly moves, dimmer than its words but still easy to read.
+   */
   .tool-elapsed {
-    color: color-mix(in oklab, var(--color-faint) 70%, transparent);
+    color: var(--color-faint);
     font-variant-numeric: tabular-nums;
   }
 
@@ -2887,6 +2948,52 @@
     font-size: 0.875rem;
   }
 
+  /* A step that needs a plan: one quiet line in the agent's gutter, its words and the way to a plan. */
+  .plan-stop {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.625rem;
+    font-size: 0.875rem;
+    color: var(--color-muted);
+  }
+
+  /*
+   * A signed-out visitor's first reply once the sign-in dialog has come up: its first lines stay
+   * readable and the rest fades out under them, still growing, until they sign in.
+   */
+  .guest-masked {
+    max-height: 9.5rem;
+    overflow: hidden;
+    mask-image: linear-gradient(to bottom, #000 40%, transparent);
+  }
+
+  /* The bar that stands in for the composer until the visitor signs in. */
+  .guest-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 46rem;
+    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  }
+
+  .guest-bar-inner {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    padding: 0.75rem 0.75rem 0.75rem 1.125rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 1rem;
+    background: var(--color-ink-900);
+  }
+
   /*
    * Subagents at work: one block per group of them, a card each. The surfaces are the Color
    * Bible's neutrals, a step apart: the block is the ground's own color, so its cards read as one
@@ -3336,7 +3443,7 @@
     }
   }
 
-  /* Format chips of the new-project dialog. */
+  /* A choice among a few, written small: a setting's options, and what a card offers. */
   .chip {
     display: inline-flex;
     align-items: center;
@@ -3373,7 +3480,7 @@
     outline-offset: 2px;
   }
 
-  /* The discipline cards of the new-project dialog. */
+  /* A tile of a choice with a mark and a name, such as a network to connect. */
   .discipline-card {
     display: flex;
     flex-direction: column;
@@ -3778,5 +3885,90 @@
 @keyframes artifact-out {
   to {
     transform: translateX(100%);
+  }
+}
+
+/*
+ * The count of a question or card that goes ahead on its recommendation (`Countdown.tsx`): a
+ * quiet line directly above the answer it would send, the seconds left beside a small dial whose
+ * shade sweeps round once like a clock hand's shadow. The shade is a soft conic gradient in the
+ * agent's lavender that deepens toward where the hand would be and fades just past it, so no hard
+ * hand is drawn; it is no warning, so it never takes an alarm's color. With less motion asked for
+ * the component leaves the dial out, and the number alone counts.
+ */
+@property --decide-turn {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@layer components {
+  .decide-line {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0.2rem 0 0.3rem;
+    padding-left: 0.4rem;
+    color: var(--color-muted);
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+  }
+
+  .decide-line[data-phase='waiting'] {
+    color: var(--color-faint);
+  }
+
+  /* On a card the line stands on its own above the lock-in button. */
+  .ui-lockbar > .decide-line {
+    flex-basis: 100%;
+    margin: 0;
+    padding-left: 0;
+  }
+
+  .decide-dial {
+    width: 0.875rem;
+    height: 0.875rem;
+    flex: none;
+    border-radius: 50%;
+    background: conic-gradient(
+      color-mix(in oklab, var(--color-lavender) 4%, transparent) 0deg,
+      color-mix(in oklab, var(--color-lavender) 42%, transparent) var(--decide-turn),
+      transparent calc(var(--decide-turn) + 28deg)
+    );
+    box-shadow: inset 0 0 0 1px var(--ai-line);
+    animation: decide-sweep var(--decide-span, 60s) linear var(--decide-delay, 0s) both;
+  }
+
+  /*
+   * The tag over the composer while subagents work: blue as information is, on a tint of the same
+   * blue, never the lime of the person's own action or the lavender of the agent's words.
+   */
+  .subagent-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 1.5rem;
+    padding: 0.15rem 0.65rem;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--color-info) 14%, var(--color-ink-950));
+    color: var(--color-info);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    transition: background-color 0.15s ease;
+  }
+
+  .subagent-tag:hover {
+    background: color-mix(in oklab, var(--color-info) 22%, var(--color-ink-950));
+  }
+}
+
+@keyframes decide-sweep {
+  from {
+    --decide-turn: 0deg;
+  }
+
+  to {
+    --decide-turn: 360deg;
   }
 }

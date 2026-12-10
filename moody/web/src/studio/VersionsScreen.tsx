@@ -33,14 +33,15 @@
  * controls and no sound: at each reading of the first one's clock it is set to play, pause, and
  * stand where the first does, at the same time on the clock, which is the same moment of the
  * piece only up to the first cut that differs. It plays from an address kept live as the first
- * player's does (`useLiveSource` in `freshAddress.ts`), renewed as the pointer reaches the view.
+ * player's does (`useLiveSource` in `freshAddress.ts`), renewed as the pointer reaches the view,
+ * and shows its own poster until it plays (`usePoster`), as the first does.
  * @module
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Download, MessageSquare } from 'lucide-react';
 import { shortDateTime } from '../lib/format';
 import { FileLink } from './FileLink';
-import { useLiveSource } from './freshAddress';
+import { useLiveSource, usePoster } from './freshAddress';
 import { MediaView } from './MediaView';
 import { tracksEnd, tracksOf, type Block, type Lane, type LaneId, type Tracked } from './tracks';
 import type { Version } from './transcript';
@@ -204,6 +205,7 @@ export function VersionsScreen({ versions, onShow }: VersionsScreenProps) {
       : versions.find((version) => version.key === against && version.key !== shown.key && version.media.kind === 'video');
   const otherKey = other?.key ?? null;
   const beside = useLiveSource(other?.media.url);
+  const besidePoster = usePoster(other?.media.url, other?.media.thumb_url);
   // The second player of a comparison follows each reading of the first one's clock.
   useEffect(() => {
     const follower = secondRef.current;
@@ -262,6 +264,7 @@ export function VersionsScreen({ versions, onShow }: VersionsScreenProps) {
               key={other.key}
               ref={secondRef}
               src={beside.src}
+              poster={besidePoster}
               muted
               playsInline
               preload="metadata"

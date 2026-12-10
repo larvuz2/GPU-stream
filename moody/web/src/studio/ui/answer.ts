@@ -48,6 +48,29 @@ export function inputsOf(root: UiNode): Map<string, UiNode> {
 }
 
 /**
+ * Whether a card asks the person anything: it has a way to be answered (a lock-in button or a
+ * choice that locks it) and, for a `components` card, an input to answer with.
+ *
+ * A card that only shows something, such as a delivery beside the voices and pictures made for
+ * it, has neither, so it is drawn with no lock-in bar, no line on whether it can be locked in, and
+ * no countdown. The control plane refuses a lock-in label over a tree with no input; an event that
+ * carries one anyway reads here as showing only.
+ *
+ * @param ui The card.
+ * @returns Whether the card can be answered at all.
+ */
+export function asksAnything(ui: UiData): boolean {
+  if (ui.submit === null && !instantOf(ui)) {
+    return false;
+  }
+  if (ui.kind !== 'components') {
+    return true;
+  }
+  const root = readTree(ui.spec);
+  return root !== null && inputsOf(root).size > 0;
+}
+
+/**
  * The state a card starts with.
  *
  * @param inputs The card's inputs.

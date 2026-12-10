@@ -322,6 +322,18 @@ export interface Health {
    * credential, and from one that does not report it, which has no socials either.
    */
   socials: Readonly<Record<string, readonly SocialWay[]>>;
+  /** Whether a signed-out visitor's first prompt gets a reply before they sign in, or `null` where it is not reported. */
+  guest: GuestOffer | null;
+}
+
+/** What the control plane offers a signed-out visitor who writes a first prompt (`lib/guest.ts`). */
+export interface GuestOffer {
+  /** Whether it writes them a first reply at all. */
+  open: boolean;
+  /** The Cloudflare Turnstile site key the visitor is checked with, or the empty string for none. */
+  turnstile_site_key: string;
+  /** The longest prompt it replies to, in characters after trimming. */
+  prompt_characters: number;
 }
 
 /** What a checkout sells: a plan, or a top-up for an account that has one. */
@@ -392,9 +404,12 @@ export interface PlanItem {
 export interface Project {
   /** The project's identifier. */
   id: string;
-  /** The name its owner gave it. */
+  /** The name its owner gave it, or the one inferred from its first message, `catalog.untitled` until then. */
   name: string;
-  /** The catalog discipline it belongs to. */
+  /**
+   * The catalog discipline it belongs to, or the empty string for a project made from a first
+   * message whose discipline is not known yet.
+   */
   discipline: string;
   /**
    * The kind of work within the discipline, such as `Film & TV`, or the empty string for a project
@@ -452,12 +467,16 @@ const ATTENTIONS = ['input', 'done'] as const;
 /** The answer kept for a tool the person always allows. */
 export const ALWAYS = 'always';
 
-/** What a project is created with. */
+/**
+ * What a project is created with. Every field may be left out: a project made without a name is
+ * called `catalog.untitled` until its first message names it, and one made without a discipline
+ * has none (the empty string) until that message is read for it too.
+ */
 export interface NewProject {
-  /** Its name; the control plane names a project made without one. */
+  /** Its name. */
   name?: string;
   /** The catalog discipline. */
-  discipline: string;
+  discipline?: string;
   /**
    * The kind of work within the discipline. Left out, in a discipline that asks its kind, the
    * project opens on the card that asks.
@@ -465,6 +484,20 @@ export interface NewProject {
   format?: string;
   /** The repository it starts linked to, as `owner/name`: a project imported from GitHub. */
   github_repo?: string;
+  /**
+   * The first reply a visitor was written before signing in (`lib/guest.ts`), which the project
+   * starts with: their prompt and that reply become its first two messages, and its kind is the
+   * one they were sent with where none is given here.
+   */
+  guest?: GuestReplyKey;
+}
+
+/** What reads or claims the first reply a signed-out visitor was written: its identifier and its secret. */
+export interface GuestReplyKey {
+  /** The reply's identifier. */
+  id: string;
+  /** The secret only the visitor's browser holds. */
+  secret: string;
 }
 
 /** The fields of a project that can be changed; each is left as it is when absent. */
@@ -680,6 +713,11 @@ export interface ToolStartData {
    * control plane that does not say.
    */
   activity?: string;
+  /**
+   * How long the call usually takes, in seconds, where the control plane holds a measured pace for
+   * it (a video on a preset it timed); absent where nobody can honestly say.
+   */
+  expected_seconds?: number;
 }
 
 /** A tool call finished. */
@@ -705,6 +743,12 @@ export interface AskData {
    * agent recommended.
    */
   recommended?: string;
+  /**
+   * How long the person has, in seconds from the event's time, before the page answers with
+   * `recommended` for them; absent where the question waits for them however long it takes (no
+   * recommendation, or a decision about something others see).
+   */
+  decide_seconds?: number;
 }
 
 /** The agent's plan changed. */
@@ -1073,8 +1117,11 @@ export interface PreviewData {
   step?: boolean;
 }
 
-/** What a turn can stop at: one of the person's limits, or a balance that ran out. */
-const STOP_LIMITS = [...TURN_LIMITS, 'credits'] as const;
+/**
+ * What a turn can stop at, or a step of it be refused for: one of the person's limits, a balance
+ * that ran out, or a step that needs a plan (a cloud engine, a video), which the turn goes on past.
+ */
+const STOP_LIMITS = [...TURN_LIMITS, 'credits', 'plan'] as const;
 
 /** What a turn stopped at. */
 export type StopLimit = (typeof STOP_LIMITS)[number];
@@ -1083,7 +1130,7 @@ export type StopLimit = (typeof STOP_LIMITS)[number];
 export interface ErrorData {
   /** What went wrong, for the person. */
   message: string;
-  /** What the turn stopped at: a limit of the person's, or the account's credits running out. */
+  /** What the turn stopped at, or a step of it was refused for: a limit of the person's, credits, or a plan. */
   limit?: StopLimit;
 }
 
@@ -1163,6 +1210,11 @@ export interface UiMedia {
   kind: string;
   /** Its address, signed for the reading of the log that returned it. */
   url: string;
+  /**
+   * Its small picture, signed with it: of a video, its opening frame, which its player shows before
+   * it plays. Absent where the control plane has made none yet.
+   */
+  thumb_url?: string;
 }
 
 /**
@@ -1195,6 +1247,11 @@ export interface UiData {
   waits: boolean;
   /** The files the card shows, each signed for the reading of the log that returned it. */
   media: UiMedia[];
+  /**
+   * How long the person has, in seconds from the event's time, before the page locks the card in
+   * as it opened; present only on a card whose untouched state is a valid answer.
+   */
+  decide_seconds?: number;
 }
 
 /**
@@ -1674,6 +1731,17 @@ export interface ControlPlane {
    * @throws ApiError With status 404 when the address names no file of the project, or the file is gone.
    */
   freshLink(projectId: string, url: string): Promise<string>;
+  /**
+   * Signs the small picture of one of a project's files, named by an address the page holds alone,
+   * such as one the agent wrote in a reply: a video shown by it then has its opening frame to show
+   * before it plays.
+   *
+   * @param projectId The project.
+   * @param url The address the page holds for the file.
+   * @returns An address to its picture, signed now, or `null` where it has none.
+   * @throws ApiError With status 404 when the address names no file of the project.
+   */
+  pictureLink(projectId: string, url: string): Promise<string | null>;
   /** Adds an asset to a project's library. */
   createAsset(projectId: string, asset: NewAsset): Promise<Asset>;
   /** Uploads a media file to an asset. */
@@ -2207,7 +2275,13 @@ interface HealthReport {
   rates?: Record<string, number> | null;
   /** The ways each social network can be connected, by network, ways this page does not know among them. */
   socials?: Record<string, unknown[]> | null;
+  /** What a signed-out visitor's first prompt is offered. */
+  guest?: GuestOffer | null;
 }
+
+/** Checks a value into a {@link GuestOffer}. */
+const isGuestOffer: Guard<GuestOffer> = (value): value is GuestOffer =>
+  isRecord(value) && isBoolean(value.open) && isString(value.turnstile_site_key) && isNumber(value.prompt_characters);
 
 /** Checks a value into the ways each social network can be connected, each a list of anything yet. */
 const isSocialOffer: Guard<Record<string, unknown[]>> = (value): value is Record<string, unknown[]> =>
@@ -2225,7 +2299,8 @@ export const isHealthReport: Guard<HealthReport> = (value): value is HealthRepor
   optional(isNullableStrings)(value.tiers) &&
   optional(nullable(isRates))(value.rates) &&
   optional(isNullableNumber)(value.media_limit_bytes) &&
-  optional(nullable(isSocialOffer))(value.socials);
+  optional(nullable(isSocialOffer))(value.socials) &&
+  optional(nullable(isGuestOffer))(value.guest);
 
 /**
  * Reads a health report, a field it does not report as unknown, and a social network's ways as
@@ -2251,6 +2326,7 @@ export function toHealth(report: HealthReport): Health {
     socials: Object.fromEntries(
       Object.entries(report.socials ?? {}).map(([network, ways]) => [network, ways.filter(oneOf(SOCIAL_WAYS))]),
     ),
+    guest: report.guest ?? null,
   };
 }
 
@@ -2463,7 +2539,8 @@ const isToolStart: Guard<ToolStartData> = (value): value is ToolStartData =>
   isString(value.call_id) &&
   isString(value.tool) &&
   isString(value.title) &&
-  optional(isString)(value.activity);
+  optional(isString)(value.activity) &&
+  optional(isNumber)(value.expected_seconds);
 
 /** Checks a value into an {@link AgentData}. */
 const isAgent: Guard<AgentData> = (value): value is AgentData =>
@@ -2493,7 +2570,11 @@ const isApprovalResult: Guard<ApprovalResultData> = (value): value is ApprovalRe
 
 /** Checks a value into a {@link UiMedia}. */
 const isUiMedia: Guard<UiMedia> = (value): value is UiMedia =>
-  isRecord(value) && isString(value.kind) && isWebUrl(value.url) && isString(value.name);
+  isRecord(value) &&
+  isString(value.kind) &&
+  isWebUrl(value.url) &&
+  isString(value.name) &&
+  optional(isWebUrl)(value.thumb_url);
 
 /**
  * Reads a card's file as ordinary media, where its kind is one the rest of the page shows.
@@ -2502,7 +2583,11 @@ const isUiMedia: Guard<UiMedia> = (value): value is UiMedia =>
  * @returns The file as media, or `null` for a kind only cards show, such as a 3D model.
  */
 export function cardMedia(file: UiMedia): Media | null {
-  return oneOf(MEDIA_KINDS)(file.kind) ? { kind: file.kind, url: file.url, name: file.name } : null;
+  if (!oneOf(MEDIA_KINDS)(file.kind)) {
+    return null;
+  }
+  const media: Media = { kind: file.kind, url: file.url, name: file.name };
+  return file.thumb_url === undefined ? media : { ...media, thumb_url: file.thumb_url };
 }
 
 /** Checks a value into a {@link UiData}; its `spec` is left for the card to check. */
@@ -2517,7 +2602,8 @@ const isUi: Guard<UiData> = (value): value is UiData =>
   optional(isBoolean)(value.instant) &&
   optional(isString)(value.sets) &&
   isBoolean(value.waits) &&
-  arrayOf(isUiMedia)(value.media);
+  arrayOf(isUiMedia)(value.media) &&
+  optional(isNumber)(value.decide_seconds);
 
 /** Checks a value into an {@link ArtifactData}. */
 const isArtifact: Guard<ArtifactData> = (value): value is ArtifactData =>
@@ -2552,7 +2638,9 @@ const isToolEnd: Guard<ToolEndData> = (value): value is ToolEndData =>
 
 /** Checks a value into an {@link AskData}. */
 const isAsk: Guard<AskData> = (value): value is AskData =>
-  isRecord(value) && isString(value.question) && isStrings(value.options) && optional(isString)(value.recommended);
+  isRecord(value) && isString(value.question) && isStrings(value.options) &&
+  optional(isString)(value.recommended) &&
+  optional(isNumber)(value.decide_seconds);
 
 /**
  * Reads one event of a page, by the kind it names.
@@ -3221,6 +3309,8 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     getLibrary: async (projectId) => expect(await request('GET', projectPath(projectId, '/library')), isLibrary),
     freshLink: async (projectId, url) =>
       field(await request('POST', projectPath(projectId, '/links'), { url }), 'url', isWebUrl),
+    pictureLink: async (projectId, url) =>
+      field(await request('POST', projectPath(projectId, '/links/picture'), { url }), 'url', nullable(isWebUrl)),
     createAsset: async (projectId, asset) =>
       field(await request('POST', projectPath(projectId, '/library'), asset), 'asset', isAsset),
     uploadMedia: async (projectId, assetId, file) => {

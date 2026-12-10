@@ -29,7 +29,7 @@ from api import create_app
 from definitions import operators, read_agents, read_skills
 from generation import Fal
 from scripted_fal import IMAGE_TO_3D, TEXT_TO_3D, ScriptedFal
-from service import Sessions
+from service import OUT_OF_CREDITS_CALL, Sessions
 from test_api import (
     ALICE,
     CATALOG,
@@ -188,7 +188,7 @@ def test_a_machines_spending_call_is_charged_its_cost_under_what_it_made_and_at_
     profile["credits"] = 0
     reached = len(relayed.reached)
     refused = relayed.client.post("/v1/relay/treg/call/fishaudio.tts.s2-1-pro", headers=headers, json={"text": "hi"})
-    assert refused.status_code == 402 and "out of credits" in refused.json()["detail"]
+    assert refused.status_code == 402 and refused.json()["detail"] == OUT_OF_CREDITS_CALL
     assert through_proxy(relayed, "alice", "POST", "queue.fal.run", "fal-ai/flux/dev", json={}).status_code == 402
     assert len(relayed.reached) == reached, "nothing reached a service"
     assert relayed.client.get("/v1/relay/treg/catalog/search?q=voice", headers=headers).status_code == 200, "reading the catalog is free"

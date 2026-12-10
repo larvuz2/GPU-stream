@@ -37,7 +37,7 @@ export const VIDEO_LABEL = 'AI video maker';
 export const VIDEO_TITLE = `AI Video Maker: Type an Idea, Get a Video With Voice | ${brand}`;
 
 /** The page's meta description, at most 160 characters. */
-export const VIDEO_DESCRIPTION = `Type an idea, and ${brand} writes, voices, and animates a short vertical video. Start from seven styles or describe your own. ${creditCount(catalog.signup_credits)} free credits.`;
+export const VIDEO_DESCRIPTION = `Type an idea, and ${brand} writes, voices, and animates a short vertical video. Start from seven styles or describe your own. Free credits make your first pictures; videos come with a plan.`;
 
 /** When the page's copy last changed, for the sitemap and its structured data. */
 export const VIDEO_UPDATED = '2026-12-09';
@@ -321,9 +321,9 @@ const lowestPlan = catalog.plans.reduce<number | null>((low, plan) => (low === n
 export const QUESTIONS: readonly Question[] = [
   {
     question: 'How much does it cost?',
-    answer: `Every new account starts with ${creditCount(catalog.signup_credits)} free credits, and no card is needed.${
-      lowestPlan === null ? '' : ` Plans start at ${usd(lowestPlan)} a month.`
-    } ${brand} tells you what the voice will cost before it makes it.`,
+    answer: `Every new account starts with ${creditCount(catalog.signup_credits)} free credits for its first pictures, and no card is needed. Videos come with a plan${
+      lowestPlan === null ? '' : `, from ${usd(lowestPlan)} a month`
+    }. ${brand} tells you what the voice will cost before it makes it.`,
   },
   {
     question: 'How long can a video be?',

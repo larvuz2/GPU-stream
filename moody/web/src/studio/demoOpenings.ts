@@ -39,8 +39,11 @@
  * - Any other kind is asked what it is about, in one field.
  *
  * Each of the three video openings ends on a turn that shows a version of the piece (a `preview`
- * with a `version`), so the Latest module has something to play, and on a card that asks what
- * comes next. An Architecture opening ends before its first engine, as the agent's does. The openings are keyed by the catalog's names of the kinds; one the catalog renames is
+ * with a `version`), so the Latest module has something to play. That turn is a delivery, so it
+ * closes as the agent's does: where it helps, a card of what was made along the way that asks
+ * nothing (the film's boards), then a short paragraph of what was made, then the next steps as the
+ * agent's question (an `ask` with no recommendation, so it never counts down), never as a card;
+ * the step picked comes back as the person's words, which {@link openingTurn} reads. An Architecture opening ends before its first engine, as the agent's does. The openings are keyed by the catalog's names of the kinds; one the catalog renames is
  * opened as any other kind is. They start no engine and generate nothing: the files are the
  * demo's own (`public/media`), and the tiles' pixel icons are the catalog's for the kinds and the
  * card gallery's for the rest (`ui/gallery/icons.ts`).
@@ -170,6 +173,35 @@ interface Step {
   says: string;
   /** The card the turn ends on. */
   card?: Card;
+  /** The card a delivery shows of what was made for it, before its words. */
+  made?: Made;
+  /** The next steps a turn that delivered something ends on, after its words. */
+  next?: Next;
+}
+
+/**
+ * What a delivery made along the way (pictures, voices), shown on a card to look at and play: no
+ * input, no lock-in button, and no wait, so it asks nothing.
+ */
+interface Made {
+  /** Its heading. */
+  title: string;
+  /** Its content, in the components of `moody/ui.json`, none of them an input. */
+  spec: unknown;
+  /** The files it shows, by the names its content refers to them by. */
+  media: UiMedia[];
+}
+
+/**
+ * The next steps after a delivery: a question whose options answer by being sent, as the agent's
+ * `ask_user` writes it. It carries no recommendation, so it never counts down: nothing more is
+ * made until the person picks one.
+ */
+interface Next {
+  /** The question. */
+  question: string;
+  /** The steps offered. */
+  options: readonly string[];
 }
 
 /** The demo's three takes of a track, as the files of the card that compares them. */
@@ -197,21 +229,10 @@ const TAKES: readonly { value: string; label: string; note: string; file: UiMedi
   },
 ];
 
-/** The card every opening's last turn ends on: what comes next, as one choice. */
-const NEXT: Card = {
-  step: 'next',
-  title: 'What next?',
-  spec: {
-    type: 'pick',
-    id: 'next',
-    columns: 3,
-    options: [
-      { value: 'on', label: 'Keep going', note: 'The next part, the same way.' },
-      { value: 'change', label: 'Change this one', note: 'Tell me what is off.' },
-      { value: 'other', label: 'Try another take', note: 'The same part, a different way.' },
-    ],
-  },
-  submit: null,
+/** The next steps every opening's last turn ends on, once it has delivered something. */
+const NEXT: Next = {
+  question: 'Where to from here?',
+  options: ['Keep going, the same way', 'Change this one', 'Try another take'],
 };
 
 /** The cut the demo shows as a first version in pictures. */
@@ -302,21 +323,16 @@ const BOARDS: PreviewItem = {
   height: 360,
 };
 
-/** What the film opening asks once the boards are cut together: among it, laying them on a timeline. */
-const FILM_NEXT: Card = {
-  step: 'timeline',
-  title: 'What next?',
-  spec: {
-    type: 'pick',
-    id: 'next',
-    columns: 3,
-    options: [
-      { value: 'timeline', label: 'Lay it on a timeline', note: 'FilmCraft opens here, in your tab.' },
-      { value: 'change', label: 'Change the boards', note: 'Tell me what is off.' },
-      { value: 'other', label: 'Try another take', note: 'The same opening, a different way.' },
-    ],
-  },
-  submit: null,
+/** The next step of the film opening that lays its boards on a timeline in FilmCraft. */
+const ON_TIMELINE = 'Lay it on a timeline';
+
+/** The next step of the film opening that changes its boards. */
+const CHANGE_BOARDS = 'Change the boards';
+
+/** The next steps the film opening offers once the boards are cut together. */
+const FILM_NEXT: Next = {
+  question: 'Where do the boards go from here?',
+  options: [ON_TIMELINE, CHANGE_BOARDS, 'Try another take'],
 };
 
 /**
@@ -353,7 +369,7 @@ const FILM_TIMELINE: Step = {
       },
     },
   ],
-  says: 'FilmCraft is open on the Screen with the boards on a timeline. It runs in this tab, on your own computer, so it costs no credits. Press the Screen to work in it yourself.',
+  says: 'FilmCraft is open on the Screen with the boards on a timeline. It runs in this tab, on your own computer. Press the Screen to work in it yourself.',
 };
 
 /** The film opening's last turn: the opening as boards, cut together. */
@@ -364,8 +380,23 @@ const FILM_BOARDS: Step = {
     caption: 'The opening as boards, three seconds each: no motion yet, only the order.',
     item: BOARDS,
   },
-  says: 'That is the opening as boards. Play it, and say where it should go from here.',
-  card: FILM_NEXT,
+  made: {
+    title: 'Made for the opening',
+    spec: {
+      type: 'gallery',
+      columns: 2,
+      items: [
+        { src: 'board-1', caption: 'Board 1: the street at night' },
+        { src: 'board-2', caption: 'Board 2: the flats at dusk' },
+      ],
+    },
+    media: [
+      { name: 'board-1', kind: 'image', url: '/media/discipline-media.webp' },
+      { name: 'board-2', kind: 'image', url: '/media/discipline-experiences.webp' },
+    ],
+  },
+  says: 'I cut the opening together as boards, three seconds each, so you can judge the order before anything moves.',
+  next: FILM_NEXT,
 };
 
 /** What the agent opens each kind with, by the catalog's name of the kind. */
@@ -684,10 +715,6 @@ const AFTER: Readonly<Record<string, (value: unknown) => Step>> = {
       },
     };
   },
-  timeline: (value) =>
-    answerTo(value, 'next') === 'timeline'
-      ? FILM_TIMELINE
-      : { says: 'Tell me what should change in the boards, and I cut them together again.' },
   script: () => FILM_BOARDS,
   idea: () => FILM_BOARDS,
   direction: () => FILM_BOARDS,
@@ -768,7 +795,7 @@ const AFTER: Readonly<Record<string, (value: unknown) => Step>> = {
               item: { kind: 'audio', url: take.file.url, name: take.file.name, seconds: take.seconds },
             },
       says: 'That is the track. Next I would sketch the pictures to its beats.',
-      card: NEXT,
+      next: NEXT,
     };
   },
   song: () => ({
@@ -778,7 +805,7 @@ const AFTER: Readonly<Record<string, (value: unknown) => Step>> = {
       item: FIRST_CUT,
     },
     says: 'That is the rhythm of the cut against your track. The pictures are stand-ins.',
-    card: NEXT,
+    next: NEXT,
   }),
   start: (value) => {
     const start = answerTo(value, 'start');
@@ -884,11 +911,11 @@ const AFTER: Readonly<Record<string, (value: unknown) => Step>> = {
     };
   },
   plan: () => ({
-    says: 'I have it. Next I open it in CADCraft, read its sizes back to you, and ask for one you know, so we agree on its scale before anything is built on it: about 1 credit a minute.',
+    says: 'I have it. Next I open it in CADCraft, read its sizes back to you, and ask for one you know, so we agree on its scale before anything is built on it.',
     card: designNext('Open my plan', 'First, show me how it could look'),
   }),
   site: () => ({
-    says: 'A house for two there needs about 90 m²: a room to live and cook in, a bedroom, a study, a bath. Set the size, and what I may spend on pictures.',
+    says: 'A house for two there needs about 90 m²: a room to live and cook in, a bedroom, a study, a bath. Set the size.',
     card: {
       step: 'size',
       title: 'The size of it',
@@ -951,7 +978,7 @@ const AFTER: Readonly<Record<string, (value: unknown) => Step>> = {
       says:
         chosen === undefined
           ? 'Then the sizes come next, in numbers.'
-          : `${chosen.label} it is. These are the sizes I would draw: ${chosen.sizes}. The plan is drawn in CADCraft, about ten minutes at 1 credit a minute.`,
+          : `${chosen.label} it is. These are the sizes I would draw: ${chosen.sizes}. The plan is drawn in CADCraft, about ten minutes.`,
       card: designNext('Draw these', 'Change a room'),
     };
   },
@@ -995,7 +1022,7 @@ const AFTER: Readonly<Record<string, (value: unknown) => Step>> = {
     },
   }),
   measure: () => ({
-    says: 'That is the room. Three looks for it come next, seen from the doorway: about ten cents of pictures.',
+    says: 'That is the room. Three looks for it come next, seen from the doorway.',
     card: designNext('Show me three looks', 'First, what it is for'),
   }),
   made: () => ({
@@ -1036,7 +1063,7 @@ const AFTER: Readonly<Record<string, (value: unknown) => Step>> = {
     },
   }),
   object: () => ({
-    says: 'Three concepts come next, the same view of each on a plain backdrop: about ten cents of pictures.',
+    says: 'Three concepts come next, the same view of each on a plain backdrop.',
     card: designNext('Show me three concepts', 'First, what it must fit'),
   }),
   character: () => ({
@@ -1048,7 +1075,7 @@ const AFTER: Readonly<Record<string, (value: unknown) => Step>> = {
       { label: 'v2', caption: 'The same clip opening on its hook, with music under the voice.', item: CLIP_V2 },
     ],
     says: 'Two versions of the first clip are on the Screen with their tracks: play either, or put them side by side. The others are cut the same way once you like this one.',
-    card: NEXT,
+    next: NEXT,
   }),
 };
 
@@ -1098,6 +1125,22 @@ function play(project: Project, step: Step, turn: TurnId, start: number): Script
     );
     add({ turn_id: turn, kind: 'tool_end', data: { call_id: call, ok: true, summary: `Showed ${shown.label}` } });
   });
+  if (step.made !== undefined) {
+    const { made } = step;
+    add({
+      turn_id: turn,
+      kind: 'ui',
+      data: {
+        ui_id: `${project.id}:${turn}:made`,
+        title: made.title,
+        kind: 'components',
+        spec: made.spec,
+        submit: null,
+        waits: false,
+        media: made.media,
+      },
+    });
+  }
   add({ turn_id: turn, kind: 'text', data: { text: step.says } }, 0.8);
   if (step.card !== undefined) {
     const { card } = step;
@@ -1116,29 +1159,42 @@ function play(project: Project, step: Step, turn: TurnId, start: number): Script
       },
     });
   }
+  if (step.next !== undefined) {
+    add({ turn_id: turn, kind: 'ask', data: { question: step.next.question, options: [...step.next.options] } });
+  }
   add({ turn_id: turn, kind: 'turn_end', data: {} }, 0.2);
   return { events };
 }
 
+/** What the agent does once one of an opening's next steps is picked, by the step's words. */
+const AFTER_NEXT: Readonly<Record<string, Step>> = {
+  [ON_TIMELINE]: FILM_TIMELINE,
+  [CHANGE_BOARDS]: { says: 'Tell me what should change in the boards, and I cut them together again.' },
+};
+
 /**
- * The demo agent's turn after the person answered a card of an opening.
+ * The demo agent's turn after the person answered a card of an opening, or picked one of the next
+ * steps a delivery of an opening ended on.
  *
  * @param project The project, with the kind the answer may just have given it.
  * @param answered The card the person's message locked, or `null` for a message that locked none.
  * @param value What the card was locked with.
+ * @param text The message's words, which name a next step when one was picked.
  * @param turn The turn the message starts.
  * @param start When the turn starts.
- * @returns The turn, or `null` for a message that answers no card of an opening.
+ * @returns The turn, or `null` for a message that answers nothing of an opening.
  */
 export function openingTurn(
   project: Project,
   answered: UiData | null,
   value: unknown,
+  text: string,
   turn: TurnId,
   start: number,
 ): Script | null {
   if (answered === null) {
-    return null;
+    const picked = Object.hasOwn(AFTER_NEXT, text) ? AFTER_NEXT[text] : undefined;
+    return picked === undefined ? null : play(project, picked, turn, start);
   }
   if (answered.sets === KIND_FIELD) {
     const first = Object.hasOwn(FIRST, project.format) ? FIRST[project.format] : undefined;

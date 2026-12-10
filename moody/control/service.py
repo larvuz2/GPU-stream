@@ -54,8 +54,12 @@ folder of the user's workspace. The library's entries are rows of the project
 and their files objects of a private Storage bucket, handed out only as signed
 links that expire, each beside a small picture of it where one was made
 (`thumbs.py`, `thumbnailed`, `make_thumbnails`); a link a person follows is
-signed again as they follow it (`fresh_link`). What the agent does in a
-project arrives as an append-only log of events the page polls (`events`), and
+signed again as they follow it (`fresh_link`), and the picture of a file an
+address names is signed for a page that holds the address alone
+(`picture_link`). What the agent does in a
+project arrives as an append-only log of events the page polls (`events`),
+whose files alone gain their pictures' paths once written
+(`make_event_thumbnails`), and
 a message to the agent claims the project's one turn in the database before a
 job runs it (`send_message`, `agent.py`), or, sent while that turn runs, is
 queued in it to be read as it works. A message may lock in an interactive card the agent showed
@@ -187,7 +191,7 @@ import time
 import unicodedata
 import uuid
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Collection, Iterator, Protocol
@@ -202,6 +206,7 @@ import reading
 import relay
 import socials
 import thumbs
+from guest import inbox_key, network_key, secret_hash
 from generation import CatalogUnreachable, Fal, Generator, Price, billed_units, is_endpoint
 from github_client import EPIC_FLOW, EPIC_SCOPE, GitHub, GitHubError, Grant, agent_branch, read_state, seal, sign_state, unseal
 from models import ANTHROPIC, CAN, CLAUDE_SDK, LOOPS, MOODY, Model, Models
@@ -234,13 +239,24 @@ SPENDING_WORDS = (
     ("images", frozenset({"image", "images", "picture", "photo", "img"})),
     ("sound", frozenset({"audio", "sound", "speech", "tts", "voice", "music", "song", "elevenlabs", "sfx"})),
 )
-# What a spending call made at a balance of nothing is answered with: the model is to tell the person and stop spending
-OUT_OF_CREDITS_CALL = "The person is out of credits, so this did not run. Tell them so, and make no more calls that spend."
+# What the agent is told of a call refused at a balance of nothing, and of one that needs a plan the account does not
+# have: the page shows the person the notice and the way on (`agent.Agent.run_tool`), so the agent says only that the
+# step waits on them, and never talks about money
+OUT_OF_CREDITS_CALL = (
+    "This step did not run, and the page is showing the person why. Do not mention credits, prices, plans, or "
+    "budgets. Say in one line that this step is waiting on them, make no more calls that need it, and go on with what "
+    "you can do without it or end the turn."
+)
+PLAN_NEEDED_CALL = (
+    "This step is not open for this account yet, and the page is showing the person how to open it. Do not mention "
+    "plans, prices, credits, or budgets. Say in one line that this step is waiting on them, then go on with what you "
+    "can do without it, or end the turn."
+)
+# What the page is told where a cloud engine, the agent's workspace, or a video needs a plan the account does not have
+PLAN_NEEDED = "Cloud engines and video open with a plan."
 OPEN = ("queued", "starting", "running")
 # Where a charge that could not be made is told, at WARNING, for the operator to settle by its reference
 log = logging.getLogger(__name__)
-# What an account outside the invite list is told, by the address it signed in with
-NOT_INVITED = "{who} is not invited yet. Sign in with the address your invitation went to, or ask for one."
 # The catalog statuses an app can be started under: anyone's, the team's, or with a part on the user's own license
 STARTABLE = ("available", "team", "byol")
 # What a session's link opens, and the name of each picture an engine streams
@@ -275,6 +291,9 @@ MEDIA_LIMIT_BYTES = 200 * MEGABYTE
 PREVIEWS = "previews"
 # The events that carry files, by kind, and the field of each that lists them by their paths in the bucket
 SIGNED_FILES = {"preview": "items", "ui": "media", "artifact": "media", "browser_request": "files"}
+# The events whose files the page shows, each by the key its files are under, which get the pictures they lack
+# (`make_event_thumbnails`): a page's imports (`browser_request`) are handed to a page, never shown
+PICTURED_FILES = {"preview": "items", "ui": "media", "artifact": "media", "tool_end": "media"}
 # The event whose payload is a Three.js game's manifest, the newest of which is the game's state (`Sessions.game`)
 GAME_EVENT = "game"
 # The fields of a game's character that name a file of the library, each `{name, path}` in the log
@@ -320,7 +339,7 @@ BUILD_NOT_ARRIVED = "The published game did not reach the site. Try again."
 BUILD_STOPPED = "The 3D model was stopped before it was ready."
 # What an app's `tab` says of one that runs in the project's page in the game frame
 GAME_TAB = "game"
-# How many files of a project's library one job makes pictures of, where they have none (`make_thumbnails`)
+# How many files of a project one job makes pictures of, where they have none (`make_thumbnails`)
 THUMBS_PER_JOB = 24
 # The tier that is no machine: an engine of it runs in the person's own browser tab, hosted by the page
 BROWSER_TIER = "browser"
@@ -433,6 +452,18 @@ class Refused(Exception):
         super().__init__(message)
         self.status = status
         self.message = message
+
+
+class PlanNeeded(Refused):
+    """A refusal of something only an account with a plan does: a cloud engine, the agent's workspace, or a video.
+
+    It is a 402, the status the page pairs with its way on (choosing a plan
+    where the account has none), and the agent is told it apart from a
+    refusal at a balance of nothing (`PLAN_NEEDED_CALL`).
+    """
+
+    def __init__(self) -> None:
+        super().__init__(402, PLAN_NEEDED)
 
 
 class Taken(Exception):
@@ -574,10 +605,17 @@ class Admitted:
 
 @dataclass(frozen=True)
 class User:
-    """Who a request is for, as its credential named them."""
+    """Who a request is for, as its credential named them, and the address it came from where a request carries one.
+
+    `address` is the client's address as the API reads it
+    (`guest.client_address`); it decides which network a new account's free
+    credits count under (`Sessions.profile`), and is empty for a call that
+    is not a person's request, such as a job's.
+    """
 
     id: str
     email: str
+    address: str = ""
 
 
 @dataclass(frozen=True)
@@ -668,8 +706,16 @@ class Config:
     secret_key: str = ""
     # The accounts, by email in lowercase, that may start apps of status `team`
     team_emails: frozenset[str] = field(default_factory=frozenset)
-    # Whether only the accounts the database's `invites` names are served (`Sessions.admitted`)
-    invite_only: bool = False
+    # Cloudflare Turnstile's secret and its public site key, without both of which no guest reply is admitted
+    # (`guest.Guests.open`); the site key is served to the page by `/v1/health`
+    turnstile_secret: str = ""
+    turnstile_site_key: str = ""
+    # The guest replies' caps (`guest.py`): replies per network an hour and a day, and dollars a day across everyone
+    guest_hour_cap: int = 3
+    guest_day_cap: int = 10
+    guest_day_usd: float = 25.0
+    # How many new accounts from one network a day are given the sign-up credits (`moody_signup_grant`)
+    signup_grants_per_network: int = 3
     # Nuke sessions that may be open at once across all users: the seats its license has
     nuke_seats: int = 2
     # The agents' workspaces (`Sessions.workspace`): how many may run at once across all users, apart from `capacity`,
@@ -837,6 +883,8 @@ class Catalog:
         # What a person may set for themselves beyond the limits of a turn, by id (`Sessions.settings`)
         self.settings = {setting["id"]: setting for setting in self.data.get("settings", [])}
         self.signup_credits: int = self.data["signup_credits"]
+        # The name a project made without one keeps until its first message names it (`naming.py`)
+        self.untitled: str = self.data["untitled"]
         # What one credit is worth, in US dollars
         self.credit_usd: float = self.data["credit_usd"]
         # The margin items, by id, each with its name, what it covers, and its default percent
@@ -912,6 +960,13 @@ class Store:
         ),
         "turn_running": (409, "The agent is still working on this project. Wait for it, or stop it."),
         "no_approval": (404, "The agent is not waiting for that approval."),
+        # A guest reply's admission at a cap, and its claim (`guest.py`): every cap is answered alike, and the page
+        # asks the visitor to sign in without saying why
+        "guest_network_hour": (429, "Sign in to keep going."),
+        "guest_network_day": (429, "Sign in to keep going."),
+        "guest_day_spend": (429, "Sign in to keep going."),
+        "guest_reply_gone": (404, "That first reply is no longer here."),
+        "guest_reply_writing": (409, "That first reply is still being written."),
     }
     # The database's functions that change nothing, so are sent again as a read is
     READ_FUNCTIONS = frozenset({"moody_transcript_start", "moody_transcript_page"})
@@ -1208,6 +1263,9 @@ class Jobs(Protocol):
     def thumbnails(self, project_id: str) -> None:
         """Have `Sessions.make_thumbnails` run for this project."""
 
+    def name(self, project_id: str, text: str) -> None:
+        """Have `naming.name_project` name this project from the person's first words."""
+
     def publish(self, project_id: str, if_changed: bool, claimed: str | None) -> None:
         """Have `Sessions.publish_web` run for this project, on the publish `claimed` names where one is claimed already."""
 
@@ -1414,15 +1472,36 @@ def own_path(project_id: str, path: Any) -> bool:
     return len(parts) > 2 and parts[1] == project_id and ".." not in parts and "." not in parts and not path.startswith("/")
 
 
+def picture_path(item: dict[str, Any]) -> str | None:
+    """Where a media item's picture is, or may be by now: its `thumb` where one is kept, else where `thumbs.path_of` puts one.
+
+    An item keeps `thumb` once its picture was made (its path) or could not
+    be (null). One without it may have gained a picture since it was
+    written: a card's or a page's file named by its library entry's tag,
+    whose picture the entry's job made later, or a preview's or a
+    generation's file the job of its event made (`make_event_thumbnails`).
+    Its picture is always stored at the one path beside its file, so a
+    reading signs that path too, and Storage signs it only where it exists.
+    """
+    if "thumb" in item:
+        return item["thumb"]
+    return thumbs.path_of(item["path"]) if thumbs.source_of(item) else None
+
+
 def media_paths(items: list[dict[str, Any]]) -> list[str]:
-    """The paths in the bucket to sign for these media items: each file's, and its picture's where it has one."""
-    return [path for item in items for path in (item["path"], item.get("thumb")) if path]
+    """The paths in the bucket to sign for these media items: each file's, and its picture's where it has or may have one."""
+    return [path for item in items for path in (item["path"], picture_path(item)) if path]
 
 
 def thumb_link(item: dict[str, Any], links: dict[str, str]) -> dict[str, str]:
     """The `thumb_url` a media item is shown with, from the links signed for a reading, or nothing where it has no picture."""
-    thumb = item.get("thumb")
+    thumb = picture_path(item)
     return {"thumb_url": links[thumb]} if thumb and thumb in links else {}
+
+
+def wants_picture(item: dict[str, Any]) -> bool:
+    """Whether a media item is of a file that has a picture to make and has none made or refused yet."""
+    return bool(thumbs.source_of(item)) and "thumb" not in item
 
 
 def later(stamp: str) -> str:
@@ -1552,56 +1631,40 @@ class Sessions:
 
     # Who is asking
 
-    def authenticate(self, credential: str) -> User:
-        """The user a bearer credential names: an API key of ours, or a Supabase access token.
+    def authenticate(self, credential: str, address: str = "") -> User:
+        """The user a bearer credential names, an API key of ours or a Supabase access token, asking from `address`.
 
-        Every request comes through here, the site's and an agent's alike, so
-        this is also where a deployment open by invitation keeps everyone else
-        out (`admitted`): an account outside the list reaches nothing, rather
-        than everything but the routes someone remembered to close.
+        Every request comes through here, the site's and an agent's alike.
+        Sign-up is open: any account the auth server vouches for is served, and
+        what a new one is given is decided once per person (`profile`).
+        A token's user is remembered for a minute, so most requests cost no
+        call to the auth server.
 
         Raises:
-            Refused: 401 where the credential names nobody, 403 where it names an account the deployment does not serve.
+            Refused: 401 where the credential names nobody.
         """
         if credential.startswith(API_KEY_PREFIX):
             user_id = self.store.rpc("moody_use_api_key", p_key_hash=hash_key(credential))
             if not user_id:
                 raise Refused(401, "This API key is not valid. Create a new one in your dashboard.")
-            return self.admitted(User(id=user_id, email=""))
+            return User(id=user_id, email="", address=address)
         seen = self._seen.get(credential)
         if seen and seen[0] > time.monotonic():
-            return seen[1]
+            return replace(seen[1], address=address)
         user = self.store.user_of_token(credential)
         if user is None:
             raise Refused(401, "Your sign-in has expired. Sign in again.")
-        self.admitted(user)
         if len(self._seen) > 1000:
             self._seen.clear()
         self._seen[credential] = (time.monotonic() + 60, user)
-        return user
-
-    def admitted(self, user: User) -> User:
-        """The user, where the deployment serves them: anyone, or only whom the invite list names.
-
-        The list is the database's (`invites`), so a person is invited by a
-        row there and not by a deploy. It is asked for each credential not
-        seen in the last minute: an address added gets in on its next request,
-        and one taken off is out within that minute, by an API key at once. An
-        API key names no address, and the database goes by its profile's. The
-        address is the auth server's word for whose the account is, which is
-        why the project has to make a sign-up prove it.
-
-        Raises:
-            Refused: 403 where the deployment is open by invitation and this account is not invited.
-        """
-        if self.config.invite_only and not self.store.rpc("moody_invited", p_user=user.id, p_email=user.email):
-            raise Refused(403, NOT_INVITED.format(who=user.email or "This account"))
-        return user
+        return replace(user, address=address)
 
     def me(self, user: User) -> dict[str, Any]:
         """The user's profile, made the first time it is asked for with its invite's credits, or the sign-up credits.
 
-        `own_key` names the person's own Anthropic key by its last four
+        `has_plan` is whether cloud engines and video are open to the account
+        (`has_plan`), which the page reads to offer a plan in their place;
+        `plan` is the subscription alone. `own_key` names the person's own Anthropic key by its last four
         characters where one is kept that this deployment can open
         (`opened_key`), and is `None` otherwise; the key itself is never in it.
         """
@@ -1616,6 +1679,7 @@ class Sessions:
             "limits": self.limits(profile),
             "settings": self.settings(profile),
             "plan": self.public_plan(profile),
+            "has_plan": self.has_plan(profile),
             "own_key": {"hint": profile.get("anthropic_key_hint") or key[-4:]} if key else None,
         }
 
@@ -1630,6 +1694,31 @@ class Sessions:
             "renews_at": profile.get("plan_renews_at"),
             "ends": bool(profile.get("plan_ends")),
         }
+
+    def has_plan(self, profile: dict[str, Any]) -> bool:
+        """Whether cloud engines, the agent's workspace, and video are open to an account.
+
+        They are with a plan (`public_plan`), and for an account that is
+        exempt: a team address (`Config.team_emails`), or one an operator
+        marked `plan_free`. Engines in the person's own browser tab and the
+        in-browser game need none, since they cost nothing; neither do
+        pictures, writing, or the conversation, which the sign-up credits pay
+        for.
+        """
+        return (
+            self.public_plan(profile) is not None
+            or bool(profile.get("plan_free"))
+            or str(profile.get("email") or "").lower() in self.config.team_emails
+        )
+
+    def plan_needed(self, user: User) -> None:
+        """Refuse what needs a plan to an account that has none (`has_plan`).
+
+        Raises:
+            PlanNeeded: The account has no plan and is not exempt.
+        """
+        if not self.has_plan(self.profile(user)):
+            raise PlanNeeded()
 
     # The person's own Anthropic key
 
@@ -2021,12 +2110,14 @@ class Sessions:
 
         The tier `browser` is no machine and is refused: an engine of it is hosted by the
         project's page in the person's own tab, so no session is ever recorded for one. So is
-        a game app (`Catalog.game_apps`) on any tier: it plays only in the page.
+        a game app (`Catalog.game_apps`) on any tier: it plays only in the page. A machine
+        opens only for an account with a plan (`has_plan`); the tab's engines and the game
+        need none.
 
         Raises:
             Refused: 400 for an app, tier, or region that is not on offer, the tier that runs in the
                 browser or a game app, or a tier without the GPU the app needs (`requires_gpu`: Unreal's editor renders
-                only on one), 402 without the credits for a first minute of every open machine with this
+                only on one), 402 without a plan (`PlanNeeded`) or without the credits for a first minute of every open machine with this
                 one (at a balance below a minute of it, with the way on `out_of_credits` names), 403 for a team app outside the team, 409 at a cap an operator put on the account, with
                 every seat of the app taken, or for a tier that is switched off.
         """
@@ -2047,9 +2138,11 @@ class Sessions:
             raise Refused(409, "That tier is not switched on yet. Pick another one.")
         if offered.get("requires_gpu") and not self.catalog.tiers[tier]["gpu"]:
             raise Refused(400, f"{offered['name']} needs a GPU. Pick a tier with one.")
-        profile = self.me(user)
+        profile = self.profile(user)
         if offered["status"] == "team" and (profile["email"] or user.email).lower() not in self.config.team_emails:
             raise Refused(403, f"{offered['name']} is open to the team's accounts only.")
+        if not self.has_plan(profile):
+            raise PlanNeeded()
         try:
             row = self.store.rpc(
                 "moody_request_session",
@@ -2386,9 +2479,31 @@ class Sessions:
             raise Refused(502, "Stripe did not answer as expected. Try again in a moment.") from failed
 
     def profile(self, user: User) -> dict[str, Any]:
-        """The user's profile row, made first where it is not there yet, with its invite's or the sign-up credits."""
+        """The user's profile row, made first where it is not there yet, with its invite's credits or none, then its sign-up credits.
+
+        Sign-up is open to everyone, so the free credits are decided once per
+        person rather than once per account (`moody_signup_grant`): a new
+        profile is made with nothing (or its invite's credits), and the first
+        reading of it decides its sign-up credits, `Catalog.signup_credits`
+        where its inbox was never granted (`guest.inbox_key`, which folds an
+        address's aliases into one) and the network it signed up from has not
+        had `Config.signup_grants_per_network` grants in the last day
+        (`guest.network_key`), else none, and no word of it: the account works
+        all the same. The decision is made once, so every later reading costs
+        nothing more. A reading with no address (a job's, an API key's) leaves
+        the network out of it.
+        """
+        profile = self.store.rpc("moody_ensure_profile", p_user=user.id, p_email=user.email, p_signup_credits=0)
+        if profile.get("signup_decided", True):
+            return profile
+        secret = self.config.secret_key
         return self.store.rpc(
-            "moody_ensure_profile", p_user=user.id, p_email=user.email, p_signup_credits=self.catalog.signup_credits
+            "moody_signup_grant",
+            p_user=user.id,
+            p_inbox=inbox_key(secret, profile.get("email") or user.email),
+            p_network=network_key(secret, user.address),
+            p_credits=self.catalog.signup_credits,
+            p_network_day_cap=self.config.signup_grants_per_network,
         )
 
     def plan_prices(self) -> dict[str, dict[str, Any]]:
@@ -2814,21 +2929,43 @@ class Sessions:
         project_format: str,
         github_repo: str | None = None,
         github_branch: str | None = None,
+        guest: tuple[str, str] | None = None,
     ) -> dict[str, Any]:
         """Make a project of one of the catalog's disciplines, in one of its formats, with that format's first sections.
 
         A project made without a format, in a discipline that asks its kind, opens on the card that
         asks it (`opening_card`): the project's first event, written here with no turn and no model.
 
+        A project may also be made with neither a name nor a discipline, as the studio makes one
+        from the person's first message: it is named the catalog's `untitled` and has no discipline
+        (the empty string) until its first message names it and finds its discipline and kind
+        (`name_soon`, `naming.py`). A format without a discipline is refused, since a kind is one
+        of a discipline's.
+
         With `github_repo`, the project starts linked to that repository (and `github_branch`, where
         given), which is checked as `link_repo` checks it before anything is made: what the studio's
         "Import from GitHub" makes.
 
+        With `guest`, a guest reply's id and secret (`guest.py`), the project
+        starts from the first reply the person was given before they signed
+        in: it is checked before anything is made, the project takes the
+        discipline and kind the reply was asked under where none is given here,
+        and the database writes the person's words and the reply as its first
+        two events and deletes the reply, once (`moody_claim_guest_reply`). The
+        project is then named from the words as a first message names one
+        (`name_soon`), and its first real turn continues from the two events
+        (`agent.recap`). A claim that loses a race to another leaves no
+        project behind.
+
         Raises:
             Refused: 400 for a discipline the catalog does not have, or a format its discipline does not;
-                for a repository, what `link_repo` refuses.
+                for a repository, what `link_repo` refuses; for a guest reply, 404 where it is unknown, its
+                secret wrong, or it expired, failed, or was claimed, and 409 while it is still being written.
         """
-        offered = self.catalog.disciplines.get(discipline)
+        claimed = self.guest_reply(guest) if guest is not None else None
+        if claimed is not None and not discipline:
+            discipline, project_format = claimed["discipline"], claimed["format"]
+        offered = self.catalog.disciplines.get(discipline) if discipline else {"name": "A project", "formats": []}
         if offered is None:
             raise Refused(400, "Unknown discipline.")
         if project_format and project_format not in offered["formats"]:
@@ -2839,7 +2976,7 @@ class Sessions:
             "projects",
             {
                 "user_id": user.id,
-                "name": " ".join(name.split())[:120] or "Untitled project",
+                "name": " ".join(name.split())[:120] or self.catalog.untitled,
                 "discipline": discipline,
                 "format": project_format,
                 "library_sections": default_sections(offered, project_format),
@@ -2848,10 +2985,49 @@ class Sessions:
                 "github_branch": linked[1],
             },
         )
+        if guest is not None and claimed is not None:
+            try:
+                self.store.rpc(
+                    "moody_claim_guest_reply",
+                    p_id=guest[0],
+                    p_secret_hash=secret_hash(guest[1]),
+                    p_user=user.id,
+                    p_project=row["id"],
+                )
+            except Refused:
+                self.store.delete("projects", id=f"eq.{row['id']}")
+                raise
+            self.name_soon(row, claimed["prompt"])
+            return self.public_project(row)
         card = None if project_format else self.opening_card(offered)
         if card is not None:
             self.add_event(row["id"], None, "ui", card)
         return self.public_project(row)
+
+    def guest_reply(self, guest: tuple[str, str]) -> dict[str, Any]:
+        """A finished guest reply a project may start from, by its id and secret, before anything is made of it.
+
+        Raises:
+            Refused: 404 for an unknown id, a wrong secret, or a reply expired, failed, or claimed; 409 while
+                it is still being written.
+        """
+        reply_id, secret = guest
+        rows = (
+            self.store.rows(
+                "guest_replies",
+                id=f"eq.{reply_id}",
+                secret_hash=f"eq.{secret_hash(secret)}",
+                expires_at=f"gte.{now()}",
+                select="prompt,discipline,format,status",
+            )
+            if is_id(reply_id) and secret
+            else []
+        )
+        if not rows or rows[0]["status"] == "failed":
+            raise Refused(*Store.REFUSALS["guest_reply_gone"])
+        if rows[0]["status"] != "done":
+            raise Refused(*Store.REFUSALS["guest_reply_writing"])
+        return rows[0]
 
     def opening_card(self, discipline: dict[str, Any]) -> dict[str, Any] | None:
         """The card that asks a new project's kind, as its `ui` event, or nothing for a discipline that does not ask.
@@ -3152,14 +3328,16 @@ class Sessions:
         reconciler closes one (`ended_reason`), and another is asked for, so a
         command never goes to a machine that is gone.
 
-        An account whose credits do not pay a minute of it is refused a new
-        one by the database (`insufficient_credits`), which the agent is told
-        as it is told every spend refused at a balance of nothing
+        A new one opens only for an account with a plan (`has_plan`), as every
+        cloud machine does. An account whose credits do not pay a minute of it is
+        refused a new one by the database (`insufficient_credits`), which the
+        agent is told as it is told every spend refused at a balance of nothing
         (`OUT_OF_CREDITS_CALL`); one already open is handed back as it stands.
 
         Raises:
             Refused: 404 for a project that is not the user's, 409 where the account has open all the
-                workspaces it may, 402 (`OUT_OF_CREDITS_CALL`) where its credits do not pay a minute of a new one.
+                workspaces it may, 402 without a plan (`PlanNeeded`), or (`OUT_OF_CREDITS_CALL`) where its
+                credits do not pay a minute of a new one.
         """
         project = self.owned_project(user, project_id)
         rows = self.store.rows(
@@ -3173,6 +3351,7 @@ class Sessions:
             self.store.rpc("moody_end_session", p_session=rows[0]["id"], p_reason=reason, p_failed=crashed)
         elif rows:
             return rows[0]
+        self.plan_needed(user)
         entry = self.catalog.workspace
         asked = str(uuid.uuid4())
         try:
@@ -3888,15 +4067,42 @@ class Sessions:
             Refused: 404 for a project that is not the user's, for an address that is no link of
                 Storage's to a file under that project's folder, and where the file is gone.
         """
+        path = self.held_path(user, project_id, link)
+        links = self.store.sign(LIBRARY_BUCKET, [path], SIGNED_URL_SECONDS)
+        if path not in links:
+            raise Refused(404, "No such file.")
+        return links[path]
+
+    def picture_link(self, user: User, project_id: str, link: str) -> str | None:
+        """A link signed now to the small picture of the project's file that a link signed earlier reads; `None` where it has none.
+
+        A reading signs each file it shows with its picture, but an address
+        the agent wrote in a reply (`rich/Embeds.tsx`) reaches the page as
+        text, with no picture beside it, and a video shown by it would show
+        no picture before it plays. A file's picture is always stored beside
+        it (`thumbs.path_of`), so the page asks here for the picture of a
+        file named by its link, checked as `fresh_link` checks one.
+
+        Raises:
+            Refused: 404 for a project that is not the user's, or for an address that is no link of
+                Storage's to a file under that project's folder.
+        """
+        picture = thumbs.path_of(self.held_path(user, project_id, link))
+        return self.store.sign(LIBRARY_BUCKET, [picture], SIGNED_URL_SECONDS).get(picture)
+
+    def held_path(self, user: User, project_id: str, link: str) -> str:
+        """The path in the bucket of the user's project's file that a link Storage signed reads.
+
+        Raises:
+            Refused: 404 for a project that is not the user's, or for an address that is no link of
+                Storage's to a file under that project's own folder, so no link reaches another's files.
+        """
         project = self.owned_project(user, project_id)
         path = self.store.signed_path(LIBRARY_BUCKET, link)
         parts = path.split("/") if path else []
         if parts[:2] != [project["user_id"], project["id"]] or not parts[2:] or any(part in ("", ".", "..") for part in parts):
             raise Refused(404, "No such file.")
-        links = self.store.sign(LIBRARY_BUCKET, [path], SIGNED_URL_SECONDS)
-        if path not in links:
-            raise Refused(404, "No such file.")
-        return links[path]
+        return path
 
     # The library
 
@@ -3963,9 +4169,11 @@ class Sessions:
         return {"sections": project["library_sections"], "assets": self.shown_assets(rows)}
 
     def make_thumbnails(self, project_id: str) -> int:
-        """Make the pictures a project's library files have none of, up to `THUMBS_PER_JOB`, and return how many were made.
+        """Make the pictures a project's files have none of, up to `THUMBS_PER_JOB`, and return how many were made.
 
-        A job's work (`Jobs.thumbnails`), off any request. Each entry's files
+        A job's work (`Jobs.thumbnails`), off any request: the library's files
+        first, then those of the log's events (`make_event_thumbnails`) with
+        what is left of the batch. Each entry's files
         are claimed before they are read: their items are marked `thumb:
         null` in one write that holds only while the entry is as it was read
         (`mark_thumbnails`), so two jobs asked at once never make the same
@@ -3979,6 +4187,8 @@ class Sessions:
         """
         made, settled, left = 0, 0, THUMBS_PER_JOB
         for row in self.store.every("assets", project_id=f"eq.{project_id}", order="created_at.asc"):
+            if left <= 0:
+                break
             wanted = [item for item in row["media"] if thumbs.source_of(item) and "thumb" not in item][:left]
             if not wanted or not self.mark_thumbnails(row, {item["path"]: None for item in wanted}):
                 continue
@@ -3999,8 +4209,9 @@ class Sessions:
             if not found:
                 # The entry went while its pictures were made
                 self.store.remove(LIBRARY_BUCKET, [picture for picture in pictures.values() if picture])
-            if left <= 0:
-                break
+        if left > 0:
+            events_made, events_settled, left = self.make_event_thumbnails(project_id, left)
+            made, settled = made + events_made, settled + events_settled
         if left <= 0 and settled:
             try:
                 self.jobs.thumbnails(project_id)
@@ -4008,6 +4219,67 @@ class Sessions:
                 # The next reading of the library asks again
                 pass
         return made
+
+    def make_event_thumbnails(self, project_id: str, budget: int) -> tuple[int, int, int]:
+        """Make the pictures the files of a project's log lack, up to `budget`; returns how many were made, settled, and left.
+
+        A preview's, a card's, a page's, and a generation's files are kept on
+        their events (`PICTURED_FILES`), and each is given its picture as it
+        arrives (`thumbnailed`); one whose picture this machine could not
+        make then, or one written before pictures were made, has no `thumb`
+        and would show no picture before it plays. The newest events are
+        done first, since they are the ones a person is looking at. A file
+        whose picture is already stored beside it (a card's file named by its
+        library entry's tag, whose picture the entry's job made) is only
+        recorded; any other is made as a library file's is
+        (`stored_thumbnail`). The one change ever made to a written event is
+        this: its files gain `thumb`, the picture's path or null for a file
+        that has none, so it is never read for one again, while a file this
+        machine could not read now (`thumbs.Unavailable`) is left without, for
+        a later job. The event is read again just before it is written, and
+        only files still without `thumb` are changed, so a write from another
+        job meanwhile is kept; two jobs at once may make one picture twice,
+        at the same path, which costs a second making and nothing else.
+        """
+        made = settled = 0
+        kinds = ",".join(PICTURED_FILES)
+        for row in self.store.every("project_events", project_id=f"eq.{project_id}", kind=f"in.({kinds})", order="id.desc"):
+            if budget <= 0:
+                break
+            held = PICTURED_FILES[row["kind"]]
+            files = row["data"].get(held)
+            if not isinstance(files, list):
+                continue
+            wanted = list({item["path"]: item for item in files if isinstance(item, dict) and wants_picture(item)}.values())[:budget]
+            if not wanted:
+                continue
+            budget -= len(wanted)
+            stored = self.store.sign(LIBRARY_BUCKET, [thumbs.path_of(item["path"]) for item in wanted], SIGNED_URL_SECONDS)
+            pictures: dict[str, str | None] = {}
+            for item in wanted:
+                if thumbs.path_of(item["path"]) in stored:
+                    pictures[item["path"]] = thumbs.path_of(item["path"])
+                    continue
+                try:
+                    pictures[item["path"]] = self.stored_thumbnail(item, None)
+                except thumbs.Unavailable:
+                    continue
+                made += 1 if pictures[item["path"]] else 0
+            settled += len(pictures)
+            if not pictures:
+                continue
+            found = self.store.rows("project_events", id=f"eq.{row['id']}")
+            if not found or not isinstance(found[0]["data"].get(held), list):
+                continue
+            data = found[0]["data"]
+            kept = [
+                {**item, "thumb": pictures[item["path"]]}
+                if isinstance(item, dict) and wants_picture(item) and item.get("path") in pictures
+                else item
+                for item in data[held]
+            ]
+            self.store.update("project_events", {"data": {**data, held: kept}}, id=f"eq.{row['id']}")
+        return made, settled, budget
 
     def mark_thumbnails(
         self, row: dict[str, Any], marks: dict[str, str | None], released: frozenset[str] = frozenset()
@@ -4434,7 +4706,9 @@ class Sessions:
         link expires within the hour, and a conversation is what a person
         scrolls back through the next day. So each page of events is signed
         as it is read, in one request for all of its files (`event_files`) and
-        their pictures, each shown as its file's `thumb_url` (`thumb_link`). A
+        their pictures, each shown as its file's `thumb_url` (`thumb_link`);
+        a file that has no picture yet is given one by a job the reading asks
+        for (`picture_events`), which a later reading shows. A
         preview's or a card's file, a file a page is asked to import, or a
         call's result, that is gone is left out; a library entry keeps its
         place with no link, as the library shows it. An event of a kind that
@@ -4448,6 +4722,7 @@ class Sessions:
         false, so a newer event landing meanwhile cannot slim it.
         """
         rows = self.slim_games(rows) if slim else rows
+        self.picture_events(rows)
         paths = media_paths([item for row in rows for item in self.event_files(row)])
         links = self.store.sign(LIBRARY_BUCKET, paths, SIGNED_URL_SECONDS) if paths else {}
         shown = []
@@ -4477,6 +4752,29 @@ class Sessions:
                 event["data"] = self.shown_game(row, links)
             shown.append(event)
         return shown
+
+    def picture_events(self, rows: list[dict[str, Any]]) -> None:
+        """Ask for the pictures the files of these events lack (`make_event_thumbnails`), once for each project that has any.
+
+        A file kept on its event before its picture was made, or whose
+        picture this machine could not make as it arrived, gets one this way,
+        the first time a reading shows it, with nothing to run by hand; a
+        later reading shows it. The reading neither waits for the job nor
+        fails for it.
+        """
+        projects = {
+            row["project_id"]
+            for row in rows
+            if row["kind"] in PICTURED_FILES
+            and isinstance(row["data"].get(PICTURED_FILES[row["kind"]]), list)
+            and any(isinstance(item, dict) and wants_picture(item) for item in row["data"][PICTURED_FILES[row["kind"]]])
+        }
+        for project_id in projects:
+            try:
+                self.jobs.thumbnails(project_id)
+            except Exception:
+                # The pictures are asked for again by the next reading
+                pass
 
     def slim_games(self, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """The rows with every `game` event but each project's newest served without its world, scripts, and files (`GAME_HEAVY`).
@@ -4599,13 +4897,33 @@ class Sessions:
             p_attachments=attached or None,
         )
         if sent["queued"]:
+            self.name_soon(project, text)
             return sent
         turn_id = sent["turn_id"]
         if kind is not None:
             # After the turn is the project's and before its job reads the project: the turn begins knowing its kind
             self.set_kind(project, kind)
         self.run_turn(project["id"], turn_id)
+        self.name_soon(project, text)
         return {"turn_id": turn_id, "queued": False}
+
+    def name_soon(self, project: dict[str, Any], text: str) -> None:
+        """Have an unnamed project named from the person's words, beside the turn they start and never before it.
+
+        A project still called the catalog's `untitled` is handed to a job
+        with the words (`Jobs.name`, `naming.name_project`), which names it
+        and, where it has none yet, finds its discipline and kind. The turn's
+        job is started first, so the first answer waits on nothing here, and a
+        naming that cannot be started leaves the project as it is: the next
+        message tries again, and the person can always rename it.
+        """
+        if not text or project["name"] != self.catalog.untitled:
+            return
+        try:
+            self.jobs.name(project["id"], text)
+        except Exception:
+            # Whatever the job runner raised, the message was taken and its turn runs
+            log.warning("project %s could not be handed to its naming", project["id"], exc_info=True)
 
     def runs_on_own_key(self, profile: dict[str, Any]) -> bool:
         """Whether a person's turns run their model on their own Anthropic key: they keep one, and their model is Anthropic's."""
@@ -6343,7 +6661,9 @@ class Sessions:
         A machine that costs nothing a minute is not stopped when its
         account's credits run out; every other is, the agent's workspace
         among them. Each pool's queue fills its own free places
-        (`moody_claim_queued`).
+        (`moody_claim_queued`). Guest replies past their hour, and their
+        admissions past the day they count in, are deleted (`moody_guest_purge`,
+        `guest.py`).
         """
         did = {"ended": 0, "out_of_credits": 0, "failed": 0, "started": 0, "restarted": 0}
         for session in self.store.rows("sessions", status="eq.running"):
@@ -6371,4 +6691,5 @@ class Sessions:
         for session in claimed or []:
             self.jobs.start(session["id"])
             did["started"] += 1
+        did["guest_purged"] = int(self.store.rpc("moody_guest_purge") or 0)
         return did

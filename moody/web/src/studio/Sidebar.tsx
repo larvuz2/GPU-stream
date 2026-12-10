@@ -8,10 +8,11 @@
  * The studio's left sidebar: the brand, "New project", the **Create** shortcuts, the **Pinned** and
  * **Recent** projects, and the account at the foot, whose short menu opens Settings.
  *
- * Create lists the catalog's shortcuts (`catalog.shortcuts`): a kind of work by its everyday name.
- * Choosing one starts a project of it, which the studio does in the fewest steps the kind allows
- * (`Studio.tsx`, `startShortcut`): at once where the conversation asks the rest, else through the
- * new-project dialog on its discipline and format. A shortcut the catalog does not offer yet is
+ * "New project" opens a new conversation at once, with nothing asked and nothing made until the
+ * person writes or picks a kind there (`NewChat.tsx`). Create lists the catalog's shortcuts
+ * (`catalog.shortcuts`): a kind of work by its everyday name, the same kinds that conversation
+ * offers. Choosing one opens that conversation with the kind already picked: its project is made
+ * and its opening starts (`Studio.tsx`, `startShortcut`). A shortcut the catalog does not offer yet is
  * drawn dimmed with "Soon": it starts nothing, and where the catalog says what to expect of it,
  * choosing it shows that (`ComingDialog.tsx`).
  *
@@ -83,7 +84,7 @@ interface SidebarProps {
   selectedId: string | null;
   /** Opens a project. */
   onSelect: (id: string) => void;
-  /** Opens the new-project dialog. */
+  /** Opens a new conversation. */
   onNewProject: () => void;
   /** Starts a project from a shortcut of the Create list. Rejects with an `ApiError`. */
   onShortcut: (shortcut: Shortcut) => Promise<void>;

@@ -38,7 +38,9 @@
  * lists the boards cut before it. A third project, Lighthouse theme, is a score in SoundCraft
  * whose agent plays the person the first eight bars as a preview, a version too. The clips, the
  * graded frame, and the eight bars are made for the demo: the clips and the frame from the site's
- * own artwork with ffmpeg, the bars synthesized with it (`public/media/preview-*`).
+ * own artwork with ffmpeg, the bars synthesized with it, and each clip's picture drawn from its
+ * opening frame with it too (`public/media/preview-*`). A clip whose event carries no picture finds
+ * it by its address (`pictureLink`), as a player does in a project.
  *
  * Beside the film is a game, Ember Ridge, part way through a studio's onboarding (`moody/UNREAL.md`):
  * the agent started an Unreal engine and put its Desktop on the screen, the developer cloned the
@@ -59,6 +61,9 @@
  *
  * A project made here without a format opens on the card that asks its kind, and the agent then
  * opens that kind with cards of its own, up to a first version of the piece (`demoOpenings.ts`).
+ * One made without a name is named from its first message a moment after it is sent, as the
+ * control plane's naming model would ({@link cannedNaming}), and one made without a discipline is
+ * given one then too.
  * A project whose kind is a Three.js game has the game on its Screen from the start, played in the
  * same frame as anywhere (`gameEngine.ts`), with the figure every game starts with: the demo builds
  * no character, so its game has none.
@@ -70,12 +75,17 @@
  * answers with the steps that link it, `movie` for a new film that starts from its first
  * message with no engine, which plays the agent thinking, asking, delegating to subagents, and
  * asking before it starts one (`demoMovie.ts`), `limit` for that film further on, on an
- * account that set its spend for a turn low, where a long job has stopped at it, `uninvited`
- * for an account the control plane does not serve, as one outside the invite list of a deployment
- * open by invitation, `still-there` for the film's machine unused long enough that it stops in
+ * account that set its spend for a turn low, where a long job has stopped at it, `guest` and
+ * `guest-refused` for an account just made by a visitor who wrote a first prompt before signing in
+ * (`demoGuest.ts`), which has no projects until the sign-in claims the first reply into one,
+ * `no-plan` for the film with a turn whose video step waited on a plan, `still-there` for the film's machine unused long enough that it stops in
  * under two minutes, and `time-limit` for one near the longest a machine runs at a stretch, both
  * of which the Screen says in a line of its own, and `working` for the film with a third turn under
- * way, which shows how the conversation follows the agent's work as it happens. `sessions` gives
+ * way, which shows how the conversation follows the agent's work as it happens. `decide` is the film
+ * with a third turn under way too: a teaser whose video's usual length is known, three subagents at
+ * work beside it, and a question at its end that goes ahead on its recommendation after a minute
+ * unless the person acts first, then a card that does the same, playing the teaser as cut above its
+ * choices. `sessions` gives
  * the film weeks of earlier turns, thousands of events, so it opens at its end and fills in behind
  * (each page before the end answers slowly, and every third poll fails as a dropped request does),
  * beside a game whose agent waits on the person and a score with a finished turn they have not seen.
@@ -144,6 +154,7 @@ import {
   MAX_SOCIALS,
   NETWORK_ERROR,
   SOCIAL_NAME_LIMIT,
+  type AgentData,
   type AgentModel,
   type AgentModels,
   type ApiKey,
@@ -175,6 +186,7 @@ import {
   type EventPage,
   type TurnId,
   type TurnLimits,
+  type UiData,
   type UnrealProject,
   type WebBuild,
   type WebRead,
@@ -218,7 +230,7 @@ import {
   movieSoFar,
   movieTurn,
 } from './demoMovie';
-import { NOT_SERVED } from './messages';
+import { claimDemoGuestReply } from './demoGuest';
 import { normalizeTag } from './present';
 
 /** The address the demo's account is shown under. */
@@ -363,6 +375,15 @@ const RUNNERS = still('discipline-fashion.webp', 'runners.webp');
 
 /** Cog's voice, a sound the film's agent generated: the card gallery's bell. */
 const CHIME: Media = { kind: 'audio', url: '/media/card-sfx-bell.m4a', name: 'cog-chime.m4a' };
+
+/**
+ * The small picture of each of the demo's clips, by its path: each one's opening frame, drawn with
+ * ffmpeg from the clip itself, as the control plane draws a stored video's (`thumbs.py`).
+ */
+const DEMO_POSTERS: Readonly<Record<string, string>> = {
+  '/media/preview-cut.mp4': '/media/preview-cut-poster.webp',
+  '/media/preview-boards.mp4': '/media/preview-boards-poster.webp',
+};
 
 /** The opening's animatic, which the film's agent kept in the library once it had shown it. */
 const ANIMATIC: Media = {
@@ -1135,6 +1156,38 @@ function creditsRanOut(at: number): Scheduled[] {
 }
 
 /**
+ * A turn of the film's whose video step needed a plan, for the `no-plan` scene: the step was
+ * refused, the turn went on with what it could do, and the line that leads to the plans stands
+ * where the step was.
+ *
+ * @param at When the person wrote.
+ * @returns The events, with their times.
+ */
+function planNeeded(at: number): Scheduled[] {
+  const turn = 'turn-plan';
+  return [
+    { at, event: { turn_id: turn, kind: 'user_message', data: { text: 'Can you turn the boards into a 15-second teaser video?' } } },
+    {
+      at: at + 4 * SECOND,
+      event: { turn_id: turn, kind: 'text', data: { text: 'The teaser video is the next step, and it is waiting on you.' } },
+    },
+    {
+      at: at + 5 * SECOND,
+      event: { turn_id: turn, kind: 'error', data: { message: 'This step opens with a plan.', limit: 'plan' } },
+    },
+    {
+      at: at + 9 * SECOND,
+      event: {
+        turn_id: turn,
+        kind: 'text',
+        data: { text: 'Meanwhile I lined up the four boards it opens on, in order, with a beat for each.' },
+      },
+    },
+    { at: at + 9 * SECOND, event: { turn_id: turn, kind: 'turn_end', data: {} } },
+  ];
+}
+
+/**
  * The film's third turn, under way as the page opens, for the `working` scene: the person chose
  * the cold open, and the agent has cut part of it in FilmCraft, looked at the timeline, had one
  * command refused, and thinks and renders while the page watches, so the conversation shows its
@@ -1252,6 +1305,206 @@ function filmWorking(now: number, engine: Session): Scheduled[] {
     plan(11.5, 4),
     ...call('w8', 12, 'Exporting a draft of the cold open at 1280 × 720', 600),
     { at: at(601), event: { turn_id: turn, kind: 'turn_end', data: {} } },
+  ];
+}
+
+/**
+ * How long a question or card with a recommendation gives the person before it goes ahead on it,
+ * in seconds: the control plane's `DECIDE_SECONDS`.
+ */
+const DECIDE_SECONDS = 60;
+
+/** The endings the teaser's question offers, the first of them the agent's recommendation. */
+const TEASER_ENDINGS = ['Hold on the last lamp going out', 'Cut to the title over black', 'End on Pip’s face in the dark'];
+
+/**
+ * The film's third turn in the `decide` scene, under way as the page opens: the person asked for a
+ * teaser, and the agent says what it is making, beat by beat, before the long job starts. The
+ * video's usual length is known (`expected_seconds`), so its row reads its clock against it; three
+ * subagents work beside it, so the tag over the composer counts them down as each finishes. The
+ * turn ends on a question that goes ahead on its recommendation after {@link DECIDE_SECONDS} unless
+ * the person acts first; going with it brings a card that does the same ({@link teaserMusic}).
+ *
+ * @param now When the page opened.
+ * @returns The events, with their times, the second half of them still to come.
+ */
+function filmDeciding(now: number): Scheduled[] {
+  const turn = 'turn-3';
+  const at = (seconds: number): number => now + seconds * SECOND;
+  const helper = (
+    [name, title, task, activity]: readonly [string, string, string, string],
+    state: AgentData['state'],
+    detail: string,
+    seconds?: number,
+  ): EventBody => ({
+    turn_id: turn,
+    kind: 'agent',
+    data: {
+      agent_id: `d-${name}`,
+      group: 'd-help',
+      name,
+      title,
+      task,
+      state,
+      activity: state === 'working' ? activity : 'satisfied',
+      detail,
+      ...(seconds === undefined ? {} : { seconds }),
+    },
+  });
+  const research = ['research', 'Research agent', 'Find a lamp hum and a low gong for the hook', 'searching'] as const;
+  const continuity = ['character', 'Continuity agent', 'Check Pip matches his reference in every beat', 'analyzing'] as const;
+  const grade = ['art-direction', 'Art direction agent', 'Match the teaser’s grade to the dusk frames', 'curious'] as const;
+  return [
+    {
+      at: at(-500),
+      event: { turn_id: turn, kind: 'user_message', data: { text: 'Make a fifteen-second teaser of the cold open' } },
+    },
+    {
+      at: at(-497),
+      event: {
+        turn_id: turn,
+        kind: 'text',
+        data: {
+          text: [
+            'Here is the teaser I am making, fifteen seconds:',
+            '- **0–3 s, hook:** the lamp flickers over Pip’s hands at the bench',
+            '- **3–9 s, build:** the street goes dark, window by window',
+            '- **9–15 s, cliffhanger:** one lamp left, and it starts to dim',
+            '',
+            'A video like this usually takes about nine minutes. Meanwhile three helpers find the sound, check Pip’s continuity, and match the grade.',
+          ].join('\n'),
+        },
+      },
+    },
+    {
+      at: at(-490),
+      event: {
+        turn_id: turn,
+        kind: 'tool_start',
+        data: {
+          call_id: 'd-video',
+          tool: 'generate_video',
+          title: 'Generating the teaser on cinematic',
+          activity: 'creating',
+          expected_seconds: 510,
+        },
+      },
+    },
+    { at: at(-486), event: helper(research, 'working', 'Listening to lamp hums') },
+    { at: at(-486), event: helper(continuity, 'working', 'Comparing Pip across the beats') },
+    { at: at(-486), event: helper(grade, 'working', 'Matching the dusk grade') },
+    { at: at(6), event: helper(research, 'completed', 'Found a lamp hum and a low gong', 492) },
+    { at: at(12), event: helper(continuity, 'completed', 'Pip matches in all three beats', 498) },
+    { at: at(18), event: helper(grade, 'completed', 'Graded to the dusk frames', 504) },
+    {
+      at: at(22),
+      event: {
+        turn_id: turn,
+        kind: 'tool_end',
+        data: {
+          call_id: 'd-video',
+          ok: true,
+          summary: 'teaser.mp4 · 15 s · 1280 × 720',
+          media: [{ ...ANIMATIC, name: 'teaser.mp4' }],
+        },
+      },
+    },
+    {
+      at: at(23),
+      event: {
+        turn_id: turn,
+        kind: 'text',
+        data: {
+          text: 'The teaser is in. Pip matches his reference in every beat, the grade follows the dusk frames, and the hook has its lamp hum. One choice left before I cut the final:',
+        },
+      },
+    },
+    {
+      at: at(25),
+      event: {
+        turn_id: turn,
+        kind: 'ask',
+        data: {
+          question: 'How should the teaser end?',
+          options: TEASER_ENDINGS,
+          recommended: TEASER_ENDINGS[0],
+          decide_seconds: DECIDE_SECONDS,
+        },
+      },
+    },
+    {
+      at: at(25.3),
+      event: {
+        turn_id: turn,
+        kind: 'usage',
+        data: { input_tokens: 21400, output_tokens: 612, cost_usd: 0.14, seconds: 525, agents: 3 },
+      },
+    },
+    { at: at(25.5), event: { turn_id: turn, kind: 'turn_end', data: {} } },
+  ];
+}
+
+/**
+ * The card the `decide` scene's agent asks the teaser's music with, over the teaser as cut: it
+ * opens on its recommendation. Its video carries its picture, as a card's file does when the
+ * control plane signs it.
+ */
+const TEASER_MUSIC_CARD: UiData = {
+  ui_id: 'ui-teaser-music',
+  title: 'Music for the teaser',
+  kind: 'components',
+  spec: {
+    type: 'stack',
+    children: [
+      { type: 'video', src: 'teaser', caption: 'The teaser as cut, with no music yet' },
+      {
+        type: 'pick',
+        id: 'music',
+        label: 'Under the three beats',
+        options: [
+          { value: 'hum', label: 'The lamp hum alone', note: 'Quiet, close, and it dies with the light.' },
+          { value: 'strings', label: 'Low strings', note: 'Builds to the last lamp.' },
+          { value: 'silence', label: 'Silence, then the gong', note: 'Nothing until the cliffhanger.' },
+        ],
+        value: 'hum',
+      },
+      { type: 'field', id: 'note', label: 'Anything else?', placeholder: 'Louder at the end…', lines: 2 },
+    ],
+  },
+  submit: 'Use this music',
+  waits: true,
+  media: [{ name: 'teaser', kind: 'video', url: '/media/preview-cut.mp4', thumb_url: '/media/preview-cut-poster.webp' }],
+  decide_seconds: DECIDE_SECONDS,
+};
+
+/**
+ * The `decide` scene's answer to how the teaser ends: the agent takes it and asks the music with a
+ * card that opens on its recommendation and goes ahead on it after {@link DECIDE_SECONDS} too.
+ *
+ * @param turn The turn.
+ * @param at When each event is written, by seconds into the turn.
+ * @returns The turn's events.
+ */
+function teaserMusic(turn: TurnId, at: (seconds: number) => number): Scheduled[] {
+  return [
+    {
+      at: at(1),
+      event: {
+        turn_id: turn,
+        kind: 'text',
+        data: { text: 'Ending on the last lamp. The music is the last thing to settle, and I would keep it to the lamp’s hum:' },
+      },
+    },
+    { at: at(1.6), event: { turn_id: turn, kind: 'ui', data: TEASER_MUSIC_CARD } },
+    {
+      at: at(1.8),
+      event: {
+        turn_id: turn,
+        kind: 'usage',
+        data: { input_tokens: 8800, output_tokens: 120, cost_usd: 0.04, seconds: 1.8, agents: 0 },
+      },
+    },
+    { at: at(2), event: { turn_id: turn, kind: 'turn_end', data: {} } },
   ];
 }
 
@@ -1851,6 +2104,9 @@ function reply(
       ],
     };
   }
+  if (project.id === 'demo-film' && TEASER_ENDINGS.includes(text)) {
+    return { events: teaserMusic(turn, at) };
+  }
   const opening = /cold open|workshop|violet flats|title card/i.test(text) && project.id === 'demo-film';
   if (opening) {
     return { events: filmOpening(turn, at) };
@@ -1992,6 +2248,29 @@ function hostedAccount(network: HostedNetwork, id: string, connectedAt: string):
   };
 }
 
+/** How long after a first message the demo's naming arrives, about as long as the naming model takes. */
+const NAMING_MS = 1800;
+
+/**
+ * What the demo's naming makes of a first message, in place of the naming model's answer: its
+ * first words as the name, without a leading article, and the first discipline the words name,
+ * Media where they name none.
+ *
+ * @param text The person's words.
+ * @returns The name, the discipline's identifier, and the kind, or the empty string for none.
+ */
+function cannedNaming(text: string): { name: string; discipline: string; format: string } {
+  const words = text.replace(/[^\p{L}\p{N}\s'-]/gu, ' ').split(/\s+/).filter((word) => word !== '');
+  const first = /^(a|an|the)$/i.test(words[0] ?? '') ? words.slice(1) : words;
+  const name = first
+    .slice(0, 4)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+  const said = new Set(words.map((word) => word.toLowerCase()));
+  const named = catalog.disciplines.find((discipline) => said.has(discipline.name.toLowerCase()));
+  return { name, discipline: (named ?? catalog.disciplines[0])?.id ?? '', format: '' };
+}
+
 /**
  * Builds a control plane that answers from memory.
  *
@@ -2015,7 +2294,8 @@ export function createDemoControlPlane(
   const movie = scene === 'movie' || atLimit;
   // When the film's machine came up: long enough ago, in the `time-limit` scene, to be near its limit.
   const filmRunning = scene === 'time-limit' ? opened - MACHINE_LIMIT + 9 * MINUTE + 30 * SECOND : opened - 11 * MINUTE;
-  let projects = scene === 'empty' ? [] : [...(movie ? [movieProject(opened)] : []), ...demoProjects(opened)];
+  const fresh = scene === 'empty' || scene === 'guest' || scene === 'guest-refused';
+  let projects = fresh ? [] : [...(movie ? [movieProject(opened)] : []), ...demoProjects(opened)];
   const libraries = new Map<string, Asset[]>([['demo-film', filmLibrary(opened)]]);
   const filmSimulation: Simulation = {
     id: 'demo-engine-1',
@@ -2089,6 +2369,12 @@ export function createDemoControlPlane(
   }
   if (scene === 'broke') {
     logs.get('demo-film')?.push(...creditsRanOut(opened - 3 * MINUTE));
+  }
+  if (scene === 'no-plan') {
+    logs.get('demo-film')?.push(...planNeeded(opened - 3 * MINUTE));
+  }
+  if (scene === 'decide') {
+    logs.get('demo-film')?.push(...filmDeciding(opened));
   }
   if (scene === 'sessions') {
     logs.set('demo-film', [...earlierTurns(opened - 3 * DAY), ...log('demo-film')]);
@@ -2239,6 +2525,7 @@ export function createDemoControlPlane(
     rates: demoRates(),
     tiers: catalog.tiers.slice(0, Math.max(1, catalog.tiers.length - 1)).map((tier) => tier.id),
     media_limit_bytes: DEMO_MEDIA_LIMIT_BYTES,
+    guest: null,
     socials:
       discordWays.length === 0
         ? {}
@@ -2345,6 +2632,38 @@ export function createDemoControlPlane(
     const next = { ...find(id), ...changes };
     projects = projects.map((project) => (project.id === id ? next : project));
     return next;
+  }
+
+  /**
+   * Names an unnamed project from the person's words a moment later, beside the turn they start,
+   * and gives it a discipline and kind where it has none, as the control plane's naming does.
+   *
+   * @param id The project's identifier.
+   * @param text The person's words.
+   */
+  function nameSoon(id: string, text: string): void {
+    if (text.trim() === '' || find(id).name !== catalog.untitled) {
+      return;
+    }
+    window.setTimeout(() => {
+      const project = projects.find((one) => one.id === id);
+      if (project?.name !== catalog.untitled) {
+        return;
+      }
+      const named = cannedNaming(text);
+      const kindless = project.discipline === '';
+      const discipline = findDiscipline(kindless ? named.discipline : project.discipline);
+      change(id, {
+        ...(named.name === '' ? {} : { name: named.name }),
+        ...(kindless && discipline !== undefined
+          ? {
+              discipline: discipline.id,
+              format: named.format,
+              library_sections: defaultSections(discipline, named.format),
+            }
+          : {}),
+      });
+    }, NAMING_MS);
   }
 
   /**
@@ -2771,15 +3090,7 @@ export function createDemoControlPlane(
 
   return {
     health: () => Promise.resolve(health),
-    me: () =>
-      scene === 'uninvited'
-        ? Promise.reject(
-            new ApiError(
-              NOT_SERVED,
-              `${DEMO_EMAIL} is not invited yet. Sign in with the address your invitation went to, or ask for one.`,
-            ),
-          )
-        : Promise.resolve(me()),
+    me: () => Promise.resolve(me()),
     updateMe: (changes) =>
       legacy
         ? missing()
@@ -2894,13 +3205,20 @@ export function createDemoControlPlane(
     listProjects: () => (legacy ? missing() : soon(() => projects, 350)),
     createProject: (fields) =>
       soon(() => {
+        const claimed = fields.guest === undefined ? null : claimDemoGuestReply(fields.guest);
+        if (claimed === 'writing') {
+          throw new ApiError(409, 'That first reply is still being written.');
+        }
+        if (fields.guest !== undefined && claimed === null) {
+          throw new ApiError(404, 'That first reply is no longer here.');
+        }
         counter += 1;
         const now = new Date().toISOString();
-        const discipline = findDiscipline(fields.discipline);
+        const discipline = fields.discipline === undefined ? undefined : findDiscipline(fields.discipline);
         const project: Project = {
           id: `demo-project-${counter}`,
-          name: fields.name ?? 'Untitled project',
-          discipline: fields.discipline,
+          name: fields.name ?? catalog.untitled,
+          discipline: fields.discipline ?? '',
           format: fields.format ?? '',
           pinned: false,
           created_at: now,
@@ -2910,6 +3228,15 @@ export function createDemoControlPlane(
           plan: [],
         };
         projects = [project, ...projects];
+        if (claimed !== null) {
+          // The visitor's prompt and the reply they were written, with no turn, then named from the prompt.
+          log(project.id).push(
+            { at: Date.now(), event: { turn_id: null, kind: 'user_message', data: { text: claimed.prompt } } },
+            { at: Date.now(), event: { turn_id: null, kind: 'text', data: { text: claimed.reply } } },
+          );
+          nameSoon(project.id, claimed.prompt);
+          return project;
+        }
         // A project without a format opens on the card that asks its kind, written with no turn.
         const card =
           fields.format === undefined && discipline !== undefined ? kindCard(discipline, `${project.id}-kind`) : null;
@@ -3053,10 +3380,11 @@ export function createDemoControlPlane(
         const kind = answered === null ? null : chosenKind(answered, ui?.value);
         const project = kind === null ? find(projectId) : takeKind(projectId, kind);
         const answer =
-          openingTurn(project, answered, ui?.value, turn, now) ??
+          openingTurn(project, answered, ui?.value, text, turn, now) ??
           reply(project, text, turn, now, epicLinked, entries, limits());
         play(projectId, { ...answer, events: [message, ...answer.events] });
         change(projectId, { updated_at: new Date(now).toISOString() });
+        nameSoon(projectId, text);
         return { turn_id: turn, queued: false };
       }),
     stopTurn: (projectId) =>
@@ -3113,6 +3441,8 @@ export function createDemoControlPlane(
           }),
     // A demo address never expires, so the one held is as fresh as any.
     freshLink: (_projectId, url) => Promise.resolve(url),
+    // A clip whose event carries no picture is found by its address, as the control plane finds the picture beside its file.
+    pictureLink: (_projectId, url) => Promise.resolve(DEMO_POSTERS[new URL(url, window.location.href).pathname] ?? null),
     createAsset: (projectId, fields) =>
       soon(() => {
         const project = find(projectId);

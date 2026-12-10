@@ -5,11 +5,13 @@
  */
 
 /*
- * The studio's video player (`VideoPlayer.tsx`), on the site's tokens (`styles.css`).
+ * The studio's video player and a video's still (`VideoPlayer.tsx`), on the site's tokens (`styles.css`).
  *
  * The frame is a column the picture flexes in, so a frame the caller gives a size (a shape, a
  * height, a maximum height) is filled by the picture, and a frame given only a width takes the
- * picture's own height. The controls are small and translucent so they read on any picture
+ * picture's own height. Its background is the theme's surface, which a still's frame has too, so
+ * a vertical video in a wide frame sits on it rather than on black, and so does a video before
+ * its picture is drawn. The controls are small and translucent so they read on any picture
  * without covering it: a play button in the center, a speaker in the bottom right corner with a
  * larger hit area than it draws, and a 30 pixel bar along the bottom on a soft gradient. The
  * bar is hidden by opacity alone, so a keyboard can still reach its controls, and the player
@@ -23,6 +25,7 @@
 @layer theme, base, components, utilities;
 
 @layer components {
+  /* The theme's surface, as around a still, under a picture of another shape and until one is drawn. */
   .video-player {
     position: relative;
     display: flex;
@@ -31,6 +34,7 @@
     justify-content: center;
     min-height: 0;
     overflow: hidden;
+    background: var(--color-ink-800);
   }
 
   .video-player-picture {
@@ -41,9 +45,14 @@
     cursor: pointer;
   }
 
+  /* A video's picture where it does not play (`VideoStill`), on the same surface until it is drawn. */
+  .video-still {
+    background: var(--color-ink-800);
+  }
+
   /* A caller's sizes stand for the page, not the screen: the picture fills the screen whatever they say. */
   .video-player:fullscreen {
-    background: #000;
+    background: var(--color-ink-950);
   }
 
   .video-player:fullscreen > .video-player-picture {

@@ -24,7 +24,6 @@ import {
   findTier,
   isGameApp,
   isOwnLicense,
-  ownLicenseLabel,
   settingApp,
   type CatalogApp,
 } from '../lib/catalog';
@@ -108,27 +107,6 @@ export function appsSetAside(values: Readonly<Record<string, boolean | string>> 
     }
   }
   return aside;
-}
-
-/**
- * What an app's status says beside its name.
- *
- * @param app The catalog app.
- * @returns A word or two, or an empty string for an available app.
- */
-export function appStatusLabel(app: CatalogApp): string {
-  switch (app.status) {
-    case 'available':
-      return '';
-    case 'byol':
-      return ownLicenseLabel(app);
-    case 'team':
-      return 'Team';
-    case 'next':
-      return 'Coming next';
-    default:
-      return 'Soon';
-  }
 }
 
 /**
@@ -344,6 +322,9 @@ const POSTER_FRAGMENT = '#t=0.1';
 
 /**
  * A video's address as its player takes it, so that the player shows a picture before it plays.
+ *
+ * The studio's player and a video's still apply it themselves (`VideoPlayer.tsx`), so a caller
+ * hands them the file's address as it holds it.
  *
  * A video with a poster is shown by it. Without one, the address carries a media fragment that
  * starts it a tenth of a second in: with `preload="metadata"`, WebKit then paints that frame where

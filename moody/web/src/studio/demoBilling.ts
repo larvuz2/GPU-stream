@@ -23,7 +23,8 @@
  * The rules are the control plane's: a plan for an account that has one, or a top-up for one
  * without, is refused with 409 in its words; a plan's credits are granted when it is paid, an
  * upgrade's share of the new plan's credits when it changes, a top-up's when it is paid. The
- * balance starts small and with no plan (`plans` path), at nothing in the `broke` scene, and on a
+ * balance starts small and with no plan (`plans` path), at nothing in the `broke` scene, at the
+ * free credits of a new account in the `guest` scenes, and on a
  * plan with a full balance in `subscribed`. In the `slow` scene a payment's credits are held back
  * for {@link SLOW_PAYMENT_MS} after the checkout, as when the payment provider is slow to confirm
  * it, so the return finds the payment not yet on the account and has to settle it again. Machine
@@ -131,7 +132,15 @@ function startingMoney(scene: string | null): DemoMoney {
       checkouts: 0,
     };
   }
-  return { credits: scene === 'broke' ? 0 : 46.731, plan: null, key: null, pending: null, checkouts: 0 };
+  // A visitor who has just signed up has the free credits every new account starts with.
+  const fresh = scene === 'guest' || scene === 'guest-refused';
+  return {
+    credits: scene === 'broke' ? 0 : fresh ? catalog.signup_credits : 46.731,
+    plan: null,
+    key: null,
+    pending: null,
+    checkouts: 0,
+  };
 }
 
 /** The demo's account money and what changes it. */

@@ -147,6 +147,13 @@
   `POST /v1/projects/{id}/web/publish` (a publish runs the project's own machine command in a job, never in the
   request, and calls a build live only once that job sees it on the workspace Volume), and `POST`/`DELETE /v1/projects/{id}/game/share`, answer the project's owner alone; `GET
   /v1/play/{share}` gives anyone with a link the project's name and the play site's address of its build.
+- Moody's signed file links (`moody/control/service.py`, `Sessions.fresh_link`, `Sessions.picture_link`, `held_path`):
+  `POST /v1/projects/{id}/links` signs again the file of the project an earlier Storage link names, and
+  `POST /v1/projects/{id}/links/picture` signs that file's small picture beside it (`thumbs.path_of`), or answers
+  `null` where it has none. Their principal is the project's owner alone. Storage signs any path for the service, so
+  the link's path must lie under `<owner>/<project>/` with no empty, `.`, or `..` part before anything is signed; an
+  address the agent wrote in a reply reaches the picture route as text from the page, and anything outside that
+  folder is a 404 whatever it names.
 - Moody's socials (`moody/control/socials.py`, `Sessions.connect_discord_webhook` and the routes under
   `/v1/projects/{id}/socials`): a project's Discord channels, each one webhook whose address is the whole credential
   to post there. A social is reachable only from the project it was connected in, by that project's owner: every
@@ -190,6 +197,43 @@
   engine start), and a call with no price is refused rather than run unpriced. A model steered by what it reads can
   therefore spend the account's credits on its own work, which is the account's power, never another's, and bounded
   by its balance and each turn's limits; it cannot publish, merge, or write to the person's services without them.
+- Moody's project naming (`moody/control/naming.py`, `Sessions.name_soon`, the Modal function `name_job`):
+  `POST /v1/projects` takes an empty body, and a project made so carries the catalog's placeholder name and no
+  discipline until its first message. That message's text (its first 4000 characters) then goes, beside the first
+  turn, to the deployment's cheapest model of the default provider on the deployment's own key, uncharged, with no
+  tool and no other project's data. What it may change is bounded in code, not by the model: the name only while it
+  is still the placeholder, a discipline and format only from the catalog and only while still unset, each write a
+  compare-and-set on the project's own row, so a person's rename or card pick always wins and a message steering the
+  namer can at worst give its own project a wrong name or kind.
+- Moody's signed-out first reply (`moody/control/guest.py`, `POST /v1/guest/replies`, `GET /v1/guest/replies/{id}`):
+  the one route of the API that takes no credential, so its principal is anyone on the internet. It may obtain one
+  short reply from the deployment's default model on the deployment's key, uncharged: the prompt is at most 2000
+  characters, the reply at most 700 tokens, the request carries no tool, no project, and no account's data, and its
+  system prompt is fixed. It is answered only where the deployment set a Cloudflare Turnstile secret and the
+  visitor's token verifies against it (a failed or unreachable verification is a refusal, and a deployment without
+  the secret, or without `MOODY_SECRET_KEY`, answers no guest at all); then only within a cap per network per hour
+  and per day and a dollar cap on all guest replies per day, each admission taken under one transaction lock in the
+  database (`moody_guest_admit`) with the reply's worst cost reserved before the model is asked and settled after.
+  A network is the client address keyed under `MOODY_SECRET_KEY` (an IPv6 address counted by its /64), never stored
+  raw. The address is the TCP peer, or the last `X-Forwarded-For` entry when that peer is a private or loopback
+  address (the platform's proxy); an earlier entry a client writes itself is never read. Where the platform passes a
+  client's own header through unappended, a client can choose its network and escape the network caps; the
+  captcha and the daily dollar cap still bound what all guests together can spend. The reply is kept one hour
+  under a random id and the hash of a 256-bit secret returned to the visitor once; reading it needs both, and a
+  wrong secret, another visitor's id, and an expired reply are the same 404. `POST /v1/projects` with that id and
+  secret (a signed-in owner only) writes the prompt and reply as the new project's first two events and deletes
+  the reply in the same statement (`moody_claim_guest_reply`), so a reply is claimed once, by whoever holds its
+  secret; a refused claim makes no project. A prompt steering that model can at worst make its own reply wrong.
+- Moody's sign-up and plans (`moody/control/service.py`, `Sessions.profile`, `Sessions.has_plan`,
+  `moody_signup_grant`): sign-up is open to anyone Supabase Auth admits. A new account's free credits are granted
+  once per inbox, the email lowercased with its `+tag` dropped and, for Gmail, its dots, keyed under
+  `MOODY_SECRET_KEY`, and only a few times a day per network; an account that was invited with credits keeps those
+  instead, and accounts made before the grant keep what they have. Cloud engines, the agent's own cloud machine,
+  and every video generation (`generate_video`, and `fal_run` and `treg_call` on a video tool) are refused with a
+  402 for an account with no plan (`has_plan`: a public plan, the admin's `plan_free`, or the team's domain), checked
+  in the service and the agent before anything is started or charged; browser-tab engines and the in-browser game
+  are not gated. A refused step tells the agent only that it waits on the person, so the model is never the one to
+  speak of money.
 - Moody's Instagram, TikTok, YouTube, and X socials (`moody/control/uploadpost.py`, `Sessions.upload_post_connect`,
   `Sessions.sync_socials`, and the routes `POST /v1/projects/{id}/socials/{network}/connect` and
   `POST /v1/projects/{id}/socials/sync`): reached through Upload-Post (`api.upload-post.com`, an outbound service) with
@@ -322,7 +366,9 @@ project carries (a `numpy.py`) is never imported in place of a library.
   token's powers); one message or packet from an unauthenticated or viewer peer that blocks a tokio worker or a task
   every client depends on for seconds or more, repeatably; a cross-origin page that injects input or reads the stream or a token;
   Moody's play site serving a file outside a shared build's folder; one Moody account reading or using another's
-  secrets, or any route answering a secret's value.
+  secrets, or any route answering a secret's value; a signed-out visitor obtaining a model reply past the captcha or
+  the daily dollar cap, reading or claiming another visitor's first reply, or opening a cloud engine or video with
+  no plan.
 - Medium: another local account reaching the session through shared sockets or directories; resource exhaustion
   that needs an authenticated session or is bounded; secrets in logs at INFO or above; mutable unverified fetches in
   release builds.

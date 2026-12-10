@@ -16,8 +16,9 @@
  * first render produces and hydration only attaches to it.
  *
  * The documents are the landing page (`/`), the AI video maker page (`/ai-video-maker/`, from its
- * own template, `src/video-landing`), one page per content page of the registry (`/<slug>/`), and
- * the 404 page, written from the content page shell with no page in its data.
+ * own template, `src/video-landing`), one page per content page of the registry (`/<slug>/`), the
+ * legal pages (`/terms/` and `/privacy/`, `legal.ts`), and the 404 page, the last three written from
+ * the content page shell, the 404 page with no page in its data.
  * Nothing is written while a check of the pages fails (`validate.ts`).
  * @module
  */
@@ -28,10 +29,12 @@ import { videoLandingHead } from '../video-landing/head';
 import { VIDEO_DESCRIPTION, VIDEO_LABEL, VIDEO_PATH, VIDEO_SLUG, VIDEO_UPDATED } from '../video-landing/page';
 import { VideoLanding } from '../video-landing/VideoLanding';
 import type { BuildInput, BuildResult, DevRequest, DevResponse, SiteFile } from './build';
-import { siteData } from './data';
+import { legalDocuments } from './content/legal';
+import { legalData, siteData } from './data';
 import { fillTemplate } from './document';
 import { llmsFullTxt, llmsTxt, robotsTxt, sitemapXml, type StandalonePage } from './files';
-import { contentHead, headHtml, landingHead, NOT_FOUND_HEAD, type HeadContext } from './head';
+import { contentHead, headHtml, landingHead, legalHead, NOT_FOUND_HEAD, type HeadContext } from './head';
+import { LEGAL_UPDATED, legalLabel, type LegalDocument } from './legal';
 import { pagePath } from './links';
 import { siteOrigin } from './origin';
 import { pages } from './registry';
@@ -79,6 +82,17 @@ const STANDALONE: readonly StandalonePage[] = [
 ];
 
 /**
+ * The legal pages, as the sitemap lists them; `llms.txt`, which lists the pages about what the
+ * product makes, leaves them out.
+ */
+const LEGAL_STANDALONE: readonly StandalonePage[] = legalDocuments.map((legal) => ({
+  path: pagePath(legal.slug),
+  label: legalLabel(legal.slug),
+  description: legal.description,
+  updated: LEGAL_UPDATED,
+}));
+
+/**
  * The AI video maker page's document.
  *
  * @param template Its template.
@@ -106,6 +120,23 @@ function pageDocument(template: string, page: ContentPage, context: DocumentCont
   const site = siteData(pages, context.year, page);
   return fillTemplate(template, {
     head: headHtml(contentHead(page, context.head), context.head),
+    body: render(<SiteApp site={site} />),
+    data: site,
+  });
+}
+
+/**
+ * A legal page's document.
+ *
+ * @param template The content page shell's template.
+ * @param legal The legal page.
+ * @param context The build's context.
+ * @returns The document.
+ */
+function legalDocument(template: string, legal: LegalDocument, context: DocumentContext): string {
+  const site = legalData(pages, context.year, legal);
+  return fillTemplate(template, {
+    head: headHtml(legalHead(legal, context.head), context.head),
     body: render(<SiteApp site={site} />),
     data: site,
   });
@@ -150,9 +181,13 @@ export function buildSite(input: BuildInput): BuildResult {
   const validation = validatePages(pages);
   const warnings = validation.warnings;
   const slugs: ReadonlySet<string> = new Set(pages.map((page) => page.slug));
-  const errors = slugs.has(VIDEO_SLUG)
-    ? [...validation.errors, `The content page ${VIDEO_SLUG} would replace the AI video maker page.`]
-    : validation.errors;
+  const errors = [
+    ...validation.errors,
+    ...(slugs.has(VIDEO_SLUG) ? [`The content page ${VIDEO_SLUG} would replace the AI video maker page.`] : []),
+    ...legalDocuments
+      .filter((legal) => slugs.has(legal.slug))
+      .map((legal) => `The content page ${legal.slug} would replace the ${legalLabel(legal.slug)}.`),
+  ];
   if (errors.length > 0) {
     return { origin, errors, warnings, files: [] };
   }
@@ -164,8 +199,12 @@ export function buildSite(input: BuildInput): BuildResult {
       path: `${page.slug}/index.html`,
       content: pageDocument(input.pageTemplate, page, context),
     })),
+    ...legalDocuments.map((legal) => ({
+      path: `${legal.slug}/index.html`,
+      content: legalDocument(input.pageTemplate, legal, context),
+    })),
     { path: '404.html', content: notFoundDocument(input.pageTemplate, context) },
-    { path: 'sitemap.xml', content: sitemapXml(pages, origin, STANDALONE) },
+    { path: 'sitemap.xml', content: sitemapXml(pages, origin, [...STANDALONE, ...LEGAL_STANDALONE]) },
     { path: 'robots.txt', content: robotsTxt(origin) },
     { path: 'llms.txt', content: llmsTxt(pages, origin, STANDALONE) },
     { path: 'llms-full.txt', content: llmsFullTxt(pages, origin) },
@@ -196,6 +235,12 @@ export async function devDocument(request: DevRequest): Promise<DevResponse | nu
     return match[2] === undefined
       ? { kind: 'redirect', location: VIDEO_PATH }
       : { kind: 'document', html: videoDocument(await request.template('video'), context) };
+  }
+  const legal = match === null ? undefined : legalDocuments.find((candidate) => candidate.slug === match[1]);
+  if (match !== null && legal !== undefined) {
+    return match[2] === undefined
+      ? { kind: 'redirect', location: pagePath(legal.slug) }
+      : { kind: 'document', html: legalDocument(await request.template('page'), legal, context) };
   }
   const page = match === null ? undefined : pages.find((candidate) => candidate.slug === match[1]);
   if (match === null || page === undefined) {

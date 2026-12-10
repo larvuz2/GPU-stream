@@ -25,6 +25,10 @@
  *   answered now (the agent is working, or the conversation moved past it), and it says so.
  * - **Locked**: the controls show what was locked in and take no change, and the card lists it.
  *
+ * A card that asks nothing (`asksAnything`), such as a delivery shown beside the voices and
+ * pictures made for it, is none of these: it is there to look at and play, so it has no foot at
+ * all, neither a button nor a line about locking in, and never counts down.
+ *
  * An input may hold the card open while it is at work (`Card.hold`): a file on its way to the
  * library is not yet the input's value, so until it is in the card says so in place of locking
  * in an answer without it.
@@ -34,6 +38,11 @@
  * the card holds the choice and takes no second one; while it cannot be answered, its choices
  * cannot be pressed.
  *
+ * A card that carries `decide_seconds` and is the newest thing asked counts down to how it opened,
+ * in a line directly above its lock-in button (`Countdown.tsx`), and at zero locks in the card's
+ * starting state, as pressing the button on the untouched card would. A pointer down, a key, or the
+ * focus moving anywhere in the card stops it for good, and so does typing in the composer.
+ *
  * The state lives here, not in the event: the page's event log is append-only and polled, and a
  * card's data may arrive again with fresh signed addresses, which must not reset what the person
  * set. The tree is keyed by each node's place in it, so a card re-read keeps its controls.
@@ -41,7 +50,8 @@
  */
 import { useCallback, useId, useMemo, useState } from 'react';
 import { isRecord } from '../../lib/narrow';
-import { changed, inputsOf, missing, startState, summarize, wordsOf } from './answer';
+import { Countdown, type DecideClock } from '../Countdown';
+import { asksAnything, changed, inputsOf, missing, startState, summarize, wordsOf } from './answer';
 import { CardContext, type Card, type UploadFile } from './context';
 import { useSending } from './hooks';
 import { HtmlCard } from './HtmlCard';
@@ -71,6 +81,11 @@ export interface UiCardProps {
    * passes none cannot take files, and such an input says so.
    */
   onUpload?: UploadFile;
+  /**
+   * What the conversation says of counting down to the card's default, for a card with
+   * `decide_seconds`; a page that passes none never counts (the gallery).
+   */
+  decide?: DecideClock;
 }
 
 /**
@@ -79,13 +94,23 @@ export interface UiCardProps {
  * @param props The component's props.
  * @returns The card.
  */
-export function UiCard({ ui, locked, live, onSubmit, draft, onUpload }: UiCardProps) {
+export function UiCard({ ui, locked, live, onSubmit, draft, onUpload, decide }: UiCardProps) {
   const title = useId();
-  const asks = ui.submit !== null || instantOf(ui);
+  const [touches, setTouches] = useState(0);
+  const asks = asksAnything(ui);
   const state = locked !== null ? 'Locked in' : !asks ? 'Take a look' : live ? 'Your call' : 'On hold';
+  /** Counts an action of the person's inside the card, which stops its count for good. */
+  const touch = (): void => {
+    if (decide !== undefined) {
+      setTouches((count) => count + 1);
+    }
+  };
   return (
     <section
       className="ai-card ui-card"
+      onPointerDownCapture={touch}
+      onKeyDownCapture={touch}
+      onFocusCapture={touch}
       aria-labelledby={title}
       data-kind={ui.kind}
       data-locked={locked !== null}
@@ -100,7 +125,15 @@ export function UiCard({ ui, locked, live, onSubmit, draft, onUpload }: UiCardPr
       {ui.kind === 'html' ? (
         <HtmlCard ui={ui} locked={locked} live={live} onSubmit={onSubmit} />
       ) : (
-        <ComponentsCard ui={ui} locked={locked} live={live} onSubmit={onSubmit} draft={draft} onUpload={onUpload} />
+        <ComponentsCard
+          ui={ui}
+          locked={locked}
+          live={live}
+          onSubmit={onSubmit}
+          draft={draft}
+          onUpload={onUpload}
+          decide={decide === undefined ? undefined : { ...decide, touches: decide.touches + touches }}
+        />
       )}
     </section>
   );
@@ -112,7 +145,7 @@ export function UiCard({ ui, locked, live, onSubmit, draft, onUpload }: UiCardPr
  * @param props The component's props.
  * @returns The components and the lock-in bar.
  */
-function ComponentsCard({ ui, locked, live, onSubmit, draft, onUpload }: UiCardProps) {
+function ComponentsCard({ ui, locked, live, onSubmit, draft, onUpload, decide }: UiCardProps) {
   const uid = useId();
   const root = useMemo(() => readTree(ui.spec), [ui.spec]);
   const inputs = useMemo(() => (root === null ? new Map<string, never>() : inputsOf(root)), [root]);
@@ -173,13 +206,17 @@ function ComponentsCard({ ui, locked, live, onSubmit, draft, onUpload }: UiCardP
     return <p className="ui-text-muted">This card cannot be shown here.</p>;
   }
   const unchosen = missing(root, inputs, state);
+  // A card with no input asks nothing, so it has no button to press and nothing to count down to.
+  const button = instant || inputs.size === 0 ? null : ui.submit;
+  // The card goes ahead on how it opened only where that is an answer its button would send.
+  const ready = !frozen && button !== null && missing(root, inputs, start) === null;
   return (
     <CardContext value={card}>
       <div className="ui-body">
         <NodeView node={root} />
       </div>
       <LockBar
-        label={instant ? null : ui.submit}
+        label={button}
         instant={instant ? (sending ? 'sending' : 'open') : undefined}
         locked={frozen}
         live={live}
@@ -192,6 +229,18 @@ function ComponentsCard({ ui, locked, live, onSubmit, draft, onUpload }: UiCardP
         onLock={() => {
           onSubmit(state);
         }}
+        countdown={
+          decide === undefined ? null : (
+            <Countdown
+              seconds={ui.decide_seconds ?? null}
+              clock={{ ...decide, armed: decide.armed && live && ready && !sending && Object.keys(holds).length === 0 }}
+              onDecide={() => {
+                send();
+                onSubmit(start);
+              }}
+            />
+          )
+        }
       />
     </CardContext>
   );

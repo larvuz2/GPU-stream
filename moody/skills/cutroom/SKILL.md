@@ -150,7 +150,8 @@ it is how a cut is found, note by note, at the least cost in time and machine.
 4. **On a change, change it and glimpse again**: one change between two glimpses, so the person
    sees what it did.
 5. **On yes, make the cut in full**: the same command without `--glimpse`, or `edit NAME
-   render`; as a job where N is over three minutes. Then `check`, your own look at its frames,
+   render`; as a job where N is over three minutes, said first with its parts in order and their
+   seconds, so the wait is never silent. Then `check`, your own look at its frames,
    and `preview` with a `version`. An edit's render already says its size and frame rate and is
    brought to -14 LUFS, so its `check` is for the one thing nothing has listened to: where the
    edit holds footage that talks, run `cutroom check edits/<name>.mp4 --size WxH --fps F`

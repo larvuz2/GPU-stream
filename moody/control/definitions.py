@@ -8,7 +8,9 @@ front matter (`name`, `description`, `disciplines`, `operator_tools`) and whose
 other files are what its text sends the agent to. Nothing of a skill is put in the agent's
 prompt here: the loop lists each offered skill by its description and loads
 its text, then a reference file, when the work calls for it (`loop.py`), so
-all this module decides is which skills a project is offered (`skills_for`).
+this module decides which skills a project is offered (`skills_for`). The one
+piece of a skill a turn is handed unasked is a kind's opening card, on the
+project's first turn (`opening_card`), so the first answer waits on no skill.
 
 A subagent is a file, `moody/agents/<name>.md`: front matter and the system
 prompt the subagent works under (`AgentSpec`, the contract's format in
@@ -32,6 +34,7 @@ agent: nothing here knows the loop or a tool's implementation.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, replace
 from fnmatch import fnmatchcase
 from pathlib import Path
@@ -47,6 +50,8 @@ MODEL_TIERS = ("inherit", "balanced", "light")
 # The template an app's operator is made from, and the tools one drives its engine with unless the template says
 OPERATOR_TEMPLATE = "_operator.md"
 OPERATOR_TOOLS = ("engine_*", "preview")
+# The heading a kind's reference writes its opening card under (`opening_card`)
+OPENING_HEADING = "## The opening card"
 
 
 @dataclass(frozen=True)
@@ -164,6 +169,30 @@ def skills_for(skills: list[Skill], catalog: Catalog, discipline: str) -> list[S
             and (skill.name in engines or skill.name not in catalog.apps)
         )
     ]
+
+
+def kind_reference(kind: str) -> str:
+    """The file a kind's reference is under in its discipline's opening skill: `Film & TV` is `film-tv.md`."""
+    return re.sub(r"[^a-z]+", "-", kind.lower()).strip("-") + ".md"
+
+
+def opening_card(skill: Skill, kind: str) -> str:
+    """The section of a kind's reference that opens its project, as the first turn's state carries it; empty where none.
+
+    A discipline that asks its kind names a skill whose `references/<kind>.md`
+    (`kind_reference`) writes out, under `OPENING_HEADING`, the card that kind
+    opens with and what each of its answers leads to. That section is all a
+    first reply needs, so the turn's state carries it (`agent.Agent.prompt`)
+    and the agent answers in one request, opening the skill and the rest of
+    the reference only once the work goes past the card. Carrying the whole
+    skill instead would put tens of kilobytes before every first answer; this
+    is one to four.
+    """
+    path = skill.directory / "references" / kind_reference(kind)
+    if not path.is_file():
+        return ""
+    found = re.search(rf"^{re.escape(OPENING_HEADING)}\n(.*?)(?=^## |\Z)", path.read_text(), re.S | re.M)
+    return found.group(1).strip() if found else ""
 
 
 def spec(

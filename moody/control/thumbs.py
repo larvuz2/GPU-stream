@@ -12,9 +12,12 @@ opening, or of a PDF's first page, stored in the `library` bucket beside the
 file (`path_of`) and kept on the file's media item as `thumb`, which a
 reading signs with the file (`Sessions.shown_assets`, `Sessions.shown_events`).
 
-A video's picture is the first of its opening frames that is not black where
-a later one is not (`opening_frame`): a film that fades in would otherwise
-stand in the grid as a black square.
+A video's picture is the first of its opening frames that is not black and
+not still fading in (`opening_frame`), looked for over its first
+`OPENING_SECONDS`: a film that fades in, or opens on a few seconds of black,
+would otherwise stand in the grid, a card, or a player as a black square. A
+film whose whole opening is black has no picture (`NoThumb`), so the page
+draws its neutral placeholder rather than a black one.
 
 The file is one a model generated or a person uploaded, so it is parsed the
 way `look` parses one (`looking.py`): in a directory made for it, by a child
@@ -56,9 +59,13 @@ THUMB_SECONDS = 15
 THUMB_SOURCE_BYTES = 100 * 1024 * 1024
 # The most pixels ffmpeg decodes of one picture or frame: an 8K frame is 33 million
 MAX_PIXELS = 50_000_000
-# How much of a video's opening is looked at, and how many frames a second of it
-OPENING_SECONDS = 4
+# How much of a video's opening is looked at, and how many frames a second of it: long enough for a slow fade
+# or a title card's black lead-in, short enough that a 4K film is decoded well inside `THUMB_SECONDS`
+OPENING_SECONDS = 10
 OPENING_RATE = 2
+# How far ahead a frame is compared with, in seconds: one under half as bright as a frame this soon after it is
+# still fading in
+FADE_SECONDS = 4
 # The mean brightness (0 to 255) under which a frame is black, whatever the rest are
 BLACK_LEVEL = 24
 # What a picture's path ends with, beside its file's path
@@ -95,17 +102,25 @@ def path_of(path: str) -> str:
     return f"{path}{SUFFIX}"
 
 
-def opening_frame(levels: list[float]) -> int:
-    """Which of a video's opening frames stands for it, by each one's mean brightness.
+def opening_frame(levels: list[float]) -> int | None:
+    """Which of a video's opening frames stands for it, by each one's mean brightness; `None` where all are black.
 
-    The first that is not black and at least half as bright as the brightest
-    of them, so a fade in is passed over; the first of all where every one is
-    black.
+    The first that is not black and at least half as bright as the
+    brightest of the frames within `FADE_SECONDS` after it, so a fade in, fast
+    or slow, is passed over while a dark scene that holds is not. Comparing
+    with the frames just ahead, rather than the brightest of the whole
+    opening, keeps a dark first shot from being passed over for a bright one
+    seconds later.
     """
-    if not levels:
-        return 0
-    floor = max(BLACK_LEVEL, max(levels) / 2)
-    return next((index for index, level in enumerate(levels) if level >= floor), 0)
+    ahead = FADE_SECONDS * OPENING_RATE
+    return next(
+        (
+            index
+            for index, level in enumerate(levels)
+            if level >= BLACK_LEVEL and level >= max(levels[index : index + ahead + 1]) / 2
+        ),
+        None,
+    )
 
 
 def ffmpeg() -> str:
@@ -156,7 +171,7 @@ def make(data: bytes, source: str) -> bytes:
 
     Raises:
         NoThumb: The file is too large to read for one, declares more than `MAX_PIXELS`, took longer
-            than `THUMB_SECONDS`, or made no picture of a size to keep.
+            than `THUMB_SECONDS`, made no picture of a size to keep, or is a video whose opening is black throughout.
         Unavailable: This machine cannot read it now: its program is missing or would not start,
             or there is no account to run it as.
     """
@@ -182,14 +197,17 @@ def chosen(folder: Path, source: str, returncode: int, stderr: str) -> bytes:
     """The picture a finished command left in `folder`.
 
     Raises:
-        NoThumb: It made none, or one too large to keep.
+        NoThumb: It made none, one too large to keep, or, of a video, read only black frames.
     """
     picture = folder / PICTURE
     if source == "video":
         stats = folder / "levels.txt"
         text = stats.read_text(errors="replace") if stats.is_file() and not stats.is_symlink() else ""
         levels = [float(level) for level in re.findall(r"YAVG=([0-9.]+)", text)]
-        picture = folder / f"frame{opening_frame(levels) + 1}.jpg"
+        index = opening_frame(levels)
+        if returncode == 0 and levels and index is None:
+            raise NoThumb(f"its first {OPENING_SECONDS} seconds are black")
+        picture = folder / f"frame{(index or 0) + 1}.jpg"
     if returncode != 0 or not picture.is_file() or picture.is_symlink():
         raise NoThumb(stderr.strip()[-300:] or "it made no picture")
     if not 0 < picture.stat().st_size <= THUMB_BYTES:

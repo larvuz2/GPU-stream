@@ -47,6 +47,11 @@
  * would show it ({@link pageDocument}): no theme, no font, and no bridge, white until it styles
  * itself, with each of its files' references (`moody-media://<name>`) written as the file's address.
  *
+ * In both documents a video of one of the files is given the file's small picture as its poster,
+ * and goes back to it when it ends, where the agent wrote it with none (`givePosters`): a film's
+ * first or last frame may be black, and a frame of either is never left showing black. The policy
+ * lets the pictures load as pictures, and nothing else.
+ *
  * The frame is made to look like the conversation: the site's design tokens are read from the
  * page as it is styled now and given to the document as `--moody-*` variables
  * ({@link THEME}), over a small sheet that sets the page's type and gives buttons, fields, and
@@ -171,18 +176,24 @@ function hostSources(hosts: readonly string[]): string {
 /**
  * Writes the policy a card's frame, or a published page's, runs under.
  *
- * @param media The files, the only addresses pictures and sound may load from.
+ * @param media The files, the only addresses pictures and sound may load from, and their small
+ *   pictures, which a video is given as its poster (`givePosters`).
  * @param hosts For a published page, where it may also load scripts, style sheets, and fonts;
  *   `null` for a card, which loads none.
  * @returns The content security policy.
  */
 export function policy(media: readonly UiMedia[], hosts: ArtifactHosts | null = null): string {
   const files = [...new Set(media.map((file) => source(file.url)).filter((one) => one !== null))].join(' ');
+  const pictures = [
+    ...new Set(media.flatMap((file) => [source(file.url), file.thumb_url === undefined ? null : source(file.thumb_url)])),
+  ]
+    .filter((one) => one !== null)
+    .join(' ');
   return [
     "default-src 'none'",
     `script-src 'unsafe-inline'${hostSources(hosts?.scripts ?? [])}`,
     `style-src 'unsafe-inline'${hostSources(hosts?.styles ?? [])}`,
-    `img-src data: blob: ${files}`.trim(),
+    `img-src data: blob: ${pictures}`.trim(),
     `media-src data: blob: ${files}`.trim(),
     `font-src data:${hostSources(hosts?.fonts ?? [])}`,
     "frame-src 'none'",
@@ -224,6 +235,102 @@ export function mediaAddresses(media: readonly UiMedia[]): Record<string, string
 }
 
 /**
+ * Gives the small picture of each of a card's or a page's videos by the address the frame loads the video from.
+ *
+ * @param media The files.
+ * @returns The pictures' addresses, absolute, by their videos' addresses as {@link mediaAddresses} writes them.
+ */
+export function posterAddresses(media: readonly UiMedia[]): Record<string, string> {
+  const addresses = mediaAddresses(media);
+  return Object.fromEntries(
+    media.flatMap((file): [string, string][] => {
+      const address = addresses[file.name];
+      if (file.kind !== 'video' || file.thumb_url === undefined || address === undefined) {
+        return [];
+      }
+      try {
+        return [[address, new URL(file.thumb_url, window.location.href).href]];
+      } catch {
+        return [];
+      }
+    }),
+  );
+}
+
+/**
+ * What a card's or a published page's document runs before the agent's own: each video of one of
+ * its files gets that file's picture as its poster, and goes back to it when it ends.
+ *
+ * The agent writes the video element, and one it writes without a poster shows nothing, or the
+ * film's first frame, which may be black, before it plays, and rests on its last frame, which may
+ * be black too, once it ends. So a video whose address (its own `src`, or its first `source`'s) is
+ * one of the files' is given the file's picture where the agent gave it none, as it is parsed or
+ * whenever a script adds it or sets its address (a mutation observer, which sees the parser's
+ * insertions as well as a script's), and one given its picture here is loaded again when it ends
+ * without looping, which shows the picture again. A poster the agent wrote is left as it is, and
+ * so is any other video.
+ *
+ * @param posters The pictures by their videos' addresses ({@link posterAddresses}).
+ */
+function givePosters(posters: Readonly<Record<string, string>>): void {
+  const marked = 'data-moody-poster';
+  const fit = (video: HTMLVideoElement): void => {
+    if (video.hasAttribute('poster') && !video.hasAttribute(marked)) {
+      return;
+    }
+    const address = video.getAttribute('src') ?? video.querySelector('source[src]')?.getAttribute('src') ?? '';
+    const poster = Object.hasOwn(posters, address) ? posters[address] : undefined;
+    if (poster === undefined) {
+      return;
+    }
+    video.setAttribute(marked, '');
+    if (video.getAttribute('poster') !== poster) {
+      video.setAttribute('poster', poster);
+    }
+  };
+  const sweep = (node: Node): void => {
+    if (node instanceof HTMLVideoElement) {
+      fit(node);
+    } else if (node instanceof HTMLSourceElement && node.parentElement instanceof HTMLVideoElement) {
+      fit(node.parentElement);
+    }
+    if (node instanceof Element) {
+      node.querySelectorAll('video').forEach(fit);
+    }
+  };
+  new MutationObserver((changes) => {
+    for (const change of changes) {
+      sweep(change.target);
+      change.addedNodes.forEach(sweep);
+    }
+  }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+  document.addEventListener(
+    'ended',
+    (event) => {
+      const video = event.target;
+      if (video instanceof HTMLVideoElement && !video.loop && video.hasAttribute(marked)) {
+        video.load();
+      }
+    },
+    true,
+  );
+}
+
+/**
+ * Writes the script that runs {@link givePosters} in a document, or nothing where no file has a picture.
+ *
+ * @param posters The pictures by their videos' addresses.
+ * @returns The script element, or the empty string.
+ */
+function postersScript(posters: Readonly<Record<string, string>>): string {
+  if (Object.keys(posters).length === 0) {
+    return '';
+  }
+  // The addresses sit in a script, where `<` could end it early: written as an escape, it cannot.
+  return `<script>(${givePosters.toString()})(${JSON.stringify(posters).replaceAll('<', '\\u003c')});</script>`;
+}
+
+/**
  * Writes the document a card's code runs in.
  *
  * @param html The document the agent wrote, whole or a fragment.
@@ -231,9 +338,17 @@ export function mediaAddresses(media: readonly UiMedia[]): Record<string, string
  * @param csp The frame's policy.
  * @param theme The declarations of the theme's variables.
  * @param font The page's font, where it could be read.
- * @returns The document: the policy, the theme, and the bridge, then the agent's own.
+ * @param posters The pictures of the card's videos, by the videos' addresses ({@link posterAddresses}).
+ * @returns The document: the policy, the theme, the bridge, and the posters, then the agent's own.
  */
-export function cardDocument(html: string, init: BridgeInit, csp: string, theme: string, font: FrameFont | null): string {
+export function cardDocument(
+  html: string,
+  init: BridgeInit,
+  csp: string,
+  theme: string,
+  font: FrameFont | null,
+  posters: Readonly<Record<string, string>> = {},
+): string {
   const face =
     font === null
       ? ''
@@ -246,6 +361,7 @@ export function cardDocument(html: string, init: BridgeInit, csp: string, theme:
     '<meta name="color-scheme" content="dark">',
     `<style>${face}:root{${theme}}${BASE_STYLE}</style>`,
     `<script>(${bridge.toString()})(${start});</script>`,
+    postersScript(posters),
     '</head><body>',
     html,
     '</body></html>',
@@ -302,9 +418,15 @@ function stayOnPage(): void {
  * @param media The addresses of the page's files by name ({@link mediaAddresses}); a reference to a
  *   name the page does not carry is left as it is, which loads nothing.
  * @param csp The frame's policy.
+ * @param posters The pictures of the page's videos, by the videos' addresses ({@link posterAddresses}).
  * @returns The document.
  */
-export function pageDocument(html: string, media: Readonly<Record<string, string>>, csp: string): string {
+export function pageDocument(
+  html: string,
+  media: Readonly<Record<string, string>>,
+  csp: string,
+  posters: Readonly<Record<string, string>> = {},
+): string {
   const page = html.replace(MEDIA_REFERENCE, (reference: string, name: string) =>
     Object.hasOwn(media, name) ? (media[name] ?? reference) : reference,
   );
@@ -313,6 +435,7 @@ export function pageDocument(html: string, media: Readonly<Record<string, string
     `<meta http-equiv="Content-Security-Policy" content="${attribute(csp)}">`,
     '<meta name="color-scheme" content="light">',
     `<script>(${stayOnPage.toString()})();</script>`,
+    postersScript(posters),
     '</head><body>',
     page,
     '</body></html>',

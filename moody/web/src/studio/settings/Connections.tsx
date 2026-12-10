@@ -11,7 +11,7 @@
  * GitHub keeps a project's files in a repository of the person's. Epic is the GitHub account
  * their Epic account is linked to, which their own copy of the Unreal Editor is pulled with.
  * Claude is the other way round: an API key lets Claude reach the studio. A project still offers
- * GitHub and Epic where it needs them (the Environment panel, the new-project dialog); this tab
+ * GitHub and Epic where it needs them (the Environment panel); this tab
  * gathers them and does not replace those.
  *
  * Connecting leaves the page for GitHub and comes back to the address it left from, which names

@@ -52,7 +52,11 @@ docblocks are the reference. What a writer needs to know:
   offered are copied, each folder whole, into the turn's working directory, and the loop lists
   them to the agent by name and `description`. Nothing else of a skill is in the prompt. So the
   description is what the agent decides by: a skill whose description does not say when it
-  applies is not opened when it should be.
+  applies is not opened when it should be. No description asks to be read before the agent's
+  first reply: the agent writes its first words, then opens a skill in the same step.
+- **A kind's opening card is the one exception.** A project's first turn is handed the section of
+  its kind's reference headed "The opening card" with its state, so the first answer needs no
+  skill opened; keep that section whole on its own (the card and what each answer leads to).
 - **The body is loaded when the agent opens the skill**, with the loop's skill tool, and stays in
   the conversation from then on. It arrives with the skill's base directory, which is what the
   paths in its text are relative to.

@@ -11,7 +11,9 @@
  * Every video is written with `preload="none"`, so the markup downloads nothing but the pictures,
  * and none plays before the page's script has run. The hero's carries its poster; an example's
  * poster is a lazy image under its video instead, since a `poster` attribute is fetched at once
- * wherever the video is, and the examples sit below the first screen. The hero's then starts muted where
+ * wherever the video is, and the examples sit below the first screen. An example played to its end
+ * is loaded again, which draws nothing, so its poster shows under it rather than its last frame. The
+ * hero's then starts muted where
  * the visitor welcomes motion (`mayAutoplay`), which is set on the element rather than written as
  * attributes, since React does not write `muted` into server markup and a browser only lets a muted
  * video start by itself. One video plays at a time (`playback.ts`). The captions are drawn into the
@@ -242,6 +244,9 @@ export function ExampleCard({ example, onMake }: ExampleCardProps) {
           src={videoSrc(example)}
           preload="none"
           playsInline
+          onEnded={(event) => {
+            event.currentTarget.load();
+          }}
           width={720}
           height={1280}
           {...{ [REEL_ATTRIBUTE]: '' }}

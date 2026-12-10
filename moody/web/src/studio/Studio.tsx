@@ -44,17 +44,21 @@
  * of them offers anything. A return from a payment page (`?billing=`) is settled as the studio opens and
  * celebrated once (`billing/useCheckoutReturn.ts`, `billing/Celebration.tsx`).
  *
+ * A visitor who wrote a first prompt before signing in arrives with it (`GuestStudio.tsx`): the reply
+ * they were written becomes a new project's first two messages (`GuestHandover`), which opens with
+ * the whole reply, the message box focused, and a polite word that they are signed in; where no
+ * reply was written, or it is gone, the prompt is sent as a new project's first message.
+ *
  * It is written against the {@link ControlPlane} interface and renders the same whatever answers
  * it: the HTTP client, the demo's fixtures, or none at all (no API address in the build), which it
  * says in one notice and requests nothing.
  * @module
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { Plus } from 'lucide-react';
-import type { ControlPlane, NewProject } from '../lib/api';
-import { asksKind, brand, catalog, shortcutDiscipline, type Shortcut } from '../lib/catalog';
+import type { ControlPlane, GuestReplyKey, Project } from '../lib/api';
+import type { GuestService } from '../lib/guest';
+import { brand, catalog, findDiscipline, shortcutDiscipline, type Discipline, type Shortcut } from '../lib/catalog';
 import { engineInAddress } from '../lib/engineHost';
-import { midSentence } from '../lib/format';
 import { isBoolean, isNumber } from '../lib/narrow';
 import type { EpicReturn, GitHubReturn } from './EnvironmentPanel';
 import type { SocialReturn } from './SocialsPanel';
@@ -64,17 +68,17 @@ import { CreditsWayContext, wayFor, type CreditsOffer, type CreditsWay } from '.
 import { useCheckoutReturn } from './billing/useCheckoutReturn';
 import { useMediaQuery, usePreference } from './hooks';
 import { useKeepLastKnown, type Keeping } from './lastKnown';
-import { NewProjectDialog, type ProjectDraft } from './NewProjectDialog';
+import { SEND_FIRST, type ProjectDraft } from './deeplink';
+import { GuestHandover } from './GuestStudio';
+import { NewChat } from './NewChat';
 import { ErrorNotice, Notice } from './Notice';
 import { Placeholder } from './Placeholder';
-import { DisciplineIcon } from '../components/DisciplineIcon';
 import { SettingsDialog } from './settings/SettingsDialog';
 import { AGENT, BILLING, CONNECTIONS, PROFILE, targetInAddress, writeTabToAddress, type SettingsTarget } from './settings/tabs';
 import { Sidebar } from './Sidebar';
 import type { StreamStandIn } from './Stage';
-import { Uninvited } from './Uninvited';
 import { PROJECT_PARAMETER, connected, useAccount, useAgentChoices, useEpic, useGitHub, useProjects } from './useAccount';
-import { SidebarButton, Workspace } from './Workspace';
+import { AGENT_OFF, SidebarButton, Workspace, type FirstMessage } from './Workspace';
 
 /** The narrowest and widest the right column can be dragged, in pixels. */
 const PANE_MIN = 320;
@@ -102,10 +106,12 @@ interface StudioProps {
   demo: boolean;
   /** Signs the person out. */
   onSignOut: () => void;
-  /** What a link into the studio asks the new-project dialog to open with, or `null`. */
+  /** What a link into the studio starts a new conversation with, or `null`. */
   draft: ProjectDraft | null;
   /** Called once that draft has been used or dismissed. */
   onDraftDone: () => void;
+  /** The control plane's routes for a reply written before a sign-in, which a draft may claim; `null` for none. */
+  guest: GuestService | null;
   /** The outcome of a return from GitHub, shown once. */
   githubReturned: GitHubReturn;
   /** The outcome of a return from connecting Epic, shown once. */
@@ -116,6 +122,22 @@ interface StudioProps {
   standIn?: StreamStandIn;
   /** Whose screen is kept between visits and what the last one left, or absent where none is, as in the demo. */
   keeping?: Keeping;
+}
+
+/**
+ * Reads the kind a link into the studio names: a discipline of the catalog, and one of its formats
+ * where the link names one the discipline has.
+ *
+ * @param draft What the link carries.
+ * @returns The kind, or `null` where the link names no discipline the catalog has.
+ */
+function linkedKind(draft: ProjectDraft): { discipline: Discipline; format: string | undefined } | null {
+  const discipline = draft.discipline === undefined ? undefined : findDiscipline(draft.discipline);
+  if (discipline === undefined) {
+    return null;
+  }
+  const format = draft.format !== undefined && discipline.formats.includes(draft.format) ? draft.format : undefined;
+  return { discipline, format };
 }
 
 /**
@@ -140,6 +162,7 @@ export function Studio({
   onSignOut,
   draft,
   onDraftDone,
+  guest,
   githubReturned,
   epicReturned,
   socialReturned,
@@ -157,8 +180,19 @@ export function Studio({
   const narrow = useMediaQuery(NARROW);
 
   const [selectedId, setSelectedId] = useState<string | null>(projectInAddress);
-  const [newProject, setNewProject] = useState<ProjectDraft | null>(draft);
-  const [creating, setCreating] = useState(draft !== null);
+  // The new conversation shown in place of the open project, keyed so that each "New project" opens a fresh one; a
+  // link that names no kind opens on one with its prompt.
+  const [newChat, setNewChat] = useState<{ key: number; text: string } | null>(() =>
+    draft !== null && draft.guest === undefined && linkedKind(draft) === null ? { key: 1, text: draft.prompt ?? '' } : null,
+  );
+  // A reply written before the sign-in, while it becomes a project.
+  const [handover, setHandover] = useState<{ prompt: string | null; key: GuestReplyKey } | null>(() =>
+    draft?.guest === undefined || draft.guest === SEND_FIRST ? null : { prompt: draft.prompt ?? null, key: draft.guest },
+  );
+  // The project such a reply became, which opens with its message box focused.
+  const [arrived, setArrived] = useState<string | null>(null);
+  // Whether the link's draft has been started yet, which waits for the project list.
+  const linkTaken = useRef(false);
   // What Settings is open on, or `null` while it is closed; a link that names a tab opens it there.
   const [settings, setSettings] = useState<SettingsTarget | null>(targetInAddress);
   // A tab opened to run an app in the browser opens on that app, at the Screen's full size.
@@ -167,7 +201,7 @@ export function Studio({
   // the sidebar's drawer is open.
   const [panelsShown, setPanelsShown] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [firstMessage, setFirstMessage] = useState<{ project: string; text: string } | null>(null);
+  const [firstMessage, setFirstMessage] = useState<(FirstMessage & { project: string }) | null>(null);
   const [sideCollapsed, setSideCollapsed] = usePreference(SIDE_COLLAPSED, false, isBoolean);
   const [paneCollapsed, setPaneCollapsed] = usePreference('pane-collapsed', false, isBoolean);
   const [paneWidth, setPaneWidth] = usePreference('pane-width', PANE_DEFAULT, isNumber);
@@ -204,6 +238,10 @@ export function Studio({
     setSelectedId(mostRecent.id);
   }
   const selected = found ?? (awaited ? null : mostRecent) ?? null;
+  // A new conversation stands in for the open project, and an account with no project opens on one.
+  const blank = selected === null && client !== null && projects.status === 'ready' && !awaited;
+  const chat = newChat ?? (blank ? { key: 0, text: '' } : null);
+  const open = chat === null && handover === null ? selected : null;
   useKeepLastKnown(
     client,
     keeping?.owner ?? null,
@@ -211,7 +249,7 @@ export function Studio({
       ? { me: account.me, health: account.health, projects: projects.list, offer: agent.offer }
       : null,
   );
-  const focus = focusWanted && !narrow && selected !== null;
+  const focus = focusWanted && !narrow && open !== null;
   if (drawerOpen && !narrow) {
     // The drawer is the narrow layout's: a window that narrows again opens on the conversation.
     setDrawerOpen(false);
@@ -226,67 +264,169 @@ export function Studio({
     window.history.replaceState(null, '', address);
   }, [selected]);
 
-  const select = useCallback(
-    (id: string): void => {
-      setSelectedId(id);
-      setFocusWanted(false);
-      setPanelsShown(false);
-      setDrawerOpen(false);
-    },
-    [],
-  );
-
-  const create = useCallback(
-    async (project: NewProject, prompt: string): Promise<void> => {
-      const made = await projects.create(project);
-      setCreating(false);
-      setNewProject(null);
-      onDraftDone();
-      if (prompt !== '') {
-        setFirstMessage({ project: made.id, text: prompt });
-      }
-      select(made.id);
-    },
-    [projects, onDraftDone, select],
-  );
-
-  const openNewProject = (preset: ProjectDraft | null = null): void => {
-    setNewProject(preset);
-    setCreating(true);
-  };
+  const select = useCallback((id: string): void => {
+    setSelectedId(id);
+    setNewChat(null);
+    setFocusWanted(false);
+    setPanelsShown(false);
+    setDrawerOpen(false);
+  }, []);
 
   /**
-   * Starts from a shortcut of the Create list.
+   * Opens a new conversation in the center, with nothing made yet.
    *
-   * A shortcut that names a format, or whose discipline asks nothing first, opens the new-project
-   * dialog on it. One whose discipline asks its kind makes the project at once, since the
-   * conversation asks the rest. So that a stray click leaves nothing behind, a project of that
-   * discipline with no kind yet, in which the person has said nothing, is opened again instead of
-   * a second one being made.
+   * @param text What its message box starts with.
+   */
+  const startNewChat = useCallback((text = ''): void => {
+    setNewChat((previous) => ({ key: (previous?.key ?? 0) + 1, text }));
+    setFocusWanted(false);
+    setPanelsShown(false);
+    setDrawerOpen(false);
+  }, []);
+
+  /**
+   * Opens a project just made, or found waiting, with what the new conversation held.
    *
-   * @param shortcut The shortcut chosen.
+   * @param id The project.
+   * @param first What its conversation starts with.
+   */
+  const openMade = useCallback(
+    (id: string, first: FirstMessage): void => {
+      if (first.text !== '' || first.files.length > 0) {
+        setFirstMessage({ ...first, project: id });
+      }
+      select(id);
+    },
+    [select],
+  );
+
+  /**
+   * Starts a project of a kind: what picking a kind in a new conversation, a shortcut of the Create
+   * list, and a link that names a discipline do.
+   *
+   * The project is made of the discipline, on the format where one is given, so that its opening
+   * starts: the card that asks the kind, for a discipline that asks it. So that a stray pick leaves
+   * nothing behind, a project of that kind still waiting for its first word (unnamed, and with no
+   * message of the person's) is opened again instead of a second one being made. What was typed
+   * waits in its message box.
+   *
+   * @param discipline The discipline.
+   * @param format The format, or `undefined` for none.
+   * @param text What was typed.
    * @throws ApiError When the project could not be made, or the one waiting could not be read.
    */
-  const startShortcut = async (shortcut: Shortcut): Promise<void> => {
-    const discipline = shortcutDiscipline(shortcut);
-    if (discipline === undefined) {
-      return;
-    }
-    if (shortcut.format !== undefined || !asksKind(discipline)) {
-      openNewProject({ discipline: discipline.id, format: shortcut.format });
-      return;
-    }
+  const startKind = async (discipline: Discipline, format: string | undefined, text: string): Promise<void> => {
     const plane = connected(client);
-    for (const waiting of projects.list.filter((project) => project.discipline === discipline.id && project.format === '')) {
-      const { events } = await plane.listEvents(waiting.id, 0);
+    const first: FirstMessage = { text, send: false, files: [] };
+    const waiting = projects.list.filter(
+      (project) =>
+        project.name === catalog.untitled && project.discipline === discipline.id && project.format === (format ?? ''),
+    );
+    for (const candidate of waiting) {
+      const { events } = await plane.listEvents(candidate.id, 0);
       if (!events.some((event) => event.kind === 'user_message')) {
-        select(waiting.id);
+        openMade(candidate.id, first);
         return;
       }
     }
-    const made = await projects.create({ discipline: discipline.id, name: `Untitled ${midSentence(shortcut.label)}` });
-    select(made.id);
+    const made = await projects.create({ discipline: discipline.id, ...(format === undefined ? {} : { format }) });
+    openMade(made.id, first);
   };
+
+  /**
+   * Starts from a kind of the catalog's shortcuts, in a new conversation or the sidebar's Create list.
+   *
+   * @param shortcut The shortcut chosen.
+   * @param text What was typed.
+   * @throws ApiError When the project could not be made.
+   */
+  const startShortcut = async (shortcut: Shortcut, text = ''): Promise<void> => {
+    const discipline = shortcutDiscipline(shortcut);
+    if (discipline !== undefined) {
+      await startKind(discipline, shortcut.format, text);
+    }
+  };
+
+  /**
+   * Makes a project with neither a name nor a kind, which its first message gives it, and opens it.
+   *
+   * @param first What its conversation starts with.
+   * @throws ApiError When the project could not be made.
+   */
+  const startUnnamed = async (first: FirstMessage): Promise<void> => {
+    const made = await projects.create({});
+    openMade(made.id, first);
+  };
+
+  /**
+   * Makes a project of what a visitor wrote before signing in, with no reply to claim, and sends
+   * it as the project's first message; in the kind the link named, where it named one.
+   *
+   * @param prompt What they wrote.
+   * @param first The draft it came with.
+   */
+  const sendFirst = (prompt: string, first: ProjectDraft): void => {
+    if (prompt.trim() === '') {
+      startNewChat();
+      return;
+    }
+    const kind = linkedKind(first);
+    projects
+      .create(
+        kind === null
+          ? {}
+          : { discipline: kind.discipline.id, ...(kind.format === undefined ? {} : { format: kind.format }) },
+      )
+      .then((made) => {
+        openMade(made.id, { text: prompt, send: true, files: [] });
+      })
+      .catch(() => {
+        startNewChat(prompt);
+      });
+  };
+
+  const claimReply = useCallback((key: GuestReplyKey): Promise<Project> => projects.create({ guest: key }), [projects]);
+  const replyClaimed = useCallback(
+    (project: Project): void => {
+      setHandover(null);
+      setArrived(project.id);
+      select(project.id);
+    },
+    [select],
+  );
+  const replyGone = (): void => {
+    const prompt = handover?.prompt ?? '';
+    setHandover(null);
+    sendFirst(prompt, draft ?? {});
+  };
+
+  // A link that names a kind starts it once the list is read, so that a project of that kind still waiting is found.
+  useEffect(() => {
+    if (draft === null || linkTaken.current || client === null || projects.status !== 'ready') {
+      return;
+    }
+    linkTaken.current = true;
+    onDraftDone();
+    const kind = linkedKind(draft);
+    const prompt = draft.prompt ?? '';
+    if (draft.guest !== undefined) {
+      // Written before a sign-in: a reply to claim is the handover's; none is sent as the first message.
+      if (draft.guest === SEND_FIRST) {
+        window.setTimeout(() => {
+          sendFirst(prompt, draft);
+        }, 0);
+      }
+      return;
+    }
+    if (kind !== null) {
+      // Started as a task of its own, so that this render is not changed under it; nothing cancels it.
+      window.setTimeout(() => {
+        startKind(kind.discipline, kind.format, prompt).catch(() => {
+          startNewChat(prompt);
+        });
+      }, 0);
+    }
+  });
 
   const takeFirstMessage = useCallback(() => {
     setFirstMessage(null);
@@ -296,14 +436,10 @@ export function Studio({
     setSocialReturn(null);
   }, []);
 
-  if (account.refused !== null) {
-    return <Uninvited message={account.refused} onRetry={account.refreshMe} onSignOut={onSignOut} />;
-  }
-
   const clampedWidth = Math.min(PANE_MAX, Math.max(PANE_MIN, paneWidth));
   const paneFolded = narrow ? !panelsShown : paneCollapsed;
   // The width the person sized is set only while the column shows: set while it is hidden, it would hold the column open.
-  const paneShown = !paneFolded && selected !== null;
+  const paneShown = !paneFolded && open !== null;
   const openDrawer = (): void => {
     setDrawerOpen(true);
   };
@@ -318,10 +454,10 @@ export function Studio({
       >
         <Sidebar
           projects={projects}
-          selectedId={selected?.id ?? null}
+          selectedId={open?.id ?? null}
           onSelect={select}
           onNewProject={() => {
-            openNewProject();
+            startNewChat();
           }}
           onShortcut={startShortcut}
           collapsed={(sideCollapsed || focus) && !narrow}
@@ -352,19 +488,39 @@ export function Studio({
         />
 
         <div className="contents" inert={narrow && drawerOpen}>
-          {selected === null ? (
+          {handover !== null ? (
+            <GuestHandover
+              prompt={handover.prompt}
+              replyKey={handover.key}
+              service={guest}
+              ready={client !== null && projects.status !== 'loading'}
+              claim={claimReply}
+              onClaimed={replyClaimed}
+              onGone={replyGone}
+              onOpenSidebar={narrow ? openDrawer : null}
+            />
+          ) : chat !== null ? (
+            <NewChat
+              key={chat.key}
+              initialText={chat.text}
+              blocked={account.health?.agent === false ? AGENT_OFF : null}
+              onOpenSidebar={narrow ? openDrawer : null}
+              onSend={(text) => startUnnamed({ text, send: true, files: [] })}
+              onKind={startShortcut}
+              onAttach={(files, text) => startUnnamed({ text, send: false, files })}
+            />
+          ) : open === null ? (
             <EmptyCenter
               status={awaited ? 'loading' : projects.status}
               error={projects.error}
               connectedPlane={client !== null}
               onOpenSidebar={narrow ? openDrawer : null}
-              onNewProject={openNewProject}
             />
           ) : (
             <Workspace
-              key={selected.id}
+              key={open.id}
               client={client}
-              project={selected}
+              project={open}
               account={account}
               agent={agent.offer}
               projects={projects}
@@ -386,7 +542,8 @@ export function Studio({
                   setPaneCollapsed(collapsed);
                 }
               }}
-              firstMessage={firstMessage?.project === selected.id ? firstMessage.text : null}
+              firstMessage={firstMessage?.project === open.id ? firstMessage : null}
+              arrived={arrived === open.id}
               onFirstMessageTaken={takeFirstMessage}
               onConnections={() => {
                 setSettings({ tab: CONNECTIONS.id });
@@ -403,21 +560,10 @@ export function Studio({
           )}
         </div>
 
-        {narrow || selected === null || paneCollapsed ? null : (
+        {narrow || open === null || paneCollapsed ? null : (
           <ResizeHandle width={clampedWidth} onWidth={setPaneWidth} />
         )}
 
-        <NewProjectDialog
-          open={creating}
-          draft={newProject}
-          github={github}
-          onClose={() => {
-            setCreating(false);
-            setNewProject(null);
-            onDraftDone();
-          }}
-          onCreate={create}
-        />
         <SettingsDialog
           target={settings}
           onTarget={setSettings}
@@ -461,18 +607,18 @@ interface EmptyCenterProps {
   connectedPlane: boolean;
   /** Opens the sidebar's drawer, on a narrow screen; `null` on a wide one, where the sidebar is always there. */
   onOpenSidebar: (() => void) | null;
-  /** Opens the new-project dialog, at a discipline when one is given. */
-  onNewProject: (preset?: ProjectDraft | null) => void;
 }
 
 /**
- * Renders the center with no project open: loading, a server without projects, or the start.
+ * Renders the center with no project and no new conversation open: loading, no control plane, a
+ * server without projects, or a list that could not be read. With the list read, a new
+ * conversation takes the center instead (`NewChat.tsx`).
  *
  * @param props The component's props.
  * @returns The center.
  */
-function EmptyCenter({ status, error, connectedPlane, onOpenSidebar, onNewProject }: EmptyCenterProps) {
-  if (connectedPlane && status === 'loading') {
+function EmptyCenter({ status, error, connectedPlane, onOpenSidebar }: EmptyCenterProps) {
+  if (connectedPlane && status !== 'missing' && status !== 'failed') {
     return <LoadingCenter onOpenSidebar={onOpenSidebar} />;
   }
   let content;
@@ -496,46 +642,8 @@ function EmptyCenter({ status, error, connectedPlane, onOpenSidebar, onNewProjec
         </a>
       </div>
     );
-  } else if (status === 'failed') {
-    content = <ErrorNotice error={error} />;
   } else {
-    content = (
-      <div className="text-center">
-        <h1 className="display text-3xl sm:text-4xl">What are we making?</h1>
-        <p className="lede mx-auto mt-3 max-w-md text-sm">
-          Start a project and the agent builds it with you, opening the engines it needs on cloud GPUs and asking you at
-          every decision that is yours.
-        </p>
-        <button
-          type="button"
-          className="btn btn-primary mt-7"
-          onClick={() => {
-            onNewProject();
-          }}
-        >
-          <Plus className="size-4" aria-hidden="true" />
-          New project
-        </button>
-        <ul className="mx-auto mt-8 flex max-w-lg flex-wrap justify-center gap-2">
-          {catalog.disciplines.map((discipline) => {
-            return (
-              <li key={discipline.id}>
-                <button
-                  type="button"
-                  className="chip"
-                  onClick={() => {
-                    onNewProject({ discipline: discipline.id });
-                  }}
-                >
-                  <DisciplineIcon id={discipline.id} className="size-3" />
-                  {discipline.name}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    );
+    content = <ErrorNotice error={error} />;
   }
   return (
     <main className="studio-center thin-scroll overflow-y-auto" aria-label="Studio">

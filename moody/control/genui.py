@@ -44,7 +44,10 @@ A card with a `submit` label locks when its button is pressed. A card may be
 `instant` instead: it has no button, and choosing locks it at once. That is
 only sound where the choice is all there is to set, so the check allows it for
 a `components` card whose one input is a single choice: a component the
-catalog marks `instant`, not taking several.
+catalog marks `instant`, not taking several. A `components` card with no
+input has nothing to lock in, so it takes no `submit` either: a card that
+shows a delivery is for looking and playing, and the next steps after it are
+the agent's question (`ask_user`), never a button on the card.
 
 A card names the files it shows in `media`, each by a library tag or by a
 file an engine wrote in the project's folder (`media_requests`); the
@@ -970,6 +973,46 @@ def media_requests(catalog: UiCatalog, items: Any) -> list[MediaRequest]:
     return requests
 
 
+def sendable_as_shown(catalog: UiCatalog, data: dict[str, Any]) -> bool:
+    """Whether pressing a card's lock-in button before anything is touched sends an answer the page accepts.
+
+    Only a `components` card with a lock-in button has such a press: an
+    `instant` card has no button, a card without `submit` sends nothing, and
+    an `html` card's answer is whatever its own script last set, which is
+    nothing until the person acts. The page holds the button while a
+    required input is empty (`missing` in `moody/web/src/studio/ui/answer.ts`),
+    required by the node's own `required` or else the catalog's default for
+    it, so every required input in the tree has to start with a value that is
+    not empty. Conditions (`when`) are not followed: an input a condition
+    hides counts as if shown, which can only withhold a card that would have
+    been sendable, never pass one that would not.
+    """
+    if data.get("kind") != KINDS[0] or not data.get("submit") or data.get("instant"):
+        return False
+    components = catalog.components
+
+    def ready(node: Any) -> bool:
+        if isinstance(node, list):
+            return all(ready(child) for child in node)
+        if not isinstance(node, dict) or node.get("type") not in components:
+            return True
+        props = components[node["type"]]["props"]
+        required = node.get("required", props.get("required", {}).get("default", False))
+        if components[node["type"]].get("input") and required is True and node.get("value") in (None, "", []):
+            return False
+        return all(ready(value) for key, value in node.items() if key != "type" and props.get(key, {}).get("kind") == "nodes")
+
+    return ready(data.get("spec"))
+
+
+# What a components card with a lock-in button and no input is told: it would send nothing, so it shows without one
+NOTHING_TO_DECIDE = (
+    "submit is set, but the card has no input, so locking it in would send nothing. A card that only shows something "
+    "(a delivery, results to look at or play) leaves submit and waits out; the next steps go after your message, "
+    "as ask_user."
+)
+
+
 def card(
     catalog: UiCatalog,
     ui_id: str,
@@ -991,8 +1034,9 @@ def card(
 
     Raises:
         Invalid: for a card that is not exactly one of the two kinds, one the catalog does not
-            allow, one over a limit, one that waits for an answer it gives no way to send, or an
-            instant card that is anything but one single choice.
+            allow, one over a limit, one that waits for an answer it gives no way to send, a
+            components card with a lock-in button and no input to send, or an instant card that is
+            anything but one single choice.
     """
     limits = catalog.limits
     problems: list[str] = []
@@ -1043,6 +1087,8 @@ def card(
     if html is None:
         check = Check(catalog, media)
         check.run(components)
+        if submit is not None and not check.inputs:
+            raise Invalid([NOTHING_TO_DECIDE])
         if instant:
             refused = check.single_choice()
             if refused is not None:
@@ -1090,7 +1136,10 @@ DESCRIPTION = (
     "catalog cannot express). With `submit`, the card has a lock-in button of that label, and pressing it sends the "
     "card's values back to you as the person's next message; `waits: true` also ends your turn until they do. For "
     "one choice among a few, `instant: true` in place of `submit` makes the choice itself lock the card: one click "
-    "and it is sent. A card that is not valid is not shown, and the result says what to fix."
+    "and it is sent. A card that is not valid is not shown, and the result says what to fix. Starting values are your "
+    "recommendation: a card whose lock-in would send as it stands locks in with them after a minute unless the person "
+    "touches it, so start every input on the value you would choose. A card that shows a delivery (the finished work "
+    "and what was made for it) has no input and no `submit`: it is to look at and play, never to ask what next."
 )
 HTML_REFERENCE = (
     "The card's document, or a fragment of one, with its style and script inline; it runs in a sandboxed frame with no "
@@ -1159,5 +1208,9 @@ def properties(catalog: UiCatalog) -> dict[str, Any]:
         "height": {
             "type": "integer",
             "description": f"An html card's first height in pixels, {limits['height_min']} to {limits['height_max']}; it then follows the document.",
+        },        "public": {
+            "type": "boolean",
+            "description": "True where the answer has something done in the person's name that others see (publishing, "
+            "posting, sending, sharing): the card then waits for them and never locks in on its own.",
         },
     }

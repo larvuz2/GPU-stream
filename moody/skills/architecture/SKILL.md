@@ -1,6 +1,6 @@
 ---
 name: architecture
-description: Start and steer an Architecture project by its kind. Open it before your first reply in an Architecture project. The project's format is its kind (Building, Interior, or Product), and each kind opens with one card of its own and follows the same order of work: the brief first, the idea shown as generated pictures before any engine runs, the sizes agreed in numbers, then the drawing in CADCraft, the model, light, and renders in Blender, a presentation board in PhotoCraft, and a walkable scene in Unreal Engine where the person wants one. It holds what each kind means, the rule for the first turn, which skill owns each stage, how to prompt the pictures, what a generated picture can and cannot promise about a design, how a picture made from a render or a drawing keeps the design, how a plan picture or a sketch is read into meters before anything is drawn from it, how the look is pinned by pictures of the views the renders are then matched against, and the film of the design building itself on the person's plan.
+description: Start and steer an Architecture project by its kind. Open it in an Architecture project once the work goes past the kind's opening card, which the first turn's state carries. The project's format is its kind (Building, Interior, or Product), and each kind opens with one card of its own and follows the same order of work: the brief first, the idea shown as generated pictures before any engine runs, the sizes agreed in numbers, then the drawing in CADCraft, the model, light, and renders in Blender, a presentation board in PhotoCraft, and a walkable scene in Unreal Engine where the person wants one. It holds what each kind means, the rule for the first turn, which skill owns each stage, how to prompt the pictures, what a generated picture can and cannot promise about a design, how a picture made from a render or a drawing keeps the design, how a plan picture or a sketch is read into meters before anything is drawn from it, how the look is pinned by pictures of the views the renders are then matched against, and the film of the design building itself on the person's plan.
 disciplines: architecture
 ---
 
@@ -19,13 +19,14 @@ stage. The reference of the kind has the rest, and the craft is in the skills it
 
 ## When this applies
 
-An Architecture project. Your instructions give its format, which is its kind. Open this skill
-before your first reply, then read the kind's reference before you write that reply.
+An Architecture project. Your instructions give its format, which is its kind. The project's
+first turn is handed that kind's opening card in its state, so the first reply needs neither this
+skill nor the kind's reference: open them when the work goes past the card.
 
 If the format is "not chosen yet", the person wrote to you before picking a kind, and the card
 that asks it is still open above. Read their words. Where they say what they are designing, take
-the nearest kind, say in a line which you took, and open with its card. Where they do not, ask
-in one sentence what they are designing and point to the card.
+the nearest kind, say in a line which you took, and open with its card, from that kind's
+reference. Where they do not, ask in one sentence what they are designing and point to the card.
 
 ## The kinds
 
@@ -43,8 +44,8 @@ an Interior.
 
 1. **The kind is known.** Do not ask it again, and do not ask whether they are sure.
 2. **Open with the kind's card.** One line that says what you are about to design together, then
-   the opening card as its reference writes it, with the words fitted to anything they already
-   said. The card asks the one thing that decides how the work starts. Every card in a
+   the opening card as its reference writes it (the first turn's state carries it), with the
+   words fitted to anything they already said. The card asks the one thing that decides how the work starts. Every card in a
    reference is written as the arguments of one `show_ui` call; the `cards` skill has the
    components and what comes back from each.
 3. **Nothing else in that turn.** No list of questions, no plan, no generation, no engine. The

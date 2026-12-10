@@ -51,8 +51,8 @@ generate_image(model="storyboard", prompt="<the grid prompt>",
 
 - References: the sheets of every character in the chunk in the costume they wear in it, a face
   entry for anyone in close-up, the props that matter, and the location plate. From the second
-  chunk on, add the previous chunk's end frame (`@p1-c01-end`) so the first panel picks up where
-  it left off.
+  chunk on, add the previous chunk's end frame (`@p1-c01-end`, taken with `video_frame` as
+  takes.md shows) so the first panel picks up where it left off.
 - References are pictures only; the tool names each for the model, and you write tags.
 - `look: true`: check the panel count, the order, the faces against the sheets, and that no
   text but the numbers appeared, before you show it. Compare each panel's shot size with the
