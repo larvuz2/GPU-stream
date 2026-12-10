@@ -35,14 +35,14 @@
  * why it carries no icon to keep it by.
  * @module
  */
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { FileText, ImageOff, Maximize2, Music } from 'lucide-react';
-import { Dialog } from '../components/Dialog';
 import type { PreviewItem } from '../lib/api';
 import { cx } from '../lib/cx';
 import type { Picture } from './calls';
 import { FileLink, SaveLink } from './FileLink';
 import { LiveAudio } from './LiveAudio';
+import { PictureDialog } from './PictureDialog';
 import { videoAddress } from './present';
 import { VideoPlayer } from './VideoPlayer';
 
@@ -313,7 +313,6 @@ function PreviewFile({ file, save = false }: PreviewFileProps) {
 function PreviewPicture({ file, save }: PreviewFileProps) {
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
-  const title = useId();
   if (failed) {
     return <Gone name={file.name} />;
   }
@@ -347,20 +346,15 @@ function PreviewPicture({ file, save }: PreviewFileProps) {
           <SaveLink media={file} />
         </div>
       ) : null}
-      <Dialog
+      <PictureDialog
         open={open}
         onClose={() => {
           setOpen(false);
         }}
-        labelledBy={title}
-        wide
-      >
-        <p id={title} className="mono truncate pr-10 text-xs text-muted">
-          {file.name}
-          {file.width === undefined || file.height === undefined ? '' : ` · ${file.width} × ${file.height}`}
-        </p>
-        <img src={file.url} alt={file.name} className="mt-3 max-h-[72dvh] w-full rounded-lg bg-black object-contain" />
-      </Dialog>
+        url={file.url}
+        name={file.name}
+        detail={file.width === undefined || file.height === undefined ? undefined : `${file.width} × ${file.height}`}
+      />
     </div>
   );
 }

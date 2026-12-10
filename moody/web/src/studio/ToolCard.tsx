@@ -31,9 +31,10 @@ import type { Media } from '../lib/api';
 import { cx } from '../lib/cx';
 import { clock } from '../lib/format';
 import { callOutcome, stretchLabel, type Call, type Step, type Stretch } from './calls';
-import { FileLink, SaveLink } from './FileLink';
+import { SaveLink } from './FileLink';
 import { useNow } from './hooks';
 import { MediaView } from './MediaView';
+import { PictureDialog } from './PictureDialog';
 import { StepPictures } from './PreviewCard';
 import { noteHead, noteTail } from './present';
 import { ThinkingNote } from './ThinkingNote';
@@ -245,7 +246,7 @@ interface MediaTileProps {
 }
 
 /**
- * Renders one file a tool produced: an image opens full size in a new tab, a video plays inline.
+ * Renders one file a tool produced: an image opens larger in a dialog over the page ({@link PictureDialog}), a video plays inline.
  * While it shows, each can be kept by a faint icon ({@link SaveLink}): at the end of a sound's or
  * a document's row, and under the corner of a picture or a video.
  *
@@ -254,6 +255,8 @@ interface MediaTileProps {
  */
 function MediaTile({ media, single }: MediaTileProps) {
   const [gone, setGone] = useState(false);
+  const [large, setLarge] = useState(false);
+  const name = media.name ?? media.kind;
   const fail = (): void => {
     setGone(true);
   };
@@ -269,20 +272,31 @@ function MediaTile({ media, single }: MediaTileProps) {
   return (
     <div className={cx('min-w-0', width)}>
       {media.kind === 'image' ? (
-        <FileLink
-          href={media.url}
-          name={media.name ?? media.kind}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={cx('block', frame)}
-        >
-          <MediaView
-            media={media}
-            cover
-            className="aspect-[3/2] w-full transition-transform duration-300 hover:scale-[1.02]"
-            onFail={fail}
+        <>
+          <button
+            type="button"
+            className={cx('block w-full', frame)}
+            aria-label={`Open ${name} larger`}
+            onClick={() => {
+              setLarge(true);
+            }}
+          >
+            <MediaView
+              media={media}
+              cover
+              className="aspect-[3/2] w-full transition-transform duration-300 hover:scale-[1.02]"
+              onFail={fail}
+            />
+          </button>
+          <PictureDialog
+            open={large}
+            onClose={() => {
+              setLarge(false);
+            }}
+            url={media.url}
+            name={name}
           />
-        </FileLink>
+        </>
       ) : (
         <div className={frame}>
           <MediaView media={media} className="aspect-video w-full" onFail={fail} />
