@@ -13,15 +13,16 @@
  * `<script type="application/json" id="site-data">` element ({@link SITE_DATA_ID}): the site's
  * directory (every page's slug, cluster, and link label, which the footer and the hubs list), the
  * year the copyright line names, and on a content page that page's record and its related pages'
- * cards. The landing page and the content pages' script read it (`mount.tsx`) and check it into
- * {@link SiteData} here, so nothing renders from a shape it did not check, and no page's script
- * imports the registry.
+ * cards, or on a legal page that page's record. The landing page and the content pages' script
+ * read it (`mount.tsx`) and check it into {@link SiteData} here, so nothing renders from a shape it
+ * did not check, and no page's script imports the registry or the legal copy.
  *
  * The block is data, not a script: the browser does not run it, which is why the site's content
  * policy, which allows no inline script, lets it be inline.
  * @module
  */
 import { arrayOf, isNumber, isRecord, isString } from '../lib/narrow';
+import { isLegalSlug, type LegalDocument, type LegalSection } from './legal';
 import { SLUGS, type Slug } from './slugs';
 import {
   CLUSTERS,
@@ -67,8 +68,10 @@ export interface SiteData {
   year: number;
   /** Every content page, in the registry's order. */
   directory: readonly PageLink[];
-  /** On a content page, that page; absent on the landing page and the 404 page. */
+  /** On a content page, that page; absent on every other page. */
   page?: PageView;
+  /** On a legal page (`legal.ts`), that page's record; absent on every other page. */
+  legal?: LegalDocument;
 }
 
 /**
@@ -121,6 +124,18 @@ export function siteData(pages: readonly ContentPage[], year: number, page?: Con
     return target === undefined ? [] : [{ ...pageLink(target), description: target.description }];
   });
   return { year, directory, page: { content: page, related } };
+}
+
+/**
+ * The data block of a legal page's document.
+ *
+ * @param pages Every content page, which the footer links.
+ * @param year The build's year.
+ * @param legal The legal page.
+ * @returns The data.
+ */
+export function legalData(pages: readonly ContentPage[], year: number, legal: LegalDocument): SiteData {
+  return { ...siteData(pages, year), legal };
 }
 
 /**
@@ -285,6 +300,36 @@ function isPageView(value: unknown): value is PageView {
 }
 
 /**
+ * Whether a value is a section of a legal page.
+ *
+ * @param value The value to check.
+ * @returns `true` for a {@link LegalSection}.
+ */
+function isLegalSection(value: unknown): value is LegalSection {
+  return (
+    isRecord(value) &&
+    isString(value.heading) &&
+    isStrings(value.paragraphs) &&
+    (value.bullets === undefined || isStrings(value.bullets))
+  );
+}
+
+/**
+ * Whether a value is a legal page's record.
+ *
+ * @param value The value to check.
+ * @returns `true` for a {@link LegalDocument}.
+ */
+function isLegalDocument(value: unknown): value is LegalDocument {
+  return (
+    isRecord(value) &&
+    isLegalSlug(value.slug) &&
+    [value.title, value.description, value.lede].every(isString) &&
+    arrayOf(isLegalSection)(value.sections)
+  );
+}
+
+/**
  * Reads a data block's text into the data it holds.
  *
  * @param text The block's text, or `null` where the document has none.
@@ -302,6 +347,9 @@ export function parseSiteData(text: string | null): SiteData | null {
   }
   if (!isRecord(value) || !isNumber(value.year) || !arrayOf(isPageLink)(value.directory)) {
     return null;
+  }
+  if (value.legal !== undefined) {
+    return isLegalDocument(value.legal) ? { year: value.year, directory: value.directory, legal: value.legal } : null;
   }
   if (value.page === undefined) {
     return { year: value.year, directory: value.directory };

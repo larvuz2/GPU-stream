@@ -25,6 +25,10 @@
  * conversation carries on where it is. A click outside does not close it; Escape and its close
  * button do, and what that leaves is the studio's to say. In the demo every way signs in at once,
  * with no Supabase project.
+ *
+ * Under the form a quiet line says that continuing accepts the Terms of Service and the Privacy
+ * Policy (`site/legal.ts`), each linked in a new tab, so following one leaves the dialog, and a
+ * guest's conversation behind it, where they were.
  * @module
  */
 import { useEffect, useId, useRef, useState, type SubmitEvent, type ReactNode } from 'react';
@@ -34,6 +38,8 @@ import { brand, catalog } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { supabaseConfig } from '../lib/env';
 import { DASHBOARD_PATH, dashboardUrl, loadSupabase, signInWays, type SignInWays } from '../lib/supabase';
+import { LEGAL_LINKS } from '../site/legal';
+import { pagePath } from '../site/links';
 import { BrandMark } from './Brand';
 import { Dialog } from './Dialog';
 import { MoodyLogo } from './Moody';
@@ -576,7 +582,30 @@ function AuthForm({ mode, ways, titleId, ledeId, onModeChange, guest }: AuthForm
           {signingUp ? 'Sign in' : 'Create an account'}
         </button>
       </p>
+      <LegalNote />
     </div>
+  );
+}
+
+/**
+ * Renders the line under the form that continuing accepts the legal pages, each linked.
+ *
+ * @returns The line.
+ */
+function LegalNote() {
+  return (
+    <p className="mt-4 text-center text-xs leading-relaxed text-faint">
+      By continuing, you agree to the{' '}
+      {LEGAL_LINKS.map((link, index) => (
+        <span key={link.slug}>
+          {index === 0 ? null : ' and '}
+          <a href={pagePath(link.slug)} target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-fg">
+            {link.label}
+          </a>
+        </span>
+      ))}
+      .
+    </p>
   );
 }
 

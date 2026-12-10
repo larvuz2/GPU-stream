@@ -15,8 +15,9 @@
  * column is the landing page's sections and the pages about Moody itself (pricing, about); a column
  * per cluster then links every content page the directory lists (`site/data.ts`), so each page links
  * every other from the static markup. It closes on the wordmark at the width of the page, as a
- * static drawing. The copyright year is the build's, read from the page's data, so the markup the
- * server wrote and the one the browser renders agree in every year.
+ * static drawing. The copyright line carries the links to the legal pages (`site/legal.ts`). The
+ * copyright year is the build's, read from the page's data, so the markup the server wrote and the
+ * one the browser renders agree in every year.
  * @module
  */
 import { ArrowRight } from 'lucide-react';
@@ -25,6 +26,7 @@ import { MoodyMotion } from '../components/Moody';
 import { brand, catalog } from '../lib/catalog';
 import { ANIMATION, GRID_COLS, GRID_ROWS, RAW, type View } from '../lib/moody';
 import { clusterGroups, type PageLink } from '../site/data';
+import { LEGAL_LINKS } from '../site/legal';
 import { pagePath, sectionHref, type SiteLinks } from '../site/links';
 
 /** The call to action's view of the wordmark: its width, and the height its pixels fall through. */
@@ -167,9 +169,22 @@ export function Footer({ links, directory, year }: FooterProps) {
             Product names on this page are trademarks of their owners, and {brand} is not affiliated with them. The
             artwork is illustrative, made for this page, and is not anyone&apos;s project.
           </p>
-          <p>
-            © {year} {brand}
-          </p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <p>
+              © {year} {brand}
+            </p>
+            <nav aria-label="Legal">
+              <ul className="flex flex-wrap gap-x-5 gap-y-2">
+                {LEGAL_LINKS.map((link) => (
+                  <li key={link.slug}>
+                    <a href={pagePath(link.slug)} className="rounded transition-colors hover:text-fg">
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </div>
         </div>
         <svg
           viewBox={`0 0 ${GRID_COLS} ${GRID_ROWS}`}

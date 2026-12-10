@@ -30,6 +30,13 @@
 # /play/ is served as it is, since a rewrite without force never shadows one. Any other path is a
 # 404, answered with the site's 404 page (dist/404.html), which Netlify serves for a missing path
 # without a rule here.
+# The privacy policy's address is /privacy/; this older spelling of it, given out to a sign-in
+# provider's review, forwards there.
+[[redirects]]
+  from = "/privacypolicy"
+  to = "/privacy/"
+  status = 301
+
 [[redirects]]
   from = "/play/*"
   to = "/play/index.html"
