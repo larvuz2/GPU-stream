@@ -331,13 +331,12 @@ from definitions import (
     Skill,
     agents_directory,
     agents_for,
+    deployed_skills,
     kind_reference,
     matching,
     opening_card,
     operators,
     read_agents,
-    read_skills,
-    skills_directory,
     skills_for,
 )
 from generation import (
@@ -3254,7 +3253,7 @@ class Agent:
     @classmethod
     def for_deployment(cls, sessions: Sessions) -> Agent:
         """The agent as the deployment configures it: the loops, fal where there is a key, the skills, and the subagents."""
-        skills = read_skills(skills_directory())
+        skills = deployed_skills()
         return cls(
             sessions,
             sdk_loop,
@@ -3406,7 +3405,7 @@ class Agent:
                 ],
                 unasked=unasked,
                 subagents=self.subagents(project, offered, loop),
-                skills=[(skill.name, skill.directory) for skill in offered],
+                skills=offered,
             )
 
         if loop == CLAUDE_SDK:

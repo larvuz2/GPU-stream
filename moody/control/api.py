@@ -86,7 +86,7 @@ from admin import DEFAULT_PERIOD, TURN_ROWS, Gate, Reports
 import billing
 import genui
 import relay
-from definitions import AgentSpec, Skill, agents_directory, agents_for, operators, read_agents, read_skills, skills_directory, skills_for
+from definitions import AgentSpec, Skill, agents_directory, agents_for, deployed_skills, operators, read_agents, skills_for
 from guest import PROMPT_CHARACTERS, Guests, Turnstile, client_address
 from launcher import origin
 from service import MEDIA_LIMIT_BYTES, Catalog, Config, Refused, Sessions, User
@@ -522,7 +522,7 @@ def create_app(
     (`agent.deployed_providers`) unless `guests` is given.
     """
     if skills is None:
-        skills = read_skills(skills_directory())
+        skills = deployed_skills()
     if agents is None:
         agents = read_agents(agents_directory())
     if derived is None:

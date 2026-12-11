@@ -49,8 +49,8 @@ offered, and the agent's loop (the Claude Agent SDK, `moody/control/loop.py`) lo
 docblocks are the reference. What a writer needs to know:
 
 - **Only the description is always in context.** At the start of a turn the skills the project is
-  offered are copied, each folder whole, into the turn's working directory, and the loop lists
-  them to the agent by name and `description`. Nothing else of a skill is in the prompt. So the
+  offered are copied, each folder but its fonts, archives, and schemas, into the turn's working
+  directory, and the loop lists them to the agent by name and `description`. Nothing else of a skill is in the prompt. So the
   description is what the agent decides by: a skill whose description does not say when it
   applies is not opened when it should be. No description asks to be read before the agent's
   first reply: the agent writes its first words, then opens a skill in the same step.
@@ -180,6 +180,63 @@ and saw do what the skill says. That rule is what makes a skill worth more than 
 4. **It reads well as it reaches the model.** Read the description alone, as the loop lists it:
    would the agent open the skill for the request of step 3? Then the body, then each reference at
    the stage that sends the agent to it. Cut what the agent did not need in step 3.
+
+## Skills taken from upstream
+
+Some skills are Anthropic's, from its public skills repository
+(<https://github.com/anthropics/skills>): `docx`, `pptx`, `xlsx`, `pdf`, `frontend-design`,
+`web-artifacts-builder`, `theme-factory`, `canvas-design`, `algorithmic-art`,
+`slack-gif-creator`, and `internal-comms`. They live apart from Moody's own:
+
+```text
+moody/skills-upstream/
+  lock.json                      the repository, the commit, every upstream skill, and per skill taken its files' hashes
+  anthropic/<name>/              the skill's folder, byte for byte upstream's, its LICENSE.txt among the files
+  anthropic/THIRD_PARTY_NOTICES.md   upstream's notices for what its skills' scripts use
+  overlays/<name>.md             Moody's word on the skill
+```
+
+Never edit a file under `anthropic/`: `moody/control/upstream_skills.py --check` (a pre-commit
+hook and a test) fails on any byte, file, or executable bit the lock does not record. What Moody
+has to say goes in the overlay, which opens with the same front matter as a skill of its own:
+
+| Field | Meaning |
+|---|---|
+| `description` | Required. What the agent always sees of the skill, in place of upstream's, which speaks of claude.ai and tools Moody does not have. Say when it applies and which Moody skill or tool takes what it does not. |
+| `disciplines` | Which projects read it, as for a Moody skill. |
+
+The overlay's text, after the license comment, is a short "In Moody" section that the agent reads
+before upstream's text, which follows unchanged (`read_upstream_skills` in
+`moody/control/definitions.py`; both loops hand the agent that order). It says, for this skill
+only, what differs here and wins where the two disagree: commands run with `workspace` in the
+project's folder; results are kept with `library_keep` and shown with `preview`; a page is
+published with `artifact` under its rules (one self-contained page up to 1 MB, only the hosts its
+description lists); and what upstream calls preinstalled may be missing. It never repeats what
+the studio skill already says. Where the overlay names the skill's own files as the workspace holds
+them, it writes `{skill_dir}`: the loader writes in its place the folder the workspace holds that
+skill's files in (`workspace_skill_directory`, under `WORKSPACE_SKILLS`), the one place that path
+is said. The base directory the Skill tool gives is only for reading the skill's text.
+
+A turn on the SDK's loop copies every offered skill into its working directory, opened or not, so
+the copy leaves out the files only a skill's scripts use (fonts, archives, XML schemas:
+`SCRIPT_FILES` in `moody/control/loop.py`), about 8 MB of the 9.5 MB vendored; the Moody loop reads
+the files where they are. The tests hold each overlay's description to 320 characters and the
+vendored skills' descriptions in one project to 3,200 together.
+
+- **Update.** A scheduled workflow (`.github/workflows/moody-skills.yaml`) syncs weekly and opens a
+  pull request with what changed; nothing reaches the default branch unreviewed, since upstream's
+  text is instructions the agent follows. By hand:
+  `python moody/control/upstream_skills.py [--ref <branch, tag, or commit>]`, then read the diff and
+  the overlays of the skills that changed. The sync refuses a taken skill whose `LICENSE.txt` is not
+  the Apache License 2.0's terms, and any change to a taken skill's license text until
+  `--accept-license-changes` says a maintainer read it.
+- **Add one.** Only a skill that carries Apache-2.0's `LICENSE.txt` (upstream's `doc-coauthoring`
+  carries none, so it is not taken): run the sync with `--add <name>`, write
+  `overlays/<name>.md`, and add the name to `TAKEN` in `moody/control/test_upstream_skills.py`.
+  The name must be neither a Moody skill's (`deployed_skills` refuses the pair) nor a catalog
+  app's, whose skill is its operator's.
+- **Remove one.** Run the sync with `--remove <name>`, delete its overlay, and drop it from the
+  test's list.
 
 ## Moving a skill to its own repository
 

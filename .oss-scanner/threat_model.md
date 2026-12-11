@@ -198,6 +198,17 @@
   engine start), and a call with no price is refused rather than run unpriced. A model steered by what it reads can
   therefore spend the account's credits on its own work, which is the account's power, never another's, and bounded
   by its balance and each turn's limits; it cannot publish, merge, or write to the person's services without them.
+- Moody's skills taken from Anthropic's skills repository (`moody/skills-upstream`, `moody/control/upstream_skills.py`,
+  `definitions.read_upstream_skills`): third-party text the agent reads as instructions, and scripts it may run. They
+  enter only as files committed here, byte for byte upstream's at the commit `lock.json` pins, changed by a pull
+  request a maintainer reviews (the weekly workflow `.github/workflows/moody-skills.yaml` proposes one and never
+  pushes the default branch) and checked against the lock by a pre-commit hook and the tests; a skill is taken only
+  under the Apache License 2.0's terms, and a change to its license text stops the sync. Their text steers the agent
+  as Moody's own skills do, with the same tools and approvals and no more; Moody's overlay is read before it and
+  overrides it. Their scripts run only as the account's own commands do, in the project's workspace or an engine
+  (`workspace`, `engine_exec`); the loops copy and read their files as text and execute nothing (`Workspace.offer`, `located`), so a
+  vendored script reaches no secret of the control plane. A change upstream that would widen this is a change to
+  this model and is reviewed as one.
 - Moody's shaders (`moody/control/shaders.py`, `shader_raster.py`, `shader_player.html`; the agent's
   `shader_check` and `shader_render`): GLSL the model writes, which a person's words or a file it read can steer,
   is bundled with the vendored library of `moody/skills/shaders`, compiled by `glslangValidator`, and drawn by Mesa's
