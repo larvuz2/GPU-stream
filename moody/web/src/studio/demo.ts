@@ -490,9 +490,9 @@ function demoWeb(scene: string | null, opened: number): DemoWeb | null {
 const EMBER_RIDGE: UnrealProject = {
   path: '/home/ubuntu/workspace/projects/demo-game/ember-ridge/EmberRidge.uproject',
   name: 'EmberRidge',
-  engine_association: '5.8',
+  engine_association: '5.9',
   version: 'same',
-  opens: 'Saved with Unreal Engine 5.8, this engine’s version: it opens as it is.',
+  opens: 'Saved with Unreal Engine 5.9, this engine’s version: it opens as it is.',
   cpp_modules: ['EmberRidge'],
   plugins: ['CommonUI', 'EnhancedInput', 'GameplayAbilities', 'ModelingToolsEditorMode'],
   plugins_to_check: [],
@@ -1574,13 +1574,13 @@ function gameEvents(start: number, cloned: number, engine: Session): Scheduled[]
     later(3, {
       turn_id: second,
       kind: 'tool_end',
-      data: { call_id: 'g3', ok: true, summary: 'EmberRidge (5.8, C++)' },
+      data: { call_id: 'g3', ok: true, summary: 'EmberRidge (5.9, C++)' },
     }),
     later(5, {
       turn_id: second,
       kind: 'text',
       data: {
-        text: 'Found it: **EmberRidge**, in `projects/demo-game/ember-ridge`.\n- **Unreal Engine 5.8**, this engine’s version, so it opens as it is.\n- **C++**: one module, `EmberRidge`, which compiles for Linux before the editor opens. The first build takes the longest.\n- **4 plugins**: Common UI, Enhanced Input, Gameplay Abilities, and Modeling Tools.\n- **Git LFS** for the assets, 3.2 GB in all.',
+        text: 'Found it: **EmberRidge**, in `projects/demo-game/ember-ridge`.\n- **Unreal Engine 5.9**, this engine’s version, so it opens as it is.\n- **C++**: one module, `EmberRidge`, which compiles for Linux before the editor opens. The first build takes the longest.\n- **4 plugins**: Common UI, Enhanced Input, Gameplay Abilities, and Modeling Tools.\n- **Git LFS** for the assets, 3.2 GB in all.',
       },
     }),
     later(6, {

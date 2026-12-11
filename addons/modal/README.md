@@ -920,7 +920,7 @@ prints a new one.
 
 ### The editor, installed
 
-The editor is Epic's precompiled Linux download (5.9 Preview now), unpacked
+The editor is Epic's precompiled Linux download (5.9), unpacked
 into `UNREAL_ROOT` as the image's lowest layer above the base
 (`editor_layer`, `unreal/unpack.sh`, without debug symbols), so each session
 starts with it in seconds from Modal's image cache, as a machine of its own.
@@ -933,11 +933,13 @@ The download is made once, by an operator with an Epic account:
 2. Keep it for every session and build the image with it:
 
    ```bash
-   addons/modal/selkies-modal unreal-editor users/<user id>/Downloads/Linux_Unreal_Engine_5.9.0-preview-2.zip
+   addons/modal/selkies-modal unreal-editor users/<user id>/Downloads/Linux_Unreal_Engine_5.9.0.zip
    ```
 
    It copies the file within the Volume to `shared/unreal/` and builds the
-   Unreal image; the newest download there is the one installed. Deploy the
+   Unreal image; the newest download there is the one installed, by its
+   version, a release above every preview of that version
+   (`unreal_editor_archive`). Deploy the
    control plane after it, which picks the image up at its next container.
 
 Until a download is kept, the image is the desktop alone, and

@@ -1081,7 +1081,7 @@ export const enginePages: readonly ContentPage[] = [
         heading: 'Play your Unreal game in a browser',
         paragraphs: [
           'Ask the agent for a link and the running machine packages the project for the web, so anyone can play it in a browser with no machine running; the Share button in the Screen’s header holds the link and stops it. The first publish takes several minutes; after that, each turn of the agent that changed the project publishes it again, so the link always plays the project as it is.',
-          'Epic’s web platform is a preview, so the browser build leaves out Nanite, virtual shadow maps, and hardware ray tracing, and lights with a mobile renderer rather than Lumen. Chrome and Edge on a computer are the browsers it supports, Safari on a Mac works, and phones and tablets show a warning first.',
+          'Epic’s web platform is Experimental, so the browser build leaves out Nanite, virtual shadow maps, and hardware ray tracing, and lights with a mobile renderer rather than Lumen. Chrome and Edge on a computer are the browsers it supports, Safari on a Mac works, and phones and tablets show a warning first.',
         ],
       },
       {

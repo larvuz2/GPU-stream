@@ -8,7 +8,7 @@ mechanism.
 
 ## The editor, installed (2026-11-30)
 
-The engine offers one version, Unreal Engine 5.9 Preview, and no longer asks
+The engine offers one version, Unreal Engine 5.9, and no longer asks
 for a GitHub account linked to Epic. The editor is Epic's precompiled Linux
 download, made once by an operator signed in to Epic in an Unreal session, kept
 on the workspace Volume (`shared/unreal/`, `selkies-modal unreal-editor`), and
@@ -39,11 +39,13 @@ to the Unreal view is under What is open, below.
 
 ## What was measured and found (2026-11-24)
 
-**Unreal versions.** 5.8.4 is the current release (2026-10-20). 5.9 is in
-preview (Preview 2, 2026-11-19), with an MCP server that starts with the editor
-and an in-editor assistant; Epic calls it a release for next year. The engine
-targets 5.8.4 and moves to 5.9 when it is released, when the agent can drive
-the editor through that MCP server.
+**Unreal versions.** 5.9 is released, and it is the version the engine runs.
+Its MCP server starts with the editor, and Epic still labels Unreal MCP
+Experimental; the editor's Python is 3.13. Its Web platform (WebAssembly and
+WebGPU) is Experimental and for code-based projects, and builds with
+Emscripten SDK 6.0.10, the release `EMSDK_VERSION` in `addons/modal/sandbox.py`
+pins. The measurements in this file that name 5.9 were taken on Preview 2
+(2026-11-19), which also had an in-editor assistant.
 
 **GPU graphics on Modal.** In a Sandbox whose image sets
 `NVIDIA_DRIVER_CAPABILITIES=all`, Modal mounts NVIDIA's graphics libraries and
@@ -86,7 +88,7 @@ it is offered to the public.
 | Picture | Two streams of one machine, `Desktop` (files, the GitHub client, Blender, the browser for Epic and Fab sign-ins) and `Unreal` (the editor's own stream, a placeholder page until it streams). The studio's Screen panel switches between them with a toggle (Alt+1, Alt+2), both kept loaded, and the agent switches it too (a `screen` event). |
 | Transport | The editor's stream is WebRTC. Its signalling and player page pass Modal's HTTPS proxy; its media goes through a TURN relay inside the Sandbox, reached over TCP through a raw port Modal exposes (`unencrypted_ports`), with per-session credentials. |
 | Blender and Unreal | One machine, one project folder. A Blender add-on exports the selection (glTF, or FBX for rigs) into the project's `bridge/` folder and asks the editor to import it through its Remote Control API on loopback, which runs the import in the editor's Python; the editor sends back the same way to Blender's Python spool. No network between machines is needed for the hand-off. |
-| The agent | Drives the editor through the Remote Control API and its Python now, and through the editor's MCP server on 5.9. |
+| The agent | Drives the editor through the Remote Control API and its Python, and through the editor's MCP server. |
 
 ## A studio's existing project
 
@@ -140,10 +142,9 @@ new opens it, since Moody's GitHub App makes no repositories), linked, and
 cloned at the engine's next start or in the GitHub client, with the project
 copied into the clone.
 
-**Versions.** The engine runs one current version, 5.8.4 now, which carries
-Epic's Unreal MCP server (experimental in 5.8); 5.9 becomes the default when it
-is released, and is offered as a preview only where Epic publishes its image.
-A project is never converted on the team's own branches:
+**Versions.** The engine runs one version, Unreal Engine 5.9, which carries
+Epic's Unreal MCP server (Experimental in 5.9). A project is never converted
+on the team's own branches:
 
 | The project was saved with | What the engine does |
 | --- | --- |
@@ -320,8 +321,8 @@ against stand-ins for it.
   that starts while an Unreal engine runs asks the machine once for its
   projects and tells the agent which it has not looked at yet. The `unreal`
   skill holds the onboarding, step by step.
-- **The studio.** The catalog lists Unreal Engine 5.8 as `byol`, labeled "Your
-  Epic account" on the landing page. Start in the Environment panel says what
+- **The studio.** The catalog lists Unreal Engine 5.9 as `available`, labeled
+  "Your Epic account" on the landing page. Start in the Environment panel says what
   the engine comes with, and where the editor would not come, shows the steps
   that link GitHub to Epic with "Connect Epic"; nothing of it is needed to
   start. A running Unreal engine's card says "Cloning …" while the engine

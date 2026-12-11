@@ -279,6 +279,8 @@ UNREAL_ROOT = "/opt/unreal"
 # session's image is unpacked from (`editor_layer`), and the name Epic gives them
 UNREAL_EDITOR_FOLDER = "shared/unreal"
 UNREAL_EDITOR_ARCHIVE = re.compile(r"Linux_Unreal_Engine_[0-9A-Za-z._-]+\.zip")
+# The words of a download's tag that make it a pre-release, which its version's release outranks (`editor_archive_rank`)
+UNREAL_PRERELEASE_TAG = re.compile(r"preview|(?<![a-z])rc(?![a-z])|beta|alpha|early", re.IGNORECASE)
 
 PORT = 8080
 WORKSPACE = "/home/ubuntu/workspace"
@@ -1080,8 +1082,10 @@ def unreal_desktop(image: modal.Image) -> modal.Image:
 def unreal_editor_archive() -> str | None:
     """The newest of Epic's Linux downloads of the editor kept in `UNREAL_EDITOR_FOLDER`, by its name, or `None`.
 
-    Newest is by the numbers in the name, so `5.9.0-preview-2` comes after
-    `5.9.0-preview-1`.
+    Newest is by the version in the name first, then a release above every
+    pre-release of that version, then the numbers of the pre-release's tag
+    (`editor_archive_rank`): `5.9.0_preview-2` comes after `5.9.0_preview-1`,
+    `5.9.0` after both, and `5.9.1` or `5.10.0_preview-1` after all three.
     """
     volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
     try:
@@ -1090,7 +1094,23 @@ def unreal_editor_archive() -> str | None:
         return None
     names = [PurePosixPath(entry.path).name for entry in entries]
     archives = [name for name in names if UNREAL_EDITOR_ARCHIVE.fullmatch(name)]
-    return max(archives, key=lambda name: [int(part) for part in re.findall(r"\d+", name)], default=None)
+    return max(archives, key=editor_archive_rank, default=None)
+
+
+def editor_archive_rank(name: str) -> tuple[tuple[int, ...], bool, tuple[int, ...]]:
+    """Where a download named `Linux_Unreal_Engine_<version>[<tag>].zip` ranks: its version, whether it is a release, its tag's numbers.
+
+    The version is the dotted numbers after `Linux_Unreal_Engine_`; whatever
+    follows them is the tag. A tag naming a pre-release (`preview-2`, `RC1`,
+    beta, alpha, early access) ranks below the version's release, which has no
+    tag, so a preview's number never lifts it above the release it precedes.
+    """
+    stem = name.removeprefix("Linux_Unreal_Engine_").removesuffix(".zip")
+    version = re.match(r"\d+(?:\.\d+)*", stem)
+    numbers = version.group(0) if version else ""
+    tag = stem[len(numbers) :]
+    release = not UNREAL_PRERELEASE_TAG.search(tag)
+    return (tuple(int(part) for part in numbers.split(".") if part), release, tuple(int(part) for part in re.findall(r"\d+", tag)))
 
 
 def editor_layer(archive: str, folder: str = UNREAL_EDITOR_FOLDER) -> modal.Image:

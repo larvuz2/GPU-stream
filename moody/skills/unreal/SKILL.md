@@ -39,7 +39,7 @@ counts, from one `unreal_mcp` `toolsets` call with no engine_id.
 
 - `engine_start` with `unreal` needs a tier with a GPU (`cpu` has none) and nothing else: no
   repository, no link. The machine has Unreal
-  Engine 5.9 Preview installed.
+  Engine 5.9 installed.
 - It streams two views of one machine, which the person switches between with the toggle on the
   Screen panel (Alt+1, Alt+2), and you with `engine_show`:
   - **Desktop**: the project's files, Firefox (open on Epic's sign-in page at start), Blender with
@@ -336,7 +336,7 @@ several minutes; later ones are shorter. Once published, Moody publishes again b
 each of your turns that changed the project, so the link always plays it as it is: never call
 it again just to update the link.
 
-What the browser does not carry over (Epic's web platform is a preview):
+What the browser does not carry over (Epic's web platform is Experimental):
 
 - No Nanite: meshes draw their fallback mesh, so a Nanite-only mesh needs a fallback that looks
   right. No virtual shadow maps (cascaded shadows instead) and no hardware ray tracing.
