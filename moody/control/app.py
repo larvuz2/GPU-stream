@@ -10,12 +10,18 @@ project's library files that have none, `Sessions.make_thumbnails`), each in a
 container of its own so a request never holds one, and `TurnWorker` runs one
 turn of a project's agent (`agent.py`), which can take minutes. `publish_job`
 publishes an Unreal project to the web from its running machine
-(`Sessions.publish_web`), which takes minutes the first time, and `play` is the
-public site that serves what was published (`playsite.py`): an origin of its
-own, with the workspace Volume mounted read-only, whose address the API
-learns as it learns its own (`own_address`). `reconcile`
+(`Sessions.publish_web`), which takes minutes the first time; `handover_job`
+moves an Unreal project between its machine without a picture and its machine
+with the editor's (`Sessions.run_handover`), a few minutes each way; and
+`play` is the public site that serves what was published (`playsite.py`): an
+origin of its own, with the workspace Volume mounted read-only, whose address
+the API learns as it learns its own (`own_address`), and which also answers at
+a custom domain where the deploy names one (`PLAY_DOMAIN`). `reconcile`
 runs once a minute and is the service's upkeep (`Sessions.reconcile`). `check`
-is for an operator: it starts and stops one session the way the service does.
+is for an operator: it starts and stops one session the way the service does,
+and so is `publish_catalog`, which publishes the ready-made catalog from a
+staging folder of the workspace Volume, mounted read-only as `play` and
+`publish_job` mount it (`catalog.publish`).
 
 `api` keeps its container for `API_IDLE_SECONDS` after its last request. A new
 container's first answer takes 7.5 to 9.6 seconds against a quarter to half a
@@ -131,6 +137,7 @@ MODULES = (
     "edits.py",
     "browser.py",
     "game.py",
+    "catalog.py",
     "genui.py",
     "launcher.py",
     # The check of the vendored skills, which the launcher runs on the agent's workspace image as it builds it
@@ -160,8 +167,19 @@ TURN_IDLE_SECONDS = 1200
 # How long a publish's job may run: past the bound its command has on the machine (`service.PUBLISH_SECONDS`, 45
 # minutes) and the wait for its build to show (`service.BUILD_ARRIVAL_SECONDS`), so the job writes how it ended
 PUBLISH_JOB_SECONDS = 3000
-# Where the play site and the publish job mount the workspace Volume, read-only
+# Where the play site, the publish job, and the hand-over job mount the workspace Volume, read-only
 PLAY_ROOT = "/workspace"
+# How long an Unreal project's hand-over between machines may run: every bound of its steps together
+# (`service.HANDOVER_SECONDS`), past which a hand-over still marked under way is taken as lost
+HANDOVER_JOB_SECONDS = 1200
+# The custom domain the play site answers at besides Modal's own address (`play.moody.tools`), read from the shell
+# that deploys: Modal attaches a domain to a web function when the app is deployed, so the Secret, which reaches only
+# the running containers, cannot name it. Empty, the play site has Modal's address alone
+PLAY_DOMAIN = os.environ.get("MOODY_PLAY_DOMAIN", "").strip()
+# How long publishing the ready-made catalog may run: thousands of small files, uploaded a few at a time
+CATALOG_PUBLISH_SECONDS = 3600
+# The folder of the workspace Volume that holds every person's own files, which a catalog is never published from
+PEOPLE_FOLDER = "users"
 
 T = TypeVar("T")
 
@@ -352,9 +370,12 @@ class ModalJobs:
     def publish(self, project_id: str, if_changed: bool, claimed: str | None) -> None:
         publish_job.spawn(project_id, if_changed, claimed)
 
+    def handover(self, project_id: str, started: str) -> None:
+        handover_job.spawn(project_id, started)
 
-def sessions(sees_build: Callable[[str], bool] | None = None) -> Any:
-    """The service, or nothing while no Supabase project is configured; `sees_build` where the function mounts the Volume."""
+
+def sessions(sees_build: Callable[[str], bool] | None = None, reads_volume: Callable[[str], bytes | None] | None = None) -> Any:
+    """The service, or nothing while no Supabase project is configured; `sees_build` and `reads_volume` where the function mounts the Volume."""
     from launcher import ModalLauncher
     from service import WORKSPACE, Catalog, Sessions, Store
 
@@ -365,7 +386,7 @@ def sessions(sees_build: Callable[[str], bool] | None = None) -> Any:
     catalog = Catalog(Path("/root/catalog.json"))
     # The agent's workspace runs on another app's machine, the one its catalog entry names
     launcher = ModalLauncher(site_url=settings.site_url, runs_as={WORKSPACE: catalog.workspace["image"]})
-    return Sessions(settings, catalog, store, launcher, ModalJobs(), sees_build=sees_build)
+    return Sessions(settings, catalog, store, launcher, ModalJobs(), sees_build=sees_build, reads_volume=reads_volume)
 
 
 @app.function(image=image, secrets=[secret], timeout=600)
@@ -460,6 +481,79 @@ def publish_job(project_id: str, if_changed: bool = False, claimed: str | None =
         print(f"publish_job: {project_id}: {refused.message}")
 
 
+def volume_file(path: str) -> bytes | None:
+    """A small file of the workspace Volume, from its top, in this container's view reloaded first; nothing where it is not there.
+
+    A reload that fails leaves the view as it was, and the caller looks again
+    later, as `build_shows` does. What is read is bounded, since the file is
+    the few bytes of a hand-over's nonce (`Sessions.handover_arrived`).
+    """
+    try:
+        workspace.reload()
+    except Exception as error:
+        print(f"handover_job: the workspace Volume could not be reloaded: {error}")
+    try:
+        with open(Path(PLAY_ROOT) / path, "rb") as file:
+            return file.read(64 * 1024)
+    except OSError:
+        return None
+
+
+@app.function(
+    image=image, secrets=[secret], timeout=HANDOVER_JOB_SECONDS,
+    volumes={PLAY_ROOT: workspace.with_mount_options(read_only=True)},
+)
+def handover_job(project_id: str, started: str) -> None:
+    """Hand an Unreal project over between its machine without a picture and its machine with the editor's (`Sessions.run_handover`).
+
+    It mounts the workspace Volume read-only, as `publish_job` does, so the
+    next machine starts only once the last one's writes show in a
+    container's view of the Volume (`volume_file`).
+    """
+    sessions(reads_volume=volume_file).run_handover(project_id, started)
+
+
+def staging_folder(folder: str) -> Path:
+    """The staging folder a catalog is published from: a folder of the workspace Volume, as mounted here, outside every person's own.
+
+    Raises:
+        ValueError: The path climbs out of the Volume, lies in the people's folder, or names no folder.
+    """
+    root = Path(PLAY_ROOT).resolve()
+    target = (root / folder.strip().lstrip("/")).resolve()
+    if not target.is_relative_to(root) or target == root:
+        raise ValueError(f"{folder} is not a folder of the workspace Volume")
+    if target.relative_to(root).parts[0] == PEOPLE_FOLDER:
+        raise ValueError(f"{folder} is a person's own folder, never a catalog's")
+    if not target.is_dir():
+        raise ValueError(f"{folder} is no folder of the workspace Volume")
+    return target
+
+
+@app.function(
+    image=image, secrets=[secret], timeout=CATALOG_PUBLISH_SECONDS,
+    volumes={PLAY_ROOT: workspace.with_mount_options(read_only=True)},
+)
+def publish_catalog(folder: str) -> dict[str, int]:
+    """Publish the ready-made catalog from a staging folder of the workspace Volume (`catalog.publish`).
+
+    For an operator: put the staging folder on the Volume (`modal volume put
+    <workspace volume> <staging folder> catalog/<date>`), then `modal run
+    moody/control/app.py::publish_catalog --folder catalog/<date>`. The Volume
+    is mounted read-only, and the folder must lie outside `users/`
+    (`staging_folder`).
+    The whole index is checked before anything is uploaded, and a run again
+    with the same folder changes nothing.
+    """
+    from catalog import publish
+    from service import Store
+
+    settings = config()
+    if not settings.supabase:
+        raise RuntimeError("publish_catalog needs SUPABASE_URL and SUPABASE_SECRET_KEY in the Secret moody")
+    return publish(Store(settings.supabase_url, settings.supabase_key), staging_folder(folder))
+
+
 @app.function(image=image, secrets=[secret], schedule=modal.Period(minutes=1), timeout=300)
 def reconcile() -> None:
     """One round of upkeep, logged where it did anything."""
@@ -520,9 +614,17 @@ def api() -> Any:
     scaledown_window=API_IDLE_SECONDS,
 )
 @modal.concurrent(max_inputs=100)
-@modal.asgi_app()
+@modal.asgi_app(custom_domains=[PLAY_DOMAIN] if PLAY_DOMAIN else None)
 def play() -> Any:
-    """The play site: every shared Unreal game's published build, from the workspace Volume, its page crediting Epic's engine under the game's name (`playsite.py`)."""
+    """The play site: every shared Unreal game's published build, from the workspace Volume, its page crediting Epic's engine under the game's name (`playsite.py`).
+
+    It answers at Modal's own address and, where the deploy names one, at
+    `PLAY_DOMAIN`. Which of the two a shared game's page is sent to is
+    `MOODY_PLAY_URL`'s to say, read as each link is answered
+    (`Sessions.shared_game`): pinned to Modal's address, a domain can be
+    attached and checked (`/healthz`) before any player is sent to it, and
+    moving players to it, or back, is a change of the Secret alone.
+    """
     from playsite import Reloading, create_site
 
     service = sessions()

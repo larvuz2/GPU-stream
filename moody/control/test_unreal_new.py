@@ -99,7 +99,8 @@ def test_a_running_unreal_makes_the_game_and_plays_it_in_one_call_and_the_log_ke
         "the next turn does not send the agent to report the game it just made")
 
 
-def test_unreal_is_started_on_a_machine_with_a_gpu_when_none_runs_and_then_the_game_plays(studio, unreal_for_everyone):
+def test_unreal_is_started_on_the_cheapest_machine_that_runs_it_when_none_runs_and_then_the_game_plays(studio, unreal_for_everyone):
+    """Where the deployment has not switched the builder tier on yet, the cheapest machine with the memory is one with a GPU."""
     client, model, launcher, store = studio.client, studio.model, studio.launcher, studio.store
     store.moody_ensure_profile(ALICE.id, ALICE.email, 60)["max_sessions"] = 1
     connect_alice(studio)
@@ -113,7 +114,7 @@ def test_unreal_is_started_on_a_machine_with_a_gpu_when_none_runs_and_then_the_g
     answer = json.loads(tool_results(model.requests[-1])[making["id"]]["content"])
     assert answer["playing"] is True
     ((session, tier, _),) = launcher.started
-    assert session["app"] == "unreal" and tier["id"] == "t4", "the first tier with a GPU this deployment switched on"
+    assert session["app"] == "unreal" and tier["id"] == "t4", "the cheapest switched-on tier with the memory Unreal needs"
     assert [e["data"]["engine"]["app"] for e in events(client, game["id"])["events"] if e["kind"] == "engine"][:1] == ["unreal"]
     assert new_commands(launcher) == [
         f"cd /home/ubuntu/workspace/projects/{game['id']} && selkies-modal-unreal-tool new third-person HollowPath --play"

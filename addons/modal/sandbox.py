@@ -283,6 +283,8 @@ UNREAL_EDITOR_FOLDER = "shared/unreal"
 # the Unreal image has it
 UNREAL_TEMPLATE_FOLDER = "shared/unreal/templates"
 UNREAL_TEMPLATE_STORE = "/opt/unreal-templates"
+# Where the image packages Moody's engine plugin, among the editor's own plugins (`headless_plugin_layer`)
+UNREAL_PLUGIN_ROOT = f"{UNREAL_ROOT}/Engine/Plugins/Moody/UnrealHeadlessMCP"
 UNREAL_EDITOR_ARCHIVE = re.compile(r"Linux_Unreal_Engine_[0-9A-Za-z._-]+\.zip")
 # The words of a download's tag that make it a pre-release, which its version's release outranks (`editor_archive_rank`)
 UNREAL_PRERELEASE_TAG = re.compile(r"preview|(?<![a-z])rc(?![a-z])|beta|alpha|early", re.IGNORECASE)
@@ -541,7 +543,11 @@ def session_image(app: str = "blender") -> modal.Image:
     """
     if app == "unreal":
         archive = unreal_editor_archive()
-        base = templates_layer(emscripten_layer(editor_layer(archive))) if archive else modal.Image.from_registry(BASE_IMAGE)
+        base = (
+            headless_plugin_layer(templates_layer(emscripten_layer(editor_layer(archive))))
+            if archive
+            else modal.Image.from_registry(BASE_IMAGE)
+        )
         return with_session(unreal_desktop(base), app)
     if app == "cutroom":
         return with_session(cutroom_image(), app)
@@ -1165,8 +1171,14 @@ def unreal_desktop(image: modal.Image) -> modal.Image:
         .add_local_file(unreal / "templates_store.py", "/usr/local/bin/selkies-modal-unreal-templates", copy=True)
         # Beside it, for the Git environment it shares with the clone at start
         .add_local_file(unreal / "clone.py", f"{SHARE}/unreal/clone.py", copy=True)
-        # Epic's Unreal MCP in the open editor, for the agent's commands (unreal/mcp.py)
+        # Epic's Unreal MCP in the open editor, for the agent's commands (unreal/mcp.py), and beside the
+        # editor's Python, which reaches the daemon through it
         .add_local_file(unreal / "mcp.py", "/usr/local/bin/selkies-modal-unreal-mcp", copy=True)
+        .add_local_file(unreal / "mcp.py", f"{SHARE}/unreal/mcp.py", copy=True)
+        # Pictures of an asset or a level drawn on the CPU, for a machine with no editor picture (unreal/preview.py)
+        .add_local_file(unreal / "preview.py", "/usr/local/bin/selkies-modal-unreal-preview", copy=True)
+        .add_local_file(unreal / "preview_blender.py", f"{SHARE}/unreal/preview_blender.py", copy=True)
+        .add_local_file(unreal / "preview_overview.py", f"{SHARE}/unreal/preview_overview.py", copy=True)
         # Python run in the open editor, as the agent assembles a sequence before it renders one (unreal/python.py)
         .add_local_file(unreal / "python.py", "/usr/local/bin/selkies-modal-unreal-python", copy=True)
         .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)
@@ -1295,6 +1307,35 @@ def templates_layer(image: modal.Image, folder: str = UNREAL_TEMPLATE_FOLDER) ->
         f"rm -rf {UNREAL_TEMPLATE_STORE}/*/.building && chown -R root:root {UNREAL_TEMPLATE_STORE} && "
         f"chmod -R a-w,a+rX {UNREAL_TEMPLATE_STORE} && echo templates {stamp}",
         volumes={"/mnt/templates": volume.with_mount_options(sub_path=f"/{folder}", read_only=True)},
+    )
+
+
+def headless_plugin_layer(image: modal.Image) -> modal.Image:
+    """`image` with Moody's engine plugin, UnrealHeadlessMCP, built for its editor into `UNREAL_PLUGIN_ROOT`.
+
+    The plugin (`unreal/plugin/UnrealHeadlessMCP`) is what a machine with no
+    GPU opens a project with: the commandlet `unreal/open.sh` runs as a daemon
+    under `-nullrhi`, and the scene tools it serves over Unreal MCP beside
+    Epic's. The streamed editor loads it too. It is built here with the
+    editor's own `RunUAT.sh BuildPlugin`, as the session's user (the editor's
+    folder is that user's) with a home of its own, and packaged under the
+    engine's plugins, where every project finds it and enables it from the
+    command line (`-EnablePlugins`), so no project's files name it and a
+    publish or cook never meets it. Its build intermediates go with the
+    layer. It sits above the template store and below the desktop: it changes
+    with the plugin's sources or the editor, and the desktop's layers above it,
+    which change more often, never build it again.
+    """
+    source = f"{SHARE}/unreal/plugin/UnrealHeadlessMCP"
+    # BuildPlugin writes beside the plugin's sources and packages only outside the engine's folder, so it builds a
+    # copy of the user's own and the package is moved into the engine after
+    return image.add_local_dir(HERE / "unreal" / "plugin" / "UnrealHeadlessMCP", source, copy=True).run_commands(
+        f"mkdir -p /tmp/ubt && cp -a {source} /tmp/ubt/source && chown -R 1000:1000 /tmp/ubt && "
+        "setpriv --reuid=1000 --regid=1000 --init-groups env HOME=/tmp/ubt "
+        f"{UNREAL_ROOT}/Engine/Build/BatchFiles/RunUAT.sh BuildPlugin -Plugin=/tmp/ubt/source/UnrealHeadlessMCP.uplugin "
+        "-Package=/tmp/ubt/package -TargetPlatforms=Linux -Rocket && "
+        f"rm -rf /tmp/ubt/package/Intermediate && mkdir -p {UNREAL_PLUGIN_ROOT}/.. && rm -rf {UNREAL_PLUGIN_ROOT} && "
+        f"mv /tmp/ubt/package {UNREAL_PLUGIN_ROOT} && chown -R 1000:1000 {UNREAL_PLUGIN_ROOT}/.. && rm -rf /tmp/ubt"
     )
 
 
@@ -2316,7 +2357,7 @@ def up(args: argparse.Namespace) -> int:
         app,
         args.name,
         gpu=None if args.gpu == "none" else args.gpu,
-        cpu=args.cpu,
+        cpu=(args.cpu, args.cpu_limit) if args.cpu_limit else args.cpu,
         memory=args.memory,
         idle_seconds=round(args.idle_minutes * 60),
         lifetime_seconds=round(args.lifetime_hours * 3600),
@@ -2692,6 +2733,12 @@ def parser() -> argparse.ArgumentParser:
         help="a GPU type Modal offers, such as T4, L4, or A10, or none to render and encode in software (default: %(default)s)",
     )
     start.add_argument("--cpu", type=float, default=2.0, help="CPU cores reserved; more are used as needed (default: %(default)s)")
+    start.add_argument(
+        "--cpu-limit",
+        type=float,
+        default=None,
+        help="the most CPU cores the session may use, as Moody's machines burst for a build (default: Modal's own)",
+    )
     start.add_argument("--memory", type=int, default=4096, help="MiB of memory reserved (default: %(default)s)")
     start.add_argument(
         "--idle-minutes", type=float, default=10.0, help="end the session after this long unused; 0 never (default: %(default)s)"

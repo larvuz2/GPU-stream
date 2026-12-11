@@ -7,8 +7,8 @@
     selkies-modal-unreal-python FILE.py
 
 The file runs in the editor's own Python, with Unreal's Python API (`import
-unreal`) on the editor's main thread, through its Remote Control API
-(`editor.py`), so what it changes is changed in the open project as if done by
+unreal`) on the editor's main thread, through its Remote Control API or, where
+the project is open in the daemon, Unreal MCP's Python tool (`editor.py`), so what it changes is changed in the open project as if done by
 hand: an asset made, a Level Sequence assembled, an actor placed. That is how
 the agent builds a sequence from the project's characters, animations, and
 cameras before it renders a glimpse of it (`selkies-modal-unreal-render`).

@@ -419,7 +419,7 @@
 
   @media (min-width: 40rem) {
     .new-kinds {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
 
@@ -1955,6 +1955,272 @@
     background: rgb(255 255 255 / 0.06);
   }
 
+  /*
+   * The Game view of an Unreal engine with no editor picture (`UnrealBoard.tsx`): the level from
+   * above, large, then the game's link, its assets, and the way to the Unreal Editor as cards. In
+   * the column they stack under the picture; in focus mode the cards stand in a column beside it,
+   * and the picture takes the height the stage has. The empty picture and the hand-over are drawn
+   * on a grid like an editor's top view, the same dark as the level's map, so what arrives there
+   * looks as if it was always going to.
+   */
+  .unreal-board {
+    display: grid;
+    gap: 0.5rem;
+    min-height: 0;
+  }
+
+  .unreal-board[data-wide='true'] {
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) 19rem;
+    align-items: stretch;
+  }
+
+  .board-overview {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: 0.85rem;
+    background: rgb(20 23 28);
+  }
+
+  .board-frame {
+    position: relative;
+    aspect-ratio: 3 / 2;
+  }
+
+  .unreal-board[data-wide='true'] .board-frame {
+    flex: 1;
+    aspect-ratio: auto;
+    min-height: 0;
+  }
+
+  .board-blank,
+  .board-handover {
+    background-color: rgb(20 23 28);
+    background-image:
+      radial-gradient(ellipse at center, transparent 35%, rgb(20 23 28 / 0.9) 100%),
+      linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+    background-size:
+      100% 100%,
+      1.5rem 1.5rem,
+      1.5rem 1.5rem;
+    background-position: center;
+  }
+
+  .board-blank {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 1.25rem;
+  }
+
+  .board-picture {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    cursor: zoom-in;
+  }
+
+  .board-picture img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .board-picture:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .board-caption {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.75rem;
+    border-top: 1px solid var(--color-line);
+    color: var(--color-soft);
+    font-size: 0.6875rem;
+    background: var(--color-ink-900);
+  }
+
+  .board-side {
+    display: grid;
+    align-content: start;
+    gap: 0.5rem;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .unreal-board[data-wide='true'] .board-side {
+    overflow-y: auto;
+  }
+
+  .board-card {
+    min-width: 0;
+    padding: 0.75rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.85rem;
+    background: rgb(255 255 255 / 0.02);
+  }
+
+  .board-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.5rem;
+    color: var(--color-muted);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .board-sub {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.625rem;
+    padding-top: 0.625rem;
+    border-top: 1px solid var(--color-line);
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+
+  /* The assets: a strip that scrolls sideways in the column, a grid of four beside the picture. */
+  .board-assets {
+    display: grid;
+    grid-auto-columns: 5.25rem;
+    grid-auto-flow: column;
+    gap: 0.5rem;
+    overflow-x: auto;
+    padding-bottom: 0.125rem;
+  }
+
+  .unreal-board[data-wide='true'] .board-assets {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow-x: visible;
+  }
+
+  .board-asset {
+    display: grid;
+    gap: 0.3rem;
+    width: 100%;
+    color: var(--color-muted);
+    font-size: 0.6875rem;
+    text-align: left;
+    cursor: zoom-in;
+  }
+
+  .board-asset img {
+    aspect-ratio: 1;
+    width: 100%;
+    border: 1px solid var(--color-line);
+    border-radius: 0.6rem;
+    object-fit: cover;
+    background: rgb(30 32 37);
+    transition: border-color 120ms;
+  }
+
+  .board-asset:hover img,
+  .board-asset:focus-visible img {
+    border-color: var(--color-line-strong);
+  }
+
+  .board-asset:hover {
+    color: var(--color-fg);
+  }
+
+  /* A hand-over under way, in the stream's place. */
+  .board-handover {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 9;
+    padding: 1rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.85rem;
+  }
+
+  .studio[data-focus='true'] .board-handover {
+    flex: 1;
+    aspect-ratio: auto;
+    min-height: 0;
+  }
+
+  .board-handover-card {
+    width: 100%;
+    max-width: 18rem;
+    padding: 1rem 1.125rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.9rem;
+    background: rgb(16 16 16 / 0.92);
+    box-shadow: 0 16px 40px rgb(0 0 0 / 0.45);
+  }
+
+  .board-chip {
+    padding: 0.1rem 0.5rem;
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .board-chip-to {
+    border-color: rgb(198 192 245 / 0.45);
+    color: var(--color-lavender);
+  }
+
+  .board-step {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--color-faint);
+    font-size: 0.8125rem;
+  }
+
+  .board-step[data-phase='done'] {
+    color: var(--color-soft);
+  }
+
+  .board-step[data-phase='now'] {
+    color: var(--color-fg);
+    font-weight: 500;
+  }
+
+  .board-step-mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 999px;
+  }
+
+  .board-step[data-phase='done'] .board-step-mark {
+    border-color: transparent;
+    color: var(--color-ink-950);
+    background: var(--color-lime);
+  }
+
+  .board-step[data-phase='now'] .board-step-mark {
+    border-color: transparent;
+    color: var(--color-lavender);
+  }
+
+  @media (max-width: 1023.98px) {
+    .studio-stage .board-handover {
+      width: 100%;
+      max-width: calc(40dvh * 16 / 9);
+      margin-inline: auto;
+    }
+  }
+
   .game-screen:fullscreen {
     background: #000;
   }
@@ -3440,6 +3706,225 @@
   @media (hover: none) {
     .library-lead {
       display: none;
+    }
+  }
+
+  /*
+   * The ready-made shelf (`ReadyMadeShelf.tsx`): the library's control that opens it, a few of its
+   * pictures overlapping beside its name; the page it opens, a fixed head over a grid that
+   * scrolls; and a piece opened larger over that grid, which stays where it was underneath. On a
+   * phone the grid is three to a row and the button that adds a piece spans the screen's width,
+   * within a thumb's reach under the picture.
+   */
+  .shelf-entry {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.875rem;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.75rem;
+    background: rgb(255 255 255 / 0.025);
+    text-align: left;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .shelf-entry:hover {
+    border-color: var(--color-line-strong);
+    background: rgb(255 255 255 / 0.05);
+  }
+
+  .shelf-entry-picture {
+    position: relative;
+    display: block;
+    width: 2.25rem;
+    height: 2.25rem;
+    overflow: hidden;
+    border-radius: 0.5rem;
+    background: var(--color-ink-700);
+    box-shadow: 0 0 0 2px var(--color-ink-900);
+  }
+
+  .shelf-entry-picture img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .shelf {
+    position: relative;
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+  }
+
+  .shelf-head {
+    flex: none;
+    padding: 1.5rem 1.5rem 0.75rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  /* Room for the dialog's close button at the head's right. */
+  .shelf-head > h2,
+  .shelf-head > p {
+    padding-right: 2.5rem;
+  }
+
+  .shelf-search {
+    padding-left: 2.4rem;
+  }
+
+  .shelf-search::-webkit-search-cancel-button {
+    filter: invert(0.6);
+  }
+
+  .shelf-packs {
+    display: flex;
+    gap: 0.4rem;
+    margin: 0.75rem -1.5rem 0;
+    padding: 0.125rem 1.5rem 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .shelf-packs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .shelf-packs .chip {
+    flex: none;
+    height: 2.25rem;
+    padding-inline: 0.9rem;
+  }
+
+  .shelf-body {
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 1rem 1.5rem 1.5rem;
+  }
+
+  .shelf-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: 1rem 0.75rem;
+  }
+
+  .shelf-tile {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    border-radius: 0.75rem;
+    text-align: left;
+  }
+
+  .shelf-picture {
+    position: relative;
+    display: block;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    transition: background-color 0.15s ease;
+  }
+
+  .shelf-picture img {
+    position: absolute;
+    inset: 8%;
+    width: 84%;
+    height: 84%;
+    object-fit: contain;
+  }
+
+  .shelf-tile:hover .shelf-picture {
+    background-color: rgb(255 255 255 / 0.1);
+  }
+
+  .shelf-added {
+    position: absolute;
+    top: 0.375rem;
+    right: 0.375rem;
+    display: grid;
+    width: 1.375rem;
+    height: 1.375rem;
+    place-items: center;
+    border-radius: 9999px;
+    background: var(--color-lime);
+    color: var(--color-ink-950);
+  }
+
+  .shelf-piece {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    padding: 1rem 1.5rem 1.5rem;
+    background: var(--color-ink-800);
+  }
+
+  .shelf-piece-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
+    gap: 2rem;
+    align-items: start;
+    margin-top: 1rem;
+  }
+
+  .shelf-piece-picture {
+    position: relative;
+    width: 100%;
+    max-width: 30rem;
+    aspect-ratio: 1;
+    justify-self: center;
+    overflow: hidden;
+    border-radius: 1rem;
+  }
+
+  .shelf-piece-picture img {
+    position: absolute;
+    inset: 6%;
+    width: 88%;
+    height: 88%;
+    object-fit: contain;
+  }
+
+  .shelf-piece-actions {
+    margin-top: 1.5rem;
+  }
+
+  @media (max-width: 639.98px) {
+    .shelf-head {
+      padding: 1.125rem 1rem 0.625rem;
+    }
+
+    .shelf-packs {
+      margin-inline: -1rem;
+      padding-inline: 1rem;
+    }
+
+    .shelf-body {
+      padding: 0.875rem 1rem 1.5rem;
+    }
+
+    .shelf-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.875rem 0.625rem;
+    }
+
+    .shelf-piece {
+      padding: 0.75rem 1rem 1.5rem;
+    }
+
+    .shelf-piece-body {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.25rem;
+      margin-top: 0.5rem;
+    }
+
+    .shelf-piece-picture {
+      max-width: 22rem;
     }
   }
 

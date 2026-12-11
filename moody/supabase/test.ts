@@ -57,7 +57,8 @@
  * a few inboxes a day per network, an invite's credits still winning, and every account from before keeping what it
  * has, that an account's acceptance of a license is kept once per version, of a license Moody asks for and a dated
  * version, which not even the service role changes or removes, while removing the account takes them with it, and
- * that the keys a browser holds reach no row and no function. The migrations also
+ * that the ready-made catalog is found by its words and their starts and listed by pack without them, its files in a
+ * public bucket, and that the keys a browser holds reach no row and no function. The migrations also
  * apply to a database with no Storage at all, as the first did, moving to the
  * GitHub App drops the OAuth App's grants a database already held, and moving
  * to the agent's loop keeps a project's events while its replayed conversation
@@ -423,7 +424,7 @@ const locked = ((await turnEvents(t4))[0] ?? {}).data as Row;
 check("a turn's message keeps the card it locks in", locked.text === "this one" && JSON.stringify(locked.ui) === '{"ui_id":"card-1","value":{"pick":2}}', locked);
 check("every kind of event the agent writes is taken", (await refused(
   `insert into project_events (project_id,turn_id,kind) select '${pa.id}','${String(t4)}',kind from unnest(array[
-    'thinking','screen','preview','agent','ui','usage','message_read','artifact','game']) kind`)) === null);
+    'thinking','screen','preview','agent','ui','usage','message_read','artifact','game','unreal_handover']) kind`)) === null);
 check("a kind nothing writes is refused", /project_events_kind_check/.test(await refused(
   `insert into project_events (project_id,turn_id,kind) values ('${pa.id}','${String(t4)}','note')`) ?? ""));
 
@@ -678,6 +679,21 @@ check("a build id is a time of its shape, and never a path", /check/.test(await 
   && (await refused("update projects set web_build=$1 where id=$2", [{ ...live, previous: "20261206-170000" }, pa.id])) === null
   && (await refused("update projects set web_build=$1 where id=$2", [{ ...live, state: "building", id: null }, pa.id])) === null);
 await db.exec(`update projects set web_build=null where id='${pa.id}'`);
+// An Unreal project's switch of machines: none until its first, a record of its steps, toward one of two pictures.
+const handover = { state: "saving", to: "stream", from_engine_id: "e-1", engine_id: null, tier: "t4", started: "2026-12-11T19:00:00Z", ended: null, error: null };
+check("a project starts with no switch of machines", (await one("select unreal_handover from projects where id=$1", [pa.id])).unreal_handover === null);
+check("a switch's record is kept as it is written, through to its end",
+  (await refused("update projects set unreal_handover=$1 where id=$2", [handover, pa.id])) === null
+  && (await one("select unreal_handover->>'state' state from projects where id=$1", [pa.id])).state === "saving"
+  && (await refused("update projects set unreal_handover=$1 where id=$2", [{ ...handover, state: "done", engine_id: "e-2", ended: "2026-12-11T19:02:00Z" }, pa.id])) === null
+  && (await refused("update projects set unreal_handover=$1 where id=$2", [{ ...handover, to: "board", state: "failed", error: "It did not stop." }, pa.id])) === null);
+check("a switch is in one of its six states, toward a stream or a board, and an object",
+  /check/.test(await refused("update projects set unreal_handover=$1 where id=$2", [{ ...handover, state: "paused" }, pa.id]) ?? "")
+  && /check/.test(await refused("update projects set unreal_handover=$1 where id=$2", [{ ...handover, to: "desktop" }, pa.id]) ?? "")
+  && /check/.test(await refused("update projects set unreal_handover='[]' where id=$1", [pa.id]) ?? "")
+  && /check/.test(await refused("update projects set unreal_handover=$1 where id=$2", [{ state: "saving" }, pa.id]) ?? "")
+  && /check/.test(await refused("update projects set unreal_handover=$1 where id=$2", [{ to: "stream" }, pa.id]) ?? ""));
+await db.exec(`update projects set unreal_handover=null where id='${pa.id}'`);
 check("one Epic connection per user", /duplicate key/.test(await refused(`insert into epic_connections (user_id,login,token_encrypted) values ('${A}','x','y')`) ?? ""));
 const pc = await one("insert into projects (user_id,name,discipline) values ($1,'Gone','media') returning *", [A]);
 const ec = await one("select * from moody_request_session($1,'blender','cpu','auto',1,5,$2)", [A, pc.id]);
@@ -880,6 +896,41 @@ await db.exec(`delete from profiles where id='${G4}'`);
 check("an account's acceptances go with it", (await one("select count(*)::int n from license_acceptances where user_id=$1", [G4])).n === 0);
 await db.exec("reset role");
 
+// The ready-made catalog: found by its words and their starts, ranked, listed by pack then name without words.
+await db.exec(`insert into catalog_packs (id, source, name, theme, license, source_url, author, fetched) values
+  ('kenney/city-kit', 'kenney', 'City Kit', 'city', 'CC0-1.0', 'https://kenney.nl', 'Kenney', '2026-12-11'),
+  ('kaykit/forest', 'kaykit', 'Forest Pack', 'nature', 'CC0-1.0', 'https://kaylousberg.com', 'KayKit', '2026-12-11')`);
+await db.exec(`insert into catalog_assets (id, pack, pack_name, kind, name, tags, file, thumb, bytes, triangles, size) values
+  ('kenney/city-kit/building-a', 'kenney/city-kit', 'City Kit', 'model', 'Building A', '{building,city}', 'a.glb', 'a.webp', 10, 12, '{2,3,2}'),
+  ('kaykit/forest/tree-oak', 'kaykit/forest', 'Forest Pack', 'model', 'Tree Oak', '{tree,oak}', 'b.glb', 'b.webp', 10, 12, '{1,2,1}'),
+  ('kaykit/forest/tree-pine', 'kaykit/forest', 'Forest Pack', 'model', 'Tree Pine', '{tree,pine}', 'c.glb', 'c.webp', 10, 12, '{1,2,1}')`);
+/**
+ * The ids a catalog search answers, in its order, and its total.
+ * @param query The words.
+ * @param pack The pack it is narrowed to, if any.
+ * @returns The ids joined by spaces, then the total after a bar.
+ */
+const shelf = async (query: string, pack: string | null = null): Promise<string> => {
+  const { found } = await one("select moody_catalog_search($1, null, $2, 60, 0) found", [query, pack]);
+  const page = found as { items: { id: string }[]; total: number };
+  return `${page.items.map((item) => item.id).join(" ")} | ${page.total}`;
+};
+check("no words lists every piece by its pack's name, then its own",
+  (await shelf("")) === "kenney/city-kit/building-a kaykit/forest/tree-oak kaykit/forest/tree-pine | 3", await shelf(""));
+check("a plural finds its stem and a word's start finds the word",
+  (await shelf("trees")) === "kaykit/forest/tree-oak kaykit/forest/tree-pine | 2"
+  && (await shelf("buildi")) === "kenney/city-kit/building-a | 1"
+  && (await shelf("tree pin")) === "kaykit/forest/tree-pine | 1", [await shelf("trees"), await shelf("buildi"), await shelf("tree pin")]);
+check("words that match nothing, or are no words, find nothing",
+  (await shelf("spaceship")) === " | 0" && (await shelf("the")) === " | 0" && (await shelf("!!!")) === " | 0");
+const counted = (await one("select moody_catalog_search('tree', null, 'kenney/city-kit', 60, 0) found")).found as { packs: Row[] };
+check("a pack narrows the pieces while the packs count every match", (await shelf("tree", "kenney/city-kit")) === " | 0"
+  && JSON.stringify(counted.packs.map((pack) => [pack.id, pack.count])) === '[["kaykit/forest",2]]', counted);
+const shelfBucket = await one("select public from storage.buckets where id = 'catalog'");
+check("the catalog's files are in a public bucket", shelfBucket.public === true, shelfBucket);
+check("a piece's pack must be one of its source's", /check/.test(await refused(
+  "insert into catalog_packs (id, source, name, license, source_url, author, fetched) values ('other/x', 'kenney', 'X', 'CC0-1.0', 'https://x', 'X', '2026-12-11')") ?? ""));
+
 // What a browser's keys can reach: nothing, and the sealed Anthropic key least of all.
 await db.exec(`update profiles set anthropic_key_encrypted = 'gAAAA-own', anthropic_key_hint = 'wxyz' where id='${A}'`);
 check("no policy opens a profile to anyone, so its owner's browser does not read the sealed key either",
@@ -925,6 +976,10 @@ for (const role of ["anon", "authenticated"]) {
     && /permission denied/.test(await refused("select * from moody_claim_guest_reply($1,'h',$2,$3)", [pa.id, A, pa.id]) ?? "")
     && /permission denied/.test(await refused("select moody_guest_purge()") ?? "")
     && /permission denied/.test(await refused("select * from moody_signup_grant($1,'i','n',300,3)", [A]) ?? ""));
+  check(`${role} sees no catalog row and cannot search it`,
+    (await one("select count(*)::int n from catalog_assets")).n === 0
+    && (await one("select count(*)::int n from catalog_packs")).n === 0
+    && /permission denied/.test(await refused("select moody_catalog_search('tree', null, null, 10, 0)") ?? ""));
   check(`${role} cannot grant itself credits`, /permission denied/.test(await refused("select moody_add_credits($1,999,'grant',null)", [A]) ?? ""));
   check(`${role} cannot insert a profile`, /row-level security/.test(await refused(`insert into profiles (id) values ('${C}')`) ?? "") || /duplicate/.test(await refused(`insert into profiles (id) values ('${C}')`) ?? "x") === false);
   await db.exec("reset role");

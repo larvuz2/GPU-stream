@@ -203,7 +203,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "projects": {
         "format": "", "pinned": False, "library_sections": [], "plan": [], "github_repo": None, "github_repos": [], "github_branch": None,
         "turn_id": None, "turn_seen_at": None, "stop_requested": False, "agent_session": None, "permissions": {}, "game_share": None,
-        "attention": None, "web_build": None,
+        "attention": None, "web_build": None, "unreal_handover": None,
     },
     "assets": {"tag": None, "description": "", "metadata": {}, "media": []},
     "project_events": {"data": {}, "turn_id": None},
@@ -222,6 +222,8 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "fal_prices": {},
     "guest_replies": {},
     "license_acceptances": {},
+    "catalog_packs": {"theme": "", "source_url": "", "author": "", "fetched": None},
+    "catalog_assets": {"tags": [], "triangles": None, "size": None},
 }
 
 
@@ -262,6 +264,9 @@ def passes(row: dict[str, Any], column: str, condition: str) -> bool:
     if operator == "gt":
         return row[column] > int(value)
     if operator == "lt":
+        # A count, or a time before, which is what a catalog's publish removes its stale pieces by
+        if isinstance(row[column], str):
+            return datetime.fromisoformat(row[column]) < datetime.fromisoformat(value)
         return row[column] < int(value)
     if operator == "gte":
         # A time from on, which is what the admin reports filter by
@@ -290,7 +295,7 @@ class FakeStore:
                 for table in (
                     "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections",
                     "credit_ledger", "margins", "fal_prices", "social_accounts", "account_secrets", "guest_replies",
-                    "license_acceptances",
+                    "license_acceptances", "catalog_packs", "catalog_assets",
                 )
             },
         }
@@ -304,6 +309,10 @@ class FakeStore:
         # else publish and share an Unreal game without agreeing first, and the tests of the license gate turn this off
         self.unreal_agreed = True
         self.files: dict[str, tuple[bytes, str]] = {}
+        # The other buckets' files, by bucket and path: the ready-made catalog's (`catalog.py`)
+        self.buckets: dict[str, dict[str, tuple[bytes, str]]] = {}
+        # Every copy Storage made inside itself, as (bucket, path, to bucket, to path)
+        self.copies: list[tuple[str, str, str, str]] = []
         self.serial = Counter()
         self.clock = Counter()
         self.asking = RowLock()
@@ -704,6 +713,48 @@ class FakeStore:
         self.insert("project_events", {"project_id": p_project, "turn_id": p_turn, "kind": "turn_end"})
         return True
 
+    def moody_catalog_search(self, p_query: str, p_kind: str | None, p_pack: str | None, p_limit: int, p_offset: int) -> dict[str, Any]:
+        """The catalog's search as the migration's function answers it, every word taken as the start of one of a piece's.
+
+        A piece matches where each word starts a word of its name, tags, or
+        pack's name, and ranks by how many start one of its name's; Postgres's
+        stemming and ranking are the migration's checks' to hold.
+        """
+        words = re.findall(r"[a-z0-9]+", (p_query or "").lower())
+
+        def said(*texts: str) -> list[str]:
+            return re.findall(r"[a-z0-9]+", " ".join(texts).lower())
+
+        def rank(row: dict[str, Any]) -> int:
+            named = said(row["name"])
+            return sum(1 for word in words if any(one.startswith(word) for one in named))
+
+        matched = [
+            row for row in self.tables["catalog_assets"].values()
+            if (p_kind is None or row["kind"] == p_kind)
+            and all(any(one.startswith(word) for one in said(row["name"], *row["tags"], row["pack_name"])) for word in words)
+        ]
+        chosen = [row for row in matched if p_pack is None or row["pack"] == p_pack]
+        chosen.sort(key=lambda row: (-rank(row), row["name"], row["id"]) if words else (row["pack_name"], row["name"], row["id"]))
+        packs = self.tables["catalog_packs"]
+        page = chosen[max(p_offset, 0):][: max(1, min(p_limit, 60))]
+        counts: dict[str, int] = {}
+        for row in matched:
+            counts[row["pack"]] = counts.get(row["pack"], 0) + 1
+        return {
+            "items": [
+                {**{key: row[key] for key in ("id", "kind", "name", "pack", "pack_name", "tags", "thumb", "file", "triangles", "size")},
+                 "source": packs[row["pack"]]["source"]}
+                for row in page
+            ],
+            "total": len(chosen),
+            "packs": sorted(
+                ({"id": pack, "name": packs[pack]["name"], "source": packs[pack]["source"], "theme": packs[pack]["theme"], "count": count}
+                 for pack, count in counts.items()),
+                key=lambda one: (one["name"], one["id"]),
+            ),
+        }
+
     def moody_stop_turn(self, p_project: str, p_user: str, p_stale_seconds: int) -> bool:
         project = self.tables["projects"].get(p_project)
         if project is None or project["user_id"] != p_user or not project["turn_id"]:
@@ -822,11 +873,28 @@ class FakeStore:
             return copy.deepcopy(existing[0])
         return self.insert(table, row)
 
+    def upsert_many(self, table: str, rows: list[dict[str, Any]], on_conflict: str) -> None:
+        for row in rows:
+            self.upsert(table, row, on_conflict)
+
     # Storage
 
     def upload(self, bucket: str, path: str, data: bytes, content_type: str) -> None:
-        assert bucket == "library"
-        self.files[path] = (data, content_type)
+        if bucket == "library":
+            self.files[path] = (data, content_type)
+        else:
+            self.buckets.setdefault(bucket, {})[path] = (data, content_type)
+
+    def copy(self, bucket: str, path: str, to_bucket: str, to_path: str) -> None:
+        """A copy inside Storage, refused with a 4xx as Storage refuses one whose source is gone."""
+        source = self.files if bucket == "library" else self.buckets.get(bucket, {})
+        if path not in source:
+            raise httpx.HTTPStatusError("Object not found", request=httpx.Request("POST", path), response=httpx.Response(400))
+        self.copies.append((bucket, path, to_bucket, to_path))
+        self.upload(to_bucket, to_path, *source[path])
+
+    def public_url(self, bucket: str, path: str) -> str:
+        return f"https://storage.example.test/public/{bucket}/{path}"
 
     def download(self, bucket: str, path: str, limit: int) -> bytes:
         if path not in self.files:
@@ -1018,6 +1086,9 @@ class InlineJobs:
 
     def publish(self, project_id: str, if_changed: bool, claimed: str | None) -> None:
         self.sessions.publish_web(project_id, if_changed, claimed)
+
+    def handover(self, project_id: str, started: str) -> None:
+        self.sessions.run_handover(project_id, started)
 
 
 class FakeGitHub:
@@ -4985,8 +5056,10 @@ def test_unreal_starts_for_anyone_and_brings_the_editor_only_for_an_epic_connect
     def stop(engine: dict[str, Any], token: str = "alice-token") -> None:
         client.delete(f"/v1/sessions/{engine['id']}", headers=auth(token))
 
-    no_gpu = client.post(f"/v1/projects/{game['id']}/engines", headers=auth("alice-token"), json={"app": "unreal", "tier": "cpu"})
-    assert no_gpu.status_code == 400 and "needs a GPU" in no_gpu.json()["detail"], "the editor renders only on a GPU"
+    small = client.post(f"/v1/projects/{game['id']}/engines", headers=auth("alice-token"), json={"app": "unreal", "tier": "cpu"})
+    assert small.status_code == 400 and small.json()["detail"] == "Unreal Engine needs a machine with 16 GB of memory or more.", (
+        "Unreal needs no GPU, but its editor and its builds need the memory"
+    )
 
     stop(start())
     connect_alice(studio)
@@ -5490,7 +5563,8 @@ def test_unreal_mcp_runs_the_editors_own_tools_on_the_machine_with_arguments_nev
     assert [result.get("is_error", False) for result in results] == [False, False, True, True]
     assert json.loads(results[1]["content"])["structured"] == {"returnValue": 48}
     assert "No actor named Door" in results[2]["content"] and "names" in results[3]["content"]
-    ran = [command for _, command in launcher.commands if command.startswith("selkies-modal-unreal-mcp")]
+    # The turn's state asks the editor what it is doing as the turn starts, which is no request of the tool's
+    ran = [command for _, command in launcher.commands if command.startswith("selkies-modal-unreal-mcp") and command != "selkies-modal-unreal-mcp status"]
     encoded = base64.b64encode(json.dumps(arguments).encode()).decode()
     assert ran == [
         "selkies-modal-unreal-mcp toolsets --match keys section --wait 30",
@@ -5706,7 +5780,9 @@ def test_the_unreal_tools_say_how_to_start_unreal_where_none_runs(studio):
     results = [tool_results(model.requests[-1])[call["id"]] for call in calls]
     assert all(result["is_error"] for result in results)
     assert "is not Unreal Engine" in results[0]["content"] and "No such engine" in results[1]["content"]
-    assert all("Start Unreal Engine on a tier with a GPU (t4)" in result["content"] for result in results[:2])
+    assert all("Start Unreal Engine first (on t4)" in result["content"] for result in results[:2]), (
+        "the tiers Unreal starts on here, the one it starts on first"
+    )
     assert "desktop only" in results[2]["content"] and screens(client, game["id"]) == []
 
 
@@ -5852,9 +5928,9 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
         "only what others see done in the person's name asks; spending never does")
     assert {name for name, definition in SPECS.items() if definition["read_only"]} == {
         "library_list", "library_look", "library_read", "engine_list", "engine_files", "github_read", "github_checks",
-        "unreal_assets", "unreal_projects", "fal_models", "fal_model", "treg_search", "treg_tool", "connectors"}
+        "unreal_assets", "unreal_projects", "fal_models", "fal_model", "catalog_search", "treg_search", "treg_tool", "connectors"}
     assert [name for name, definition in SPECS.items() if definition["main_only"]] == [
-        "ask_user", "game_character", "game_set", "game_world", "game_prop", "game_script", "show_ui", "artifact", "shader_check",
+        "ask_user", "game_character", "game_set", "game_world", "game_prop", "catalog_add", "game_script", "show_ui", "artifact", "shader_check",
         "github_pr", "github_merge", "social_post", "unreal_templates"]
     fewer = tmp_path / "catalog.json"
     fewer.write_text(json.dumps({**CATALOG.data, "activities": [a for a in CATALOG.data["activities"] if a["id"] != "creating"]}))

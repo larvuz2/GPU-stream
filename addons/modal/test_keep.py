@@ -26,12 +26,17 @@ KEEP = Path(__file__).resolve().parent / "keep.sh"
 STAND_INS = {
     "selkies-modal-project": 'mkdir -p "$PROJECT" && echo "$PROJECT"',
     "pgrep": 'name="${@: -1}"; grep -qx -- "$name" "$STATE/running" 2> /dev/null',
-    "curl": 'if grep -qx editor "$STATE/running" && ! grep -qx no-remote-control "$STATE/running"; then echo 200; else echo 000; exit 7; fi',
+    "curl": (
+        'if grep -qx daemon "$STATE/running" && [[ "$*" == */mcp* ]]; then exit 0; fi;'
+        ' if grep -qx editor "$STATE/running" && ! grep -qx no-remote-control "$STATE/running"; then echo 200; else echo 000; exit 7; fi'
+    ),
     "selkies-modal-unreal-tool": (
-        'echo "$*" >> "$STATE/tool"; sed -i "/^editor$/d" "$STATE/running";'
+        'echo "$*" >> "$STATE/tool"; sed -i "/^editor$/d; /^daemon$/d" "$STATE/running";'
         ' echo \'{"project": "\'"$UPROJECT"\'", "level": "/Game/Maps/Harbor"}\''
     ),
-    "selkies-modal-job": 'if grep -qx editor "$STATE/running"; then printf "unreal-editor\\trunning\\n"; else printf "unreal-editor\\tdone\\n"; fi',
+    "selkies-modal-job": (
+        'if grep -qxE "editor|daemon" "$STATE/running"; then printf "unreal-editor\\trunning\\n"; else printf "unreal-editor\\tdone\\n"; fi'
+    ),
     "selkies-modal-blender": (
         'cat > /dev/null; mkdir -p "$PROJECT/.blender/autosave"; echo scene > "$PROJECT/.blender/autosave/quit.blend";'
         ' sed -i "/^blender$/d" "$STATE/running"'
@@ -63,6 +68,7 @@ def machine(tmp_path: Path) -> dict[str, str]:
         "STATE": str(state),
         "UPROJECT": str(uproject),
         "MODAL_SANDBOX_ID": "sb-first",
+        "SELKIES_MODAL_UNREAL_OPEN_MODE": str(state / "unreal-mode"),
     }
 
 
@@ -175,3 +181,14 @@ def test_a_stop_while_the_editor_cannot_be_asked_yet_keeps_the_project_recorded_
     running(machine)
     assert keep(machine).returncode == 0
     assert json.loads(record.read_text())["unreal"] is None, "an editor that was closed leaves nothing to reopen"
+
+
+def test_the_daemon_on_a_machine_with_no_gpu_saves_through_its_mcp_server_and_quits_as_the_editor_does(machine: dict[str, str]) -> None:
+    machine = {**machine, "SELKIES_MODAL_APP": "unreal"}
+    Path(machine["SELKIES_MODAL_UNREAL_OPEN_MODE"]).write_text("headless\n")
+    running(machine, "daemon")
+    kept = keep(machine)
+    assert kept.returncode == 0 and "Unreal Engine saved its work and quit on /Game/Maps/Harbor" in kept.stdout, kept.stdout
+    assert Path(machine["STATE"], "tool").read_text().split() == ["keep", "--quit"]
+    record = json.loads(Path(machine["PROJECT"], ".moody", "open.json").read_text())
+    assert record["unreal"] == {"project": machine["UPROJECT"], "level": "/Game/Maps/Harbor"}

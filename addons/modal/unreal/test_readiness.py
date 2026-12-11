@@ -289,3 +289,20 @@ def test_the_log_named_for_the_project_is_read_though_another_log_beside_it_is_n
 
 def test_with_no_editor_job_the_reading_says_not_open(machine: dict) -> None:
     assert readiness.activity()["activity"] == "not_open" and readiness.state()["activity"] == "not_open"
+
+
+def test_the_daemon_on_a_machine_with_no_gpu_reads_as_unreal_engine_with_no_picture(machine: dict, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    opened = tmp_path / "unreal-mode"
+    opened.write_text("headless\n")
+    monkeypatch.setattr(readiness, "OPEN_MODE", opened)
+    started(machine, 20)
+    machine["processes"] = {readiness.DAEMON_PROCESS}
+    found = readiness.state()
+    assert (found["editor"], found["mode"], found["picture"]) == ("opening", "headless", "none"), found
+    assert "Unreal Editor" not in found["detail"], "no editor is shown, so none is named"
+    machine["mcp"] = True
+    found = readiness.state()
+    assert found["editor"] == "open" and found["detail"].startswith("Unreal Engine is open on MultiverseBR")
+    opened.write_text("editor\n")
+    found = readiness.state()
+    assert (found["mode"], found["picture"]) == ("editor", "stream") and found["detail"].startswith("The Unreal Editor is open")

@@ -12,14 +12,16 @@ the Studio contract's, `error` what the first pages read) with its status
 here, or the text of a failed tool call.
 
 The Studio's routes (`moody/STUDIO.md`, its contract) are projects, their
-library, their engines, their event log and agent (a message, which may lock
+library, the ready-made catalog and a piece of it added to a project
+(`catalog.py`), their engines, their event log and agent (a message, which may lock
 in an interactive card and attach files the page first keeps in the library
 through the attachments route; the answer to an approval the agent waits on;
 and what the project's agent can use: its connectors, subagents, and skills), the
 page's side of an engine that runs in the person's browser (what it is, the
 requests of the agent it claims and answers, and its files), a Three.js
 game's manifest and its link, an Unreal project's web build (what it last
-published, and a publish to start), the GitHub connection, the Epic connection, the person's agreement to Epic's
+published, and a publish to start) and its Unreal Editor (opened and closed by
+handing the project between machines), the GitHub connection, the Epic connection, the person's agreement to Epic's
 license for Unreal Engine (recorded only by their own request: no tool of the
 agent's reaches it), the person's own Anthropic key, the
 account's secrets (names listed, values set and deleted, never read back), and the loops and models a person may run their agent on. Billing is a plan's checkout
@@ -72,7 +74,7 @@ from typing import Annotated, Any
 
 import anyio
 import httpx
-from fastapi import Depends, FastAPI, File, Header, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Header, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
@@ -86,6 +88,9 @@ from admin import DEFAULT_PERIOD, TURN_ROWS, Gate, Reports
 import billing
 import genui
 import relay
+from catalog import ID_CHARACTERS, QUERY_CHARACTERS
+from catalog import LISTED as CATALOG_LISTED
+from catalog import MOST as CATALOG_MOST
 from definitions import AgentSpec, Skill, agents_directory, agents_for, deployed_skills, operators, read_agents, skills_for
 from guest import PROMPT_CHARACTERS, Guests, Turnstile, client_address
 from launcher import origin
@@ -199,6 +204,12 @@ class NewEngine(BaseModel):
     region: str = "auto"
 
 
+class EditorTier(BaseModel):
+    """What `POST /v1/projects/{pid}/unreal/editor` takes: the tier with a GPU the Unreal Editor opens on, the cheapest where left out."""
+
+    tier: str | None = None
+
+
 class Account(BaseModel):
     """What `PATCH /v1/me` takes: the limits of one turn, the name, and the settings to change.
 
@@ -290,6 +301,13 @@ class NewAsset(BaseModel):
     tag: str | None = None
     description: str = ""
     metadata: dict[str, Any] = {}
+
+
+class CatalogAdd(BaseModel):
+    """What `POST /v1/projects/{pid}/catalog` takes: the piece's id, and whether to put it in the project's game too."""
+
+    id: str
+    place: bool = False
 
 
 class HeldLink(BaseModel):
@@ -1002,6 +1020,16 @@ def create_app(
         """Start publishing an Unreal project to the web, answered as `web` is with the publish under way (`Sessions.request_publish`)."""
         return service().request_publish(who, project_id)
 
+    @app.post("/v1/projects/{project_id}/unreal/editor", status_code=202)
+    def open_unreal_editor(project_id: str, who: Who, body: EditorTier | None = None) -> dict[str, Any]:
+        """Open the Unreal Editor: hand the project's Unreal Engine over to a machine with a GPU, or start one there (`Sessions.open_unreal_editor`)."""
+        return service().open_unreal_editor(who, project_id, body.tier if body else None)
+
+    @app.delete("/v1/projects/{project_id}/unreal/editor", status_code=202)
+    def close_unreal_editor(project_id: str, who: Who) -> dict[str, Any]:
+        """Close the Unreal Editor: hand the project back to Unreal Engine's machine without a GPU (`Sessions.close_unreal_editor`)."""
+        return service().close_unreal_editor(who, project_id)
+
     @app.get("/v1/play/{share}")
     def play(share: str, request: Request) -> JSONResponse:
         """A shared game, for anyone with its link: `{name, game, web, unreal, now}` and nothing else (`Sessions.played`).
@@ -1053,6 +1081,25 @@ def create_app(
     def delete_asset(project_id: str, asset_id: str, who: Who) -> Response:
         service().delete_asset(who, project_id, asset_id)
         return Response(status_code=204)
+
+    # The ready-made catalog
+
+    @app.get("/v1/catalog")
+    def catalog_items(
+        who: Who,
+        q: Annotated[str, Query(max_length=QUERY_CHARACTERS)] = "",
+        kind: Annotated[str | None, Query(max_length=ID_CHARACTERS)] = None,
+        pack: Annotated[str | None, Query(max_length=ID_CHARACTERS)] = None,
+        limit: Annotated[int, Query(ge=1, le=CATALOG_MOST)] = CATALOG_LISTED,
+        offset: Annotated[int, Query(ge=0)] = 0,
+    ) -> dict[str, Any]:
+        """A page of the catalog for anyone signed in: `{items, total, packs}` (`Sessions.catalog_items`)."""
+        return service().catalog_items(q, kind, pack, limit, offset)
+
+    @app.post("/v1/projects/{project_id}/catalog")
+    def add_from_catalog(project_id: str, body: CatalogAdd, who: Who) -> dict[str, Any]:
+        """Add a piece of the catalog to the project's library, and with `place` to its game: `{entry, placed}` (`Sessions.add_from_catalog`)."""
+        return service().add_from_catalog(who, project_id, body.id, body.place)
 
     # GitHub
 

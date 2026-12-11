@@ -1,0 +1,29 @@
+{
+	"FileVersion": 3,
+	"Version": 2,
+	"VersionName": "0.2.0",
+	"FriendlyName": "Unreal Headless MCP",
+	"Description": "An MCP daemon commandlet that keeps a project open without rendering, and declarative scene tools beside Epic's Unreal MCP toolsets.",
+	"Category": "Editor",
+	"CreatedBy": "Moody",
+	"CreatedByURL": "",
+	"DocsURL": "",
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": true,
+	"Installed": false,
+	"EnabledByDefault": false,
+	"Modules": [
+		{
+			"Name": "UnrealHeadlessMCP",
+			"Type": "Editor",
+			"LoadingPhase": "Default"
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "ModelContextProtocol",
+			"Enabled": true
+		}
+	]
+}

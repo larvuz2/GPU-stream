@@ -51,6 +51,10 @@
  * it plays once that is known, listed after the squares of its section. The row plays the sound
  * in place, and nothing of it is fetched before play is pressed. The library plays one sound at
  * a time: starting one pauses the one playing.
+ *
+ * Above the tabs, where the control plane has a ready-made shelf, one control opens it
+ * (`ReadyMadeShelf.tsx`): free pieces a person adds with a press, which then stand in the library
+ * as any other entry, and in a Three.js game's world as well.
  * @module
  */
 import { useEffect, useId, useMemo, useRef, useState, type SubmitEvent } from 'react';
@@ -67,7 +71,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { Dialog } from '../components/Dialog';
-import type { Asset, Media, NewAsset } from '../lib/api';
+import type { Asset, Media, NewAsset, ReadyMadeAdded } from '../lib/api';
 import { cx } from '../lib/cx';
 import { clock, shortDateTime, tagText } from '../lib/format';
 import { AssetThumb, MediaThumb } from './AssetThumb';
@@ -79,6 +83,8 @@ import { ErrorNotice, Notice } from './Notice';
 import { PLACEHOLDER_TONE } from './Placeholder';
 import { normalizeTag } from './present';
 import { Prose } from './Prose';
+import { ReadyMadeDialog, ReadyMadeEntry } from './ReadyMadeShelf';
+import type { ReadyMadeShelf } from './useReadyMade';
 import { leadOf, type Lead, type LibraryLeads } from './leads';
 import type { ProcessEntry } from './transcript';
 import type { ProjectData } from './useProject';
@@ -159,6 +165,10 @@ interface LibraryBodyProps {
   leads: LibraryLeads;
   /** Leads to the entry of the conversation that showed a file. */
   onShowInConversation: (lead: Lead) => void;
+  /** The ready-made shelf the library offers, or `null` where there is none. */
+  shelf: ReadyMadeShelf | null;
+  /** Whether the project is a Three.js game, where a ready-made piece is also placed in its world. */
+  inGame: boolean;
 }
 
 /** The tab that shows every section, and the tab that shows what the session showed. */
@@ -181,8 +191,13 @@ export function LibraryBody({
   process,
   leads,
   onShowInConversation,
+  shelf,
+  inGame,
 }: LibraryBodyProps) {
   const [picked, setPicked] = useState<string | null>(null);
+  const [shelfOpen, setShelfOpen] = useState(false);
+  // What each ready-made piece added while the library is open became, which the shelf marks.
+  const [readyAdded, setReadyAdded] = useState<ReadonlyMap<string, ReadyMadeAdded>>(new Map());
   const [viewing, setViewing] = useState<Viewing | null>(null);
   // The least height the body keeps since a tab was pressed, so the column stays where it was.
   const [floor, setFloor] = useState(0);
@@ -332,6 +347,31 @@ export function LibraryBody({
   return (
     <div ref={body} className="@container" style={floor > 0 ? { minHeight: floor } : undefined}>
       {dialog}
+      {shelf === null ? null : (
+        <>
+          <ReadyMadeEntry
+            first={shelf.first}
+            inGame={inGame}
+            onOpen={() => {
+              setShelfOpen(true);
+            }}
+          />
+          <ReadyMadeDialog
+            open={shelfOpen}
+            onClose={() => {
+              setShelfOpen(false);
+            }}
+            shelf={shelf}
+            inGame={inGame}
+            added={readyAdded}
+            onAdd={async (item) => {
+              const added = await data.addFromCatalog(item.id, inGame);
+              setReadyAdded((previous) => new Map(previous).set(item.id, added));
+              return added;
+            }}
+          />
+        </>
+      )}
       {generation === false ? (
         <div className="mb-3">
           <Notice tone="info">

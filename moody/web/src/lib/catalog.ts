@@ -59,8 +59,17 @@ export interface CatalogApp {
   source: string;
   /** The license a person brings, for an app of status `byol`. */
   license?: AppLicense;
-  /** Whether the app starts only on a tier with a GPU (Unreal's editor renders on nothing else). */
-  requires_gpu?: boolean;
+  /**
+   * The least system memory, in gigabytes, a tier needs for the app to start on it (Unreal Engine
+   * builds and packages games in 16); any tier where left out.
+   */
+  min_memory_gb?: number;
+  /**
+   * The tier the app starts on unless the person picks another, by {@link Tier} identifier (Unreal
+   * Engine's is a machine with no GPU, which builds without the editor's picture); where left out,
+   * or where that tier is not open, the first open tier with a GPU.
+   */
+  default_tier?: string;
   /**
    * The app's build for the browser, for one that can run in the person's own tab with no machine:
    * the release it is taken from and the hash of that release's archive, which the site's build
@@ -609,14 +618,42 @@ export function findSocialNetwork(id: string): SocialNetwork | undefined {
 }
 
 /**
- * Whether a tier can run an app: any tier, except a tier without a GPU for an app that needs one.
+ * Whether a tier can run an app: one with at least the memory the app needs, with a GPU or not.
  *
  * @param tier The tier.
  * @param app The app.
  * @returns `true` where the app can start on the tier.
  */
 export function tierFits(tier: Tier, app: CatalogApp): boolean {
-  return app.requires_gpu !== true || tier.gpu !== null;
+  return tier.memory_gb >= (app.min_memory_gb ?? 0);
+}
+
+/**
+ * The tier the Unreal Editor opens on: the cheapest open tier with a GPU that fits the app, as the
+ * control plane picks it when none is named (`editor_tiers()`). The studio names it in the request
+ * too, so the price its confirmation states is the price of the machine that starts.
+ *
+ * @param app The app, Unreal Engine.
+ * @param open The tiers the control plane lists as open, or `null` where it lists none (all are).
+ * @returns The tier, or `undefined` where no tier with a GPU is open.
+ */
+export function editorTier(app: CatalogApp, open: readonly string[] | null): Tier | undefined {
+  return catalog.tiers
+    .filter((tier) => tier.gpu !== null && tierFits(tier, app) && (open === null || open.includes(tier.id)))
+    .sort((a, b) => a.cost_usd_hour - b.cost_usd_hour)[0];
+}
+
+/**
+ * The tier an app goes back to when the Unreal Editor closes, and starts on by default: the
+ * catalog's {@link CatalogApp.default_tier} where it is open and fits.
+ *
+ * @param app The app.
+ * @param open The tiers the control plane lists as open, or `null` where it lists none (all are).
+ * @returns The tier, or `undefined` where the app names none or it is not open.
+ */
+export function defaultTier(app: CatalogApp, open: readonly string[] | null): Tier | undefined {
+  const tier = app.default_tier === undefined ? undefined : findTier(app.default_tier);
+  return tier !== undefined && tierFits(tier, app) && (open === null || open.includes(tier.id)) ? tier : undefined;
 }
 
 /**

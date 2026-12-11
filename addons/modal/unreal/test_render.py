@@ -162,3 +162,39 @@ def test_a_stalled_render_that_finds_no_editor_says_none_runs_rather_than_a_dial
         render.wait_for(tmp_path / "marker", tmp_path / "frames", 10, 60)
     said = capsys.readouterr().err
     assert ended.value.code == 4 and "no Unreal Editor runs on this machine" in said and "dialog" not in said
+
+
+def test_python_runs_in_the_daemon_through_its_mcp_server_where_remote_control_does_not_answer(monkeypatch: pytest.MonkeyPatch) -> None:
+    sent: list[dict] = []
+
+    class Daemon:
+        """The daemon's MCP server: it runs the script as Epic's Python toolset does, returning its last expression."""
+
+        def __init__(self, timeout: float) -> None:
+            self.timeout = timeout
+
+        def __enter__(self) -> Daemon:
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            pass
+
+        def tool(self, name: str, arguments: dict) -> dict:
+            sent.append({"name": name, **arguments})
+            *body, last = arguments["arguments"]["script"]["content"].rstrip("\n").split("\n")
+            scope: dict = {}
+            exec("\n".join(body), scope)
+            value = eval(last, scope)
+            return {"content": [{"type": "text", "text": value}], "structuredContent": {"returnValue": value}}
+
+    monkeypatch.setattr(editor.readiness, "remote_control_answers", lambda: False)
+    monkeypatch.setattr(editor.readiness, "mcp_answers", lambda: True)
+    monkeypatch.setattr(editor.mcp, "Session", Daemon)
+    ran = editor.run("print('made')\nprint('twice')\n")
+    assert (ran.lines, ran.traceback, ran.ok) == (["made", "twice"], "", True), "what it printed comes back, not to the log"
+    assert sent[0]["tool_name"].endswith("PythonScriptingTools.execute_python") and sent[0]["toolset_name"] == editor.mcp.PYTHON_TOOLSET
+    raised = editor.run("print('before')\nraise ValueError('not a Level Sequence')\n")
+    assert raised.lines == ["before"] and not raised.ok and "ValueError: not a Level Sequence" in raised.traceback
+    assert editor.answers(1.0), "the daemon that runs Python answers"
+    monkeypatch.setattr(editor.readiness, "mcp_answers", lambda: False)
+    assert not editor.answers(1.0), "nothing answers where neither server does"

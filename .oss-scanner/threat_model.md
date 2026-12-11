@@ -143,7 +143,10 @@
   registered over another game's folder: its script's path bounds its scope, and the site never sends
   `Service-Worker-Allowed`. Nothing of Moody's (no credential, no cookie) lives on that origin. An origin per link
   would close this, and needs a wildcard domain. The site keeps each link's answer for 20 seconds in its own
-  containers, so it stops serving a stopped link within that time. The owner's routes beside it, `GET /v1/projects/{id}/web` and
+  containers, so it stops serving a stopped link within that time. `GET /healthz` answers `ok` with no lookup and
+  no file read, for an operator to check an address. The site may be attached to a custom domain at deploy
+  (`MOODY_PLAY_DOMAIN`, `play.moody.tools`), which is the same function under another name, with the same rules;
+  the address players are sent to is `MOODY_PLAY_URL`, read on each `GET /v1/play/{share}`. The owner's routes beside it, `GET /v1/projects/{id}/web` and
   `POST /v1/projects/{id}/web/publish` (a publish runs the project's own machine command in a job, never in the
   request, and calls a build live only once that job sees it on the workspace Volume), and `POST`/`DELETE /v1/projects/{id}/game/share`, answer the project's owner alone; `GET
   /v1/play/{share}` gives anyone with a link the project's name, the play site's address of its build, and whether
@@ -155,6 +158,28 @@
   the link's path must lie under `<owner>/<project>/` with no empty, `.`, or `..` part before anything is signed; an
   address the agent wrote in a reply reaches the picture route as text from the page, and anything outside that
   folder is a 404 whatever it names.
+- Moody's ready-made catalog (`moody/control/catalog.py`; the migration `20261220000000_catalog.sql`; the routes
+  `GET /v1/catalog` and `POST /v1/projects/{id}/catalog`, and the agent's `catalog_search` and `catalog_add`, which
+  call the same `catalog.search` and `catalog.add`): third-party CC0 model packs, kept in the tables `catalog_packs`
+  and `catalog_assets` and the Storage bucket `catalog`, which is public, so anyone with a file's path reads it
+  without signing in; it holds nothing but what an operator published. The tables have row-level security on with no
+  policy and their search function (`moody_catalog_search`) is executable by the service role alone, so a browser's
+  keys reach neither; the listing answers anyone signed in. An add's principal is the project's owner (the route
+  loads the project as the caller's, 404 otherwise), and the piece is named by an id matched against a strict slug
+  form before any lookup and then read from the table, never by a path the caller writes: the copy's source is the
+  table's path in the `catalog` bucket, its destination the owner's own folder of the private `library` bucket, both
+  built by the control plane, and the copy runs inside Storage. Placing a piece in a game goes through the same world
+  checks every thing of `game_world` is held to. The files are third-party content served to browsers: each GLB is
+  parsed by Three.js's `GLTFLoader` in the studio's game frame and in a shared game's page, and each WebP picture is
+  shown as an image in the studio. What enters the catalog is checked by the operator's publish
+  (`publish_catalog` in `moody/control/app.py`, run with `modal run`, never from a route): it reads a staging folder
+  of the workspace Volume, mounted read-only, that must lie outside the people's own `users/` folders, and refuses
+  the whole folder, uploading nothing, unless every id is a lowercase slug path, every pack's license is CC0, every
+  file is a regular file inside the folder under its pack's own path once every link is followed, every model is a
+  self-contained binary glTF 2.0 (its header, length, and JSON chunk read, no URI outside the file but a `data:` one, no extension
+  that needs a decoder the frame does not load), every picture a RIFF WebP, and every size within its bound. A
+  model that passes can still be hostile to a parser it reaches; the frame that parses it holds no credential of
+  Moody's beyond the studio page's own origin, as with any model the generators return.
 - Moody's posts on X in a reply (`moody/web/src/studio/rich/xpost.ts`, `XPost.tsx`): where the agent's answer links
   to a post on X, the studio page frames X's own embed of it, a third-party frame in the signed-in studio. The
   address the model wrote is only read: it counts only as an `http(s)` address on `x.com` or `twitter.com` (bare,
@@ -296,15 +321,62 @@
   in the service and the agent before anything is started or charged; browser-tab engines and the in-browser game
   are not gated. A refused step tells the agent only that it waits on the person, so the model is never the one to
   speak of money.
-- Moody's new Unreal game (`moody/control/agent.py`, `Agent.tool_unreal_new`): the agent's one tool that runs a
-  machine command built from model-chosen values, `selkies-modal-unreal-tool new TEMPLATE NAME --play`, on the
-  project's own Unreal engine, from the project's folder. Both values are checked in the control plane before any
-  machine is asked: the template by comparison against the ids of the registry (`addons/modal/unreal/templates.json`),
-  the name against `[A-Za-z][A-Za-z0-9_]{0,19}`, and both are shell-quoted, so a model steered by what it reads can
-  pick only a listed template and a plain folder name, never a path, an option, or a second command. The engine it
+- Moody's new Unreal game (`moody/control/agent.py`, `Agent.tool_unreal_new`): a tool that runs a machine command
+  built from model-chosen values, `selkies-modal-unreal-tool new TEMPLATE NAME [--play]` (`--play` only where the
+  engine streams the editor's picture), on the project's own Unreal engine, from the project's folder. Both values
+  are checked in the control plane before any machine is asked: the template by comparison against the ids of the
+  registry (`addons/modal/unreal/templates.json`), the name against `[A-Za-z][A-Za-z0-9_]{0,19}`, and both are
+  shell-quoted, so a model steered by what it reads can pick only a listed template and a plain folder name, never a
+  path, an option, or a second command. The engine it
   starts where none runs goes through the same start as `engine_start`, with its plan and credit refusals. The
   template card (`unreal_templates`) is a `ui` event whose answer is an ordinary locked-card message, read as data
   and checked again by `unreal_new`.
+- Moody's Unreal Engine without a picture, and the Unreal Editor on request (`moody/control/service.py`,
+  `Sessions.request_handover`, `Sessions.run_handover`, `Sessions.one_unreal`; `handover_job` in `app.py`; the
+  agent's `unreal_editor` and `unreal_preview`; `STUDIO.md`, "Contract: Unreal Engine without a picture, and the
+  Unreal Editor"). Unreal runs on a tier without a GPU (`builder`) unless the person opens the Unreal Editor, which
+  replaces the project's machine with one that has a GPU. `POST /v1/projects/{id}/unreal/editor` (`{tier?}`) opens it
+  and `DELETE` closes it; both answer the project's owner alone (the project is loaded as the caller's first, 404 for
+  another's), take only a tier the catalog lists and whose picture matches the direction (400 otherwise), and go
+  through the start's own plan and credit gates before the open machine is touched. **One writer per project**: a
+  project has one open Unreal engine, a second start refused 409 (`one_unreal`), so two machines never write its
+  files on the Volume, whose views do not see each other's writes; the check is the control plane's and the
+  database does not enforce it, so two starts at the same instant may both pass. A switch is claimed on the
+  project's row by compare-and-set on its `started` (`projects.unreal_handover`), so of two at once one runs, and it
+  is refused while a publish of the project is building. The job runs, on the open machine, from the project's
+  folder, `selkies-modal-unreal-tool handover --nonce N` with N 32 hexadecimal digits of the control plane's own
+  (`secrets`), so nothing of a person's or the model's reaches that shell; it stops the machine, then reads
+  `users/<owner>/projects/<project>/.moody/handover.json` from its own read-only mount of the workspace Volume, the
+  two ids checked for their shape before they are joined and at most 64 KiB read, and starts the next machine only
+  once that file names N, which proves the first machine's last writes are visible. The session's user can write
+  that file, and the command line that carries N, so a person can make their own switch start before their own
+  writes land, which loses only their own unsaved work; it reaches no other project's file. A hand-over is no
+  export: it is not gated on Epic's license. `unreal_editor` takes `action` `open` or `close` and, for `open`, a
+  `tier`, both checked as the routes check them. `unreal_preview` takes `what` (`asset` or `overview`), `file` (a
+  path the control plane resolves inside the project's folder, `folder_path`), `asset`
+  (`/Game/[A-Za-z0-9_/.-]{1,200}` with no `..`), `name` (`[a-z0-9-]{1,40}`), and a caption, each refused before any
+  machine is asked and shell-quoted all the same, and runs `selkies-modal-unreal-preview` from the project's folder;
+  the picture the machine names must lie in the project's folder before the control plane reads it. Blender renders
+  a previewed file on the CPU as the session's user, so a model file a person or the model brought in is parsed by
+  Blender's importers there, in the person's own machine.
+- Moody's Unreal engine plugin (`addons/modal/unreal/plugin/UnrealHeadlessMCP`, built into the Unreal image): on a
+  machine without a GPU the project opens in its commandlet (`UnrealEditor-Cmd -run=McpDaemon -nullrhi`), and in the
+  streamed editor the same plugin loads, both serving Unreal MCP on `127.0.0.1:8000` with no authentication of its
+  own: loopback is what guards it, in a Sandbox that runs one person's session and exposes none of its ports but the
+  stream's, and whatever reaches it already runs as the session's user. Its tools (`headless_*`) take file paths and
+  package paths a caller names, and the agent's arguments come from a model steered by what it reads, so each is
+  confined at the one place every tool goes through (`HeadlessConfinement.cpp`): a file it reads (`file_path`,
+  `source_file`, `skybox_file`) is made absolute against the session's workspace (`-MoodyFileRoot=`, else
+  `SELKIES_MODAL_WORKSPACE`, else the project's folder), resolved with every link followed (`realpath`), and must
+  then start with that root, also resolved, followed by `/`; a package it writes (`dest_folder`, `map_path`,
+  `save_map`) must be a valid long package name under `/Game/` with no `..`, `//`, or backslash, so nothing is
+  saved into `/Engine` or a plugin's content. A refused call changes nothing. The `.glb` reader
+  (`HeadlessAssetImporter.cpp`) is a parser of bytes a person or the model brought in (a library entry, a download):
+  every chunk, buffer view, and accessor is bounded by the bytes that hold it in 64-bit arithmetic, an accessor's
+  elements must fit its view, and every index must name a vertex of its own primitive, so a malformed file answers
+  an error rather than reading past its buffer, looping, or tripping an engine check; a `.gltf` is refused, since it
+  would reach Interchange's glTF reader, which ended the daemon on a malformed `.glb`. Pictures go to
+  Unreal's ImageWrapper, and other extensions (`.fbx`) to Unreal's own importers, whose findings are Epic's.
 - Moody's acceptance of Epic's license for Unreal Engine (`moody/control/service.py`,
   `Sessions.unreal_license_needed`, `Sessions.accept_unreal_license`; `GET /v1/me`'s `unreal_license` and
   `POST /v1/me/licenses/unreal`; the table `license_acceptances`): the hosted engine is used under Moody's own Terms,
@@ -459,8 +531,13 @@ project carries (a `numpy.py`) is never imported in place of a library.
   secrets, or any route answering a secret's value; a signed-out visitor obtaining a model reply past the captcha or
   the daily dollar cap, reading or claiming another visitor's first reply, or opening a cloud engine or video with
   no plan; publishing or sharing an Unreal game for an account with no recorded acceptance
-  of Epic's current license, or an acceptance recorded by anyone but the person (the agent included).
-- Medium: another local account reaching the session through shared sockets or directories; resource exhaustion
+  of Epic's current license, or an acceptance recorded by anyone but the person (the agent included); one Moody
+  account opening, closing, or handing over another's Unreal project; a catalog add
+  that writes into another person's project or copies anything but a published piece of the `catalog` bucket; a
+  catalog publish that uploads a file from outside its staging folder.
+- Medium: another local account reaching the session through shared sockets or directories; a `headless_*` tool of
+  Moody's Unreal plugin reading a file outside the session's workspace or writing a package outside `/Game/`, or a
+  `.glb` that makes its reader crash, hang, or read out of bounds; resource exhaustion
   that needs an authenticated session or is bounded; secrets in logs at INFO or above; mutable unverified fetches in
   release builds.
 - Low: secrets in DEBUG logs; hardening without a demonstrated crossing.
