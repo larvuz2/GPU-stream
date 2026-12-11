@@ -44,6 +44,10 @@
  * of them offers anything. A return from a payment page (`?billing=`) is settled as the studio opens and
  * celebrated once (`billing/useCheckoutReturn.ts`, `billing/Celebration.tsx`).
  *
+ * An Unreal game is published or shared only once the person agreed to Epic's license, which one
+ * small dialog asks at that moment (`UnrealAgreement.tsx`), through a gate the studio gives its
+ * parts in a context.
+ *
  * A visitor who wrote a first prompt before signing in arrives with it (`GuestStudio.tsx`): the reply
  * they were written becomes a new project's first two messages (`GuestHandover`), which opens with
  * the whole reply, the message box focused, and a polite word that they are signed in; where no
@@ -78,6 +82,7 @@ import { AGENT, BILLING, CONNECTIONS, PROFILE, targetInAddress, writeTabToAddres
 import { Sidebar } from './Sidebar';
 import type { StreamStandIn } from './Stage';
 import { PROJECT_PARAMETER, connected, useAccount, useAgentChoices, useEpic, useGitHub, useProjects } from './useAccount';
+import { UnrealAgreement } from './UnrealAgreement';
 import { AGENT_OFF, SidebarButton, Workspace, type FirstMessage } from './Workspace';
 
 /** The narrowest and widest the right column can be dragged, in pixels. */
@@ -445,154 +450,156 @@ export function Studio({
   };
   return (
     <CreditsWayContext value={creditsWay}>
-      <div
-        className="studio"
-        data-side={sideCollapsed || focus ? 'collapsed' : 'open'}
-        data-pane={paneShown ? 'open' : 'collapsed'}
-        data-focus={focus}
-        style={paneShown ? { '--pane-w': `${clampedWidth}px` } : undefined}
-      >
-        <Sidebar
-          projects={projects}
-          selectedId={open?.id ?? null}
-          onSelect={select}
-          onNewProject={() => {
-            startNewChat();
-          }}
-          onShortcut={startShortcut}
-          collapsed={(sideCollapsed || focus) && !narrow}
-          onCollapse={(collapsed) => {
-            setSideCollapsed(collapsed);
-            if (!collapsed) {
-              setFocusWanted(false);
-            }
-          }}
-          me={account.me}
-          health={account.health}
-          email={email}
-          demo={demo}
-          onSettings={(tab = PROFILE.id) => {
-            setSettings({ tab });
-          }}
-          onSignOut={onSignOut}
-          drawer={
-            narrow
-              ? {
-                  open: drawerOpen,
-                  onClose: () => {
-                    setDrawerOpen(false);
-                  },
-                }
-              : null
-          }
-        />
-
-        <div className="contents" inert={narrow && drawerOpen}>
-          {handover !== null ? (
-            <GuestHandover
-              prompt={handover.prompt}
-              replyKey={handover.key}
-              service={guest}
-              ready={client !== null && projects.status !== 'loading'}
-              claim={claimReply}
-              onClaimed={replyClaimed}
-              onGone={replyGone}
-              onOpenSidebar={narrow ? openDrawer : null}
-            />
-          ) : chat !== null ? (
-            <NewChat
-              key={chat.key}
-              initialText={chat.text}
-              blocked={account.health?.agent === false ? AGENT_OFF : null}
-              onOpenSidebar={narrow ? openDrawer : null}
-              onSend={(text) => startUnnamed({ text, send: true, files: [] })}
-              onKind={startShortcut}
-              onAttach={(files, text) => startUnnamed({ text, send: false, files })}
-            />
-          ) : open === null ? (
-            <EmptyCenter
-              status={awaited ? 'loading' : projects.status}
-              error={projects.error}
-              connectedPlane={client !== null}
-              onOpenSidebar={narrow ? openDrawer : null}
-            />
-          ) : (
-            <Workspace
-              key={open.id}
-              client={client}
-              project={open}
-              account={account}
-              agent={agent.offer}
-              projects={projects}
-              github={github}
-              githubReturned={githubReturned}
-              epic={epic}
-              epicReturned={epicReturned}
-              socialReturned={socialReturn}
-              onSocialReturnTaken={takeSocialReturn}
-              focus={focus}
-              onFocus={setFocusWanted}
-              narrow={narrow}
-              onOpenSidebar={openDrawer}
-              paneCollapsed={paneFolded}
-              onPaneCollapsed={(collapsed) => {
-                if (narrow) {
-                  setPanelsShown(!collapsed);
-                } else {
-                  setPaneCollapsed(collapsed);
-                }
-              }}
-              firstMessage={firstMessage?.project === open.id ? firstMessage : null}
-              arrived={arrived === open.id}
-              onFirstMessageTaken={takeFirstMessage}
-              onConnections={() => {
-                setSettings({ tab: CONNECTIONS.id });
-              }}
-              onLimits={
-                account.me?.limits === undefined
-                  ? null
-                  : (limit) => {
-                      setSettings({ tab: AGENT.id, limit });
-                    }
+      <UnrealAgreement client={client} me={account.me} onMe={account.accept} onAmend={account.amend}>
+        <div
+          className="studio"
+          data-side={sideCollapsed || focus ? 'collapsed' : 'open'}
+          data-pane={paneShown ? 'open' : 'collapsed'}
+          data-focus={focus}
+          style={paneShown ? { '--pane-w': `${clampedWidth}px` } : undefined}
+        >
+          <Sidebar
+            projects={projects}
+            selectedId={open?.id ?? null}
+            onSelect={select}
+            onNewProject={() => {
+              startNewChat();
+            }}
+            onShortcut={startShortcut}
+            collapsed={(sideCollapsed || focus) && !narrow}
+            onCollapse={(collapsed) => {
+              setSideCollapsed(collapsed);
+              if (!collapsed) {
+                setFocusWanted(false);
               }
-              standIn={standIn}
-            />
+            }}
+            me={account.me}
+            health={account.health}
+            email={email}
+            demo={demo}
+            onSettings={(tab = PROFILE.id) => {
+              setSettings({ tab });
+            }}
+            onSignOut={onSignOut}
+            drawer={
+              narrow
+                ? {
+                    open: drawerOpen,
+                    onClose: () => {
+                      setDrawerOpen(false);
+                    },
+                  }
+                : null
+            }
+          />
+
+          <div className="contents" inert={narrow && drawerOpen}>
+            {handover !== null ? (
+              <GuestHandover
+                prompt={handover.prompt}
+                replyKey={handover.key}
+                service={guest}
+                ready={client !== null && projects.status !== 'loading'}
+                claim={claimReply}
+                onClaimed={replyClaimed}
+                onGone={replyGone}
+                onOpenSidebar={narrow ? openDrawer : null}
+              />
+            ) : chat !== null ? (
+              <NewChat
+                key={chat.key}
+                initialText={chat.text}
+                blocked={account.health?.agent === false ? AGENT_OFF : null}
+                onOpenSidebar={narrow ? openDrawer : null}
+                onSend={(text) => startUnnamed({ text, send: true, files: [] })}
+                onKind={startShortcut}
+                onAttach={(files, text) => startUnnamed({ text, send: false, files })}
+              />
+            ) : open === null ? (
+              <EmptyCenter
+                status={awaited ? 'loading' : projects.status}
+                error={projects.error}
+                connectedPlane={client !== null}
+                onOpenSidebar={narrow ? openDrawer : null}
+              />
+            ) : (
+              <Workspace
+                key={open.id}
+                client={client}
+                project={open}
+                account={account}
+                agent={agent.offer}
+                projects={projects}
+                github={github}
+                githubReturned={githubReturned}
+                epic={epic}
+                epicReturned={epicReturned}
+                socialReturned={socialReturn}
+                onSocialReturnTaken={takeSocialReturn}
+                focus={focus}
+                onFocus={setFocusWanted}
+                narrow={narrow}
+                onOpenSidebar={openDrawer}
+                paneCollapsed={paneFolded}
+                onPaneCollapsed={(collapsed) => {
+                  if (narrow) {
+                    setPanelsShown(!collapsed);
+                  } else {
+                    setPaneCollapsed(collapsed);
+                  }
+                }}
+                firstMessage={firstMessage?.project === open.id ? firstMessage : null}
+                arrived={arrived === open.id}
+                onFirstMessageTaken={takeFirstMessage}
+                onConnections={() => {
+                  setSettings({ tab: CONNECTIONS.id });
+                }}
+                onLimits={
+                  account.me?.limits === undefined
+                    ? null
+                    : (limit) => {
+                        setSettings({ tab: AGENT.id, limit });
+                      }
+                }
+                standIn={standIn}
+              />
+            )}
+          </div>
+
+          {narrow || open === null || paneCollapsed ? null : (
+            <ResizeHandle width={clampedWidth} onWidth={setPaneWidth} />
           )}
+
+          <SettingsDialog
+            target={settings}
+            onTarget={setSettings}
+            onClose={() => {
+              setSettings(null);
+              writeTabToAddress(null);
+            }}
+            client={client}
+            account={account}
+            agent={agent}
+            email={email}
+            github={github}
+            epic={epic}
+            githubReturned={githubReturned}
+            epicReturned={epicReturned}
+            onSignOut={onSignOut}
+          />
+          <CreditsDialog
+            offer={creditsOffer}
+            onClose={() => {
+              setCreditsOffer(null);
+            }}
+            client={client}
+            me={account.me}
+            health={account.health}
+            onStale={account.refreshMe}
+          />
+          {returned.outcome === null ? null : <Celebration outcome={returned.outcome} onDone={returned.dismiss} />}
         </div>
-
-        {narrow || open === null || paneCollapsed ? null : (
-          <ResizeHandle width={clampedWidth} onWidth={setPaneWidth} />
-        )}
-
-        <SettingsDialog
-          target={settings}
-          onTarget={setSettings}
-          onClose={() => {
-            setSettings(null);
-            writeTabToAddress(null);
-          }}
-          client={client}
-          account={account}
-          agent={agent}
-          email={email}
-          github={github}
-          epic={epic}
-          githubReturned={githubReturned}
-          epicReturned={epicReturned}
-          onSignOut={onSignOut}
-        />
-        <CreditsDialog
-          offer={creditsOffer}
-          onClose={() => {
-            setCreditsOffer(null);
-          }}
-          client={client}
-          me={account.me}
-          health={account.health}
-          onStale={account.refreshMe}
-        />
-        {returned.outcome === null ? null : <Celebration outcome={returned.outcome} onDone={returned.dismiss} />}
-      </div>
+      </UnrealAgreement>
     </CreditsWayContext>
   );
 }

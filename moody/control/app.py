@@ -468,12 +468,12 @@ def api() -> Any:
 @modal.concurrent(max_inputs=100)
 @modal.asgi_app()
 def play() -> Any:
-    """The play site: every shared Unreal game's published build, from the workspace Volume (`playsite.py`)."""
+    """The play site: every shared Unreal game's published build, from the workspace Volume, its page crediting Epic's engine under the game's name (`playsite.py`)."""
     from playsite import Reloading, create_site
 
     service = sessions()
     root = Path(PLAY_ROOT)
-    return create_site(root, Reloading(root, service.shared_web, workspace.reload))
+    return create_site(root, Reloading(root, service.shared_web, workspace.reload), service.shared_name)
 
 
 @app.local_entrypoint()

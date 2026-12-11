@@ -15,7 +15,7 @@ The app is three panes, the layout of a coding agent's workspace:
 | --- | --- |
 | Left sidebar | New project (an empty conversation, ready to type into), **Create** (the short list of things to start, which is `catalog.json`'s `shortcuts`: each starts a project of a discipline, with a format where it means one, and one that is not available yet shows what is coming instead), **Pinned** and **Recent** projects with search opened from the Recent row, the account (**Settings**, the balance, sign out; Settings is a dialog of tabs: Profile, Billing, Agent, Video editing, Connections, API keys) |
 | Center | The project's conversation with the agent: messages, tool activity, the agent's plan as a checklist under the turn's work, the agent's questions as choices, generated images and videos inline, a faint icon by each file the agent shows that downloads it, the composer |
-| Right pane | Modular panels the project shows as it needs them, each folded and unfolded by a quiet arrow: **Screen** (the live stream of an engine, and with none on it, the versions of a video over their tracks where the project keeps them with their edits), **Latest** (the newest version of the piece, to play, to open full screen, and to download, with the versions before it), **Environment** (the engines running, start and stop, **Connect GitHub**, and, for Unreal Engine, **Connect Epic**), **Library** (the project's characters, environments, props, products, or whatever sections the project has) |
+| Right pane | Modular panels the project shows as it needs them, each folded and unfolded by a quiet arrow: **Screen** (the live stream of an engine, and with none on it, the versions of a video over their tracks where the project keeps them with their edits), **Latest** (the newest version of the piece, to play, to open full screen, and to download, with the versions before it), **Environment** (the engines running, start and stop, **Connect GitHub**, and, for Unreal Engine listed as `byol` alone, **Connect Epic**), **Library** (the project's characters, environments, props, products, or whatever sections the project has) |
 
 The agent's words are GitHub Flavored Markdown, drawn as the things they describe
 (`web/src/studio/markdown.ts`, `Prose.tsx`, `rich/`): tables, checklists, callouts,
@@ -345,7 +345,11 @@ person commits under. The machine clones into `<project folder>/<repository
 name>` with Git LFS and reports how far it has come (`clone`), which the
 engine's card and the agent's turn read.
 
-Unreal Engine's editor is licensed through a second, narrow connection,
+Unreal Engine's editor comes installed on every Unreal machine while the
+catalog lists Unreal as `available`, and nothing asks a person for Epic: the
+Epic Games connector and "Connect Epic" show only while it is listed as `byol`
+(Settings, Connections, keeps a Disconnect for an account that connected Epic
+before). In that `byol` route the editor is licensed through a second, narrow connection,
 "Connect Epic": an OAuth App that asks for `read:packages` alone
 (`EPIC_GITHUB_CLIENT_ID`, `EPIC_GITHUB_CLIENT_SECRET`), since pulling from
 `ghcr.io/epicgames/unreal-engine` takes a token that reads packages across
@@ -498,8 +502,10 @@ GET    /v1/artifact-frame                  the same document, for an artifact's 
 GET    /v1/game-frame                      the document a Three.js game runs in, with a policy that lets it reach
                                            no network; no credential, the same for everyone, cached for five
                                            minutes as the card's
-GET    /v1/play/{share}                    {name, game: GameManifest | null, web: string | null, now}: a shared
-                                           game, exactly these keys. A Three.js game's `game` has its files
+GET    /v1/play/{share}                    {name, game: GameManifest | null, web: string | null, unreal: bool,
+                                           now}: a shared game, exactly these keys. `unreal` is true for a game
+                                           made with Unreal Engine, which the play page credits as Epic's
+                                           license asks (moody/UNREAL.md), false for a Three.js game. A Three.js game's `game` has its files
                                            signed for this reading, a game never changed yet being the new
                                            game's manifest (rev 0), and `web` null; an Unreal project's `web` is
                                            the play site's `<play site>/<share>/` once a build is live, null
@@ -568,7 +574,9 @@ GET    /v1/projects/{pid}/game             {game: GameManifest | null, now, shar
 POST   /v1/projects/{pid}/game/share       {share, url}: the link anyone plays the game by, `url` the site's
                                            `/play/{share}`; the existing one while it is shared. A Three.js
                                            game or an Unreal project; owner only (404 otherwise), 409 for any
-                                           other project
+                                           other project, and 409 "Publishing an Unreal game opens once you
+                                           agree to Epic's license." for an Unreal project until the account
+                                           agreed to its current version
 DELETE /v1/projects/{pid}/game/share       204: the link stops playing; the play site stops serving it within 20
                                            s (its own cache); sharing again makes a new id
 GET    /v1/projects/{pid}/web              {share, url, build: WebBuild | null, now}: an Unreal project's link
@@ -587,7 +595,9 @@ POST   /v1/projects/{pid}/web/publish      202 {share, url, build, now}, as `GET
                                            last good build stays. The
                                            link is made when the first build goes live. 409 "Start Unreal Engine
                                            to publish." with no running Unreal engine, 409 for a project that is
-                                           no Unreal project, 502 where the job could not start
+                                           no Unreal project, 409 "Publishing an Unreal game opens once you agree
+                                           to Epic's license." until the account agreed to its current version, 502 where
+                                           the job could not start
 GET    /v1/projects/{pid}/library          {sections: [string], assets: [Asset]}
 POST   /v1/projects/{pid}/library          {section, name, tag?, description?, metadata?} -> {asset}
 POST   /v1/projects/{pid}/library/{aid}/media   multipart file -> {asset}
@@ -1658,6 +1668,37 @@ project's `Game`) is shown and named as it is, and only plays no game.
   in-browser game need none; nor do pictures, writing, or the conversation.
   `GET /v1/me` says `has_plan`, which the page reads to offer a plan in place of
   a start or a video.
+- **A game made with Unreal Engine leaves Moody only after the person agrees
+  to Epic's license.** A person uses the hosted engine under Moody's own
+  Terms, so starting Unreal asks nothing of the license; exporting what
+  carries Epic's engine code does. One check decides it
+  (`Sessions.unreal_license_needed`): a recorded acceptance of the current
+  version (`UNREAL_LICENSE_VERSION`, the date of Epic's text, with
+  `UNREAL_LICENSE_URL`, both in `service.py`). Without one, publishing an
+  Unreal project to the web (the Share control, the agent's `unreal_publish`,
+  and the sync at a turn's end, which leaves the live build as it was) and
+  making an Unreal project's shared link are refused 409, "Publishing an
+  Unreal game opens once you agree to Epic's license." (`LicenseNeeded`),
+  before anything is built or charged. It holds for every account, the team's
+  and those exempt from the plan included; the in-browser game asks nothing
+  of it. The
+  page shows Epic's license from `GET /v1/me`'s `unreal_license` and records
+  the person's agreement with `POST /v1/me/licenses/unreal`, for the version
+  it showed; a new version is agreed to again. Each acceptance is a row of
+  `license_acceptances` (migration `20261219000000_license_acceptances.sql`),
+  kept and never changed or removed by the app, since Epic's license asks for
+  records. The agent cannot agree for the person, and no tool of its does: a
+  call refused this way is answered `UNREAL_LICENSE_CALL`, which tells it to
+  say once that the step waits on the person agreeing on the page and to make
+  no more calls that publish or share, and the page is shown `{message, limit:
+  "unreal_license"}` once a turn. A turn's state of an Unreal project says so
+  while the license is not agreed. Not gated, as stated limits: files taken
+  off a running Unreal machine any other way (`engine_files`, `engine_send`,
+  `library_keep`, an `engine_exec` that runs a packaging command, and the
+  person's own GitHub client or browser on the desktop), since those stay the
+  person's working files in Moody; and a link already live when Epic's license
+  gets a new version, which keeps playing until the owner's next publish or
+  share asks again.
 - **The agent never talks about money.** It never asks about spending, quotes
   a price, or talks budgets, credits, or plans; the page shows those. A call
   refused for a plan is answered `PLAN_NEEDED_CALL`, and one refused at a
@@ -1721,7 +1762,14 @@ project's `Game`) is shown and named as it is, and only plays no game.
 ```text
 GET    /v1/me                              also {plan: {id, status, renews_at, ends} | null}: null without a
                                            subscription that is active, trialing, or past due; and {has_plan}:
-                                           a plan, or an exempt account (`Sessions.has_plan`)
+                                           a plan, or an exempt account (`Sessions.has_plan`); and
+                                           {unreal_license: {version, url, accepted}}: Epic's license's current
+                                           version and address, and whether this account agreed to that version
+POST   /v1/me/licenses/unreal              {version} -> {version, url, accepted: true}: records the person's
+                                           agreement to Epic's license, of the version their page showed;
+                                           agreeing again changes nothing. 409 for a version that is not the
+                                           current one, which records nothing. Only the person's own request
+                                           reaches it; no tool of the agent's does
 POST   /v1/billing/checkout                {plan} or {pack}, one of them -> {url}: Stripe Checkout, a
                                            subscription for a plan, a payment on the account's customer for
                                            a pack; it returns to /app/?billing=plan|topup&session_id=...
@@ -2107,7 +2155,8 @@ names such an app; no kind's name is written in the page's code.
 - **Entry point: the play route (threat model).** `GET /v1/play/{share}`
   is the one route that reads a project without a credential. Its
   principal is anyone holding the link; it reaches exactly the project's
-  name and newest game manifest, and nothing else: no owner, ids, turns,
+  name and newest game manifest (an Unreal project's build address), and
+  whether it is made with Unreal Engine, and nothing else: no owner, ids, turns,
   library, engines, or permissions. An id not shaped as 22 URL-safe
   characters is refused before any lookup; one that is unknown or stopped,
   or a project whose kind plays no game, is the same 404. It signs only the

@@ -55,7 +55,9 @@
  * that a signed-out visitor's first reply is admitted under its caps per network and on the day's dollars and claimed
  * once, only by its secret and into its account's project, that the sign-up credits are granted once per inbox and to
  * a few inboxes a day per network, an invite's credits still winning, and every account from before keeping what it
- * has, and that the keys a browser holds reach no row and no function. The migrations also
+ * has, that an account's acceptance of a license is kept once per version, of a license Moody asks for and a dated
+ * version, which not even the service role changes or removes, while removing the account takes them with it, and
+ * that the keys a browser holds reach no row and no function. The migrations also
  * apply to a database with no Storage at all, as the first did, moving to the
  * GitHub App drops the OAuth App's grants a database already held, and moving
  * to the agent's loop keeps a project's events while its replayed conversation
@@ -87,11 +89,13 @@ const migration = (name: string): number => {
 /** A row as a query returns it. */
 type Row = Record<string, unknown>;
 
-// What a Supabase project has before any migration of ours runs.
+// What a Supabase project has before any migration of ours runs: the service role past row-level security, and every
+// table a migration makes granted to the three roles, which a migration revokes where it keeps a role out.
 const SUPABASE = `
   create schema auth;
   create table auth.users (id uuid primary key, email text);
-  create role anon; create role authenticated; create role service_role;
+  create role anon; create role authenticated; create role service_role bypassrls;
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 `;
 /**
  * A database in this process that reads a `numeric` as a number, as the Data API's JSON does.
@@ -854,6 +858,28 @@ await db.exec(`insert into auth.users values ('${GI}','inv@x.test')`);
 await one("select * from moody_ensure_profile($1,$2,0)", [GI, "inv@x.test"]);
 check("an invite's credits still win, and nothing is added to them", (await one(grant, [GI, "inbox-inv", "net-c"])).credits === 900);
 
+// An acceptance of a license: one per account, license, and version, recorded by the service role and never changed.
+const accept = "insert into license_acceptances (user_id, license, version) values ($1, $2, $3) returning *";
+await db.exec("set role service_role");
+const accepted = await one(accept, [G1, "unreal", "2026-12-10"]);
+check("the service role records an acceptance with its license, version, and when", accepted.license === "unreal"
+  && accepted.version === "2026-12-10" && accepted.accepted_at instanceof Date, accepted);
+check("agreeing again to the same version keeps the first row and adds none",
+  /unique/.test(await refused(accept, [G1, "unreal", "2026-12-10"]) ?? "")
+  && (await one("select count(*)::int n from license_acceptances where user_id=$1", [G1])).n === 1);
+check("a new version is a row of its own", (await refused(accept, [G1, "unreal", "2027-06-01"])) === null);
+check("only a license Moody asks for, at a dated version, is taken",
+  /check constraint/.test(await refused(accept, [G2, "other", "2026-12-10"]) ?? "")
+  && /check constraint/.test(await refused(accept, [G2, "unreal", "latest"]) ?? ""));
+check("not even the service role changes or removes an acceptance",
+  /permission denied/.test(await refused("update license_acceptances set version = '2026-01-01' where user_id=$1", [G1]) ?? "")
+  && /permission denied/.test(await refused("delete from license_acceptances where user_id=$1", [G1]) ?? "")
+  && /permission denied/.test(await refused("truncate license_acceptances") ?? ""));
+await one(accept, [G4, "unreal", "2026-12-10"]);
+await db.exec(`delete from profiles where id='${G4}'`);
+check("an account's acceptances go with it", (await one("select count(*)::int n from license_acceptances where user_id=$1", [G4])).n === 0);
+await db.exec("reset role");
+
 // What a browser's keys can reach: nothing, and the sealed Anthropic key least of all.
 await db.exec(`update profiles set anthropic_key_encrypted = 'gAAAA-own', anthropic_key_hint = 'wxyz' where id='${A}'`);
 check("no policy opens a profile to anyone, so its owner's browser does not read the sealed key either",
@@ -869,7 +895,7 @@ for (const role of ["anon", "authenticated"]) {
   check(`${role} sees no api key rows`, (await one("select count(*)::int n from api_keys")).n === 0);
   for (const table of ["projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "invites",
     "connector_usage", "connector_daily", "connector_resources", "margins", "credit_ledger", "fal_prices", "social_accounts",
-    "guest_replies", "guest_admissions", "signup_grants"]) {
+    "guest_replies", "guest_admissions", "signup_grants", "license_acceptances"]) {
     check(`${role} sees no ${table} rows`, (await one(`select count(*)::int n from ${table}`)).n === 0);
   }
   check(`${role} cannot start a turn`, /permission denied/.test(await refused("select moody_begin_turn($1,$2,'x',120)", [pa.id, A]) ?? "")

@@ -25,16 +25,16 @@
  * others under it, each a choice of its own, and a tier the control plane does not list as open is
  * not offered. Where starting on a machine needs something first, the app's row says so and leads
  * there: the way on when credits run out ("Choose a plan" or "Top up", `billing/credits.ts`), and "At your limit" says the account runs all the machines it
- * may. Unreal Engine, whose editor runs on the person's Epic account, starts at once whatever that
- * account, as its desktop; where the editor does not come with it yet, the menu offers "Connect
- * Epic" under it, whose title holds the catalog's steps that link a GitHub account to Epic.
+ * may. Unreal Engine starts with its editor installed. Only where the catalog offers it on the
+ * person's own license (status `byol`) and the editor does not come with it yet does the menu offer
+ * "Connect Epic" under it, whose title holds the catalog's steps that link a GitHub account to Epic.
  *
  * A running Unreal engine's row unfolds the Unreal projects in its workspace, each with what it is
  * and an "Open in Unreal" button that asks the agent to open it, the way the person would in a
- * message. An engine of a project linked to a repository clones it as it starts; its row's value
- * says so ("Cloning") and the unfolded list says how far until the machine reports it done, then
- * lists what it found; a clone that failed says why, with the Desktop view a click away to clone by
- * hand. Before there is a project, the list says how one gets there. It is read when it unfolds,
+ * message, closed by the line that says what Moody's Unreal engine is. An engine of a project
+ * linked to a repository clones it as it starts; its row's value says so ("Cloning") and the
+ * unfolded list says how far until the machine reports it done, then lists what it found; a clone
+ * that failed says why, with the Desktop view a click away to clone by hand. Before there is a project, the list says how one gets there. It is read when it unfolds,
  * when the clone finishes, whenever the agent starts or ends a turn (it may have cloned or made one),
  * and when the person asks to look again, never on a timer: reading the machine counts as use of
  * it, and a page left open must not keep an engine from shutting down once it is idle.
@@ -94,6 +94,7 @@ import {
   type UnrealProject,
 } from '../lib/api';
 import {
+  brand,
   catalog,
   findApp,
   findDiscipline,
@@ -105,6 +106,7 @@ import {
   type CatalogApp,
 } from '../lib/catalog';
 import { cx } from '../lib/cx';
+import { unrealFork } from '../lib/unreal';
 import { clock, creditCount, minutesText, sizeText, timestamp } from '../lib/format';
 import { useCreditsWay } from './billing/credits';
 import { FoldSection } from './FoldSection';
@@ -945,6 +947,7 @@ function UnrealProjects({ engine, repo, load, agentRunning, canAsk, onAsk, onSho
         <RefreshCw className="size-3" aria-hidden="true" />
         Look again
       </button>
+      <p className="py-1 text-xs leading-relaxed text-faint">{unrealFork(brand)}</p>
       {askError === null ? null : (
         <div className="mt-1">
           <ErrorNotice error={askError} />

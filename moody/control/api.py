@@ -19,7 +19,9 @@ and what the project's agent can use: its connectors, subagents, and skills), th
 page's side of an engine that runs in the person's browser (what it is, the
 requests of the agent it claims and answers, and its files), a Three.js
 game's manifest and its link, an Unreal project's web build (what it last
-published, and a publish to start), the GitHub connection, the Epic connection, the person's own Anthropic key, the
+published, and a publish to start), the GitHub connection, the Epic connection, the person's agreement to Epic's
+license for Unreal Engine (recorded only by their own request: no tool of the
+agent's reaches it), the person's own Anthropic key, the
 account's secrets (names listed, values set and deleted, never read back), and the loops and models a person may run their agent on. Billing is a plan's checkout
 or a top-up's, a plan's change and the customer portal (both pages of Stripe's
 portal), and the sync the page calls on its way back from Stripe
@@ -217,6 +219,12 @@ class OwnKey(BaseModel):
     """What `PUT /v1/me/anthropic-key` takes: the person's own Anthropic API key, which no answer ever repeats."""
 
     key: Any = None
+
+
+class LicenseAcceptance(BaseModel):
+    """What `POST /v1/me/licenses/unreal` takes: the version of Epic's license the person read and agreed to."""
+
+    version: str
 
 
 class SecretValue(BaseModel):
@@ -695,6 +703,11 @@ def create_app(
         """
         return service().set_own_key(who, body.key)
 
+    @app.post("/v1/me/licenses/unreal")
+    def accept_unreal_license(body: LicenseAcceptance, who: Who) -> dict[str, Any]:
+        """Record the person's agreement to Epic's license, answered as `GET /v1/me`'s `unreal_license` (`Sessions.accept_unreal_license`)."""
+        return service().accept_unreal_license(who, body.version)
+
     @app.delete("/v1/me/anthropic-key", status_code=204)
     def remove_own_key(who: Who) -> Response:
         service().remove_own_key(who)
@@ -984,7 +997,7 @@ def create_app(
 
     @app.get("/v1/play/{share}")
     def play(share: str, request: Request) -> JSONResponse:
-        """A shared game, for anyone with its link: `{name, game, web, now}` and nothing else (`Sessions.played`).
+        """A shared game, for anyone with its link: `{name, game, web, unreal, now}` and nothing else (`Sessions.played`).
 
         It takes no credential. Its links are signed for this reading, so it
         is never stored by a browser or a cache, and no search engine indexes

@@ -22,7 +22,7 @@ only if they ask, and say it starts a machine.
 - **With no engine.**
   - `unreal_assets`: what the linked repository holds, by kind.
   - `unreal_mcp` with `toolsets`, `describe`, or `schema` and no engine_id: every tool of the editor,
-    from the catalog of Epic's Unreal MCP, which has 111 toolsets and 1,866 tools in Unreal
+    from the catalog of Epic's Unreal MCP, which has 126 toolsets and 2,348 tools in Unreal
     5.9. [references/mcp-catalog.md](references/mcp-catalog.md) lists them by module.
 - **Moody's Unreal tools, on a running engine** (`selkies-modal-unreal-tool`, table below):
   - `catalog`, `turntable`, `anim-sheet`, `shot`, `flythrough`, `still`, `looks`;
@@ -39,16 +39,15 @@ counts, from one `unreal_mcp` `toolsets` call with no engine_id.
 
 - `engine_start` with `unreal` needs a tier with a GPU (`cpu` has none) and nothing else: no
   repository, no link. The machine has Unreal
-  Engine 5.9 Preview installed.
+  Engine 5.9 installed.
 - It streams two views of one machine, which the person switches between with the toggle on the
   Screen panel (Alt+1, Alt+2), and you with `engine_show`:
-  - **Desktop**: the project's files, Firefox (open on Epic's sign-in page at start), Blender with
+  - **Desktop**: the project's files, Firefox, Blender with
     **Send to Unreal** (3D viewport sidebar, tab Unreal), the GitHub client, and Git LFS.
   - **Unreal**: the editor's own stream, a placeholder until a project is open.
-- The person uses Unreal with their own Epic account. When the engine starts, Firefox on its
-  Desktop is on Epic's sign-in page: tell them in one line to sign in there, or to make a free Epic
-  account from the same page; each new start of the engine opens on that page again. Nothing else
-  about Epic is theirs to do. If `unreal_open` says the editor is not installed, say so plainly:
+- The person needs no Epic account and no sign-in to use Unreal here; never ask them for one.
+  Publishing or sharing their game waits on them agreeing to Epic's license on the page, which only
+  they can do. If `unreal_open` says the editor is not installed, say so plainly:
   the machine has no editor yet, and nothing the person does changes that.
 - Work is never lost between machines. A project is recorded the moment it opens, and when the
   machine stops (unused for ten minutes, stopped, or restarted at its eight hours) the editor saves
@@ -336,7 +335,7 @@ several minutes; later ones are shorter. Once published, Moody publishes again b
 each of your turns that changed the project, so the link always plays it as it is: never call
 it again just to update the link.
 
-What the browser does not carry over (Epic's web platform is a preview):
+What the browser does not carry over (Epic's web platform is Experimental):
 
 - No Nanite: meshes draw their fallback mesh, so a Nanite-only mesh needs a fallback that looks
   right. No virtual shadow maps (cascaded shadows instead) and no hardware ray tracing.

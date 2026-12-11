@@ -20,6 +20,15 @@ transport is streamable HTTP: an `initialize` request answered with an
 `Mcp-Session-Id` header that every later request carries, the `initialized`
 notification, the request itself, and a `DELETE` that ends the session. Each
 command here is one such session, so nothing is left open between commands.
+The editor runs tool calls one at a time on its game thread, so a session sends
+one request at a time. A tool call carries a progress token: an editor that
+answers it as an event stream sends progress while it works, which keeps a
+long call alive past `REQUEST_SECONDS` (a wait for silence, not for the whole
+call), and one that answers with one JSON body is read the same, told apart by
+the response's content type. A call given up on, after `REQUEST_SECONDS` with
+no word or because the command was stopped (`SIGTERM`, `SIGHUP`, `SIGINT`), is
+canceled in the editor (`notifications/cancelled`) before the session ends
+(`Session`).
 
 The server lists four tools, as Epic's tool search does by default:
 `list_toolsets`, `describe_toolsets`, `describe_tools`, and `call_tool`. Every
@@ -53,7 +62,8 @@ whether it reads, writes, or executes (`accessMode`).
 What the editor answers is printed as one line of JSON, the last line, as
 `selkies-modal-unreal-tool` prints: `ok`, the tool's `structured` content
 where it gave one, its text where that says more than the structured content
-does, and `files`. A picture, a sound, or
+does, and `files`, with `instance`, what the editor's initialize result said
+of itself (its engine version and project), where it said that. A picture, a sound, or
 other media in an answer is written under `renders/mcp/` in the project folder
 and named there, never printed, so no media reaches the agent's context as
 text; `preview` shows it and `library_keep` keeps it. Text longer than
@@ -74,8 +84,9 @@ from the editor, and `detail`, one plain sentence saying it.
 Exit status: 0 done, 1 the tool reported an error or the editor refused the
 request (the editor's words in `error`), 2 a request this command could not
 make, 3 the editor's MCP server is not answering, with what the editor is
-doing in `editor` (no editor open, or one still starting); `status` is 0
-whatever it finds.
+doing in `editor` (no editor open, one still starting, or one silent past
+`REQUEST_SECONDS`), 4 the command was stopped while the editor worked, and
+the editor told to cancel the request; `status` is 0 whatever it finds.
 """
 
 from __future__ import annotations
@@ -86,11 +97,14 @@ import binascii
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Iterable
+from itertools import chain
 from pathlib import Path
 
 sys.path[:0] = ["/usr/local/share/selkies-modal/unreal", str(Path(__file__).resolve().parent)]
@@ -99,8 +113,11 @@ import readiness  # noqa: E402
 
 MCP_URL = os.environ.get("MOODY_UNREAL_MCP_URL", "http://127.0.0.1:8000/mcp")
 PROTOCOL_VERSION = "2025-06-18"
-# How long one request may take: a tool runs on the editor's game thread, and some (a build, a capture) take minutes
-REQUEST_SECONDS = 600
+# How long the editor may send nothing during one request before it is given up and canceled: a tool runs on the
+# editor's game thread, and some (a build, a capture) take minutes, which progress it streams keeps alive
+REQUEST_SECONDS = float(os.environ.get("MOODY_UNREAL_MCP_SECONDS", "600"))
+# Where an initialize result names the editor that answered: its engine version and project
+INSTANCE_META = "com.epicgames.unrealengine/instance"
 # How much of a tool's text is printed; the rest is written to a file and named
 TEXT_LIMIT = 12000
 # How many toolsets the catalog asks the editor to describe, schemas and all, in one request
@@ -132,20 +149,42 @@ class Refused(Exception):
     """The server answered with a JSON-RPC error, in its own words."""
 
 
+class GaveUp(Exception):
+    """The command was stopped by a signal while it waited on the editor."""
+
+
 class Session:
-    """One MCP session with the editor: opened, used for requests, and ended."""
+    """One MCP session with the editor: opened, used for requests one at a time, and ended.
+
+    The editor runs tool calls one at a time on its game thread, and a session
+    here never has two requests in flight. A tool call carries a progress
+    token, so an editor that streams its answer as an event stream sends
+    progress while it works, and every event it sends restarts the wait of
+    `timeout`, which is for silence rather than for the whole call. An answer
+    sent as one JSON body is read as well, told apart by its content type. A
+    request given up on (no word within `timeout`, or the command stopped) is
+    canceled with `notifications/cancelled`, so the editor does not go on with
+    work nobody waits for.
+
+    `instance` is what the editor's initialize result says of itself (its
+    engine version and project, as `INSTANCE_META` holds them), or `None`
+    where it says nothing.
+    """
 
     def __init__(self, url: str = MCP_URL, timeout: float = REQUEST_SECONDS) -> None:
         self.url = url
         self.timeout = timeout
         self.id: str | None = None
         self.next_id = 1
+        self.instance: dict | None = None
 
     def __enter__(self) -> Session:
-        self.request(
+        started = self.request(
             "initialize",
             {"protocolVersion": PROTOCOL_VERSION, "capabilities": {}, "clientInfo": {"name": "moody", "version": "1"}},
         )
+        named = (started.get("_meta") or {}).get(INSTANCE_META)
+        self.instance = named if isinstance(named, dict) else None
         self.post({"jsonrpc": "2.0", "method": "notifications/initialized"})
         return self
 
@@ -170,35 +209,79 @@ class Session:
             with urllib.request.urlopen(request, timeout=self.timeout) as answer:
                 self.id = answer.headers.get("Mcp-Session-Id") or self.id
                 kind = answer.headers.get("Content-Type", "")
+                if "event-stream" in kind:
+                    return answer_in_events(answer, body.get("id"))
                 raw = answer.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as error:
             raise Refused(f"the editor's MCP server answered {error.code}: {error.read().decode('utf-8', 'replace')[:500]}") from error
+        except TimeoutError as error:
+            raise Unavailable(f"no word from it for {self.timeout:g} s") from error
         except (urllib.error.URLError, OSError) as error:
             raise Unavailable(str(getattr(error, "reason", error))) from error
         if not raw.strip():
             return None
-        if "event-stream" in kind:
-            messages = [json.loads(line[5:]) for line in raw.splitlines() if line.startswith("data:") and line[5:].strip()]
-            answers = [message for message in messages if message.get("id") == body.get("id")]
-            return answers[-1] if answers else None
         return json.loads(raw)
 
     def request(self, method: str, params: dict) -> dict:
-        """A request and its result.
+        """A request and its result; one given up on is canceled with the editor before the failure is raised.
 
         Raises:
             Refused: The server answered with an error.
+            Unavailable: The server did not answer, or went silent for `timeout`.
+            GaveUp: The command was stopped while it waited.
         """
         ident = self.next_id
         self.next_id += 1
-        answer = self.post({"jsonrpc": "2.0", "id": ident, "method": method, "params": params}) or {}
+        try:
+            answer = self.post({"jsonrpc": "2.0", "id": ident, "method": method, "params": params}) or {}
+        except (Unavailable, GaveUp, KeyboardInterrupt) as error:
+            if self.id is not None:
+                self.cancel(ident, str(error) or type(error).__name__)
+            raise
         if "error" in answer:
             raise Refused(answer["error"].get("message") or json.dumps(answer["error"]))
         return answer.get("result") or {}
 
+    def cancel(self, ident: int, reason: str) -> None:
+        """Tell the editor to stop the request `ident`, which nothing waits for any more; best effort, briefly."""
+        body = {"jsonrpc": "2.0", "method": "notifications/cancelled", "params": {"requestId": ident, "reason": reason}}
+        headers = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream", "Mcp-Session-Id": self.id or ""}
+        try:
+            urllib.request.urlopen(urllib.request.Request(self.url, json.dumps(body).encode(), headers), timeout=10).close()
+        except (urllib.error.URLError, OSError):
+            # An editor that cannot take the cancellation either has ended or ends the session when it is deleted
+            pass
+
     def tool(self, name: str, arguments: dict) -> dict:
-        """Call one of the server's own tools (`call_tool` and the three that describe)."""
-        return self.request("tools/call", {"name": name, "arguments": arguments})
+        """Call one of the server's own tools (`call_tool` and the three that describe), with a token for its progress."""
+        return self.request("tools/call", {"name": name, "arguments": arguments, "_meta": {"progressToken": f"moody-{self.next_id}"}})
+
+
+def answer_in_events(stream: Iterable[bytes], ident: object) -> dict | None:
+    """The response to request `ident` in an event stream, read as it arrives, saying its progress on standard error.
+
+    Each event is its `data:` lines joined, one JSON-RPC message. Progress
+    notifications are said as they come; anything else the server sends
+    before the response (its log, a request of its own) is passed over.
+    """
+    data: list[str] = []
+    # A blank line ends each event; the end of the stream ends the last one
+    for raw in chain(stream, [b""]):
+        line = raw.decode("utf-8", "replace").rstrip("\r\n")
+        if line.startswith("data:"):
+            data.append(line[5:].removeprefix(" "))
+            continue
+        if line or not data:
+            continue
+        message = json.loads("\n".join(data))
+        data = []
+        if message.get("id") == ident and ("result" in message or "error" in message):
+            return message
+        if message.get("method") == "notifications/progress":
+            said = message.get("params") or {}
+            done = f"{said.get('progress', '?')}" + (f"/{said['total']}" if said.get("total") is not None else "")
+            print(f"selkies-modal-unreal-mcp: {said.get('message') or 'working'} ({done})", file=sys.stderr, flush=True)
+    return None
 
 
 def text_of(result: dict) -> str:
@@ -444,6 +527,11 @@ def run(options: argparse.Namespace, session: Session) -> dict:
     return answer_of(session.tool("call_tool", arguments), options.tool)
 
 
+def give_up(number: int, _frame: object) -> None:
+    """A signal's handler that stops the wait on the editor, so the request is canceled there before the command ends."""
+    raise GaveUp(signal.Signals(number).name)
+
+
 def closed(found: dict, why: str) -> int:
     """Say that the editor's MCP server is not answering, and what the editor is doing instead; returns status 3."""
     print(json.dumps({
@@ -498,11 +586,18 @@ def main() -> int:
         return 0
     if found is not None and not found["mcp"]:
         return closed(found, f"after waiting {options.wait:g} s")
+    for stop in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(stop, give_up)
     try:
         if options.command in ("toolsets", "catalog") or (found and (found.get("seconds") or 0) < REGISTERING_SECONDS):
             registered()
         with Session() as session:
             answer = run(options, session)
+            if session.instance is not None:
+                answer["instance"] = session.instance
+    except (GaveUp, KeyboardInterrupt):
+        print(json.dumps({"ok": False, "error": "stopped while the editor worked; the editor was told to cancel the request"}))
+        return 4
     except ValueError as error:
         print(json.dumps({"ok": False, "error": str(error)}))
         return 2

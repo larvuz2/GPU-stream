@@ -1,6 +1,6 @@
 # Unreal MCP catalog
 
-Every toolset of Epic's Unreal MCP in Unreal 5.9.0 (++UE5+Release-5.9), captured 2026-12-01 from a live editor: 111 toolsets, 1866 tools. `unreal_mcp` with no engine_id answers `toolsets`, `describe`, and `schema` from the whole catalog, inputs and all; a running editor is needed only to `call` a tool. Made by `selkies-modal-unreal-mcp index`.
+Every toolset of Epic's Unreal MCP in Unreal 5.9.0 (++UE5+Release-5.9), captured 2026-12-11 from a live editor: 126 toolsets, 2348 tools. `unreal_mcp` with no engine_id answers `toolsets`, `describe`, and `schema` from the whole catalog, inputs and all; a running editor is needed only to `call` a tool. Made by `selkies-modal-unreal-mcp index`.
 
 ## AIAssistantEditor
 
@@ -15,6 +15,10 @@ Every toolset of Epic's Unreal MCP in Unreal 5.9.0 (++UE5+Release-5.9), captured
 
 - `AgentPluginToolset.AgentPluginToolset` (2): Reads Claude and Codex plugins, skills, and agents from configured directories, plus CLAUDE.md and AGENTS.md from the current working directory.
 
+## AnimBlueprintToolset
+
+- `AnimBlueprintToolset.AnimBlueprintDslToolset` (5): Graph DSL tools for Animation Blueprint assets: AnimGraphs, state machines, and transition rules.
+
 ## AnimationAssistantToolset
 
 - `AnimationAssistantToolset.SequencerDirectorToolset` (4): Sequencer Director Blueprint toolset.
@@ -25,8 +29,8 @@ Every toolset of Epic's Unreal MCP in Unreal 5.9.0 (++UE5+Release-5.9), captured
 
 ## BlueprintToolsets
 
-- `BlueprintToolsets.BlueprintToolset` (74): Provides tools for working with Blueprints: graphs, functions, events, event dispatchers,
-- `BlueprintToolsets.BlueprintDslToolset` (7): Graph DSL tools for Blueprint assets.
+- `BlueprintToolsets.BlueprintToolset` (97): Provides tools for working with Blueprints: graphs, functions, events, event dispatchers,
+- `BlueprintToolsets.BlueprintDslToolset` (7): Graph DSL tools for Blueprint assets, including Level Blueprints, whose path is
 
 ## ChaosClothAssetToolset
 
@@ -44,14 +48,13 @@ Every toolset of Epic's Unreal MCP in Unreal 5.9.0 (++UE5+Release-5.9), captured
 
 - `ConfigSettingsToolset.ConfigSettingsToolset` (12): Tools for listing, inspecting, and editing Config Settings sections
 
-## ConsoleToolset
-
-- `ConsoleToolset.ConsoleToolset` (5): Drive engine console operations: read and write console variables (CVars), enumerate exec commands, dispatch exec commands.
-- `ConsoleToolset.LogsToolset` (4): Provides tools for reading the Unreal Engine output log and controlling
-
 ## ControlRigEditor
 
-- `ControlRigEditor.ControlRigSequencerEditorLibrary` (230): Helper functions to animate Control Rigs in level sequences from Python, Blueprints, and AI tools.
+- `ControlRigEditor.ControlRigSequencerEditorLibrary` (238): Helper functions to animate Control Rigs in level sequences from Python, Blueprints, and AI tools.
+
+## CustomizableObjectEditor
+
+- `CustomizableObjectEditor.CustomizableObjectScriptingSubsystem` (78): Creates, edits, inspects and compiles Customizable Objects and their graphs, and creates and edits Macro Libraries.
 
 ## DataRegistryToolset
 
@@ -65,16 +68,20 @@ Every toolset of Epic's Unreal MCP in Unreal 5.9.0 (++UE5+Release-5.9), captured
 
 - `DataflowEditor.DataflowScriptingSubsystem` (47): Builds, edits and inspects Dataflow graphs (UDataflow), standalone or embedded in an asset (e.g. a cloth asset).
 
+## EaseCurveTool
+
+- `EaseCurveTool.EaseCurveToolSubsystem` (4): Scripting entry points of the Ease Curve Tool. Each acts on the keys selected in the open Sequencer focused on a sequence,
+
 ## EditorToolset
 
-- `EditorToolset.ActorToolset` (21): Provides tools for inspecting and modifying actors, including their transforms, labels,
+- `EditorToolset.ActorToolset` (22): Provides tools for inspecting and modifying actors, including their transforms, labels,
 - `EditorToolset.AssetToolset` (24): Generic, type-agnostic operations on project assets: finding and loading them; managing the
 - `EditorToolset.CurveAtlasToolset` (13): Creates and edits curve atlas assets and the linear color gradients they contain. An atlas bakes
 - `EditorToolset.CurveTableToolset` (10): Creates, imports, and edits CurveTable assets whose rows are simple (non-rich) curves.
 - `EditorToolset.DataAssetToolset` (2): Creates and diffs DataAsset assets.
 - `EditorToolset.DataTableToolset` (11): Creates, imports, and edits DataTable assets.
-- `EditorToolset.EditorAppToolset` (42): Tools for querying and modifying Unreal Editor state: asset imaging,
-- `EditorToolset.LevelToolset` (36): Provides tools for working with the currently loaded level, including loading levels, placing,
+- `EditorToolset.EditorAppToolset` (43): Tools for querying and modifying Unreal Editor state: asset imaging,
+- `EditorToolset.LevelToolset` (37): Provides tools for working with the currently loaded level, including loading levels, placing,
 - `EditorToolset.MaterialInstanceToolset` (14): Creates and modifies MaterialInstanceConstant assets.
 - `EditorToolset.MaterialToolset` (25): Creates and edits Material and MaterialFunction assets: their expression graphs, parameter
 - `EditorToolset.ObjectToolset` (7): Inspects and modifies the properties of Unreal Objects and Classes, including those defined by
@@ -87,6 +94,12 @@ Every toolset of Epic's Unreal MCP in Unreal 5.9.0 (++UE5+Release-5.9), captured
 - `EditorToolset.UndoHistoryToolset` (4): Tools for inspecting the Unreal Editor's undo history (the same queue shown in the Undo History
 - `EditorToolset.UserDefinedEnumToolset` (8): Creates and edits user-defined enum assets and the enumerators they contain.
 - `EditorToolset.UserDefinedStructToolset` (14): Creates and edits user-defined struct assets and the variables they contain.
+
+## Engine
+
+- `Engine.WorldPartitionBlueprintLibrary` (2): World Partition of the editor world for scripts: actor descriptors, actor loading and pinning, world bounds.
+- `Engine.ConsoleSubsystem` (5): Drive engine console operations: read and write console variables (CVars), enumerate exec commands, dispatch exec commands.
+- `Engine.LogSubsystem` (4): Provides tools for reading the Unreal Engine output log and controlling
 
 ## FileSystemToolset
 
@@ -112,14 +125,22 @@ Every toolset of Epic's Unreal MCP in Unreal 5.9.0 (++UE5+Release-5.9), captured
 - `Graph` (0): "" for the main graph, the sub-graph name otherwise
 - `Graph` (0): "UpdateGraph"
 
+## IKRigEditor
+
+- `IKRigEditor.IKRigToolset` (63): AI tools that edit and inspect IK Rig assets: the preview mesh, solvers, goals, bone settings, retarget chains and the retarget root.
+- `IKRigEditor.IKRigSolverToolset` (20): AI tools that read and change the settings of an IK Rig's solvers, by the solver's index in the solver stack (see the IK Rig toolset
+- `IKRigEditor.IKRetargeterToolset` (89): AI tools that edit and inspect IK Retargeter assets: IK Rigs and preview meshes, the op stack, chain mapping, retarget poses, override sets
+- `IKRigEditor.IKRetargetOpToolset` (70): AI tools that read and change the settings of the ops in an IK Retargeter's op stack, by the op's name (see the IK Retargeter toolset
+- `IKRigEditor.IKRetargetEvaluationToolset` (13): AI tools that run IK Rigs and IK Retargeters without changing them (retarget a pose or frames of an animation, solve an IK Rig), run a
+
 ## InputToolset
 
-- `InputToolset.InputToolset` (2): Drives input on the local player owning this subsystem: presses, holds, and releases Enhanced
+- `InputToolset.InputToolset` (2): Presses, holds and releases keys or Enhanced Input actions for the player in a running game (PIE or standalone),
 
 ## LevelSequenceEditor
 
 - `LevelSequenceEditor.LevelSequenceEditorBlueprintLibrary` (36): Level Sequence Editor Blueprint Library
-- `LevelSequenceEditor.LevelSequenceEditorSubsystem` (136): ULevelSequenceEditorSubsystem
+- `LevelSequenceEditor.LevelSequenceEditorSubsystem` (145): ULevelSequenceEditorSubsystem
 
 ## LiveCodingToolset
 
@@ -127,7 +148,7 @@ Every toolset of Epic's Unreal MCP in Unreal 5.9.0 (++UE5+Release-5.9), captured
 
 ## MVVMToolset
 
-- `MVVMToolset.MVVMToolset` (31): Toolset for authoring ModelViewViewModel (MVVM) data on UMG Widget Blueprints.
+- `MVVMToolset.MVVMToolset` (36): Toolset for authoring ModelViewViewModel (MVVM) data on UMG Widget Blueprints.
 
 ## MediaToolset
 
@@ -135,7 +156,7 @@ Every toolset of Epic's Unreal MCP in Unreal 5.9.0 (++UE5+Release-5.9), captured
 
 ## MetaSoundToolset
 
-- `MetaSoundToolset.MetaSoundDiscoveryToolset` (5): What a MetaSound graph can be built from -- node classes, interfaces, data types and pages.
+- `MetaSoundToolset.MetaSoundDiscoveryToolset` (7): What a MetaSound graph can be built from -- node classes, interfaces, data types and pages.
 - `MetaSoundToolset.MetaSoundInspectionToolset` (13): What is on a MetaSound builder right now. Read-only.
 - `MetaSoundToolset.MetaSoundAuthoringToolset` (24): Create MetaSound builders and edit their graphs.
 
@@ -153,6 +174,7 @@ Every toolset of Epic's Unreal MCP in Unreal 5.9.0 (++UE5+Release-5.9), captured
 
 ## Node
 
+- `Node` (0): the node's name, e.g. "CustomizableObjectNodeObject_0", not its title
 - `Node` (0): "NodeName" in the main graph, "SubGraphName/NodeName" in a sub-graph; NodeName is the node's name, not its display name
 - `Node` (0): "UpdateGraph/NodeName", where NodeName is the node's name, not its display name
 
@@ -172,6 +194,7 @@ Every toolset of Epic's Unreal MCP in Unreal 5.9.0 (++UE5+Release-5.9), captured
 ## PerfToolset
 
 - `PerfToolset.CsvProfilerToolset` (5): Reads CSV profiler captures (text .csv or compressed .csv.bin) named by a virtual content path, and
+- `PerfToolset.MemoryToolset` (1): Memory use of the process this toolset runs in, as the platform reports it. In UEFN that is the editor itself, not the island
 - `PerfToolset.StatsToolset` (4): CPU performance telemetry from Unreal's stats system. Provides high-level
 - `PerfToolset.GpuProfilerToolset` (1): Per-pass GPU profiler. Captures the GPU work executed in a rendered frame
 
@@ -181,6 +204,7 @@ Every toolset of Epic's Unreal MCP in Unreal 5.9.0 (++UE5+Release-5.9), captured
 
 ## Pin
 
+- `Pin` (0): "NodeName.PinName", e.g. "CustomizableObjectNodeObject_0.Components"; the pin's display name is also accepted.
 - `Pin` (0): "<NodePath>.PinName", e.g. "StaticMeshImport.Collection"
 - `Pin` (0): "UpdateGraph/NodeName.PinName", sub-pins dot-separated, e.g. "UpdateGraph/MyKernel.Primary.Position"
 
@@ -190,7 +214,11 @@ Every toolset of Epic's Unreal MCP in Unreal 5.9.0 (++UE5+Release-5.9), captured
 
 ## RewindDebuggerToolset
 
-- `RewindDebuggerToolset.RewindDebuggerToolset` (10): Rewind Debugger recording inspection toolset.
+- `RewindDebuggerToolset.RewindDebuggerToolset` (12): Rewind Debugger recording inspection toolset.
+
+## RewindDebuggerVLogToolset
+
+- `RewindDebuggerVLogToolset.RewindDebuggerVLogToolset` (1): Rewind Debugger Visual Logger inspection toolset.
 
 ## SceneCaptureToolset
 
@@ -206,23 +234,31 @@ Every toolset of Epic's Unreal MCP in Unreal 5.9.0 (++UE5+Release-5.9), captured
 
 ## SequencerScripting
 
-- `SequencerScripting.MovieSceneTimeWarpExtensions` (6): Function library containing methods that relate to time-warp within Sequencer
-- `SequencerScripting.MovieSceneDoubleVectorTrackExtensions` (2): Function library containing methods that should be hoisted onto UMovieSceneDoubleVectorTrack for scripting.
-- `SequencerScripting.MovieSceneFloatVectorTrackExtensions` (2): Function library containing methods that should be hoisted onto UMovieSceneFloatVectorTrack for scripting.
-- `SequencerScripting.MovieSceneBindingExtensions` (9): Function library containing methods that should be hoisted onto FMovieSceneBindingProxies for scripting
-- `SequencerScripting.MovieSceneSequenceExtensions` (50): Reads and edits sequence tracks, bindings, root folders, frame rates and playback bounds.
-- `SequencerScripting.MovieSceneSectionEasingExtensions` (4): Function library containing easing methods that should be hoisted onto UMovieSceneSections for scripting
-- `SequencerScripting.MovieSceneSectionExtensions` (63): Reads and edits section channels, keys, ranges and evaluation settings. Range frames use the owning movie scene's
-- `SequencerScripting.MovieSceneBindingTagExtensions` (5): Extension methods for reading and writing Sequencer binding tags.
-- `SequencerScripting.MovieScenePropertyTrackExtensions` (4): Function library containing methods that should be hoisted onto UMovieScenePropertyTrack for scripting
-- `SequencerScripting.MovieSceneTrackExtensions` (16): Creates, lists, and removes sections owned by movie scene tracks.
-- `SequencerScripting.MovieSceneFolderExtensions` (15): Organizes movie scene folders, their display names, colors and sorting orders, and their child folders, tracks, and object bindings.
-- `SequencerScripting.MovieSceneEventTrackExtensions` (2): Function library containing methods that should be hoisted onto UMovieSceneEventTrack for scripting
 - `SequencerScripting.MovieSceneConditionExtensions` (9): Manages runtime evaluation conditions on movie scene sections, tracks, and track rows.
+- `SequencerScripting.MovieSceneEventTrackExtensions` (2): Function library containing methods that should be hoisted onto UMovieSceneEventTrack for scripting
+- `SequencerScripting.MovieSceneFolderExtensions` (15): Organizes movie scene folders, their display names, colors and sorting orders, and their child folders, tracks, and object bindings.
+- `SequencerScripting.MovieSceneTrackExtensions` (16): Creates, lists, and removes sections owned by movie scene tracks.
+- `SequencerScripting.MovieScenePropertyTrackExtensions` (4): Function library containing methods that should be hoisted onto UMovieScenePropertyTrack for scripting
+- `SequencerScripting.MovieSceneBindingTagExtensions` (5): Extension methods for reading and writing Sequencer binding tags.
+- `SequencerScripting.MovieSceneSectionExtensions` (65): Reads and edits section channels, keys, ranges and evaluation settings. Range frames use the owning movie scene's
+- `SequencerScripting.MovieSceneSectionEasingExtensions` (4): Function library containing easing methods that should be hoisted onto UMovieSceneSections for scripting
+- `SequencerScripting.MovieSceneSequenceExtensions` (50): Reads and edits sequence tracks, bindings, root folders, frame rates and playback bounds.
+- `SequencerScripting.MovieSceneBindingExtensions` (9): Function library containing methods that should be hoisted onto FMovieSceneBindingProxies for scripting
+- `SequencerScripting.MovieSceneFloatVectorTrackExtensions` (2): Function library containing methods that should be hoisted onto UMovieSceneFloatVectorTrack for scripting.
+- `SequencerScripting.MovieSceneDoubleVectorTrackExtensions` (2): Function library containing methods that should be hoisted onto UMovieSceneDoubleVectorTrack for scripting.
+- `SequencerScripting.MovieSceneTimeWarpExtensions` (6): Function library containing methods that relate to time-warp within Sequencer
 
 ## SequencerScriptingEditor
 
-- `SequencerScriptingEditor.SequencerToolsFunctionLibrary` (10): This is a set of helper functions to access various parts of the Sequencer API via Python. Because Sequencer itself is not suitable for exposing, most functionality
+- `SequencerScriptingEditor.SequencerToolsFunctionLibrary` (11): This is a set of helper functions to access various parts of the Sequencer API via Python. Because Sequencer itself is not suitable for exposing, most functionality
+
+## SkeletalMeshEditor
+
+- `SkeletalMeshEditor.SkeletalMeshEditorSubsystem` (40): Subsystem for exposing skeletal mesh functionality to scripts.
+
+## SkeletalMeshModelingTools
+
+- `SkeletalMeshModelingTools.SkeletalMeshConversionSubsystem` (1): Python and MCP access to the content browser's Convert to Skeletal Mesh action. Errors raise as "[Code:Argument] Message",
 
 ## SlateDebugger
 
@@ -234,7 +270,7 @@ Every toolset of Epic's Unreal MCP in Unreal 5.9.0 (++UE5+Release-5.9), captured
 
 ## SourceControl
 
-- `SourceControl.SourceControlHelpers` (38): Editor source control common functionality.
+- `SourceControl.SourceControlHelpers` (42): Editor source control common functionality.
 
 ## TemplateSequenceEditor
 
@@ -251,11 +287,15 @@ Every toolset of Epic's Unreal MCP in Unreal 5.9.0 (++UE5+Release-5.9), captured
 ## UMGEditor
 
 - `UMGEditor.UMGDebuggerSubsystem` (6): Debugs UMG at runtime. The widget lifetime log records every user widget constructed,
-- `UMGEditor.WidgetBlueprintEditorSubsystem` (22): Creates and edits UMG Widget Blueprints: builds and rearranges the widget tree,
+- `UMGEditor.WidgetBlueprintEditorSubsystem` (47): Creates and edits UMG Widget Blueprints: builds and rearranges the widget tree,
 
-## WidgetAnimationToolset
+## UnrealEd
 
-- `WidgetAnimationToolset.WidgetAnimationToolset` (10): UMG Widget Animation toolset for AI-driven authoring of UWidgetAnimation assets.
+- `UnrealEd.EditorActorSubsystem` (1): Actors of the open level's editor world for scripts. The one tool resolves actor descriptors to loaded actors.
+
+## WidgetExecutor
+
+- `WidgetExecutor.WidgetExecutorSubsystem` (24): Acts on live Slate widgets: pointer, keyboard, focus and window actions. The plugin's one entry point for C++, Python
 
 ## WidgetFinder
 
@@ -279,7 +319,6 @@ Every toolset of Epic's Unreal MCP in Unreal 5.9.0 (++UE5+Release-5.9), captured
 
 ## editor_toolset
 
-- `editor_toolset.toolsets.blueprint.BlueprintDslTools` (4): Blueprint graph-scripting DSL and diff tools.
 - `editor_toolset.toolsets.blueprint_diff.BlueprintDiffTools` (3): Compares versions of a Blueprint and writes the changed graphs as HTML that looks like the
 - `editor_toolset.toolsets.python_scripting.PythonScriptingTools` (4): Executes arbitrary, unsandboxed Python in the editor with full access to the
 

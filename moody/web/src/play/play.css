@@ -6,7 +6,8 @@
 
 /*
  * The play page's own styles: the game's frame filling the window, the credit in its top left
- * corner, and the sentence that stands in a game's place. The colors are the site's tokens
+ * corner, the sentence that stands in a game's place, and Epic's credits along the foot under a
+ * game made with Unreal Engine. The colors are the site's tokens
  * (`styles.css`), read at build time through `@reference`, so the page ships none of the site's
  * stylesheet, only these few rules.
  */
@@ -167,4 +168,20 @@ body {
   padding-inline: 0.5rem;
   border: 0;
   font-size: 0.6875rem;
+}
+
+/* Epic's credits for a game made with Unreal Engine: small and quiet along the foot. */
+.play-credit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  color: --theme(--color-faint inline);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  text-align: center;
+  pointer-events: none;
 }

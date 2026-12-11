@@ -5,7 +5,10 @@
 
 The stand-in answers as Unreal MCP on 5.9 was seen to on a T4: an `initialize` that hands out an
 `Mcp-Session-Id`, the four tools of its tool search, toolsets listed as `- Name: description` lines,
-and a toolset's tools described as JSON text.
+and a toolset's tools described as JSON text. A long tool (`...Build`) answers as Epic's 5.9
+documentation says the release does, streaming progress as an event stream to a call that carries a
+progress token, or, as Preview 2 answered every call, with one JSON body (`Server.streams`); the
+release's instance metadata in `initialize` is likewise from that documentation (`Server.instance`).
 """
 
 from __future__ import annotations
@@ -13,9 +16,11 @@ from __future__ import annotations
 import base64
 import json
 import os
+import signal
 import subprocess
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -52,6 +57,15 @@ class Server(BaseHTTPRequestHandler):
     # How many times the toolsets are listed as none first, as an editor whose server answers before they register
     registering = 0
     listings = 0
+    # What initialize says of the editor under `_meta`, as 5.9's release does; `None` says nothing, as Preview 2 did
+    instance: dict | None = None
+    # Whether a call with a progress token is answered as an event stream with progress, or as one JSON body
+    streams = True
+    # The progress tokens tool calls carried, the last call's request id, the cancellations received, and a call under way
+    tokens: list[object] = []
+    last_call = 0
+    cancelled: list[dict] = []
+    working = threading.Event()
 
     def log_message(self, *_: object) -> None:
         pass
@@ -69,7 +83,9 @@ class Server(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(b"no session")
             return
-        if method == "notifications/initialized":
+        if method.startswith("notifications/"):
+            if method == "notifications/cancelled":
+                Server.cancelled.append(body["params"])
             self.send_response(202)
             self.end_headers()
             return
@@ -77,9 +93,16 @@ class Server(BaseHTTPRequestHandler):
         if method == "initialize":
             Server.sessions.append(f"s{len(Server.sessions)}")
             result = {"protocolVersion": "2025-06-18", "capabilities": {"tools": {}}}
+            if Server.instance is not None:
+                result["_meta"] = {"com.epicgames.unrealengine/instance": Server.instance}
         elif method == "tools/call":
             name, arguments = body["params"]["name"], body["params"]["arguments"]
             Server.calls.append({"name": name, "arguments": arguments})
+            Server.tokens.append((body["params"].get("_meta") or {}).get("progressToken"))
+            Server.last_call = body["id"]
+            if arguments.get("tool_name", "").endswith("Build"):
+                self.work(body)
+                return
             if name == "list_toolsets":
                 Server.listings += 1
                 registering = Server.listings <= Server.registering
@@ -103,12 +126,35 @@ class Server(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(payload)
 
+    def work(self, body: dict) -> None:
+        """A tool that works for about two seconds: streaming progress every 0.3 s where it may, else silent until done."""
+        Server.working.set()
+        token = (body["params"].get("_meta") or {}).get("progressToken")
+        done = json.dumps({"jsonrpc": "2.0", "id": body["id"], "result": {"content": [{"type": "text", "text": "built"}]}})
+        streaming = Server.streams and token is not None and "text/event-stream" in self.headers.get("Accept", "")
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream" if streaming else "application/json")
+            self.end_headers()
+            for step in range(7):
+                time.sleep(0.3)
+                if streaming:
+                    progress = {"jsonrpc": "2.0", "method": "notifications/progress",
+                                "params": {"progressToken": token, "progress": step, "total": 7, "message": "Compiling"}}
+                    self.wfile.write(f"event: message\ndata: {json.dumps(progress)}\n\n".encode())
+            self.wfile.write(f"event: message\ndata: {done}\n\n".encode() if streaming else done.encode())
+        except OSError:
+            # The client gave up and closed the connection, as the cancellation tests have it do
+            pass
+
 
 @pytest.fixture
 def editor(tmp_path: Path) -> dict[str, str]:
     """The stand-in server on a free loopback port, and the environment that points the client at it."""
     Server.calls, Server.sessions, Server.ended = [], [], []
     Server.registering, Server.listings = 0, 0
+    Server.instance, Server.streams, Server.tokens, Server.last_call, Server.cancelled = None, True, [], 0, []
+    Server.working = threading.Event()
     server = ThreadingHTTPServer(("127.0.0.1", 0), Server)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     project = tmp_path / "project"
@@ -219,3 +265,39 @@ def test_an_editor_whose_toolsets_are_not_registered_yet_is_asked_again_rather_t
     status, listed = mcp(editor, "toolsets")
     assert status == 0 and listed["count"] == 3, "the first answers listed none; the command waited for the real list"
     assert Server.listings >= 3
+
+
+def test_a_long_call_that_streams_progress_outlasts_the_wait_for_silence(editor: dict[str, str]) -> None:
+    ran = subprocess.run([sys.executable, str(MCP), "call", "EditorToolset.ProjectToolset.Build", "{}"], capture_output=True,
+                         text=True, env={**editor, "MOODY_UNREAL_MCP_SECONDS": "1"}, timeout=30)
+    answer = json.loads(ran.stdout.strip().splitlines()[-1])
+    assert ran.returncode == 0 and answer["text"] == "built", "two seconds of work outlast a one-second wait for silence"
+    assert "Compiling (6/7)" in ran.stderr and Server.cancelled == []
+    assert all(token is not None for token in Server.tokens), "every tool call carries a progress token"
+
+
+def test_a_call_silent_past_the_wait_is_canceled_in_the_editor_and_its_session_ended(editor: dict[str, str]) -> None:
+    Server.streams = False
+    status, closed = mcp({**editor, "MOODY_UNREAL_MCP_SECONDS": "1"}, "call", "EditorToolset.ProjectToolset.Build", "{}")
+    assert status == 3 and "no word from it for 1 s" in closed["error"]
+    assert [one["requestId"] for one in Server.cancelled] == [Server.last_call]
+    assert Server.ended == Server.sessions
+
+
+def test_a_command_stopped_while_the_editor_works_cancels_its_call_there(editor: dict[str, str]) -> None:
+    running = subprocess.Popen([sys.executable, str(MCP), "call", "EditorToolset.ProjectToolset.Build", "{}"],
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=editor)
+    assert Server.working.wait(timeout=20), "the call reached the editor"
+    running.send_signal(signal.SIGTERM)
+    out, _ = running.communicate(timeout=20)
+    assert running.returncode == 4 and not json.loads(out.strip().splitlines()[-1])["ok"]
+    assert [one["requestId"] for one in Server.cancelled] == [Server.last_call]
+    assert Server.ended == Server.sessions
+
+
+def test_an_answer_names_the_editor_instance_that_gave_it_where_the_editor_says(editor: dict[str, str]) -> None:
+    status, unnamed = mcp(editor, "call", "SequencerScripting.MovieSceneSequenceExtensions.GetPlaybackEnd", "{}")
+    assert status == 0 and "instance" not in unnamed
+    Server.instance = {"engineVersion": "5.9.0", "projectName": "EmberRidge"}
+    status, named = mcp(editor, "call", "SequencerScripting.MovieSceneSequenceExtensions.GetPlaybackEnd", "{}")
+    assert status == 0 and named["instance"] == Server.instance

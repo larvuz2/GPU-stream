@@ -87,7 +87,8 @@ in the docblocks of [`control/agent.py`](control/agent.py),
 3. A GitHub App, for "Connect GitHub": `GITHUB_APP_CLIENT_ID`,
    `GITHUB_APP_CLIENT_SECRET`, and `GITHUB_APP_SLUG`.
 4. A GitHub OAuth App, for "Connect Epic": `EPIC_GITHUB_CLIENT_ID` and
-   `EPIC_GITHUB_CLIENT_SECRET`.
+   `EPIC_GITHUB_CLIENT_SECRET`. Optional: only Unreal listed as `byol` uses
+   it (Unreal Engine, below).
 5. A Discord application, for "Continue on Discord" in the Socials panel:
    `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET`. Optional: without it a
    person connects a channel by pasting a webhook's address.
@@ -280,7 +281,7 @@ it, with the repository, its branch, and the user's name and noreply address,
 to that engine's Sandbox in an ephemeral Secret of its start alone. The token
 is in no row, event, or log.
 
-**Epic.** Pulling a user's own copy of Unreal Engine from
+**Epic.** Only for Unreal listed as `byol` (Unreal Engine, below). Pulling a user's own copy of Unreal Engine from
 `ghcr.io/epicgames/unreal-engine` takes a token that reads packages across
 GitHub, which a GitHub App's token cannot (the app is not installed on
 EpicGames), so "Connect Epic" is a small OAuth App of its own that asks for
@@ -328,23 +329,30 @@ plan), which Upload-Post's own refusal says, and how many X posts a day it
 allows; Upload-Post also strips links from X posts unless the plan has its X
 Links add-on.
 
-**Unreal Engine.** The catalog offers it as `byol`: anyone may start it, and
-the editor comes once their own Epic account is linked, which the control plane
-checks with Epic's registry through their Epic connection. What each user
-needs:
+**Unreal Engine.** Moody's Unreal engine is a fork of Unreal Engine that is
+independently maintained. Moody hosts it under Epic's Unreal Engine EULA dated
+2026-12-10: people use it under Moody's own Terms, and each person agrees to
+Epic's license on the page before their first export, a publish or share of a
+game made with it (`POST /v1/me/licenses/unreal`, kept in
+`license_acceptances`; `UNREAL.md`,
+Epic's license, says what Moody does toward the license's conditions and what
+the operator still has to settle before offering it, the Release Form among
+them). The catalog offers it as `available`: anyone the deployment admits
+starts it with the editor installed. What each user needs:
 
-1. An Epic Games account, which is how Epic licenses the engine to them: Epic's
-   license counts every user of the editor as a licensee of their own and lets
-   no one hand one copy of it around (`UNREAL.md`).
-2. That account linked to their GitHub account: on epicgames.com, Account, then
-   Apps and Accounts, connect GitHub, then accept the invitation to the
-   EpicGames organization that GitHub emails them, within seven days.
-3. That GitHub account connected in Moody with "Connect Epic", under Unreal
-   Engine in the Environment panel. `GET /v1/epic` says `linked: true` once
-   `ghcr.io`'s token service grants the account a pull of
-   `epicgames/unreal-engine`, which it does only for an account Epic linked.
+1. Nothing of Epic's to use the editor: no Epic account and no sign-in.
+2. Their agreement to Epic's license, given once in the studio before their
+   first publish or share of an Unreal game, and again when Epic's text
+   changes (`UNREAL_LICENSE_VERSION`).
+3. An Epic account only if they want their own Fab library, signed in to in
+   Firefox on the machine's desktop; Moody needs none.
 
-What the deployment needs: the launcher's `unreal_image(registry_secret,
+What the deployment needs: the editor, made once by an operator from Epic's
+Linux download in an Unreal session and kept on the workspace Volume
+(`selkies-modal unreal-editor`; `UNREAL.md`, The editor, installed), which
+every Unreal image unpacks. Listing Unreal as `byol` instead brings back the
+per-person route, where each person's editor comes from Epic's registry on
+their own linked Epic account: the launcher's `unreal_image(registry_secret,
 version)` in `addons/modal/sandbox.py`, which pulls Epic's image with the
 user's own named Modal Secret and layers the session, Blender, and the bridge on
 it; until it is there, an Unreal start fails saying so. The control plane keeps
@@ -353,13 +361,14 @@ that Secret, `moody-ghcr-<user id>` (`REGISTRY_USERNAME` and
 writing it before each Unreal start on a linked account and when the user
 connects Epic again, and deleting it when they disconnect Epic; a named Secret
 keeps the layer that pulls the engine cached
-per user, where one made for each start would pull it again every time. A GPU tier with NVENC: the
-editor renders off screen on the GPU and streams itself. Inside the image, the
+per user, where one made for each start would pull it again every time.
+
+Either way, a GPU tier with NVENC: the editor renders off screen on the GPU and streams itself. Inside the image, the
 Unreal project the session opens needs the Python Editor Script Plugin and the
 Remote Control API plugin, with `addons/modal/unreal/DefaultRemoteControl.ini`
 in its `Config` folder, so Blender's Send to Unreal can ask the editor to import
-(`addons/modal/unreal/send_to_unreal.py`). Epic should confirm this way of
-offering the editor before it is offered to the public (`UNREAL.md`).
+(`addons/modal/unreal/send_to_unreal.py`). What is open with Epic before the
+editor is offered to the public is listed in `UNREAL.md`, Epic's license.
 
 Then deploy, and build every engine's session image:
 
@@ -453,7 +462,8 @@ and the library by (made by a real ffmpeg, so those tests skip where there is
 none) and that the ffmpeg which makes them gets nothing of the worker's
 environment, Nuke's gate and seats, Unreal Engine's gate on an
 Epic connection the registry lets pull it and the user's own credential it is
-pulled with, the GitHub App's token refreshed before it expires and its
+pulled with, the gate on agreeing to Epic's license before an Unreal game is
+published or shared (`test_licenses.py`), the GitHub App's token refreshed before it expires and its
 repositories read from its installations, the clone an Unreal engine of a
 linked project starts with and that no row keeps its token, and that GitHub's
 callbacks refuse a state they did not sign and a page off the site.
@@ -535,6 +545,6 @@ installation may come back without Moody's state, which the callback answers by
 sending the user to the studio with nothing exchanged (`UNREAL.md`, What is
 open).
 
-Unreal Engine's editor cannot be pulled yet: nobody on the team has a GitHub
+The `byol` route's editor cannot be pulled yet: nobody on the team has a GitHub
 account linked to Epic to build and test `unreal_image` with. The Epic link check, the bridge to Blender, and the studio's handling of
 the engine are built and tested against stand-ins (`UNREAL.md`).

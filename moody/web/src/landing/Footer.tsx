@@ -7,7 +7,8 @@
 /**
  * The end of every page: the last call to action, which sends the visitor back to a prompt box,
  * and the footer, which links the site and carries the notice that the product names on the page
- * are their owners' and that the art is illustrative.
+ * are their owners' and that the art is illustrative, and Epic's credits for Unreal Engine, which
+ * Moody runs (`lib/unreal.ts`).
  *
  * The call to action is a panel lit from below by the brand's pastels (`.cta-panel`), where the
  * wordmark falls into place: its pixels drop in under gravity and
@@ -16,8 +17,8 @@
  * per cluster then links every content page the directory lists (`site/data.ts`), so each page links
  * every other from the static markup. It closes on the wordmark at the width of the page, as a
  * static drawing. The copyright line carries the links to the legal pages (`site/legal.ts`). The
- * copyright year is the build's, read from the page's data, so the markup the server wrote and the
- * one the browser renders agree in every year.
+ * copyright year, Moody's and the one Epic's credit ends on, is the build's, read from the page's
+ * data, so the markup the server wrote and the one the browser renders agree in every year.
  * @module
  */
 import { ArrowRight } from 'lucide-react';
@@ -27,6 +28,7 @@ import { brand, catalog } from '../lib/catalog';
 import { ANIMATION, GRID_COLS, GRID_ROWS, RAW, type View } from '../lib/moody';
 import { clusterGroups, type PageLink } from '../site/data';
 import { LEGAL_LINKS } from '../site/legal';
+import { unrealCopyright, unrealTrademark } from '../lib/unreal';
 import { pagePath, sectionHref, type SiteLinks } from '../site/links';
 
 /** The call to action's view of the wordmark: its width, and the height its pixels fall through. */
@@ -168,6 +170,11 @@ export function Footer({ links, directory, year }: FooterProps) {
           <p>
             Product names on this page are trademarks of their owners, and {brand} is not affiliated with them. The
             artwork is illustrative, made for this page, and is not anyone&apos;s project.
+          </p>
+          <p>
+            {unrealTrademark(brand)}
+            <br />
+            {unrealCopyright(year)}
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <p>

@@ -51,7 +51,8 @@
  * `?demo=web-live`, `?demo=web-updating`, `?demo=web-publishing`, and `?demo=web-failed` open the
  * Unreal game's Share in each state of its link, `?demo=webhook-only` a server that connects
  * Discord by a pasted webhook alone, `?demo=sign-in-unfinished` a hosted network's sign-in page that
- * nobody finishes, and `?demo=reconnect` an Instagram account its network stopped taking posts from.
+ * nobody finishes, `?demo=reconnect` an Instagram account its network stopped taking posts from,
+ * and `?demo=unreal-license` an account that has yet to agree to Epic's license before publishing an Unreal game.
  *
  * GitHub's callback returns here with `?github=` and what happened (`connected`, `installed` for
  * the GitHub App installed on more repositories, `requested` for an installation an organization's

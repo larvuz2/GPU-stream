@@ -425,10 +425,13 @@ from service import (
     STARTABLE,
     STREAMS,
     TAG_CHARACTERS,
+    UNREAL_LICENSE_CALL,
+    UNREAL_LICENSE_SHOWN,
     UNREAL_VIEW,
     WORKSPACE as WORKSPACE_ID,
     Catalog,
     Config,
+    LicenseNeeded,
     PlanNeeded,
     Refused,
     Sessions,
@@ -3714,6 +3717,7 @@ class Agent:
                     else "not open for this account yet (they need a plan, which the page shows the person how to get); "
                     "a browser-tab engine is open"
                 ),
+                *self.unreal_license_state(project, account),
                 f"The person no longer wants to be asked before: {', '.join(always) or '(nothing; they are asked each time)'}",
                 "Plan:",
                 *(plan or ["- (empty)"]),
@@ -3789,6 +3793,19 @@ class Agent:
             if skill in offered:
                 asked.append((setting["label"], skill))
         return asked
+
+    def unreal_license_state(self, project: dict[str, Any], account: dict[str, Any]) -> list[str]:
+        """The turn state's line on Epic's license, for an Unreal project whose person has not agreed to it, else nothing.
+
+        Only an Unreal project's game is published or shared
+        (`Catalog.unreal_project`), and only that waits on the license
+        (`Sessions.unreal_license_needed`), so the agent knows before it
+        tries that a publish would be refused; an agreed license needs no
+        line.
+        """
+        if not self.sessions.catalog.unreal_project(project) or account["unreal_license"]["accepted"]:
+            return []
+        return ["Epic's license: not agreed yet, so publishing or sharing the game waits on the person agreeing on the page"]
 
     def unreal_state(
         self, turn: Turn, engines: list[dict[str, Any]], history: Callable[[], list[dict[str, Any]]]
@@ -3915,7 +3932,10 @@ class Agent:
         refused for a plan is answered `PLAN_NEEDED_CALL`, and one refused at
         a balance of nothing (any 402 but a plan's) `OUT_OF_CREDITS_CALL`,
         whatever words the refusal had for the page, and the page is shown the
-        limit as an `error` event once a turn.
+        limit as an `error` event once a turn. A call refused because the
+        person has not agreed to Epic's license (`LicenseNeeded`: a publish
+        of an Unreal game) is answered `UNREAL_LICENSE_CALL` the same way: only
+        the person agrees, on the page, and no tool lets the agent do it.
         """
         with turn.acting(agent_id):
             turn.actor.call_id, turn.actor.charge = call_id, None
@@ -3958,20 +3978,25 @@ class Agent:
     def limited(self, turn: Turn, refused: Refused) -> str:
         """What the agent is told of a refused call, and the page shown the limit it met, once a turn.
 
-        A plan's refusal is `PLAN_NEEDED_CALL` with `PLAN_STOPPED`, and any
-        other 402 is a balance of nothing, `OUT_OF_CREDITS_CALL` with
-        `CREDITS_NEEDED`; the turn goes on, so the agent can say the step
-        waits on the person and carry on without it. Any other refusal is
-        told as it is.
+        A plan's refusal is `PLAN_NEEDED_CALL` with `PLAN_STOPPED`, Epic's
+        license not agreed to is `UNREAL_LICENSE_CALL` with
+        `UNREAL_LICENSE_SHOWN`, and any other 402 is a balance of nothing,
+        `OUT_OF_CREDITS_CALL` with `CREDITS_NEEDED`; the turn goes on, so the
+        agent can say the step waits on the person and carry on without it.
+        Any other refusal is told as it is.
         """
-        if refused.status != 402:
+        if isinstance(refused, LicenseNeeded):
+            shown, told = UNREAL_LICENSE_SHOWN, UNREAL_LICENSE_CALL
+        elif refused.status != 402:
             return refused.message
-        plan = isinstance(refused, PlanNeeded)
-        shown = dict(PLAN_STOPPED if plan else CREDITS_NEEDED)
+        elif isinstance(refused, PlanNeeded):
+            shown, told = PLAN_STOPPED, PLAN_NEEDED_CALL
+        else:
+            shown, told = CREDITS_NEEDED, OUT_OF_CREDITS_CALL
         if shown["limit"] not in turn.limits_shown:
             turn.limits_shown.add(shown["limit"])
-            turn.event("error", shown)
-        return PLAN_NEEDED_CALL if plan else OUT_OF_CREDITS_CALL
+            turn.event("error", dict(shown))
+        return told
 
     def serving(self, name: str, arguments: dict[str, Any]) -> Callable[..., Result]:
         """The method that runs a call: the tool's own, or its form for an engine in the person's browser.

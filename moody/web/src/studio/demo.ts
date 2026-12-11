@@ -72,7 +72,8 @@
  * server with no integrations configured, `empty` for an account with no projects, `legacy` for a
  * control plane from before the studio, which answers its routes with 404, `no-epic` for an
  * Epic connection whose GitHub account is not linked to Epic, where opening the game in Unreal
- * answers with the steps that link it, `movie` for a new film that starts from its first
+ * answers with the steps that link it while the catalog offers Unreal on the person's own license
+ * ({@link unrealOnOwnLicense}), `movie` for a new film that starts from its first
  * message with no engine, which plays the agent thinking, asking, delegating to subagents, and
  * asking before it starts one (`demoMovie.ts`), `limit` for that film further on, on an
  * account that set its spend for a turn low, where a long job has stopped at it, `guest` and
@@ -143,6 +144,11 @@
  * and the model it ran on, chosen from the account's settings as the control plane chooses them:
  * a loop or a model the deployment does not offer, or a model the loop does not run, gives way to
  * the default.
+ *
+ * The account has agreed to Epic's license for Unreal Engine, so an Unreal game publishes and is
+ * shared as for most accounts; `?demo=unreal-license` is an account that has not, whose publishes
+ * and links are refused as the control plane refuses them ({@link UNREAL_LICENSE_NEEDED}) until
+ * the studio's dialog records the agreement. Unreal starts either way.
  * @module
  */
 import {
@@ -187,9 +193,11 @@ import {
   type TurnId,
   type TurnLimits,
   type UiData,
+  type UnrealLicense,
   type UnrealProject,
   type WebBuild,
   type WebRead,
+  UNREAL_LICENSE_NEEDED,
 } from '../lib/api';
 import {
   AGENT_LOOP_SETTING,
@@ -199,6 +207,7 @@ import {
   featuredModel,
   findApp,
   findDiscipline,
+  isOwnLicense,
 } from '../lib/catalog';
 import { creditCount, tagText, usd } from '../lib/format';
 import { appImage } from '../lib/media';
@@ -490,9 +499,9 @@ function demoWeb(scene: string | null, opened: number): DemoWeb | null {
 const EMBER_RIDGE: UnrealProject = {
   path: '/home/ubuntu/workspace/projects/demo-game/ember-ridge/EmberRidge.uproject',
   name: 'EmberRidge',
-  engine_association: '5.8',
+  engine_association: '5.9',
   version: 'same',
-  opens: 'Saved with Unreal Engine 5.8, this engine’s version: it opens as it is.',
+  opens: 'Saved with Unreal Engine 5.9, this engine’s version: it opens as it is.',
   cpp_modules: ['EmberRidge'],
   plugins: ['CommonUI', 'EnhancedInput', 'GameplayAbilities', 'ModelingToolsEditorMode'],
   plugins_to_check: [],
@@ -1574,13 +1583,13 @@ function gameEvents(start: number, cloned: number, engine: Session): Scheduled[]
     later(3, {
       turn_id: second,
       kind: 'tool_end',
-      data: { call_id: 'g3', ok: true, summary: 'EmberRidge (5.8, C++)' },
+      data: { call_id: 'g3', ok: true, summary: 'EmberRidge (5.9, C++)' },
     }),
     later(5, {
       turn_id: second,
       kind: 'text',
       data: {
-        text: 'Found it: **EmberRidge**, in `projects/demo-game/ember-ridge`.\n- **Unreal Engine 5.8**, this engine’s version, so it opens as it is.\n- **C++**: one module, `EmberRidge`, which compiles for Linux before the editor opens. The first build takes the longest.\n- **4 plugins**: Common UI, Enhanced Input, Gameplay Abilities, and Modeling Tools.\n- **Git LFS** for the assets, 3.2 GB in all.',
+        text: 'Found it: **EmberRidge**, in `projects/demo-game/ember-ridge`.\n- **Unreal Engine 5.9**, this engine’s version, so it opens as it is.\n- **C++**: one module, `EmberRidge`, which compiles for Linux before the editor opens. The first build takes the longest.\n- **4 plugins**: Common UI, Enhanced Input, Gameplay Abilities, and Modeling Tools.\n- **Git LFS** for the assets, 3.2 GB in all.',
       },
     }),
     later(6, {
@@ -1597,6 +1606,17 @@ function gameEvents(start: number, cloned: number, engine: Session): Scheduled[]
 }
 
 /**
+ * Whether the catalog offers Unreal Engine on the person's own license (status `byol`), the one
+ * case where the Epic connection brings the editor; otherwise the editor comes installed.
+ *
+ * @returns `true` while Unreal's editor comes on the person's own Epic link.
+ */
+function unrealOnOwnLicense(): boolean {
+  const unreal = findApp('unreal');
+  return unreal !== undefined && isOwnLicense(unreal);
+}
+
+/**
  * The demo agent's answer to being asked to open the game in Unreal: the editor opening and the
  * screen switching to it, or, without the Epic link, the steps that bring the editor.
  *
@@ -1606,7 +1626,7 @@ function gameEvents(start: number, cloned: number, engine: Session): Scheduled[]
  * @returns The turn's events.
  */
 function openInUnreal(turn: TurnId, at: (seconds: number) => number, epicLinked: boolean): Scheduled[] {
-  if (!epicLinked) {
+  if (!epicLinked && unrealOnOwnLicense()) {
     const steps = (findApp('unreal')?.license?.steps ?? []).map((step, index) => `${index + 1}. ${step}`).join('\n');
     return [
       {
@@ -2271,6 +2291,9 @@ function cannedNaming(text: string): { name: string; discipline: string; format:
   return { name, discipline: (named ?? catalog.disciplines[0])?.id ?? '', format: '' };
 }
 
+/** Epic's license as the demo's control plane reports it: the version and the page the control plane names. */
+const DEMO_UNREAL_LICENSE = { version: '2026-12-10', url: 'https://www.unrealengine.com/eula/unreal' } as const;
+
 /**
  * Builds a control plane that answers from memory.
  *
@@ -2467,6 +2490,28 @@ export function createDemoControlPlane(
    */
   const money = demoBilling(scene);
   const secrets = demoSecrets(scene);
+  // Whether the account agreed to Epic's license, which only the `unreal-license` scene has yet to.
+  let unrealAgreed = scene !== 'unreal-license';
+  /**
+   * Epic's license as the account stands with it.
+   *
+   * @returns The license.
+   */
+  const unrealLicense = (): UnrealLicense => ({
+    version: DEMO_UNREAL_LICENSE.version,
+    url: DEMO_UNREAL_LICENSE.url,
+    accepted: unrealAgreed,
+  });
+  /**
+   * Refuses a publish or a share of an Unreal game while the account has not agreed to Epic's license.
+   *
+   * @throws ApiError 409 before the agreement.
+   */
+  const refuseWithoutLicense = (): void => {
+    if (!unrealAgreed) {
+      throw new ApiError(409, UNREAL_LICENSE_NEEDED);
+    }
+  };
   const me = (): Me => ({
     id: 'demo-user',
     email: DEMO_EMAIL,
@@ -2482,6 +2527,7 @@ export function createDemoControlPlane(
           settings: Object.fromEntries(
             catalog.settings.map((setting) => [setting.id, chosen[setting.id] ?? setting.default]),
           ),
+          unreal_license: unrealLicense(),
         }),
   });
   /** What the agent can run on here. */
@@ -2925,7 +2971,7 @@ export function createDemoControlPlane(
             : 'Connect it to keep the project’s documents in a repository',
       },
     ];
-    if (engines.includes('unreal')) {
+    if (engines.includes('unreal') && unrealOnOwnLicense()) {
       connectors.push({
         id: 'epic',
         name: 'Epic Games',
@@ -3091,6 +3137,16 @@ export function createDemoControlPlane(
   return {
     health: () => Promise.resolve(health),
     me: () => Promise.resolve(me()),
+    acceptUnrealLicense: (version) =>
+      legacy
+        ? missing()
+        : soon(() => {
+            if (version !== DEMO_UNREAL_LICENSE.version) {
+              throw new ApiError(409, 'Epic’s license has changed since this page was loaded. Reload it and read the current one.');
+            }
+            unrealAgreed = true;
+            return unrealLicense();
+          }),
     updateMe: (changes) =>
       legacy
         ? missing()
@@ -3731,6 +3787,7 @@ export function createDemoControlPlane(
     getGame: () => soon(() => ({ game: null, now: Date.now() / 1000 }), 100),
     shareGame: (projectId) =>
       soon(() => {
+        refuseWithoutLicense();
         const web = webs.get(projectId);
         if (web?.build?.id == null) {
           throw new ApiError(NOT_CONFIGURED, 'Sharing a game takes an account.');
@@ -3751,6 +3808,7 @@ export function createDemoControlPlane(
         ? missing()
         : soon(() => {
             find(projectId);
+            refuseWithoutLicense();
             const now = Date.now();
             const running = simulations.some(
               (simulation) =>

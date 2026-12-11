@@ -28,6 +28,7 @@ import {
 } from '../../lib/catalog';
 import { creditCount, usd } from '../../lib/format';
 import { MCP_TOOLS } from '../../lib/mcp';
+import { unrealFork } from '../../lib/unreal';
 import type { ContentPage } from '../types';
 
 /** Joins names into prose with the serial comma: "A, B, and C". */
@@ -132,9 +133,6 @@ const GAME_SHAPES = or.format(Object.keys(game.world.shapes));
 
 /** The motions a game character's build gives it. */
 const GAME_MOTIONS = and.format(game.character.input.animations);
-
-/** The steps that link the license Unreal Engine's editor runs under, as the catalog gives them. */
-const EPIC_STEPS: readonly string[] = UNREAL.license?.steps ?? [];
 
 /** The cluster's pages, in the order its hub and the footer list them. */
 export const enginePages: readonly ContentPage[] = [
@@ -1032,10 +1030,10 @@ export const enginePages: readonly ContentPage[] = [
     keyword: 'unreal engine online',
     title: `Unreal Engine Online: The Editor in a Browser | ${brand} AI`,
     description:
-      'Run the Unreal Engine editor on a cloud GPU in a browser tab, with Blender beside it, your Epic account, your GitHub project, and an agent that uses Unreal MCP.',
+      'Run the Unreal Engine editor on a cloud GPU in a browser tab, with Blender beside it, your GitHub project, and an AI agent that works in it through Unreal MCP.',
     eyebrow: 'Unreal Engine online',
     h1: 'Unreal Engine online: the editor on a cloud GPU, in your browser',
-    lede: `${brand} runs the Unreal Engine ${UNREAL.version} editor on a cloud GPU machine and streams it to your browser, with Blender installed beside it, so a Mac, a Chromebook, or a light laptop can open a real Unreal project. You sign in with your own Epic account, and ${brand}’s agent can work in the editor through Epic’s Unreal MCP while you watch.`,
+    lede: `${brand} runs the Unreal Engine ${UNREAL.version} editor on a cloud GPU machine and streams it to your browser, with Blender installed beside it, so a Mac, a Chromebook, or a light laptop can open a real Unreal project. ${brand}’s agent can work in the editor through Epic’s Unreal MCP while you watch. ${unrealFork(brand)}`,
     start: {
       discipline: 'games',
       format: 'Unreal Engine game',
@@ -1053,15 +1051,14 @@ export const enginePages: readonly ContentPage[] = [
         heading: 'Can you run Unreal Engine in a browser?',
         paragraphs: [
           `Not on its own: the Unreal Editor is a desktop application that needs a strong GPU. ${brand} runs Epic’s Linux editor on a cloud machine with an NVIDIA GPU, renders it off screen there, and streams the editor’s picture to your tab over WebRTC. Your device plays the stream and sends your input, so Unreal Engine on a Mac, an iPad, or a Chromebook becomes a matter of opening a page.`,
-          `${brand} is not affiliated with Epic Games. The editor runs under Epic’s license to you, which is why the machine asks for your Epic account; see [Epic’s Unreal Engine site](${UNREAL.source}) for its terms.`,
+          `${brand} is not affiliated with Epic Games. Unreal Engine is Epic’s, under Epic’s license to you, which you agree to before you publish a game made with it; see [Epic’s Unreal Engine site](${UNREAL.source}) for its terms.`,
         ],
       },
       {
         heading: 'What the Unreal machine comes with',
         paragraphs: [
-          `Unreal needs a GPU size: ${GPU_LIST}. The machine streams two views, which you switch between with a toggle on the Screen panel (Alt+1 and Alt+2): Desktop, with the project’s files, Firefox, Blender with a Send to Unreal panel, and a GitHub client with Git LFS; and Unreal, the editor’s own stream. Your Epic account takes two steps:`,
+          `Unreal needs a GPU size: ${GPU_LIST}. The machine streams two views, which you switch between with a toggle on the Screen panel (Alt+1 and Alt+2): Desktop, with the project’s files, Firefox, Blender with a Send to Unreal panel, and a GitHub client with Git LFS; and Unreal, the editor’s own stream.`,
         ],
-        bullets: EPIC_STEPS,
       },
       {
         heading: 'Bring your team’s Unreal project from GitHub',
@@ -1081,13 +1078,13 @@ export const enginePages: readonly ContentPage[] = [
         heading: 'Play your Unreal game in a browser',
         paragraphs: [
           'Ask the agent for a link and the running machine packages the project for the web, so anyone can play it in a browser with no machine running; the Share button in the Screen’s header holds the link and stops it. The first publish takes several minutes; after that, each turn of the agent that changed the project publishes it again, so the link always plays the project as it is.',
-          'Epic’s web platform is a preview, so the browser build leaves out Nanite, virtual shadow maps, and hardware ray tracing, and lights with a mobile renderer rather than Lumen. Chrome and Edge on a computer are the browsers it supports, Safari on a Mac works, and phones and tablets show a warning first.',
+          'Epic’s web platform is Experimental, so the browser build leaves out Nanite, virtual shadow maps, and hardware ray tracing, and lights with a mobile renderer rather than Lumen. Chrome and Edge on a computer are the browsers it supports, Safari on a Mac works, and phones and tablets show a warning first.',
         ],
       },
       {
         heading: 'Unreal Engine online: time, cost, and limits',
         paragraphs: [
-          `A GPU machine takes about two minutes to be ready, the editor answers about a minute after it starts, and its shaders go on compiling for minutes after that. The editor saves everything and quits when the machine stops, whether after ${IDLE_SHUTDOWN_MINUTES} idle minutes, at your word, or at eight hours, and the next start reopens what was open. Each start opens Firefox on Epic’s sign-in page again.`,
+          `A GPU machine takes about two minutes to be ready, the editor answers about a minute after it starts, and its shaders go on compiling for minutes after that. The editor saves everything and quits when the machine stops, whether after ${IDLE_SHUTDOWN_MINUTES} idle minutes, at your word, or at eight hours, and the next start reopens what was open.`,
           `Machines spend credits by the minute at the rate the studio shows before one starts; new accounts start with ${START_CREDITS} free credits, and the [pricing page](/pricing/) has the plans. The machine runs Linux, so Windows builds of your game are still packaged on your own computers.`,
         ],
       },
@@ -1099,7 +1096,7 @@ export const enginePages: readonly ContentPage[] = [
       },
       {
         title: 'Start Unreal on a GPU',
-        body: 'The machine starts with the editor installed, clones your repository, and opens Firefox for your Epic sign-in.',
+        body: 'The machine starts with the editor installed and clones your repository.',
       },
       {
         title: 'Open the project',
@@ -1123,7 +1120,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         question: 'Do I need an Epic Games account?',
         answer:
-          'Yes. The editor runs under Epic’s license to you, so you sign in to your Epic account on the machine, or make a free one from the same page.',
+          'No. Unreal starts without one. Signing in to Epic on the machine is only for your own Fab library. Before you publish a game, you agree to Epic’s license in the studio.',
       },
       {
         question: 'Can I open my existing Unreal project?',
@@ -1150,7 +1147,7 @@ export const enginePages: readonly ContentPage[] = [
       'ai-3d-model-generator',
       'pricing',
     ],
-    updated: '2026-12-09',
+    updated: '2026-12-11',
   },
   {
     slug: 'three-js-editor',
@@ -1305,7 +1302,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'The apps that run on them',
         paragraphs: [
-          `Today a machine can run ${MACHINE_APPS}. Unreal Engine’s editor runs under your own Epic account. ${TAB_APPS} also run in your own browser tab with no machine and no credits, for work that needs neither a GPU nor a shell.`,
+          `Today a machine can run ${MACHINE_APPS}. ${TAB_APPS} also run in your own browser tab with no machine and no credits, for work that needs neither a GPU nor a shell.`,
           `Every app of a project opens the same folder, so a Blender render becomes a FilmCraft edit or a PhotoCraft poster with no exporting between computers. Details per app: [cloud Blender](/cloud-blender/), [Unreal Engine online](/unreal-engine-online/), and the [three.js game editor](/three-js-editor/), which runs in your tab with no machine at all.`,
         ],
       },

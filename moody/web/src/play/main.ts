@@ -23,8 +23,10 @@
  * A link to an Unreal project leads on to the page that plays it, on the site that serves the
  * project's publish for the browser (`location.replace`, so the back button skips this page): that
  * page has to be the top-level one, which a frame here could never be. Only an `https:` address is
- * followed, and a project with nothing published yet says so. The policy below governs what this
- * page loads and frames, not where it navigates, so the move needs nothing of it.
+ * followed, and a project with nothing published yet says so, over Epic's credits for Unreal
+ * Engine with the game named in them; the page the link leads on to carries the same credits,
+ * added by the play site that serves it (`moody/control/playsite.py`). The policy below governs what
+ * this page loads and frames, not where it navigates, so the move needs nothing of it.
  *
  * The page frames the control plane's origin alone and connects to nothing but the site, the
  * control plane, and the storage the game's files are signed at: its own policy, filled in at
@@ -38,6 +40,7 @@ import { ApiError, readPlayedGame, TOO_MANY_REQUESTS, type GameManifest, type Pl
 import { apiUrl, gameFrameUrl } from '../lib/env';
 import { GameHost } from '../games/host';
 import { shareOf } from '../games/hostLink';
+import { unrealCopyright, unrealTrademark } from '../lib/unreal';
 
 /** What a link that plays nothing says. */
 const GONE = 'This game is no longer shared.';
@@ -65,6 +68,8 @@ interface PageParts {
   words: HTMLElement;
   /** Its one action. */
   action: HTMLButtonElement;
+  /** Epic's credits, under a game made with Unreal Engine. */
+  credit: HTMLElement;
 }
 
 /**
@@ -79,7 +84,10 @@ function findParts(): PageParts | null {
   const message = root?.querySelector<HTMLElement>('.play-message');
   const words = root?.querySelector<HTMLElement>('.play-words');
   const action = root?.querySelector<HTMLButtonElement>('.play-action');
-  return root && corner && name && message && words && action ? { root, corner, name, message, words, action } : null;
+  const credit = root?.querySelector<HTMLElement>('.play-credit');
+  return root && corner && name && message && words && action && credit
+    ? { root, corner, name, message, words, action, credit }
+    : null;
 }
 
 /**
@@ -153,6 +161,7 @@ async function open(parts: PageParts): Promise<void> {
     }
     document.title = played.name;
     say(parts, UNPUBLISHED, null);
+    creditUnreal(parts, played);
     return;
   }
   document.title = played.name;
@@ -162,6 +171,23 @@ async function open(parts: PageParts): Promise<void> {
     const read = await readPlayedGame(base, share).catch(() => null);
     return read?.kind === 'game' ? read.game : null;
   });
+}
+
+/**
+ * Shows Epic's credits for a game made with Unreal Engine, naming the game: an Unreal project is
+ * the one a share link answers with the address of its page (`kind: 'web'`). The year is the
+ * control plane's, from its answer.
+ *
+ * @param parts The page's parts.
+ * @param played The Unreal project as its link answered.
+ */
+function creditUnreal(parts: PageParts, played: PlayedWeb): void {
+  const trademark = document.createElement('span');
+  trademark.textContent = unrealTrademark(played.name);
+  const copyright = document.createElement('span');
+  copyright.textContent = unrealCopyright(new Date(played.now * 1000).getUTCFullYear());
+  parts.credit.replaceChildren(trademark, document.createElement('br'), copyright);
+  parts.credit.hidden = false;
 }
 
 /**

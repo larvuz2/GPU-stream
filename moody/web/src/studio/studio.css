@@ -2948,7 +2948,7 @@
     font-size: 0.875rem;
   }
 
-  /* A step that needs a plan: one quiet line in the agent's gutter, its words and the way to a plan. */
+  /* A step that needs a plan or Epic's license: one quiet line in the agent's gutter, its words and the way on. */
   .plan-stop {
     display: flex;
     flex-wrap: wrap;

@@ -128,7 +128,7 @@ import genui
 from github_client import EPIC_FLOW, GitHub, GitHubError, Grant, read_state, seal, sign_state, unseal
 from launcher import ModalLauncher, origin
 from models import CLAUDE_SDK, LOOPS, MOODY, Models
-from service import MARGIN_SECONDS, MEDIA_LIMIT_BYTES, OPEN, OUT_OF_CREDITS_CALL, OWN_KEY, Catalog, Clone, Config, OwnCopy, Refused, Sessions, Store, Taken, User, hash_key, spending_item
+from service import MARGIN_SECONDS, MEDIA_LIMIT_BYTES, OPEN, OUT_OF_CREDITS_CALL, OWN_KEY, UNREAL_LICENSE, UNREAL_LICENSE_URL, UNREAL_LICENSE_VERSION, Catalog, Clone, Config, OwnCopy, Refused, Sessions, Store, Taken, User, hash_key, spending_item
 import admin
 import billing
 import browser
@@ -220,6 +220,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "margins": {},
     "fal_prices": {},
     "guest_replies": {},
+    "license_acceptances": {},
 }
 
 
@@ -288,6 +289,7 @@ class FakeStore:
                 for table in (
                     "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections",
                     "credit_ledger", "margins", "fal_prices", "social_accounts", "account_secrets", "guest_replies",
+                    "license_acceptances",
                 )
             },
         }
@@ -297,6 +299,9 @@ class FakeStore:
         # Whether a new account is exempt from the plan cloud engines and video need: tests of something else start
         # engines without buying a plan first, and the tests of the plan gate turn this off
         self.plan_free = True
+        # Whether a new account has agreed to the current version of Epic's license as it is made: tests of something
+        # else publish and share an Unreal game without agreeing first, and the tests of the license gate turn this off
+        self.unreal_agreed = True
         self.files: dict[str, tuple[bytes, str]] = {}
         self.serial = Counter()
         self.clock = Counter()
@@ -321,6 +326,8 @@ class FakeStore:
 
     def moody_ensure_profile(self, p_user: str, p_email: str, p_signup_credits: int) -> dict[str, Any]:
         granted = self.invites.get(p_email.lower())
+        if p_user not in self.profiles and self.unreal_agreed:
+            self.insert("license_acceptances", {"user_id": p_user, "license": UNREAL_LICENSE, "version": UNREAL_LICENSE_VERSION})
         return self.profiles.setdefault(
             p_user,
             {"id": p_user, "email": p_email, "credits": p_signup_credits if granted is None else granted, "max_sessions": None,
@@ -776,6 +783,12 @@ class FakeStore:
         row.setdefault("id", next(self.serial) if table in SERIAL_TABLES else str(uuid.uuid4()))
         if table == "assets":
             self.check_unique(row)
+        if table == "license_acceptances" and any(
+            (other["user_id"], other["license"], other["version"]) == (row["user_id"], row["license"], row["version"])
+            for other in self.tables[table].values()
+        ):
+            # The database keeps one acceptance per account, license, and version (its unique index)
+            raise Taken(table)
         self.tables[table][row["user_id"] if table in CONNECTIONS else row["id"]] = row
         if table == "project_events":
             for watcher in list(self.watching):
@@ -1605,7 +1618,7 @@ def test_a_first_visit_makes_a_profile_with_the_sign_up_credits(world):
     }
     assert me == {"id": ALICE.id, "email": ALICE.email, "name": "", "credits": CATALOG.signup_credits, "max_sessions": None, "limits": limits,
                   "settings": {"video_hyperframes": False, "video_versions": False, **AGENT_DEFAULTS}, "plan": None, "has_plan": True,
-                  "own_key": None}
+                  "own_key": None, "unreal_license": {"version": UNREAL_LICENSE_VERSION, "url": UNREAL_LICENSE_URL, "accepted": True}}
 
 
 def test_nobody_is_turned_away_by_an_invite_list_even_where_the_old_switch_is_still_set(world, monkeypatch):
@@ -7971,7 +7984,7 @@ def test_the_cinematic_skill_is_read_where_video_is_made_links_every_reference_a
     assert all("`cinematic` skill" in body for body in routed.values()), "the video and movie skills send an acted story here"
 
 
-def test_the_environment_lists_what_a_projects_agent_can_use(studio):
+def test_the_environment_lists_what_a_projects_agent_can_use(studio, monkeypatch):
     client = studio.client
     film, game = new_project(client), new_project(client, name="Ember Ridge", discipline="games", format="Unreal Engine game")
     environment = lambda project, token="alice-token": client.get(f"/v1/projects/{project['id']}/environment", headers=auth(token))
@@ -8001,9 +8014,11 @@ def test_the_environment_lists_what_a_projects_agent_can_use(studio):
     assert github["state"] == "connected" and "alice-gh/film" in github["detail"]
 
     played = environment(game).json()
-    epic = {c["id"]: c for c in played["connectors"]}["epic"]
-    assert (epic["kind"], epic["state"]) == ("license", "available")
+    assert "epic" not in {c["id"] for c in played["connectors"]}, "Unreal's editor comes installed: Epic brings nothing to ask for"
     assert [a["name"] for a in played["agents"]] == ["research", "blender", "unreal"]
+    monkeypatch.setitem(CATALOG.apps["unreal"], "status", "byol")
+    epic = {c["id"]: c for c in environment(game).json()["connectors"]}["epic"]
+    assert (epic["kind"], epic["state"]) == ("license", "available"), "Unreal on the person's own license asks for the Epic link"
     connect_epic(studio)
     studio.github.pullers.add(unseal(SECRET, studio.store.tables["epic_connections"][ALICE.id]["token_encrypted"]))
     assert {c["id"]: c["state"] for c in environment(game).json()["connectors"]}["epic"] == "connected"

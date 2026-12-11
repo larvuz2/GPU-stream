@@ -90,10 +90,11 @@
 # - Unreal MCP, Epic's MCP server in the editor (experimental), which binds
 #   127.0.0.1 and has no authentication, so nothing outside the machine reaches
 #   it: `-ModelContextProtocolStartServer` and `-ModelContextProtocolPort`, the
-#   flags of Epic's Unreal MCP page. On 5.9 Preview 2 it answers at
+#   flags of Epic's Unreal MCP page, which start the server whatever the
+#   editor's auto-start preference says. It answers at
 #   http://127.0.0.1:8000/mcp over streamable HTTP with the four tools of its
-#   tool search, and about a hundred toolsets behind them; the agent reaches
-#   them through `selkies-modal-unreal-mcp` (mcp.py).
+#   tool search, and about a hundred toolsets behind them (seen on 5.9 Preview
+#   2); the agent reaches them through `selkies-modal-unreal-mcp` (mcp.py).
 # - `-EnablePlugins`, which the engine's plugin manager reads, so the plugins
 #   above, Python, and the Remote Control API the Blender bridge calls run
 #   without changing the team's .uproject. The Unreal MCP plugin's name is
