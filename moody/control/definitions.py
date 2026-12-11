@@ -12,10 +12,11 @@ this module decides which skills a project is offered (`skills_for`). The one
 piece of a skill a turn is handed unasked is a kind's opening card, on the
 project's first turn (`opening_card`), so the first answer waits on no skill.
 
-Beside Moody's own skills are those it takes from Anthropic's skills
-repository (`read_upstream_skills`): each vendored unmodified under
-`moody/skills-upstream/anthropic/<name>/` (`upstream_skills.py` copies and
-checks them), and offered through an overlay of Moody's own,
+Beside Moody's own skills are those it takes from other repositories
+(`read_upstream_skills`): each vendored unmodified under
+`moody/skills-upstream/<source>/<name>/` (`upstream_skills.py` names the
+sources, copies the skills, and checks them), and offered through an overlay
+of Moody's own,
 `moody/skills-upstream/overlays/<name>.md`, whose front matter says which
 disciplines read the skill and what the agent is told it is for, and whose
 text is put before upstream's: what differs in Moody, said once, while the
@@ -63,11 +64,10 @@ OPERATOR_TEMPLATE = "_operator.md"
 OPERATOR_TOOLS = ("engine_*", "preview")
 # The heading a kind's reference writes its opening card under (`opening_card`)
 OPENING_HEADING = "## The opening card"
-# The directory the skills Moody takes from upstream are under, beside `skills`: the lock, the vendored copy, and
-# Moody's overlays (`read_upstream_skills`)
+# The directory the skills Moody takes from upstream are under, beside `skills`: the lock, a folder of vendored
+# skills per source, which the lock names, and Moody's overlays (`read_upstream_skills`)
 UPSTREAM_DIRECTORY = "skills-upstream"
 UPSTREAM_LOCK = "lock.json"
-UPSTREAM_VENDORED = "anthropic"
 UPSTREAM_OVERLAYS = "overlays"
 # What an overlay writes where it names a vendored skill's own files as the agent's workspace holds them, and the
 # folder the workspace holds each skill's files under, one per skill by name: the one place both are said, which
@@ -194,12 +194,18 @@ def workspace_skill_directory(name: str) -> str:
     return f"{WORKSPACE_SKILLS}/{name}"
 
 
+def upstream_skill_directory(directory: Path, lock: dict[str, Any], name: str) -> Path:
+    """Where a directory of upstream skills vendors one skill: under the folder of the source its lock gives it."""
+    return directory / lock["skills"][name]["source"] / name
+
+
 def read_upstream_skills(directory: Path) -> list[Skill]:
     """The skills a directory vendors from upstream, each as its overlay offers it, in name order.
 
-    The lock (`UPSTREAM_LOCK`) says which skills are taken and from which
-    repository; each has its folder under `UPSTREAM_VENDORED`, byte for byte
-    upstream's, and an overlay under `UPSTREAM_OVERLAYS` named after it. The
+    The lock (`UPSTREAM_LOCK`) says which skills are taken, each from which
+    source, and each source's repository; a skill has its folder under its
+    source's (`upstream_skill_directory`), byte for byte upstream's, and an
+    overlay under `UPSTREAM_OVERLAYS` named after it. The
     overlay's front matter gives the `description` the agent decides by and
     the `disciplines` that read the skill, as a Moody skill's does; its text,
     without the comment it opens with, is put before upstream's
@@ -226,7 +232,7 @@ def read_upstream_skills(directory: Path) -> list[Skill]:
         fields, preface = front_matter((overlays / f"{name}.md").read_text())
         if not fields.get("description"):
             raise ValueError(f"the overlay of {name} gives no description")
-        folder = directory / UPSTREAM_VENDORED / name
+        folder = upstream_skill_directory(directory, lock, name)
         _, body = front_matter((folder / "SKILL.md").read_text())
         preface = prose(preface).replace(SKILL_DIR_TOKEN, workspace_skill_directory(name))
         skills.append(
@@ -236,7 +242,7 @@ def read_upstream_skills(directory: Path) -> list[Skill]:
                 frozenset(part.lower() for part in listed(fields.get("disciplines", ""))),
                 f"{preface}\n\n{body.strip()}",
                 folder,
-                upstream=lock["repository"],
+                upstream=lock["sources"][lock["skills"][name]["source"]]["repository"],
             )
         )
     return skills

@@ -1,0 +1,10 @@
+{
+  "endpoint": "minimax/h3-max/text-to-video",
+  "resolution": "768P",
+  "aspect_ratio": "16:9",
+  "duration": 6,
+  "prompt_expansion_mode": "disabled",
+  "seed": 91,
+  "prompt": "Smooth tracking shot following from the side and slightly behind. A small cream-white 1960s-style open-top convertible with red leather seats and chrome bumpers, with no badges and no logos, drives along a winding cliffside coastal road above a deep blue Mediterranean sea. Behind it, pastel-coloured houses in pink, lemon yellow, terracotta and turquoise are stacked up the steep hillside, with lemon trees, bright magenta bougainvillea and a white stone wall along the road. Small white boats on the water far below. A woman with a red headscarf and sunglasses is driving, seen from behind. Bright midday summer sun, vivid saturated colours. No text, no signs. Cinematic, 35mm film.",
+  "audio": "removed"
+}

@@ -2,11 +2,11 @@
 # style enforcer: only rule families that flag defects (pyflakes, bugbear,
 # pycodestyle errors, pylint errors) are enabled. Run: ruff check
 target-version = "py39"
-# The skills Moody vendors from Anthropic's repository are upstream's code, kept
+# The skills Moody vendors from other repositories are upstream's code, kept
 # byte for byte (moody/control/upstream_skills.py); a finding there is
 # upstream's to fix. force-exclude holds the exclusion for the paths pre-commit
 # names too.
-extend-exclude = ["moody/skills-upstream/anthropic"]
+extend-exclude = ["moody/skills-upstream/anthropic", "moody/skills-upstream/basakozsoy"]
 force-exclude = true
 
 [lint]

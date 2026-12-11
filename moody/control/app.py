@@ -74,7 +74,7 @@ carries beside the code that calls it, with the scripts the session image is
 built from: the image a session runs is defined in one place, and the Sandbox
 this service starts is the one `selkies-modal up` starts (`launcher.py`). The
 agent's skills (`moody/skills`, and `moody/skills-upstream`, the skills taken
-from Anthropic's repository with their files whole, about 10 MB, most of it
+from other repositories with their files whole, about 10 MB, most of it
 fonts and schemas their scripts use) and its subagents' definitions
 (`moody/agents`) are carried too, read when a turn starts and when the API
 lists what a project is offered. The launcher also gives `moody/skills-upstream`

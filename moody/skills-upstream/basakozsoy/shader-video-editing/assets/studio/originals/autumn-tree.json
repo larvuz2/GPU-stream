@@ -1,0 +1,10 @@
+{
+  "endpoint": "minimax/h3-max/text-to-video",
+  "resolution": "768P",
+  "aspect_ratio": "16:9",
+  "duration": 6,
+  "prompt_expansion_mode": "disabled",
+  "seed": 81,
+  "prompt": "Locked-off static tripod wide shot, no camera movement. A single large old tree with a dense, bright green leafy crown stands in the middle of an empty grey cobblestone town square, in front of pale grey stone buildings with dark slate roofs. Overcast soft daylight, pale grey sky. The leaves and branches move gently in the wind. No people, no cars, no signs, no grass. Cinematic, 35mm film grain, muted natural colours.",
+  "audio": "removed"
+}

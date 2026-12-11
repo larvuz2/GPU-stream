@@ -350,7 +350,7 @@ STUDIO_ROOT = "/opt/studio"
 
 # Where the Cut Room is installed in its image, and the log of its commands a session shows on its screen
 CUTROOM_ROOT = "/opt/cutroom"
-# Where the agent's workspace (the Cut Room's image) holds the skills Moody takes from Anthropic's repository, the
+# Where the agent's workspace (the Cut Room's image) holds the skills Moody takes from other repositories, the
 # folder its overlays name to the agent (`WORKSPACE_SKILLS` in moody/control/definitions.py), and the npm packages
 # their recipes require, which `NODE_PATH` names (`with_skills`)
 SKILLS_ROOT = "/opt/moody-skills"
@@ -618,11 +618,15 @@ def with_session(image: modal.Image, app: str) -> modal.Image:
     `selkies-modal-projects` and, from the same file, where a describer such
     as Unreal's imports it. These are the last layers of every session image, so a change to them
     rebuilds only themselves, never the application under them. The studio's
-    Python comes first among them, since it changes least.
+    Python comes first among them, since it changes least, and on the Cut
+    Room's image the proof that its skills run on that Python follows it
+    (`with_skills_proven`).
     """
+    image = with_studio_python(image)
+    if app == "cutroom":
+        image = with_skills_proven(image)
     return (
-        with_studio_python(image)
-        .add_local_file(HERE / "session.sh", "/usr/local/bin/selkies-modal-session", copy=True)
+        image.add_local_file(HERE / "session.sh", "/usr/local/bin/selkies-modal-session", copy=True)
         .add_local_file(HERE / "run.sh", "/usr/local/bin/selkies-modal-run", copy=True)
         .add_local_file(HERE / "job.sh", "/usr/local/bin/selkies-modal-job", copy=True)
         # Every application's work kept as the session ends, and reopened as the next starts (keep.sh), in
@@ -830,7 +834,7 @@ def with_motion_assets(image: modal.Image) -> modal.Image:
 
 
 def upstream_skills() -> tuple[Path, Path]:
-    """The skills Moody takes from Anthropic's repository, and the tool that checks them: their folder and the tool's file.
+    """The skills Moody takes from other repositories, and the tool that checks them: their folder and the tool's file.
 
     Both are where the repository keeps them (`moody/skills-upstream`,
     `moody/control/upstream_skills.py`) when this runs from a checkout, as
@@ -863,20 +867,24 @@ def with_skills(image: modal.Image) -> modal.Image:
       their widths; then Node.js at HyperFrames' pin.
     - **npm packages:** `skills/package-lock.json`, the packages the recipes
       `require` as preinstalled, at `SKILLS_NODE`, which `NODE_PATH` names.
-    - **The skills' files:** `moody/skills-upstream/anthropic` copied to
-      `SKILLS_ROOT`, read-only, and checked by `upstream_skills.py --check`
-      against the lock, so the build fails unless the image holds the tree
-      the control plane reads the skills' text from. A sync of upstream
-      changes this layer and the ones above it alone.
+    - **The skills' files:** the folder of each source the lock names
+      (`moody/skills-upstream/<source>`) copied into `SKILLS_ROOT`, so every
+      taken skill is there by its name, read-only, and checked by
+      `upstream_skills.py --check` against the lock, so the build fails
+      unless the image holds the tree the control plane reads the skills'
+      text from. A sync of upstream changes this layer and the ones above it
+      alone.
 
     Their Python packages are the studio's (`with_studio_python`). The last
     step converts a document with the skills' own LibreOffice wrapper, draws
     it with Poppler, and requires every npm package from outside its folder.
+    What a skill runs on the studio's Python is proven in the layer above
+    that Python (`with_skills_proven`).
     """
     skills = HERE / "skills"
     install = f"sh {SHARE}/skills/install.sh"
     tree, checker = upstream_skills()
-    return (
+    image = (
         image.add_local_file(skills / "install.sh", f"{SHARE}/skills/install.sh", copy=True)
         .dockerfile_commands(
             f"RUN selkies-privileged-files run {install} packages",
@@ -893,12 +901,26 @@ def with_skills(image: modal.Image) -> modal.Image:
         )
         .add_local_file(checker, f"{SHARE}/skills/upstream_skills.py", copy=True)
         .add_local_file(tree / "lock.json", f"{SHARE}/skills/lock.json", copy=True)
-        .add_local_dir(tree / "anthropic", SKILLS_ROOT, copy=True, ignore=["**/__pycache__"])
-        .dockerfile_commands(
-            f"RUN {install} files {SKILLS_ROOT} {SHARE}/skills/lock.json {SHARE}/skills/upstream_skills.py",
-            f"RUN {install} verify {SKILLS_ROOT} {SKILLS_NODE}",
-        )
     )
+    for source in sorted(json.loads((tree / "lock.json").read_text())["sources"]):
+        image = image.add_local_dir(tree / source, SKILLS_ROOT, copy=True, ignore=["**/__pycache__"])
+    return image.dockerfile_commands(
+        f"RUN {install} files {SKILLS_ROOT} {SHARE}/skills/lock.json {SHARE}/skills/upstream_skills.py",
+        f"RUN {install} verify {SKILLS_ROOT} {SKILLS_NODE}",
+    )
+
+
+def with_skills_proven(image: modal.Image) -> modal.Image:
+    """`image`, the Cut Room's with the studio's Python on it, proven to run the skills that Python carries a part of.
+
+    The shader video skill's renderer is Playwright, a package of the
+    studio's Python, driving the image's Chrome for Testing, HyperFrames'
+    pin, with WebGL2 on its software rasterizer. Neither pin is this skill's
+    own, so the build fails where a move of either leaves the renderer unable
+    to draw a clip's frames (`skills/install.sh`, its `render` step), rather
+    than a project finding out.
+    """
+    return image.dockerfile_commands(f"RUN sh {SHARE}/skills/install.sh render {SKILLS_ROOT} {HYPERFRAMES_ROOT}/chrome/chrome")
 
 
 def with_v2(image: modal.Image) -> modal.Image:

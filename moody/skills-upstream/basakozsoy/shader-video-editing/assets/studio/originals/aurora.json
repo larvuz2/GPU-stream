@@ -1,0 +1,10 @@
+{
+  "endpoint": "minimax/h3-max/text-to-video",
+  "resolution": "768P",
+  "aspect_ratio": "16:9",
+  "duration": 6,
+  "prompt_expansion_mode": "disabled",
+  "seed": 73,
+  "prompt": "Locked-off static tripod wide shot, no camera movement. A still mountain lake at twilight. A ridge of black pine trees and low mountains stands in clean dark silhouette against a clear luminous deep blue sky with a few faint stars. The sky is mirrored in the calm water, gentle ripples move slowly across the lake, a small wooden jetty in the foreground. Cinematic, 35mm film grain, cold blue palette.",
+  "audio": "removed"
+}

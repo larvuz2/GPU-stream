@@ -92,7 +92,7 @@ repos:
 
       - id: moody-skills-upstream
         name: Moody's vendored skills (moody/skills-upstream)
-        # The skills Moody takes from Anthropic's repository are byte for byte
+        # The skills Moody takes from other repositories are byte for byte
         # what their lock records; a hand edit fails here, and only the sync
         # (moody/control/upstream_skills.py) changes them
         entry: python3 moody/control/upstream_skills.py --check
