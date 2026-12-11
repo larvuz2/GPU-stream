@@ -34,11 +34,10 @@ from agent import (
     TOOLS,
     Agent,
     Turn,
-    read_skills,
-    skills_directory,
     skills_for,
 )
 from api import create_app
+from definitions import read_skills, skills_directory
 from genui import ID, Check, Invalid, MediaRequest, card, catalog, media_requests, sendable_as_shown
 from service import Refused, Sessions
 from test_api import (

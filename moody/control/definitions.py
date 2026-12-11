@@ -12,6 +12,16 @@ this module decides which skills a project is offered (`skills_for`). The one
 piece of a skill a turn is handed unasked is a kind's opening card, on the
 project's first turn (`opening_card`), so the first answer waits on no skill.
 
+Beside Moody's own skills are those it takes from Anthropic's skills
+repository (`read_upstream_skills`): each vendored unmodified under
+`moody/skills-upstream/anthropic/<name>/` (`upstream_skills.py` copies and
+checks them), and offered through an overlay of Moody's own,
+`moody/skills-upstream/overlays/<name>.md`, whose front matter says which
+disciplines read the skill and what the agent is told it is for, and whose
+text is put before upstream's: what differs in Moody, said once, while the
+upstream text stays as its authors wrote it. A deployment reads both
+(`deployed_skills`), and a name may be one or the other's, never both's.
+
 A subagent is a file, `moody/agents/<name>.md`: front matter and the system
 prompt the subagent works under (`AgentSpec`, the contract's format in
 `moody/STUDIO.md`). A file whose name starts with `_` is a template, not an
@@ -34,6 +44,7 @@ agent: nothing here knows the loop or a tool's implementation.
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, replace
 from fnmatch import fnmatchcase
@@ -52,6 +63,17 @@ OPERATOR_TEMPLATE = "_operator.md"
 OPERATOR_TOOLS = ("engine_*", "preview")
 # The heading a kind's reference writes its opening card under (`opening_card`)
 OPENING_HEADING = "## The opening card"
+# The directory the skills Moody takes from upstream are under, beside `skills`: the lock, the vendored copy, and
+# Moody's overlays (`read_upstream_skills`)
+UPSTREAM_DIRECTORY = "skills-upstream"
+UPSTREAM_LOCK = "lock.json"
+UPSTREAM_VENDORED = "anthropic"
+UPSTREAM_OVERLAYS = "overlays"
+# What an overlay writes where it names a vendored skill's own files as the agent's workspace holds them, and the
+# folder the workspace holds each skill's files under, one per skill by name: the one place both are said, which
+# whatever puts the files in the workspace reads too
+SKILL_DIR_TOKEN = "{skill_dir}"
+WORKSPACE_SKILLS = "/opt/moody-skills"
 
 
 @dataclass(frozen=True)
@@ -61,7 +83,11 @@ class Skill:
     `body` is the text of its `SKILL.md` after the front matter, which the
     loop reads from `directory` when the agent opens the skill.
     `operator_tools` are the tools the operator of the engine the skill is
-    named after gets beside its template's.
+    named after gets beside its template's. `upstream` is the repository a
+    vendored skill's files come from, empty for Moody's own; such a skill's
+    `body` is its overlay's text and then upstream's (`read_upstream_skills`),
+    which is what a loop hands the model (`skill_document`), never the
+    `SKILL.md` in `directory`.
     """
 
     name: str
@@ -70,6 +96,7 @@ class Skill:
     body: str
     directory: Path
     operator_tools: tuple[str, ...] = ()
+    upstream: str = ""
 
 
 @dataclass(frozen=True)
@@ -102,6 +129,11 @@ def bundled(name: str) -> Path:
 def skills_directory() -> Path:
     """Where the skills are."""
     return bundled("skills")
+
+
+def upstream_directory() -> Path:
+    """Where the skills Moody takes from upstream are, with their lock and overlays."""
+    return bundled(UPSTREAM_DIRECTORY)
 
 
 def agents_directory() -> Path:
@@ -155,6 +187,83 @@ def read_skills(directory: Path) -> list[Skill]:
             )
         )
     return skills
+
+
+def workspace_skill_directory(name: str) -> str:
+    """Where the agent's workspace holds a vendored skill's own files, which its overlay names as `SKILL_DIR_TOKEN`."""
+    return f"{WORKSPACE_SKILLS}/{name}"
+
+
+def read_upstream_skills(directory: Path) -> list[Skill]:
+    """The skills a directory vendors from upstream, each as its overlay offers it, in name order.
+
+    The lock (`UPSTREAM_LOCK`) says which skills are taken and from which
+    repository; each has its folder under `UPSTREAM_VENDORED`, byte for byte
+    upstream's, and an overlay under `UPSTREAM_OVERLAYS` named after it. The
+    overlay's front matter gives the `description` the agent decides by and
+    the `disciplines` that read the skill, as a Moody skill's does; its text,
+    without the comment it opens with, is put before upstream's
+    `SKILL.md` body, with `SKILL_DIR_TOKEN` written as the folder the
+    workspace holds the skill's files in (`workspace_skill_directory`).
+    Upstream's own front matter is not read: it is YAML this module's reader
+    does not parse (quoted and folded values), and its description speaks of
+    tools and products that are not Moody's, so the overlay's is the one the
+    agent sees.
+
+    Raises:
+        ValueError: A taken skill has no overlay or no description in it, or an overlay names a skill not taken.
+    """
+    lock = json.loads((directory / UPSTREAM_LOCK).read_text())
+    taken = sorted(lock["skills"])
+    overlays = directory / UPSTREAM_OVERLAYS
+    overlaid = sorted(path.stem for path in overlays.glob("*.md"))
+    if overlaid != taken:
+        raise ValueError(
+            f"every skill taken from upstream has one overlay and no other overlay is there: taken {taken}, overlaid {overlaid}"
+        )
+    skills = []
+    for name in taken:
+        fields, preface = front_matter((overlays / f"{name}.md").read_text())
+        if not fields.get("description"):
+            raise ValueError(f"the overlay of {name} gives no description")
+        folder = directory / UPSTREAM_VENDORED / name
+        _, body = front_matter((folder / "SKILL.md").read_text())
+        preface = prose(preface).replace(SKILL_DIR_TOKEN, workspace_skill_directory(name))
+        skills.append(
+            Skill(
+                name,
+                fields["description"],
+                frozenset(part.lower() for part in listed(fields.get("disciplines", ""))),
+                f"{preface}\n\n{body.strip()}",
+                folder,
+                upstream=lock["repository"],
+            )
+        )
+    return skills
+
+
+def deployed_skills() -> list[Skill]:
+    """Every skill a deployment offers: Moody's own and those it takes from upstream, in name order.
+
+    Raises:
+        ValueError: A Moody skill and a vendored one share a name, which a loop keys a skill by.
+    """
+    own = read_skills(skills_directory())
+    upstream = upstream_directory()
+    taken = read_upstream_skills(upstream) if (upstream / UPSTREAM_LOCK).is_file() else []
+    shared = sorted({skill.name for skill in own} & {skill.name for skill in taken})
+    if shared:
+        raise ValueError(f"a Moody skill and a skill taken from upstream share a name: {', '.join(shared)}")
+    return sorted([*own, *taken], key=lambda skill: skill.name)
+
+
+def skill_document(skill: Skill) -> str:
+    """A skill's `SKILL.md` as a loop hands it to the model: its name and description, then its body.
+
+    The description is written as a JSON string, which is a YAML one, so a
+    colon or a quote in it never breaks the front matter the SDK's loop reads.
+    """
+    return f"---\nname: {skill.name}\ndescription: {json.dumps(skill.description, ensure_ascii=False)}\n---\n\n{skill.body}\n"
 
 
 def skills_for(skills: list[Skill], catalog: Catalog, discipline: str) -> list[Skill]:

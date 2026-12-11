@@ -29,8 +29,8 @@ What the loop is given:
   refused where its address is not a public web address (`turn.fetchable`),
   since the fetch is made from the machine the turn runs on.
 - A working directory of the project's own (`Workspace`), holding nothing but
-  a copy of the skills the project is offered, which is where the loop
-  discovers them. Its path is the same on every machine, because the SDK keys
+  a copy of the skills the project is offered, without the files only their
+  scripts use (`Workspace.offer`), which is where the loop discovers them. Its path is the same on every machine, because the SDK keys
   a session's transcript by it.
 - A child process that knows the Anthropic key and nothing else of the
   deployment. The SDK starts the child with the whole environment of the
@@ -165,6 +165,7 @@ from claude_agent_sdk import (
     create_sdk_mcp_server,
 )
 
+from definitions import Skill, skill_document
 from looking import RESULT_PICTURE_BYTES
 from models import CLAUDE_SDK
 from turn import (
@@ -203,6 +204,9 @@ SDK_VARIABLES = (
 )
 # The variable by which a turn's launcher knows it was started for that turn
 TURN_VARIABLE = "MOODY_LOOP_TURN"
+# The files of a skill a turn's copy leaves out (`Workspace.offer`): fonts, archives, and XML schemas, which only a
+# skill's scripts use
+SCRIPT_FILES = ("*.ttf", "*.otf", "*.woff", "*.woff2", "*.tar.gz", "*.tgz", "*.zip", "*.xsd")
 # How long the program has to begin the turn it starts for a message it holds, before the person's turn ends without
 # it; it begins one at once, so this only keeps a program that never does from holding the turn
 FOLLOW_UP_SECONDS = 30.0
@@ -393,10 +397,22 @@ class Workspace:
             )
         return self.private / name
 
-    def offer(self, skills: list[tuple[str, Path]]) -> None:
-        """Copy the skills the project is offered into the working directory, each whole."""
-        for name, source in skills:
-            shutil.copytree(source, self.skills / name)
+    def offer(self, skills: list[Skill]) -> None:
+        """Copy the skills the project is offered into the working directory, each but the files only scripts use.
+
+        A turn copies every skill it is offered, opened or not, so what the
+        loop's tools never read stays out (`SCRIPT_FILES`): a vendored
+        skill's fonts, archives, and schemas, megabytes that its scripts use
+        in the agent's workspace (`definitions.WORKSPACE_SKILLS`) and the
+        Read tool cannot show. A vendored skill's `SKILL.md` is written as
+        the model reads it, its overlay's text before upstream's
+        (`definitions.skill_document`).
+        """
+        for skill in skills:
+            copy = self.skills / skill.name
+            shutil.copytree(skill.directory, copy, ignore=shutil.ignore_patterns(*SCRIPT_FILES))
+            if skill.upstream:
+                (copy / "SKILL.md").write_text(skill_document(skill))
 
     def launcher(self, cli: str, names: list[str]) -> str:
         """Write the program the SDK starts in place of the loop's, and return its path.
@@ -523,7 +539,7 @@ class TurnLoop(BaseTurn):
                 for subagent in brief.subagents
             }
             or None,
-            skills=[name for name, _ in brief.skills],
+            skills=[skill.name for skill in brief.skills],
             setting_sources=["project"],
             cwd=str(workspace.directory),
             cli_path=workspace.launcher(

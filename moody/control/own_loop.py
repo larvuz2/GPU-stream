@@ -110,7 +110,7 @@ from typing import Any, Callable
 import anyio
 import jsonschema
 
-from definitions import front_matter, prose
+from definitions import prose
 from history import History, calls_of, rendered, results, text_part, user, words
 from models import MOODY, Model
 from providers import (
@@ -348,18 +348,6 @@ def seen_by(messages: list[Message], model: Model) -> list[Message]:
     return seen
 
 
-def skill_text(directory: Path) -> str:
-    """A skill's text as the agent reads it when it opens the skill: its `SKILL.md` after the front matter and header."""
-    _, body = front_matter((directory / "SKILL.md").read_text())
-    return prose(body)
-
-
-def skill_description(directory: Path) -> str:
-    """What a skill is for, from its front matter, on one line."""
-    fields, _ = front_matter((directory / "SKILL.md").read_text())
-    return " ".join(fields.get("description", "").split())
-
-
 def located(path: str, skills: dict[str, Path], opened: str | None) -> Path | None:
     """The file of an offered skill a path names, made canonical, or nothing where it names none.
 
@@ -449,7 +437,9 @@ class OwnTurn(BaseTurn):
         self.specs = {spec.name: spec for spec in job.tools}
         self.unasked = frozenset(job.unasked)
         self.subagents = {subagent.name: subagent for subagent in job.subagents}
-        self.skills = {name: Path(directory) for name, directory in job.skills}
+        # The skills offered by name, and the directory each one's files are read from
+        self.offered = {skill.name: skill for skill in job.skills}
+        self.skills = {skill.name: skill.directory for skill in job.skills}
         self.main = Actor(
             agent_id=None,
             system=job.system,
@@ -495,10 +485,9 @@ class OwnTurn(BaseTurn):
             offered.append(self.agent_tool())
         return offered
 
-    @staticmethod
-    def skill_tool(skills: dict[str, Path]) -> ToolDefinition:
-        """`Skill`, which lists the skills an actor has, each by its name and what it is for."""
-        listed = "\n".join(f"- {name}: {skill_description(directory)}" for name, directory in skills.items())
+    def skill_tool(self, skills: dict[str, Path]) -> ToolDefinition:
+        """`Skill`, which lists the skills an actor has, each by its name and what it is for, on one line."""
+        listed = "\n".join(f"- {name}: {' '.join(self.offered[name].description.split())}" for name in skills)
         return ToolDefinition(
             SKILL_TOOL,
             "Open one of your skills: it answers with the skill's text, which holds the craft and the commands of the "
@@ -1137,8 +1126,13 @@ class OwnTurn(BaseTurn):
         return {"type": "tool_result", "id": call_id, "content": result_parts(outcome.content), "is_error": not outcome.ok}
 
     async def open_skill(self, actor: Actor, call_id: str, name: str) -> ToolResultPart:
-        """Open a skill: its text and its base directory, which the actor's relative reads are taken from from now on."""
-        body = await anyio.to_thread.run_sync(skill_text, actor.skills[name])
+        """Open a skill: its text and its base directory, which the actor's relative reads are taken from from now on.
+
+        The text is the skill's body as the loader read it (`Skill.body`),
+        without the comment it opens with: for a vendored skill, its
+        overlay's text and then upstream's.
+        """
+        body = prose(self.offered[name].body)
         actor.skill = name
         said = f"Base directory for this skill: {SKILLS_ROOT}/{name}\n\n{body}"
         await self.end_call(call_id, True, summary_of(said))

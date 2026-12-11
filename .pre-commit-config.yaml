@@ -89,3 +89,13 @@ repos:
         language: system
         pass_filenames: false
         files: ^(crates/selkies/src/files/index_html\.rs|web/selkies-web-core/nginx/.*\.html|crates/xtask/src/(main|file_index)\.rs)$
+
+      - id: moody-skills-upstream
+        name: Moody's vendored skills (moody/skills-upstream)
+        # The skills Moody takes from Anthropic's repository are byte for byte
+        # what their lock records; a hand edit fails here, and only the sync
+        # (moody/control/upstream_skills.py) changes them
+        entry: python3 moody/control/upstream_skills.py --check
+        language: system
+        pass_filenames: false
+        files: ^moody/(skills-upstream/|control/upstream_skills\.py$)
