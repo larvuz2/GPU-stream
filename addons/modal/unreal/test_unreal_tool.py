@@ -121,3 +121,107 @@ def test_a_tool_waits_for_an_editor_that_is_opening_and_ends_saying_why_where_no
     with pytest.raises(SystemExit) as ended:
         unreal_tool.editor_ready()
     assert ended.value.code == 1
+
+
+def test_a_command_that_needs_the_editors_picture_says_so_on_the_daemon_with_status_6(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    monkeypatch.setattr(unreal_tool.readiness, "open_mode", lambda: "headless")
+    monkeypatch.setattr(unreal_tool, "editor_ready", lambda: pytest.fail("a refusal waits for nothing"))
+    for command in (["turntable", "/Game/Hero"], ["playtest"], ["catalog"], ["still", "/Game/SEQ"]):
+        monkeypatch.setattr(sys, "argv", ["selkies-modal-unreal-tool", *command])
+        assert unreal_tool.main() == 6
+        said = json.loads(capsys.readouterr().out.strip())
+        assert said == {"ok": False, "needs": "editor", "error": unreal_tool.NEEDS_EDITOR}
+        assert "headless" not in said["error"]
+
+
+@pytest.fixture
+def daemon(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict:
+    """The daemon open on a project, its tools and its job stood in for; what it was asked is in `asked`."""
+    state: dict = {"asked": [], "running": True, "save_fails": False, "kept": []}
+
+    def call(name: str, arguments: dict | None = None) -> tuple[dict, dict]:
+        state["asked"].append(name)
+        if name == "headless_save_all":
+            if state["save_fails"]:
+                raise unreal_tool.EditorError("Unreal Engine did not run headless_save_all: disk full")
+            return {"saved": ["/Game/Maps/Arena"], "map": "/Game/Maps/Arena"}, {"projectFile": "/w/Arena/Arena.uproject"}
+        if name == "headless_shutdown":
+            state["running"] = False
+        return {}, {}
+
+    def kept(arguments: list[str], **_: object) -> subprocess.CompletedProcess:
+        state["kept"].append(arguments)
+        return subprocess.CompletedProcess(arguments, 0)
+
+    monkeypatch.setattr(unreal_tool.readiness, "open_mode", lambda: "headless")
+    monkeypatch.setattr(unreal_tool, "daemon_call", call)
+    monkeypatch.setattr(unreal_tool, "job_running", lambda: state["running"])
+    monkeypatch.setattr(unreal_tool.subprocess, "run", kept)
+    state["folder"] = tmp_path
+    return state
+
+
+def test_a_hand_over_saves_records_quits_and_leaves_the_nonce_for_the_control_plane(daemon: dict) -> None:
+    said, status = unreal_tool.handed_over("0123456789abcdef0123456789abcdef", lambda: daemon["folder"])
+    assert status == 0 and said["ok"] and (said["project"], said["level"]) == ("/w/Arena/Arena.uproject", "/Game/Maps/Arena")
+    assert daemon["asked"] == ["headless_save_all", "headless_shutdown"], "saved before it quit"
+    assert ["selkies-modal-keep", "--opened", "/w/Arena/Arena.uproject", "/Game/Maps/Arena"] in daemon["kept"]
+    record = json.loads((daemon["folder"] / ".moody" / "handover.json").read_text())
+    assert record["nonce"] == said["nonce"] and record["mode"] == "headless" and record["level"] == "/Game/Maps/Arena"
+
+
+def test_a_hand_over_whose_save_fails_leaves_the_engine_running_and_writes_no_nonce(daemon: dict) -> None:
+    daemon["save_fails"] = True
+    said, status = unreal_tool.handed_over("0123456789abcdef0123456789abcdef", lambda: daemon["folder"])
+    assert status == 1 and not said["ok"] and "disk full" in said["error"]
+    assert "headless_shutdown" not in daemon["asked"] and daemon["running"]
+    assert not (daemon["folder"] / ".moody" / "handover.json").exists()
+
+
+def test_a_hand_over_nonce_that_is_not_32_hexadecimal_digits_is_refused_before_anything_runs(daemon: dict) -> None:
+    for nonce in ("", "xyz", "0123456789ABCDEF0123456789ABCDEF", "0123456789abcdef0123456789abcdef0"):
+        said, status = unreal_tool.handed_over(nonce, lambda: daemon["folder"])
+        assert status == 2 and not said["ok"]
+    assert daemon["asked"] == []
+
+
+def test_keep_on_the_daemon_saves_through_its_tool_and_quits_it_with_its_job_ended(daemon: dict) -> None:
+    kept = unreal_tool.kept(quit_after=True)
+    assert kept["project"] == "/w/Arena/Arena.uproject" and kept["level"] == "/Game/Maps/Arena" and kept["ended"]
+    assert daemon["asked"] == ["headless_save_all", "headless_shutdown"]
+
+
+def test_keep_in_the_editor_asks_again_while_a_slow_task_holds_its_tools_and_not_past_the_bound(monkeypatch: pytest.MonkeyPatch) -> None:
+    held = unreal_tool.EditorError("The Unreal Editor did not run keep: Not run: the Unreal Editor is running a slow task, which blocks editor tools.")
+    answers: list = [held, held, {"project": "/w/G/G.uproject", "level": "/Game/Maps/G"}]
+    monkeypatch.setattr(unreal_tool.readiness, "open_mode", lambda: "editor")
+    monkeypatch.setattr(unreal_tool.time, "sleep", lambda _: None)
+
+    def ask(which: str, **_: object) -> dict:
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(unreal_tool, "ask", ask)
+    assert unreal_tool.saved_now()["level"] == "/Game/Maps/G" and not answers
+    monkeypatch.setattr(unreal_tool, "SLOW_TASK_SECONDS", 0.0)
+    answers[:] = [held, {"project": "/w/G/G.uproject"}]
+    with pytest.raises(unreal_tool.EditorError, match="slow task"):
+        unreal_tool.saved_now()
+    answers[:] = [unreal_tool.EditorError("The Unreal Editor did not run keep: disk full")]
+    monkeypatch.setattr(unreal_tool, "SLOW_TASK_SECONDS", 30.0)
+    with pytest.raises(unreal_tool.EditorError, match="disk full"):
+        unreal_tool.saved_now()
+
+
+def test_a_new_project_on_the_daemon_passes_over_play_and_says_it_has_no_picture(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    template = unreal_tool.templates.find("third-person")
+    monkeypatch.setattr(unreal_tool.templates, "stored", lambda *_: None)
+    monkeypatch.setattr(unreal_tool.templates, "assemble", lambda found, folder, engine: (folder.mkdir(), folder / f"{folder.name}.uproject")[1])
+    machine = unreal_tool.Machine(
+        folder=lambda: tmp_path, open=lambda project: None, ready=lambda: None,
+        ask=lambda *_, **__: pytest.fail("nothing is played where there is no viewport"), mode=lambda: "headless",
+    )
+    made = unreal_tool.new_project(template.id, "Arena", True, machine)
+    assert made["ok"] and (made["playing"], made["mode"], made["picture"]) == (False, "headless", "none")

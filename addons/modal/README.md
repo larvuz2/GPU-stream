@@ -1155,9 +1155,9 @@ person in the Unreal view counts instead, while the player's stream is open
 touched it for ten minutes (`UNREAL_VIEW_SETTINGS` in `sandbox.py`); the
 agent's commands and jobs such as a render count as before. Where the image
 has no editor it opens nothing and says, with status 3, that the editor is not
-installed in this machine yet and what the user does to get it; a machine
-without a GPU (4), a project saved by a newer Unreal (5), and an editor that
-ends as it starts (1) are refused the same way. The engine sizes its shader
+installed in this machine yet and what the user does to get it; a project
+saved by a newer Unreal (5), and an editor that ends as it starts (1) are
+refused the same way, and `--mode editor` on a machine without a GPU (4). The engine sizes its shader
 compilers from the cores the machine shows, which on Modal is the CPU limit;
 Moody's control plane gives an Unreal machine its tier's cores plus 16 as its
 limit (`BUILD_CORES` in `moody/control/launcher.py`), billed only while used,
@@ -1165,6 +1165,59 @@ and the editor leaves a fifth of them to itself and the stream. A Studio (T4)
 machine so runs 16 compilers where it would run 5, and builds the same slice of
 a cold shader cache in 48 s rather than 120 s. `unreal/open.sh` has the command
 line and where each flag comes from.
+
+### On a machine with no GPU
+
+`selkies-modal-unreal-open` opens a project in the editor where the machine
+has a GPU and in Unreal Engine with no picture where it has none
+(`--mode auto`, the default; `--mode editor` or `--mode headless` force one,
+and the editor without a GPU is refused with status 4). The second is a
+daemon, `UnrealEditor-Cmd PROJECT -run=McpDaemon -nullrhi`, the commandlet of
+Moody's engine plugin, `UnrealHeadlessMCP` ([`unreal/plugin`](unreal/plugin),
+adapted from ue5-headless-mcp under its MIT license). It loads the level
+(`-Map=`, else the project's `EditorStartupMap`, else its `GameDefaultMap`,
+else a new one, named in `headless_status`), loads every actor of a World
+Partition level, and serves the same Unreal MCP on the same port as the
+editor, Epic's toolsets with the plugin's beside them: `headless_status`,
+`headless_inspect_scene` (with each actor's `bounds` and the `level`),
+`headless_apply_scene`, `headless_import_asset`, `headless_upsert_actor`,
+`headless_delete_actor`, `headless_set_game_mode`, `headless_save_map`,
+`headless_save_all`, and `headless_shutdown`, which ends it with status 0. A
+file a tool reads must lie in the session's workspace once every link in it
+is resolved, and a package it writes under `/Game/`
+(`HeadlessConfinement.h`). The streamed editor loads the plugin too, so the
+agent has the same tools on either machine.
+
+It runs as the same job, `unreal-editor`, records the same project, and is
+kept and reopened the same way (`selkies-modal-keep`), so a project moves
+between a machine with a GPU and one without on its level, with nothing lost
+(`selkies-modal-unreal-tool handover`). `selkies-modal-unreal-mcp status` says
+which runs (`mode`: `headless` or `editor`; `picture`: `none` or `stream`)
+and whether Python can be run in it (`python`). Python reaches the daemon
+through Epic's Python toolset over MCP, since a commandlet serves no Remote
+Control (`unreal/editor.py`), so `python`, `import`, `health`, `fetch`, `keep`
+and a web publish work on it; the tools that look through the editor's
+picture (`catalog`, `turntable`, `anim-sheet`, `shot`, `flythrough`, `still`,
+`looks`, `playtest`) answer `{"ok": false, "needs": "editor", ...}` with
+status 6.
+
+The image builds the plugin with the editor's `RunUAT.sh BuildPlugin` into
+`/opt/unreal/Engine/Plugins/Moody` (`headless_plugin_layer`).
+
+Measured on 2026-12-11 on a machine of 4 cores (20 as its limit) and 16 GB,
+5.9.0-61469031, each template copied from the store:
+
+| | |
+| --- | --- |
+| Open until the daemon answers, each of the six templates, twice | 24.0 to 25.4 s |
+| Its memory once open | 3.8 to 4.0 GB |
+| What it serves | 126 toolsets and the plugin's ten tools, each level's every actor (44 to 153) |
+| `keep --quit` | 3.2 s, status 0 |
+| Open again at once | 62 s: Epic's listener cannot bind its port for 60 s after it closed (TIME_WAIT), which `open.sh` waits for |
+| Web publish of the Third Person template, first, after one actor changed, unchanged with `--if-changed` | 236 s, 80 s, 0.7 s |
+| Its peak, all processes' memory summed, during the first publish | 14.5 GB; 2,689 CPU-seconds, 1,865 of them above 4 cores |
+| `BuildPlugin` of the plugin on that machine | 218 to 259 s, 2.1 GB at most |
+| Remote Control under the commandlet, `-RCWebControlEnable` given | does not answer |
 
 ### A new project from a template
 

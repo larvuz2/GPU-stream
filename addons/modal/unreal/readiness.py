@@ -30,6 +30,17 @@ Ready means answering, not finished: MCP and Remote Control take requests
 while shaders compile, so reading the project never waits for them (`phase`
 says `compiling shaders` while they do).
 
+**Editor or daemon.** `selkies-modal-unreal-open` opens a project in the
+streamed editor on a GPU machine and in Moody's MCP daemon elsewhere, and
+writes which to `/tmp/selkies-modal/unreal-mode` (`OPEN_MODE`). Both run as
+the same job and serve MCP on the same port, so everything here reads them
+alike; `mode` names which (`headless`, `editor`, or None where nothing was
+opened on this machine), `picture` what the person sees of it (`none` for the
+daemon, `stream` for the editor), and the editor's process is the daemon's
+`UnrealEditor-Cmd` in `headless` mode (`editor_process`). The daemon writes the
+same log as the editor, and says it has started with its own line
+(`STARTED`).
+
 **What the editor is doing, asking it nothing** (`activity`). An editor whose
 game thread is building what a project just brought in (textures, meshes and
 their distance fields, shaders) takes no call for minutes, and a call that
@@ -85,6 +96,7 @@ from pathlib import Path
 
 JOB = "unreal-editor"
 OPEN_PROJECT = Path(os.environ.get("SELKIES_MODAL_UNREAL_OPEN_PROJECT", "/tmp/selkies-modal/unreal-project"))
+OPEN_MODE = Path(os.environ.get("SELKIES_MODAL_UNREAL_OPEN_MODE", "/tmp/selkies-modal/unreal-mode"))
 KEEP_LOG = Path(os.environ.get("SELKIES_MODAL_KEEP_LOG", "/tmp/selkies-modal/keep.log"))
 MCP_URL = os.environ.get("MOODY_UNREAL_MCP_URL", "http://127.0.0.1:8000/mcp")
 REMOTE_CONTROL = os.environ.get("MOODY_UNREAL_REMOTE_CONTROL", "http://127.0.0.1:30010").rstrip("/")
@@ -97,6 +109,7 @@ PROGRESS_SECONDS = 15.0
 CHECK_SECONDS = 2.0
 # The processes of each phase, as their command lines name them
 EDITOR_PROCESS = "Binaries/Linux/UnrealEditor( |$)"
+DAEMON_PROCESS = "Binaries/Linux/UnrealEditor-Cmd .*-run=McpDaemon"
 BUILD_PROCESS = "UnrealBuildTool|Build/BatchFiles/Linux/Build.sh"
 SHADER_PROCESS = "Binaries/Linux/ShaderCompileWorker"
 # How much of the end of the editor's log is read: more than a minute of a build's lines, read in milliseconds
@@ -109,8 +122,10 @@ SILENT_SECONDS = 120
 CATEGORIES_MOST = 8
 # A line of the editor's log: `[2026.12.01-04.39.25:951][ 42]LogTexture: Display: ...`, its time, frame, and category
 LOG_LINE = re.compile(r"^\[(\d{4}\.\d\d\.\d\d-\d\d\.\d\d\.\d\d):(\d{3})\]\[\s*(\d+)\]([A-Za-z0-9_]+):")
-# The line the editor writes once it has started
-STARTED = "Total Editor Startup Time"
+# The lines the editor and the daemon write once they have started
+STARTED = ("Total Editor Startup Time", "MCP daemon ready")
+# What the person sees of the project, by how it was opened
+PICTURES = {"headless": "none", "editor": "stream"}
 # The lines of a crash, its time and frame taken off: the engine's own (`LogCore`) error, banner, assertion, or fatal error,
 # and the crash handler's unprefixed exception, assertion, and fatal error, which a script's output under its own
 # category never matches
@@ -137,6 +152,20 @@ def running(pattern: str) -> bool:
         return subprocess.run(["pgrep", "-f", pattern], capture_output=True, timeout=5, check=False).returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         return False
+
+
+def open_mode() -> str | None:
+    """How this machine's project was opened (`headless` or `editor`), or None where none was opened here."""
+    try:
+        said = OPEN_MODE.read_text().strip()
+    except OSError:
+        return None
+    return said if said in PICTURES else None
+
+
+def editor_process(mode: str | None) -> str:
+    """The command line of the process that is the editor in `mode`: the daemon's `UnrealEditor-Cmd` in `headless`."""
+    return DAEMON_PROCESS if mode == "headless" else EDITOR_PROCESS
 
 
 def editor_job() -> dict[str, str]:
@@ -272,7 +301,7 @@ def log_reading(log: Path | None, since: float | None = None) -> dict:
         if match:
             at = calendar.timegm(time.strptime(match[1], "%Y.%m.%d-%H.%M.%S")) + int(match[2]) / 1000
             stamped.append((at, int(match[3]), match[4]))
-    found["started"] = STARTED in text or any(frame > 0 for _, frame, _ in stamped)
+    found["started"] = any(line in text for line in STARTED) or any(frame > 0 for _, frame, _ in stamped)
     counts: dict[str, int] = {}
     for at, _, category in stamped:
         if at >= stamped[-1][0] - WINDOW_SECONDS:
@@ -337,8 +366,26 @@ def activity(answering: bool = False) -> dict:
 def state() -> dict:
     """What this machine says of its editor now: whether it is open, opening, reopening, ended, or not open, and why.
 
+    Its fields are `reading`'s. Where the project was opened in the daemon, the sentences name what runs as Unreal
+    Engine rather than the Unreal Editor, since there is no editor to see (`said_for`).
+    """
+    found = reading()
+    if found["mode"] == "headless":
+        found["detail"] = said_for(found["detail"])
+    return found
+
+
+def said_for(sentence: str) -> str:
+    """A sentence about the editor said of the daemon, which is Unreal Engine with no editor on screen."""
+    return sentence.replace("The Unreal Editor", "Unreal Engine").replace("the Unreal Editor", "Unreal Engine")
+
+
+def reading() -> dict:
+    """What this machine says of its editor now, worded for the streamed editor (`state` says it for either).
+
     The fields are `editor`, `project` (its name) and `project_path`, `phase`,
-    `mcp` and `remote_control` (whether each answers), `seconds` since the
+    `mode` and `picture` (how it was opened, and what the person sees of it;
+    the module docblock), `mcp` and `remote_control` (whether each answers), `seconds` since the
     editor's job started, `ready_in_seconds` (about how long until MCP answers,
     where that can be told), and `detail`, a sentence saying it all; then
     what its log says (`log_reading`'s fields, and `activity`), which keeps an
@@ -354,7 +401,9 @@ def state() -> dict:
     here = job["state"] == "running"
     shaders, cpp = here and running(SHADER_PROCESS), here and running(BUILD_PROCESS)
     mcp, remote = (mcp_answers(), remote_control_answers()) if here else (False, False)
-    found: dict = {"editor": "not_open", "project": None, "project_path": None, "phase": "", "mcp": False,
+    mode = open_mode()
+    found: dict = {"editor": "not_open", "project": None, "project_path": None, "phase": "", "mode": mode,
+                   "picture": PICTURES.get(mode or ""), "mcp": False,
                    "remote_control": False, "seconds": None, "ready_in_seconds": None, "detail": "",
                    **{key: reading[key] for key in ("log_seconds", "log_categories", "building", "fatal")}}
     found["activity"], said = classify(reading, here, mcp or remote, shaders, cpp)
@@ -368,14 +417,14 @@ def state() -> dict:
         if mcp or remote:
             found.update(editor="open", phase="compiling shaders" if shaders else "ready")
             found["detail"] = f"The Unreal Editor is open on {name}." + (f" {said}" if found["activity"] == "busy" else "")
-        elif cpp and not running(EDITOR_PROCESS):
+        elif cpp and not running(editor_process(mode)):
             found.update(editor="opening", phase="building C++ modules", activity="opening")
             found["detail"] = f"{name} is building its C++ modules before the editor starts, which takes longest the first time."
         elif reading["started"] or found["activity"] == "silent":
             found.update(editor="open", phase="busy" if found["activity"] == "busy" else "not answering", detail=said)
         else:
             left = max(10, MCP_TYPICAL_SECONDS - elapsed) if elapsed is not None else None
-            found.update(editor="opening", phase="starting the editor", ready_in_seconds=left)
+            found.update(editor="opening", phase="starting the daemon" if mode == "headless" else "starting the editor", ready_in_seconds=left)
             found["detail"] = f"The Unreal Editor is starting on {name}" + (f", {elapsed} s so far" if elapsed is not None else "") + (
                 f"; it usually answers in about {left} s more." if left is not None else "."
             )
@@ -425,6 +474,6 @@ def wait(seconds: float, need: str = "mcp", say: Callable[[str], None] | None = 
         if ready(found, need) or found["editor"] in ("not_open", "ended") or time.monotonic() >= deadline:
             return found
         if time.monotonic() - said_at >= PROGRESS_SECONDS:
-            say(f"waiting for the Unreal Editor: {found['detail']}")
+            say(f"waiting for {'Unreal Engine' if found['mode'] == 'headless' else 'the Unreal Editor'}: {found['detail']}")
             said_at = time.monotonic()
         time.sleep(min(POLL_SECONDS, max(0.0, deadline - time.monotonic())))

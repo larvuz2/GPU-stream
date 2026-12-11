@@ -79,7 +79,11 @@ the background while the editor answers. `status` prints how far the editor
 is, as one line of JSON (`readiness.state`), and with `--wait` waits the same
 way first: what its log says it is doing (`activity`: opening, idle, busy and
 building what, silent, or crashed with the fatal line), which needs no answer
-from the editor, and `detail`, one plain sentence saying it.
+from the editor, and `detail`, one plain sentence saying it; with `mode`
+(`headless` for the daemon `selkies-modal-unreal-open` starts on a machine
+with no GPU, `editor` for the streamed editor, `null` where nothing was
+opened), `picture` (`none`, `stream`, or `null`), and `python`, whether
+Python can be run in it now (`python_answers`).
 
 Exit status: 0 done, 1 the tool reported an error or the editor refused the
 request (the editor's words in `error`), 2 a request this command could not
@@ -128,6 +132,8 @@ CATALOG_BATCH = 8
 REGISTERING_SECONDS = 300
 TOOLSETS_SECONDS = 60
 TOOLSETS_POLL_SECONDS = 2
+# Epic's toolset that runs Python in the engine, which `editor.py` calls where Remote Control does not answer
+PYTHON_TOOLSET = "editor_toolset.toolsets.python_scripting.PythonScriptingTools"
 # A toolset in list_toolsets' text: a line that starts it, its description running on until the next
 TOOLSET_LINE = re.compile(r"^- ([A-Za-z0-9_.]+): ?(.*)$")
 # The suffix each media type is written with
@@ -527,6 +533,24 @@ def run(options: argparse.Namespace, session: Session) -> dict:
     return answer_of(session.tool("call_tool", arguments), options.tool)
 
 
+def python_answers(found: dict) -> bool:
+    """Whether Python can be run in what is open: its Remote Control answers, or its MCP lists Epic's Python toolset.
+
+    The streamed editor runs Python through Remote Control (`editor.py`); the
+    daemon may not serve Remote Control, and runs it through `PYTHON_TOOLSET`
+    instead, which only an engine with Python enabled lists.
+    """
+    if found.get("remote_control"):
+        return True
+    if not found.get("mcp"):
+        return False
+    try:
+        with Session(timeout=10) as asking:
+            return any(entry["name"] == PYTHON_TOOLSET for entry in toolsets(text_of(asking.tool("list_toolsets", {}))))
+    except (Unavailable, Refused, ValueError):
+        return False
+
+
 def give_up(number: int, _frame: object) -> None:
     """A signal's handler that stops the wait on the editor, so the request is canceled there before the command ends."""
     raise GaveUp(signal.Signals(number).name)
@@ -534,9 +558,10 @@ def give_up(number: int, _frame: object) -> None:
 
 def closed(found: dict, why: str) -> int:
     """Say that the editor's MCP server is not answering, and what the editor is doing instead; returns status 3."""
+    engine = "Unreal Engine's" if found.get("mode") == "headless" else "The Unreal Editor's"
     print(json.dumps({
         "ok": False,
-        "error": f"The Unreal Editor's MCP server is not answering ({why}). {found['detail']}",
+        "error": f"{engine} MCP server is not answering ({why}). {found['detail']}",
         "editor": found,
     }))
     return 3
@@ -582,7 +607,8 @@ def main() -> int:
         return 0
     found = readiness.wait(options.wait, "mcp") if options.wait > 0 else None
     if options.command == "status":
-        print(json.dumps({"ok": True, **(found or readiness.state())}))
+        found = found or readiness.state()
+        print(json.dumps({"ok": True, **found, "python": python_answers(found)}))
         return 0
     if found is not None and not found["mcp"]:
         return closed(found, f"after waiting {options.wait:g} s")
