@@ -16,6 +16,12 @@
  * inert. Text that is still being written ends in a caret (`.prose-studio[data-streaming]`),
  * which goes once the text is whole, and a fenced block still being written shows as code until
  * its closing fence arrives.
+ *
+ * Where it is asked to (`posts`), a post on X the text links to is shown as the post
+ * (`rich/XPost.tsx`): in place of a paragraph that is nothing but the link, else after the block
+ * whose text first links to it, and once however often it is linked (`rich/xpost.ts`). A text still
+ * being written shows its links as links alone, so a post's frame is made once, when the text is
+ * whole, keyed by the post's id, rather than for every snapshot of an address still growing.
  * @module
  */
 import { Fragment, useMemo, type ReactNode } from 'react';
@@ -27,6 +33,8 @@ import { Embeds } from './rich/Embeds';
 import { FencedBlock, MathBlock } from './rich/FencedBlock';
 import { MathView } from './rich/MathView';
 import { MarkdownTable } from './rich/Tables';
+import { XPost } from './rich/XPost';
+import { placePosts, type PostPlace } from './rich/xpost';
 import './rich/rich.css';
 
 /** Props of {@link Prose}. */
@@ -39,6 +47,8 @@ interface ProseProps {
   onTag?: (tag: string) => void;
   /** Whether the text is still being written. */
   streaming?: boolean;
+  /** Whether posts on X the text links to show as the posts, once the text is whole. */
+  posts?: boolean;
 }
 
 /** What every block of a text renders with. */
@@ -55,15 +65,16 @@ interface Context {
  * @param props The component's props.
  * @returns The text's blocks.
  */
-export function Prose({ text, tags, onTag, streaming = false }: ProseProps) {
+export function Prose({ text, tags, onTag, streaming = false, posts = false }: ProseProps) {
   const blocks = useMemo(() => parseMarkdown(text), [text]);
+  const places = useMemo(() => (posts && !streaming ? placePosts(blocks) : null), [blocks, posts, streaming]);
   const context: Context = {
     inline: (runs) => <InlineRuns runs={runs} tags={tags} onTag={onTag} />,
     prose: (inner) => <Prose text={inner} tags={tags} onTag={onTag} />,
   };
   return (
     <div className="prose-studio" data-streaming={streaming ? true : undefined}>
-      <Blocks blocks={blocks} context={context} />
+      {places === null ? <Blocks blocks={blocks} context={context} /> : <BlocksWithPosts blocks={blocks} places={places} context={context} />}
     </div>
   );
 }
@@ -85,6 +96,31 @@ interface BlocksProps {
 function Blocks({ blocks, context }: BlocksProps) {
   // A block's position is its identity: the text only grows at its end as pieces arrive.
   return blocks.map((block, index) => <BlockView key={index} block={block} context={context} />);
+}
+
+/** Props of {@link BlocksWithPosts}. */
+interface BlocksWithPostsProps extends BlocksProps {
+  /** Where each block's posts on X show, block by block (`placePosts`). */
+  places: readonly PostPlace[];
+}
+
+/**
+ * Renders top-level blocks with the posts on X they link to.
+ *
+ * @param props The component's props.
+ * @returns The blocks and the posts, each post keyed by its id so it keeps its frame.
+ */
+function BlocksWithPosts({ blocks, places, context }: BlocksWithPostsProps) {
+  return blocks.flatMap((block, index) => {
+    const own = places[index]?.own ?? null;
+    if (own !== null && block.kind === 'paragraph') {
+      return [<XPost key={`post-${own.id}`} post={own} link={context.inline(block.lines.flat())} />];
+    }
+    return [
+      <BlockView key={index} block={block} context={context} />,
+      ...(places[index]?.after ?? []).map((post) => <XPost key={`post-${post.id}`} post={post} link={null} />),
+    ];
+  });
 }
 
 /** Props of {@link BlockView}. */

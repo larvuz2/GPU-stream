@@ -79,6 +79,7 @@ from test_api import (
     start_engine,
     tools_shown,
     use,
+    waited,
     with_config,
     write_definitions,
 )
@@ -399,6 +400,8 @@ def test_stopping_a_turn_while_its_answer_is_written_cuts_the_answer_where_it_go
     moody.agent.heartbeat_seconds = 0.02
     written = " ".join(f"word{number}" for number in range(200))
     provider.script(scripted(say(written), delay=0.02))
+    snapshots: list[dict[str, Any]] = []
+    moody.store.watching.append(lambda row: snapshots.append(row["data"]) if row["data"].get("partial") else None)
     stopper = threading.Timer(1.5, lambda: client.post(f"/v1/projects/{film['id']}/stop", headers=auth("alice-token")))
     stopper.start()
     began = time.monotonic()
@@ -407,9 +410,24 @@ def test_stopping_a_turn_while_its_answer_is_written_cuts_the_answer_where_it_go
     assert time.monotonic() - began < 10, "the reply was cut, not read to its end"
     log = events(client, film["id"])["events"]
     shown = [e["data"] for e in log if e["kind"] == "text"]
-    assert shown[-1].get("partial") is None and written.startswith(shown[-1]["text"]) and shown[-1]["text"] != written
-    assert any(data.get("partial") for data in shown), "it was shown while it was written"
+    assert len(shown) == 1 and shown[0].get("partial") is None
+    assert written.startswith(shown[0]["text"]) and shown[0]["text"] != written
+    assert snapshots, "it was shown while it was written"
     assert kinds_of(log)[-2:] == ["usage", "turn_end"] and "error" not in kinds_of(log)
+
+
+def test_an_answer_is_seen_growing_from_its_first_words_and_the_log_keeps_it_once(moody):
+    client, provider = moody.client, moody.provider
+    film = new_project(client)
+    written = " ".join(f"word{number}" for number in range(40))
+    provider.script(scripted(say(written), delay=0.02))
+    snapshots: list[str] = []
+    moody.store.watching.append(lambda row: snapshots.append(row["data"]["text"]) if row["data"].get("partial") else None)
+    message(client, film["id"], "Tell me a little")
+    assert len(snapshots) >= 2 and len(snapshots[0].split()) < 10, "it shows from its first few words, and again as it grows"
+    assert all(written.startswith(snapshot) for snapshot in snapshots)
+    shown = [row["data"] for row in moody.store.tables["project_events"].values() if row["kind"] == "text"]
+    assert shown == [{"text": written, "block": shown[0]["block"]}], "once whole, the block is in the log once"
 
 
 def test_a_message_sent_during_a_call_is_read_after_its_results_in_the_same_turn_on_both_loops(moody):
@@ -1143,7 +1161,7 @@ def test_a_turns_cost_line_names_the_loop_and_the_model_and_prices_every_kind_of
     assert CATALOG.data["agent"]["models"][0]["id"] == "claude-fable-5-2"
     expected = (1000 * price["input"] + 500 * price["output"] + 2000 * price["cache_read"] + 100 * price["cache_write"]) / 1_000_000
     assert line == {"input_tokens": 3100, "uncached_tokens": 1000, "cache_read_tokens": 2000, "cache_write_tokens": 100,
-                    "output_tokens": 500, "cost_usd": round(expected, 4), "seconds": line["seconds"], "agents": 0,
+                    "output_tokens": 500, "cost_usd": round(expected, 4), "seconds": line["seconds"], **waited(line), "agents": 0,
                     "loop": "moody", "model": "claude-fable-5-2", "credits": round(expected * 1.2 / 0.01, 3)}
 
     # The provider's own figure is the cost where it gives one, and a reply its provider's fallback wrote is that model's

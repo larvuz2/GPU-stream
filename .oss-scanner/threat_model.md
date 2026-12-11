@@ -155,6 +155,26 @@
   the link's path must lie under `<owner>/<project>/` with no empty, `.`, or `..` part before anything is signed; an
   address the agent wrote in a reply reaches the picture route as text from the page, and anything outside that
   folder is a 404 whatever it names.
+- Moody's posts on X in a reply (`moody/web/src/studio/rich/xpost.ts`, `XPost.tsx`): where the agent's answer links
+  to a post on X, the studio page frames X's own embed of it, a third-party frame in the signed-in studio. The
+  address the model wrote is only read: it counts only as an `http(s)` address on `x.com` or `twitter.com` (bare,
+  `www.`, `mobile.`, no port or credentials) whose path is a post's, and the frame's address is built from the
+  post's id alone, digits only, at `https://platform.twitter.com/embed/Tweet.html`, so a reply chooses which post
+  shows and nothing else of the frame. The frame runs X's script in X's origin, never in the studio's, under
+  `sandbox="allow-scripts allow-same-origin"` (its own origin, which its requests for the post need; no popups, top
+  navigation, forms, or modals) with no referrer, so it cannot read or script the studio, navigate it, or open a
+  window; it learns that some page showed that post. The studio reads only the frame's height and whether the post
+  was drawn, from messages whose `origin` is X's embed origin and whose `source` is that frame's own window, checked
+  into their shape. A click on the drawn post lands on a link of the studio's own laid over the frame, which opens
+  the post's address in a new tab without an opener. The site's CSP already allows any HTTPS frame (`netlify.toml`,
+  for the engines' screens), so this adds no origin to it.
+- Moody's warm route (`POST /v1/projects/{id}/warm`, `Sessions.warm_agent`): the project's owner says a message is
+  coming, and the control plane starts a worker for the agent's turns (`TurnWorker` in `app.py`), which reads nothing
+  of the project and runs nothing until a turn is handed to it. Its principal is the project's owner alone (404 for
+  anyone else's project). What it spends is bounded where it is asked: nothing while a turn runs or the agent is off,
+  and at most one worker started per person a minute (`WARM_SECONDS`) from each API container, so a page or a script
+  calling it on every keystroke keeps about one idle worker up for that person (a later call is served by the worker
+  already up), and none past the worker's idle window (`TURN_IDLE_SECONDS`) after it stops.
 - Moody's socials (`moody/control/socials.py`, `Sessions.connect_discord_webhook` and the routes under
   `/v1/projects/{id}/socials`): a project's Discord channels, each one webhook whose address is the whole credential
   to post there. A social is reachable only from the project it was connected in, by that project's owner: every

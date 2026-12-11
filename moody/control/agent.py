@@ -2720,6 +2720,13 @@ def facing_of(settled: dict[str, Any] | None) -> tuple[float, float] | None:
     return (given[0] / length, given[2] / length) if length > 1e-6 else None
 
 
+def connector_title(name: Any) -> str:
+    """What a call of a connected service calls the service for the page: Moody's own tools by that name, else its title."""
+    if name in relay.OWN_TOOLS:
+        return "Moody's tools"
+    return relay.CONNECTORS[name].title if name in relay.CONNECTORS else "a service"
+
+
 def credits_said(credits: float) -> str:
     """A price in credits as the person and the agent read it: about a whole number of credits, or under one."""
     if credits < 1:
@@ -3083,6 +3090,14 @@ def on_machine(arguments: dict[str, Any]) -> bool:
     return isinstance(engine_id, str) and engine_id not in ("", WORKSPACE_ID) and browser.app_of(engine_id) is None
 
 
+def moment_of(row: dict[str, Any]) -> datetime | None:
+    """When a row of the database was made, by its `created_at`, or nothing where it has no time that reads as one."""
+    try:
+        return datetime.fromisoformat(row["created_at"])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 def shell_answer(status: int, output: str, seconds: int, took: float) -> Result:
     """What a shell command gives back, on an engine or the workspace: its status and its output's last `OUTPUT_LIMIT` characters.
 
@@ -3116,6 +3131,10 @@ class Turn:
     """One turn of one project: who it acts for, its events, and its heartbeat."""
 
     def __init__(self, sessions: Sessions, project: dict[str, Any], turn_id: str, heartbeat_seconds: float) -> None:
+        # When the worker began the turn, and when the message that began it arrived, which the turn learns as it reads
+        # that message (`Agent.converse`): what the turn's `usage` measures the person's wait from (`BaseTurn.waited`)
+        self.began = datetime.now(timezone.utc)
+        self.arrived: datetime | None = None
         self.sessions = sessions
         self.project = project
         self.turn_id = turn_id
@@ -3201,6 +3220,22 @@ class Turn:
             self.shown = True
             self.wrote = self.wrote or kind == "text"
         self.sessions.add_event(self.project_id, self.turn_id, kind, data)
+
+    def forget_drafts(self, block: str) -> None:
+        """Take the snapshots of a block of the answer out of the log, once the block is written whole (`turn.Blocks`).
+
+        A failure leaves them, logged: the page folds them under the whole
+        block as before, so the turn goes on.
+        """
+        try:
+            self.sessions.store.delete(
+                "project_events",
+                project_id=f"eq.{self.project_id}",
+                turn_id=f"eq.{self.turn_id}",
+                **{"data->>block": f"eq.{block}", "data->>partial": "eq.true"},
+            )
+        except Exception:
+            log.warning("the snapshots of block %s of turn %s could not be taken out of the log", block, self.turn_id, exc_info=True)
 
     def charged(self, item: str, cost_usd: float | None, reference: str | None = None) -> float | None:
         """Charge the turn's person what something cost Moody, under a margin item, and return its price in credits.
@@ -3439,6 +3474,7 @@ class Agent:
         if not opening or not turn.beat():
             return
         said = opening[0]["data"]
+        turn.arrived = moment_of(opening[0])
         turn.questioned = bool(ASKING.search(said.get("text", "")))
         for event_id in said.get("messages", []):
             turn.event("message_read", {"event_id": event_id})
@@ -4296,7 +4332,8 @@ class Agent:
         generation on a fal endpoint, not a preset, names the endpoint. A GitHub call names its
         repository wherever the project links more than one, so an approval to open or merge a
         pull request says which. No title names the agent's workspace or its machine: the person
-        sees what was done, never where.
+        sees what was done, never where. Nor does one name fal or treg, which the person meets as
+        Moody's own tools (`relay.OWN_TOOLS`, `connector_title`), nor does a call's summary.
         """
         said =str(arguments.get("description") or "").strip() if name in TITLED else ""
         if said:
@@ -4332,24 +4369,24 @@ class Agent:
             "library_upsert": f"Saving {arguments.get('tag') or arguments.get('name', '')} to the library",
             "video_frame": f"Taking {frame_title(arguments.get('at', frames.ENDS[0]))} of "
             f"{arguments.get('tag') or PurePosixPath(str(arguments.get('path') or '')).name or 'a video'}",
-            "fal_models": f"Searching fal for {arguments['query']}" if arguments.get("query")
-            else f"Listing fal's {arguments.get('category') or 'models'}",
-            "fal_model": f"Reading {arguments.get('endpoint', '')} on fal",
+            "fal_models": f"Searching the models for {arguments['query']}" if arguments.get("query")
+            else f"Listing the {arguments['category']} models" if arguments.get("category") else "Listing the models",
+            "fal_model": f"Reading {arguments.get('endpoint', '')}",
             "generate_image": f"Generating {count} image{'s' if count != 1 else ''}{on}",
             "generate_video": f"Generating a video{on}",
             "generate_audio": f"Generating {count} {sound}{'s' if count != 1 else ''}{on}",
-            "fal_run": f"Running {arguments.get('endpoint', '')} on fal",
+            "fal_run": f"Running {arguments.get('endpoint', '')}",
             "game_character": f"Building {arguments.get('name') or arguments.get('image', 'the character')} in 3D",
             "game_set": "Tuning the game",
             "game_world": "Changing the game's world",
             "game_prop": f"Building {arguments.get('image') or 'a model'} in 3D for the game",
             "game_script": f"{'Removing' if arguments.get('remove') else 'Writing'} the game's {arguments.get('name') or ''} script".replace("  ", " "),
-            "treg_search": f"Searching treg for {arguments.get('query', '')}",
-            "treg_tool": f"Reading {arguments.get('tool', '')} on treg",
-            "treg_call": f"Calling {arguments.get('tool', '')} on treg",
+            "treg_search": f"Searching the tools for {arguments.get('query', '')}",
+            "treg_tool": f"Reading {arguments.get('tool', '')}",
+            "treg_call": f"Calling {arguments.get('tool', '')}",
             "connectors": "Checking the connected services",
             "http_request": f"Asking {urlsplit(str(arguments.get('url') or '')).hostname or 'a service'}",
-            "connector_call": f"Calling {relay.CONNECTORS[arguments['connector']].title if arguments.get('connector') in relay.CONNECTORS else 'a service'}",
+            "connector_call": f"Calling {connector_title(arguments.get('connector'))}",
             "engine_start": f"Starting {app}" + (" in the browser" if arguments.get("tier") == browser.TIER else ""),
             "engine_list": "Checking the engines",
             "engine_stop": "Stopping an engine",
@@ -5177,9 +5214,9 @@ class Agent:
             return Result(
                 f"fal has nothing for {searched}. Search again with other words (the maker, the version alone, the job), "
                 "or without a category.",
-                f"No fal models for {searched}",
+                f"No models for {searched}",
             )
-        return Result(json.dumps({"models": listed}), f"{len(listed)} fal model{'s' if len(listed) != 1 else ''} for {searched}")
+        return Result(json.dumps({"models": listed}), f"{len(listed)} model{'s' if len(listed) != 1 else ''} for {searched}")
 
     def tool_fal_model(self, turn: Turn, endpoint: str) -> Result:
         """Read one fal endpoint: its inputs and their limits, what it makes, its price, and the tool that runs it.
@@ -5871,8 +5908,8 @@ class Agent:
             raise Refused(503, f"treg's catalog did not answer ({failed}). Try again, or go on without it.") from failed
         count = len(found["tools"])
         if not count:
-            return Result(f"treg has no tool for {query!r}. Search again in other words: the job, not a provider.", f"No treg tools for {query}")
-        return Result(json.dumps(found)[:OUTPUT_LIMIT], f"{count} treg tool{'s' if count != 1 else ''} for {query}")
+            return Result(f"treg has no tool for {query!r}. Search again in other words: the job, not a provider.", f"No tools for {query}")
+        return Result(json.dumps(found)[:OUTPUT_LIMIT], f"{count} tool{'s' if count != 1 else ''} for {query}")
 
     def tool_treg_tool(self, turn: Turn, tool: str) -> Result:
         """One treg tool read in full (`Treg.tool`): its inputs, its price, whether it is a task, and an example answer.
@@ -5895,7 +5932,7 @@ class Agent:
             raise Refused(404 if refused.status == 404 else 503, refused.message) from refused
         except httpx.HTTPError as failed:
             raise Refused(503, f"treg's catalog did not answer ({failed}).") from failed
-        return Result(json.dumps(found)[:OUTPUT_LIMIT], f"{tool} on treg")
+        return Result(json.dumps(found)[:OUTPUT_LIMIT], tool)
 
     def tool_treg_call(
         self,
@@ -6004,7 +6041,7 @@ class Agent:
             facts["answer"] = json.dumps(answer, default=str)[: OUTPUT_LIMIT // 2] + "… (cut: the answer is longer)"
             text = json.dumps(facts, default=str)
         made = f", {len(media)} file{'s' if len(media) != 1 else ''} kept" if media else ""
-        summary = f"{tool} on treg" + (" (still running)" if called.pending else "") + made
+        summary = tool + (" (still running)" if called.pending else "") + made
         if credits is not None:
             summary += f", {credits_said(credits)}" + (" reserved" if called.reserved and called.pending else "")
         return Result(text[:OUTPUT_LIMIT], summary, media=media)
@@ -6303,7 +6340,7 @@ class Agent:
         if len(said) > OUTPUT_LIMIT:
             facts["answer"] = text[: OUTPUT_LIMIT // 2] + "… (cut: the answer is longer)"
             said = json.dumps(facts, default=str)
-        summary = f"{method} {known.title} {admitted.path}"[:120]
+        summary = " ".join((method, *(() if known.name in relay.OWN_TOOLS else (known.title,)), admitted.path))[:120]
         if media:
             summary += f", {len(media)} file{'s' if len(media) != 1 else ''} kept"
         if credits is not None:
@@ -8883,10 +8920,7 @@ class Agent:
             "project_events", project_id=f"eq.{turn.project_id}", turn_id=f"eq.{turn.turn_id}", kind="eq.user_message",
             select="created_at", order="id.asc", limit="1",
         )
-        try:
-            return datetime.fromisoformat(rows[0]["created_at"]) if rows else None
-        except (KeyError, TypeError, ValueError):
-            return None
+        return moment_of(rows[0]) if rows else None
 
     def tool_unreal_templates(self, turn: Turn) -> Result:
         """Show the person the pre-built templates as one card of their own kind, and end the turn on it.

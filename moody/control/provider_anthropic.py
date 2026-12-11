@@ -18,7 +18,12 @@ What a request carries, and why:
   tools and the system prompt are a prefix every request of a session shares,
   and the conversation grows only at its end, so each request reads the one
   before it from the cache. The tools are sorted by name, so their order
-  never changes the prefix.
+  never changes the prefix. Both marks keep what they cache for an hour
+  (`CACHE_MARK`) rather than the default five minutes, so the first request
+  of a turn the person wrote after reading the last answer for a while still
+  reads the conversation rather than writing it all again before its first
+  token; the two share the one lifetime, as the API requires a longer-lived
+  entry to come before a shorter one.
 - Moody's tools, each streaming its input as it is written
   (`eager_input_streaming`) where the client talks to Anthropic itself; the
   API then no longer validates the input, which the loop does
@@ -120,7 +125,8 @@ FIRST_PARTY_URL = f"https://{FIRST_PARTY_HOST}"
 KEY_CHECK_SECONDS = 20.0
 # The most a reply writes where the request names no limit and the model allows more
 DEFAULT_MAX_TOKENS = 64000
-CACHE_MARK = {"type": "ephemeral"}
+# A cache breakpoint, held for an hour (the module's docblock)
+CACHE_MARK = {"type": "ephemeral", "ttl": "1h"}
 # The beta of server-side refusal fallbacks, which also accepts the `fallback` blocks they leave in a conversation
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 # The models whose refusals a server-side fallback answers

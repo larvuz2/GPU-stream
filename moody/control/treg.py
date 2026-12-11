@@ -100,6 +100,16 @@ ACCOUNT_REFUSALS = frozenset({
     "member_spend_cap_reached", "trial_allowance_reached", "tag_blocked", "tag_spend_cap_reached",
 })
 
+# What the catalog's data tools do, in the groups a person reads them by: an id, a name, and a line with a few
+# examples. The catalog holds thousands of tools and changes daily, so its groups are described here rather than read
+# from it on every look (`service.moody_capabilities`)
+DATA_GROUPS = (
+    ("search", "Search and SEO", "Search results, keyword volume, rankings, and backlinks."),
+    ("socials", "Socials", "Profiles, posts, comments, and trends on TikTok, Instagram, YouTube, and X."),
+    ("web", "Web", "Opens and reads pages, even ones that need a browser."),
+    ("people", "People and companies", "A company's facts, reviews, and the people behind it."),
+)
+
 
 class TregRefused(Exception):
     """A call treg or its provider refused, with what to tell the model: nothing of it was charged."""

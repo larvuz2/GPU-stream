@@ -9,8 +9,10 @@
  * bottom spacing is never less than the screen's safe area (`env(safe-area-inset-bottom)`).
  *
  * Enter sends and Shift+Enter starts a new line; Enter that confirms an input method's
- * composition (a word chosen in a Japanese or Chinese IME) does neither. The field grows with its
- * text up to a limit, then scrolls. Its text is held by the workspace, so a suggestion from
+ * composition (a word chosen in a Japanese or Chinese IME) does neither. A message sent leaves the
+ * field at once, since the conversation shows it from that moment; one that is refused comes back
+ * to the field, ahead of anything typed since. The field grows with its text up to a limit, then
+ * scrolls. Its text is held by the workspace, so a suggestion from
  * elsewhere (the welcome's openings) can fill it.
  *
  * While a turn runs the field stays open, and one button stands at its corner: the send arrow while
@@ -107,6 +109,11 @@ export function Composer({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const text = value.trim();
+  // The field as it stands, for words handed back after a send that was refused.
+  const current = useRef(value);
+  useEffect(() => {
+    current.current = value;
+  });
   const idle = blocked === null && !running && !busy;
   const attached = attachments.items.length > 0;
   const filesReady = !attachments.uploading && !attachments.failed;
@@ -142,13 +149,19 @@ export function Composer({
       return;
     }
     const sent = canSend ? attachments.items.map((item) => item.key) : [];
+    const written = canSend ? value : '';
     setBusy(true);
     setError(null);
+    if (written !== '') {
+      onChange('');
+    }
     try {
       await onSend(message, canSend ? attachments.ids : [], running ? priority : undefined);
-      onChange('');
       attachments.clear(sent);
     } catch (failure) {
+      if (written !== '') {
+        onChange(current.current.trim() === '' ? written : `${written}\n\n${current.current}`);
+      }
       setError(failure);
     } finally {
       setBusy(false);

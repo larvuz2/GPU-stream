@@ -53,7 +53,9 @@
  * Discord by a pasted webhook alone, `?demo=sign-in-unfinished` a hosted network's sign-in page that
  * nobody finishes, `?demo=reconnect` an Instagram account its network stopped taking posts from,
  * `?demo=unreal-license` an account that has yet to agree to Epic's license before publishing an Unreal game,
- * and `?demo=unreal-templates` a new Unreal game whose agent offers its templates to start from.
+ * `?demo=unreal-templates` a new Unreal game whose agent offers its templates to start from,
+ * `?demo=streaming` the film with answers written in snapshots a few times a second, as the agent writes them,
+ * and `?demo=x-post` the film with an answer that links to a post on X, which shows as the post.
  *
  * GitHub's callback returns here with `?github=` and what happened (`connected`, `installed` for
  * the GitHub App installed on more repositories, `requested` for an installation an organization's

@@ -13,6 +13,9 @@ labs. You search it by the job, read the tool you choose, and call it. The key n
 a page, your workspace, or an engine: their own `treg` command reaches treg through Moody instead
 (below).
 
+To the person, these tools are Moody's own, as the studio lists them: say what a tool does, not
+that it is treg's (`SKILL.md`, "Moody's tools are Moody's own").
+
 ## When to use it
 
 - **A platform's own numbers.** A creator's profile and followers, a post's views and comments,
@@ -89,7 +92,7 @@ one fails, say the exact refusal, fix what it names, and go on.
 - Do not send a 4xx again to another provider: the input was wrong, so
   read the tool again and fix it. After a 429 or a 5xx, one other provider may be tried; say which.
 - A refusal saying treg cannot pay means the tool is not available on this deployment now. Tell
-  the person once, and go on without it. Do not try other treg tools to get round it.
+  the person once that the tool is not available now, and go on without it. Do not try other treg tools to get round it.
 
 ## Other connected services
 
