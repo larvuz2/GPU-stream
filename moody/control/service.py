@@ -3533,9 +3533,13 @@ class Sessions:
             raise Refused(409, f"That engine {what}. {self.start_unreal_hint()}")
         return row
 
+    def gpu_tiers(self) -> list[str]:
+        """The machine tiers with a GPU the deployment switched on, in the catalog's order: those Unreal starts on."""
+        return [tier["id"] for tier in self.catalog.data["tiers"] if tier["gpu"] and tier["id"] in self.config.tiers]
+
     def start_unreal_hint(self) -> str:
         """How an Unreal engine is started, for a refusal that needs one."""
-        gpus = [tier["id"] for tier in self.catalog.data["tiers"] if tier["gpu"] and tier["id"] in self.config.tiers]
+        gpus = self.gpu_tiers()
         tiers = f" ({', '.join(gpus)})" if gpus else ""
         return f"Start Unreal Engine on a tier with a GPU{tiers} first."
 

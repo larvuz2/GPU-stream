@@ -2252,6 +2252,65 @@ names such an app; no kind's name is written in the page's code.
   for a restyle, the character untouched), a model with `game_prop`, rules
   with `game_script` (`references/game-scripts.md`), and tuning.
 
+## Contract: a new Unreal game in one call
+
+A person who asks for a game ("make me a racing game", "I want an adventure
+with this character") is playing it after one call of the agent's,
+`unreal_new(template, name)`, on one of six pre-built templates.
+
+- **The registry.** `addons/modal/unreal/templates.json` is the one list of
+  templates: each with `id`, `name`, `line` (a sentence a person reads),
+  `template`, `variant`, `default`, and `words` (lowercase hint words). The
+  machine's command reads it in place; the control plane's image carries the
+  same file as `/root/unreal_templates.json` (`app.carried`), and
+  `agent.unreal_templates` reads it there, or from its home in a checkout.
+  The ids are `third-person` (the default), `top-down`, `racing`, `shooter`,
+  `platformer`, and `side-scroller`. `unreal_new`'s schema enumerates them and
+  its description carries each one's `line` and `words`.
+- **The call.** `unreal_new` checks the template against the registry's ids
+  and the name against `[A-Za-z][A-Za-z0-9_]{0,19}` before any machine is
+  asked (a 400 otherwise). It uses the project's running Unreal engine, waits
+  for one that is starting, or starts one through the same start as
+  `engine_start` (`Agent.started_engine`, with the same plan and credit
+  refusals), on the tier the agent names or else the first tier with a GPU the
+  deployment switched on (`Sessions.gpu_tiers`). It writes a `screen` event
+  that switches the person to the Unreal view, then runs, from the project's
+  folder, `selkies-modal-unreal-tool new TEMPLATE NAME --play`, which prints
+  one JSON object last: `ok`, `project_path`, `template`, `prebuilt`,
+  `playing`, `seconds` (`copy`, `open`, `play`), and `error`, a sentence on
+  failure, which the agent is given as it is. A command with no answer within
+  `UNREAL_NEW_SECONDS` is answered with the editor's own report of how far it
+  is (`selkies-modal-unreal-mcp status`). The answer carries `engine_id`,
+  `project_path`, `template`, `playing`, `prebuilt`, and `seconds` with the
+  machine's phases, `engine_start`, and, once playing, `from_message`.
+- **The time to play.** A game that plays writes its call's `tool_end` with
+  `played: {template, prebuilt, seconds: {engine_start, copy, open, play,
+  from_message}}`: `from_message` is the seconds from the turn's
+  `user_message` event to the answer. The project's log keeps it, where the
+  operator reads it.
+- **The template card.** Only where the person asks for an Unreal game and
+  says nothing of its kind, the agent calls `unreal_templates`, which writes
+  one `ui` event and ends the turn. Its data is
+
+  ```json
+  {"ui_id": "3f9c0a1b2c4d", "title": "Pick a kind of game", "kind": "unreal_templates",
+   "templates": [{"id": "third-person", "name": "Third person", "line": "..."}, "... the registry's order"],
+   "recommended": "third-person", "sets": "template", "submit": null, "instant": true,
+   "waits": true, "media": [], "decide_seconds": 60}
+  ```
+
+  `kind` `unreal_templates` is the marker the page draws its own picker for;
+  the card has no `spec` or `html`. `templates` is each registry entry's `id`,
+  `name`, and `line`; `recommended` is the registry's default. One press locks
+  it (`instant`), and `decide_seconds` lets the page lock it with
+  `recommended` once that long has passed untouched, as on other cards. The
+  pick is an ordinary message that locks the card: `POST
+  /v1/projects/{id}/messages` with `{text, ui: {ui_id, value: {template:
+  <id>}}}` (`text` may be the template's name). The next turn reads it as a
+  line naming the template and the call it asks for, and the agent calls
+  `unreal_new` with it; an answer typed in words is read the same way. Like a
+  question, the card is one per turn.
+
 ## A person's own Anthropic key
 
 A developer may bring their own Anthropic API key in Settings. Every request

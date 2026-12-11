@@ -1218,8 +1218,25 @@ export interface ApprovalResultData {
   decision: ApprovalOutcome;
 }
 
-/** How an interactive card is built: from the page's own components, or as a document of its own. */
-const UI_KINDS = ['components', 'html'] as const;
+/**
+ * How an interactive card is built: from the page's own components, as a document of its own, or
+ * as the choice of an Unreal game's template, whose tiles the page draws from the entries it
+ * carries.
+ */
+const UI_KINDS = ['components', 'html', 'unreal_templates'] as const;
+
+/**
+ * One of the Unreal templates a card of kind `unreal_templates` offers: an entry of the template
+ * registry (`addons/modal/unreal/templates.json`) cut to what the person reads and what is sent back.
+ */
+export interface UnrealTemplate {
+  /** What the answer names: `third-person`, `top-down`, `racing`, `shooter`, `platformer`, or `side-scroller`. */
+  id: string;
+  /** Its name on the tile. */
+  name: string;
+  /** What it plays like, in a line. */
+  line: string;
+}
 
 /** A file an interactive card shows. */
 export interface UiMedia {
@@ -1251,6 +1268,8 @@ export interface UiData {
   spec?: unknown;
   /** A document the page runs in a sandboxed frame, for a card of kind `html`. */
   html?: string;
+  /** The templates to choose among, in the registry's order, for a card of kind `unreal_templates`. */
+  templates?: UnrealTemplate[];
   /** The height it asks for, in CSS pixels. */
   height?: number;
   /** The lock-in button's label, or `null` for a card with nothing to send back. */
@@ -2619,6 +2638,10 @@ const isApproval: Guard<ApprovalData> = (value): value is ApprovalData =>
 const isApprovalResult: Guard<ApprovalResultData> = (value): value is ApprovalResultData =>
   isRecord(value) && isString(value.approval_id) && oneOf(APPROVAL_OUTCOMES)(value.decision);
 
+/** Checks a value into an {@link UnrealTemplate}. */
+const isUnrealTemplate: Guard<UnrealTemplate> = (value): value is UnrealTemplate =>
+  isRecord(value) && isString(value.id) && isString(value.name) && isString(value.line);
+
 /** Checks a value into a {@link UiMedia}. */
 const isUiMedia: Guard<UiMedia> = (value): value is UiMedia =>
   isRecord(value) &&
@@ -2648,6 +2671,7 @@ const isUi: Guard<UiData> = (value): value is UiData =>
   isString(value.title) &&
   oneOf(UI_KINDS)(value.kind) &&
   optional(isString)(value.html) &&
+  optional(arrayOf(isUnrealTemplate))(value.templates) &&
   optional(isNumber)(value.height) &&
   isNullableString(value.submit) &&
   optional(isBoolean)(value.instant) &&

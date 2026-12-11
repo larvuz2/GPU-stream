@@ -182,14 +182,18 @@ installs it, once, which is the approval. Commits carry the person's own
 GitHub name and address, whether made in the clone the engine started with or
 from the GitHub client as on their own machine.
 
-**A new project.** With no repository yet, the agent copies one of the
-engine's Blueprint templates into the project's folder under the name the
-developer gives, with Unreal's `.gitignore` and a `.gitattributes` that keeps
-`.uasset` and `.umap` in Git LFS, and opens it. A repository comes after,
-when they want one: made on GitHub's own page (the Environment panel's Create
-new opens it, since Moody's GitHub App makes no repositories), linked, and
-cloned at the engine's next start or in the GitHub client, with the project
-copied into the clone.
+**A new game.** With no repository yet, the agent makes the game in one
+call, `unreal_new(template, name)`: it starts Unreal where none runs, the
+machine copies one of six pre-built templates (`addons/modal/unreal/templates.json`)
+into the project's folder under that name and opens it with play started, and
+the person's screen switches to it. The agent picks the template from the
+person's words and asks only when they say nothing of the kind, with a card of
+the templates (`unreal_templates`); `moody/STUDIO.md`, "Contract: a new Unreal
+game in one call", has both shapes. A repository comes after, when they want
+one: made on GitHub's own page (the Environment panel's Create new opens it,
+since Moody's GitHub App makes no repositories), linked, and cloned at the
+engine's next start or in the GitHub client, with the project copied into the
+clone.
 
 **Versions.** The engine runs one version, Unreal Engine 5.9, which carries
 Epic's Unreal MCP server (Experimental in 5.9). A project is never converted
@@ -370,7 +374,9 @@ against stand-ins for it.
   person does changes. `engine_show` switches the view itself. A turn
   that starts while an Unreal engine runs asks the machine once for its
   projects and tells the agent which it has not looked at yet. The `unreal`
-  skill holds the onboarding, step by step.
+  skill holds the onboarding, step by step. `unreal_new(template, name)` makes a new
+  game from a pre-built template and starts play in it, starting Unreal first
+  where none runs; the project it makes counts as looked at.
 - **The studio.** The catalog lists Unreal Engine 5.9 as `available`. Start
   in the Environment panel starts it with the editor installed, and nothing
   asks for Epic: "Connect Epic" and the Epic Games connector show only while
@@ -460,6 +466,38 @@ running, and the link follows the project as it changes.
   (`PLAY_CACHE_SECONDS`). While the newest build is not visible to the site
   yet, it serves the one before (`web_build.previous`), which the machine
   never deletes while the control plane names it (`--keep`).
+
+## A new game from a template (2026-12-11)
+
+A person who asks for a game gets one from six templates, listed once in
+`addons/modal/unreal/templates.json` (`third-person`, the default,
+`top-down`, `racing`, `shooter`, `platformer`, `side-scroller`), each one of
+Epic's Blueprint templates and, for four of them, one of its variants. One
+command on the machine makes, opens, and plays it:
+`selkies-modal-unreal-tool new TEMPLATE NAME --play` (the launcher's README,
+A new project from a template). The variants exist only as content packs
+the editor's New Project wizard adds, so the command assembles them as the
+wizard does to the files.
+
+What it takes is the editor's own start, not the project: the template's
+files copy in about a second, and its shaders are few (the Third Person
+template compiled 334 on its first open, in 19 s of 19 workers). The store
+of pre-built templates (`selkies-modal unreal-templates`), each opened once
+and kept with its derived data cache in the Unreal image, takes that compile
+out of the first open; the rest is the editor's start.
+
+Two ways to a controllable game were measured. Play In Editor in the
+streamed editor is playable as soon as the editor answers. Launching the
+project as a game (`-game`, streamed with Pixel Streaming) is faster to a
+first picture, but it is a second process beside the editor, which the agent
+still needs for editing, and a change made in the editor reaches it only when
+it is launched again; so Play In Editor is what `--play` does.
+
+On a T4, a project from the store opened in 45 to 53 s and played within
+a second, compiling no shaders. The same template assembled from Epic's files
+took 65 s on a warm machine and 101 s on a fresh one, compiling 334 shaders.
+The table and how each number was taken are in `addons/modal/README.md`,
+"A new project from a template".
 
 ## What is open
 

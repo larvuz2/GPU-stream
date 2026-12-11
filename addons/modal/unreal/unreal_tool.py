@@ -17,6 +17,7 @@
     selkies-modal-unreal-tool fetch ASSET --branch BRANCH [--overwrite] [--look] [--seconds S]
     selkies-modal-unreal-tool keep [--quit]
     selkies-modal-unreal-tool web-publish --project-id ID [--if-changed] [--keep BUILD]...
+    selkies-modal-unreal-tool new TEMPLATE NAME [--play]
 
 Each runs its part inside the editor (`moody_unreal.py`, through the editor's
 Remote Control API, `editor.py`) and finishes here: a glimpse rendered and
@@ -64,8 +65,19 @@ line of JSON: what it made and where.
   the workspace as `web/<project id>/<build id>/`, the site Moody's public
   link serves; `--if-changed` answers at once where nothing changed since
   the build in place (`web_publish.py` says how, and what it answers).
+- `new`: a project named NAME in the session's project folder, made from one
+  of the game templates (`templates.json`, `templates.py`): the store's
+  pre-built copy for this engine, whose shaders are compiled already, else
+  assembled from Epic's template, saying so; Unreal's `.gitignore` and the
+  Git LFS `.gitattributes` written beside it; opened in the editor through
+  `selkies-modal-unreal-open`; and with `--play`, played in the editor's
+  streamed viewport, so the person in the Unreal view controls the player at
+  once. NAME is refused unless Unreal takes it as a project name, and so is a
+  folder that exists. Its one line of JSON is `ok`, `project_path`,
+  `template`, `prebuilt`, `playing`, `seconds` (each phase: `copy`, `open`,
+  `play`), and `error`, a plain sentence, where it failed (status 1).
 
-Every tool but `keep` and `web-publish` first waits for an editor that is still opening, up to
+Every tool but `keep`, `web-publish`, and `new` first waits for an editor that is still opening, up to
 `EDITOR_WAIT_SECONDS`, saying on standard error what it is doing (building,
 starting, about to reopen; `readiness.py`), so a tool run just after a project
 opens does its work rather than failing. Where no editor is open or opening it
@@ -88,8 +100,9 @@ import shutil
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import IO
+from typing import IO, NamedTuple
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = ["/usr/local/share/selkies-modal/unreal", "/usr/local/share/selkies-modal", str(HERE), str(HERE.parent)]
@@ -99,6 +112,7 @@ from render import render_sequence  # noqa: E402
 from render_kit import contact_sheet, encode, fail, renders, side_by_side  # noqa: E402
 import project_index  # noqa: E402
 import readiness  # noqa: E402
+import templates  # noqa: E402
 import web_publish  # noqa: E402
 
 RESULT_PREFIX = "MOODY_TOOL "
@@ -412,6 +426,118 @@ def web_published(project_id: str, if_changed: bool, keep: list[str]) -> int:
     return 0
 
 
+class Machine(NamedTuple):
+    """What `new` does on the machine, each step a callable so that its logic runs without an editor.
+
+    `folder` is the session's project folder; `open` opens a `.uproject` in
+    the editor and returns a failure's sentence, or None; `ready` waits for
+    the editor to answer and returns a failure's sentence, or None; `ask` runs
+    one of `moody_unreal.TOOLS` in the editor (raising `EditorError`).
+    """
+
+    folder: Callable[[], Path]
+    open: Callable[[Path], str | None]
+    ready: Callable[[], str | None]
+    ask: Callable[..., dict]
+    store: Path = templates.STORE
+    engine: Path = templates.ENGINE
+    play_seconds: float = 120.0
+
+
+def opened(project: Path) -> str | None:
+    """Open `project` in the editor with `selkies-modal-unreal-open`, the one path every open takes; its refusal, or None."""
+    done = subprocess.run(["selkies-modal-unreal-open", str(project)], capture_output=True, text=True)
+    if done.returncode == 0:
+        return None
+    said = [line.removeprefix("selkies-modal-unreal-open: ") for line in done.stderr.strip().splitlines() if line.strip()]
+    return said[0] if said else f"The Unreal Editor did not open {project.name} (status {done.returncode})."
+
+
+def answering() -> str | None:
+    """Wait for the editor that is opening to answer, up to `EDITOR_WAIT_SECONDS`; why it did not, or None."""
+    if answers(5.0):
+        return None
+    found = readiness.wait(EDITOR_WAIT_SECONDS, "remote_control")
+    return None if found["remote_control"] else f"The Unreal Editor did not get ready: {found['detail']}"
+
+
+def new_project(template_id: str, name: str, play: bool, machine: Machine) -> dict:
+    """Make a project from a template, open it in the editor, and with `play` start playing it; the answer `new` prints.
+
+    The project is the store's pre-built copy of the template for this engine
+    where the store has one (`templates.stored`), else assembled from Epic's
+    template, which the answer says (`note`), since its first open then
+    compiles what the store's would not. Each phase it ran is timed in
+    `seconds`: `copy` (making the folder), `open` (until the editor answers),
+    `play` (until the player controls its pawn).
+    """
+    began = time.monotonic()
+    seconds: dict[str, float] = {}
+    answer: dict = {"ok": False, "project_path": None, "template": template_id, "prebuilt": False, "playing": False, "seconds": seconds}
+
+    def failed(error: str) -> dict:
+        answer["error"] = error
+        return answer
+
+    refusal = templates.name_refusal(name)
+    if refusal:
+        return failed(refusal)
+    try:
+        template = templates.find(template_id)
+    except templates.Refused as error:
+        return failed(str(error))
+    try:
+        folder = machine.folder() / name
+    except (OSError, subprocess.CalledProcessError) as error:
+        return failed(f"The session's project folder could not be found: {error}")
+    if folder.exists() or folder.is_symlink():
+        return failed(f"{folder} exists already; choose another name, or open that project.")
+    built = templates.stored(template, machine.store, machine.engine)
+    try:
+        project = templates.from_store(built, folder) if built else templates.assemble(template, folder, machine.engine)
+        templates.write_git_files(folder)
+    except templates.Refused as error:
+        shutil.rmtree(folder, ignore_errors=True)
+        return failed(str(error))
+    except OSError as error:
+        shutil.rmtree(folder, ignore_errors=True)
+        return failed(f"The project could not be written to {folder.parent}, so nothing was made: {error.strerror or error}.")
+    seconds["copy"] = round(time.monotonic() - began, 1)
+    answer.update(project_path=str(project), prebuilt=built is not None)
+    if built is None:
+        answer["note"] = (
+            f"The pre-built store has no {template.id} for this engine, so it was assembled from Epic's template; "
+            "its first open compiles its shaders, which the store's copy would not."
+        )
+    began = time.monotonic()
+    error = machine.open(project) or machine.ready()
+    seconds["open"] = round(time.monotonic() - began, 1)
+    if error:
+        return failed(error)
+    if play:
+        began = time.monotonic()
+        try:
+            started = machine.ask("play")
+            answer["blueprints_with_errors"] = started.get("blueprints_with_errors") or []
+            while not machine.ask("play_state").get("controlled"):
+                if time.monotonic() - began > machine.play_seconds:
+                    seconds["play"] = round(time.monotonic() - began, 1)
+                    return failed(f"The game did not give the player control within {machine.play_seconds:g} s of starting to play.")
+                time.sleep(0.5)
+        except EditorError as error:
+            seconds["play"] = round(time.monotonic() - began, 1)
+            return failed(str(error))
+        seconds["play"] = round(time.monotonic() - began, 1)
+        answer["playing"] = True
+    answer["ok"] = True
+    return answer
+
+
+def project_folder() -> Path:
+    """The session's project folder, as `selkies-modal-project` makes and names it."""
+    return Path(subprocess.run(["selkies-modal-project"], capture_output=True, text=True, check=True).stdout.strip())
+
+
 def built_and_glimpsed(answer: dict, name: str) -> dict:
     """Render a sequence a tool built as a glimpse, and report both."""
     report = render_sequence(answer["sequence"], "glimpse", name)
@@ -481,9 +607,18 @@ def main() -> int:
     publish.add_argument("--project-id", required=True)
     publish.add_argument("--if-changed", action="store_true", help="answer at once where nothing changed since the build in place")
     publish.add_argument("--keep", action="append", default=[], metavar="BUILD", help="a build no prune deletes; repeatable")
+    fresh = commands.add_parser("new")
+    fresh.add_argument("template", help="a template's id, from templates.json")
+    fresh.add_argument("name", help="the project's name, which is its folder's and its .uproject's")
+    fresh.add_argument("--play", action="store_true", help="start playing it in the Unreal view once it is open")
     options = parser.parse_args()
     if options.command == "web-publish":
         return web_published(options.project_id, options.if_changed, options.keep)
+    if options.command == "new":
+        machine = Machine(folder=project_folder, open=opened, ready=answering, ask=ask)
+        made = new_project(options.template, options.name, options.play, machine)
+        print(json.dumps(made), flush=True)
+        return 0 if made["ok"] else 1
     if options.command != "keep":
         editor_ready()
 

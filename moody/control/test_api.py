@@ -5820,7 +5820,7 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
         "unreal_assets", "unreal_projects", "fal_models", "fal_model", "treg_search", "treg_tool", "connectors"}
     assert [name for name, definition in SPECS.items() if definition["main_only"]] == [
         "ask_user", "game_character", "game_set", "game_world", "game_prop", "game_script", "show_ui", "artifact", "shader_check",
-        "github_pr", "github_merge", "social_post"]
+        "github_pr", "github_merge", "social_post", "unreal_templates"]
     fewer = tmp_path / "catalog.json"
     fewer.write_text(json.dumps({**CATALOG.data, "activities": [a for a in CATALOG.data["activities"] if a["id"] != "creating"]}))
     with pytest.raises(ValueError, match="generate_image"):

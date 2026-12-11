@@ -906,6 +906,11 @@
     align-self: end;
   }
 
+  /* A game's templates are compared at a glance, so every row is as tall as the tallest. */
+  .ui-card[data-kind='unreal_templates'] .ui-grid {
+    grid-auto-rows: 1fr;
+  }
+
   .ui-pick-icon {
     display: grid;
     place-items: center;

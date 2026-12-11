@@ -19,6 +19,7 @@ import { isRecord } from '../../lib/narrow';
 import { COMPONENTS } from './registry';
 import { flag, holds, idOf, instantOf, readTree, show, text, walk, type UiData, type UiNode, type UiState } from './tree';
 import { isEmpty, sameValue } from './values';
+import { cardOf } from './unrealTemplates';
 
 /** One input's value, in words. */
 export interface AnswerLine {
@@ -56,10 +57,11 @@ export function inputsOf(root: UiNode): Map<string, UiNode> {
  * no countdown. The control plane refuses a lock-in label over a tree with no input; an event that
  * carries one anyway reads here as showing only.
  *
- * @param ui The card.
+ * @param given The card, read as it is drawn (a template card as its pick).
  * @returns Whether the card can be answered at all.
  */
-export function asksAnything(ui: UiData): boolean {
+export function asksAnything(given: UiData): boolean {
+  const ui = cardOf(given);
   if (ui.submit === null && !instantOf(ui)) {
     return false;
   }
@@ -207,12 +209,13 @@ export function summarizeValue(value: unknown): AnswerLine[] {
  * An instant card is a question answered by one press, so its sentence is the choice alone, as
  * the person would have said it; naming the card and its input would repeat the question above.
  *
- * @param ui The card.
+ * @param given The card, read as it is drawn (a template card as its pick).
  * @param value What was locked in.
  * @returns Words such as "Locked in The look of shot 3: Warmth 20, Grain 12.", or "Film & TV." for
  *   an instant card.
  */
-export function describeAnswer(ui: UiData, value: unknown): string {
+export function describeAnswer(given: UiData, value: unknown): string {
+  const ui = cardOf(given);
   const root = ui.kind === 'components' ? readTree(ui.spec) : null;
   const lines =
     root !== null && isRecord(value) ? summarize(root, inputsOf(root), value) : summarizeValue(value);

@@ -1,0 +1,56 @@
+[
+  {
+    "id": "third-person",
+    "name": "Third person",
+    "line": "Run and jump with a character seen from behind, in an open level.",
+    "template": "TP_ThirdPersonBP",
+    "variant": null,
+    "default": true,
+    "words": ["character", "adventure", "explore", "open world", "third person", "rpg", "walk"]
+  },
+  {
+    "id": "top-down",
+    "name": "Top down",
+    "line": "Click to move a character you see from above, like a strategy or dungeon game.",
+    "template": "TP_TopDownBP",
+    "variant": null,
+    "default": false,
+    "words": ["top down", "strategy", "dungeon", "isometric", "click", "rts", "loot"]
+  },
+  {
+    "id": "racing",
+    "name": "Racing",
+    "line": "Drive a car around a track against the clock.",
+    "template": "TP_VehicleAdvBP",
+    "variant": "Timetrial",
+    "default": false,
+    "words": ["car", "race", "racing", "drive", "vehicle", "track", "kart"]
+  },
+  {
+    "id": "shooter",
+    "name": "Shooter",
+    "line": "Aim and shoot through your own eyes, with a weapon in hand.",
+    "template": "TP_FirstPersonBP",
+    "variant": "ArenaShooter",
+    "default": false,
+    "words": ["shooter", "shoot", "gun", "fps", "first person", "weapon", "arena"]
+  },
+  {
+    "id": "platformer",
+    "name": "Platformer",
+    "line": "Jump between platforms and climb through a level of obstacles.",
+    "template": "TP_ThirdPersonBP",
+    "variant": "Platforming",
+    "default": false,
+    "words": ["platformer", "platform", "jump", "obstacle", "parkour", "climb", "levels"]
+  },
+  {
+    "id": "side-scroller",
+    "name": "Side scroller",
+    "line": "Run left and right through a level seen from the side.",
+    "template": "TP_ThirdPersonBP",
+    "variant": "SideScroller",
+    "default": false,
+    "words": ["side scroller", "2d", "side", "scroller", "retro", "runner", "metroidvania"]
+  }
+]
