@@ -72,7 +72,9 @@
  * so a long session stays light to scroll and to load (`foldPreviews`).
  *
  * The view follows the newest entry while the person is at the bottom, and stays where they are
- * when they have scrolled up to read, with "Jump to present" as the way back to the end. A scroll
+ * when they have scrolled up to read, with "Jump to present" as the way back to the end once they
+ * are far from it ({@link FAR_VIEWS}): a few lines up, the end is a flick away and a button would
+ * only cover what they read. A scroll
  * ends the following only where it moves the view up: the conversation growing under the view
  * (earlier pages filling in above, a picture arriving) is no sign that the person left, so a long
  * session opens on its end and keeps to it while the rest of it loads. Where they read is held
@@ -147,6 +149,8 @@ import type { ProjectData } from './useProject';
 
 /** How close to the bottom, in pixels, still counts as following the conversation. */
 const FOLLOW_SLACK_PX = 96;
+/** How far above the end, in heights of the view, the person is before the way back to it is offered. */
+const FAR_VIEWS = 2;
 
 /** How long after a click or a key press a change of height counts as the person's own doing. */
 const OWN_CHANGE_MS = 600;
@@ -465,7 +469,8 @@ export function Conversation(props: ConversationProps) {
   const lead = useRef<Lead | null>(null);
   const activity = useMemo(() => (data.running && live === null ? agentActivity(items) : null), [data.running, live, items]);
   // A card the conversation ends on is the present too, until something newer follows it.
-  const away = !following && onCard !== newest;
+  const [far, setFar] = useState(false);
+  const away = !following && far && onCard !== newest;
 
   const waiting = useMemo(
     () => items.findLast((item) => item.type === 'approval' && item.outcome === null)?.key ?? null,
@@ -580,7 +585,9 @@ export function Conversation(props: ConversationProps) {
     if (element === null) {
       return;
     }
-    const atBottom = element.scrollHeight - element.scrollTop - element.clientHeight < FOLLOW_SLACK_PX;
+    const below = element.scrollHeight - element.scrollTop - element.clientHeight;
+    const atBottom = below < FOLLOW_SLACK_PX;
+    setFar(below > element.clientHeight * FAR_VIEWS);
     const up = element.scrollTop < stood.current;
     stood.current = element.scrollTop;
     const card = lastCard(element);

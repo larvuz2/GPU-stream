@@ -1198,7 +1198,8 @@ every step re-reads the whole session; the next turn resumes from the summary.
   reply's text and any question about it comes after. `ask_user` sends back a
   question whose words point at something ("this message", "these two", "the
   draft above") while the agent itself has put nothing on the person's screen
-  in the turn, neither words nor a result's card (`Turn.shown`); the agent is
+  in the turn, neither words nor a result's card (`Turn.shown`; a line saying
+  an entry joined the library is not one); the agent is
   told to write the thing out and ask again, on either loop. A question that
   points at nothing needs nothing before it.
 - **Artifacts are pages the agent publishes for the project.** Where the
