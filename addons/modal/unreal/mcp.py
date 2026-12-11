@@ -458,10 +458,11 @@ def catalog_of(session: Session, batch: int = CATALOG_BATCH) -> dict:
                 for tool in toolset.get("tools") or []
             ],
         })
-    made: dict = {"captured_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "engine": engine_version()}
-    if session.instance is not None:
-        made["instance"] = session.instance
-    return {**made, "toolsets": found}
+    return {
+        "captured_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "engine": engine_version(),
+        "toolsets": found,
+    }
 
 
 def catalog_text(catalog: dict) -> str:

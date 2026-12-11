@@ -62,11 +62,11 @@ These toolset names were checked on this machine's Unreal 5.9.
 | Tables and data | `EditorToolset.DataTableToolset`, `EditorToolset.CurveTableToolset`, `EditorToolset.StringTableToolset`, `EditorToolset.DataAssetToolset` |
 | Blueprints | `BlueprintToolsets.BlueprintToolset`, `BlueprintToolsets.BlueprintDslToolset`, `editor_toolset.toolsets.blueprint_diff.BlueprintDiffTools` |
 | Sequences | `SequencerScripting.MovieSceneSequenceExtensions` (bindings, tracks, playback range), `...MovieSceneBindingExtensions`, `...MovieSceneTrackExtensions` (sections), `...MovieSceneSectionExtensions` (channels and keys: `GetNumericChannels`, `GetKeys`, `GetDoubleKeyValue`, `SetDoubleKeyValue`, `AddDoubleKey`, `SetRange`); the Sequencer that is open: `LevelSequenceEditor.LevelSequenceEditorSubsystem`; checks: `SequenceValidator.SequenceValidatorSubsystem` |
-| Rigs and animation | `ControlRigEditor.ControlRigSequencerEditorLibrary`, `animation_toolset.toolsets.controlrig.ControlRigTools`, `AnimationAssistantToolset.SequencerDirectorToolset` |
+| Rigs and animation | `ControlRigEditor.ControlRigSequencerEditorLibrary`, `animation_toolset.toolsets.controlrig.ControlRigTools`, `AnimationAssistantToolset.SequencerDirectorToolset`, `AnimBlueprintToolset.AnimBlueprintDslToolset`, `IKRigEditor.*` (IK rigs and retargeting), `SkeletalMeshEditor.SkeletalMeshEditorSubsystem` |
 | Effects, procedural content, sound | `NiagaraToolsets.*`, `PCGToolset.*`, `MetaSoundToolset.*`, `DataflowEditor.DataflowScriptingSubsystem` |
-| Interface | `UMGEditor.WidgetBlueprintEditorSubsystem`, `MVVMToolset.MVVMToolset`, `WidgetAnimationToolset.WidgetAnimationToolset`, `CommonUIToolset.CommonUIToolset` |
+| Interface | `UMGEditor.WidgetBlueprintEditorSubsystem`, `MVVMToolset.MVVMToolset`, `WidgetExecutor.WidgetExecutorSubsystem` (acts on the live interface: pointer, keyboard, focus), `CommonUIToolset.CommonUIToolset` |
 | Gameplay | `GameplayTagsToolset`, `GASToolsets.*`, `AIModuleToolset.BehaviorTreeToolset`, `state_tree_toolset.state_tree.StateTreeToolset`, `NavMeshToolset`, `PhysicsToolsets.PhysicsAssetToolset`, `InputToolset`, `CheatsToolset` |
-| Why something fails, how fast it runs | `ConsoleToolset.LogsToolset` (`GetLogEntries`), `ConsoleToolset.ConsoleToolset`, `AutomationTestToolset`, `PerfToolset.StatsToolset`, `PerfToolset.GpuProfilerToolset`, `PerfToolset.CsvProfilerToolset` |
+| Why something fails, how fast it runs | `Engine.LogSubsystem` (`GetLogEntries`), `Engine.ConsoleSubsystem`, `AutomationTestToolset`, `PerfToolset.StatsToolset`, `PerfToolset.GpuProfilerToolset`, `PerfToolset.CsvProfilerToolset`, `PerfToolset.MemoryToolset` |
 | A picture of the editor now | `SceneCaptureToolset.SceneCaptureToolset` (`CaptureActiveEditorView`, `CaptureEditorViewport`, `Capture`) |
 | The project itself | `ConfigSettingsToolset`, `PluginToolset`, `SourceControl.SourceControlHelpers`, `LiveCodingToolset` |
 | Undo | `EditorToolset.UndoHistoryToolset` |
@@ -111,7 +111,9 @@ These toolset names were checked on this machine's Unreal 5.9.
     Moody's tools under `/Game/Moody`.
 - **Save what you change.** A write lives in the editor until it is saved (`SaveAsset`,
   `SaveActor`). The machine also saves everything as it stops.
-- **Prefer a dedicated tool.** `PythonScriptingTools` and `ConsoleToolset` can do anything; use
-  them only when no dedicated tool does the job.
+- **Prefer a dedicated tool.** `PythonScriptingTools` and `Engine.ConsoleSubsystem` can do
+  anything; use them only when no dedicated tool does the job.
+- **A Python script never blocks the editor.** `execute_python` refuses `time.sleep`; wait with
+  `await asyncio.sleep(...)`, which a script may use at its top level.
 - **Use the one-call job when one exists.** Use MCP for what Moody's tools don't do, and Moody's
   tools for what MCP would take many calls to do.

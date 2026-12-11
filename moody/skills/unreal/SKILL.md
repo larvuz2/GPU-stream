@@ -22,7 +22,7 @@ only if they ask, and say it starts a machine.
 - **With no engine.**
   - `unreal_assets`: what the linked repository holds, by kind.
   - `unreal_mcp` with `toolsets`, `describe`, or `schema` and no engine_id: every tool of the editor,
-    from the catalog of Epic's Unreal MCP, which has 111 toolsets and 1,866 tools in Unreal
+    from the catalog of Epic's Unreal MCP, which has 126 toolsets and 2,348 tools in Unreal
     5.9. [references/mcp-catalog.md](references/mcp-catalog.md) lists them by module.
 - **Moody's Unreal tools, on a running engine** (`selkies-modal-unreal-tool`, table below):
   - `catalog`, `turntable`, `anim-sheet`, `shot`, `flythrough`, `still`, `looks`;

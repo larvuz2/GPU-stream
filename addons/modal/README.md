@@ -1300,7 +1300,7 @@ Checked on 2026-12-01 on a T4 with 5.9 Preview 2 and the Third Person template:
 
 - The server answers `initialize` with an `Mcp-Session-Id`, and lists four tools
   (`list_toolsets`, `describe_toolsets`, `describe_tools`, `call_tool`) behind
-  which are 111 toolsets, the editor's own and every enabled plugin's (`Toolsets`
+  which are 126 toolsets, the editor's own and every enabled plugin's (`Toolsets`
   under the engine's experimental plugins), without any project setting.
 - Read by MCP: an asset found by name (`AssetToolset.FindAssets`), an actor's
   descriptor with its bounds and level (`LevelToolset.FindActors`), a
@@ -1312,7 +1312,7 @@ Checked on 2026-12-01 on a T4 with 5.9 Preview 2 and the Third Person template:
   `--to`; the framing changed as the keys said, a mean difference of 12.4 of 255
   between the two frames. A level loaded by MCP (`LevelToolset.LoadLevel`) is
   the one the next render plays in.
-- A picture a tool returns (`SceneCaptureToolset.CaptureActiveEditorView`) is
+- A picture a tool returns (`SceneCaptureToolset.SceneCaptureToolset.CaptureActiveEditorView`) is
   written under `renders/mcp/` and named; its bytes never reach the output.
 
 ### Measured
