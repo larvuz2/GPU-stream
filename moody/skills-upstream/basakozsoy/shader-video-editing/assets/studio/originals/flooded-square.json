@@ -1,0 +1,10 @@
+{
+  "endpoint": "minimax/h3-max/text-to-video",
+  "resolution": "768P",
+  "aspect_ratio": "16:9",
+  "duration": 6,
+  "prompt_expansion_mode": "disabled",
+  "seed": 82,
+  "prompt": "Locked-off static tripod wide shot, no camera movement, straight-on frontal symmetrical view. A row of tall narrow old townhouses with painted facades in ochre, terracotta red, pale blue and cream stands across a completely empty, flat, dry grey stone square that fills the lower third of the frame. The line where the houses meet the ground is perfectly horizontal. Linen curtains move in open windows, a few pigeons fly past the rooftops, soft clouds drift in a pale blue sky. No people, no cars, no text, no signs. Cinematic, 35mm film grain, soft morning light.",
+  "audio": "removed"
+}

@@ -1,0 +1,10 @@
+{
+  "endpoint": "minimax/h3-max/text-to-video",
+  "resolution": "768P",
+  "aspect_ratio": "16:9",
+  "duration": 6,
+  "prompt_expansion_mode": "disabled",
+  "seed": 55,
+  "prompt": "Locked-off static tripod wide shot, no camera movement. A large bright full moon hangs in a clear dark night sky above a calm sea, a long shimmering silver reflection on the water, a few thin clouds drifting slowly near the horizon, the small dark silhouette of a fishing boat drifting slowly across the reflection. Cinematic, 35mm film grain, deep blue-black palette.",
+  "audio": "removed"
+}

@@ -1,45 +1,57 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""The skills Moody's agent takes from Anthropic's skills repository: vendored unmodified, pinned, and checked.
+"""The skills Moody's agent takes from other repositories: vendored unmodified, pinned, and checked.
 
-`moody/skills-upstream/anthropic/` holds a byte-identical copy of the skill
-folders Moody takes from https://github.com/anthropics/skills, with that
-repository's `THIRD_PARTY_NOTICES.md`; `moody/skills-upstream/lock.json`
-records the repository, the commit they were copied at, every skill upstream
-had then, and for each skill taken its files with their SHA-256 and which are
-executable, its license's hash, and one hash over all of it. What Moody says
-about a skill lives beside it, never inside it (`overlays/<name>.md`, read by
+Each repository is a `Source` (`SOURCES`): Anthropic's skills
+(https://github.com/anthropics/skills, Apache-2.0, a license in every skill's
+folder) and Shader Edit Skills
+(https://github.com/basakozsoy/video-edit-shaders, MIT, one license at the
+repository's root). `moody/skills-upstream/<source>/<skill>/` holds a
+byte-identical copy of each skill folder taken, less the paths the source
+leaves out (`Source.left_out`: example footage of megabytes that no recipe of
+Moody's reads), with the repository's license copied into the folder where the
+license is the repository's, and a source's notices file beside its skills.
+`moody/skills-upstream/lock.json` records, for each source, the repository,
+the commit its skills were copied at, and every skill upstream had then; and
+for each skill taken, its source, its files with their SHA-256 and which are
+executable, its license's hash, and one hash over all of it. A skill's name is
+its folder's and is one of a kind across the sources, since the agent's
+workspace holds every taken skill in one folder by name. What Moody says about
+a skill lives beside it, never inside it (`overlays/<name>.md`, read by
 `definitions.read_upstream_skills`).
 
 Two modes, the standard library alone, so CI and a maintainer run it with any
 Python 3:
 
 ```text
-python moody/control/upstream_skills.py                 # sync to the default branch's head
-python moody/control/upstream_skills.py --ref <commit>  # sync to a branch, tag, or commit
+python moody/control/upstream_skills.py                    # sync Anthropic's skills to the default branch's head
+python moody/control/upstream_skills.py --from basakozsoy  # sync another source's
+python moody/control/upstream_skills.py --ref <commit>     # sync to a branch, tag, or commit
 python moody/control/upstream_skills.py --source ../skills --ref HEAD   # from a local clone, offline
 python moody/control/upstream_skills.py --add <name> | --remove <name>  # change what is taken
-python moody/control/upstream_skills.py --check         # the vendored tree is what the lock says
+python moody/control/upstream_skills.py --check            # the vendored tree is what the lock says
 ```
 
-A sync fetches the ref into a temporary clone, refuses a taken skill that is
-gone upstream, holds a symbolic link or a path outside its folder, or whose
-`LICENSE.txt` does not carry the Apache License 2.0's terms (`APACHE_TERMS`),
-and refuses any change to a taken skill's license text at all unless
-`--accept-license-changes` says a maintainer read it: the scheduled workflow
-never passes it, so such a change stops the update loudly rather than riding
-in with it. It then replaces each taken folder whole, rewrites the lock, and
-prints a Markdown summary (`--summary FILE` also writes it): the commits, each
-skill changed with its files added, removed, and changed, the skills upstream
-added that are not taken, and a change to the third-party notices.
+A sync fetches the ref of one source into a temporary clone, refuses a taken
+skill that is gone upstream, holds a symbolic link or a path outside its
+folder, or whose license does not carry the terms the source is taken under
+(`Source.terms`), and refuses any change to a taken skill's license text at
+all unless `--accept-license-changes` says a maintainer read it: the scheduled
+workflow never passes it, so such a change stops the update loudly rather
+than riding in with it. It then replaces each taken folder whole, rewrites
+that source's part of the lock, and prints a Markdown summary (`--summary
+FILE` also writes it): the commits, each skill changed with its files added,
+removed, and changed, the skills upstream added that are not taken, and a
+change to the notices.
 
-`--check` reads nothing but the tree: every file under the vendored directory
-has to be one the lock lists, with its hash and its executable bit, and every
+`--check` reads nothing but the tree: every file under a source's folder has
+to be one the lock lists, with its hash and its executable bit, and every
 file the lock lists has to be there. The control plane's tests run it, so a
 hand edit to an upstream file fails before it is committed. `--vendored` and
-`--lock` point it at another copy: the agent's workspace image carries the
-same tree at `/opt/moody-skills` and runs this check on it as it is built
+`--lock` point it at another copy, laid out as the agent's workspace image
+holds one: every taken skill in one folder by name, at `/opt/moody-skills`.
+The image's build runs this check on that copy
 (`addons/modal/skills/install.sh`), so the image cannot hold other files than
 the ones committed here.
 
@@ -67,18 +79,81 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 # Where the vendored skills, their overlays, and the lock are in the repository
 ROOT = HERE.parent / "skills-upstream"
-VENDORED = ROOT / "anthropic"
 LOCK = ROOT / "lock.json"
-REPOSITORY = "https://github.com/anthropics/skills"
-# Where a skill's folder is in the upstream repository, and the notices file at its root
-UPSTREAM_SKILLS = "skills"
-NOTICES = "THIRD_PARTY_NOTICES.md"
-LICENSE_FILE = "LICENSE.txt"
 # The SHA-256 of the Apache License 2.0's terms: apache.org's LICENSE-2.0.txt from its first line through
 # "END OF TERMS AND CONDITIONS", every run of whitespace made one space (`license_terms`). The appendix after it is
 # the template a licensor fills in, which upstream's files fill in differently.
 APACHE_TERMS = "59d8f0ba87ad9a2f1a431123c8d16646e5b89ba53653e818f16d136d77263c99"
-TERMS_END = "END OF TERMS AND CONDITIONS"
+# The SHA-256 of the MIT License's terms the same way: from "Permission is hereby granted" through its last line.
+# The lines before it are each licensor's copyright.
+MIT_TERMS = "fe2a9817987f862eaced948f0468c7f51d2fedfc48c5c505b246a49a3870e9a5"
+
+
+@dataclass(frozen=True)
+class Source:
+    """One repository Moody takes skills from, and the terms it takes them on.
+
+    `name` is the folder of `ROOT` its skills are vendored under and its key
+    in the lock; `title` and `whose` are how a pull request's title and
+    description name it. A skill is taken only while its license carries
+    `terms`: the SHA-256 of the text from `terms_from` through
+    `terms_through` (`license_terms`), each empty for the file's first or
+    last line. The license is `license_file` in the skill's folder. Where a
+    repository states it once at its root (`repository_license`), a sync
+    copies that file into each taken folder that carries none, so a skill's
+    copy has its license with it wherever the folder goes: the turn's
+    working directory, the workspace image. `notices` is a file at the
+    repository's root vendored beside the skills. `left_out` are paths of a
+    skill's folder, as globs, that are not copied.
+    """
+
+    name: str
+    title: str
+    whose: str
+    repository: str
+    license: str
+    terms: str
+    terms_from: str = ""
+    terms_through: str = ""
+    license_file: str = "LICENSE.txt"
+    repository_license: str = ""
+    notices: str = ""
+    # Where a skill's folder is in the repository
+    skills: str = "skills"
+    left_out: tuple[str, ...] = ()
+
+
+SOURCES = {
+    source.name: source
+    for source in (
+        Source(
+            name="anthropic",
+            title="Anthropic skills",
+            whose="Anthropic's skills",
+            repository="https://github.com/anthropics/skills",
+            license="Apache-2.0",
+            terms=APACHE_TERMS,
+            terms_through="END OF TERMS AND CONDITIONS",
+            notices="THIRD_PARTY_NOTICES.md",
+        ),
+        Source(
+            name="basakozsoy",
+            title="Shader Edit Skills",
+            whose="Başak Özsoy's Shader Edit Skills",
+            repository="https://github.com/basakozsoy/video-edit-shaders",
+            license="MIT",
+            terms=MIT_TERMS,
+            terms_from="Permission is hereby granted",
+            license_file="LICENSE",
+            repository_license="LICENSE",
+            # The example operators' source clips, 35 MB: a project edits a clip of its own, and each example
+            # clip's `.json`, which is taken, holds the prompt that made it
+            left_out=("assets/studio/originals/*.mp4",),
+        ),
+    )
+}
+# The source a sync is of where the command line names none
+DEFAULT_SOURCE = "anthropic"
 # The files of a skill that declare what it installs, whose change alone is worth a reviewer's look at the image
 MANIFESTS = ("requirements.txt", "package.json")
 # Words a shell line starts with that are the shell's own, never a program the image has to carry
@@ -105,8 +180,9 @@ class SyncError(Exception):
 
 @dataclass
 class Summary:
-    """What a sync changed, as the pull request that carries it is titled and described."""
+    """What a sync of one source changed, as the pull request that carries it is titled and described."""
 
+    source: Source
     before: str
     after: str
     # By skill: the files added, removed, and changed
@@ -129,17 +205,17 @@ class Summary:
         """The pull request's title: the commit it moves to, and which skills changed."""
         names = sorted({*self.changed, *self.added_skills, *self.removed_skills})
         what = ", ".join(names) if names else "no skill changed"
-        return f"Moody: Anthropic skills to {self.after[:12]} ({what})"
+        return f"Moody: {self.source.title} to {self.after[:12]} ({what})"
 
     def markdown(self) -> str:
         """The summary as the pull request's description, which a reviewer reads before the diff."""
         if self.before and self.before != self.after:
             opening = (
-                f"Anthropic's skills ({REPOSITORY}) from `{self.before[:12]}` to `{self.after[:12]}`: "
-                f"{REPOSITORY}/compare/{self.before}...{self.after}"
+                f"{self.source.whose} ({self.source.repository}) from `{self.before[:12]}` to `{self.after[:12]}`: "
+                f"{self.source.repository}/compare/{self.before}...{self.after}"
             )
         else:
-            opening = f"Anthropic's skills ({REPOSITORY}) at `{self.after}`."
+            opening = f"{self.source.whose} ({self.source.repository}) at `{self.after}`."
         lines = [opening, ""]
         for name in sorted(self.changed):
             lines.append(f"### `{name}`")
@@ -154,7 +230,7 @@ class Summary:
         if self.licenses_changed:
             lines += [f"**License text changed** (accepted by the maintainer who ran this): {', '.join(self.licenses_changed)}", ""]
         if self.notices_changed:
-            lines += [f"**`{NOTICES}` changed**: read it for new third-party components and their licenses.", ""]
+            lines += [f"**`{self.source.notices}` changed**: read it for new third-party components and their licenses.", ""]
         if self.new_upstream:
             lines += [f"New upstream skills, not taken: {', '.join(f'`{n}`' for n in self.new_upstream)}", ""]
         if self.dependencies:
@@ -178,14 +254,25 @@ class Summary:
             "Every upstream file is copied unmodified; what Moody says about a skill is in "
             "`moody/skills-upstream/overlays/`. Review the text as instructions the agent will follow.",
         ]
+        if self.source.left_out:
+            lines += ["", f"Not copied: {', '.join(f'`{pattern}`' for pattern in self.source.left_out)}."]
         return "\n".join(lines) + "\n"
 
 
-def license_terms(text: str) -> str:
-    """The SHA-256 of a license's terms: its text through `TERMS_END`, whitespace collapsed; of all of it without one."""
-    head, found, _ = text.partition(TERMS_END)
-    terms = " ".join((head + found).split())
-    return hashlib.sha256(terms.encode()).hexdigest()
+def license_terms(text: str, source: Source) -> str:
+    """The SHA-256 of a license's terms as a source's licenses state them, whitespace collapsed.
+
+    The terms run from `Source.terms_from` through `Source.terms_through`.
+    What is outside them is each licensor's own (the copyright lines before
+    MIT's permission, the appendix after the Apache License's terms) and
+    differs from file to file under one license. A text without the opening
+    words is hashed whole, which is no license's terms.
+    """
+    text = text[max(text.find(source.terms_from), 0) :]
+    if source.terms_through:
+        head, found, _ = text.partition(source.terms_through)
+        text = head + found
+    return digest(" ".join(text.split()).encode())
 
 
 def digest(data: bytes) -> str:
@@ -393,47 +480,63 @@ def changed_dependencies(old: Path, new: Path, old_files: dict[str, str], new_fi
 
 
 def read_lock(path: Path = LOCK) -> dict[str, Any]:
-    return json.loads(path.read_text()) if path.is_file() else {"repository": REPOSITORY, "commit": "", "skills": {}}
+    return json.loads(path.read_text()) if path.is_file() else {"sources": {}, "skills": {}}
 
 
 def write_lock(lock: dict[str, Any], path: Path = LOCK) -> None:
     path.write_text(json.dumps(lock, indent=2, sort_keys=False) + "\n")
 
 
-def check(vendored: Path = VENDORED, lock_path: Path = LOCK) -> list[str]:
-    """What differs between the vendored tree and the lock, one line each; nothing where they agree."""
+def check(root: Path = ROOT, lock_path: Path = LOCK, flat: bool = False) -> list[str]:
+    """What differs between a vendored tree and the lock, one line each; nothing where they agree.
+
+    `root` is laid out as the repository keeps it, a folder of skills per
+    source (`root/<source>/<skill>`), or `flat`, as the workspace image
+    holds it: every taken skill by name in `root` itself, each source's
+    notices beside them.
+    """
     lock = read_lock(lock_path)
-    problems = []
     taken = lock.get("skills", {})
-    present = sorted(p.name for p in vendored.iterdir() if p.is_dir()) if vendored.is_dir() else []
-    for name in sorted(set(present) - set(taken)):
-        problems.append(f"{name}: a folder the lock does not list")
-    for name, recorded in sorted(taken.items()):
-        folder = vendored / name
-        if not folder.is_dir():
-            problems.append(f"{name}: in the lock, missing from {vendored}")
-            continue
-        try:
-            found = listing(folder)
-        except SyncError as error:
-            problems.append(str(error))
-            continue
-        if found["hash"] == recorded["hash"]:
-            continue
-        for path in sorted(set(found["files"]) | set(recorded["files"])):
-            if path not in recorded["files"]:
-                problems.append(f"{name}/{path}: not in the lock")
-            elif path not in found["files"]:
-                problems.append(f"{name}/{path}: missing")
-            elif found["files"][path] != recorded["files"][path]:
-                problems.append(f"{name}/{path}: differs from upstream's")
-            elif (path in found["executable"]) != (path in recorded["executable"]):
-                problems.append(f"{name}/{path}: its executable bit differs from upstream's")
-    notices = vendored / NOTICES
-    if not notices.is_file() or digest(notices.read_bytes()) != lock.get("notices"):
-        problems.append(f"{NOTICES}: differs from upstream's, or is missing")
-    loose = [p.name for p in vendored.iterdir() if p.is_file() and p.name != NOTICES] if vendored.is_dir() else []
-    problems += [f"{name}: a file the lock does not list" for name in sorted(loose)]
+    problems = []
+    unknown = sorted(set(lock.get("sources", {})) - set(SOURCES))
+    problems += [f"{name}: a source in the lock that this tool does not know" for name in unknown]
+    sources = [SOURCES[name] for name in sorted(lock.get("sources", {})) if name in SOURCES]
+    # Each folder that holds skills, with the sources whose skills it holds
+    places = {root: sources} if flat else {root / source.name: [source] for source in sources}
+    for folder, held in places.items():
+        names = {source.name for source in held}
+        expected = {name: record for name, record in taken.items() if record["source"] in names}
+        present = sorted(p.name for p in folder.iterdir() if p.is_dir()) if folder.is_dir() else []
+        for name in sorted(set(present) - set(expected)):
+            problems.append(f"{name}: a folder the lock does not list")
+        for name, recorded in sorted(expected.items()):
+            skill = folder / name
+            if not skill.is_dir():
+                problems.append(f"{name}: in the lock, missing from {folder}")
+                continue
+            try:
+                found = listing(skill)
+            except SyncError as error:
+                problems.append(str(error))
+                continue
+            if found["hash"] == recorded["hash"]:
+                continue
+            for path in sorted(set(found["files"]) | set(recorded["files"])):
+                if path not in recorded["files"]:
+                    problems.append(f"{name}/{path}: not in the lock")
+                elif path not in found["files"]:
+                    problems.append(f"{name}/{path}: missing")
+                elif found["files"][path] != recorded["files"][path]:
+                    problems.append(f"{name}/{path}: differs from upstream's")
+                elif (path in found["executable"]) != (path in recorded["executable"]):
+                    problems.append(f"{name}/{path}: its executable bit differs from upstream's")
+        noticed = {source.notices: lock["sources"][source.name].get("notices") for source in held if source.notices}
+        for name, recorded in sorted(noticed.items()):
+            notices = folder / name
+            if not notices.is_file() or digest(notices.read_bytes()) != recorded:
+                problems.append(f"{name}: differs from upstream's, or is missing")
+        loose = [p.name for p in folder.iterdir() if p.is_file() and p.name not in noticed] if folder.is_dir() else []
+        problems += [f"{name}: a file the lock does not list" for name in sorted(loose)]
     return problems
 
 
@@ -441,66 +544,95 @@ def git(*arguments: str, cwd: Path | None = None) -> str:
     return subprocess.run(["git", *arguments], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
 
 
-def fetch(source: str, ref: str | None, into: Path) -> str:
-    """A checkout of `source` at `ref` (its default branch's head without one) in `into`, and the commit it is at."""
+def fetch(origin: str, ref: str | None, into: Path) -> str:
+    """A checkout of `origin` at `ref` (its default branch's head without one) in `into`, and the commit it is at."""
     git("init", "--quiet", str(into))
-    git("remote", "add", "origin", source, cwd=into)
+    git("remote", "add", "origin", origin, cwd=into)
     git("fetch", "--quiet", "--depth", "1", "origin", ref or "HEAD", cwd=into)
     git("-c", "advice.detachedHead=false", "checkout", "--quiet", "FETCH_HEAD", cwd=into)
     return git("rev-parse", "HEAD", cwd=into)
 
 
+def copied(folder: Path, into: Path, source: Source) -> None:
+    """Copy a skill's folder as it is taken: every file but the source's `left_out`, a symbolic link as the link it is.
+
+    A link is copied as a link so that `listing` refuses it by name, never
+    followed to whatever it points at.
+    """
+
+    def left_out(directory: str, names: list[str]) -> list[str]:
+        inside = Path(directory).relative_to(folder)
+        return [name for name in names if any((inside / name).match(pattern) for pattern in source.left_out)]
+
+    shutil.copytree(folder, into, symlinks=True, ignore=left_out)
+
+
 def sync(
-    source: str,
+    source: Source,
+    origin: str | None,
     ref: str | None,
     add: list[str],
     remove: list[str],
     accept_license_changes: bool,
-    vendored: Path = VENDORED,
+    root: Path = ROOT,
     lock_path: Path = LOCK,
 ) -> Summary:
-    """Copy the taken skills from upstream at `ref`, rewrite the lock, and say what changed.
+    """Copy the skills taken from one source at `ref`, rewrite its part of the lock, and say what changed.
+
+    `origin` is where the source is fetched from where that is not its
+    repository: a local clone. Each taken folder is copied to a scratch
+    directory first (`copied`), given the repository's license where the
+    source states it at its root, and listed there, so what the lock records
+    is the copy and a sync that refuses has written nothing.
 
     Raises:
-        SyncError: A taken skill is gone upstream or is not Apache-2.0, its license text changed without
-            `accept_license_changes`, or a skill to add or remove is not one there is.
+        SyncError: A taken skill is gone upstream or its license does not carry the source's terms, its license
+            text changed without `accept_license_changes`, or a skill to add or remove is not one there is, or
+            is one another source gives.
     """
     lock = read_lock(lock_path)
-    before = lock.get("skills", {})
+    every = lock.get("skills", {})
+    before = {name: record for name, record in every.items() if record["source"] == source.name}
+    pinned = lock.get("sources", {}).get(source.name, {})
+    for name in add:
+        if name in every:
+            raise SyncError(f"{name} is already taken, from {every[name]['source']}")
+    for name in remove:
+        if name not in before:
+            raise SyncError(f"{name} is not taken from {source.name}")
     taken = sorted((set(before) | set(add)) - set(remove))
+    vendored = root / source.name
     with tempfile.TemporaryDirectory(prefix="moody-skills-upstream-") as scratch:
         checkout = Path(scratch) / "upstream"
-        commit = fetch(source, ref, checkout)
-        skills = checkout / UPSTREAM_SKILLS
+        commit = fetch(origin or source.repository, ref, checkout)
+        skills = checkout / source.skills
         upstream = sorted(p.name for p in skills.iterdir() if (p / "SKILL.md").is_file())
-        summary = Summary(lock.get("commit", ""), commit)
+        summary = Summary(source, pinned.get("commit", ""), commit)
         summary.gone_upstream = [name for name in taken if name not in upstream]
         if summary.gone_upstream:
             raise SyncError(
                 f"taken skills gone upstream at {commit[:12]}: {', '.join(summary.gone_upstream)}; remove them "
                 "with --remove, with their overlays, or pin an earlier --ref"
             )
-        for name in add:
-            if name in before:
-                raise SyncError(f"{name} is already taken")
-        for name in remove:
-            if name not in before:
-                raise SyncError(f"{name} is not taken")
         records: dict[str, Any] = {}
         for name in taken:
-            folder = skills / name
-            license_path = folder / LICENSE_FILE
+            folder = Path(scratch) / "taken" / name
+            copied(skills / name, folder, source)
+            license_path = folder / source.license_file
+            if not license_path.exists() and source.repository_license and (checkout / source.repository_license).is_file():
+                shutil.copyfile(checkout / source.repository_license, license_path)
             if not license_path.is_file():
-                raise SyncError(f"{name} carries no {LICENSE_FILE} at {commit[:12]}; only an Apache-2.0 skill is taken")
-            text = license_path.read_text(errors="replace")
-            if license_terms(text) != APACHE_TERMS:
-                raise SyncError(f"{name}'s {LICENSE_FILE} at {commit[:12]} is not the Apache License 2.0's terms")
-            record = listing(folder)
-            record["license"] = record["files"][LICENSE_FILE]
+                raise SyncError(
+                    f"{name} carries no {source.license_file} at {commit[:12]}; only a skill under {source.license} is taken"
+                )
+            if license_terms(license_path.read_text(errors="replace"), source) != source.terms:
+                raise SyncError(f"{name}'s {source.license_file} at {commit[:12]} is not {source.license}'s terms")
+            record = {"source": source.name, **listing(folder)}
+            record["license"] = record["files"][source.license_file]
             if name in before and before[name].get("license") != record["license"]:
                 if not accept_license_changes:
                     raise SyncError(
-                        f"{name}'s {LICENSE_FILE} changed at {commit[:12]}. Read it, then run again with "
+                        f"{name}'s {source.license_file} changed at {commit[:12]}. Read it, then run again with "
                         "--accept-license-changes"
                     )
                 summary.licenses_changed.append(name)
@@ -523,25 +655,27 @@ def sync(
                     ),
                 }
         summary.removed_skills = sorted(remove)
-        known = set(lock.get("upstream_skills", upstream))
+        known = set(pinned.get("upstream_skills", upstream))
         summary.new_upstream = [name for name in upstream if name not in known and name not in taken]
-        notices = (checkout / NOTICES).read_bytes()
-        summary.notices_changed = bool(lock.get("notices")) and digest(notices) != lock.get("notices")
+        pin: dict[str, Any] = {"repository": source.repository, "commit": commit, "license": source.license}
+        if source.notices:
+            notices = (checkout / source.notices).read_bytes()
+            pin["notices"] = digest(notices)
+            summary.notices_changed = bool(pinned.get("notices")) and pin["notices"] != pinned.get("notices")
+        pin["upstream_skills"] = upstream
 
         vendored.mkdir(parents=True, exist_ok=True)
         for name in [*remove, *taken]:
             shutil.rmtree(vendored / name, ignore_errors=True)
         for name in taken:
-            shutil.copytree(skills / name, vendored / name)
-        (vendored / NOTICES).write_bytes(notices)
+            shutil.copytree(Path(scratch) / "taken" / name, vendored / name)
+        if source.notices:
+            (vendored / source.notices).write_bytes(notices)
+    others = {name: record for name, record in every.items() if record["source"] != source.name}
     write_lock(
         {
-            "repository": REPOSITORY,
-            "commit": commit,
-            "license": "Apache-2.0",
-            "notices": digest(notices),
-            "upstream_skills": upstream,
-            "skills": records,
+            "sources": dict(sorted({**lock.get("sources", {}), source.name: pin}.items())),
+            "skills": dict(sorted({**others, **records}.items())),
         },
         lock_path,
     )
@@ -552,24 +686,27 @@ def main(argv: list[str] | None = None) -> int:
     """Run a sync or a check from the command line; the exit status is 0 where it went through."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="verify the vendored tree against the lock, offline")
-    parser.add_argument("--source", default=REPOSITORY, help="the repository to fetch: a URL or a local clone")
+    parser.add_argument("--from", dest="name", choices=sorted(SOURCES), default=DEFAULT_SOURCE, help="the source to sync")
+    parser.add_argument("--source", help="where to fetch it from in place of its repository: a URL or a local clone")
     parser.add_argument("--ref", help="a branch, tag, or commit; the default branch's head when left out")
     parser.add_argument("--add", action="append", default=[], help="take one more upstream skill")
     parser.add_argument("--remove", action="append", default=[], help="stop taking a skill")
     parser.add_argument("--accept-license-changes", action="store_true", help="a maintainer read the changed text")
     parser.add_argument("--summary", type=Path, help="also write the Markdown summary here, its title on line one")
-    parser.add_argument("--vendored", type=Path, default=VENDORED, help="with --check: the copy to check")
+    parser.add_argument("--vendored", type=Path, help="with --check: a copy that holds every taken skill by name")
     parser.add_argument("--lock", type=Path, default=LOCK, help="with --check: the lock it is checked against")
     arguments = parser.parse_args(argv)
     if arguments.check:
-        problems = check(arguments.vendored, arguments.lock)
+        tree = arguments.vendored or ROOT
+        problems = check(tree, arguments.lock, flat=arguments.vendored is not None)
         for problem in problems:
-            print(f"{arguments.vendored}: {problem}", file=sys.stderr)
+            print(f"{tree}: {problem}", file=sys.stderr)
         if problems:
             print("Vendored skills are copied by this tool alone: run it to sync, never edit them.", file=sys.stderr)
         return 1 if problems else 0
+    source = SOURCES[arguments.name]
     try:
-        summary = sync(arguments.source, arguments.ref, arguments.add, arguments.remove, arguments.accept_license_changes)
+        summary = sync(source, arguments.source, arguments.ref, arguments.add, arguments.remove, arguments.accept_license_changes)
     except (SyncError, subprocess.CalledProcessError) as error:
         detail = error.stderr if isinstance(error, subprocess.CalledProcessError) else ""
         print(f"error: {error}\n{detail}".rstrip(), file=sys.stderr)

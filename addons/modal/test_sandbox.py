@@ -5,12 +5,15 @@
 
 Which of Epic's editor downloads an Unreal image unpacks, and where the
 workspace image finds the skills Moody takes from upstream and puts them:
-the folder the control plane tells the agent their scripts are in.
+the folder the control plane tells the agent their scripts are in, every
+source's skills together by name, with the proof that the one whose renderer
+runs on the studio's Python draws, in the layer above that Python.
 """
 
 from __future__ import annotations
 
 import importlib.util
+import json
 import re
 from pathlib import Path
 from types import SimpleNamespace
@@ -30,6 +33,31 @@ class Folder:
 
     def listdir(self, path: str) -> list[SimpleNamespace]:
         return [SimpleNamespace(path=f"{path}/{name}") for name in self.names]
+
+
+class Layers:
+    """An image, as far as the layers `sandbox.py` puts on one: each recorded in the order it was given."""
+
+    def __init__(self) -> None:
+        self.steps: list[tuple[str, ...]] = []
+
+    def add_local_file(self, local: Path, remote: str, copy: bool = False) -> Layers:
+        self.steps.append(("file", str(local), remote))
+        return self
+
+    def add_local_dir(self, local: Path, remote: str, copy: bool = False, ignore: list[str] | None = None) -> Layers:
+        self.steps.append(("dir", str(local), remote))
+        return self
+
+    def dockerfile_commands(self, *commands: str) -> Layers:
+        self.steps += [("run", command) for command in commands]
+        return self
+
+    def env(self, variables: dict[str, str]) -> Layers:
+        return self
+
+    def entrypoint(self, command: list[str]) -> Layers:
+        return self
 
 
 def newest(monkeypatch: pytest.MonkeyPatch, *names: str) -> str | None:
@@ -68,7 +96,29 @@ def test_a_checkout_gives_the_workspace_image_the_vendored_skills_their_lock_and
     tree, checker = sandbox.upstream_skills()
     repository = Path(__file__).resolve().parents[2]
     assert tree == repository / "moody" / "skills-upstream" and checker == repository / "moody" / "control" / "upstream_skills.py"
-    assert (tree / "lock.json").is_file() and (tree / "anthropic" / "pptx" / "SKILL.md").is_file()
+    lock = json.loads((tree / "lock.json").read_text())
+    for name, skill in lock["skills"].items():
+        assert (tree / skill["source"] / name / "SKILL.md").is_file(), name
+
+
+def test_the_workspace_image_holds_every_sources_skills_in_one_folder_and_checks_them_there() -> None:
+    tree, _ = sandbox.upstream_skills()
+    lock = json.loads((tree / "lock.json").read_text())
+    steps = sandbox.with_skills(Layers()).steps
+    copied = [step for step in steps if step[0] == "dir"]
+    assert copied == [("dir", str(tree / source), sandbox.SKILLS_ROOT) for source in sorted(lock["sources"])]
+    assert {skill["source"] for skill in lock["skills"].values()} == set(lock["sources"]), "every source copied gives a skill"
+    files = ("run", f"RUN sh {sandbox.SHARE}/skills/install.sh files {sandbox.SKILLS_ROOT} {sandbox.SHARE}/skills/lock.json {sandbox.SHARE}/skills/upstream_skills.py")
+    assert steps.index(files) > steps.index(copied[-1]), "the check runs on the folder once every source's skills are in it"
+
+
+def test_the_cut_rooms_image_alone_proves_the_shader_renderer_and_does_so_above_the_studios_python() -> None:
+    render = ("run", f"RUN sh {sandbox.SHARE}/skills/install.sh render {sandbox.SKILLS_ROOT} {sandbox.HYPERFRAMES_ROOT}/chrome/chrome")
+    studio = ("run", f"RUN sh {sandbox.SHARE}/studio/install.sh verify")
+    steps = sandbox.with_session(Layers(), "cutroom").steps
+    assert steps.index(render) == steps.index(studio) + 1, "Playwright is the studio's Python's, so the proof follows it"
+    assert all(step[0] == "file" for step in steps[steps.index(render) + 1 :]), "and only the small files change above it"
+    assert render not in sandbox.with_session(Layers(), "blender").steps, "an image without the skills proves none"
 
 
 def test_the_control_planes_layout_gives_the_same_when_no_checkout_is_beside_it(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

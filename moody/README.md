@@ -13,7 +13,7 @@ user works in, and this directory is everything around it.
 | [`supabase/`](supabase) | Accounts, credits, sessions, API keys, projects, their libraries and conversations, and GitHub connections | A Supabase project |
 | [`catalog.json`](catalog.json) | The disciplines, apps, machine tiers, regions, prices, and the name | Read by the site and the control plane alike |
 | [`skills/`](skills) | What the Studio's agent knows of a craft, one `SKILL.md` per skill | Carried into the control plane's image |
-| [`skills-upstream/`](skills-upstream) | The skills taken from Anthropic's skills repository (documents, decks, spreadsheets, PDFs, page design, visuals), vendored unmodified and pinned by `lock.json`, each offered through an overlay of Moody's | Carried into the control plane's image; synced by a reviewed pull request (`control/upstream_skills.py`) |
+| [`skills-upstream/`](skills-upstream) | The skills taken from other repositories, Anthropic's skills (documents, decks, spreadsheets, PDFs, page design, visuals) and Shader Edit Skills (editing a clip with shaders), vendored unmodified and pinned by `lock.json`, each offered through an overlay of Moody's | Carried into the control plane's image; synced by a reviewed pull request (`control/upstream_skills.py`) |
 | [`agents/`](agents) | The subagents the Studio's agent hands jobs to, one definition per file | Carried into the control plane's image |
 
 `catalog.json` is the one place to change what a machine costs Moody

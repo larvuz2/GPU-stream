@@ -1528,8 +1528,9 @@ project's work needs it: video and pictures (NumPy, OpenCV, Pillow, MoviePy),
 words (faster-whisper, edge-tts, deep-translator), fetching (requests, yt-dlp),
 sound (Pedalboard, pyloudnorm, librosa), deliverables (Matplotlib, CairoSVG,
 ReportLab, pypdf, python-pptx, python-docx, openpyxl, pandas, and what the
-document skills taken from upstream read PDFs and documents with: pdfplumber,
-pypdfium2, pdf2image, pytesseract, markitdown, defusedxml), and drawings and
+skills taken from upstream run on: pdfplumber, pypdfium2, pdf2image,
+pytesseract, markitdown, and defusedxml for PDFs and documents, and Playwright,
+which drives the image's Chrome for the shader video skill), and drawings and
 3D (ezdxf, Shapely, trimesh, scikit-image). `studio/python.lock` pins
 every wheel by hash for the base image's Python, and the build fails unless
 each package imports (`studio/install.sh verify`). PyTorch and what runs on it
@@ -1603,13 +1604,14 @@ long one is started with `selkies-modal-job`.
 ## Skills taken from upstream
 
 The agent's own workspace runs the Cut Room's image, so that image carries the
-skills Moody takes from Anthropic's repository (`moody/skills-upstream`,
+skills Moody takes from other repositories (`moody/skills-upstream`,
 `moody/skills/README.md`) and what their recipes call, in one layer of its own
 over the motion assets (`with_skills`, `skills/install.sh`):
 
 - **Their files**, at `/opt/moody-skills/<name>`, where the overlays tell the
-  agent to run them: copied from `moody/skills-upstream/anthropic`, owned by
-  root and read-only, executable where upstream's are. The build runs
+  agent to run them: copied from every source's folder under
+  `moody/skills-upstream`, owned by root and read-only, executable where
+  upstream's are. The build runs
   `upstream_skills.py --check` on that copy against `lock.json`, so an image
   holds exactly the tree the control plane reads the skills' text from. A
   script writes into the project's folder, never beside itself.
@@ -1630,6 +1632,14 @@ over the motion assets (`with_skills`, `skills/install.sh`):
   taken as MIT). web-artifacts-builder's scripts fetch a project's own
   packages from npm as they run, through the machine's proxy.
 - **Python packages**: the studio's (above), which every image carries.
+- **The shader video skill's renderer** is one of those packages, Playwright,
+  driving the image's own Chrome for Testing (HyperFrames' pin, at
+  `/opt/hyperframes/chrome/chrome`) with WebGL2 on its software rasterizer, so
+  no browser is downloaded. Neither pin is the skill's, so the layer above
+  the studio's Python renders a six-frame clip through the skill's host as
+  the session's user, the way its overlay tells the agent to, and the build
+  fails unless every frame is drawn (`with_skills_proven`,
+  `skills/install.sh render`).
 
 The layer adds about 1 GB to the image, most of it LibreOffice (about
 490 MB with what it needs beyond the base image) and the Node.js packages

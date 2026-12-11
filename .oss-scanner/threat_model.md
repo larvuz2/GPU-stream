@@ -218,12 +218,14 @@
   engine start), and a call with no price is refused rather than run unpriced. A model steered by what it reads can
   therefore spend the account's credits on its own work, which is the account's power, never another's, and bounded
   by its balance and each turn's limits; it cannot publish, merge, or write to the person's services without them.
-- Moody's skills taken from Anthropic's skills repository (`moody/skills-upstream`, `moody/control/upstream_skills.py`,
-  `definitions.read_upstream_skills`): third-party text the agent reads as instructions, and scripts it may run. They
-  enter only as files committed here, byte for byte upstream's at the commit `lock.json` pins, changed by a pull
-  request a maintainer reviews (the weekly workflow `.github/workflows/moody-skills.yaml` proposes one and never
-  pushes the default branch) and checked against the lock by a pre-commit hook and the tests; a skill is taken only
-  under the Apache License 2.0's terms, and a change to its license text stops the sync. Their text steers the agent
+- Moody's skills taken from other repositories (`moody/skills-upstream`, `moody/control/upstream_skills.py`,
+  `definitions.read_upstream_skills`): third-party text the agent reads as instructions, and scripts it may run, from
+  the sources the sync names and no other (`SOURCES`: Anthropic's skills repository, and Shader Edit Skills for
+  `shader-video-editing`). They enter only as files committed here, byte for byte upstream's at the commit `lock.json`
+  pins for their source, changed by a pull request a maintainer reviews (the scheduled workflow
+  `.github/workflows/moody-skills.yaml` proposes one for a source at a time and never pushes the default branch) and
+  checked against the lock by a pre-commit hook and the tests; a skill is taken only under the terms its source is
+  taken under (the Apache License 2.0's, MIT's), and a change to its license text stops the sync. Their text steers the agent
   as Moody's own skills do, with the same tools and approvals and no more; Moody's overlay is read before it and
   overrides it. Their scripts run only as the account's own commands do, in the project's workspace or an engine
   (`workspace`, `engine_exec`); the loops copy and read their files as text and execute nothing (`Workspace.offer`, `located`), so a
@@ -234,10 +236,15 @@
   session's user, such a script reaches what any of the account's commands there reach: the project's files on the
   account's directory of the workspace Volume, the account's secrets as environment variables, and the network
   through the machine's proxy, which web-artifacts-builder's scripts use to fetch a project's packages from npm; it
-  reaches no other account's files and no secret of the control plane. The programs and packages the image installs
+  reaches no other account's files and no secret of the control plane. `shader-video-editing`'s host compiles GLSL
+  the model wrote, which what it read can steer, and draws the frames of a clip from the project in the image's
+  Chrome for Testing, started by Playwright without the browser's own sandbox on a page the script holds as a string:
+  it loads nothing from the network, and a browser subverted there is one more of the account's commands in that
+  workspace, with their reach and no more. The programs and packages the image installs
   for them are pinned (the distribution's packages, `skills/package-lock.json` by integrity hash, the studio's
-  `python.lock` by wheel hash) and read a person's documents as any of the account's commands would. A change
-  upstream that would widen this is a change to this model and is reviewed as one.
+  `python.lock` by wheel hash, Chrome for Testing by version and checksum) and read a person's documents and clips as
+  any of the account's commands would. A change upstream that would widen this is a change to this model and is
+  reviewed as one.
 - Moody's shaders (`moody/control/shaders.py`, `shader_raster.py`, `shader_player.html`; the agent's
   `shader_check` and `shader_render`): GLSL the model writes, which a person's words or a file it read can steer,
   is bundled with the vendored library of `moody/skills/shaders`, compiled by `glslangValidator`, and drawn by Mesa's

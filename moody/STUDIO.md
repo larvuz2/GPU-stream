@@ -105,7 +105,10 @@ PowerPoint, Excel, and PDF files (`docx`, `pptx`, `xlsx`, `pdf`), the design of
 a page (`frontend-design`, and `web-artifacts-builder` for a built app in
 Technology and Experiences projects), themes (`theme-factory`), art drawn by
 code (`canvas-design`, `algorithmic-art`), animated GIFs
-(`slack-gif-creator`), and team updates (`internal-comms`).
+(`slack-gif-creator`), and team updates (`internal-comms`). One more is Başak
+Özsoy's, from Shader Edit Skills, taken the same way: editing a clip that
+exists with shaders (`shader-video-editing`, in Media, Animation, and Art
+projects), where Moody's own `shaders` draws one from nothing.
 `moody/skills/README.md` is the guide to writing another, and
 `moody/agents/README.md` to writing a subagent.
 
@@ -164,10 +167,11 @@ with `pip` for anything else for the session's length (`addons/modal/README.md`,
   migration `20261204100000_agent_workspace.sql`). A link the person pastes,
   a Google Drive share link among them, is downloaded there with
   `selkies-modal-download` (`addons/modal/download.py`), which every engine has too.
-  Its image also holds the skills taken from Anthropic's repository at
+  Its image also holds the skills taken from other repositories at
   `/opt/moody-skills/<name>`, read-only and checked against their lock as it is
   built, with what their recipes call: LibreOffice, Poppler, qpdf, Tesseract,
-  ImageMagick, and their Node.js packages on `NODE_PATH` (`with_skills`,
+  ImageMagick, their Node.js packages on `NODE_PATH`, and Chrome for Testing
+  under the studio's Playwright (`with_skills`, `with_skills_proven`,
   `addons/modal/README.md`, "Skills taken from upstream").
 - **One tool drives every engine.** An app's command channel is the launcher
   function named after it, `<app id>_call(sandbox, method, params=None,
@@ -1127,9 +1131,9 @@ every step re-reads the whole session; the next turn resumes from the summary.
   context, its body when the agent opens it with `skill`, a reference file
   when the body sends the agent to it and the agent reads it with `read`.
   Which skills a project is offered is the discipline's (`skills_for`), and
-  the loop refuses to open any other. Skills taken from Anthropic's skills
-  repository are `moody/skills-upstream/anthropic/<name>/`, byte for byte
-  upstream's at the commit `moody/skills-upstream/lock.json` pins, each offered
+  the loop refuses to open any other. Skills taken from another repository
+  are `moody/skills-upstream/<source>/<name>/`, byte for byte upstream's at
+  the commit `moody/skills-upstream/lock.json` pins for that source, each offered
   through Moody's `moody/skills-upstream/overlays/<name>.md`, whose
   description and disciplines are the ones read and whose text the agent reads
   before upstream's (`read_upstream_skills`). Their scripts run in the agent's
