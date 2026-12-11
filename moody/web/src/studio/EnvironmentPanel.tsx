@@ -21,8 +21,10 @@
  * the rest behind "Other apps", less the engines the person's settings set aside (`appsSetAside`: an
  * engine a setting switches to, until the person switches to it). Choosing an app starts it at once where
  * it starts best: in this tab for an app with a build for the browser, which costs nothing, else on
- * the first open tier with a GPU. An app that runs on more than one kind of machine unfolds the
- * others under it, each a choice of its own, and a tier the control plane does not list as open is
+ * the tier the catalog names as the app's own (`default_tier`: Unreal Engine's machine without a GPU,
+ * which builds the game, with the Unreal Editor a step away on the Screen) where it is open, else on
+ * the first open tier with a GPU. Every tier with the memory the app needs is offered. An app that
+ * runs on more than one kind of machine unfolds the others under it, each a choice of its own, and a tier the control plane does not list as open is
  * not offered. Where starting on a machine needs something first, the app's row says so and leads
  * there: the way on when credits run out ("Choose a plan" or "Top up", `billing/credits.ts`), and "At your limit" says the account runs all the machines it
  * may. Unreal Engine starts with its editor installed. Only where the catalog offers it on the
@@ -96,6 +98,7 @@ import {
 import {
   brand,
   catalog,
+  defaultTier,
   findApp,
   findDiscipline,
   findTier,
@@ -444,7 +447,12 @@ function AddEngineItems({ project, health, me, epic, machines, onPick, onEpic }:
       app.browser === undefined
         ? []
         : [{ id: BROWSER_TIER, name: BROWSER_TIER_NAME, short: 'Free', note: 'Runs in this tab on your own computer. No credits.' }];
-    const best = browser[0] ?? machinesOf.find((place) => findTier(place.id)?.gpu !== null) ?? machinesOf[0];
+    const own = defaultTier(app, openTiers);
+    const best =
+      browser[0] ??
+      machinesOf.find((place) => place.id === own?.id) ??
+      machinesOf.find((place) => findTier(place.id)?.gpu !== null) ??
+      machinesOf[0];
     return best === undefined ? [] : [best, ...[...browser, ...machinesOf].filter((place) => place !== best)];
   }
 

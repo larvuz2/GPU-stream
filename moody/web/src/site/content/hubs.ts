@@ -259,7 +259,7 @@ export const hubPages: readonly ContentPage[] = [
           'Images and art: reference sheets, concept art, illustration, key art, and stills, generated and then retouched in PhotoCraft. See the [AI image generator](/ai-image-generator/) and the [AI art generator](/ai-art-generator/).',
           'Music and sound: songs with lyrics or instrumentals, sound effects, and voices, arranged in SoundCraft, a digital audio workstation. See the [AI music generator](/ai-music-generator/) and the [AI voice generator](/ai-voice-generator/).',
           '3D: modeling, lighting, animation, and rendering in Blender, which the agent drives by Python script in the window you watch. See [Blender online](/blender-online/), and [Blender MCP](/blender-mcp/) for driving Moody’s Blender from an agent of your own.',
-          'Games: a Three.js game that plays in your tab with your own character, or Unreal Engine on a GPU machine. See the [AI game maker](/ai-game-maker/) and the [AI 3D model generator](/ai-3d-model-generator/).',
+          'Games: a Three.js game that plays in your tab with your own character, or Unreal Engine on a cloud machine, with its editor on a GPU. See the [AI game maker](/ai-game-maker/) and the [AI 3D model generator](/ai-3d-model-generator/).',
           'Architecture and CAD: a brief, the idea as pictures, plans drawn at real size in CADCraft, then a model, light, and renders in Blender. See [AI CAD](/ai-cad/) and the [AI architecture generator](/ai-architecture-generator/).',
           'Design and photography: logos and identities in VectorCraft, posters and packaging in PhotoCraft, and photo development in LightCraft. See the [AI logo generator](/ai-logo-generator/) and [AI product photography](/ai-product-photography/).',
         ],
@@ -284,7 +284,7 @@ export const hubPages: readonly ContentPage[] = [
         paragraphs: [
           'Generation takes time and varies by model: seconds for an image, minutes for a video. A generated video is a shot, not a film. Moody’s default video model makes clips of 4 to 14 seconds, up to 30 on its fast variant, so a longer piece is many shots planned, generated, and cut together, which is the work the agent organizes for you.',
           'Models do not always follow a prompt, and a face can drift from one shot to the next. Moody reduces that with reference images: each character, place, and prop in the library has pictures you approved, and every shot is generated from them. You still review the results, and each new video take waits for your approval.',
-          'Some software comes with license terms of its own. Unreal Engine needs a GPU machine, and a game published from it stays under Epic’s license. Moody is not affiliated with Epic Games or the Blender Foundation.',
+          'Some software comes with license terms of its own. Unreal Engine builds without a GPU and opens its editor on one, and a game published from it stays under Epic’s license. Moody is not affiliated with Epic Games or the Blender Foundation.',
         ],
       },
       {
@@ -294,7 +294,7 @@ export const hubPages: readonly ContentPage[] = [
           'Filmmakers and video creators who want to go from a script to a cut with a consistent cast, and keep the edit.',
           'Solo creators and small teams making commercials, social video, music videos, and explainers without a full crew.',
           '3D artists, architects, and product designers who want Blender, CADCraft, or Unreal Engine on a GPU from any computer, with an agent that writes the scripts.',
-          'Game makers who want a playable prototype in the browser today, or an Unreal Engine project on a cloud GPU.',
+          'Game makers who want a playable prototype in the browser today, or an Unreal Engine project in the cloud.',
           'Musicians and podcasters who want songs, scores, and voices they can arrange in a real audio workstation.',
           'Anyone without a powerful computer: the apps run and render in the cloud, and your device plays the stream in a current Chrome, Edge, Firefox, or Safari.',
         ],

@@ -91,10 +91,20 @@
  * (each page before the end answers slowly, and every third poll fails as a dropped request does),
  * beside a game whose agent waits on the person and a score with a finished turn they have not seen.
  * `slow` is the film on an account whose payments take a few seconds to reach it after a checkout
- * (`demoBilling.ts`). `web-live`, `web-updating`, `web-publishing`, and `web-failed` open the
- * Unreal game's Share on a live link, that link with an update under way, its first publish under
- * way, and a live link whose update failed; otherwise it has nothing published, and a publish
- * goes live in seconds, or is refused as the control plane refuses one while its machine is off.
+ * (`demoBilling.ts`). `web-live`, `web-updating`, `web-publishing`, `web-failed`, and
+ * `web-first-failed` open the Unreal game's Share and its board's Play card on a live link, that
+ * link with an update under way, its first publish under way, a live link whose update failed, and
+ * a first publish that failed; otherwise it has nothing published, and a publish goes live in
+ * seconds, or is refused as the control plane refuses one while its machine is off.
+ *
+ * Unreal Engine starts on its catalog default, Builder, which has no GPU: its engine's picture is
+ * the board, so the Screen opens on Game, the level's overview and the models' previews the agent
+ * made (drawn with the overview drawer of `addons/modal/unreal` and rendered with three.js), with
+ * Desktop beside it. `unreal-board` opens there, `unreal-handover` with Open Unreal Editor under way
+ * (its steps advance on the clock), `unreal-handover-failed` after one that failed, and
+ * `unreal-editor` on the editor's stream on Studio, after a hand-over that finished. Open and Close
+ * Unreal Editor hand over as the control plane does, refusing what it refuses, in about half a
+ * minute; an Unreal engine started on a GPU size streams the editor.
  * `webhook-only` is the film on a server without a Discord application, which connects Discord by
  * a pasted webhook alone. `sign-in-unfinished` is the film where nobody finishes a hosted network's
  * sign-in page, so a return from one connects nothing, and `reconnect` the film with an Instagram
@@ -156,6 +166,8 @@ import {
   ALWAYS,
   ApiError,
   DESKTOP_STREAM,
+  GAME_STREAM,
+  HANDOVER_STATES,
   HOSTED_NETWORKS,
   MAX_REPOS,
   MAX_SOCIALS,
@@ -194,8 +206,11 @@ import {
   type TurnId,
   type TurnLimits,
   type UiData,
+  type UnrealEditorAnswer,
+  type UnrealHandover,
   type UnrealLicense,
   type UnrealProject,
+  UNREAL_STREAM,
   type WebBuild,
   type WebRead,
   UNREAL_LICENSE_NEEDED,
@@ -205,9 +220,11 @@ import {
   AGENT_MODEL_SETTING,
   catalog,
   defaultSections,
+  defaultTier,
   featuredModel,
   findApp,
   findDiscipline,
+  findTier,
   isOwnLicense,
 } from '../lib/catalog';
 import { creditCount, tagText, usd } from '../lib/format';
@@ -412,25 +429,78 @@ const ANIMATIC: Media = {
   name: 'opening-animatic-v1.mp4',
 };
 
-/** The name of an Unreal engine's second picture, the editor's own stream. */
-const UNREAL_STREAM = 'Unreal';
-
 /**
- * What an engine of an app streams in the demo: an Unreal engine, its Desktop and its Unreal view.
+ * What an engine of an app streams in the demo: an Unreal engine on a machine with a GPU, its
+ * Desktop and its Unreal view. One on a machine without streams its desktop alone, and the page
+ * draws its Game view.
  *
  * The demo has no stream to serve, so each picture's address is the art it is drawn with.
  *
  * @param app The catalog app.
- * @returns The streams, or `undefined` for an app that streams its desktop alone.
+ * @param tier The tier it runs on.
+ * @returns The streams, or `undefined` for an engine that streams its desktop alone.
  */
-function demoStreams(app: string): EngineStream[] | undefined {
+function demoStreams(app: string, tier: string): EngineStream[] | undefined {
   const art = (id: string): string => new URL(appImage(id), window.location.origin).href;
-  return app === 'unreal'
+  return app === 'unreal' && findTier(tier)?.gpu != null
     ? [
         { name: DESKTOP_STREAM, url: art('blender') },
         { name: UNREAL_STREAM, url: art('unreal') },
       ]
     : undefined;
+}
+
+/**
+ * What an engine of an app shows in the demo: an Unreal engine's editor stream on a machine with a
+ * GPU, and its Game view on one without.
+ *
+ * @param app The catalog app.
+ * @param tier The tier it runs on.
+ * @returns The picture, or `undefined` for an app other than Unreal Engine.
+ */
+function demoPicture(app: string, tier: string): Session['picture'] {
+  if (app !== 'unreal') {
+    return undefined;
+  }
+  return findTier(tier)?.gpu == null ? 'board' : 'stream';
+}
+
+/** The tier the demo game's Unreal engine builds on, with no GPU: the catalog's default for Unreal. */
+const GAME_TIER = 'builder';
+
+/** The tier the demo game's Unreal Editor runs on in the `unreal-editor` scene. */
+const EDITOR_TIER = 't4';
+
+/**
+ * The scenes that open on the demo game further on, its project opened on its Unreal engine and
+ * the level and its assets drawn on the Game view.
+ */
+const GAME_OPENED_SCENES = new Set([
+  'unreal-board',
+  'unreal-handover',
+  'unreal-handover-failed',
+  'unreal-editor',
+  'web-live',
+  'web-updating',
+  'web-publishing',
+  'web-failed',
+  'web-first-failed',
+]);
+
+/** How long each step of a hand-over to or from the Unreal Editor takes in the demo, where it takes a minute or two. */
+const HANDOVER_STEPS: Readonly<Record<'stopping' | 'starting' | 'opening' | 'done', number>> = {
+  stopping: 4 * SECOND,
+  starting: 9 * SECOND,
+  opening: 16 * SECOND,
+  done: 24 * SECOND,
+};
+
+/** A hand-over the demo plays out: the project's row as it stands, and the engine it starts. */
+interface DemoHandover {
+  /** The hand-over as last written. */
+  value: UnrealHandover;
+  /** The engine it starts, put among the engines once it starts. */
+  target: Simulation;
 }
 
 /** The demo game's engine. */
@@ -465,7 +535,8 @@ function webBuildId(at: number): string {
 /**
  * The demo game's link for the browser as a scene opens on it: nothing published, but for
  * `web-live` (a live link), `web-updating` (that link with an update under way), `web-publishing`
- * (the first publish under way), and `web-failed` (a live link whose update failed).
+ * (the first publish under way), `web-failed` (a live link whose update failed), and
+ * `web-first-failed` (a first publish that failed, with no link yet).
  *
  * @param scene The demo's scene.
  * @param opened When the page opened, in milliseconds since the epoch.
@@ -489,6 +560,18 @@ function demoWeb(scene: string | null, opened: number): DemoWeb | null {
       return { share: DEMO_WEB_SHARE, build: { ...live, state: 'building', started: since }, due };
     case 'web-publishing':
       return { share: null, build: { state: 'building', id: null, at: null, started: since, error: null }, due };
+    case 'web-first-failed':
+      return {
+        share: null,
+        build: {
+          state: 'failed',
+          id: null,
+          at: null,
+          started: since,
+          error: 'The game did not finish packaging for the browser: a material failed to compile. Ask the agent to fix it, then try again.',
+        },
+        due: null,
+      };
     case 'web-failed':
       return {
         share: DEMO_WEB_SHARE,
@@ -532,7 +615,7 @@ function gamePlan(opened: boolean): PlanItem[] {
     { id: 'g3', title: 'Open it in Unreal', status: opened ? 'done' : 'active' },
     {
       id: 'g4',
-      title: 'Block out the ridge path, with Blender beside the editor',
+      title: 'Block out the ridge path, then publish a first build to play',
       status: opened ? 'active' : 'pending',
     },
   ];
@@ -1551,7 +1634,7 @@ function gameEvents(start: number, cloned: number, engine: Session): Scheduled[]
       turn_id: first,
       kind: 'text',
       data: {
-        text: `I’ll start Unreal Engine on a Pro machine, ${String(demoRate('l4'))} credits an hour. It comes up as a desktop with the GitHub client, Git LFS, Firefox, and Blender, so the game comes in first.`,
+        text: `I’ll start Unreal Engine on a Builder machine, ${String(demoRate(GAME_TIER))} credits an hour. It builds and publishes the game and shows you pictures of it; the Unreal Editor itself is a step away whenever you want to watch. It comes up as a desktop with the GitHub client, Git LFS, Firefox, and Blender, so the game comes in first.`,
       },
     }),
     step(4, {
@@ -1668,14 +1751,65 @@ function openInUnreal(turn: TurnId, at: (seconds: number) => number, epicLinked:
       { at: at(4.5), event: { turn_id: turn, kind: 'turn_end', data: {} } },
     ];
   }
+  const call = `${turn}-u`;
+  /**
+   * A picture of the game the Game view shows, as the agent posts one.
+   *
+   * @param seconds When it is shown.
+   * @param id The call's identifier.
+   * @param board What it is on the Game view.
+   * @param caption What it shows.
+   * @param file Its file under the site's media, and the name the machine gave it.
+   * @returns Its events.
+   */
+  const picture = (
+    seconds: number,
+    id: string,
+    board: 'asset' | 'overview',
+    caption: string,
+    file: { media: string; name: string; width: number; height: number },
+  ): Scheduled[] => [
+    {
+      at: at(seconds),
+      event: {
+        turn_id: turn,
+        kind: 'tool_start',
+        data: {
+          call_id: id,
+          tool: 'unreal_preview',
+          title: board === 'overview' ? 'Drawing the level from above' : 'Picturing an asset',
+        },
+      },
+    },
+    {
+      at: at(seconds + 1.6),
+      event: {
+        turn_id: turn,
+        kind: 'preview',
+        data: {
+          engine_id: GAME_ENGINE,
+          caption,
+          items: [{ kind: 'image', url: `/media/${file.media}`, name: file.name, width: file.width, height: file.height }],
+          compare: false,
+          board,
+        },
+      },
+    },
+    {
+      at: at(seconds + 1.8),
+      event: { turn_id: turn, kind: 'tool_end', data: { call_id: id, ok: true, summary: caption } },
+    },
+  ];
+  const asset = (seconds: number, id: string, caption: string, media: string): Scheduled[] =>
+    picture(seconds, id, 'asset', caption, { media: `preview-ember-${media}.webp`, name: `${media}.png`, width: 640, height: 640 });
   return [
-    { at: at(1), event: { turn_id: turn, kind: 'text', data: { text: 'Opening EmberRidge in the Unreal Editor.' } } },
+    { at: at(1), event: { turn_id: turn, kind: 'text', data: { text: 'Opening EmberRidge in Unreal Engine.' } } },
     {
       at: at(1.5),
       event: {
         turn_id: turn,
         kind: 'tool_start',
-        data: { call_id: `${turn}-u`, tool: 'unreal_open', title: 'Opening EmberRidge in Unreal' },
+        data: { call_id: call, tool: 'unreal_open', title: 'Opening EmberRidge in Unreal' },
       },
     },
     {
@@ -1683,22 +1817,48 @@ function openInUnreal(turn: TurnId, at: (seconds: number) => number, epicLinked:
       event: {
         turn_id: turn,
         kind: 'tool_end',
-        data: { call_id: `${turn}-u`, ok: true, summary: 'EmberRidge is opening in Unreal' },
+        data: { call_id: call, ok: true, summary: 'EmberRidge is open' },
       },
     },
-    { at: at(4.2), event: { turn_id: turn, kind: 'screen', data: { engine_id: GAME_ENGINE, stream: UNREAL_STREAM } } },
+    { at: at(4.2), event: { turn_id: turn, kind: 'screen', data: { engine_id: GAME_ENGINE, stream: GAME_STREAM } } },
     { at: at(4.4), event: { turn_id: turn, kind: 'plan', data: { items: gamePlan(true) } } },
+    ...picture(5, `${turn}-p1`, 'overview', 'EmberRidge_Main from above: the trail, the rope bridge, and the watchtower', {
+      media: 'preview-ember-overview.webp',
+      name: 'emberridge-main.png',
+      width: 1600,
+      height: 1074,
+    }),
+    ...asset(7.2, `${turn}-p2`, 'Scout, the bot that walks the trail with the ranger', 'scout'),
+    ...asset(9.2, `${turn}-p3`, 'The watchtower at the end of the ridge', 'watchtower'),
+    ...asset(11.2, `${turn}-p4`, 'A trail lantern', 'lantern'),
+    ...asset(13.2, `${turn}-p5`, 'Supply crate', 'crate'),
     {
-      at: at(5),
+      at: at(15.5),
       event: {
         turn_id: turn,
         kind: 'text',
         data: {
-          text: 'Your screen is on the **Unreal** view now. The C++ module compiles first, so the editor takes a few minutes this time. **Desktop** is one click away in the Screen panel, or Alt+1, for the GitHub client and Blender.',
+          text: 'EmberRidge is open, and your screen is on the **Game** view: the level from above and the models in it. This machine builds without the editor’s picture, so these are what you see as I work. To watch and work in the Unreal Editor yourself, press **Open Unreal Editor** there; to play the game in a browser, publish it and press **Play**.',
         },
       },
     },
-    { at: at(5.5), event: { turn_id: turn, kind: 'turn_end', data: {} } },
+    { at: at(16), event: { turn_id: turn, kind: 'turn_end', data: {} } },
+  ];
+}
+
+/**
+ * The demo game further on, as the scenes that open there have it: the person asked to open the
+ * game a few minutes ago, and the agent opened it and drew the level and its assets.
+ *
+ * @param at When the person asked.
+ * @param epicLinked Whether the demo's Epic connection is linked to Epic.
+ * @returns The turn's events.
+ */
+function gameOpened(at: number, epicLinked: boolean): Scheduled[] {
+  const turn = 'game-turn-3';
+  return [
+    { at, event: { turn_id: turn, kind: 'user_message', data: { text: 'Open it in Unreal' } } },
+    ...openInUnreal(turn, (seconds) => at + seconds * SECOND, epicLinked),
   ];
 }
 
@@ -2350,16 +2510,19 @@ export function createDemoControlPlane(
   };
   const gameStart = opened - 25 * MINUTE;
   const gameCloned = opened - 6 * MINUTE;
+  // The game builds on Builder, but in `unreal-editor`, where the person opened the Unreal Editor.
+  const gameTier = scene === 'unreal-editor' ? EDITOR_TIER : GAME_TIER;
   const gameSimulation: Simulation = {
     id: GAME_ENGINE,
     project: 'demo-game',
     app: 'unreal',
-    tier: 'l4',
+    tier: gameTier,
     phases: [
       { at: gameStart + 5 * SECOND, status: 'starting' },
       { at: gameStart + 70 * SECOND, status: 'running' },
     ],
-    streams: demoStreams('unreal'),
+    streams: demoStreams('unreal', gameTier),
+    picture: demoPicture('unreal', gameTier),
   };
   const scoreStart = opened - 10 * MINUTE;
   const scoreSimulation: Simulation = {
@@ -2404,6 +2567,46 @@ export function createDemoControlPlane(
     ['demo-game', gameEvents(gameStart, gameCloned, snapshot(gameSimulation, gameStart + 70 * SECOND))],
     ['demo-score', scoreEvents(scoreStart, snapshot(scoreSimulation, scoreStart + 24 * SECOND))],
   ]);
+  if (scene !== null && GAME_OPENED_SCENES.has(scene)) {
+    logs.get('demo-game')?.push(...gameOpened(opened - 4 * MINUTE, epicLinked));
+  }
+  /** The hand-over the demo game is in, or ended with, as a scene opens on it. */
+  const openingHandover: UnrealHandover | null =
+    scene === 'unreal-editor'
+      ? {
+          state: 'done',
+          to: 'stream',
+          from_engine_id: 'demo-engine-builder',
+          engine_id: GAME_ENGINE,
+          tier: EDITOR_TIER,
+          started: new Date(opened - 2 * MINUTE).toISOString(),
+          ended: new Date(opened - MINUTE).toISOString(),
+          error: null,
+        }
+      : scene === 'unreal-handover-failed'
+        ? {
+            state: 'failed',
+            to: 'stream',
+            from_engine_id: GAME_ENGINE,
+            engine_id: null,
+            tier: EDITOR_TIER,
+            started: new Date(opened - 2 * MINUTE).toISOString(),
+            ended: new Date(opened - MINUTE).toISOString(),
+            error: 'Unreal Engine did not stop in time. Your work is saved; try again in a minute.',
+          }
+        : null;
+  if (openingHandover !== null) {
+    projects = projects.map((project) =>
+      project.id === 'demo-game' ? { ...project, unreal_handover: openingHandover } : project,
+    );
+    logs.get('demo-game')?.push({ at: opened - MINUTE, event: { turn_id: null, kind: 'unreal_handover', data: openingHandover } });
+  }
+  if (scene === 'unreal-editor') {
+    logs.get('demo-game')?.push({
+      at: opened - MINUTE + SECOND,
+      event: { turn_id: null, kind: 'screen', data: { engine_id: GAME_ENGINE, stream: UNREAL_STREAM } },
+    });
+  }
   if (scene === 'working') {
     logs.get('demo-film')?.push(...filmWorking(opened, snapshot(filmSimulation, opened - 11 * MINUTE)));
   }
@@ -3080,6 +3283,7 @@ export function createDemoControlPlane(
    */
   function written(projectId: string): StudioEvent[] {
     find(projectId);
+    settleHandover(projectId);
     const now = Date.now();
     const events: StudioEvent[] = [];
     reads += 1;
@@ -3100,8 +3304,155 @@ export function createDemoControlPlane(
    */
   function page(projectId: string, events: StudioEvent[]): EventPage {
     const now = Date.now();
-    const running = pauses.has(projectId) || log(projectId).some((scheduled) => scheduled.at > now);
+    // Only a turn's events still to come make a turn run; a hand-over's are written as they happen.
+    const running =
+      pauses.has(projectId) || log(projectId).some((scheduled) => scheduled.at > now && scheduled.event.turn_id !== null);
     return { events, running, cursor: events.at(-1)?.id ?? null, first: events[0]?.id ?? null, more: false };
+  }
+
+  /** The hand-over each project is in, by project, until it is done. */
+  const handovers = new Map<string, DemoHandover>();
+
+  /**
+   * Writes what a project's hand-over has come to since it was last read, as the control plane's
+   * job writes each step: an `unreal_handover` event per step reached, the engine it leaves as it
+   * ends and the one it starts as it starts (`engine` events), and, once done, the new engine's
+   * picture on the screen (`screen`). Each is written as the log is read, so the log's order is the
+   * order it was read in.
+   *
+   * @param projectId The project.
+   */
+  function settleHandover(projectId: string): void {
+    const running = handovers.get(projectId);
+    if (running === undefined) {
+      return;
+    }
+    const now = Date.now();
+    const started = Date.parse(running.value.started);
+    const reached = HANDOVER_STATES.filter(
+      (state) => state === 'saving' || (state !== 'failed' && now >= started + HANDOVER_STEPS[state]),
+    );
+    const from = HANDOVER_STATES.indexOf(running.value.state);
+    let value = running.value;
+    for (const state of reached.filter((one) => HANDOVER_STATES.indexOf(one) > from)) {
+      value = {
+        ...value,
+        state,
+        engine_id: state === 'starting' || state === 'opening' || state === 'done' ? running.target.id : null,
+        ended: state === 'done' ? new Date(now).toISOString() : null,
+      };
+      if (state === 'starting') {
+        simulations = [...simulations, running.target];
+        const left = simulations.find((simulation) => simulation.id === value.from_engine_id);
+        if (left !== undefined) {
+          log(projectId).push({ at: now, event: { turn_id: null, kind: 'engine', data: { engine: snapshot(left, now) } } });
+        }
+        log(projectId).push({ at: now, event: { turn_id: null, kind: 'engine', data: { engine: snapshot(running.target, now) } } });
+      }
+      log(projectId).push({ at: now, event: { turn_id: null, kind: 'unreal_handover', data: value } });
+      if (state === 'done') {
+        log(projectId).push({
+          at: now,
+          event: {
+            turn_id: null,
+            kind: 'screen',
+            data: { engine_id: running.target.id, stream: value.to === 'stream' ? UNREAL_STREAM : GAME_STREAM },
+          },
+        });
+      }
+    }
+    change(projectId, { unreal_handover: value });
+    if (value.state === 'done') {
+      handovers.delete(projectId);
+    } else {
+      handovers.set(projectId, { ...running, value });
+    }
+  }
+
+  /**
+   * Starts a hand-over of a project's Unreal engine to another machine, as the control plane's
+   * `/unreal/editor` routes do: the engine it leaves ends as the next starts, one at a time.
+   *
+   * @param projectId The project.
+   * @param to What the engine it starts shows.
+   * @param tier The tier it starts on.
+   * @returns What the route answers.
+   * @throws ApiError 409 where the project has no Unreal engine open, the editor is already where it
+   *   would go, a hand-over or a publish is under way.
+   */
+  function handOver(projectId: string, to: 'stream' | 'board', tier: string): UnrealEditorAnswer {
+    find(projectId);
+    refuseWhenSpent();
+    const now = Date.now();
+    if (handovers.has(projectId)) {
+      throw new ApiError(409, 'Unreal Engine is already switching machines for this project. Wait until it is done.');
+    }
+    const open = simulations.find(
+      (simulation) =>
+        simulation.project === projectId &&
+        simulation.app === 'unreal' &&
+        ['queued', 'starting', 'running'].includes(snapshot(simulation, now).status),
+    );
+    if (open === undefined) {
+      if (to === 'board') {
+        throw new ApiError(409, 'Unreal Engine is not open in this project, so there is no editor to close.');
+      }
+      counter += 1;
+      const started: Simulation = {
+        id: `demo-engine-${counter}`,
+        project: projectId,
+        app: 'unreal',
+        tier,
+        phases: [
+          { at: now, status: 'queued' },
+          { at: now + 4 * SECOND, status: 'starting' },
+          { at: now + 12 * SECOND, status: 'running' },
+        ],
+        streams: demoStreams('unreal', tier),
+        picture: demoPicture('unreal', tier),
+      };
+      simulations = [...simulations, started];
+      return { handover: null, engine: snapshot(started, now) };
+    }
+    if (demoPicture('unreal', open.tier) === to) {
+      throw new ApiError(409, to === 'stream' ? 'The Unreal Editor is open already.' : 'The Unreal Editor is closed already.');
+    }
+    if (readWeb(projectId).build?.state === 'building') {
+      throw new ApiError(409, `A publish is under way; ${to === 'stream' ? 'open' : 'close'} the editor once it is live.`);
+    }
+    counter += 1;
+    const started = now + HANDOVER_STEPS.starting;
+    const target: Simulation = {
+      id: `demo-engine-${counter}`,
+      project: projectId,
+      app: 'unreal',
+      tier,
+      phases: [
+        { at: started, status: 'starting' },
+        { at: now + HANDOVER_STEPS.opening, status: 'running' },
+      ],
+      streams: demoStreams('unreal', tier),
+      picture: demoPicture('unreal', tier),
+    };
+    simulations = simulations.map((simulation) =>
+      simulation === open
+        ? { ...open, phases: [...open.phases, { at: started - SECOND, status: 'ended', reason: 'stopped' }] }
+        : simulation,
+    );
+    const value: UnrealHandover = {
+      state: 'saving',
+      to,
+      from_engine_id: open.id,
+      engine_id: null,
+      tier,
+      started: new Date(now).toISOString(),
+      ended: null,
+      error: null,
+    };
+    handovers.set(projectId, { value, target });
+    log(projectId).push({ at: now, event: { turn_id: null, kind: 'unreal_handover', data: value } });
+    change(projectId, { unreal_handover: value });
+    return { handover: value, engine: null };
   }
 
   /**
@@ -3133,6 +3484,16 @@ export function createDemoControlPlane(
       webs.set(projectId, web);
     }
     return { share: web.share, build: web.build, now: now / 1000 };
+  }
+
+  if (scene === 'unreal-handover') {
+    // The person pressed Open Unreal Editor a few seconds before the page opened.
+    handOver('demo-game', 'stream', EDITOR_TIER);
+    const running = handovers.get('demo-game');
+    if (running !== undefined) {
+      const early = new Date(opened - 6 * SECOND).toISOString();
+      handovers.set('demo-game', { ...running, value: { ...running.value, started: early } });
+    }
   }
 
   /** The files apps in the person's tab stored with their projects, by project, app, and name. */
@@ -3352,6 +3713,16 @@ export function createDemoControlPlane(
         find(projectId);
         refuseWhenSpent();
         const now = Date.now();
+        const unrealOpen = simulations.find(
+          (simulation) =>
+            simulation.project === projectId &&
+            simulation.app === 'unreal' &&
+            ['queued', 'starting', 'running'].includes(snapshot(simulation, now).status),
+        );
+        if (request.app === 'unreal' && unrealOpen !== undefined) {
+          const watch = demoPicture('unreal', unrealOpen.tier) === 'board' ? ' To watch it work, choose Open Unreal Editor.' : '';
+          throw new ApiError(409, `This project’s Unreal Engine is open already: use that one, or stop it first.${watch}`);
+        }
         counter += 1;
         const simulation: Simulation = {
           id: `demo-engine-${counter}`,
@@ -3363,7 +3734,8 @@ export function createDemoControlPlane(
             { at: now + 4 * SECOND, status: 'starting' },
             { at: now + 12 * SECOND, status: 'running' },
           ],
-          streams: demoStreams(request.app),
+          streams: demoStreams(request.app, request.tier),
+          picture: demoPicture(request.app, request.tier),
         };
         simulations = [...simulations, simulation];
         return snapshot(simulation, now);
@@ -3855,5 +4227,14 @@ export function createDemoControlPlane(
             }
             return readWeb(projectId);
           }, 400),
+    openUnrealEditor: (projectId, tier) =>
+      legacy ? missing() : soon(() => handOver(projectId, 'stream', tier ?? EDITOR_TIER), 500),
+    closeUnrealEditor: (projectId) =>
+      legacy
+        ? missing()
+        : soon(() => {
+            const unreal = findApp('unreal');
+            return handOver(projectId, 'board', (unreal === undefined ? undefined : defaultTier(unreal, null))?.id ?? GAME_TIER);
+          }, 500),
   };
 }

@@ -24,8 +24,8 @@
  * on screen does not, and leaves them reading. Leading back to an entry of the conversation shows
  * the conversation again. The view that is not shown stays mounted, so a stream stays loaded.
  *
- * What the screen shows, the engine and which of its pictures (an Unreal engine's Desktop or
- * Unreal), is chosen here, by whoever chose last: the person, with the screen's toggle, its keys,
+ * What the screen shows, the engine and which of its pictures (an Unreal engine's Desktop, and
+ * Unreal or its Game view), is chosen here, by whoever chose last: the person, with the screen's toggle, its keys,
  * or an engine's card, or the agent, whose `screen` event the screen follows as it arrives and
  * shows on opening the project until the person picks something else.
  *
@@ -115,10 +115,11 @@ import {
   type Version,
 } from './transcript';
 import { connected, type Account, type Epic, type GitHub, type Projects } from './useAccount';
-import type { WebLinkCalls } from './ShareGame';
+import type { WebLinkCalls } from './webLink';
 import { useBrowserEngines } from './useBrowserEngine';
 import { useGameEngine, type GameView } from './useGameEngine';
 import { useAttachments } from './useAttachments';
+import { boardPictures, useHandover, type HandoverCalls } from './unrealEditor';
 import { useNaming } from './useNaming';
 import { useProject } from './useProject';
 import { useSocials } from './useSocials';
@@ -278,6 +279,16 @@ export function Workspace(props: WorkspaceProps) {
     }),
     [client, projectId],
   );
+  // The same for the hand-over to and from the Unreal Editor.
+  const handoverCalls = useMemo<HandoverCalls>(
+    () => ({
+      open: (tier) => connected(client).openUnrealEditor(projectId, tier),
+      close: () => connected(client).closeUnrealEditor(projectId),
+    }),
+    [client, projectId],
+  );
+  const handover = useHandover(data.events, project, handoverCalls);
+  const board = useMemo(() => boardPictures(data.events), [data.events]);
   const gameRef = useRef<GameView | null>(null);
   useEffect(() => {
     gameRef.current = game;
@@ -737,6 +748,10 @@ export function Workspace(props: WorkspaceProps) {
           game={game}
           webLink={webLink}
           away={props.paneCollapsed && !focus}
+          board={board}
+          handover={handover}
+          rates={account.health?.rates ?? null}
+          openTiers={account.health?.tiers ?? null}
         />
 
         <aside className="studio-pane thin-scroll" aria-label="Project panels" inert={covered}>
