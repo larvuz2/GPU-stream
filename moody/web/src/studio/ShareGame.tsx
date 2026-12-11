@@ -24,8 +24,9 @@
  * An Unreal project's link plays its newest publish for the browser, which the control plane makes
  * on the project's machine and keeps up to date as the project changes; a publish takes minutes, so
  * nothing is published until the person asks. The popover reads where it stands each time it opens
- * (`GET /v1/projects/{id}/web`) and, while a publish is under way, again every {@link POLL_MS} for
- * as long as the popover is open and the tab is seen. Publish, Update, and Try again all start a
+ * (`GET /v1/projects/{id}/web`) and, while a publish is under way, again every few seconds for
+ * as long as the popover is open and the tab is seen; the reading is the one the Game view shows
+ * too (`webLink.ts`). Publish, Update, and Try again all start a
  * publish; the link plays the last one that went live while the next is under way or after it
  * failed. The times it shows are counted on the control plane's clock (`now`), so a page whose
  * own clock is off still says how long ago. A publish, and a link made again, take the game out of
@@ -33,28 +34,20 @@
  * it (`UnrealAgreement.tsx`).
  * @module
  */
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Check, Copy, Share2 } from 'lucide-react';
 import { playAddress } from '../games/hostLink';
-import { ApiError, TURN_RUNNING, type GameShare, type WebRead } from '../lib/api';
+import type { WebRead } from '../lib/api';
 import { cx } from '../lib/cx';
 import type { GameEngine, GameSharing } from './gameEngine';
 import { useNow } from './hooks';
 import { describeError } from './messages';
 import { agoText } from './present';
 import { useUnrealGate } from './unrealGate';
-
-/**
- * How many times one call asks for the agreement to Epic's license after the control plane refused
- * it for want of that agreement; past that, the refusal's own sentence is shown.
- */
-const LICENSE_ASKS = 2;
+import { refusal, runWebCall, useWebLink, type WebLinkCalls } from './webLink';
 
 /** How long Copy link says that it copied. */
 const COPIED_MS = 2000;
-
-/** How often an Unreal project's link is read again while a publish of it is under way. */
-const POLL_MS = 5000;
 
 /** Props of {@link SharePopover}. */
 interface SharePopoverProps {
@@ -353,52 +346,12 @@ export function ShareGame({ engine, sharing, narrow }: ShareGameProps) {
   );
 }
 
-/** What an Unreal project's Share asks of the control plane, for the project on screen. */
-export interface WebLinkCalls {
-  /** Reads where the project's publish for the browser and its link stand. */
-  read: () => Promise<WebRead>;
-  /** Starts a publish, or leaves the one under way to run, and answers as `read` does. */
-  publish: () => Promise<WebRead>;
-  /** Makes the link again after it was stopped, for the publish there is. */
-  share: () => Promise<GameShare>;
-  /** Stops the link. */
-  stop: () => Promise<void>;
-}
-
 /** Props of {@link ShareUnreal}. */
 interface ShareUnrealProps {
   /** The calls for the project on screen. */
   calls: WebLinkCalls;
   /** Whether the screen is narrow, where the button is its icon alone. */
   narrow: boolean;
-}
-
-/**
- * Follows whether the tab is seen.
- *
- * @returns Whether the document is visible now.
- */
-function usePageVisible(): boolean {
-  return useSyncExternalStore(
-    (changed) => {
-      document.addEventListener('visibilitychange', changed);
-      return () => {
-        document.removeEventListener('visibilitychange', changed);
-      };
-    },
-    () => document.visibilityState === 'visible',
-  );
-}
-
-/**
- * Words why a call of the link failed.
- *
- * @param failure What the call threw.
- * @returns The control plane's own sentence for a refusal of the state the project is in (its
- *   machine is off, say), else the studio's usual words.
- */
-function refusal(failure: unknown): string {
-  return failure instanceof ApiError && failure.status === TURN_RUNNING ? failure.message : describeError(failure);
 }
 
 /**
@@ -410,73 +363,31 @@ function refusal(failure: unknown): string {
  * @returns The button and its popover.
  */
 export function ShareUnreal({ calls, narrow }: ShareUnrealProps) {
-  /** The last answer, with how far the control plane's clock is ahead of this page's, in milliseconds. */
-  const [read, setRead] = useState<{ web: WebRead; skew: number } | null>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [focusRequest, setFocusRequest] = useState(0);
   const unrealGate = useUnrealGate();
-  const visible = usePageVisible();
+  const { read, refresh, take, withShare } = useWebLink(calls, open ? 'building' : 'never');
   const web = read?.web ?? null;
   const build = web?.build ?? null;
-  const building = build?.state === 'building';
   const now = useNow(open && build !== null, 15_000) + (read?.skew ?? 0);
   const link = web?.share != null && build?.id != null ? playAddress(web.share) : null;
-
-  const take = useCallback((answer: WebRead) => {
-    setRead({ web: answer, skew: answer.now * 1000 - Date.now() });
-  }, []);
-
-  const refresh = useCallback(async () => {
-    try {
-      take(await calls.read());
-    } catch (failure) {
-      setNote(refusal(failure));
-    }
-  }, [calls, take]);
-
-  useEffect(() => {
-    if (!open || !visible || !building) {
-      return;
-    }
-    const timer = window.setInterval(() => {
-      void refresh();
-    }, POLL_MS);
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [open, visible, building, refresh]);
 
   /**
    * Runs one call of the link, saying why where it fails.
    *
    * @param call The call, which answers what the popover shows next.
    * @param licensed Whether the call takes the game out of Moody (a publish, or the link made
-   *   again), which asks for the person's agreement to Epic's license first where they have not
-   *   given it, and again where the control plane refuses the call for want of it, up to
-   *   {@link LICENSE_ASKS} times.
+   *   again), which asks for the person's agreement to Epic's license first ({@link runWebCall}).
    */
   async function run(call: () => Promise<WebRead | null>, licensed = false): Promise<void> {
     setBusy(true);
     setNote(null);
     setFocusRequest((request) => request + 1);
     try {
-      if (licensed && !(await unrealGate.agree())) {
-        return;
-      }
-      let answer: WebRead | null = null;
-      for (let asked = 0; ; asked += 1) {
-        try {
-          answer = await call();
-          break;
-        } catch (failure) {
-          if (!(licensed && asked < LICENSE_ASKS && (await unrealGate.refused(failure)))) {
-            throw failure;
-          }
-        }
-      }
-      if (answer !== null) {
+      const answer = await runWebCall(unrealGate, call, licensed);
+      if (answer != null) {
         take(answer);
       }
     } catch (failure) {
@@ -489,15 +400,6 @@ export function ShareUnreal({ calls, narrow }: ShareUnrealProps) {
   /** Starts a publish. */
   const publish = (): void => {
     void run(() => calls.publish(), true);
-  };
-
-  /**
-   * Changes the link the popover shows, keeping the rest of what it read.
-   *
-   * @param id The link's new identifier, or `null` once it is stopped.
-   */
-  const withShare = (id: string | null): void => {
-    setRead((last) => (last === null ? null : { ...last, web: { ...last.web, share: id } }));
   };
 
   /**
@@ -541,7 +443,10 @@ export function ShareUnreal({ calls, narrow }: ShareUnrealProps) {
             {action(
               'Try again',
               () => {
-                void run(calls.read);
+                void run(async () => {
+                  await refresh();
+                  return null;
+                });
               },
               true,
             )}
@@ -626,7 +531,9 @@ export function ShareUnreal({ calls, narrow }: ShareUnrealProps) {
         setOpen(next);
         if (next) {
           setNote(null);
-          void refresh();
+          refresh().catch((failure: unknown) => {
+            setNote(refusal(failure));
+          });
         }
       }}
       busy={busy}

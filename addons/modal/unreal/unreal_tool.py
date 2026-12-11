@@ -16,6 +16,7 @@
     selkies-modal-unreal-tool health
     selkies-modal-unreal-tool fetch ASSET --branch BRANCH [--overwrite] [--look] [--seconds S]
     selkies-modal-unreal-tool keep [--quit]
+    selkies-modal-unreal-tool handover --nonce HEX32
     selkies-modal-unreal-tool web-publish --project-id ID [--if-changed] [--keep BUILD]...
     selkies-modal-unreal-tool new TEMPLATE NAME [--play]
 
@@ -60,7 +61,19 @@ line of JSON: what it made and where.
 - `keep`: every change the editor holds unsaved saved, a level that never had
   a file under `/Game/Moody/Kept`, and the open project and level named, which
   is what a session does as it ends so the next one reopens them
-  (`selkies-modal-keep`); `--quit` has the editor quit after.
+  (`selkies-modal-keep`); `--quit` has the editor quit after and waits, up to
+  `QUIT_SECONDS`, for its job to end (`ended` says whether it did).
+- `handover`: what a machine does before another machine takes its project
+  over (a machine with a GPU for the editor's picture, or back): everything
+  saved as `keep` saves it, the project and level recorded in
+  `.moody/open.json` for the next machine's reopen, the engine quit and its
+  job waited for, up to `QUIT_SECONDS`, and `.moody/handover.json` written in
+  the project folder with the `--nonce` the control plane gave, which it waits
+  to see in its own view of the Volume before it starts the next machine. Its
+  one line is `ok`, `project`, `level`, `nonce`, `seconds`; where the save
+  failed, `ok` false and `error`, status 1, with the engine left running and
+  nothing lost; where the engine did not quit in time, the same, after the
+  save; a nonce that is not 32 hexadecimal digits is status 2.
 - `web-publish`: the session's project packaged for the browser and put in
   the workspace as `web/<project id>/<build id>/`, the site Moody's public
   link serves; `--if-changed` answers at once where nothing changed since
@@ -74,8 +87,19 @@ line of JSON: what it made and where.
   streamed viewport, so the person in the Unreal view controls the player at
   once. NAME is refused unless Unreal takes it as a project name, and so is a
   folder that exists. Its one line of JSON is `ok`, `project_path`,
-  `template`, `prebuilt`, `playing`, `seconds` (each phase: `copy`, `open`,
-  `play`), and `error`, a plain sentence, where it failed (status 1).
+  `template`, `prebuilt`, `playing`, `mode` and `picture` (as
+  `selkies-modal-unreal-mcp status` names them), `seconds` (each phase:
+  `copy`, `open`, `play`), and `error`, a plain sentence, where it failed
+  (status 1). On a machine with no GPU the project opens in the daemon,
+  which has no viewport to play in, so `--play` is passed over there
+  (`playing` false, `picture` `none`).
+
+Where the project is open in the daemon (`readiness.open_mode` is `headless`),
+the commands that run in the engine reach it through its MCP server: Python
+through Epic's Python toolset (`editor.py`), `keep` and `handover` through the
+plugin's `headless_save_all` and `headless_shutdown`. The commands that need
+the editor's picture (`PICTURE_COMMANDS`) answer that they do with `needs`
+`editor` and status 6, so the agent offers to open the Unreal Editor.
 
 Every tool but `keep`, `web-publish`, and `new` first waits for an editor that is still opening, up to
 `EDITOR_WAIT_SECONDS`, saying on standard error what it is doing (building,
@@ -86,7 +110,9 @@ waiting would only hold up the end, and `web-publish` publishes the files as
 last saved where no editor answers.
 
 Exit status: 0 done, 1 the editor did not do it (not open, or the tool
-refused, in the editor's words), and the render statuses of `render.py`.
+refused, in the editor's words), 2 an argument that is not one (`handover`'s
+nonce), 6 a command that needs the editor's picture asked of the daemon, and
+the render statuses of `render.py`.
 """
 
 from __future__ import annotations
@@ -108,6 +134,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = ["/usr/local/share/selkies-modal/unreal", "/usr/local/share/selkies-modal", str(HERE), str(HERE.parent)]
 
 from editor import EditorError, answers, run  # noqa: E402
+import mcp  # noqa: E402
 from render import render_sequence  # noqa: E402
 from render_kit import contact_sheet, encode, fail, renders, side_by_side  # noqa: E402
 import project_index  # noqa: E402
@@ -128,9 +155,21 @@ CHOPPY_FPS = 15.0
 PLAY_LOG_MOST = 25
 # How many times `keep` asks a playing editor to end its play session before giving up, two seconds apart
 KEEP_TRIES = 10
+# What the editor answers while a slow task of its own (loading, compiling) holds its tools, and how long `keep` asks
+# again: the editor finishing an open holds them for seconds after it first answers
+SLOW_TASK = "running a slow task"
+SLOW_TASK_SECONDS = 30.0
 # What the health report reads in the editor's log as an error worth naming, at most this many
 LOG_ERROR = re.compile(r"(Error|error):.*(Shader|shader|Material|material|Blueprint|Compil|compil|Failed to load|Missing)")
 LOG_ERRORS_MOST = 40
+# The commands that look at the editor's picture, which the daemon has none of
+PICTURE_COMMANDS = frozenset({"catalog", "turntable", "anim-sheet", "shot", "flythrough", "still", "looks", "playtest"})
+NEEDS_EDITOR = readiness.NEEDS_EDITOR
+# A hand-over's nonce, which the control plane makes and waits to see in the Volume
+NONCE = re.compile(r"[0-9a-f]{32}")
+# How long `keep --quit` and `handover` wait for the engine's job to end once it was asked to quit
+QUIT_SECONDS = 90.0
+JOB = "unreal-editor"
 
 
 def ask(which: str, /, **arguments: object) -> dict:
@@ -359,32 +398,168 @@ def fetched(asset: str, branch: str, overwrite: bool, look: bool, seconds: float
     return {**report, **loaded, "seconds": round(time.monotonic() - began, 1)}
 
 
-def kept(quit_after: bool) -> dict:
-    """Save what the editor holds unsaved (`moody_unreal.keep`), once a play session has ended, then quit it where asked.
+def in_daemon() -> bool:
+    """Whether this machine's project was opened in the daemon, which has no picture (`unreal/open.sh`)."""
+    return readiness.open_mode() == "headless"
+
+
+def daemon_call(name: str, arguments: dict | None = None) -> tuple[dict, dict]:
+    """Call one of the plugin's `headless_*` tools in the daemon; its answer, and what the engine said of itself.
 
     Raises:
-        SystemExit: 1 where the editor did not save, or kept playing.
+        EditorError: the engine did not answer, or the tool refused, in its words.
     """
-    for _ in range(KEEP_TRIES):
-        answer = tool("keep")
+    try:
+        with mcp.Session(timeout=QUIT_SECONDS) as session:
+            result = session.tool("call_tool", {"tool_name": name, "arguments": arguments or {}})
+            instance = session.instance or {}
+    except (mcp.Unavailable, mcp.Refused) as error:
+        raise EditorError(f"Unreal Engine did not run {name}: {error}") from None
+    text = mcp.text_of(result)
+    if result.get("isError"):
+        raise EditorError(f"Unreal Engine did not run {name}: {text}")
+    try:
+        answer = json.loads(text)
+    except json.JSONDecodeError:
+        answer = {"text": text}
+    return (answer if isinstance(answer, dict) else {"answer": answer}), instance
+
+
+def job_running() -> bool:
+    """Whether the engine's job (the editor or the daemon) runs on this machine."""
+    return readiness.editor_job()["state"] == "running"
+
+
+def job_ended(seconds: float = QUIT_SECONDS) -> bool:
+    """Wait up to `seconds` for the engine's job to end; whether it did."""
+    deadline = time.monotonic() + seconds
+    while job_running():
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(1)
+    return True
+
+
+def saved_now() -> dict:
+    """Save what the open engine holds unsaved and name its project and level, ending a play session first.
+
+    The editor saves through `moody_unreal.keep`, asked again while a play
+    session it was asked to end still runs, and for up to `SLOW_TASK_SECONDS`
+    while a slow task of its own holds its tools, as it does for seconds after
+    an open first answers; the daemon through the plugin's `headless_save_all`,
+    its project from what its MCP server says of itself.
+
+    Raises:
+        EditorError: nothing was saved, in the engine's words, or the editor kept playing.
+    """
+    if in_daemon():
+        saved, instance = daemon_call("headless_save_all")
+        project = instance.get("projectFile") or readiness.OPEN_PROJECT.read_text().strip()
+        return {"project": project, "level": saved.get("map"), "saved": saved.get("saved") or []}
+    held_until = time.monotonic() + SLOW_TASK_SECONDS
+    tries = 0
+    while tries < KEEP_TRIES:
+        try:
+            answer = ask("keep")
+        except EditorError as error:
+            if SLOW_TASK not in str(error) or time.monotonic() >= held_until:
+                raise
+            time.sleep(2)
+            continue
         if not answer.get("playing"):
-            break
+            return answer
+        tries += 1
         time.sleep(2)
+    raise EditorError("The Unreal Editor kept playing, so nothing was saved; stop the play session, then keep again")
+
+
+def quit_engine() -> None:
+    """Have the open editor or daemon quit once it has answered.
+
+    Raises:
+        EditorError: it did not take the request.
+    """
+    if in_daemon():
+        daemon_call("headless_shutdown")
     else:
-        fail(1, "The Unreal Editor kept playing, so nothing was saved; stop the play session, then keep again")
+        ask("quit_editor")
+
+
+def kept(quit_after: bool) -> dict:
+    """Save what the engine holds unsaved (`saved_now`), then, where asked, quit it and wait for its job to end.
+
+    Raises:
+        SystemExit: 1 where the engine did not save, kept playing, or did not take the request to quit.
+    """
+    try:
+        answer = saved_now()
+        if quit_after:
+            quit_engine()
+    except EditorError as error:
+        fail(1, str(error))
     if quit_after:
-        tool("quit_editor")
+        answer["ended"] = job_ended()
     return answer
+
+
+def handed_over(nonce: str, folder: Callable[[], Path]) -> tuple[dict, int]:
+    """Save, record, and quit the open engine for another machine to take the project over; the answer and its status.
+
+    Where no engine runs the project is as last saved, and the record `selkies-modal-keep` keeps names it.
+    """
+    began = time.monotonic()
+    if not NONCE.fullmatch(nonce):
+        return {"ok": False, "error": f"{nonce!r} is not a hand-over nonce, 32 hexadecimal digits."}, 2
+    mode = readiness.open_mode()
+    if job_running():
+        try:
+            answer = saved_now()
+        except EditorError as error:
+            return {"ok": False, "error": str(error)}, 1
+        subprocess.run(["selkies-modal-keep", "--opened", answer["project"], *([answer["level"]] if answer.get("level") else [])], capture_output=True)
+        try:
+            quit_engine()
+        except EditorError as error:
+            return {"ok": False, "error": f"The project was saved, but the engine did not quit: {error}"}, 1
+        if not job_ended():
+            return {"ok": False, "error": f"The project was saved, but the engine did not quit within {QUIT_SECONDS:g} s."}, 1
+    else:
+        answer = (readiness.kept_record().get("unreal") or {})
+        if not answer.get("project"):
+            return {"ok": False, "error": "No Unreal project is open on this machine, and none was recorded."}, 1
+    record = folder() / ".moody" / "handover.json"
+    record.parent.mkdir(parents=True, exist_ok=True)
+    said = {
+        "nonce": nonce, "project": answer["project"], "level": answer.get("level"),
+        "saved_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "machine": os.environ.get("MODAL_SANDBOX_ID", ""), "mode": mode,
+    }
+    part = record.with_suffix(".json.part")
+    part.write_text(json.dumps(said))
+    part.replace(record)
+    # Best effort: the control plane's wait for the nonce is what proves the writes arrived
+    subprocess.run(["sync", "-f", str(record)], capture_output=True)
+    return {"ok": True, "project": answer["project"], "level": answer.get("level"), "nonce": nonce,
+            "seconds": round(time.monotonic() - began, 1)}, 0
 
 
 def saved_for_publish(log: IO[str]) -> Path | None:
     """Save the editor's unsaved work for a web publish and return its open `.uproject`, `None` where no editor answers.
 
-    A play session running in the editor is left running, and what was last saved is published.
+    A play session running in the editor is left running, and what was last saved is published. The daemon
+    saves through the plugin's `headless_save_all`, and names its project as its MCP server says of itself.
 
     Raises:
         web_publish.Refused: the editor answered but did not save.
     """
+    if in_daemon() and job_running() and readiness.mcp_answers():
+        try:
+            saved, instance = daemon_call("headless_save_all")
+        except EditorError as error:
+            log.write(f"== the engine did not save: {error}\n")
+            raise web_publish.Refused("Unreal Engine did not save the project's changes; publish again in a moment.") from None
+        log.write(f"== the engine saved its work: {len(saved.get('saved') or [])} package(s)\n")
+        return Path(instance.get("projectFile") or readiness.OPEN_PROJECT.read_text().strip())
     if not answers(web_publish.EDITOR_ANSWER_SECONDS):
         log.write("== no editor answers; publishing the files as last saved\n")
         return None
@@ -432,13 +607,15 @@ class Machine(NamedTuple):
     `folder` is the session's project folder; `open` opens a `.uproject` in
     the editor and returns a failure's sentence, or None; `ready` waits for
     the editor to answer and returns a failure's sentence, or None; `ask` runs
-    one of `moody_unreal.TOOLS` in the editor (raising `EditorError`).
+    one of `moody_unreal.TOOLS` in the editor (raising `EditorError`); `mode`
+    says how the project was opened (`readiness.open_mode`).
     """
 
     folder: Callable[[], Path]
     open: Callable[[Path], str | None]
     ready: Callable[[], str | None]
     ask: Callable[..., dict]
+    mode: Callable[[], str | None] = readiness.open_mode
     store: Path = templates.STORE
     engine: Path = templates.ENGINE
     play_seconds: float = 120.0
@@ -454,11 +631,20 @@ def opened(project: Path) -> str | None:
 
 
 def answering() -> str | None:
-    """Wait for the editor that is opening to answer, up to `EDITOR_WAIT_SECONDS`; why it did not, or None."""
+    """Wait for the editor that is opening to run Python, up to `EDITOR_WAIT_SECONDS`; why it did not, or None.
+
+    The streamed editor runs it through Remote Control, the daemon through its MCP server (`editor.py`).
+    """
     if answers(5.0):
         return None
-    found = readiness.wait(EDITOR_WAIT_SECONDS, "remote_control")
-    return None if found["remote_control"] else f"The Unreal Editor did not get ready: {found['detail']}"
+    if not in_daemon():
+        found = readiness.wait(EDITOR_WAIT_SECONDS, "remote_control")
+        return None if found["remote_control"] else f"The Unreal Editor did not get ready: {found['detail']}"
+    found = readiness.wait(EDITOR_WAIT_SECONDS, "mcp")
+    # Its MCP server answers a few seconds before the Python toolset is registered (`mcp.registered`)
+    if found["mcp"] and mcp.registered() and answers(30.0):
+        return None
+    return f"Unreal Engine did not get ready: {found['detail']}"
 
 
 def new_project(template_id: str, name: str, play: bool, machine: Machine) -> dict:
@@ -473,7 +659,10 @@ def new_project(template_id: str, name: str, play: bool, machine: Machine) -> di
     """
     began = time.monotonic()
     seconds: dict[str, float] = {}
-    answer: dict = {"ok": False, "project_path": None, "template": template_id, "prebuilt": False, "playing": False, "seconds": seconds}
+    answer: dict = {
+        "ok": False, "project_path": None, "template": template_id, "prebuilt": False, "playing": False,
+        "mode": None, "picture": None, "seconds": seconds,
+    }
 
     def failed(error: str) -> dict:
         answer["error"] = error
@@ -512,9 +701,11 @@ def new_project(template_id: str, name: str, play: bool, machine: Machine) -> di
     began = time.monotonic()
     error = machine.open(project) or machine.ready()
     seconds["open"] = round(time.monotonic() - began, 1)
+    answer["mode"] = machine.mode()
+    answer["picture"] = readiness.PICTURES.get(answer["mode"] or "")
     if error:
         return failed(error)
-    if play:
+    if play and answer["mode"] != "headless":
         began = time.monotonic()
         try:
             started = machine.ask("play")
@@ -554,11 +745,9 @@ def editor_ready() -> None:
     Raises:
         SystemExit: 1 where no editor is open or opening, or it did not answer within `EDITOR_WAIT_SECONDS`.
     """
-    if answers(5.0):
-        return
-    found = readiness.wait(EDITOR_WAIT_SECONDS, "remote_control")
-    if not found["remote_control"]:
-        fail(1, f"The Unreal Editor is not ready: {found['detail']}")
+    refusal = answering()
+    if refusal is not None:
+        fail(1, refusal)
 
 
 def main() -> int:
@@ -597,6 +786,7 @@ def main() -> int:
     play.add_argument("--console", action="append", default=[], help="a console command run as play begins")
     commands.add_parser("health")
     commands.add_parser("keep").add_argument("--quit", action="store_true")
+    commands.add_parser("handover").add_argument("--nonce", required=True)
     get = commands.add_parser("fetch")
     get.add_argument("asset")
     get.add_argument("--branch", required=True)
@@ -614,6 +804,13 @@ def main() -> int:
     options = parser.parse_args()
     if options.command == "web-publish":
         return web_published(options.project_id, options.if_changed, options.keep)
+    if options.command == "handover":
+        said, status = handed_over(options.nonce, project_folder)
+        print(json.dumps(said), flush=True)
+        return status
+    if options.command in PICTURE_COMMANDS and in_daemon():
+        print(json.dumps({"ok": False, "needs": "editor", "error": NEEDS_EDITOR}), flush=True)
+        return 6
     if options.command == "new":
         machine = Machine(folder=project_folder, open=opened, ready=answering, ask=ask)
         made = new_project(options.template, options.name, options.play, machine)

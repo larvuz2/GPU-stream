@@ -60,7 +60,9 @@ which the session counts as use while it runs; a glimpse is waited for.
 
 Exit status: 0 rendered, 1 the editor did not take the job (not running, its
 Remote Control off, or the job refused, with the editor's words), 3 the render
-ended without succeeding, 4 it did not end in time, 5 ffmpeg failed.
+ended without succeeding, 4 it did not end in time, 5 ffmpeg failed, 6 the
+project is open in the daemon, which has no picture to render
+(`{"ok": false, "needs": "editor"}`).
 """
 
 from __future__ import annotations
@@ -269,6 +271,9 @@ def main() -> int:
     parser.add_argument("--from", dest="first", type=int, help="the first frame to render, in the sequence's own numbering")
     parser.add_argument("--to", dest="last", type=int, help="the last frame to render, included")
     options = parser.parse_args()
+    if readiness.open_mode() == "headless":
+        print(json.dumps({"ok": False, "needs": "editor", "error": readiness.NEEDS_EDITOR}), flush=True)
+        return 6
     span = None
     if options.first is not None or options.last is not None:
         span = [options.first if options.first is not None else -(10**9), (options.last + 1) if options.last is not None else 10**9]

@@ -219,7 +219,7 @@ export const comparePages: readonly ContentPage[] = [
       {
         heading: 'Cloud GPU machines and your files',
         paragraphs: [
-          `Moody’s machines come in tiers: ${TIERS}. The agent picks the smallest that does the task, since editing, drafting, and audio need no GPU while renders and Unreal Engine do. Before an app starts, it tells you the tier, its price in credits a minute, and its estimate for the job, and the app starts when you approve.`,
+          `Moody’s machines come in tiers: ${TIERS}. The agent picks the smallest that does the task, since editing, drafting, and audio need no GPU while renders and the Unreal Editor do. Before an app starts, it tells you the tier, its price in credits a minute, and its estimate for the job, and the app starts when you approve.`,
           `Every app of a project opens the same project folder, so they work on the same files, and the project keeps them when the machines stop. A machine idle for ${IDLE_SHUTDOWN_MINUTES} minutes shuts itself down, so a forgotten tab does not run all night. FilmCraft, CADCraft, VectorCraft, and LightCraft can also run inside your browser tab with no cloud machine at all.`,
           'Vagon’s [pricing page](https://vagon.io/cloud-computer/pricing) lists more machine sizes, from CPU-only computers to NVIDIA T4 and A10G GPUs, up to four GPUs, 48 CPU cores, and 192 GB of memory in one computer, at Windows rates that vary by region.',
         ],

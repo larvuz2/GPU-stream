@@ -753,7 +753,8 @@
         "architecture"
       ],
       "source": "https://www.unrealengine.com",
-      "requires_gpu": true
+      "min_memory_gb": 16,
+      "default_tier": "builder"
     },
     {
       "id": "threejs",
@@ -1006,6 +1007,16 @@
       "memory_gb": 4,
       "cost_usd_hour": 0.38,
       "blurb": "Software rendering. Good for modeling, layout, and learning."
+    },
+    {
+      "id": "builder",
+      "name": "Builder",
+      "gpu": null,
+      "vram_gb": 0,
+      "cpu": 4,
+      "memory_gb": 16,
+      "cost_usd_hour": 0.95,
+      "blurb": "No GPU. 4 CPU cores (8 vCPUs) and 16 GB of memory: builds and publishes Unreal games, and runs Blender."
     },
     {
       "id": "t4",

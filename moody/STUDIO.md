@@ -537,7 +537,15 @@ GET    /v1/projects/{pid}                  {project}
 PATCH  /v1/projects/{pid}                  {name?, pinned?, library_sections?} -> {project}
 DELETE /v1/projects/{pid}                  204
 GET    /v1/projects/{pid}/engines          {engines: [Session]}
-POST   /v1/projects/{pid}/engines          {app, tier, region} -> {engine: Session}
+POST   /v1/projects/{pid}/engines          {app, tier, region} -> {engine: Session}. 400 "{App} needs a machine with
+                                           16 GB of memory or more." on a tier short of the app's `min_memory_gb`;
+                                           409 "This project's Unreal Engine is open already: use that one, or
+                                           stop it first." for a second Unreal engine of a project (queued,
+                                           starting, or running), which adds " To watch it work, choose Open
+                                           Unreal Editor." where the open one has no editor picture
+GET    <play site>/healthz                 200 "ok", `Cache-Control: no-store`, with no lookup: how an operator
+                                           checks that an address (the custom domain `MOODY_PLAY_DOMAIN`)
+                                           reaches the play site before players are sent to it
 GET    /v1/projects/{pid}/engines/{sid}/unreal-projects   {projects: [UnrealProject]}; 409 unless a running Unreal engine
 GET    /v1/projects/{pid}/engines/{sid}/clock   {clock: {idle_stop_at, limit_at}}: when the machine stops unused
                                            and when its 8 hours end; reading it is not use. 404, 409 unless running
@@ -556,7 +564,8 @@ ANY    /v1/relay/{connector}/{path}        a machine's request to a connected se
 POST   /v1/sessions                        a start without a plan is refused 402, "Cloud engines and video open
                                            with a plan."; at no credits 402, "You are out of credits. Top up to
                                            start a session."
-POST   /v1/sessions/{sid}/link             {stream?} -> {url}: a fresh link to the desktop, or to the stream named
+POST   /v1/sessions/{sid}/link             {stream?} -> {url}: a fresh link to the desktop, or to the stream named;
+                                           404 for `Unreal` on an Unreal engine without the editor's picture
 DELETE /v1/sessions/{sid}                  stops an engine (existing)
 GET    /v1/projects/{pid}/events?after=N   {events: [Event], more, running}: up to 500 events after N, as a page
                                            polls; `more` on a full page, which the page follows with the next
@@ -618,8 +627,29 @@ POST   /v1/projects/{pid}/web/publish      202 {share, url, build, now}, as `GET
                                            link is made when the first build goes live. 409 "Start Unreal Engine
                                            to publish." with no running Unreal engine, 409 for a project that is
                                            no Unreal project, 409 "Publishing an Unreal game opens once you agree
-                                           to Epic's license." until the account agreed to its current version, 502 where
-                                           the job could not start
+                                           to Epic's license." until the account agreed to its current version, 409
+                                           "Unreal Engine is switching machines; publish once it is done." while
+                                           its Unreal Editor opens or closes, 502 where the job could not start
+POST   /v1/projects/{pid}/unreal/editor    {tier?} -> 202 {handover: UnrealHandover | null, engine: Session}: open
+                                           the Unreal Editor, whose picture needs a machine with a GPU. The
+                                           project's open Unreal engine is replaced by one on `tier` (one of the
+                                           switched-on tiers with a GPU that fit Unreal, the cheapest unless
+                                           named) in a job of its own (`handover_job`): it saves everything and
+                                           quits the editor on the first machine, stops it, waits until its last
+                                           writes reach the workspace Volume, starts the second on the same
+                                           project, and puts its Unreal view on the Screen; `engine` is the one
+                                           that was open. With no Unreal engine open, the editor's machine is
+                                           started directly (`handover: null`, `engine` the one started). Owner
+                                           only (404 otherwise); 409 for a project that is no Unreal project,
+                                           whose editor is open already, whose engine is still starting, whose
+                                           switch is under way, or whose publish is under way ("A publish is
+                                           under way; open the editor once it is live."), and where no machine
+                                           with a GPU is switched on; 400 for a tier without a GPU or unknown;
+                                           402 and 409 as a start; 502 where the job could not start
+DELETE /v1/projects/{pid}/unreal/editor    202 {handover, engine}: close the Unreal Editor, the same switch back
+                                           to Unreal Engine's machine without a GPU (`builder`). 409 where the
+                                           editor is closed already, no Unreal engine is open, or no machine
+                                           without a GPU runs Unreal here; otherwise as `POST`
 GET    /v1/projects/{pid}/library          {sections: [string], assets: [Asset]}
 POST   /v1/projects/{pid}/library          {section, name, tag?, description?, metadata?} -> {asset}
 POST   /v1/projects/{pid}/library/{aid}/media   multipart file -> {asset}
@@ -725,11 +755,22 @@ Project  {id, name, discipline, format, pinned, created_at, updated_at,
           the log (20261205000000_attention.sql): an `ask`, an `approval`, or a `ui` card that waits sets
           `input`; a `user_message` or an `approval_result` clears it; a `turn_end` sets `done` unless it
           is `input`. The sidebar shows it as a dot (amber, or the name's color) on every row but the
-          open one, and re-reads the list every 20 s while the tab is in view and when a turn ends
+          open one, and re-reads the list every 20 s while the tab is in view and when a turn ends,
+          unreal_handover: UnrealHandover | null: the Unreal project's last switch of machines
+          (20261220000000_unreal_handover.sql), null on a database before that migration
+UnrealHandover  {state: "saving" | "stopping" | "starting" | "opening" | "done" | "failed",
+          to: "stream" | "board", from_engine_id, engine_id: string | null, tier, started,
+          ended: string | null, error: string | null}: `to` is the picture the switch is toward,
+          `engine_id` the machine it started once it did, `error` the sentence the person reads.
+          One is under way while not done or failed and younger than 20 minutes
 Session  the existing session shape, with project_id and app, and streams?: [{name, url}]
          for a running engine that streams more than its desktop: an Unreal engine's
          [{name: "Desktop", url}, {name: "Unreal", url}], each link minted for that
-         listing of the engines, and never written to the event log; and clone?:
+         listing of the engines, and never written to the event log; picture?: "stream" |
+         "board" on an Unreal engine, running or not: `stream` on a tier with a GPU, whose
+         editor streams to the Unreal view, `board` on one without, which has no editor
+         picture and no `streams` (its desktop is its only stream), and for which the page
+         draws the Game view: its previews and the play link; and clone?:
          {state: "cloning" | "done" | "failed", path, detail} for a running Unreal
          engine whose machine cloned the project's repository as it started
 UnrealProject  {path, name, engine_association, version: "same" | "older" | "newer"
@@ -767,16 +808,21 @@ Event    {id, turn_id, kind, data, created_at}, kind one of
                                               is the entry as that event left it
            engine        {engine: Session}
            screen        {engine_id, stream}  the agent puts an engine, in one of its
-                                              streams ("Desktop", "Unreal"), on the Screen
+                                              streams ("Desktop", "Unreal"), on the Screen,
+                                              or a `board` Unreal engine's Game view ("Game")
            preview       {engine_id, caption, compare, step?, items: [{kind: "image" | "audio" | "video"
                          | "file", url, name, seconds?, width?, height?, thumb_url?}]}  work in progress the
                                               agent shows: files an engine wrote, or its screen;
                                               `compare` makes two items a before and after pair;
                                               `step: true` marks a look at work in progress,
                                               drawn small, never a version.
+                                              `board: "asset" | "overview"` marks a picture
+                                              `unreal_preview` made, which the Game view shows.
                                               Each `url` is signed for the reading of the log
                                               that returned it, and an item whose file is gone
                                               is left out
+           unreal_handover  UnrealHandover  each step of a switch of machines, the record
+                                              whole, with no turn
            turn_end      {}
            error         {message, limit?: "budget" | "steps"}  `limit` names the limit of the
                                               person's the turn reached, where that is why it
@@ -2345,8 +2391,11 @@ names such an app; no kind's name is written in the page's code.
 ## Contract: a new Unreal game in one call
 
 A person who asks for a game ("make me a racing game", "I want an adventure
-with this character") is playing it after one call of the agent's,
-`unreal_new(template, name)`, on one of six pre-built templates.
+with this character") has it made and open after one call of the agent's,
+`unreal_new(template, name)`, on one of six pre-built templates: playing in
+the Unreal Editor's stream on a machine with a GPU, and on Builder, which has
+none, a game the agent changes, shows in pictures, and publishes for a link
+they play.
 
 - **The registry.** `addons/modal/unreal/templates.json` is the one list of
   templates: each with `id`, `name`, `line` (a sentence a person reads),
@@ -2362,17 +2411,20 @@ with this character") is playing it after one call of the agent's,
   asked (a 400 otherwise). It uses the project's running Unreal engine, waits
   for one that is starting, or starts one through the same start as
   `engine_start` (`Agent.started_engine`, with the same plan and credit
-  refusals), on the tier the agent names or else the first tier with a GPU the
-  deployment switched on (`Sessions.gpu_tiers`). It writes a `screen` event
-  that switches the person to the Unreal view, then runs, from the project's
-  folder, `selkies-modal-unreal-tool new TEMPLATE NAME --play`, which prints
+  refusals), on the tier the agent names or else the first of
+  `Sessions.unreal_tiers` (`builder` where the deployment switched it on). It
+  writes a `screen` event that switches the person to the Unreal view, or to
+  the Game view on a machine without the editor's picture, then runs, from
+  the project's folder, `selkies-modal-unreal-tool new TEMPLATE NAME`, with
+  `--play` only where the engine streams the editor's picture, which prints
   one JSON object last: `ok`, `project_path`, `template`, `prebuilt`,
   `playing`, `seconds` (`copy`, `open`, `play`), and `error`, a sentence on
   failure, which the agent is given as it is. A command with no answer within
   `UNREAL_NEW_SECONDS` is answered with the editor's own report of how far it
   is (`selkies-modal-unreal-mcp status`). The answer carries `engine_id`,
   `project_path`, `template`, `playing`, `prebuilt`, and `seconds` with the
-  machine's phases, `engine_start`, and, once playing, `from_message`.
+  machine's phases, `engine_start`, and, once playing, `from_message`, and
+  `picture`, the engine's.
 - **The time to play.** A game that plays writes its call's `tool_end` with
   `played: {template, prebuilt, seconds: {engine_start, copy, open, play,
   from_message}}`: `from_message` is the seconds from the turn's
@@ -2400,6 +2452,64 @@ with this character") is playing it after one call of the agent's,
   line naming the template and the call it asks for, and the agent calls
   `unreal_new` with it; an answer typed in words is read the same way. Like a
   question, the card is one per turn.
+
+## Contract: Unreal Engine without a picture, and the Unreal Editor
+
+Unreal Engine runs on a machine without a GPU unless the person wants to
+watch it: the editor renders its picture only on a GPU, and building,
+importing, and publishing need none.
+
+- **The tiers.** The catalog's Unreal entry names `min_memory_gb: 16` and
+  `default_tier: "builder"`, a tier without a GPU (4 CPU cores, which Modal
+  counts as 8 vCPUs, and 16 GB). Unreal
+  starts on the switched-on tiers with that memory, the default first and
+  then by cost (`Catalog.unreal_tiers`); a deployment whose `MOODY_TIERS`
+  does not list `builder` starts it on its cheapest such tier with a GPU.
+  The editor's picture is had on those with a GPU
+  (`Catalog.editor_tiers`). An Unreal session's `picture` says which it is:
+  `stream`, or `board`, which streams its desktop alone and for which the
+  page draws the Game view.
+- **One engine per project.** A project has one open Unreal engine: a
+  second start is refused 409, so two machines never write one project.
+  The check is the control plane's and the database does not enforce it,
+  so two starts at the same instant may both pass.
+- **The switch.** `POST`/`DELETE /v1/projects/{pid}/unreal/editor` replace the
+  open engine with one of the other picture (`Sessions.run_handover`, in
+  `handover_job`, 20 minutes at most), recorded in `projects.unreal_handover`
+  and told step by step as `unreal_handover` events. The first machine is
+  asked, from the project's folder, `selkies-modal-unreal-tool handover
+  --nonce N` (N 32 hexadecimal digits of the control plane's own), which
+  saves every package, quits the editor, writes `{"nonce": N}` last to
+  `.moody/handover.json` in the project's folder, and prints one JSON object
+  last (`ok`, `nonce`, `error`), within 300 s. A save that fails ends the
+  switch `failed` with the machine left running. A machine that answers exit
+  2, an image from before the command, is asked `keep --quit` instead (and,
+  older still, `keep`), and its files are given 30 s to reach the Volume in
+  place of the nonce. The machine is then stopped and waited for (180 s),
+  the nonce looked for in `users/<uid>/projects/<pid>/.moody/handover.json`
+  of the control plane's view of the Volume (90 s), the next machine started
+  through the start's own gates (330 s to run), its editor waited for
+  (`selkies-modal-unreal-mcp status --wait 180`), and the Screen switched to
+  its Unreal or Game view. While a switch is under way, a publish is refused
+  and a turn's end publishes nothing.
+- **The agent.** `unreal_editor(action: "open" | "close", tier?)` asks for the
+  switch and answers `{engine_id, picture, state, seconds, note}` once it is
+  over, or after 8 minutes with the state it is in. `unreal_preview(engine_id,
+  what: "asset" | "overview", file?, asset?, name?, caption)` runs, from the
+  project's folder, `selkies-modal-unreal-preview asset <file>`, `unreal-asset
+  <asset>`, or `overview`, with `--name <name>`; `file` must be a path in the
+  project's folder, `asset` match `/Game/[A-Za-z0-9_/.-]{1,200}` with no `..`,
+  and `name` `[a-z0-9-]{1,40}`, each refused before any machine is asked and
+  shell-quoted all the same. The command prints one JSON object last (`ok`,
+  `picture`, `sheet?`, `error`, and facts: `kind`, `name`, `source`, `level`,
+  `actors`, `extent_m`, `triangles`, `size_cm`, `seconds`, `device`), each
+  picture an absolute path in the project's folder, and exits 3 where the
+  editor does not answer. The picture is shown as a `preview` with `board`.
+  `engine_show` takes `Game` for a `board` engine and refuses `Unreal` there;
+  `unreal_open` and `unreal_new` show the Game view there. A turn's state
+  says, of each running Unreal engine, its machine and whether it has the
+  editor's picture, what its editor is doing, the project's play link and
+  last build, and any switch under way.
 
 ## A person's own Anthropic key
 

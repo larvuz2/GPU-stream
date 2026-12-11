@@ -424,7 +424,7 @@ const locked = ((await turnEvents(t4))[0] ?? {}).data as Row;
 check("a turn's message keeps the card it locks in", locked.text === "this one" && JSON.stringify(locked.ui) === '{"ui_id":"card-1","value":{"pick":2}}', locked);
 check("every kind of event the agent writes is taken", (await refused(
   `insert into project_events (project_id,turn_id,kind) select '${pa.id}','${String(t4)}',kind from unnest(array[
-    'thinking','screen','preview','agent','ui','usage','message_read','artifact','game']) kind`)) === null);
+    'thinking','screen','preview','agent','ui','usage','message_read','artifact','game','unreal_handover']) kind`)) === null);
 check("a kind nothing writes is refused", /project_events_kind_check/.test(await refused(
   `insert into project_events (project_id,turn_id,kind) values ('${pa.id}','${String(t4)}','note')`) ?? ""));
 
@@ -679,6 +679,21 @@ check("a build id is a time of its shape, and never a path", /check/.test(await 
   && (await refused("update projects set web_build=$1 where id=$2", [{ ...live, previous: "20261206-170000" }, pa.id])) === null
   && (await refused("update projects set web_build=$1 where id=$2", [{ ...live, state: "building", id: null }, pa.id])) === null);
 await db.exec(`update projects set web_build=null where id='${pa.id}'`);
+// An Unreal project's switch of machines: none until its first, a record of its steps, toward one of two pictures.
+const handover = { state: "saving", to: "stream", from_engine_id: "e-1", engine_id: null, tier: "t4", started: "2026-12-11T19:00:00Z", ended: null, error: null };
+check("a project starts with no switch of machines", (await one("select unreal_handover from projects where id=$1", [pa.id])).unreal_handover === null);
+check("a switch's record is kept as it is written, through to its end",
+  (await refused("update projects set unreal_handover=$1 where id=$2", [handover, pa.id])) === null
+  && (await one("select unreal_handover->>'state' state from projects where id=$1", [pa.id])).state === "saving"
+  && (await refused("update projects set unreal_handover=$1 where id=$2", [{ ...handover, state: "done", engine_id: "e-2", ended: "2026-12-11T19:02:00Z" }, pa.id])) === null
+  && (await refused("update projects set unreal_handover=$1 where id=$2", [{ ...handover, to: "board", state: "failed", error: "It did not stop." }, pa.id])) === null);
+check("a switch is in one of its six states, toward a stream or a board, and an object",
+  /check/.test(await refused("update projects set unreal_handover=$1 where id=$2", [{ ...handover, state: "paused" }, pa.id]) ?? "")
+  && /check/.test(await refused("update projects set unreal_handover=$1 where id=$2", [{ ...handover, to: "desktop" }, pa.id]) ?? "")
+  && /check/.test(await refused("update projects set unreal_handover='[]' where id=$1", [pa.id]) ?? "")
+  && /check/.test(await refused("update projects set unreal_handover=$1 where id=$2", [{ state: "saving" }, pa.id]) ?? "")
+  && /check/.test(await refused("update projects set unreal_handover=$1 where id=$2", [{ to: "stream" }, pa.id]) ?? ""));
+await db.exec(`update projects set unreal_handover=null where id='${pa.id}'`);
 check("one Epic connection per user", /duplicate key/.test(await refused(`insert into epic_connections (user_id,login,token_encrypted) values ('${A}','x','y')`) ?? ""));
 const pc = await one("insert into projects (user_id,name,discipline) values ($1,'Gone','media') returning *", [A]);
 const ec = await one("select * from moody_request_session($1,'blender','cpu','auto',1,5,$2)", [A, pc.id]);

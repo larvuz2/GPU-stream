@@ -187,7 +187,8 @@ and set:
 | --- | --- |
 | `SUPABASE_URL` | The project's URL |
 | `SUPABASE_SECRET_KEY` | Its secret key (`sb_secret_...`; a legacy `service_role` key works too), which never leaves this Secret |
-| `MOODY_TIERS` | The tier ids users may start, `cpu` unless set; add `t4,l4,a10` once the Modal account can start GPUs |
+| `MOODY_TIERS` | The tier ids users may start, `cpu` unless set; add `builder`, the machine without a GPU Unreal Engine starts on, and `t4,l4,a10` once the Modal account can start GPUs. Without `builder`, Unreal starts on the cheapest GPU tier listed |
+| `MOODY_PLAY_URL` | The play site's address the shared Unreal games' pages send players to, Modal's own address of the `play` function unless set. Pin it to that address before attaching a custom domain, and change it to `https://<domain>` once `<domain>/healthz` answers `ok` |
 | `MOODY_CAPACITY` | Sessions that may run at once across all users, `10` unless set; more are queued |
 | `MOODY_SITE_URL` | The site's address, which a finished payment returns to |
 | `MOODY_PIN_REGIONS` | `false` to let Modal place every session; unset, a session whose user picked a region is pinned to it, which Modal bills at a higher rate, and one left on automatic is not |
@@ -369,11 +370,17 @@ connects Epic again, and deleting it when they disconnect Epic; a named Secret
 keeps the layer that pulls the engine cached
 per user, where one made for each start would pull it again every time.
 
-Either way, a GPU tier with NVENC: the editor renders off screen on the GPU and streams itself. Inside the image, the
-Unreal project the session opens needs the Python Editor Script Plugin and the
-Remote Control API plugin, with `addons/modal/unreal/DefaultRemoteControl.ini`
-in its `Config` folder, so Blender's Send to Unreal can ask the editor to import
-(`addons/modal/unreal/send_to_unreal.py`). What is open with Epic before the
+Either way, Unreal Engine runs on the `builder` tier, which has no GPU, and
+opens a project there with no picture of the editor, with Moody's engine
+plugin (`addons/modal/unreal/plugin`, built into the image) serving the
+agent's tools; the deployment lists `builder` in `MOODY_TIERS` for that. The
+Unreal Editor's picture needs a GPU tier with NVENC, where the editor renders
+off screen on the GPU and streams itself; the person opens it on request,
+which moves the project to that machine (`UNREAL.md`, Building without a
+picture). In the editor, Blender's Send to Unreal asks it to import through
+its Python Editor Script Plugin and Remote Control API plugin, with
+`addons/modal/unreal/DefaultRemoteControl.ini` in the project's `Config`
+folder (`addons/modal/unreal/send_to_unreal.py`). What is open with Epic before the
 editor is offered to the public is listed in `UNREAL.md`, Epic's license.
 
 Then deploy, and build every engine's session image:
@@ -381,6 +388,17 @@ Then deploy, and build every engine's session image:
 ```bash
 addons/modal/selkies-modal modal deploy moody/control/app.py
 ```
+
+To serve the shared Unreal games at a domain of your own (`play.moody.tools`),
+deploy with `MOODY_PLAY_DOMAIN` set to it in the shell that deploys (not the
+Secret: Modal reads it as it registers the `play` function), after pinning
+`MOODY_PLAY_URL` above to Modal's address so no player is sent to the domain
+before it answers. The domain is added and verified in the Modal workspace's
+settings (Custom Domains) first, with the DNS records Modal shows; a deploy
+naming a domain the workspace has not verified fails. Once
+`https://<domain>/healthz` answers `ok`, set `MOODY_PLAY_URL` to
+`https://<domain>`. Deploying without it serves the site at Modal's address
+alone.
 
 ```bash
 addons/modal/selkies-modal build
@@ -538,7 +556,8 @@ Plans and top-ups have run only against a scripted Stripe
 (`control/scripted_stripe.py`), not yet against Stripe itself. Regions are a
 broad choice (`us`, `eu`, `ap`) the user makes; nothing measures latency to
 pick one. The GPU tiers are switched off until the Modal account can start
-GPUs, and the session has not been run on one.
+GPUs; Unreal Engine builds on `builder` without one, and only the Unreal
+Editor's picture waits on them.
 
 The Studio's backend has run only against its tests' stand-ins: not yet against
 Anthropic, GitHub, or Supabase Storage, and against fal only for sound, where

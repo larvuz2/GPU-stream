@@ -19,6 +19,8 @@ import game from '../../../../game.json' with { type: 'json' };
 import {
   brand,
   catalog,
+  defaultTier,
+  editorTier,
   findApp,
   IDLE_SHUTDOWN_MINUTES,
   liveApps,
@@ -58,11 +60,17 @@ const BLENDER = app('blender');
 /** Unreal Engine, as the catalog offers it. */
 const UNREAL = app('unreal');
 
+/** The size Unreal Engine builds on by default, without a GPU. */
+const UNREAL_BUILDS = defaultTier(UNREAL, null);
+
+/** The size the Unreal Editor opens on: the cheapest GPU size Unreal Engine fits. */
+const UNREAL_EDITOR = editorTier(UNREAL, null);
+
 /** The Three.js game, as the catalog offers it. */
 const THREE = app('threejs');
 
 /**
- * A machine size in a phrase, such as "Studio, an NVIDIA T4 with 16 GB of video memory, 4 vCPUs,
+ * A machine size in a phrase, such as "Studio, an NVIDIA T4 with 16 GB of video memory, 4 CPU cores,
  * and 16 GB of memory".
  *
  * @param tier The size.
@@ -70,8 +78,8 @@ const THREE = app('threejs');
  */
 function machine(tier: Tier): string {
   return tier.gpu === null
-    ? `${tier.name}, with no GPU, ${tier.cpu} vCPUs, and ${tier.memory_gb} GB of memory`
-    : `${tier.name}, an NVIDIA ${tier.gpu} with ${tier.vram_gb} GB of video memory, ${tier.cpu} vCPUs, and ${tier.memory_gb} GB of memory`;
+    ? `${tier.name}, with no GPU, ${tier.cpu} CPU cores, and ${tier.memory_gb} GB of memory`
+    : `${tier.name}, an NVIDIA ${tier.gpu} with ${tier.vram_gb} GB of video memory, ${tier.cpu} CPU cores, and ${tier.memory_gb} GB of memory`;
 }
 
 /**
@@ -1030,10 +1038,10 @@ export const enginePages: readonly ContentPage[] = [
     keyword: 'unreal engine online',
     title: `Unreal Engine Online: The Editor in a Browser | ${brand} AI`,
     description:
-      'Run the Unreal Engine editor on a cloud GPU in a browser tab, with Blender beside it, your GitHub project, and an AI agent that works in it through Unreal MCP.',
+      'Build an Unreal Engine game in a browser tab with an AI agent, your GitHub project, and Blender beside it, and open the editor on a cloud GPU when you want it.',
     eyebrow: 'Unreal Engine online',
-    h1: 'Unreal Engine online: the editor on a cloud GPU, in your browser',
-    lede: `${brand} runs the Unreal Engine ${UNREAL.version} editor on a cloud GPU machine and streams it to your browser, with Blender installed beside it, so a Mac, a Chromebook, or a light laptop can open a real Unreal project. ${brand}’s agent can work in the editor through Epic’s Unreal MCP while you watch. ${unrealFork(brand)}`,
+    h1: 'Unreal Engine online: your game and its editor, in your browser',
+    lede: `${brand} runs Unreal Engine ${UNREAL.version} on a cloud machine, with Blender installed beside it, so a Mac, a Chromebook, or a thin laptop can open a real Unreal project. ${brand}’s agent builds in it through Epic’s Unreal MCP and shows you the level from above and every model it brings in; when you want the editor itself, it opens on a cloud GPU and streams to your tab. ${unrealFork(brand)}`,
     start: {
       discipline: 'games',
       format: 'Unreal Engine game',
@@ -1050,14 +1058,14 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'Can you run Unreal Engine in a browser?',
         paragraphs: [
-          `Not on its own: the Unreal Editor is a desktop application that needs a strong GPU. ${brand} runs Epic’s Linux editor on a cloud machine with an NVIDIA GPU, renders it off screen there, and streams the editor’s picture to your tab over WebRTC. Your device plays the stream and sends your input, so Unreal Engine on a Mac, an iPad, or a Chromebook becomes a matter of opening a page.`,
+          `Not on its own: the Unreal Editor is a desktop application, and drawing it needs a strong GPU. ${brand} runs Epic’s Linux engine on a cloud machine instead. While the agent builds, the machine needs no GPU, and the Screen panel shows the game: the newest map of the level from above, pictures of the models in it, and a Play button once the game is published. Open Unreal Editor moves the project to a machine with an NVIDIA GPU, which draws the editor off screen and streams its picture to your tab over WebRTC. Your device plays the stream and sends your input, so Unreal Engine on a Mac, an iPad, or a Chromebook becomes a matter of opening a page.`,
           `${brand} is not affiliated with Epic Games. Unreal Engine is Epic’s, under Epic’s license to you, which you agree to before you publish a game made with it; see [Epic’s Unreal Engine site](${UNREAL.source}) for its terms.`,
         ],
       },
       {
         heading: 'What the Unreal machine comes with',
         paragraphs: [
-          `Unreal needs a GPU size: ${GPU_LIST}. The machine streams two views, which you switch between with a toggle on the Screen panel (Alt+1 and Alt+2): Desktop, with the project’s files, Firefox, Blender with a Send to Unreal panel, and a GitHub client with Git LFS; and Unreal, the editor’s own stream.`,
+          `Unreal Engine builds on ${UNREAL_BUILDS === undefined ? CPU_NAMES : machine(UNREAL_BUILDS)}, and the Unreal Editor opens on a GPU size: ${GPU_LIST}. Opening it saves your work, moves the project to ${UNREAL_EDITOR?.name ?? 'the GPU size'}, and reopens it in the editor in a minute or two; Close Unreal Editor moves it back to building at the lower rate. The Screen panel has two views, which you switch between with a toggle (Alt+1 and Alt+2): Desktop, with the project’s files, Firefox, Blender with a Send to Unreal panel, and a GitHub client with Git LFS; and Game while the agent builds, or Unreal, the editor’s own stream, while the editor is open.`,
         ],
       },
       {
@@ -1070,7 +1078,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'An AI agent in the Unreal Editor',
         paragraphs: [
-          'The agent works in the open editor through Epic’s Unreal MCP, which has over a hundred toolsets: actors, assets, levels, materials, meshes, Blueprints, Sequencer, Control Rig, Niagara, PCG, UI, the log, and more. It inspects with those, builds and renders sequences, and asks before it changes your team’s levels, settings, or assets. It shows the result with tools of its own on the machine: a catalog of the characters and props, turntables, a level flythrough, a 4K still, mood variants, a playtest, and a health report, each a quick glimpse before the full render.',
+          'The agent works in Unreal Engine through Epic’s Unreal MCP, whether or not the editor is open to you, which has over a hundred toolsets: actors, assets, levels, materials, meshes, Blueprints, Sequencer, Control Rig, Niagara, PCG, UI, the log, and more. It inspects with those, builds and renders sequences, and asks before it changes your team’s levels, settings, or assets. It shows the result with tools of its own on the machine: a catalog of the characters and props, turntables, a level flythrough, a 4K still, mood variants, a playtest, and a health report, each a quick glimpse before the full render.',
           `Models come from Blender on the same machine through Send to Unreal, which exports the selection and asks the editor to import it. For a quick browser game with no editor at all, see the [three.js game editor](/three-js-editor/) and [AI game maker](/ai-game-maker/).`,
         ],
       },
@@ -1084,7 +1092,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'Unreal Engine online: time, cost, and limits',
         paragraphs: [
-          `A GPU machine takes about two minutes to be ready, the editor answers about a minute after it starts, and its shaders go on compiling for minutes after that. The editor saves everything and quits when the machine stops, whether after ${IDLE_SHUTDOWN_MINUTES} idle minutes, at your word, or at eight hours, and the next start reopens what was open.`,
+          `A machine takes about two minutes to be ready, Unreal Engine answers about a minute after it starts, and its shaders go on compiling for minutes after that. Unreal Engine saves everything and quits when the machine stops, whether after ${IDLE_SHUTDOWN_MINUTES} idle minutes, at your word, or at eight hours, and the next start reopens what was open.`,
           `Machines spend credits by the minute at the rate the studio shows before one starts; new accounts start with ${START_CREDITS} free credits, and the [pricing page](/pricing/) has the plans. The machine runs Linux, so Windows builds of your game are still packaged on your own computers.`,
         ],
       },
@@ -1095,16 +1103,16 @@ export const enginePages: readonly ContentPage[] = [
         body: 'Pick the Unreal Engine game kind, and link your team’s repository if you have one.',
       },
       {
-        title: 'Start Unreal on a GPU',
-        body: 'The machine starts with the editor installed and clones your repository.',
+        title: 'Start Unreal Engine',
+        body: 'The machine starts with Unreal Engine installed and clones your repository.',
       },
       {
         title: 'Open the project',
-        body: 'The agent describes what it found and opens the project; the Screen switches to the editor.',
+        body: 'The agent describes what it found and opens the project; the Screen shows the level from above and the models in it.',
       },
       {
         title: 'Build with the agent',
-        body: 'Work in the editor yourself or ask the agent, which works through Unreal MCP, shows glimpses, and asks before changing your team’s work.',
+        body: 'Ask the agent, which works through Unreal MCP, shows glimpses, and asks before changing your team’s work; open the Unreal Editor on a GPU to work in it yourself.',
       },
       {
         title: 'Share a playable link',
@@ -1115,7 +1123,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         question: 'Can I use Unreal Engine on a Mac or Chromebook?',
         answer:
-          'Yes, through the browser. The editor runs on a Linux machine with an NVIDIA GPU in the cloud, and your Mac or Chromebook shows its stream, so the computer’s own graphics do not limit it.',
+          'Yes, through the browser. Unreal Engine runs on a Linux machine in the cloud; when you open the Unreal Editor, it moves to one with an NVIDIA GPU and your Mac or Chromebook shows its stream, so the computer’s own graphics do not limit it.',
       },
       {
         question: 'Do I need an Epic Games account?',
@@ -1295,7 +1303,7 @@ export const enginePages: readonly ContentPage[] = [
       {
         heading: 'GPU and CPU machine sizes',
         paragraphs: [
-          `You pick a size when an app starts. ${CPU_NAMES} has no GPU, for modeling, layout, editing, and light work; the GPU sizes render, and Unreal Engine needs one:`,
+          `You pick a size when an app starts. ${CPU_NAMES} has no GPU, for modeling, layout, editing, and building an Unreal Engine game; the GPU sizes render and open the Unreal Editor:`,
         ],
         bullets: catalog.tiers.map((tier) => `${machine(tier)}.`),
       },

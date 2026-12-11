@@ -17,6 +17,14 @@ something the person looks at, it ends with a Moody tool. A question about the p
 change, goes through MCP. Never rebuild a turntable or a shot from fifty MCP calls: `turntable` and
 `shot` do it in one.
 
+**On Builder, the machine without the editor's picture**, the same MCP server answers on the same
+project, with Moody's scene tools beside Epic's (`headless_inspect_scene`, `headless_upsert_actor`,
+`headless_apply_scene`, `headless_import_asset`, `headless_save_all`, and the rest; the skill lists
+them). Moody's picture tools answer `needs: editor` there, so a request that ends in a picture ends
+with `unreal_preview` or the published game instead. Epic's toolsets that capture or show the view
+(`SceneCaptureToolset`), act on the editor's windows (`WidgetExecutor`, Slate), or play in the
+editor need the Unreal Editor; the rest work. Save with `headless_save_all`.
+
 ## Calling it
 
 Steps 1 to 3 need no engine. Without `engine_id` they answer at once from the catalog of every
@@ -67,7 +75,7 @@ These toolset names were checked on this machine's Unreal 5.9.
 | Interface | `UMGEditor.WidgetBlueprintEditorSubsystem`, `MVVMToolset.MVVMToolset`, `WidgetExecutor.WidgetExecutorSubsystem` (acts on the live interface: pointer, keyboard, focus), `CommonUIToolset.CommonUIToolset` |
 | Gameplay | `GameplayTagsToolset`, `GASToolsets.*`, `AIModuleToolset.BehaviorTreeToolset`, `state_tree_toolset.state_tree.StateTreeToolset`, `NavMeshToolset`, `PhysicsToolsets.PhysicsAssetToolset`, `InputToolset`, `CheatsToolset` |
 | Why something fails, how fast it runs | `Engine.LogSubsystem` (`GetLogEntries`), `Engine.ConsoleSubsystem`, `AutomationTestToolset`, `PerfToolset.StatsToolset`, `PerfToolset.GpuProfilerToolset`, `PerfToolset.CsvProfilerToolset`, `PerfToolset.MemoryToolset` |
-| A picture of the editor now | `SceneCaptureToolset.SceneCaptureToolset` (`CaptureActiveEditorView`, `CaptureEditorViewport`, `Capture`) |
+| A picture of the editor now (the Unreal Editor only) | `SceneCaptureToolset.SceneCaptureToolset` (`CaptureActiveEditorView`, `CaptureEditorViewport`, `Capture`) |
 | The project itself | `ConfigSettingsToolset`, `PluginToolset`, `SourceControl.SourceControlHelpers`, `LiveCodingToolset` |
 | Undo | `EditorToolset.UndoHistoryToolset` |
 | Epic's own guidance | `ToolsetRegistry.AgentSkillToolset` (`ListSkills`, `GetSkills`). Read the matching one before a large edit in an area you have not worked in yet: Blueprint graphs, Niagara, PCG. |
@@ -109,8 +117,8 @@ These toolset names were checked on this machine's Unreal 5.9.
   - Ask before an edit they did not ask for (`ask_user`).
   - Never delete their assets, and never rewrite their levels to show something; show it with
     Moody's tools under `/Game/Moody`.
-- **Save what you change.** A write lives in the editor until it is saved (`SaveAsset`,
-  `SaveActor`). The machine also saves everything as it stops.
+- **Save what you change.** A write lives in the engine until it is saved (`SaveAsset`,
+  `SaveActor`, or `headless_save_all` for everything). The machine also saves everything as it stops.
 - **Prefer a dedicated tool.** `PythonScriptingTools` and `Engine.ConsoleSubsystem` can do
   anything; use them only when no dedicated tool does the job.
 - **A Python script never blocks the editor.** `execute_python` refuses `time.sleep`; wait with
