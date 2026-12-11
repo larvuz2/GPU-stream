@@ -69,6 +69,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import json
 import os
 import re
@@ -278,6 +279,10 @@ UNREAL_ROOT = "/opt/unreal"
 # The folder of the workspace Volume that keeps Epic's Linux downloads of the editor, which every Unreal
 # session's image is unpacked from (`editor_layer`), and the name Epic gives them
 UNREAL_EDITOR_FOLDER = "shared/unreal"
+# Where the Volume keeps the store of pre-built game templates, a folder per engine (unreal/templates.py), and where
+# the Unreal image has it
+UNREAL_TEMPLATE_FOLDER = "shared/unreal/templates"
+UNREAL_TEMPLATE_STORE = "/opt/unreal-templates"
 UNREAL_EDITOR_ARCHIVE = re.compile(r"Linux_Unreal_Engine_[0-9A-Za-z._-]+\.zip")
 # The words of a download's tag that make it a pre-release, which its version's release outranks (`editor_archive_rank`)
 UNREAL_PRERELEASE_TAG = re.compile(r"preview|(?<![a-z])rc(?![a-z])|beta|alpha|early", re.IGNORECASE)
@@ -343,6 +348,11 @@ STUDIO_ROOT = "/opt/studio"
 
 # Where the Cut Room is installed in its image, and the log of its commands a session shows on its screen
 CUTROOM_ROOT = "/opt/cutroom"
+# Where the agent's workspace (the Cut Room's image) holds the skills Moody takes from Anthropic's repository, the
+# folder its overlays name to the agent (`WORKSPACE_SKILLS` in moody/control/definitions.py), and the npm packages
+# their recipes require, which `NODE_PATH` names (`with_skills`)
+SKILLS_ROOT = "/opt/moody-skills"
+SKILLS_NODE = "/opt/moody-skills-node"
 CUTROOM_LOG = "/tmp/selkies-modal/cutroom.log"
 
 # Where HyperFrames is installed in its image, and the log a session shows on its screen until a preview is on it
@@ -531,7 +541,7 @@ def session_image(app: str = "blender") -> modal.Image:
     """
     if app == "unreal":
         archive = unreal_editor_archive()
-        base = emscripten_layer(editor_layer(archive)) if archive else modal.Image.from_registry(BASE_IMAGE)
+        base = templates_layer(emscripten_layer(editor_layer(archive))) if archive else modal.Image.from_registry(BASE_IMAGE)
         return with_session(unreal_desktop(base), app)
     if app == "cutroom":
         return with_session(cutroom_image(), app)
@@ -693,16 +703,19 @@ def cutroom_image() -> modal.Image:
     - **The motion styles' assets** (`with_motion_assets`): the fonts, line
       icons, and map data `cutroom motion` draws with, pinned and checked as
       the tools are.
+    - **The skills taken from upstream** (`with_skills`), since the agent's
+      own workspace runs this image: their files at `SKILLS_ROOT`, and the
+      programs and Node packages their recipes call.
 
     The session's screen is a terminal on the log of those commands
     (`cutroom/autostart`), until the versions page is put over it. The layers
     are ordered by how often they change: the tools (`cutroom_tools`), v2,
-    the motion assets, then the small files and the scripts, so a changed
-    script rebuilds a layer of kilobytes.
+    the motion assets, the skills, then the small files and the scripts, so a
+    changed script rebuilds a layer of kilobytes.
     """
     cutroom = HERE / "cutroom"
     return (
-        with_motion_assets(with_v2(cutroom_tools()))
+        with_skills(with_motion_assets(with_v2(cutroom_tools())))
         .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)
         .add_local_file(cutroom / "autostart", "/etc/xdg/openbox/autostart", copy=True)
         .add_local_file(cutroom / "run.sh", "/usr/local/bin/cutroom", copy=True)
@@ -806,6 +819,78 @@ def with_motion_assets(image: modal.Image) -> modal.Image:
         .dockerfile_commands(
             f"RUN {install} map {CUTROOM_NATURAL_EARTH_VERSION} {CUTROOM_NATURAL_EARTH_LICENSE_SHA256} {converter} {layers}",
             f"RUN {install} verify {CUTROOM_LUCIDE_ICONS} {converter}",
+        )
+    )
+
+
+def upstream_skills() -> tuple[Path, Path]:
+    """The skills Moody takes from Anthropic's repository, and the tool that checks them: their folder and the tool's file.
+
+    Both are where the repository keeps them (`moody/skills-upstream`,
+    `moody/control/upstream_skills.py`) when this runs from a checkout, as
+    `selkies-modal` does, or where the control plane's image carries them
+    beside this file's own copy (`carried` in moody/control/app.py), so the
+    image a session runs is given the tree the agent's text is read from.
+
+    Raises:
+        FileNotFoundError: Neither place holds them.
+    """
+    for tree, checker in (
+        (HERE.parent.parent / "moody" / "skills-upstream", HERE.parent.parent / "moody" / "control" / "upstream_skills.py"),
+        (HERE.parent / "skills-upstream", HERE.parent / "upstream_skills.py"),
+    ):
+        if (tree / "lock.json").is_file() and checker.is_file():
+            return tree, checker
+    raise FileNotFoundError(f"no moody/skills-upstream with its lock and checker beside {HERE}")
+
+
+def with_skills(image: modal.Image) -> modal.Image:
+    """`image`, the Cut Room's, with the skills Moody takes from upstream and what their recipes call.
+
+    The agent's workspace runs the Cut Room's image, and the overlays of
+    those skills tell the agent their scripts are at
+    `SKILLS_ROOT/<name>` there and that their programs are installed
+    (`skills/install.sh` documents each step):
+
+    - **Programs:** LibreOffice without its windows, Poppler, qpdf, Tesseract,
+      ImageMagick, and the fonts that render Office's Calibri and Cambria to
+      their widths; then Node.js at HyperFrames' pin.
+    - **npm packages:** `skills/package-lock.json`, the packages the recipes
+      `require` as preinstalled, at `SKILLS_NODE`, which `NODE_PATH` names.
+    - **The skills' files:** `moody/skills-upstream/anthropic` copied to
+      `SKILLS_ROOT`, read-only, and checked by `upstream_skills.py --check`
+      against the lock, so the build fails unless the image holds the tree
+      the control plane reads the skills' text from. A sync of upstream
+      changes this layer and the ones above it alone.
+
+    Their Python packages are the studio's (`with_studio_python`). The last
+    step converts a document with the skills' own LibreOffice wrapper, draws
+    it with Poppler, and requires every npm package from outside its folder.
+    """
+    skills = HERE / "skills"
+    install = f"sh {SHARE}/skills/install.sh"
+    tree, checker = upstream_skills()
+    return (
+        image.add_local_file(skills / "install.sh", f"{SHARE}/skills/install.sh", copy=True)
+        .dockerfile_commands(
+            f"RUN selkies-privileged-files run {install} packages",
+            f"RUN sh {SHARE}/hyperframes/install.sh node {HYPERFRAMES_NODE_VERSION} {HYPERFRAMES_NODE_SHA256}",
+        )
+        .add_local_file(skills / "package.json", f"{SKILLS_NODE}/package.json", copy=True)
+        .add_local_file(skills / "package-lock.json", f"{SKILLS_NODE}/package-lock.json", copy=True)
+        .dockerfile_commands(
+            f"RUN {install} node {SKILLS_NODE}",
+            # pnpm 11 ends a command with an error where it skipped a package's install script, which it does
+            # unless told to run one; off, it says so and goes on, still running none, as pnpm 10 did and the
+            # web-artifacts-builder's scripts expect
+            f"ENV NODE_PATH={SKILLS_NODE}/node_modules pnpm_config_strict_dep_builds=false",
+        )
+        .add_local_file(checker, f"{SHARE}/skills/upstream_skills.py", copy=True)
+        .add_local_file(tree / "lock.json", f"{SHARE}/skills/lock.json", copy=True)
+        .add_local_dir(tree / "anthropic", SKILLS_ROOT, copy=True, ignore=["**/__pycache__"])
+        .dockerfile_commands(
+            f"RUN {install} files {SKILLS_ROOT} {SHARE}/skills/lock.json {SHARE}/skills/upstream_skills.py",
+            f"RUN {install} verify {SKILLS_ROOT} {SKILLS_NODE}",
         )
     )
 
@@ -1052,6 +1137,10 @@ def unreal_desktop(image: modal.Image) -> modal.Image:
         .add_local_file(unreal / "unreal_tool.py", "/usr/local/bin/selkies-modal-unreal-tool", copy=True)
         .add_local_file(unreal / "fetch.py", f"{SHARE}/unreal/fetch.py", copy=True)
         .add_local_file(unreal / "web_publish.py", f"{SHARE}/unreal/web_publish.py", copy=True)
+        # The game templates a new project starts from, and the build of their store (unreal/templates.py)
+        .add_local_file(unreal / "templates.json", f"{SHARE}/unreal/templates.json", copy=True)
+        .add_local_file(unreal / "templates.py", f"{SHARE}/unreal/templates.py", copy=True)
+        .add_local_file(unreal / "templates_store.py", "/usr/local/bin/selkies-modal-unreal-templates", copy=True)
         # Beside it, for the Git environment it shares with the clone at start
         .add_local_file(unreal / "clone.py", f"{SHARE}/unreal/clone.py", copy=True)
         # Epic's Unreal MCP in the open editor, for the agent's commands (unreal/mcp.py)
@@ -1133,6 +1222,57 @@ def editor_layer(archive: str, folder: str = UNREAL_EDITOR_FOLDER) -> modal.Imag
             f"sh {SHARE}/unreal/unpack.sh /mnt/unreal/{archive} {UNREAL_ROOT}",
             volumes={"/mnt/unreal": volume.with_mount_options(sub_path=f"/{folder}", read_only=True)},
         )
+    )
+
+
+def template_store_stamp(folder: str = UNREAL_TEMPLATE_FOLDER) -> str | None:
+    """What identifies the store of pre-built templates on the Volume: a digest of each engine's `store.json`, or None.
+
+    `store.json` is written last by each build (`unreal/templates_store.py`),
+    so a rebuilt store has a new stamp and the image's layer of it is made
+    again, and an unchanged one keeps the cached layer.
+    """
+    volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
+    try:
+        engines = sorted(PurePosixPath(entry.path).name for entry in volume.listdir(f"/{folder}"))
+    except modal.exception.NotFoundError:
+        return None
+    digest = hashlib.sha256()
+    found = False
+    for engine in engines:
+        try:
+            digest.update(engine.encode() + b"\0" + b"".join(volume.read_file(f"/{folder}/{engine}/store.json")))
+            found = True
+        except (modal.exception.NotFoundError, FileNotFoundError):
+            continue
+    return digest.hexdigest()[:16] if found else None
+
+
+def templates_layer(image: modal.Image, folder: str = UNREAL_TEMPLATE_FOLDER) -> modal.Image:
+    """`image` with the store of pre-built game templates copied from the Volume into `UNREAL_TEMPLATE_STORE`, where there is one.
+
+    The store holds each template opened once, with the derived data cache
+    the editor compiled for them, under a folder per engine version and
+    changelist (`unreal/templates.py`), built by `unreal-templates`. It is a
+    layer of the image rather than a folder of the Volume each machine
+    mounts, as the editor is: `selkies-modal-unreal-tool new` copies a project
+    out of it and the editor reads its cache file by file, from the image's
+    disk on every machine, with nothing mounted beyond the person's own
+    workspace. It is owned by root and not writable, so the editor reads its
+    cache and writes none to it. The layer sits above the editor's and the
+    web SDK's, below the desktop's, which change more often, and is made again
+    when the store's stamp changes (`template_store_stamp`); without a store
+    it is no layer at all, and `new` assembles from Epic's templates.
+    """
+    stamp = template_store_stamp(folder)
+    if stamp is None:
+        return image
+    volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
+    return image.run_commands(
+        f"mkdir -p {UNREAL_TEMPLATE_STORE} && cp -a /mnt/templates/. {UNREAL_TEMPLATE_STORE}/ && "
+        f"rm -rf {UNREAL_TEMPLATE_STORE}/*/.building && chown -R root:root {UNREAL_TEMPLATE_STORE} && "
+        f"chmod -R a-w,a+rX {UNREAL_TEMPLATE_STORE} && echo templates {stamp}",
+        volumes={"/mnt/templates": volume.with_mount_options(sub_path=f"/{folder}", read_only=True)},
     )
 
 
@@ -2362,6 +2502,55 @@ def unreal_editor(args: argparse.Namespace) -> int:
     return 0
 
 
+def unreal_templates(args: argparse.Namespace) -> int:
+    """Build the store of pre-built game templates for the Unreal image's editor, then the image with it.
+
+    A machine of the Unreal image, with a GPU and the store's folder of the
+    Volume (`UNREAL_TEMPLATE_FOLDER`) mounted and nothing else of it, runs
+    `selkies-modal-unreal-templates build` there (`unreal/templates_store.py`):
+    each template assembled, opened, played, and left to compile, then kept
+    with its cache under the editor's version and changelist. The image is
+    built after, with the store as a layer (`templates_layer`). Run it after
+    `unreal-editor` installs a new engine, since a store is read only by the
+    engine it was built with, then deploy the control plane.
+    """
+    if unreal_editor_archive() is None:
+        raise SystemExit("selkies-modal: no download of the editor is kept yet (unreal-editor), so there is nothing to build templates with")
+    app = modal.App.lookup(APP_NAME, create_if_missing=True)
+    image = session_image("unreal").build(app)
+    volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
+    store = "/mnt/templates"
+    only = " ".join(f"--only {shlex.quote(name)}" for name in args.only)
+    say(f"building the templates on a {args.gpu} machine into {UNREAL_TEMPLATE_FOLDER}/ on the Volume")
+    started = time.monotonic()
+    sandbox = modal.Sandbox.create(
+        "sh",
+        "-c",
+        f"chown 1000:1000 {store} && exec setpriv --reuid=1000 --regid=1000 --init-groups env HOME=/home/ubuntu "
+        f"selkies-modal-unreal-templates build --store {store} {only}",
+        app=app,
+        image=image,
+        gpu=args.gpu,
+        cpu=(8.0, 24.0),
+        memory=32768,
+        timeout=4 * 3600,
+        volumes={store: volume.with_mount_options(sub_path=f"/{UNREAL_TEMPLATE_FOLDER}")},
+        tags={"session": "unreal-templates", "app": "unreal"},
+    )
+    for line in sandbox.stderr:
+        print(line, end="", file=sys.stderr)
+    outcome = sandbox.stdout.read()
+    sandbox.wait()
+    print(outcome, end="")
+    if sandbox.returncode != 0:
+        raise SystemExit(f"selkies-modal: the templates did not all build (status {sandbox.returncode}); the image was not built")
+    say(f"the templates built in {time.monotonic() - started:.0f} s; building the Unreal image with them")
+    started = time.monotonic()
+    image = session_image("unreal").build(app)
+    say(f"unreal: image {image.object_id} with the store {template_store_stamp()} ready after {time.monotonic() - started:.0f} s")
+    return 0
+
+
 def build(args: argparse.Namespace) -> int:
     """Build the applications' session images without starting a session, so the next `up` starts from Modal's cache.
 
@@ -2575,6 +2764,9 @@ def parser() -> argparse.ArgumentParser:
     )
     editor = command("unreal-editor", unreal_editor, "Keep a download of Epic's Linux editor for every Unreal session, and build.")
     editor.add_argument("source", help="the download on the workspace Volume, such as users/<id>/Downloads/Linux_Unreal_Engine_5.9.0.zip")
+    stock = command("unreal-templates", unreal_templates, "Build the pre-built game templates for the Unreal editor, and the image with them.")
+    stock.add_argument("--gpu", default="T4", help="the GPU the templates are opened on (default: %(default)s)")
+    stock.add_argument("--only", action="append", default=[], metavar="ID", help="only this template of templates.json; repeatable")
     image = command("build", build, "Build the applications' images without starting a session.")
     image.add_argument("--app", action="append", choices=APPS, help="only this application's image (repeatable; all unless given)")
     return top

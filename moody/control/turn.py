@@ -67,10 +67,14 @@ import traceback
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Protocol
+from typing import TYPE_CHECKING, Any, Callable, Protocol
 from urllib.parse import urlsplit
 
 import anyio
+
+if TYPE_CHECKING:
+    # The definitions read the service's catalog, and the service reads this module
+    from definitions import Skill
 
 # The largest result of a tool, in characters, that the conversation keeps whole; a longer one is cut, with a note
 RESULT_CHARACTERS = 400_000
@@ -225,8 +229,8 @@ class Job:
     # The tools the loop may run without asking
     unasked: list[str]
     subagents: list[Subagent]
-    # The skills the project is offered: each a name and the directory it is copied from
-    skills: list[tuple[str, Path]]
+    # The skills the project is offered, each with the directory its files are read or copied from
+    skills: list[Skill]
 
 
 @dataclass(frozen=True)

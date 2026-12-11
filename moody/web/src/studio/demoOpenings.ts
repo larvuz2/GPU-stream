@@ -36,6 +36,9 @@
  *   neon look, or a disco ball, the agent restyles it in place with one `game_world` call
  *   ({@link worldTurn}), a `game` event the Screen applies to the running game, so the path is
  *   seen with no account.
+ * - **An Unreal Engine game** opens on the card of its templates (`kind: "unreal_templates"`),
+ *   six kinds of game to start from, one press each; `?demo=unreal-templates` opens on that card
+ *   ({@link unrealStartOpening}).
  * - Any other kind is asked what it is about, in one field.
  *
  * Each of the three video openings ends on a turn that shows a version of the piece (a `preview`
@@ -49,7 +52,17 @@
  * card gallery's for the rest (`ui/gallery/icons.ts`).
  * @module
  */
-import type { BrowserRequest, GameManifest, GameWorldData, PreviewItem, Project, TurnId, UiData, UiMedia } from '../lib/api';
+import type {
+  BrowserRequest,
+  GameManifest,
+  GameWorldData,
+  PreviewItem,
+  Project,
+  TurnId,
+  UiData,
+  UiMedia,
+  UnrealTemplate,
+} from '../lib/api';
 import game from '../../../game.json' with { type: 'json' };
 import { asksKind, catalog, projectGame, type Discipline } from '../lib/catalog';
 import { SECOND, type Scheduled, type Script } from './demoKit';
@@ -173,6 +186,8 @@ interface Step {
   says: string;
   /** The card the turn ends on. */
   card?: Card;
+  /** The heading of the card of an Unreal game's templates the turn ends on, in place of a card of its own. */
+  templates?: string;
   /** The card a delivery shows of what was made for it, before its words. */
   made?: Made;
   /** The next steps a turn that delivered something ends on, after its words. */
@@ -399,8 +414,78 @@ const FILM_BOARDS: Step = {
   next: FILM_NEXT,
 };
 
+/** What a card of an Unreal game's templates sets, which is also the step its answer is told by. */
+const TEMPLATE_STEP = 'template';
+
+/**
+ * The templates the demo's card offers, as the control plane cuts them from its registry
+ * (`addons/modal/unreal/templates.json`), the default first.
+ */
+const TEMPLATES: readonly UnrealTemplate[] = [
+  { id: 'third-person', name: 'Third person', line: 'Run and jump with a character seen from behind, in an open level.' },
+  { id: 'top-down', name: 'Top down', line: 'Click to move a character you see from above, like a strategy or dungeon game.' },
+  { id: 'racing', name: 'Racing', line: 'Drive a car around a track against the clock.' },
+  { id: 'shooter', name: 'Shooter', line: 'Aim and shoot through your own eyes, with a weapon in hand.' },
+  { id: 'platformer', name: 'Platformer', line: 'Jump between platforms and climb through a level of obstacles.' },
+  { id: 'side-scroller', name: 'Side scroller', line: 'Run left and right through a level seen from the side.' },
+];
+
+/** What the agent opens an Unreal game with: the templates, one press from a game to play. */
+const FIRST_UNREAL: Step = {
+  says: 'Pick a game to start from. It opens ready to play, and we make it yours from there.',
+  templates: 'Pick a kind of game',
+};
+
+/** The project `?demo=unreal-templates` opens on: an Unreal game whose kind was just chosen. */
+export const UNREAL_START_PROJECT = 'demo-unreal';
+
+/**
+ * The project of the `unreal-templates` scene, made a moment before the page opens.
+ *
+ * @param now The time the demo opens at.
+ * @returns The project.
+ */
+export function unrealStartProject(now: number): Project {
+  const time = new Date(now).toISOString();
+  return {
+    id: UNREAL_START_PROJECT,
+    name: 'New game',
+    discipline: 'games',
+    format: 'Unreal Engine game',
+    pinned: false,
+    created_at: time,
+    updated_at: time,
+    github_repo: null,
+    github_repos: [],
+    library_sections: [],
+    plan: [],
+    permissions: {},
+  };
+}
+
+/**
+ * The `unreal-templates` scene as it opens: the person asks for an Unreal game, and the agent
+ * answers with the card of its templates.
+ *
+ * @param now The time the demo opens at.
+ * @returns The turn, already played.
+ */
+export function unrealStartOpening(now: number): Script {
+  const turn = 'unreal-1';
+  const project = unrealStartProject(now);
+  const answer = play(project, FIRST_UNREAL, turn, now - 10 * SECOND);
+  return {
+    ...answer,
+    events: [
+      { at: now - 10 * SECOND, event: { turn_id: turn, kind: 'user_message', data: { text: 'Let’s make a game in Unreal.' } } },
+      ...answer.events,
+    ],
+  };
+}
+
 /** What the agent opens each kind with, by the catalog's name of the kind. */
 const FIRST: Readonly<Record<string, Step>> = {
+  'Unreal Engine game': FIRST_UNREAL,
   'Film & TV': {
     says: 'A film, then. One thing decides how we start.',
     card: {
@@ -638,6 +723,10 @@ const FIRST_GAME: Step = {
 
 /** What the agent does once a card of an opening is answered, by the card's step. */
 const AFTER: Readonly<Record<string, (value: unknown) => Step>> = {
+  [TEMPLATE_STEP]: (value) => {
+    const picked = TEMPLATES.find((template) => template.id === answerTo(value, TEMPLATE_STEP));
+    return { says: `${picked?.name ?? 'That one'} it is. I start Unreal Engine with it next.` };
+  },
   story: (value) => {
     const story = answerTo(value, 'story');
     if (story === 'script') {
@@ -1156,6 +1245,23 @@ function play(project: Project, step: Step, turn: TurnId, start: number): Script
         waits: true,
         ...(card.submit === null ? { instant: true } : {}),
         media: card.media ?? [],
+      },
+    });
+  }
+  if (step.templates !== undefined) {
+    add({
+      turn_id: turn,
+      kind: 'ui',
+      data: {
+        ui_id: `${project.id}:${turn}:${TEMPLATE_STEP}`,
+        title: step.templates,
+        kind: 'unreal_templates',
+        templates: [...TEMPLATES],
+        sets: TEMPLATE_STEP,
+        submit: null,
+        instant: true,
+        waits: true,
+        media: [],
       },
     });
   }

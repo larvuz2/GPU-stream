@@ -98,7 +98,14 @@ FilmCraft's commands. `moody/skills/motion` is a motion-graphics video drawn
 in code on the Cut Room from an idea, a script, or a voice-over, in a style
 made for the video or one of seven ready-made ones, with the plan the person approves before anything is drawn. How a production runs across engines and subagents is a
 skill of its own, offered to every project (`moody/skills/studio`), as is how
-to answer with an interactive card (`moody/skills/cards`).
+to answer with an interactive card (`moody/skills/cards`). Beside them are
+skills taken from Anthropic's skills repository, vendored unmodified under
+`moody/skills-upstream` and offered through an overlay of Moody's each: Word,
+PowerPoint, Excel, and PDF files (`docx`, `pptx`, `xlsx`, `pdf`), the design of
+a page (`frontend-design`, and `web-artifacts-builder` for a built app in
+Technology and Experiences projects), themes (`theme-factory`), art drawn by
+code (`canvas-design`, `algorithmic-art`), animated GIFs
+(`slack-gif-creator`), and team updates (`internal-comms`).
 `moody/skills/README.md` is the guide to writing another, and
 `moody/agents/README.md` to writing a subagent.
 
@@ -157,6 +164,11 @@ with `pip` for anything else for the session's length (`addons/modal/README.md`,
   migration `20261204100000_agent_workspace.sql`). A link the person pastes,
   a Google Drive share link among them, is downloaded there with
   `selkies-modal-download` (`addons/modal/download.py`), which every engine has too.
+  Its image also holds the skills taken from Anthropic's repository at
+  `/opt/moody-skills/<name>`, read-only and checked against their lock as it is
+  built, with what their recipes call: LibreOffice, Poppler, qpdf, Tesseract,
+  ImageMagick, and their Node.js packages on `NODE_PATH` (`with_skills`,
+  `addons/modal/README.md`, "Skills taken from upstream").
 - **One tool drives every engine.** An app's command channel is the launcher
   function named after it, `<app id>_call(sandbox, method, params=None,
   timeout=60) -> dict` in `addons/modal/sandbox.py` (`filmcraft_call`,
@@ -1103,7 +1115,13 @@ every step re-reads the whole session; the next turn resumes from the summary.
   context, its body when the agent opens it with `skill`, a reference file
   when the body sends the agent to it and the agent reads it with `read`.
   Which skills a project is offered is the discipline's (`skills_for`), and
-  the loop refuses to open any other.
+  the loop refuses to open any other. Skills taken from Anthropic's skills
+  repository are `moody/skills-upstream/anthropic/<name>/`, byte for byte
+  upstream's at the commit `moody/skills-upstream/lock.json` pins, each offered
+  through Moody's `moody/skills-upstream/overlays/<name>.md`, whose
+  description and disciplines are the ones read and whose text the agent reads
+  before upstream's (`read_upstream_skills`). Their scripts run in the agent's
+  workspace, never in the loop.
 - **Subagents** are `moody/agents/<name>.md`: front matter and a system
   prompt. The agent hands a subagent one job; it works in a context of its
   own with the tools its definition lists, several at once where the jobs are
@@ -2233,6 +2251,65 @@ names such an app; no kind's name is written in the page's code.
   with `game_character`, the world with `game_world` (shapes first, one call
   for a restyle, the character untouched), a model with `game_prop`, rules
   with `game_script` (`references/game-scripts.md`), and tuning.
+
+## Contract: a new Unreal game in one call
+
+A person who asks for a game ("make me a racing game", "I want an adventure
+with this character") is playing it after one call of the agent's,
+`unreal_new(template, name)`, on one of six pre-built templates.
+
+- **The registry.** `addons/modal/unreal/templates.json` is the one list of
+  templates: each with `id`, `name`, `line` (a sentence a person reads),
+  `template`, `variant`, `default`, and `words` (lowercase hint words). The
+  machine's command reads it in place; the control plane's image carries the
+  same file as `/root/unreal_templates.json` (`app.carried`), and
+  `agent.unreal_templates` reads it there, or from its home in a checkout.
+  The ids are `third-person` (the default), `top-down`, `racing`, `shooter`,
+  `platformer`, and `side-scroller`. `unreal_new`'s schema enumerates them and
+  its description carries each one's `line` and `words`.
+- **The call.** `unreal_new` checks the template against the registry's ids
+  and the name against `[A-Za-z][A-Za-z0-9_]{0,19}` before any machine is
+  asked (a 400 otherwise). It uses the project's running Unreal engine, waits
+  for one that is starting, or starts one through the same start as
+  `engine_start` (`Agent.started_engine`, with the same plan and credit
+  refusals), on the tier the agent names or else the first tier with a GPU the
+  deployment switched on (`Sessions.gpu_tiers`). It writes a `screen` event
+  that switches the person to the Unreal view, then runs, from the project's
+  folder, `selkies-modal-unreal-tool new TEMPLATE NAME --play`, which prints
+  one JSON object last: `ok`, `project_path`, `template`, `prebuilt`,
+  `playing`, `seconds` (`copy`, `open`, `play`), and `error`, a sentence on
+  failure, which the agent is given as it is. A command with no answer within
+  `UNREAL_NEW_SECONDS` is answered with the editor's own report of how far it
+  is (`selkies-modal-unreal-mcp status`). The answer carries `engine_id`,
+  `project_path`, `template`, `playing`, `prebuilt`, and `seconds` with the
+  machine's phases, `engine_start`, and, once playing, `from_message`.
+- **The time to play.** A game that plays writes its call's `tool_end` with
+  `played: {template, prebuilt, seconds: {engine_start, copy, open, play,
+  from_message}}`: `from_message` is the seconds from the turn's
+  `user_message` event to the answer. The project's log keeps it, where the
+  operator reads it.
+- **The template card.** Only where the person asks for an Unreal game and
+  says nothing of its kind, the agent calls `unreal_templates`, which writes
+  one `ui` event and ends the turn. Its data is
+
+  ```json
+  {"ui_id": "3f9c0a1b2c4d", "title": "Pick a kind of game", "kind": "unreal_templates",
+   "templates": [{"id": "third-person", "name": "Third person", "line": "..."}, "... the registry's order"],
+   "recommended": "third-person", "sets": "template", "submit": null, "instant": true,
+   "waits": true, "media": [], "decide_seconds": 60}
+  ```
+
+  `kind` `unreal_templates` is the marker the page draws its own picker for;
+  the card has no `spec` or `html`. `templates` is each registry entry's `id`,
+  `name`, and `line`; `recommended` is the registry's default. One press locks
+  it (`instant`), and `decide_seconds` lets the page lock it with
+  `recommended` once that long has passed untouched, as on other cards. The
+  pick is an ordinary message that locks the card: `POST
+  /v1/projects/{id}/messages` with `{text, ui: {ui_id, value: {template:
+  <id>}}}` (`text` may be the template's name). The next turn reads it as a
+  line naming the template and the call it asks for, and the agent calls
+  `unreal_new` with it; an answer typed in words is read the same way. Like a
+  question, the card is one per turn.
 
 ## A person's own Anthropic key
 

@@ -79,6 +79,16 @@
 #   `localhost`; that resolves to [::1] first, which the Sandbox does not
 #   route, so the editor finds no writable store and stops ("Unable to use
 #   cache graph 'Installed' because it has no writable nodes available").
+#   Where the machine holds the store of pre-built templates for this engine
+#   (`templates.py`; `SELKIES_MODAL_UNREAL_TEMPLATE_STORE`, a folder per
+#   engine version and changelist), its cache is the graph's last layer,
+#   Unreal's `Shared` FileSystem node at `-SharedDataCachePath=`: what the
+#   store's build compiled for the templates is read from there, and copied
+#   into the workspace's cache as it is read, so a new project from a
+#   template opens without compiling those shaders again. The store's folder
+#   is not the session user's to write, which Unreal finds as it starts and
+#   uses the node read only. `SELKIES_MODAL_UNREAL_DDC` puts the
+#   workspace's layer elsewhere, as the store's build does, into the store.
 #   The cache is not filled ahead of the editor with Epic's
 #   `-run=DerivedDataCache -fill`, which was measured not to help: on the Third
 #   Person template's map it compiled 3,537 shaders in 258 s, and the editor's
@@ -124,7 +134,9 @@ UNUSED_SHADER_PERCENT=20
 JOB=unreal-editor
 # The editor's derived data (its compiled shaders above all), in the workspace, so a later session reads what
 # an earlier one compiled
-DDC="${SELKIES_MODAL_WORKSPACE:-${HOME}/workspace}/.unreal/DerivedDataCache"
+DDC="${SELKIES_MODAL_UNREAL_DDC:-${SELKIES_MODAL_WORKSPACE:-${HOME}/workspace}/.unreal/DerivedDataCache}"
+# The store of pre-built templates, a folder per engine, whose cache for this engine is read as a shared layer
+TEMPLATE_STORE="${SELKIES_MODAL_UNREAL_TEMPLATE_STORE:-/opt/unreal-templates}"
 START_SECONDS=20
 REMOTE_CONTROL=http://127.0.0.1:30010
 # The project the session's editor was started on, which tells a second open of it from one of another
@@ -195,13 +207,29 @@ if [ "${1-}" = "--run" ]; then
     "${BUILD}" "${name}Editor" Linux Development "-Project=${project}" -WaitMutex || exit
   fi
   export UE_PYTHONPATH="${SHARE}${UE_PYTHONPATH:+:${UE_PYTHONPATH}}"
+  graph="ProjectPak,InstalledProjectPak,EnginePak=InstalledEnginePak,InstalledLocal"
+  shared=()
+  key="$(jq -r '"\(.MajorVersion).\(.MinorVersion).\(.PatchVersion)-\(.Changelist)"' "${ENGINE}/Engine/Build/Build.version" 2> /dev/null)"
+  store_cache="${TEMPLATE_STORE}/${key}/DerivedDataCache"
+  if [ -n "${key}" ] && [ -d "${store_cache}" ] && [ "$(realpath -m "${store_cache}")" != "$(realpath -m "${DDC}")" ]; then
+    graph="${graph},Shared"
+    shared=("-SharedDataCachePath=${store_cache}")
+  fi
+  # The Remote Control server binds its port without SO_REUSEADDR, so it fails to bind, and never answers,
+  # while connections of an editor that just quit are still in TIME_WAIT on it (a minute; the Sandbox's
+  # /proc/net/tcp does not list them), so the port is bound the same way first until that succeeds
+  for _ in $(seq 1 70); do
+    python3 -I -c 'import socket, sys; socket.socket().bind(("127.0.0.1", int(sys.argv[1])))' "${REMOTE_CONTROL##*:}" 2> /dev/null && break
+    sleep 1
+  done
   exec "${EDITOR_BINARY}" "${project}" ${level:+"${level}"} \
     -RenderOffScreen \
     "-EditorPixelStreamingRes=${RESOLUTION}" \
     "-PixelStreamingURL=${SIGNALLING_URL}" \
     "-ini:Engine:[ConsoleVariables]:PixelStreaming2.Editor.StartOnLaunch=true,[ConsoleVariables]:PixelStreaming2.Editor.UseRemoteSignallingServer=true,[ConsoleVariables]:PixelStreaming2.SignallingURL=${SIGNALLING_URL},[ConsoleVariables]:PixelStreaming2.Encoder.Codec=H264,[DevOptions.Shaders]:PercentageUnusedShaderCompilingThreads=${UNUSED_SHADER_PERCENT}" \
-    "-DDC=(ProjectPak,InstalledProjectPak,EnginePak=InstalledEnginePak,InstalledLocal)" \
+    "-DDC=(${graph})" \
     "-LocalDataCachePath=${DDC}" \
+    "${shared[@]}" \
     -ModelContextProtocolStartServer \
     "-ModelContextProtocolPort=${MCP_PORT}" \
     "-EnablePlugins=${PLUGINS}"

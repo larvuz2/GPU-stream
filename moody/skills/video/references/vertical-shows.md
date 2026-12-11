@@ -107,6 +107,7 @@ episode is about 90 to 110 generated seconds. A season is made a batch of episod
   speech with its picture. Whether a lead sounds the same from shot to shot has not been tested
   here: put a spoken line in the pilot's tests, ask the person to listen for it, and decide
   together what to do if it drifts.
-- **Nothing is posted for the person**, and no tool reads how an episode performed: they bring
-  the numbers back.
+- **Nothing is posted unless the person asks** (`social_post`, the video skill's rule). An
+  episode's public views are a treg call (`radar.md`); its retention and other private numbers,
+  they bring back.
 - Everything the `movie` skill lists under the same heading.

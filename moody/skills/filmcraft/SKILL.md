@@ -1,6 +1,6 @@
 ---
 name: filmcraft
-description: Cut, color, mix, title, caption, and export moving picture in FilmCraft, a non-linear editor driven through its command channel. Read it when a cut needs what a timeline does (a grade or a look, shots matched to each other, picture laid over picture, a mix on tracks, a ProRes master), when the person asks to edit by hand or to open the editor, and before any call to a FilmCraft engine. A film's takes are cut together in the Cut Room (the movie and cutroom skills) unless the work needs its shots apart on a timeline. It holds the edit's stages from assembly to delivery, the commands with their units and traps, how to show a cut or a grade in the conversation, where the engine runs, and its hand-offs to sound and stills. Writing, the library, tests, and generating shots are the movie skill and need no engine.
+description: Cut, grade, mix, title, caption, and export on a timeline in FilmCraft, a non-linear editor driven through its command channel, in the person's browser tab or on a machine. Open it before any call to a FilmCraft engine, when the person asks to edit by hand or to open the editor, and when a cut needs what only a timeline does: a grade or one look over the film, shots matched to each other, picture laid over picture, captions on a film that is not vertical, a mix on tracks, or a ProRes master. Otherwise a film's takes are cut in the Cut Room (the cutroom skill).
 ---
 
 <!--

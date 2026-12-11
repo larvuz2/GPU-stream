@@ -31,4 +31,5 @@ of a click are the brief.
 
 Then three pictures of the place, each a different idea of it, made with `generate_image`, before
 any machine starts. The one they pick is the reference the level is built to, by the `unreal`
-skill's "A new project" from a Blank template, and shown with its flythrough.
+skill's "A new game" from the `third-person` template, so they can walk the place, and shown with
+its flythrough.

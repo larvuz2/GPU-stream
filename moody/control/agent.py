@@ -331,13 +331,12 @@ from definitions import (
     Skill,
     agents_directory,
     agents_for,
+    deployed_skills,
     kind_reference,
     matching,
     opening_card,
     operators,
     read_agents,
-    read_skills,
-    skills_directory,
     skills_for,
 )
 from generation import (
@@ -502,6 +501,20 @@ NO_EDITOR = ("not_open", "ended")
 UNREAL_MCP_CATALOG = Path(__file__).with_name("unreal_mcp_catalog.json")
 # The actions of `unreal_mcp` the catalog answers without an editor
 UNREAL_MCP_READS = ("toolsets", "describe", "schema")
+# The pre-built templates a new Unreal game starts from (`unreal_templates`): one registry, kept with the machine
+# command that copies them (`addons/modal/unreal/templates.json`), carried into the image beside this module under
+# this name (`app.carried`)
+UNREAL_TEMPLATES_FILE = "unreal_templates.json"
+UNREAL_TEMPLATES_HOME = Path(__file__).resolve().parent.parent.parent / "addons" / "modal" / "unreal" / "templates.json"
+# What a new Unreal project may be named: a word of letters, digits, and underscores that starts with a letter, at
+# most 20 characters, which is what the editor itself takes as a project's name; it is also the project's folder
+UNREAL_PROJECT_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,19}")
+# How long unreal_new's machine command may take to copy a template, open it, and start play: a pre-built template
+# opens in about a minute, a first open that compiles shaders in a few
+UNREAL_NEW_SECONDS = 480
+# The `kind` of the card that offers the templates, which the page draws as its own picker, and what its answer sets
+UNREAL_TEMPLATES_KIND = "unreal_templates"
+UNREAL_TEMPLATE_FIELD = "template"
 # The Unreal Editor's tool that renders its active camera offscreen, and its input: the lit view, at the stream's shape
 EDITOR_VIEW_TOOL = "SceneCaptureToolset.SceneCaptureToolset.CaptureActiveEditorView"
 EDITOR_VIEW = {"mode": "Lit", "options": {"width": 1280, "height": 720}}
@@ -1009,6 +1022,42 @@ report."""
 
 # Tools: each one's definition for the model and the loop, a title for the page, and its implementation
 # (`Agent.tool_<name>`)
+
+
+@functools.cache
+def unreal_templates() -> tuple[dict[str, Any], ...]:
+    """The pre-built Unreal templates, in the registry's order, each with `id`, `name`, `line`, `default`, and `words`.
+
+    Read once from the registry beside this module in the image
+    (`UNREAL_TEMPLATES_FILE`), or from its home in the repository
+    (`UNREAL_TEMPLATES_HOME`), never from a copy of its own: the machine's
+    `selkies-modal-unreal-tool new` reads the same file, so the ids the
+    agent may pass are the ones the machine copies.
+
+    Raises:
+        OSError: for a deployment that carries no registry, which defines no `unreal_new`.
+        ValueError: for a registry that is not a list of templates each with a string id, name, and line.
+    """
+    beside = Path(__file__).with_name(UNREAL_TEMPLATES_FILE)
+    found = json.loads((beside if beside.is_file() else UNREAL_TEMPLATES_HOME).read_text())
+    if not isinstance(found, list) or not found or not all(
+        isinstance(entry, dict) and all(isinstance(entry.get(key), str) and entry[key] for key in ("id", "name", "line"))
+        for entry in found
+    ):
+        raise ValueError("the Unreal templates registry is not a list of templates, each with an id, a name, and a line")
+    return tuple(
+        {
+            "id": entry["id"], "name": entry["name"], "line": entry["line"], "default": entry.get("default") is True,
+            "words": [str(word) for word in entry.get("words") or []],
+        }
+        for entry in found
+    )
+
+
+def default_unreal_template() -> str:
+    """The template a new Unreal game starts from when the person's words say nothing of the kind: the registry's default."""
+    templates = unreal_templates()
+    return next((entry["id"] for entry in templates if entry["default"]), templates[0]["id"])
 
 
 def tool(
@@ -2260,6 +2309,48 @@ TOOLS = [
         activity="processing",
     ),
     tool(
+        "unreal_new",
+        "Make a new Unreal game from a ready-made template and have the person playing it, in this one call: it "
+        "starts Unreal for this project where none runs, copies the template into the project's folder under `name`, "
+        "opens it in the editor, starts play, and switches the person's screen to it. Call it first, as soon as the "
+        "person asks for a game; change the game after they can play it. It answers with the project's path, whether "
+        "it is playing, and the seconds each step took, or why it could not, in a sentence to pass on. The templates:\n"
+        + "\n".join(
+            f"- {entry['id']}: {entry['line']}" + (f" ({', '.join(entry['words'])})" if entry["words"] else "")
+            for entry in unreal_templates()
+        ),
+        {
+            "template": {
+                "type": "string",
+                "enum": [entry["id"] for entry in unreal_templates()],
+                "description": f"The template whose kind of game the person's words say or imply; {default_unreal_template()} "
+                "when they say nothing of it.",
+            },
+            "name": {
+                "type": "string",
+                "description": "The project's name, from the person's words: letters and digits run together, starting "
+                "with a letter, at most 20 characters, like EmberRidge.",
+            },
+            "tier": {
+                "type": "string",
+                "description": "Only where Unreal is not running yet and the person named a machine: its tier's id. Left "
+                "out, the first machine with a GPU.",
+            },
+        },
+        ["template", "name"],
+        activity="creating",
+    ),
+    tool(
+        "unreal_templates",
+        "Show the person the ready-made kinds of Unreal game as a card they pick one from with a press. Only where "
+        "they asked for an Unreal game and said nothing at all of what kind; whenever their words say or imply one, "
+        "call unreal_new with it instead, without asking. This ends your turn: their pick, a template's id, is the "
+        "next message, and you then call unreal_new with it at once.",
+        {},
+        [],
+        activity="creating", main_only=True,
+    ),
+    tool(
         "unreal_mcp",
         "Epic's Unreal MCP: the Unreal Editor's own tools, over a hundred toolsets (actors, assets, levels, materials, "
         "meshes, Blueprints, Sequencer, Control Rig, Niagara, PCG, UMG, the console and log, profiling, automation "
@@ -2634,6 +2725,16 @@ def credits_said(credits: float) -> str:
     return f"about {whole:,} credit{'s' if whole != 1 else ''}"
 
 
+def last_json(output: str) -> dict[str, Any] | None:
+    """The JSON object a machine command prints as its last line, or nothing where that line is not one."""
+    lines = output.strip().splitlines()
+    try:
+        found = json.loads(lines[-1]) if lines else None
+    except json.JSONDecodeError:
+        return None
+    return found if isinstance(found, dict) else None
+
+
 def editor_facts(editor: dict[str, Any] | None) -> dict[str, Any] | None:
     """The fields of an Unreal machine's report on its editor that a tool's answer carries."""
     if editor is None:
@@ -2887,13 +2988,15 @@ def pull_verdict(state: str, pull: dict[str, Any], counts: dict[str, int], total
 
 
 def reported_unreal(history: list[dict[str, Any]]) -> set[str]:
-    """The `.uproject` paths that a conversation's `unreal_projects` calls returned to the model.
+    """The `.uproject` paths that a conversation's `unreal_projects` and `unreal_new` calls returned to the model.
 
     `history` is the session's messages as the Messages API has them, each a
     role and its content. The tool is named as the loop that wrote the
-    session names it: under the SDK's prefix, or plainly on Moody's own.
+    session names it: under the SDK's prefix, or plainly on Moody's own. A
+    game `unreal_new` made is one the agent already knows, so the turn after
+    it is not sent to report it.
     """
-    names = ("unreal_projects", f"{PREFIX}unreal_projects")
+    names = ("unreal_projects", f"{PREFIX}unreal_projects", "unreal_new", f"{PREFIX}unreal_new")
     calls = {
         block.get("id")
         for message in history
@@ -2916,6 +3019,8 @@ def reported_unreal(history: list[dict[str, Any]]) -> set[str]:
             except (TypeError, ValueError):
                 continue
             projects = answer.get("projects") if isinstance(answer, dict) else None
+            if isinstance(answer, dict) and isinstance(answer.get("project_path"), str):
+                projects = [{"path": answer["project_path"]}]
             paths.update(project["path"] for project in projects or [] if isinstance(project, dict) and "path" in project)
     return paths
 
@@ -2929,6 +3034,9 @@ class Result:
     ok: bool = True
     media: list[dict[str, Any]] = field(default_factory=list)
     ends_turn: bool = False
+    # Facts the call's `tool_end` keeps in the project's log for the operator, beside its summary (`Agent.run_tool`),
+    # such as a new game's time to play
+    record: dict[str, Any] = field(default_factory=dict)
 
 
 def redacted(content: str | list[dict[str, Any]], redact: Callable[[str], str]) -> str | list[dict[str, Any]]:
@@ -3254,7 +3362,7 @@ class Agent:
     @classmethod
     def for_deployment(cls, sessions: Sessions) -> Agent:
         """The agent as the deployment configures it: the loops, fal where there is a key, the skills, and the subagents."""
-        skills = read_skills(skills_directory())
+        skills = deployed_skills()
         return cls(
             sessions,
             sdk_loop,
@@ -3406,7 +3514,7 @@ class Agent:
                 ],
                 unasked=unasked,
                 subagents=self.subagents(project, offered, loop),
-                skills=[(skill.name, skill.directory) for skill in offered],
+                skills=offered,
             )
 
         if loop == CLAUDE_SDK:
@@ -3470,8 +3578,9 @@ class Agent:
         """The turn's message as the model reads it: the person's words, then the project's state as Moody's own block.
 
         Where the message locks in an interactive card, a line after the
-        person's words says which card and with which values. Where it
-        attaches files, they are listed after that, and the pictures of the
+        person's words says which card and with which values; a pick on the
+        card of Unreal templates (`tool_unreal_templates`) is said as the
+        template's id with the call it asks for. Where it attaches files, they are listed after that, and the pictures of the
         first few images follow before the state (`attached`). A session that
         begins now, in a project whose log already has turns, is first told
         what was said in them (`recap`); a project's first turn is handed its
@@ -3485,8 +3594,12 @@ class Agent:
             shown = self.store.rows("project_events", project_id=f"eq.{turn.project_id}", kind="eq.ui")
             card = next((row["data"] for row in shown if row["data"].get("ui_id") == locked["ui_id"]), {})
             title = json.dumps(card.get("title") or locked["ui_id"])
+            value = locked.get("value")
+            picked = value.get(UNREAL_TEMPLATE_FIELD) if isinstance(value, dict) else None
             if card.get("sets") == KIND_FIELD:
                 line = f"[The person chose this project's kind on the card {title}: {turn.project['format']}]"
+            elif card.get("kind") == UNREAL_TEMPLATES_KIND and isinstance(picked, str):
+                line = f"[The person picked the template {json.dumps(picked)} on the card {title}: call unreal_new with it now]"
             else:
                 line = f"[The person locked in the card {title} (ui_id {locked['ui_id']}) with these values: {json.dumps(locked.get('value'))}]"
             words = "\n\n".join(filter(None, (words, line)))
@@ -3922,7 +4035,8 @@ class Agent:
         (`within_reach`), on both loops. A tool that spends is refused at a
         balance of nothing before it reaches its provider (`SPENDING_TOOLS`),
         and what a call was charged (`Turn.charged`) is in its `tool_end` as
-        the provider's cost (`cost_usd`) and the credits (`credits`). A video
+        the provider's cost (`cost_usd`) and the credits (`credits`), and what
+        the result records for the operator (`Result.record`). A video
         needs a plan (`PLAN_TOOLS`, and the tools that refuse `PlanNeeded`
         themselves), and is refused before it reaches its provider too. What
         the call answers, refusals and failures included, has the account's
@@ -3972,6 +4086,7 @@ class Agent:
             turn.actor.call_id, turn.actor.charge = None, None
             if result.media:
                 ended["media"] = result.media
+            ended.update({key: value for key, value in result.record.items() if key not in ended})
             turn.event("tool_end", ended)
         return result
 
@@ -4265,6 +4380,8 @@ class Agent:
             + (f" in {arguments['path']}" if arguments.get("path") else ""),
             "unreal_projects": "Looking for Unreal projects in the engine",
             "unreal_open": f"Opening {PurePosixPath(arguments.get('path', '')).stem or 'the project'} in Unreal",
+            "unreal_new": f"Making {arguments.get('name') or 'your game'} and starting play",
+            "unreal_templates": "Showing the kinds of game",
             "unreal_publish": "Publishing the game to the web",
             "unreal_mcp": (
                 f"Asking the Unreal Editor: {str(arguments.get('tool') or '').rsplit('.', 1)[-1] or 'a tool'}"
@@ -6321,9 +6438,28 @@ class Agent:
         allowed = max(1, min(int(seconds or EXEC_SECONDS), self.sessions.config.workspace_command_seconds))
         return self.shell(row["sandbox_id"], f"mkdir -p {folder} && cd {folder} || exit 1\n{command}", allowed, turn.secrets())
 
-    def tool_engine_start(self, turn: Turn, app: str, tier: str) -> Result:
+    def started_engine(self, turn: Turn, app: str, tier: str) -> dict[str, Any]:
+        """Start an engine for the project and wait, at most `ENGINE_START_SECONDS`, while it is starting; returns it as it then stands.
+
+        The one way an agent's call starts a machine: `Sessions.start_engine`
+        holds the plan and credit gates (a 402 `PlanNeeded`, or a balance of
+        nothing), so `engine_start` and `unreal_new` refuse alike. The page
+        is told of the engine as it starts and again once its status moves.
+
+        Raises:
+            Refused: as `Sessions.start` does.
+            TurnStopped: for a turn the person stopped while it waited.
+        """
         engine = self.sessions.start_engine(turn.user, turn.project_id, app, tier, "auto")
         turn.event("engine", {"engine": engine})
+        return self.awaited_engine(turn, engine)
+
+    def awaited_engine(self, turn: Turn, engine: dict[str, Any]) -> dict[str, Any]:
+        """An engine that is starting, waited for at most `ENGINE_START_SECONDS`, with the page told once its status moves.
+
+        Raises:
+            TurnStopped: for a turn the person stopped while it waited.
+        """
         deadline = time.monotonic() + ENGINE_START_SECONDS
         while engine["status"] == "starting":
             engine = self.sessions.public(self.sessions.owned(turn.user, engine["id"]))
@@ -6335,6 +6471,10 @@ class Agent:
                 raise TurnStopped()
             else:
                 time.sleep(ENGINE_POLL_SECONDS)
+        return engine
+
+    def tool_engine_start(self, turn: Turn, app: str, tier: str) -> Result:
+        engine = self.started_engine(turn, app, tier)
         name = self.app_name(app)
         notes = {
             "running": "It runs, and the person can watch it in the Screen panel.",
@@ -8555,7 +8695,7 @@ class Agent:
                 "No .uproject in the workspace yet. An Unreal engine of a project linked to the game's repository "
                 "clones it as it starts; otherwise the person links the repository in the Environment panel and "
                 "starts Unreal again, clones it in the Desktop view's GitHub client into the project's folder, or "
-                "starts a new one from a template.",
+                "you make a new game with unreal_new, which has them playing in one call.",
             ]
         answer = {"engine_id": engine_id, "engine_version": version, "projects": found, "notes": notes}
         summary = ", ".join(
@@ -8615,6 +8755,177 @@ class Agent:
             return Result(json.dumps(answer), f"{found['name']} is open in Unreal")
         phase = (editor or {}).get("phase")
         return Result(json.dumps(answer), f"{found['name']} is opening in Unreal" + (f": {phase}" if phase else ""))
+
+    def tool_unreal_new(self, turn: Turn, template: str, name: str, tier: str | None = None) -> Result:
+        """Make a new Unreal game from a pre-built template and start play in it, in one call.
+
+        The template is one of the registry's ids (`unreal_templates`) and
+        the name matches `UNREAL_PROJECT_NAME`, both checked here before any
+        machine is asked, so the machine command is always the fixed
+        `selkies-modal-unreal-tool new TEMPLATE NAME --play` with two values
+        it would also accept. Unreal is started for the project where no
+        Unreal engine of it is open (`unreal_engine`), through the same start
+        as `engine_start` and its gates. The person's screen switches to the
+        Unreal view before the command runs, so they watch the editor come up
+        rather than a call that says nothing; the machine copies the template
+        (from its pre-built copy where it has one), opens it, and starts play,
+        bounded by `UNREAL_NEW_SECONDS`.
+
+        The machine's last line is its answer: the project's path, whether it
+        plays, the seconds of each phase (`copy`, `open`, `play`), or its
+        sentence of why not, passed on as it is. Where it gives no answer in
+        time, the editor's own report (`editor_state`) says how far it is, so
+        the turn is never left waiting blind. A game that plays records its
+        time to play in the call's `tool_end` (`played`, `Result.record`): the
+        seconds from the person's message to play (`Agent.message_arrived`),
+        with the engine's start and the machine's phases, which the project's
+        log keeps for the operator.
+
+        Raises:
+            Refused: 400 for a template the registry has no id for or a name the pattern refuses, and as
+                `unreal_engine` does.
+        """
+        ids = [entry["id"] for entry in unreal_templates()]
+        chosen = template.strip()
+        if chosen not in ids:
+            raise Refused(400, f"There is no template called {chosen!r}. The templates are {', '.join(ids)}; call again with one.")
+        given = name.strip()
+        if not UNREAL_PROJECT_NAME.fullmatch(given):
+            raise Refused(
+                400,
+                "A new game's name is letters and digits run together, starting with a letter, at most 20 characters, "
+                "like EmberRidge. Call again with one made from the person's words.",
+            )
+        began = time.monotonic()
+        engine = self.unreal_engine(turn, tier)
+        starting = round(time.monotonic() - began, 1)
+        if engine["status"] != "running":
+            reason = engine.get("end_reason") or ""
+            notes = {
+                "queued": "Every machine is in use, so Unreal waits in a queue; call unreal_new again once engine_list "
+                "says it runs.",
+                "starting": "Unreal is still starting; call unreal_new again in a minute.",
+            }
+            answer = {"engine_id": engine["id"], "status": engine["status"],
+                      "note": notes.get(engine["status"], f"Unreal did not start: {reason}")}
+            return Result(json.dumps(answer), f"Unreal is {engine['status']}", ok=engine["status"] in ("queued", "starting"))
+        sandbox = self.sessions.running_unreal(turn.user, turn.project_id, engine["id"])["sandbox_id"]
+        self.show_on_screen(turn, engine["id"], UNREAL_VIEW)
+        folder = shlex.quote(project_folder(turn.project_id))
+        command = f"cd {folder} && {shlex.join(['selkies-modal-unreal-tool', 'new', chosen, given, '--play'])}"
+        status, output = self.sessions.launcher.exec(sandbox, command, UNREAL_NEW_SECONDS)
+        made = last_json(output)
+        if made is None:
+            editor = self.editor_state(sandbox)
+            answer = {
+                "engine_id": engine["id"], "playing": False, "editor": editor_facts(editor),
+                "note": editor_note(editor) if editor else (
+                    f"The machine gave no answer (status {status}): {output.strip()[-600:] or 'nothing'}. "
+                    "Tell the person plainly; `selkies-modal-unreal-mcp status` in engine_exec says what the editor is doing."
+                ),
+            }
+            return Result(json.dumps(answer), f"{given} is still opening", ok=editor is not None)
+        if not made.get("ok"):
+            error = str(made.get("error") or f"the machine's command ended with status {status}")
+            return Result(json.dumps({"engine_id": engine["id"], "error": error}), f"{given} could not be made: {error}"[:200], ok=False)
+        phases = made.get("seconds") if isinstance(made.get("seconds"), dict) else {}
+        playing = made.get("playing") is True
+        answer = {
+            "engine_id": engine["id"], "project_path": made.get("project_path"), "template": chosen,
+            "playing": playing, "prebuilt": made.get("prebuilt") is True,
+            "seconds": {"engine_start": starting, **phases},
+            "note": (
+                "The person is playing it on their screen now. Say so in a line, then make the changes they asked for."
+                if playing else
+                "The project is open but play did not start; say so, and the person can press Play in the editor."
+            ),
+        }
+        record: dict[str, Any] = {}
+        if playing:
+            arrived = self.message_arrived(turn)
+            waited = (datetime.now(timezone.utc) - arrived).total_seconds() if arrived else None
+            answer["seconds"]["from_message"] = round(waited, 1) if waited is not None else None
+            record = {"played": {"template": chosen, "prebuilt": answer["prebuilt"], "seconds": answer["seconds"]}}
+        return Result(
+            json.dumps(answer), f"{given} is playing" if playing else f"{given} is open in Unreal", record=record,
+        )
+
+    def unreal_engine(self, turn: Turn, tier: str | None) -> dict[str, Any]:
+        """The project's Unreal engine to make a new game on: the one running, else one starting, waited for, else a new one.
+
+        A new one starts through `started_engine`, so its plan and credit
+        gates are `engine_start`'s, on `tier` where the agent gives one and
+        else the first tier with a GPU the deployment switched on
+        (`Sessions.gpu_tiers`).
+
+        Raises:
+            Refused: 409 where the deployment has no tier with a GPU, and as `Sessions.start` does.
+        """
+        open_engines = [
+            engine for engine in self.sessions.engines(turn.user, turn.project_id)
+            if engine["app"] == "unreal" and engine["status"] in OPEN
+        ]
+        for status in ("running", "starting", "queued"):
+            found = next((engine for engine in open_engines if engine["status"] == status), None)
+            if found is not None:
+                return self.awaited_engine(turn, found) if status == "starting" else found
+        gpus = self.sessions.gpu_tiers()
+        if not (tier or gpus):
+            raise Refused(409, "No machine that runs Unreal is switched on here yet, so a new game cannot start.")
+        return self.started_engine(turn, "unreal", tier or gpus[0])
+
+    def message_arrived(self, turn: Turn) -> datetime | None:
+        """When the message that began the turn arrived: its `user_message` event's time, or nothing where none is read."""
+        rows = self.store.rows(
+            "project_events", project_id=f"eq.{turn.project_id}", turn_id=f"eq.{turn.turn_id}", kind="eq.user_message",
+            select="created_at", order="id.asc", limit="1",
+        )
+        try:
+            return datetime.fromisoformat(rows[0]["created_at"]) if rows else None
+        except (KeyError, TypeError, ValueError):
+            return None
+
+    def tool_unreal_templates(self, turn: Turn) -> Result:
+        """Show the person the pre-built templates as one card of their own kind, and end the turn on it.
+
+        The card is a `ui` event like any other, so it arrives, is signed,
+        and is locked in by the same routes, with `kind`
+        `UNREAL_TEMPLATES_KIND` in place of `components` or `html`: the page
+        draws its own picker of `templates` (each template's `id`, `name`, and
+        `line`, in the registry's order) with `recommended`, the registry's
+        default. One press locks it (`instant`), and the message that locks it
+        carries `{template: <id>}` (`sets`), which the next turn reads as a
+        line naming the template (`Agent.prompt`). It carries
+        `decide_seconds` as a card whose untouched answer is valid does, so a
+        person who does not choose gets the default and is playing all the
+        same. Like a question, it is one per turn.
+
+        Raises:
+            Refused: 409 for a second question or card in one turn.
+        """
+        if turn.asked:
+            raise Refused(409, "Ask one question at a time; show the templates after the person answers.")
+        turn.asked = True
+        data = {
+            "ui_id": uuid.uuid4().hex[:12],
+            "title": "Pick a kind of game",
+            "kind": UNREAL_TEMPLATES_KIND,
+            "templates": [{key: entry[key] for key in ("id", "name", "line")} for entry in unreal_templates()],
+            "recommended": default_unreal_template(),
+            "sets": UNREAL_TEMPLATE_FIELD,
+            "submit": None,
+            "instant": True,
+            "waits": True,
+            "media": [],
+            "decide_seconds": DECIDE_SECONDS,
+        }
+        turn.event("ui", data)
+        answer = {
+            "shown": data["title"], "ui_id": data["ui_id"],
+            "note": "The person sees the templates. Your turn ends here: their pick is the next message, and you then "
+            "call unreal_new with it at once.",
+        }
+        return Result(json.dumps(answer), "Showed the kinds of game", ends_turn=True)
 
     def tool_unreal_publish(self, turn: Turn) -> Result:
         """Publish the project to the web from its running Unreal machine, and answer once the publish has ended.

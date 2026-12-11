@@ -1,6 +1,6 @@
 ---
 name: unreal
-description: Work on an Unreal Engine project, from a GitHub repository a whole team shares or from a template. Bring a developer's game into a cloud Unreal engine step by step (start the engine, which clones the linked repository, report what the project is, open it in the editor, switch the view to Unreal), answer what is in it (maps, animations, textures, meshes, materials, blueprints, sounds, effects, UI, data) from the repository with unreal_assets, and leave the team's branches and files as they are. Show the project with Moody's Unreal tools on its machine: a catalog of its characters and props, a turntable, an animation sheet, a shot of a character with a camera move, a level flythrough, a 4K still, mood variants, a playtest, a health report, files of the library brought in as assets, and an asset of another branch fetched with what it references; every shot a quick glimpse first, rendered in full only when the person says so. Inspect and edit anything in the open editor (actors, assets, materials, Blueprints, sequence keys, logs) with Epic's Unreal MCP (unreal_mcp), and show the result with Moody's tools. Publish the game as a link anyone plays in a browser (unreal_publish). Use for Games, Architecture, and Experiences projects, and whenever someone asks about an Unreal project or wants to work in Unreal Engine.
+description: Work on an Unreal Engine project on a cloud machine, from a GitHub repository a whole team shares or from a ready-made template, leaving the team's branches and files as they are: bring their game in and open it in the editor, answer what it holds (maps, animations, textures, meshes, materials, Blueprints, sounds) from the repository with unreal_assets, show it with Moody's Unreal tools (a catalog of characters and props, turntables, animation sheets, shots with camera moves, flythroughs, 4K stills, mood variants, playtests, a health report, an asset fetched from another branch), inspect and edit the open editor with Epic's Unreal MCP (unreal_mcp), make a new game the person plays at once from one of six templates picked from their words (unreal_new), and publish the game as a link anyone plays in a browser (unreal_publish). Use for Games, Architecture, and Experiences projects, and whenever someone asks about an Unreal project, what Unreal can do, or wants to work in Unreal Engine.
 operator_tools: unreal_projects, unreal_assets, unreal_open, unreal_mcp
 ---
 
@@ -93,23 +93,39 @@ counts, from one `unreal_mcp` `toolsets` call with no engine_id.
    show the two contact sheets, and keep each character's picture in the library: from then on the
    project's characters are on hand as pictures, for the person and as references for generation.
 
-## A new project (no repository yet)
+## A new game (no repository yet)
 
-1. Ask which template: Third Person, First Person, Top Down, Vehicle, or Blank. Then start the
-   engine: the question needs none, and the engine would only wait while the person decides.
-2. With `engine_exec`, list the engine's `Templates/` folder, copy the Blueprint template
-   (`TP_ThirdPersonBP` and the like) into the project's folder as `<Name>/`, and rename its
-   `.uproject` to `<Name>.uproject`. The engine's templates are read-only, and so is the copy,
-   so the editor could not save its map: make it writable with `chmod -R u+w <Name>` right
-   after the copy. Use the C++ template only when they ask for C++. No
-   `Templates/` folder means the machine has no editor yet: say so plainly.
-3. Write Unreal's `.gitignore` (`Binaries/`, `DerivedDataCache/`, `Intermediate/`, `Saved/`) and
-   a `.gitattributes` that stores `*.uasset` and `*.umap` with Git LFS beside it, then
-   `unreal_open` it.
-4. If they want a repository: they create it on GitHub (the Environment panel's GitHub, Create
-   new, opens GitHub's page for it), link it, and clone it in the GitHub client into the project's
-   folder or start the engine again; you copy the project into the clone and open it from there.
-   They commit and push from the GitHub client, under their own name.
+The person wants to play as soon as possible: "make me a racing game", "I want an adventure with
+this character". One call gets them there, `unreal_new` with a template and a name. It starts
+Unreal when none runs, copies a ready-made template into the project's folder, opens it, starts
+play, and puts it on their screen. Change the game after they are playing, never before.
+
+1. **Pick the template from their words, without asking.** When the request says or implies a
+   kind of game, choose it yourself; the tool's description lists each template with its words.
+   - `third-person`: a character, an adventure, exploring, an open world, a role-playing game.
+   - `top-down`: strategy, a dungeon, seen from above, click to move.
+   - `racing`: a car, a race, driving, a track, karts.
+   - `shooter`: shooting, guns, first person, an arena.
+   - `platformer`: jumping between platforms, obstacles, parkour, climbing.
+   - `side-scroller`: seen from the side, 2D, retro, a runner.
+
+   Unsure between two: `third-person`. Name the project from their words, letters and digits run
+   together (`HollowPath`); with nothing to go on, a short name of the kind (`RaceGame`).
+2. **Call `unreal_new` at once, in the same turn, before anything else**: no question, no plan,
+   no engine of your own first. Say in one line what you are making while it runs ("Making your
+   racing game; you'll be driving in about a minute").
+3. **When it answers `playing`**, tell them in a line that they are playing now, then make the changes they asked for: their character, the
+   look, the level. When it answers with an error, pass on its sentence in plain words. When the
+   editor is still opening, say how far it is, from the answer.
+4. **Only when they ask for an Unreal game and say nothing at all of what kind**, call
+   `unreal_templates` in place of guessing: it shows the six kinds as a card and ends your turn.
+   Their pick comes back as the template's id; call `unreal_new` with it at once. Never show the
+   card when their words already say the kind, and never ask about the name.
+5. A repository comes later, only if they want one: they create it on GitHub (the Environment
+   panel's GitHub, Create new, opens GitHub's page for it), link it, and clone it in the GitHub
+   client into the project's folder or start the engine again; you copy the project into the
+   clone and open it from there. They commit and push from the GitHub client, under their own
+   name.
 
 ## Versions
 

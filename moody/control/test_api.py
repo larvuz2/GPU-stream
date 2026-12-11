@@ -93,6 +93,7 @@ from definitions import (
     agents_directory,
     agents_for,
     AgentSpec,
+    deployed_skills,
     kind_reference,
     matching,
     opening_card,
@@ -5819,7 +5820,7 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
         "unreal_assets", "unreal_projects", "fal_models", "fal_model", "treg_search", "treg_tool", "connectors"}
     assert [name for name, definition in SPECS.items() if definition["main_only"]] == [
         "ask_user", "game_character", "game_set", "game_world", "game_prop", "game_script", "show_ui", "artifact", "shader_check",
-        "github_pr", "github_merge", "social_post"]
+        "github_pr", "github_merge", "social_post", "unreal_templates"]
     fewer = tmp_path / "catalog.json"
     fewer.write_text(json.dumps({**CATALOG.data, "activities": [a for a in CATALOG.data["activities"] if a["id"] != "creating"]}))
     with pytest.raises(ValueError, match="generate_image"):
@@ -7441,7 +7442,8 @@ def test_subagents_are_read_from_files_offered_by_discipline_and_given_their_too
 
 
 def test_the_subagents_and_skills_of_the_repository_load_and_name_only_tools_the_agent_has(studio):
-    skills = read_skills(skills_directory())
+    skills = deployed_skills()
+    assert {skill.name for skill in read_skills(skills_directory())} < {skill.name for skill in skills}, "Moody's and those taken from upstream"
     agent = Agent.for_deployment(studio.sessions)
     assert agent.loop.__name__ == "sdk_loop" and [skill.name for skill in agent.skills] == [skill.name for skill in skills]
     for discipline in CATALOG.disciplines:

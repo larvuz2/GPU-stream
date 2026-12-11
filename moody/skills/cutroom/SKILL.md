@@ -1,6 +1,6 @@
 ---
 name: cutroom
-description: Edit video by code in the Cut Room, an engine with no application to click. Map footage (a frame for every second, scene cuts, a transcript with word times), find the moments in it, cut vertical clips with captions and a hook, cut explainers under a narration with subtitles, a headline, and music, horizontal and for a phone, keep an edit of several clips and take a director's notes on it (handles, a second more, a flip, a swap, a shot replaced or made again), lay and master voices, mute swearing, check the result, and fit it to a size, all with commands, each cut shown as a small quick glimpse before it is made in full; it also draws motion-graphics videos in code (`cutroom motion`, whose recipe is the motion skill's). The same commands run on your own workspace, and it says when an edit is done there and when the Cut Room is started. Use it whenever a turn's state says a video edited by code is made in the Cut Room, which is the default for Social Media and Education videos; for the edit of a film, an episode, a commercial, or a music video made with the movie skill, whatever that state says; and whenever footage or generated shots have to be cut, assembled, changed on the person's notes, captioned, voiced, or measured without a timeline.
+description: Edit video by code in the Cut Room, an engine with no application to click, or with the same commands on your workspace: map footage (a frame a second, scene cuts, a transcript with word times), find its moments, cut vertical clips with captions and a hook, cut narrated explainers with subtitles, a headline, and music, assemble an edit of several clips and take the person's notes on it, lay and master voices, mute swearing, translate, check, and fit to a size. Open it whenever the turn's state names the Cut Room for video edited by code (the default for Social Media and Education), for the edit of any film, episode, commercial, or music video the movie or cinematic skill made, and whenever footage or generated shots have to be cut, captioned, voiced, or measured without a timeline. A motion-graphics video (`cutroom motion`) is the motion skill's.
 ---
 
 <!--
@@ -126,7 +126,7 @@ HyperFrames' (`hyperframes`), where the person has switched it on.
 
 Checkpoints, always asked first: any generated voice, music, or picture, every cut made in full (the person has seen its glimpse and
 heard its minutes), replacing a version the person approved, and anything that leaves the
-studio. Nothing here posts anywhere.
+studio. Nothing is posted unless the person asks for a post (`social_post`).
 
 ## A glimpse before the cut
 
@@ -484,7 +484,8 @@ the machine and prints it.
   video of either shape.
 - **The face finder needs a face that stays put**: a webcam box over a screen. A presenter
   filling the frame is answered `none`, and the cut falls back to the blur layout and says so.
-- **Nothing is posted.** The person posts. You hand over the file and the words.
+- **Nothing is posted unless the person asks.** `social_post` posts to a social connected in the
+  project, each post approved by them; otherwise you hand over the file and the words.
 - **You do not hear.** Every choice between sounds, and every "does this sound right", is the
   person's.
 

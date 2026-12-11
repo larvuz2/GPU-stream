@@ -1,6 +1,6 @@
 ---
 name: architecture
-description: Start and steer an Architecture project by its kind. Open it in an Architecture project once the work goes past the kind's opening card, which the first turn's state carries. The project's format is its kind (Building, Interior, or Product), and each kind opens with one card of its own and follows the same order of work: the brief first, the idea shown as generated pictures before any engine runs, the sizes agreed in numbers, then the drawing in CADCraft, the model, light, and renders in Blender, a presentation board in PhotoCraft, and a walkable scene in Unreal Engine where the person wants one. It holds what each kind means, the rule for the first turn, which skill owns each stage, how to prompt the pictures, what a generated picture can and cannot promise about a design, how a picture made from a render or a drawing keeps the design, how a plan picture or a sketch is read into meters before anything is drawn from it, how the look is pinned by pictures of the views the renders are then matched against, and the film of the design building itself on the person's plan.
+description: Start and steer an Architecture project by its kind (Building, Interior, or Product) once the work goes past the kind's opening card, which the first turn's state carries. Open it for the order of the work and which skill owns each stage: the brief, three ideas as generated pictures before any engine runs, the sizes in meters, the drawing in CADCraft, the model and renders in Blender, a board in PhotoCraft, a walkable scene in Unreal Engine, and a film of the design building itself. Open it too when a plan picture, a sketch, or a photo of a drawing has to be read into meters, or a picture made from a render or a drawing has to keep the design.
 disciplines: architecture
 ---
 
@@ -183,7 +183,7 @@ numbers.
 
 Once a direction is chosen, make pictures of it from the views you will render: one high view of
 the whole, one room, and one detail (a corner, an eave, where two materials meet), each with the
-chosen entry's tag in `references`, on the default model (about 50 cents for the three). They
+chosen entry's tag in `references`, on the default model. They
 settle the materials, the light, and the furniture, and they are what the renders are held to:
 
 - **Render beside its picture.** A draft first (the `blender` skill's drafts), the picture next to
@@ -265,5 +265,5 @@ An opening is cards, questions, and words, and answers at once.
   its material; quantities are what you measure, and nothing prices the design.
 - **You cannot change the project's kind.** The card the project opened with sets it. When the
   work turns out to be another kind, work as that kind and say so; the label stays.
-- **Unreal Engine's editor runs on the person's own Epic account**, and an engine your
-  instructions list as not available yet cannot be started. Offer what can be done now.
+- **An engine your instructions list as not available yet cannot be started.** Offer what can
+  be done now. Unreal needs no Epic account from the person (the `unreal` skill).
