@@ -3307,6 +3307,25 @@ def test_one_question_ends_a_turn_and_a_second_in_it_is_refused(studio):
     assert kinds(client, film["id"]).count("ask") == 1
 
 
+def test_a_question_about_texts_is_sent_back_while_only_a_library_line_is_on_screen(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    kept = use("library_upsert", section="Rules", name="Posting rule")
+    card = use("ask_user", question="Should I post it with these texts to Discord and X?", options=["Post to both", "Discord only"], public=True)
+    model.script(reply(kept, card), reply(say("Discord title: Dev Diary #2. X post: The first run is in."), card))
+    message(client, film["id"], "Post the first one")
+    told = tool_results(model.requests[1])[card["id"]]
+    assert told["is_error"] and told["content"] == agent_module.UNSHOWN_REFERENT, "a line naming a library entry is not the texts"
+    shown = kinds(client, film["id"])
+    assert shown.count("ask") == 1 and shown.index("text") < shown.index("ask"), "the texts reach the person before the question"
+
+    # A request for words is answered in words before any card, as a question is
+    model.steps.clear()
+    model.script(reply(card), reply(say("Discord title: Dev Diary #2.")))
+    message(client, film["id"], "Okay, let's post the first one, but first give me the title for Discord")
+    assert tool_results(model.requests[-1])[card["id"]]["content"] == agent_module.UNANSWERED
+
+
 def test_a_question_the_person_asks_is_answered_in_words_before_any_card_and_a_card_in_its_place_is_sent_back(studio):
     client, model = studio.client, studio.model
     film = new_project(client)
@@ -3325,7 +3344,8 @@ def test_a_question_the_person_asks_is_answered_in_words_before_any_card_and_a_c
 
     # A message that asks nothing leaves a question free to come first, and a request worded as one only needs a line
     for words, asks in (("Make the poster", False), ("Wait for the real ones", False), ("ok, what next", True),
-                        ("Can you make it warmer", True), ("Again... why is it gray?", True), ("Keep the second one", False)):
+                        ("Can you make it warmer", True), ("Again... why is it gray?", True), ("Keep the second one", False),
+                        ("Let's post it, but first give me the title", True), ("Tell me which ones", True)):
         assert bool(agent_module.ASKING.search(words)) is asks, words
 
 

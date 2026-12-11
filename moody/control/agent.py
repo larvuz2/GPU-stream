@@ -2414,23 +2414,26 @@ RECOMMENDED_MARK = "(recommended"
 ALWAYS = "always"
 # The request headers `http_request` never passes on: those the connection itself sets
 HTTP_DROPPED = frozenset({"host", "content-length", "connection", "keep-alive", "transfer-encoding", "upgrade", "trailer"})
-# The events of the agent's own that put something on the person's screen: its words, and the cards of its results
-SHOWING = frozenset({"text", "preview", "artifact", "plan", "library", "ui"})
+# The events of the agent's own that put something a question can point at on the person's screen: its words, and the
+# cards of its results. A `library` event is not one: it reads as a quiet line naming an entry, never as its content.
+SHOWING = frozenset({"text", "preview", "artifact", "plan", "ui"})
 # Words by which a question points at something it does not itself say ("this message", "these two", "the draft
 # above"), which `ask_user` refuses where the turn has shown the person nothing for it to point at
 REFERRING = re.compile(r"\b(?:this|these|those|above|below|following|drafts?|as is|as written)\b", re.IGNORECASE)
 # How a person's message asks the agent something ("how are we getting them", "but did you change it?"): a question
-# mark, or a sentence that opens, after a word such as "but" or "so", on a question word; `ask_user` is refused until
-# the agent has answered in words of its own
+# mark, a sentence that opens, after a word such as "but" or "so", on a question word, or a request for words anywhere
+# in it ("give me the title", "tell me which"); `ask_user` is refused until the agent has answered in words of its own
 ASKING = re.compile(
     r"\?|(?:^|[.!\n]\s*)(?:(?:but|and|so|ok|okay|wait|then|also|hey)[,\s]+)?"
-    r"(?:how|what|why|where|when|which|who|whose|did|do|does|is|are|was|were|can|could|will|would|should|have|has)\b",
+    r"(?:how|what|why|where|when|which|who|whose|did|do|does|is|are|was|were|can|could|will|would|should|have|has)\b"
+    r"|\b(?:give|tell|show|write|send)\s+me\b",
     re.IGNORECASE,
 )
 # What the agent is told of a question card put in place of the answer to a question the person asked
 UNANSWERED = (
-    "The person asked you something, and a question card is not an answer. Write the plain answer to what they asked "
-    "as the text of your reply, first, in a sentence or two and in their terms. Ask after it only where a decision "
+    "The person asked you something, and a question card is not an answer. Write what they asked for as the text of "
+    "your reply, first: the plain answer in a sentence or two and in their terms, or the texts themselves, in full, "
+    "where they asked for texts. Your thinking is never shown. Ask after it only where a decision "
     "that changes substantial work is truly theirs; otherwise end the turn on the answer."
 )
 # What the agent is told of a question that points at nothing on the person's screen
