@@ -494,7 +494,7 @@ def test_the_play_route_serves_exactly_the_name_and_the_signed_game_to_anyone_an
     quest, share = shared_game(studio)
     logged = len(store.tables["project_events"])
     played = client.get(f"/v1/play/{share}").json()
-    assert set(played) == {"name", "game", "web", "now"} and played["name"] == quest["name"] and played["web"] is None
+    assert set(played) == {"name", "game", "web", "unreal", "now"} and played["unreal"] is False and played["name"] == quest["name"] and played["web"] is None
     (file,) = played["game"]["files"]
     assert set(file) == {"name", "url"} and file["url"].startswith("http")
     assert played["game"]["world"]["things"][-1]["image"] == file["name"]

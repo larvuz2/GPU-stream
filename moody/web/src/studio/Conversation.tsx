@@ -44,7 +44,10 @@
  * at one of the person's own limits (an `error` that names the `limit`) is no failure: its line is
  * a caution, not an error, and offers the dialog where that limit is set, beside the message where
  * both fit on a line and under it on a phone. A step refused for want of a plan (`limit: 'plan'`:
- * a cloud engine, a video) is a quiet line with the way to one, since the turn goes on past it.
+ * a cloud engine, a video) is a quiet line with the way to one, since the turn goes on past it. An
+ * agent's publish or share of an Unreal game refused for want of the person's agreement to Epic's
+ * license (`limit: 'unreal_license'`) is the same quiet line, whose action opens the agreement
+ * through the studio's gate (`unrealGate.ts`), since only the person can agree.
  *
  * A page the agent published (`artifact`) is a small card that opens it beside the conversation
  * (`ArtifactViewer.tsx`); the card of an older version opens the newest.
@@ -126,6 +129,7 @@ import { PreviewCard } from './PreviewCard';
 import { Prose } from './Prose';
 import { ThinkingNote } from './ThinkingNote';
 import { StretchRow, ToolCard } from './ToolCard';
+import { useUnrealGate } from './unrealGate';
 import type { UploadFile } from './ui/context';
 import { UiCard } from './ui/UiCard';
 import {
@@ -1184,6 +1188,9 @@ function Entry({
       if (limit === 'plan') {
         return <PlanStop message={item.message} />;
       }
+      if (limit === 'unreal_license') {
+        return <UnrealLicenseStop message={item.message} />;
+      }
       return limit === null ? (
         <li className="pl-10">
           <Notice tone="bad">{item.message}</Notice>
@@ -1234,6 +1241,33 @@ function CreditsStop({ message }: { message: string }) {
           )}
         </div>
       </Notice>
+    </li>
+  );
+}
+
+/**
+ * Renders the quiet line an agent's publish or share of an Unreal game leaves where the person has
+ * not agreed to Epic's license: the control plane's sentence and one action that opens the
+ * agreement the Share popover asks with.
+ *
+ * @param props The component's props.
+ * @param props.message What the control plane said.
+ * @returns The list item.
+ */
+function UnrealLicenseStop({ message }: { message: string }) {
+  const gate = useUnrealGate();
+  return (
+    <li className="plan-stop pl-10" data-limit="unreal_license">
+      <span className="min-w-0 flex-1">{message}</span>
+      <button
+        type="button"
+        className="link flex-none font-semibold"
+        onClick={() => {
+          void gate.agree();
+        }}
+      >
+        Review
+      </button>
     </li>
   );
 }

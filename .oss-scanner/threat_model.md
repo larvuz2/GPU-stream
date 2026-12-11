@@ -146,7 +146,8 @@
   containers, so it stops serving a stopped link within that time. The owner's routes beside it, `GET /v1/projects/{id}/web` and
   `POST /v1/projects/{id}/web/publish` (a publish runs the project's own machine command in a job, never in the
   request, and calls a build live only once that job sees it on the workspace Volume), and `POST`/`DELETE /v1/projects/{id}/game/share`, answer the project's owner alone; `GET
-  /v1/play/{share}` gives anyone with a link the project's name and the play site's address of its build.
+  /v1/play/{share}` gives anyone with a link the project's name, the play site's address of its build, and whether
+  the game is made with Unreal Engine (`unreal`, for the credit Epic's license asks for).
 - Moody's signed file links (`moody/control/service.py`, `Sessions.fresh_link`, `Sessions.picture_link`, `held_path`):
   `POST /v1/projects/{id}/links` signs again the file of the project an earlier Storage link names, and
   `POST /v1/projects/{id}/links/picture` signs that file's small picture beside it (`thumbs.path_of`), or answers
@@ -248,6 +249,25 @@
   in the service and the agent before anything is started or charged; browser-tab engines and the in-browser game
   are not gated. A refused step tells the agent only that it waits on the person, so the model is never the one to
   speak of money.
+- Moody's acceptance of Epic's license for Unreal Engine (`moody/control/service.py`,
+  `Sessions.unreal_license_needed`, `Sessions.accept_unreal_license`; `GET /v1/me`'s `unreal_license` and
+  `POST /v1/me/licenses/unreal`; the table `license_acceptances`): the hosted engine is used under Moody's own Terms,
+  so an Unreal start asks nothing of it; an export of Epic's engine code, a publish of an Unreal project's game
+  (`POST /v1/projects/{id}/web/publish`, the agent's `unreal_publish`, the sync at a turn's end) or an Unreal
+  project's shared link, is refused 409 to any account, the team's and plan-exempt ones included, that has no
+  recorded acceptance of the current version, checked in the service before anything is built or charged. The acceptance's
+  principal is the signed-in person alone: only their own request to `POST /v1/me/licenses/unreal`, naming the
+  version their page showed, records it, and no tool of either agent loop reaches that route or the table, so a model
+  steered by what it reads can never agree on the person's behalf; a refused call tells the agent only that the step
+  waits on the person. The rows are read by the control plane for their own account alone (`GET /v1/me`); row-level
+  security is on with no policy, so a browser's keys reach none, and update, delete, and truncate are revoked from
+  every role, the service role's included, so the app records an acceptance and never rewrites one. Stated limits,
+  not gated: files taken off a running Unreal machine by any other way (`engine_files` and `engine_send` between
+  engines, `library_keep` into the project's library, an `engine_exec` that runs a packaging command itself, and
+  the person's own GitHub client or browser on the machine's desktop) are not checked, since they are the person's
+  working files inside Moody and only the publish and the share put a game in front of others; and a link that is
+  already live keeps being served after Epic's license gets a new version, until the owner's next publish or share,
+  which asks again, since the check runs at the export and not at each play.
 - Moody's Instagram, TikTok, YouTube, and X socials (`moody/control/uploadpost.py`, `Sessions.upload_post_connect`,
   `Sessions.sync_socials`, and the routes `POST /v1/projects/{id}/socials/{network}/connect` and
   `POST /v1/projects/{id}/socials/sync`): reached through Upload-Post (`api.upload-post.com`, an outbound service) with
@@ -382,7 +402,8 @@ project carries (a `numpy.py`) is never imported in place of a library.
   Moody's play site serving a file outside a shared build's folder; one Moody account reading or using another's
   secrets, or any route answering a secret's value; a signed-out visitor obtaining a model reply past the captcha or
   the daily dollar cap, reading or claiming another visitor's first reply, or opening a cloud engine or video with
-  no plan.
+  no plan; publishing or sharing an Unreal game for an account with no recorded acceptance
+  of Epic's current license, or an acceptance recorded by anyone but the person (the agent included).
 - Medium: another local account reaching the session through shared sockets or directories; resource exhaustion
   that needs an authenticated session or is bounded; secrets in logs at INFO or above; mutable unverified fetches in
   release builds.

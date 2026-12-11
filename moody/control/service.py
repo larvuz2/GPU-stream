@@ -112,14 +112,17 @@ before anyone mentions Epic; what the start reads is whether the user's Epic
 connection, an OAuth App of its own that reads packages, is granted a pull of
 Epic's image by the registry (`epic_link`). With it, the image is the user's
 own copy of the editor, pulled from Epic's registry with that user's own GitHub
-login and token, since Epic's license lets each user have their copy but not
-Moody hand one copy around (`moody/UNREAL.md`); without it, the image is the
+login and token and never shared with another user (`moody/UNREAL.md`); without it, the image is the
 same desktop without the editor, and opening a project says what links it
 (`editor_license`). The launcher keeps that credential as the user's own
 registry credential (`Launcher.keep_registry_credential`), written again at
 every start of the app on a linked account and when the user connects Epic
 again, and forgotten when they disconnect it; it is never kept beside a session
-or used for another user's image.
+or used for another user's image. A person uses the hosted engine under
+Moody's own Terms; an Unreal project's game, which carries Epic's engine code,
+is published or shared only for an account that agreed to the current version
+of Epic's license, a record the person alone makes (`unreal_license_needed`,
+`accept_unreal_license`).
 
 An Unreal engine of a project linked to a repository clones its main one as it starts:
 the start mints the user's GitHub App token afresh and hands it to the machine
@@ -256,6 +259,42 @@ PLAN_NEEDED_CALL = (
 )
 # What the page is told where a cloud engine, the agent's workspace, or a video needs a plan the account does not have
 PLAN_NEEDED = "Cloud engines and video open with a plan."
+# Epic's license for Unreal Engine, which an account agrees to before a game with engine code leaves Moody
+# (`Sessions.unreal_license`): its name among the licenses an acceptance names, its version (the date Epic's text
+# carries), and where Epic publishes it. A new version of Epic's text is a new version here, and every account agrees
+# again before its next export
+UNREAL_LICENSE = "unreal"
+UNREAL_LICENSE_VERSION = "2026-12-10"
+UNREAL_LICENSE_URL = "https://www.unrealengine.com/eula/unreal"
+# What the page is told where a step needs Epic's license the account has not agreed to, what the page's conversation
+# is shown of it once a turn (`agent.Agent.limited`), and what the agent is told: the agent cannot agree for the
+# person, so it says once that the step waits on them and stops asking for it
+UNREAL_LICENSE_NEEDED = "Publishing an Unreal game opens once you agree to Epic's license."
+UNREAL_LICENSE_SHOWN = {"message": UNREAL_LICENSE_NEEDED, "limit": "unreal_license"}
+
+
+def unreal_trademark(maker: str) -> str:
+    """Epic's trademark notice for a product made with Unreal Engine, `maker` being the product's name.
+
+    The words are the ones `moody/web/src/lib/unreal.ts` gives the site and the
+    studio; this is their one copy on the control plane's side, which the play
+    site credits a shared game with (`playsite.credited`).
+    """
+    return (
+        f"{maker} uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. "
+        "in the United States of America and elsewhere."
+    )
+
+
+def unreal_copyright(year: int) -> str:
+    """Epic's copyright notice for Unreal Engine, through `year`, the current one."""
+    return f"Unreal® Engine, Copyright 1998 – {year}, Epic Games, Inc. All rights reserved."
+
+UNREAL_LICENSE_CALL = (
+    "This step did not run: publishing or sharing an Unreal game opens only once the person agrees to Epic's license, which the page is "
+    "asking them to do. Only they can agree; you cannot. Say so once, in one plain sentence: what you could not do and "
+    "that it waits on them agreeing to Epic's license on the page. Make no more calls that publish or share it."
+)
 OPEN = ("queued", "starting", "running")
 # Where a charge that could not be made is told, at WARNING, for the operator to settle by its reference
 log = logging.getLogger(__name__)
@@ -466,6 +505,19 @@ class PlanNeeded(Refused):
 
     def __init__(self) -> None:
         super().__init__(402, PLAN_NEEDED)
+
+
+class LicenseNeeded(Refused):
+    """A refusal of a step that needs Epic's license the account has not agreed to: a publish or share of an Unreal game.
+
+    It is a 409, a conflict with the account's state that the person
+    resolves on the page (`POST /v1/me/licenses/unreal`), never one a plan
+    or credits resolve, and the agent is told it apart from every other
+    refusal (`UNREAL_LICENSE_CALL`).
+    """
+
+    def __init__(self) -> None:
+        super().__init__(409, UNREAL_LICENSE_NEEDED)
 
 
 class Taken(Exception):
@@ -1669,6 +1721,8 @@ class Sessions:
         `plan` is the subscription alone. `own_key` names the person's own Anthropic key by its last four
         characters where one is kept that this deployment can open
         (`opened_key`), and is `None` otherwise; the key itself is never in it.
+        `unreal_license` is Epic's license and whether the account agreed to
+        its current version (`unreal_license`).
         """
         profile = self.profile(user)
         key = self.opened_key(profile)
@@ -1683,6 +1737,7 @@ class Sessions:
             "plan": self.public_plan(profile),
             "has_plan": self.has_plan(profile),
             "own_key": {"hint": profile.get("anthropic_key_hint") or key[-4:]} if key else None,
+            "unreal_license": self.unreal_license(profile["id"]),
         }
 
     @staticmethod
@@ -1725,6 +1780,76 @@ class Sessions:
         """
         if not self.has_plan(self.profile(user)):
             raise PlanNeeded()
+
+    # Epic's license for Unreal Engine
+
+    def unreal_license(self, user_id: str) -> dict[str, Any]:
+        """Epic's license as an account stands with it: `{version, url, accepted}`, of the current version.
+
+        Moody hosts Unreal Engine's editor for others, which Epic's license
+        allows on conditions (`moody/UNREAL.md`): a person uses the hosted
+        engine under Moody's own Terms, and agrees to Epic's license
+        themselves before anything they made with it leaves Moody. `accepted` is whether this account
+        did for the current version (`UNREAL_LICENSE_VERSION`); one it agreed
+        to before a new version is not enough.
+        """
+        return {"version": UNREAL_LICENSE_VERSION, "url": UNREAL_LICENSE_URL, "accepted": self.agreed_unreal(user_id)}
+
+    def agreed_unreal(self, user_id: str) -> bool:
+        """Whether an account's acceptance of the current version of Epic's license is recorded (`license_acceptances`)."""
+        return bool(
+            self.store.rows(
+                "license_acceptances",
+                user_id=f"eq.{user_id}",
+                license=f"eq.{UNREAL_LICENSE}",
+                version=f"eq.{UNREAL_LICENSE_VERSION}",
+                select="id",
+                limit="1",
+            )
+        )
+
+    def unreal_license_needed(self, user_id: str) -> None:
+        """Refuse a step that needs Epic's license to an account that has not agreed to its current version.
+
+        This is the one check of the license: a publish of an Unreal
+        project's game (`request_publish`, `sync_web`) and its shared link
+        (`share_game`), each an export of Epic's engine code, ask it before
+        anything is built or charged. Starting Unreal does not: the hosted
+        engine is used under Moody's own Terms. It holds for every account,
+        the team's and those exempt from the plan included, since the license
+        is between the person and Epic.
+
+        Raises:
+            LicenseNeeded: The account has not agreed to the current version.
+        """
+        if not self.agreed_unreal(user_id):
+            raise LicenseNeeded()
+
+    def accept_unreal_license(self, user: User, version: str) -> dict[str, Any]:
+        """Record that the person agreed to Epic's license, of the version their page showed; answers as `unreal_license`.
+
+        Only the person's own request reaches this: no tool of the agent's
+        does, so the agent never agrees on their behalf. The version is the
+        one the page showed them, and one that is not current is refused, so
+        an agreement is never recorded to a text the person did not see. Each
+        acceptance is a row the database keeps and the app never changes or
+        removes (`license_acceptances`), with when it was made; agreeing again
+        to a version already agreed to keeps the first row and records nothing
+        more.
+
+        Raises:
+            Refused: 409 for a version that is not the current one, which records nothing.
+        """
+        if version != UNREAL_LICENSE_VERSION:
+            raise Refused(409, "Epic's license has changed since this page was loaded. Reload it and read the current one.")
+        profile = self.profile(user)
+        try:
+            self.store.insert(
+                "license_acceptances", {"user_id": profile["id"], "license": UNREAL_LICENSE, "version": UNREAL_LICENSE_VERSION}
+            )
+        except Taken:
+            pass
+        return self.unreal_license(profile["id"])
 
     # The person's own Anthropic key
 
@@ -3657,15 +3782,20 @@ class Sessions:
 
         A Three.js game plays from its manifest (`played`), an Unreal project
         from the build it last published to the web (`shared_web`); one link
-        id serves both (`share_id`).
+        id serves both (`share_id`). An Unreal project's link hands out a game
+        with Epic's engine code in it, so it is made only for an account that
+        agreed to Epic's license (`unreal_license_needed`).
 
         Raises:
             Refused: 404 for a project that is not the user's, 409 for one whose kind plays no game and that is
-                no Unreal project.
+                no Unreal project, or for an Unreal project before the account agreed to Epic's license
+                (`LicenseNeeded`).
         """
         project = self.owned_project(user, project_id)
         if not self.catalog.game_app(project) and not self.catalog.unreal_project(project):
             raise Refused(409, "Only a game can be shared to play: a Three.js game, or an Unreal project.")
+        if self.catalog.unreal_project(project):
+            self.unreal_license_needed(user.id)
         share = self.share_id(project)
         return {"share": share, "url": self.play_link(share)}
 
@@ -3705,7 +3835,7 @@ class Sessions:
             self._played.forget(share)
 
     def played(self, share: str, client: str = "") -> dict[str, Any]:
-        """A shared game for anyone with its link, signed in or not: `{name, game, web, now}`, and nothing else of the project.
+        """A shared game for anyone with its link, signed in or not: `{name, game, web, unreal, now}`, and nothing else of the project.
 
         This is the one read of a project's content through the API that
         takes no credential, so it gives exactly the project's name and how
@@ -3714,7 +3844,9 @@ class Sessions:
         the files the manifest names within the project's own folder of the
         bucket (`shown_events`), with `web` null; an Unreal project's `web`,
         the play site's address of its published build, null until a build is
-        live, with `game` null. A game never changed yet is the new game's
+        live, with `game` null. `unreal` says the game is made with Unreal
+        Engine, which the play page credits as Epic's license asks of a game
+        made with it; it is false for a Three.js game. A game never changed yet is the new game's
         manifest (`game.EMPTY`), which plays the stand-in in the base world.
         It writes nothing, and its answers and reads are bounded as every
         shared link's are (`SharedLinks`).
@@ -3736,10 +3868,11 @@ class Sessions:
         if not found:
             return None
         if self.catalog.game_app(found[0]):
-            return {"name": found[0]["name"], "game": self.game_read(found[0]) or dict(game.EMPTY), "web": None}
+            return {"name": found[0]["name"], "game": self.game_read(found[0]) or dict(game.EMPTY), "web": None, "unreal": False}
         if self.catalog.unreal_project(found[0]):
             live = self.web_folder(found[0]) is not None and self.config.play_url
-            return {"name": found[0]["name"], "game": None, "web": f"{self.config.play_url.rstrip('/')}/{share}/" if live else None}
+            web = f"{self.config.play_url.rstrip('/')}/{share}/" if live else None
+            return {"name": found[0]["name"], "game": None, "web": web, "unreal": True}
         return None
 
     # An Unreal project's game on the web: published from its machine, served by the play site
@@ -3825,13 +3958,17 @@ class Sessions:
         never in the request. One already under way is answered as it stands
         and starts nothing. A job that could not be handed off leaves the
         publish failed, so the link's state never claims a publish nobody runs.
+        A build carries Epic's engine code, so it is made only for an account
+        that agreed to Epic's license (`unreal_license_needed`).
 
         Raises:
-            Refused: 404 for a project that is not the user's, 409 for one that is no Unreal project or has no
-                running Unreal machine (`START_TO_PUBLISH`), 502 where the job could not start.
+            Refused: 404 for a project that is not the user's, 409 for one that is no Unreal project, before the
+                account agreed to Epic's license (`LicenseNeeded`), or with no running Unreal machine
+                (`START_TO_PUBLISH`), 502 where the job could not start.
         """
         project = self.owned_project(user, project_id)
         self.unreal_only(project)
+        self.unreal_license_needed(user.id)
         self.publish_machine(project)
         record, claimed = self.claim_publish(project)
         if claimed:
@@ -3850,12 +3987,15 @@ class Sessions:
         link playing the project as it is: the job asks the machine to build
         only where the project changed since its last build (`publish_web`
         with `if_changed`). A project whose owner stopped sharing it is left
-        alone: a sync never shares it again.
+        alone: a sync never shares it again. Nor does one whose owner has not
+        agreed to the current version of Epic's license (`unreal_license_needed`):
+        the build already live stays as it was.
         """
         rows = self.store.rows("projects", id=f"eq.{project_id}")
         if not rows or not self.catalog.unreal_project(rows[0]) or not rows[0].get("web_build") or not rows[0].get("game_share"):
             return False
         try:
+            self.unreal_license_needed(rows[0]["user_id"])
             self.publish_machine(rows[0])
         except Refused:
             return False
@@ -4003,15 +4143,28 @@ class Sessions:
         Raises:
             Refused: 429 for a client past its reads this minute.
         """
-        return self._served.answer(share, client, self.web_folders_of)
+        found = self._served.answer(share, client, self.web_folders_of)
+        return found[:2] if found else None
 
-    def web_folders_of(self, share: str) -> tuple[str, str | None] | None:
-        """The folders of a shared link's live build and the one before it, read now (`web_folder`)."""
+    def shared_name(self, share: str, client: str = "") -> str | None:
+        """The name of the game a shared link's live build is of, which the play site credits Epic's engine under.
+
+        It is the same kept answer `shared_web` reads, so naming the game costs
+        no read of its own; nothing where `shared_web` gives nothing.
+
+        Raises:
+            Refused: 429 for a client past its reads this minute.
+        """
+        found = self._served.answer(share, client, self.web_folders_of)
+        return found[2] if found else None
+
+    def web_folders_of(self, share: str) -> tuple[str, str | None, str] | None:
+        """The folders of a shared link's live build and the one before it, and the project's name, read now (`web_folder`)."""
         found = self.store.rows("projects", game_share=f"eq.{share}", limit="1")
         if not found or not self.catalog.unreal_project(found[0]):
             return None
         current = self.web_folder(found[0])
-        return (current, self.web_folder(found[0], "previous")) if current else None
+        return (current, self.web_folder(found[0], "previous"), found[0]["name"]) if current else None
 
     @staticmethod
     def settled_game(manifest: dict[str, Any], alive: bool) -> dict[str, Any]:
@@ -5016,7 +5169,9 @@ class Sessions:
         deployment is configured with and what the person connected:
         generation through fal, GitHub and the project's repository, the
         loop's web search, treg's outside tools, ElevenLabs where it is configured, and, for a project whose discipline uses Unreal
-        Engine, the Epic link its editor is licensed through. A service the
+        Engine while the catalog offers it on the person's own license (`byol`), the Epic link its editor is pulled
+        through. While Unreal is `available`, its editor comes installed and the Epic link pulls nothing, so it is
+        not listed: asking the person to connect it would do nothing for them. A service the
         deployment is not configured for is `off`.
         """
         project = self.owned_project(user, project_id)
@@ -5055,7 +5210,10 @@ class Sessions:
                 "detail": "The agent searches the web and reads pages." if self.config.agent else "The agent is not switched on yet.",
             }
         )
-        if "unreal" in self.catalog.disciplines.get(project["discipline"], {}).get("engines", []):
+        if (
+            "unreal" in self.catalog.disciplines.get(project["discipline"], {}).get("engines", [])
+            and self.catalog.apps.get("unreal", {}).get("status") == "byol"
+        ):
             epic = self.epic_status(user)
             if not epic["configured"]:
                 state, detail = "off", "The Epic connection is not configured on this deployment."
@@ -5549,7 +5707,7 @@ class Sessions:
 
         The answer is `epic_link`'s; where the account is not linked, it is the catalog's steps
         that link it, so the agent says the one thing the person does, at the moment they ask for
-        the editor.
+        the editor. An entry with no `license` block, as Unreal's is while it is `available`, gives no steps.
         """
         linked, reason = self.epic_link(user_id)
         if linked:
@@ -5557,7 +5715,7 @@ class Sessions:
         if linked is None:
             return False, reason
         app = self.catalog.apps["unreal"]
-        steps = " ".join(f"{number}. {step}" for number, step in enumerate(app["license"]["steps"], 1))
+        steps = " ".join(f"{number}. {step}" for number, step in enumerate(app.get("license", {}).get("steps", []), 1))
         return False, (
             "The Unreal Editor runs on your own Epic account, and the GitHub account you connected for Epic is not "
             f"linked to one yet. {steps}"

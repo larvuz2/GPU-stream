@@ -18,8 +18,9 @@
  * a page's own.
  * @module
  */
-import { brand, catalog, liveApps } from '../lib/catalog';
+import { brand, catalog, isOwnLicense, liveApps } from '../lib/catalog';
 import { creditCount, usd } from '../lib/format';
+import { UNREAL_APP, unrealFork } from '../lib/unreal';
 import { linkLabel } from './data';
 import { LANDING_DESCRIPTION } from './head';
 import { PART_HEADINGS } from './labels';
@@ -119,7 +120,9 @@ export function robotsTxt(origin: string): string {
 }
 
 /**
- * What Moody is and costs, in plain words from the catalog.
+ * What Moody is and costs, in plain words from the catalog, with what Moody's Unreal engine is
+ * while Unreal Engine is among the apps live. Only an app that runs on a license the person brings
+ * (status `byol`) is named with that license.
  *
  * @returns The paragraphs and the list of prices, in Markdown.
  */
@@ -127,7 +130,7 @@ function aboutMoody(): string {
   const disciplines = and.format(catalog.disciplines.map((discipline) => discipline.name.toLowerCase()));
   const live = and.format(
     liveApps.map((app) =>
-      app.license === undefined
+      app.license === undefined || !isOwnLicense(app)
         ? app.name
         : `${app.name} (with ${app.license.label.charAt(0).toLowerCase()}${app.license.label.slice(1)})`,
     ),
@@ -139,7 +142,7 @@ function aboutMoody(): string {
   return [
     `${brand} pairs one creative agent with an entire production studio. A project starts from a sentence, in one of ${catalog.disciplines.length} disciplines: ${disciplines}. The agent plans the work with you, fills the project's library with references you approve, and opens the apps the work needs, on a cloud GPU streamed to your browser tab or in the tab itself. It works in them through the same commands their menus run while you watch, steer, or take the controls, and it asks you at every decision that is yours.`,
     '',
-    `Apps live today: ${live}.${soon.length === 0 ? '' : ` Coming: ${and.format(soon)}.`}`,
+    `Apps live today: ${live}.${soon.length === 0 ? '' : ` Coming: ${and.format(soon)}.`}${liveApps.some((app) => app.id === UNREAL_APP) ? ` ${unrealFork(brand)}` : ''}`,
     '',
     'Pricing:',
     '',

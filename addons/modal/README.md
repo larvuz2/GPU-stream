@@ -908,7 +908,7 @@ than either (a slider in 115 ms, the batch in 4.8 s).
 ## Unreal
 
 `--app unreal` starts the machine an Unreal engine works on: the Unreal Editor
-installed, Blender beside it, and a desktop that opens on Epic's sign-in page
+installed, Blender beside it, and a desktop that asks for no sign-in
 ([`moody/UNREAL.md`](../../moody/UNREAL.md)).
 
 ```bash
@@ -929,7 +929,9 @@ The download is made once, by an operator with an Epic account:
 1. Start an Unreal session with no editor yet. Firefox opens on Epic's sign-in
    page and goes on to Epic's Linux download page; download the Linux build.
    Firefox saves it into the workspace's `Downloads`, which is
-   `users/<user id>/Downloads/` on the Volume for a Moody session.
+   `users/<user id>/Downloads/` on the Volume for a Moody session. In a session
+   that already has an editor, for a newer build, open Firefox from the start
+   menu and go to Epic's Linux download page (`https://www.unrealengine.com/linux`).
 2. Keep it for every session and build the image with it:
 
    ```bash
@@ -949,10 +951,12 @@ there for an app of status `byol`, which the catalog does not offer now.
 
 ### The desktop
 
-1. The session opens on Firefox, full screen, at Epic's sign-in page, where a
-   person signs in to their Epic account or makes one. Firefox's own welcome
-   (its terms, which the session does not accept on anyone's behalf) and, at
-   times, Cloudflare's check that a person is there come first. Firefox's
+1. A session whose image has the editor opens on the desktop, with no sign-in
+   asked: Firefox is in the start menu for a person who wants to sign in to
+   their own Epic account. A session with no editor yet opens Firefox, full
+   screen, at Epic's sign-in page, for the operator's download. Firefox's own
+   welcome (its terms, which the session does not accept on anyone's behalf)
+   and, at times, Cloudflare's check that a person is there come first. Firefox's
    profile is the session's own: Firefox refuses one kept on the workspace
    Volume ("Your Firefox profile cannot be loaded"), so the sign-in is not kept
    between sessions.
@@ -1017,8 +1021,7 @@ start_session(..., application="unreal", secrets=[modal.Secret.from_dict({
   ("has local changes, not updated"). The commits carry `MOODY_GIT_NAME` and
   `MOODY_GIT_EMAIL`. The clone counts as use of the session while it runs.
 - **The client.** The clone is in the project folder, where the agent finds
-  its project (`unreal_projects`); the session no longer opens the client over
-  Epic's sign-in page. The client opens a clone it is handed
+  its project (`unreal_projects`). The client opens a clone it is handed
   (`selkies-modal-unreal-github --cli-open=<path>`) added to its list with no
   question and no "Initialize Git LFS" (Git LFS is installed system-wide and
   the clone has its hooks), and with no welcome to sign in through. Where the

@@ -9,10 +9,12 @@
  * with what it is for, how it stands, and how to connect or disconnect it.
  *
  * GitHub keeps a project's files in a repository of the person's. Epic is the GitHub account
- * their Epic account is linked to, which their own copy of the Unreal Editor is pulled with.
- * Claude is the other way round: an API key lets Claude reach the studio. A project still offers
- * GitHub and Epic where it needs them (the Environment panel); this tab
- * gathers them and does not replace those.
+ * their Epic account is linked to, which their own copy of the Unreal Editor is pulled with where
+ * the catalog offers Unreal on the person's own license (status `byol`); while Unreal comes with
+ * its editor installed, the card shows only for an account that connected Epic before, so it can
+ * disconnect it. Claude is the other way round: an API key lets Claude reach the studio. A project
+ * still offers GitHub and Epic where it needs them (the Environment panel); this tab gathers them
+ * and does not replace those.
  *
  * Connecting leaves the page for GitHub and comes back to the address it left from, which names
  * this tab, so the person returns here and reads what the connection came to. An integration the
@@ -23,7 +25,7 @@ import { useState, type ReactNode } from 'react';
 import { ArrowRight, Gamepad2, LogOut, Plus, RefreshCw, Sparkles } from 'lucide-react';
 import { CommandBlock } from '../../components/Copy';
 import type { Health } from '../../lib/api';
-import { catalog } from '../../lib/catalog';
+import { catalog, isOwnLicense } from '../../lib/catalog';
 import { mcpEndpoint, mcpSetupCommand, SECRET_PLACEHOLDER } from '../../lib/mcp';
 import type { EpicReturn, GitHubReturn } from '../EnvironmentPanel';
 import { GitHubMark } from '../Menu';
@@ -61,9 +63,11 @@ export function ConnectionsTab({ github, epic, health, githubReturned, epicRetur
         <li>
           <GitHubConnection github={github} health={health} returned={githubReturned} />
         </li>
-        <li>
-          <EpicConnection epic={epic} health={health} returned={epicReturned} />
-        </li>
+        {catalog.apps.some(isOwnLicense) || epic.status?.connected === true ? (
+          <li>
+            <EpicConnection epic={epic} health={health} returned={epicReturned} />
+          </li>
+        ) : null}
         <li>
           <Connection
             icon={<Sparkles className="size-4" aria-hidden="true" />}
@@ -318,7 +322,8 @@ interface EpicConnectionProps {
  * whether Epic's registry lets it pull the editor.
  *
  * Where the account is connected but not linked to Epic yet, the catalog's steps say how to link
- * it on Epic's site, and "Check again" asks the registry anew.
+ * it on Epic's site, and "Check again" asks the registry anew. While no app runs on the person's
+ * own license, the connection pulls nothing, so the card says so and offers only to disconnect it.
  *
  * @param props The component's props.
  * @returns The connection's card.
@@ -328,6 +333,33 @@ function EpicConnection({ epic, health, returned }: EpicConnectionProps) {
   const status = epic.status;
   const unconfigured = health?.epic === false || status?.configured === false;
   const waiting = unconfigured ? null : unread(epic.availability, 'Epic');
+  if (!catalog.apps.some(isOwnLicense)) {
+    return (
+      <Connection
+        icon={<Gamepad2 className="size-4" aria-hidden="true" />}
+        name="Epic Games"
+        purpose="Unreal Engine comes with its editor installed, so this connection is no longer used."
+        state="connected"
+      >
+        <button
+          type="button"
+          className="btn btn-quiet btn-sm text-bad"
+          disabled={busy}
+          onClick={() => {
+            run(epic.disconnect);
+          }}
+        >
+          <LogOut className="size-4" aria-hidden="true" />
+          Disconnect
+        </button>
+        {error === null ? null : (
+          <div className="mt-3">
+            <ErrorNotice error={error} />
+          </div>
+        )}
+      </Connection>
+    );
+  }
   // The app whose licensed part comes on the person's own Epic account, with the steps that link it.
   const license = catalog.apps.find((app) => app.license !== undefined)?.license;
   // The last of the catalog's steps is connecting here, which the button does.

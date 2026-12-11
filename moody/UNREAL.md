@@ -6,6 +6,62 @@ This file is what was measured and found, the design that follows from it, and
 what is built in which order. The code that implements each part documents its
 mechanism.
 
+Moody's Unreal engine is a fork of Unreal Engine that is independently maintained.
+
+## Epic's license
+
+Moody runs Unreal Engine 5.9 under Epic's Unreal Engine EULA dated 2026-12-10
+(<https://www.unrealengine.com/eula/unreal>). What follows is our reading of it
+in our own words, with its section numbers; Epic's text is what binds, and it is
+not reproduced here.
+
+**The position.** Under that EULA, offering the editor to other people as a
+hosted service is making an Engine Product, which the EULA permits on
+conditions (Sections 2, 4, and 7). A machine Moody starts for a person, with
+the editor installed from one download, is that kind of offering. People use
+the hosted engine under Moody's own Terms (Section 4); Epic's license is
+agreed to by a person only for what they export with Epic's engine code in it
+(Section 7). Moody asks no one to sign in to an Epic account to use the
+editor; signing in to Epic is optional, for a person's own Fab library.
+
+**What Moody does toward those conditions.**
+
+- It discloses what the engine is, on the page and in these documents:
+  "Moody's Unreal engine is a fork of Unreal Engine that is independently
+  maintained."
+- People use the engine under Moody's Terms, which disclaim warranties for
+  the engine, as Section 4 asks of an Engine Product.
+- Each person agrees to Epic's license before their first export, anything
+  with engine code that leaves Moody (a publish to the web, or the link that
+  shares it); starting Unreal asks nothing of it. The agreement is recorded with its
+  version and time (`license_acceptances`, migration
+  `20261219000000_license_acceptances.sql`), kept as a record (Section 25). The
+  version is the date of Epic's text (`UNREAL_LICENSE_VERSION` in
+  `moody/control/service.py`); when Epic publishes a new one, every person
+  agrees again before their next export. The person agrees on the page alone;
+  the agent cannot agree for them and has no tool that does (`STUDIO.md`,
+  Rules).
+- It credits Epic as Section 9(a) asks, where credits are shown (the site, and
+  the page a published Unreal game plays on, which `GET /v1/play/{share}`
+  marks with `unreal`):
+
+  > Moody uses Unreal® Engine. Unreal® is a trademark or registered trademark
+  > of Epic Games, Inc. in the United States of America and elsewhere.
+
+  > Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.
+
+**What remains with the operator.** None of this is a finding that Moody meets
+the EULA; these are open, and Unreal is not offered to the public until they
+are settled:
+
+- Submitting Epic's Release Form before offering the Engine Product
+  (Section 20).
+- The royalty question (Sections 18 and 22): whether hosting the editor owes a
+  royalty, and in particular whether the exclusion for development tools in
+  Section 22(b)(iv)(a) applies to it, to be confirmed with counsel or with
+  Epic.
+- Any use of Epic's logos, which follows Epic's brand guidelines.
+
 ## The editor, installed (2026-11-30)
 
 The engine offers one version, Unreal Engine 5.9, and no longer asks
@@ -14,28 +70,29 @@ download, made once by an operator signed in to Epic in an Unreal session, kept
 on the workspace Volume (`shared/unreal/`, `selkies-modal unreal-editor`), and
 unpacked into the Unreal image as its lowest layer. Every start is a machine of
 its own from that image, with the editor already installed, the person's own
-workspace, and Firefox open on Epic's sign-in page, where they sign in to their
-Epic account or make one (Google, Apple, Steam, and others sign in there; GitHub
-does not). Checked on Modal: the layer unpacks a download from the Volume with
+workspace, and Firefox, in which a person may sign in to Epic for their own Fab
+library; nothing of Moody's needs them to (Epic's license, above). Checked on Modal
+with 5.9 Preview 2 (2026-11-30): the layer unpacks a download from the Volume with
 the editor executable and the session user's, the templates kept and the debug
-symbols left out; the desktop opens on Epic's sign-in page in Firefox, full
-screen, after Firefox's own welcome and at times Cloudflare's check. Firefox's
-profile cannot live on the Volume, so the Epic sign-in is not kept between
-sessions.
+symbols left out; the desktop then opened on Epic's sign-in page in Firefox, full
+screen, after Firefox's own welcome and at times Cloudflare's check. Now a machine
+whose image has the editor opens on the desktop and asks no one to sign in
+(`addons/modal/unreal/autostart`); only a session with no editor yet, where an
+operator makes the download, opens on Epic's sign-in page. Firefox's profile
+cannot live on the Volume, so an Epic sign-in is not kept between sessions.
 
 A stock of machines installed ahead of time per person would change nothing a
 person sees: the editor is installed in the image, so each new machine has it
 the moment it starts, and a machine held running for someone costs its GPU by
 the second while it waits.
 
-The license question above stands, and is sharper for this design: one
-download made by Moody's operator, installed in every machine, is Moody making
-the editor available to others, which Epic's EULA reserves to its own
-channels. Epic's written confirmation is still to be had before Unreal is
-offered beyond the closed beta. The catalog lists Unreal as `available`: who
-reaches it is whoever the deployment admits, which during the beta is its
-invite list (`MOODY_INVITE_ONLY`), with no list of its own. The editor's stream
-to the Unreal view is under What is open, below.
+One download made by Moody's operator, installed in every machine, is Moody
+hosting the editor for others, an Engine Product under Epic's license (Epic's
+license, above): people use it under Moody's Terms and agree to Epic's license
+before their first export, and what remains with the operator is listed there.
+The catalog lists Unreal as `available`: who reaches it is whoever the
+deployment admits. The editor's stream to the Unreal view is under What is open,
+below.
 
 ## What was measured and found (2026-11-24)
 
@@ -67,23 +124,15 @@ to download, 70 GB installed), the source on GitHub, or Epic's container
 images on `ghcr.io/epicgames/unreal-engine`. The last two need a GitHub account
 linked to an Epic account.
 
-**The license.** The EULA counts making the editor available over a network as
-distribution (section 4), and allows public distribution of the editor only
-through Fab or Epic's GitHub fork network (sections 5(a)(i) and 6(d)); it also
-forbids renting it (6(e)). One shared image of the editor served to every user
-is Moody distributing it, which needs Epic's written agreement. What fits the
-text is each user getting their own copy with their own identity: Moody pulls
-Epic's container image with the user's own GitHub token, from the account they
-linked to Epic, into an image only their sessions use. Every user needs an Epic
-account (9(c)) and accepts the EULA themselves. Epic should confirm this before
-it is offered to the public.
+**The license.** Epic's license, above, says under which EULA Moody hosts
+the editor, what Moody does toward its conditions, and what is still open.
 
 ## The design
 
 | Part | What it is |
 | --- | --- |
-| Identity | Needed for the editor only. The user links a GitHub account to their Epic account on epicgames.com and connects it in Moody with "Connect Epic", an OAuth App that asks for `read:packages` alone, apart from the GitHub App their repositories come through. Moody checks the link with the registry itself: whether `ghcr.io`'s token service grants that account a pull of `epicgames/unreal-engine`. The studio shows the steps with the button, and the agent says them when the user asks for the editor without the link. |
-| Image | Without the Epic link: one shared desktop image (`session_image("unreal")`) with the GitHub client, Git LFS, Firefox, and Blender, nothing of Epic's in it. With it, per user: Epic's development image of 5.8.4 pulled with the user's token, with the same desktop, the bridge, and a TURN relay layered on it. Built once per user and version, then cached; never shared between users. |
+| Identity | None asked. A person uses the installed editor under Moody's Terms, with no Epic account; they agree to Epic's license in the studio only before their first export (Epic's license, above). The per-person route, kept for an operator who lists Unreal as `byol`, links a GitHub account to Epic and connects it with "Connect Epic" (an OAuth App asking for `read:packages` alone); while Unreal is `available`, the studio and the agent never ask for it. |
+| Image | One Unreal image for everyone (`session_image("unreal")`): the editor, unpacked from the operator's download (The editor, installed, above), with the GitHub client, Git LFS, Firefox, Blender, the bridge, and a TURN relay. The `byol` route's per-user image, Epic's development image pulled with the user's own token (`unreal_image(registry_secret, version)`), stays in the code and is not offered. |
 | Machine | L4 (24 GB, two NVENC, AV1), 8 cores, 32 GB by default; L40S (48 GB) for heavy scenes. Its CPU limit is its cores plus 16, which its shader compilers use while they build and which are billed only while used (`BUILD_CORES` in `moody/control/launcher.py`). A100 and H100 have no NVENC and are not offered. |
 | Picture | Two streams of one machine, `Desktop` (files, the GitHub client, Blender, the browser for Epic and Fab sign-ins) and `Unreal` (the editor's own stream, a placeholder page until it streams). The studio's Screen panel switches between them with a toggle (Alt+1, Alt+2), both kept loaded, and the agent switches it too (a `screen` event). |
 | Transport | The editor's stream is WebRTC. Its signalling and player page pass Modal's HTTPS proxy; its media goes through a TURN relay inside the Sandbox, reached over TCP through a raw port Modal exposes (`unencrypted_ports`), with per-session credentials. |
@@ -289,7 +338,8 @@ against stand-ins for it.
   stand-in for the Remote Control API that records the request and runs its
   command against a stand-in `unreal` module, and the way back served by
   `blender/session.py` itself (`pytest addons/modal/unreal`).
-- **The control plane.** "Connect Epic" is an OAuth App of its own that asks
+- **The control plane.** The `byol` route, which the catalog does not offer
+  while the editor comes installed, stays: "Connect Epic" is an OAuth App of its own that asks
   for `read:packages` alone; `epic_link` asks `ghcr.io`'s token service for a
   pull of `epicgames/unreal-engine` with the connected login and token (`GET
   /v1/epic`: `linked`, `null` without the connection or an answer). Starting
@@ -316,16 +366,17 @@ against stand-ins for it.
   puts the clone of an older one on its own branch (`git switch -c`, nothing
   committed or pushed), runs `selkies-modal-unreal-open`, and on success writes
   a `screen` event that switches the studio to the Unreal view; where the
-  editor is missing it answers with the Epic steps, or with the restart a start
-  from before the link needs. `engine_show` switches the view itself. A turn
+  editor is missing it says the machine has no editor yet, which nothing the
+  person does changes. `engine_show` switches the view itself. A turn
   that starts while an Unreal engine runs asks the machine once for its
   projects and tells the agent which it has not looked at yet. The `unreal`
   skill holds the onboarding, step by step.
-- **The studio.** The catalog lists Unreal Engine 5.9 as `available`, labeled
-  "Your Epic account" on the landing page. Start in the Environment panel says what
-  the engine comes with, and where the editor would not come, shows the steps
-  that link GitHub to Epic with "Connect Epic"; nothing of it is needed to
-  start. A running Unreal engine's card says "Cloning …" while the engine
+- **The studio.** The catalog lists Unreal Engine 5.9 as `available`. Start
+  in the Environment panel starts it with the editor installed, and nothing
+  asks for Epic: "Connect Epic" and the Epic Games connector show only while
+  the catalog lists Unreal as `byol` (Settings, Connections, keeps a
+  Disconnect for an account that connected Epic before). A publish or a share
+  asks for the agreement to Epic's license first (`UnrealAgreement.tsx`). A running Unreal engine's card says "Cloning …" while the engine
   clones the linked repository, then lists what it found. The Screen panel's header has
   a two-option toggle, Desktop and Unreal (Alt+1, Alt+2), kept in focus mode,
   with both pictures loaded at once so a switch is instant, and it follows the
@@ -412,6 +463,13 @@ running, and the link follows the project as it changes.
 
 ## What is open
 
+- Not gated by the agreement to Epic's license, as stated limits: files taken
+  off a running Unreal machine any other way than a publish or a share
+  (`engine_files` and `engine_send`, `library_keep`, an `engine_exec` that runs
+  a packaging command itself, and the person's own GitHub client or browser on
+  the desktop), and a link already live when Epic's license gets a new
+  version, which keeps playing until the owner's next publish or share asks
+  again (`STUDIO.md`, Rules; `.oss-scanner/threat_model.md`).
 - The editor streams (2026-11-30): on a T4, 5.9 Preview 2 opened Epic's blank
   template off screen on Vulkan, compiled its shaders in about four minutes
   into a file cache in the workspace (Unreal Zen Storage is unreachable in a

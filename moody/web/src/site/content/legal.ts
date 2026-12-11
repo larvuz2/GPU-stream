@@ -215,7 +215,15 @@ export const termsOfService: LegalDocument = {
     {
       heading: 'Open-source and licensed software',
       paragraphs: [
-        'Many of the apps the studio opens, such as Blender, are open-source software offered under their own licenses, and nothing in these terms limits the rights those licenses give you. Some apps, such as Unreal Engine, require you to accept their makers\' own terms and sign in with your own account.',
+        'Many of the apps the studio opens, such as Blender, are open-source software offered under their own licenses, and nothing in these terms limits the rights those licenses give you. Some apps come under their makers\' own licenses; the next section covers Unreal Engine.',
+      ],
+    },
+    {
+      heading: 'Unreal Engine',
+      paragraphs: [
+        `Unreal Engine is provided by Epic Games under its own license. You use it in ${brand} under these terms, and you agree to Epic's license in the studio before you publish a game made with it. Games you export contain Unreal Engine code and remain under Epic's license, including its royalty terms.`,
+        `What you make with Unreal Engine in ${brand} is yours: Epic owns Unreal Engine itself and claims no ownership of your games, and neither do we.`,
+        'To the extent the law allows, we give no warranty for Unreal Engine and accept no liability arising from it.',
       ],
     },
     {

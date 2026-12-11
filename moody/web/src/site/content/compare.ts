@@ -85,7 +85,7 @@ export const comparePages: readonly ContentPage[] = [
         ],
         bullets: [
           'Blender, where the agent models, lights, animates, and renders by Python script in the window you watch.',
-          'Unreal Engine, for real-time worlds, under your own Epic account.',
+          'Unreal Engine, for real-time worlds.',
           'FilmCraft, a full non-linear editor for the cut, the grade, and the mix, and the Cut Room, where the agent assembles takes by command.',
           'PhotoCraft for stills, SoundCraft for music, and CADCraft, VectorCraft, and LightCraft for drawings, vectors, and photos.',
         ],
@@ -211,7 +211,7 @@ export const comparePages: readonly ContentPage[] = [
         ],
         bullets: [
           'Blender: the agent models, lights, animates, and renders by Python script in the window you watch, shows a quick glimpse before any full render, and exports STL, GLB, OBJ, FBX, or USD. More on [Blender online](/blender-online/).',
-          'Unreal Engine: real-time worlds with Blender beside it, under your own Epic account, which you sign in to, or make, on the machine.',
+          'Unreal Engine: real-time worlds with Blender beside it.',
           'FilmCraft and the Cut Room for editing, PhotoCraft for stills, SoundCraft for music, and CADCraft, VectorCraft, and LightCraft for drawings, vectors, and photos.',
           'Generation in the same conversation: images from Google’s Nano Banana Pro or ByteDance’s Seedream 5.5, video from ByteDance’s Seedance 2.5, music from MiniMax Music 3, sound effects from ElevenLabs, and voices from Google’s Gemini 3.8 Flash TTS.',
         ],

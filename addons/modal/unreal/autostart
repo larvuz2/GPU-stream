@@ -4,17 +4,17 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 #
 # Run by the Selkies window manager once it is up, as the session's
-# application, installed as /etc/xdg/openbox/autostart: Firefox on Epic's
-# sign-in page, which is where a person starts. They sign in to their Epic
-# account, or make one from the same page. Firefox's profile is the session's
-# own, since Firefox refuses one kept on the workspace Volume, so each session
-# starts on that page.
+# application, installed as /etc/xdg/openbox/autostart.
 #
 # Where the image has the editor (UNREAL_ROOT, unpacked from Epic's Linux
-# download), the page goes on to Unreal Engine's site. Where it does not, the
-# session is the one an operator makes that download in, so it goes on to
-# Epic's Linux download page, whose file Firefox saves into the workspace
-# (`selkies-modal unreal-editor` keeps it for every session).
+# download), nothing asks the person to sign in anywhere: they use the editor
+# under Moody's terms, and signing in to Epic is their own choice, made in
+# Firefox from the start menu, for a Fab library of their own. Where the image
+# has no editor, the session is the one an operator makes that download in, so
+# Firefox opens on Epic's sign-in page and goes on to Epic's Linux download
+# page, whose file it saves into the workspace (`selkies-modal unreal-editor`
+# keeps it for every session). Firefox's profile is the session's own, since
+# Firefox refuses one kept on the workspace Volume.
 #
 # A session started for a project linked to a GitHub repository
 # (MOODY_GIT_REPO) also clones it in the background (clone.py), with a progress
@@ -28,12 +28,9 @@
 # the project and level it was on, Blender, and the GitHub client. The clone
 # goes first since it may bring the project's files up to date; it never
 # touches a clone with changes, so what the last session saved stays.
-if [ -f /opt/unreal/.moody-editor ]; then
-  next="https://www.unrealengine.com/"
-else
-  next="https://www.unrealengine.com/linux"
+if [ ! -f /opt/unreal/.moody-editor ]; then
+  firefox --new-window "https://www.epicgames.com/id/login?redirectUrl=$(printf '%s' "https://www.unrealengine.com/linux" | jq -sRr @uri)" > /dev/null 2>&1 &
 fi
-firefox --new-window "https://www.epicgames.com/id/login?redirectUrl=$(printf '%s' "${next}" | jq -sRr @uri)" > /dev/null 2>&1 &
 
 if [ -n "${MOODY_GIT_REPO-}" ]; then
   (

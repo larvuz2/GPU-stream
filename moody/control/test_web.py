@@ -12,6 +12,7 @@ own: no Modal and no database. Run with `pytest moody/control`.
 
 from __future__ import annotations
 
+import html
 import json
 import os
 import threading
@@ -26,7 +27,7 @@ from fastapi.testclient import TestClient
 
 import agent as agent_module
 from playsite import CHUNK, Reloading, create_site
-from service import GAME_UNSHARED, START_TO_PUBLISH, Refused
+from service import GAME_UNSHARED, START_TO_PUBLISH, Refused, unreal_copyright, unreal_trademark
 from test_api import (
     PLAY,
     SITE,
@@ -212,6 +213,7 @@ def test_a_publish_that_goes_live_keeps_the_build_it_replaced_as_previous(studio
     owner = studio.store.tables["projects"][game["id"]]["user_id"]
     folder = f"users/{owner}/web/{game['id']}"
     assert studio.sessions.shared_web(share) == (f"{folder}/20261206-190000", f"{folder}/{BUILD}")
+    assert studio.sessions.shared_name(share) == game["name"], "the site credits Epic's engine under the game's own name"
 
 
 def test_each_publish_names_the_builds_the_link_serves_so_the_machine_never_deletes_them(studio, unreal_for_everyone):
@@ -256,7 +258,7 @@ def test_the_play_route_answers_an_unreal_link_with_its_web_build_once_live_and_
     game, _, _ = running_unreal(studio)
     share = client.post(f"/v1/projects/{game['id']}/game/share", headers=auth("alice-token")).json()["share"]
     played = client.get(f"/v1/play/{share}").json()
-    assert set(played) == {"name", "game", "web", "now"} and played["game"] is None and played["web"] is None
+    assert set(played) == {"name", "game", "web", "unreal", "now"} and played["unreal"] is True and played["game"] is None and played["web"] is None
     assert studio.sessions.shared_web(share) is None, "no build is live yet"
     studio.sessions._played.forget(share)
     studio.launcher.answers.append(("web-publish", published()))
@@ -417,7 +419,7 @@ def volume(tmp_path: Path) -> dict[str, Any]:
         return folders.get(share)
 
     site = create_site(root, lookup)
-    return {"client": TestClient(site), "app": site, "files": files, "looked": looked, "build": build}
+    return {"client": TestClient(site), "app": site, "files": files, "looked": looked, "build": build, "root": root}
 
 
 def test_the_site_isolates_html_and_scripts_and_lets_every_file_be_embedded_cross_origin(volume):
@@ -432,6 +434,26 @@ def test_the_site_isolates_html_and_scripts_and_lets_every_file_be_embedded_cros
             assert answered.headers["cross-origin-opener-policy"] == "same-origin"
             assert answered.headers["cross-origin-embedder-policy"] == "require-corp"
     assert client.get(f"/{SHARE}/").content == volume["files"]["index.html"]
+
+
+def test_a_games_page_carries_epics_credits_under_its_name_in_its_body_and_no_other_file_changes(volume):
+    page = b"<!doctype html><html><body><canvas id=canvas></canvas><script src=game.js></script></body></html>"
+    (volume["build"] / "index.html").write_bytes(page)
+    (volume["build"] / "index.html.br").write_bytes(b"brotli bytes of the page")
+    folder = f"users/{USER}/web/{PROJECT}/{BUILD}"
+    client = TestClient(create_site(volume["root"], lambda share, _: folder if share == SHARE else None, lambda share, _: "Ember & Ridge"))
+    answered = client.get(f"/{SHARE}/", headers={"Accept-Encoding": "br"})
+    text = answered.text
+    year = time.gmtime().tm_year
+    assert html.escape(unreal_trademark("Ember & Ridge")) in text and html.escape(unreal_copyright(year)) in text
+    assert text.index("Ember &amp; Ridge uses Unreal") < text.rindex("</body>"), "the credits are inside the page's body"
+    assert text.startswith(page[: page.rindex(b"</body>")].decode()), "Epic's page comes first, as it was built"
+    assert "content-encoding" not in answered.headers, "the page the credits are in is never its sibling"
+    assert answered.headers["cross-origin-embedder-policy"] == "require-corp"
+    assert client.get(f"/{SHARE}/index.html").text == text
+    assert client.get(f"/{SHARE}/", headers={"If-None-Match": answered.headers["etag"]}).status_code == 304
+    assert client.head(f"/{SHARE}/").headers["content-length"] == str(len(answered.content))
+    assert client.get(f"/{SHARE}/game.js").content == volume["files"]["game.js"], "every other file is served as it is"
 
 
 def test_the_site_names_each_kind_of_file_by_its_content_type(volume):

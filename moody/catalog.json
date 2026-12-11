@@ -745,7 +745,7 @@
       "name": "Unreal Engine",
       "version": "5.9",
       "status": "available",
-      "tagline": "Real-time worlds, with the editor installed and Blender beside it. Sign in with your Epic account, or make one.",
+      "tagline": "Real-time worlds, with the editor installed and Blender beside it.",
       "accent": "#5b8cff",
       "disciplines": [
         "games",
@@ -753,15 +753,7 @@
         "architecture"
       ],
       "source": "https://www.unrealengine.com",
-      "requires_gpu": true,
-      "license": {
-        "label": "Your Epic account",
-        "url": "https://www.epicgames.com/id/register",
-        "steps": [
-          "Start Unreal Engine: the machine opens on Epic's sign-in page.",
-          "Sign in to your Epic account there, or make a free one from the same page."
-        ]
-      }
+      "requires_gpu": true
     },
     {
       "id": "threejs",

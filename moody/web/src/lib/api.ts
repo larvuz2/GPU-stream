@@ -214,6 +214,19 @@ export interface OwnKey {
   hint: string;
 }
 
+/**
+ * Epic's license for Unreal Engine, as the account stands with it: the version the control plane
+ * asks agreement to, where Epic publishes it, and whether this account agreed to that version.
+ */
+export interface UnrealLicense {
+  /** The version of Epic's license, which an agreement names. */
+  version: string;
+  /** Epic's page with the license. */
+  url: string;
+  /** Whether the account agreed to this version. */
+  accepted: boolean;
+}
+
 /** The signed-in account. */
 export interface Me {
   /** The account's identifier. */
@@ -237,6 +250,11 @@ export interface Me {
    * absent from a control plane without settings.
    */
   settings?: Record<string, SettingValue>;
+  /**
+   * Epic's license for Unreal Engine and whether the person agreed to it; absent from a control
+   * plane that asks for no agreement, where nothing is asked.
+   */
+  unreal_license?: UnrealLicense;
 }
 
 /** What a setting of the catalog holds: on or off for a toggle, one of its options' values for a choice. */
@@ -1119,9 +1137,10 @@ export interface PreviewData {
 
 /**
  * What a turn can stop at, or a step of it be refused for: one of the person's limits, a balance
- * that ran out, or a step that needs a plan (a cloud engine, a video), which the turn goes on past.
+ * that ran out, a step that needs a plan (a cloud engine, a video), which the turn goes on past, or
+ * a publish or share of an Unreal game before the person agreed to Epic's license (`unreal_license`).
  */
-const STOP_LIMITS = [...TURN_LIMITS, 'credits', 'plan'] as const;
+const STOP_LIMITS = [...TURN_LIMITS, 'credits', 'plan', 'unreal_license'] as const;
 
 /** What a turn stopped at. */
 export type StopLimit = (typeof STOP_LIMITS)[number];
@@ -1130,7 +1149,7 @@ export type StopLimit = (typeof STOP_LIMITS)[number];
 export interface ErrorData {
   /** What went wrong, for the person. */
   message: string;
-  /** What the turn stopped at, or a step of it was refused for: a limit of the person's, credits, or a plan. */
+  /** What the turn stopped at, or a step of it was refused for: a limit of the person's, credits, a plan, or Epic's license. */
   limit?: StopLimit;
 }
 
@@ -1637,6 +1656,12 @@ export interface ControlPlane {
    */
   syncBilling(sessionId?: string): Promise<Me>;
   /**
+   * Records that the person agreed to the version of Epic's license for Unreal Engine their page
+   * showed, and returns the license as the account now stands with it; rejects with 409 where that
+   * version is no longer the current one.
+   */
+  acceptUnrealLicense(version: string): Promise<UnrealLicense>;
+  /**
    * Checks the person's Anthropic key and keeps it sealed; rejects with 400 where Anthropic
    * refuses it. The key is never returned, only its ending.
    */
@@ -1875,6 +1900,27 @@ export const TOO_MANY_REQUESTS = 429;
 
 /** The status of a card locked in while a turn is still running. */
 export const TURN_RUNNING = 409;
+
+/**
+ * What the control plane refuses a publish or a share of an Unreal game with, as a 409, while the
+ * person has not agreed to the current version of Epic's license.
+ */
+export const UNREAL_LICENSE_NEEDED = 'Publishing an Unreal game opens once you agree to Epic’s license.';
+
+/**
+ * Whether a request was refused for want of the person's agreement to Epic's license. The
+ * control plane's sentence is compared with either apostrophe, as it may write a plain one.
+ *
+ * @param failure What the request rejected with.
+ * @returns `true` for a 409 that says so.
+ */
+export function needsUnrealLicense(failure: unknown): boolean {
+  return (
+    failure instanceof ApiError &&
+    failure.status === 409 &&
+    failure.message.replaceAll('’', "'") === UNREAL_LICENSE_NEEDED.replaceAll('’', "'")
+  );
+}
 
 /** A failed control plane request. */
 export class ApiError extends Error {
@@ -2360,9 +2406,14 @@ const isAccountPlan: Guard<AccountPlan> = (value): value is AccountPlan =>
 /** Checks a value into an {@link OwnKey}. */
 const isOwnKey: Guard<OwnKey> = (value): value is OwnKey => isRecord(value) && isString(value.hint);
 
+/** Checks a value into an {@link UnrealLicense}. */
+const isUnrealLicense: Guard<UnrealLicense> = (value): value is UnrealLicense =>
+  isRecord(value) && isString(value.version) && isWebUrl(value.url) && isBoolean(value.accepted);
+
 /** Checks a value into a {@link Me}. */
 export const isMe: Guard<Me> = (value): value is Me =>
   isRecord(value) &&
+  optional(isUnrealLicense)(value.unreal_license) &&
   isString(value.id) &&
   isString(value.email) &&
   isNumber(value.credits) &&
@@ -3230,6 +3281,8 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
         await request('POST', '/v1/billing/sync', sessionId === undefined ? {} : { session_id: sessionId }),
         isMe,
       ),
+    acceptUnrealLicense: async (version) =>
+      expect(await request('POST', '/v1/me/licenses/unreal', { version }), isUnrealLicense),
     setAnthropicKey: async (key) =>
       field(await request('PUT', '/v1/me/anthropic-key', { key }), 'own_key', isOwnKey),
     removeAnthropicKey: async () => {

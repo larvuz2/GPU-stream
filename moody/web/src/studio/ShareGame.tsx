@@ -28,7 +28,9 @@
  * as long as the popover is open and the tab is seen. Publish, Update, and Try again all start a
  * publish; the link plays the last one that went live while the next is under way or after it
  * failed. The times it shows are counted on the control plane's clock (`now`), so a page whose
- * own clock is off still says how long ago.
+ * own clock is off still says how long ago. A publish, and a link made again, take the game out of
+ * Moody, so each asks for the person's agreement to Epic's license first where they have not given
+ * it (`UnrealAgreement.tsx`).
  * @module
  */
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -40,6 +42,13 @@ import type { GameEngine, GameSharing } from './gameEngine';
 import { useNow } from './hooks';
 import { describeError } from './messages';
 import { agoText } from './present';
+import { useUnrealGate } from './unrealGate';
+
+/**
+ * How many times one call asks for the agreement to Epic's license after the control plane refused
+ * it for want of that agreement; past that, the refusal's own sentence is shown.
+ */
+const LICENSE_ASKS = 2;
 
 /** How long Copy link says that it copied. */
 const COPIED_MS = 2000;
@@ -65,7 +74,8 @@ interface SharePopoverProps {
 
 /**
  * Renders the Share button and, while open, the popover beside it, which Escape and a press
- * outside close.
+ * outside close. A press inside a modal dialog opened over it (the agreement to Epic's license a
+ * publish asks for) is not outside: the popover stays open behind the dialog and after it.
  *
  * The control a change ends on exists only once its outcome is drawn, which can be a render after
  * the change's promise settled, so the focus moves after a render with nothing under way: to the
@@ -87,6 +97,9 @@ function SharePopover({ narrow, open, onOpenChange, busy, focusRequest, children
       return;
     }
     const onPointerDown = (event: PointerEvent): void => {
+      if (event.target instanceof Element && event.target.closest('dialog[open]') !== null) {
+        return;
+      }
       if (event.target instanceof Node && container.current?.contains(event.target) !== true) {
         onOpenChange(false);
       }
@@ -403,6 +416,7 @@ export function ShareUnreal({ calls, narrow }: ShareUnrealProps) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [focusRequest, setFocusRequest] = useState(0);
+  const unrealGate = useUnrealGate();
   const visible = usePageVisible();
   const web = read?.web ?? null;
   const build = web?.build ?? null;
@@ -438,13 +452,30 @@ export function ShareUnreal({ calls, narrow }: ShareUnrealProps) {
    * Runs one call of the link, saying why where it fails.
    *
    * @param call The call, which answers what the popover shows next.
+   * @param licensed Whether the call takes the game out of Moody (a publish, or the link made
+   *   again), which asks for the person's agreement to Epic's license first where they have not
+   *   given it, and again where the control plane refuses the call for want of it, up to
+   *   {@link LICENSE_ASKS} times.
    */
-  async function run(call: () => Promise<WebRead | null>): Promise<void> {
+  async function run(call: () => Promise<WebRead | null>, licensed = false): Promise<void> {
     setBusy(true);
     setNote(null);
     setFocusRequest((request) => request + 1);
     try {
-      const answer = await call();
+      if (licensed && !(await unrealGate.agree())) {
+        return;
+      }
+      let answer: WebRead | null = null;
+      for (let asked = 0; ; asked += 1) {
+        try {
+          answer = await call();
+          break;
+        } catch (failure) {
+          if (!(licensed && asked < LICENSE_ASKS && (await unrealGate.refused(failure)))) {
+            throw failure;
+          }
+        }
+      }
       if (answer !== null) {
         take(answer);
       }
@@ -457,7 +488,7 @@ export function ShareUnreal({ calls, narrow }: ShareUnrealProps) {
 
   /** Starts a publish. */
   const publish = (): void => {
-    void run(() => calls.publish());
+    void run(() => calls.publish(), true);
   };
 
   /**
@@ -578,7 +609,7 @@ export function ShareUnreal({ calls, narrow }: ShareUnrealProps) {
               void run(async () => {
                 withShare((await calls.share()).share);
                 return null;
-              });
+              }, true);
             },
             true,
           )}

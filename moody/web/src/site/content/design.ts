@@ -349,7 +349,7 @@ export const designPages: readonly ContentPage[] = [
         paragraphs: [`One project in [${brand}’s creative studio](/creative-ai/) carries the design to the forms people present it in:`],
         bullets: [
           'A presentation board in PhotoCraft: the views, the plan, the palette, and a few words.',
-          'A scene to walk through in [Unreal Engine](/unreal-engine-online/), on a GPU machine where you sign in with your own Epic account. Moving the model across from Blender is the least-tried step of the chain, so the agent measures it in the editor before saying it arrived.',
+          'A scene to walk through in [Unreal Engine](/unreal-engine-online/), on a GPU machine. Moving the model across from Blender is the least-tried step of the chain, so the agent measures it in the editor before saying it arrived.',
           'A build film: the design assembling itself on your plan, its materials arriving, ending on the approved view, rendered frame by frame on a GPU tier.',
         ],
       },
@@ -397,7 +397,7 @@ export const designPages: readonly ContentPage[] = [
       },
       {
         question: 'Can I walk through the design?',
-        answer: 'Blender renders an orbit or a walk through the design as a short video. For a scene you move through yourself, the model can go on to Unreal Engine on a GPU machine, signed in with your own Epic account; that hand-off is the newest part of the chain, so the agent checks the model’s size in the editor before calling it done.',
+        answer: 'Blender renders an orbit or a walk through the design as a short video. For a scene you move through yourself, the model can go on to Unreal Engine on a GPU machine; that hand-off is the newest part of the chain, so the agent checks the model’s size in the editor before calling it done.',
       },
     ],
     related: [

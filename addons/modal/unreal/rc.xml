@@ -5,8 +5,8 @@
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
   The Unreal session's window rules, read by the Selkies window manager over its
-  defaults: Firefox, which the session opens on Epic's sign-in page, fills the
-  screen, and a line of instructions titled "Get started" opens at its own size
+  defaults: Firefox, which a session with no editor yet opens on Epic's sign-in
+  page, fills the screen, and a line of instructions titled "Get started" opens at its own size
   in the middle of the screen and above the window it is about.
 -->
 <openbox_config xmlns="http://openbox.org/3.4/rc">

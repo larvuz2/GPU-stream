@@ -86,7 +86,7 @@ const STUDIOS: readonly Studio[] = [
   {
     name: 'Unreal Engine',
     logo: 'unreal',
-    line: 'Build real-time worlds. Sign in with your Epic account.',
+    line: 'Build real-time worlds, with Blender beside the editor.',
     picture: SHOTS.unreal,
     fallback: ENGINE_ART.unreal,
     alt: 'Unreal Engine running on a Moody machine',

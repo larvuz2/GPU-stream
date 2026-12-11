@@ -62,10 +62,26 @@ ranges of its containers. A whole-file request whose `Accept-Encoding` takes
 `br`, for a file with a `<file>.br` beside it, gets the `.br`'s bytes with
 `Content-Encoding: br`; nothing is compressed here. Files of hundreds of
 megabytes are streamed in `CHUNK`s, read in a worker thread.
+
+**Epic's credits.** A link's own page (`/<share>/`, or its `index.html`) is
+Epic's generated page, which a game made with Unreal Engine is offered on, so
+it carries the two notices Epic's license asks of such a product: the
+trademark notice naming the game, and the copyright notice through the current
+year (`service.unreal_trademark`, `service.unreal_copyright`, the one copy of
+their words on this side). The page is not rewritten on the Volume: the site
+reads it (up to `CREDITED_LIMIT`; a bigger one is served as it is) and adds a
+small closed "Credits" corner just before its `</body>` (`credited`), which
+opens to the two notices and otherwise covers a corner the size of its word,
+so the game's canvas and its scripts are left as Epic built them. That page is
+answered whole, never from its `.br` sibling or as a range, with an entity tag
+of what was sent, so a new year or a renamed game is a new page. The game's
+name comes from `named`, which reads the same kept answer as the lookup.
 """
 
 from __future__ import annotations
 
+import hashlib
+import html
 import logging
 import os
 import re
@@ -77,7 +93,7 @@ from typing import Any, Awaitable, Callable
 
 from anyio import to_thread
 
-from service import GAME_SHARE, Refused
+from service import GAME_SHARE, Refused, unreal_copyright, unreal_trademark
 
 log = logging.getLogger(__name__)
 
@@ -87,6 +103,8 @@ Send = Callable[[dict[str, Any]], Awaitable[None]]
 ASGIApp = Callable[[Scope, Receive, Send], Awaitable[None]]
 # A link's id and the asking client's address, to the build's folder under the site's root, or nothing
 Lookup = Callable[[str, str], str | None]
+# A link's id and the asking client's address, to the name of the game its build is of, or nothing
+Named = Callable[[str, str], str | None]
 # A link's id and the asking client's address, to its live build's folder and the one before it or nothing, or nothing
 Folders = Callable[[str, str], tuple[str, str | None] | None]
 
@@ -123,6 +141,16 @@ EVERY = (
 )
 # A request's single byte range: `bytes=first-last`, either end left out
 RANGE = re.compile(r"bytes=(\d*)-(\d*)")
+# The largest page the credits are added to; Epic's page is a few kilobytes
+CREDITED_LIMIT = 1024 * 1024
+# The corner a game's page carries Epic's credits in, closed until it is opened, at the bottom left
+CREDITS = (
+    '<details style="position:fixed;left:6px;bottom:6px;z-index:2147483647;max-width:min(34rem,calc(100vw - 12px));'
+    "margin:0;padding:1px 6px;border-radius:4px;background:rgba(0,0,0,.55);color:#c8c8c8;"
+    'font:10px/1.4 system-ui,sans-serif">'
+    '<summary style="cursor:pointer">Credits</summary>'
+    '<p style="margin:3px 0">{trademark}</p><p style="margin:0 0 3px">{copyright}</p></details>'
+)
 # How often a container reloads its view of the Volume at most, while a build it was asked for is not there yet
 RELOAD_SECONDS = 5.0
 
@@ -273,8 +301,33 @@ def byte_range(asked: str, size: int) -> tuple[int, int] | bool | None:
     return (start, min(int(last) if last else size - 1, size - 1)) if start < size else False
 
 
-def create_site(root: Path, lookup: Lookup) -> ASGIApp:
-    """The play site over the folder a Volume is mounted at, serving each link's build from the folder `lookup` names under it."""
+def credited(page: bytes, name: str, year: int) -> bytes:
+    """A game's page with Epic's credits for it, naming the game, in a corner added before its `</body>`, or at its end."""
+    corner = CREDITS.format(
+        trademark=html.escape(unreal_trademark(name)), copyright=html.escape(unreal_copyright(year))
+    ).encode()
+    end = page.lower().rfind(b"</body>")
+    return page[:end] + corner + page[end:] if end >= 0 else page + corner
+
+
+def page_of(path: str) -> bytes | None:
+    """A build's page whole, opened as `opened` opens it, or nothing where it is gone or larger than `CREDITED_LIMIT`."""
+    descriptor = opened(path)
+    if descriptor is None:
+        return None
+    try:
+        if os.fstat(descriptor).st_size > CREDITED_LIMIT:
+            return None
+        return os.pread(descriptor, CREDITED_LIMIT, 0)
+    finally:
+        os.close(descriptor)
+
+
+def create_site(root: Path, lookup: Lookup, named: Named | None = None) -> ASGIApp:
+    """The play site over the folder a Volume is mounted at, serving each link's build from the folder `lookup` names under it.
+
+    With `named`, a link's own page carries Epic's credits under the game's name (`credited`).
+    """
     base = os.path.realpath(root)
 
     async def site(scope: Scope, receive: Receive, send: Send) -> None:
@@ -305,6 +358,16 @@ def create_site(root: Path, lookup: Lookup) -> ASGIApp:
             return
         target = resolved(build, inside or INDEX)
         headers = {name.decode("latin-1").lower(): value.decode("latin-1") for name, value in scope["headers"]}
+        if named is not None and target is not None and (inside or INDEX) == INDEX:
+            try:
+                game = await to_thread.run_sync(named, share, client)
+            except Refused as refused:
+                await plain(send, refused.status, refused.message)
+                return
+            page = await to_thread.run_sync(page_of, target) if game else None
+            if game and page is not None:
+                await answer_page(send, credited(page, game, time.gmtime().tm_year), scope["method"] == "HEAD", headers)
+                return
         await serve(send, build, target, scope["method"] == "HEAD", headers)
 
     return site
@@ -373,6 +436,22 @@ async def serve(send: Send, build: str, target: str | None, head: bool, asked: d
             return
     headers.append(("accept-ranges", "bytes"))
     await stream(send, 200, headers, target, 0, info.st_size, head)
+
+
+async def answer_page(send: Send, body: bytes, head: bool, asked: dict[str, str]) -> None:
+    """Answer with a game's page as the site made it: whole, isolated as every page is, or not modified."""
+    tag = f'"{hashlib.sha256(body).hexdigest()[:32]}"'
+    headers = [
+        *EVERY, ("content-type", TYPES[".html"]), ("cache-control", "no-cache"),
+        ("cross-origin-opener-policy", "same-origin"), ("cross-origin-embedder-policy", "require-corp"), ("etag", tag),
+    ]
+    if "if-none-match" in asked and matches(asked["if-none-match"], tag):
+        await send({"type": "http.response.start", "status": 304, "headers": encoded(headers)})
+        await send({"type": "http.response.body", "body": b""})
+        return
+    headers.append(("content-length", str(len(body))))
+    await send({"type": "http.response.start", "status": 200, "headers": encoded(headers)})
+    await send({"type": "http.response.body", "body": b"" if head else body})
 
 
 def brotli_sibling(build: str, target: str | None) -> str | None:
