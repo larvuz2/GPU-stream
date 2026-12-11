@@ -1133,6 +1133,17 @@ class Store:
         response.raise_for_status()
         return response.json()[0]
 
+    def upsert_many(self, table: str, rows: list[dict[str, Any]], on_conflict: str) -> None:
+        """Insert rows, or change those they collide with on `on_conflict`, in one request; every row names the same columns."""
+        response = self.http.post(
+            f"/rest/v1/{table}",
+            json=rows,
+            params={"on_conflict": on_conflict},
+            headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
+            timeout=120,
+        )
+        response.raise_for_status()
+
     # Storage, whose buckets the same key reaches
 
     def upload(self, bucket: str, path: str, data: bytes, content_type: str) -> None:
@@ -1159,6 +1170,23 @@ class Store:
                 if len(data) > limit:
                     raise ValueError(f"{path} is larger than {limit} bytes")
         return bytes(data)
+
+    def copy(self, bucket: str, path: str, to_bucket: str, to_path: str) -> None:
+        """Copy a file of one bucket to a path of another inside Storage, so its bytes never pass through this process.
+
+        Raises:
+            httpx.HTTPStatusError: Storage refused the copy, a 4xx where the source is gone or the target is taken.
+        """
+        response = self.http.post(
+            "/storage/v1/object/copy",
+            json={"bucketId": bucket, "sourceKey": path, "destinationBucket": to_bucket, "destinationKey": to_path},
+            timeout=120,
+        )
+        response.raise_for_status()
+
+    def public_url(self, bucket: str, path: str) -> str:
+        """The address anyone reads a file of a public bucket at, with no signature and no expiry."""
+        return f"{self.http.base_url}".rstrip("/") + f"/storage/v1/object/public/{bucket}/{quote(path)}"
 
     def sign(self, bucket: str, paths: list[str], seconds: int) -> dict[str, str]:
         """Links that read each path for `seconds`, by path; a path with no file has none."""
@@ -4755,12 +4783,25 @@ class Sessions:
     def attachment_entry(self, project: dict[str, Any], name: str) -> dict[str, Any]:
         """A new entry of the section `ATTACHMENTS` for a file of this name, tagged after it and unique in the project.
 
-        The tag is the file's name as a tag (`attachment_tag`), numbered from
-        2 where another entry has it. Two attachments of one name may be kept
-        at once, and the database's unique tag decides between them: the one
-        refused takes the next number.
+        The tag is the file's name as a tag (`attachment_tag`), as
+        `tagged_entry` numbers it.
         """
-        body = attachment_tag(name)
+        try:
+            return self.tagged_entry(project, ATTACHMENTS, name, attachment_tag(name), "", {})
+        except Taken:
+            raise Refused(409, "Another file is being attached under the same name. Try again.") from None
+
+    def tagged_entry(
+        self, project: dict[str, Any], section: str, name: str, body: str, description: str, metadata: dict[str, Any]
+    ) -> dict[str, Any]:
+        """A new entry of a section, tagged `@` and `body` (a tag's body, `TAG_BODY`), numbered from 2 where another entry has it.
+
+        Two entries of one tag may be made at once, and the database's unique
+        tag decides between them: the one refused takes the next number.
+
+        Raises:
+            Taken: Every number tried was taken while this tried them.
+        """
         taken = {row["tag"] for row in self.project_assets(project) if row["tag"]}
         for number in range(1, len(taken) + 3):
             suffix = "" if number == 1 else f"-{number}"
@@ -4768,14 +4809,14 @@ class Sessions:
             if tag in taken:
                 continue
             try:
-                return self.new_asset(project, ATTACHMENTS, name, tag, "", {})
+                return self.new_asset(project, section, name, tag, description, metadata)
             except Taken:
                 taken.add(tag)
             except Refused as refused:
                 if refused.status != 409:
                     raise
                 taken.add(tag)
-        raise Refused(409, "Another file is being attached under the same name. Try again.")
+        raise Taken("assets")
 
     def upsert_asset(
         self,
@@ -4817,6 +4858,33 @@ class Sessions:
                 raise Refused(404, f"No library entry is tagged {tag}.")
             found.append(row)
         return found
+
+    # The ready-made catalog (`catalog.py`)
+
+    def catalog_items(self, query: str, kind: str | None, pack: str | None, limit: int, offset: int) -> dict[str, Any]:
+        """A page of the ready-made catalog, as `catalog.search` finds it; the route reads it for a signed-in person alone."""
+        import catalog  # catalog imports this module, so it is read once both are loaded
+
+        return catalog.search(self.store, query, kind, pack, limit, offset)
+
+    def add_from_catalog(self, user: User, project_id: str, asset_id: str, place: bool) -> dict[str, Any]:
+        """Add a piece of the catalog to the user's project's library, and with `place` to its Three.js game: `{entry, placed}`.
+
+        `catalog.add` does both, the agent's `catalog_add` through the same
+        call. The game is changed only where `place` asks and the project's
+        kind plays one (`Catalog.game_app`); elsewhere `placed` is null and
+        nothing fails. With no page to ask, the piece stands ahead of where the
+        player starts (`catalog.LogWorld`).
+
+        Raises:
+            Refused: 404 for a project that is not the user's or a piece the catalog lacks; and as `catalog.add` does.
+        """
+        import catalog
+
+        project = self.owned_project(user, project_id)
+        world = catalog.LogWorld(self, project) if place and self.catalog.game_app(project) else None
+        added = catalog.add(self, project, asset_id, world)
+        return {"entry": self.shown_assets([added.entry])[0], "placed": added.placed}
 
     # Events and the agent's turns
 

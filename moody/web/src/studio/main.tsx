@@ -55,7 +55,8 @@
  * `?demo=unreal-license` an account that has yet to agree to Epic's license before publishing an Unreal game,
  * `?demo=unreal-templates` a new Unreal game whose agent offers its templates to start from,
  * `?demo=streaming` the film with answers written in snapshots a few times a second, as the agent writes them,
- * and `?demo=x-post` the film with an answer that links to a post on X, which shows as the post.
+ * `?demo=x-post` the film with an answer that links to a post on X, which shows as the post,
+ * and `?demo=catalog` a new Three.js game with the ready-made shelf to add pieces from.
  *
  * GitHub's callback returns here with `?github=` and what happened (`connected`, `installed` for
  * the GitHub App installed on more repositories, `requested` for an installation an organization's

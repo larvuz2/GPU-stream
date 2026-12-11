@@ -625,6 +625,21 @@ POST   /v1/projects/{pid}/library          {section, name, tag?, description?, m
 POST   /v1/projects/{pid}/library/{aid}/media   multipart file -> {asset}
 PATCH  /v1/projects/{pid}/library/{aid}    {section?, name?, tag?, description?, metadata?} -> {asset}
 DELETE /v1/projects/{pid}/library/{aid}    204
+GET    /v1/catalog?q=&kind=&pack=&limit=&offset=
+                                           {items: [{id, kind, name, pack, pack_name, source, tags, thumb, file,
+                                           triangles, size}], total, packs: [{id, name, source, theme, count}]}:
+                                           the ready-made catalog for anyone signed in; `thumb` and `file` are
+                                           the public bucket's addresses. Words are matched by full-text search
+                                           and as the start of a word, ranked, ties by name; no words lists by
+                                           pack, then name. `limit` 1 to 60 (30), `packs` counts the matches of
+                                           each pack whatever `pack` narrows to. An empty catalog is no items
+POST   /v1/projects/{pid}/catalog          {id, place?} -> {entry: Asset, placed: thing id | null}: copies the
+                                           piece's model and picture inside Storage into one library entry in
+                                           the section Ready-made, whose description and metadata say where it
+                                           came from; the same piece again gives the same entry. With `place`
+                                           in a Three.js game project, one thing of it goes into the world ahead
+                                           of the start, sized from its bounds. Nothing is charged. 404 for a
+                                           piece the catalog lacks and for another person's project
 POST   /v1/projects/{pid}/links            {url} -> {url}: a link signed now to the file an earlier link of the
                                            project's reads. 404 for an address that is no such link, for a
                                            file outside the project's folder, and where the file is gone
@@ -774,7 +789,10 @@ route spawns; it writes events as it goes and the app polls `events`. Its model
 is the most capable Claude model by default (`MOODY_AGENT_MODEL`); it needs
 `ANTHROPIC_API_KEY`, and generation needs `FAL_KEY`, both in the Modal Secret
 `moody`. Library media is stored in Supabase Storage (bucket `library`,
-private); `url` fields are signed and expire. The log keeps a file by its
+private); `url` fields are signed and expire. The ready-made catalog's files
+are in the bucket `catalog`, public, since every piece is CC0: a piece added to
+a project is copied into the library's bucket, and from then on is the
+project's like any other file. The log keeps a file by its
 path, so every `url` in an event (a call's `media`, the files of a `library`
 event's asset, a preview's items, a card's `media`) is signed for the reading of
 the log that returned it, and reading the log again gives a fresh one. A link
@@ -899,6 +917,29 @@ The routes show other people's data, so they hold to these rules:
   page says `noindex, nofollow`, Netlify sends `X-Robots-Tag` for `/admin/*`,
   and `robots.txt` disallows it. `/admin/?demo` shows the page over made-up
   figures, with no control plane.
+
+### Publishing the ready-made catalog
+
+The operator fills the catalog from a staging folder of the workspace Volume,
+never from a route: the folder holds `index.json` (its packs, with source,
+name, theme, license, source URL, author, and fetch date, and its pieces,
+with pack, kind, name, tags, file, picture, bytes, triangles, and bounds)
+and each piece's `.glb` and `.webp` at its id's path.
+
+```text
+modal volume put <workspace volume> <staging folder> catalog/<date>
+modal run moody/control/app.py::publish_catalog --folder catalog/<date>
+```
+
+`publish_catalog` mounts the Volume read-only, takes only a folder inside it
+and outside the people's own (`users/`), and checks the whole index before it
+uploads anything (`catalog.problems`): ids of lowercase slugs, CC0 packs
+alone, each file inside the folder under its pack's own path with links
+followed, a GLB that is a self-contained binary glTF 2.0 needing no decoder
+the game lacks, a WebP picture, and sizes within bounds. A folder with any
+problem uploads nothing and lists every problem. Otherwise it uploads the
+files, upserts the rows, and removes the pieces of its packs the index no
+longer lists, so running it again changes nothing.
 
 ## Contract: the agent on Anthropic's loop
 
@@ -2185,6 +2226,16 @@ names such an app; no kind's name is written in the page's code.
   stood; any other thing is never replaced: a default id it holds gives
   way to a fresh one (`pillar-1`), and an id the agent gave is a 409
   before anything is spent. The result says which happened.
+- **`catalog_search {query, pack?, limit?}`** reads the ready-made catalog
+  through the route's own search (`catalog.search`), answering each piece's
+  id, name, pack, tags, triangles, and size in meters, and what to do where
+  nothing fits. **`catalog_add {id, thing?}`** adds a piece through the
+  route's own add (`catalog.add`): the library entry, and in a Three.js
+  game one thing of the piece's model in the world, given `thing`'s place,
+  size, or id, or else ahead of the player at its model's size; its answer
+  is the page's check and picture, as `game_world`'s is, and says the piece
+  is ready-made. Neither charges anything. The `games` skill looks on the
+  shelf before it builds a model with `game_prop`.
 - **`game_script {name, code?, files?, remove?}`** writes, replaces, or
   removes a script (`scripts.limits` bound its count and size). The code is
   kept in the bucket at `<user>/<project>/game/<sha256 prefix>-<name>.js`,
@@ -2287,7 +2338,8 @@ names such an app; no kind's name is written in the page's code.
   `game_world`'s description, which the prompt caches); and its scripts. The `artifact` tool's description says
   the same. The `games` skill holds the path: the character from one picture
   with `game_character`, the world with `game_world` (shapes first, one call
-  for a restyle, the character untouched), a model with `game_prop`, rules
+  for a restyle, the character untouched), a ready-made model from the shelf
+  with `catalog_search` and `catalog_add` before a model with `game_prop`, rules
   with `game_script` (`references/game-scripts.md`), and tuning.
 
 ## Contract: a new Unreal game in one call

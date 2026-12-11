@@ -105,6 +105,9 @@
  * sign-in page, so a return from one connects nothing, and `reconnect` the film with an Instagram
  * account its network stopped taking posts from. `unreal-templates` opens on a new Unreal game whose
  * agent offers its six templates on one card, a press from a game to play (`demoOpenings.ts`).
+ * `catalog` opens on a new Three.js game with an empty library and a ready-made shelf of two dozen
+ * pieces in three packs, drawn in code (`demoShelf.ts`); every other scene's shelf is empty, so it
+ * offers none. A piece added there goes to the library alone: the demo's game has no world to place it in.
  * The account's secrets are kept as names alone (`demoSecrets.ts`).
  *
  * Every project starts with no socials, and the server connects Discord both ways but offline and
@@ -257,6 +260,7 @@ import {
   movieTurn,
 } from './demoMovie';
 import { claimDemoGuestReply } from './demoGuest';
+import { demoShelfItem, demoShelfPage, EMPTY_SHELF, shelfProject } from './demoShelf';
 import { normalizeTag } from './present';
 
 /** The address the demo's account is shown under. */
@@ -2449,11 +2453,13 @@ export function createDemoControlPlane(
   const filmRunning = scene === 'time-limit' ? opened - MACHINE_LIMIT + 9 * MINUTE + 30 * SECOND : opened - 11 * MINUTE;
   const fresh = scene === 'empty' || scene === 'guest' || scene === 'guest-refused';
   const unrealStart = scene === 'unreal-templates';
+  const shelf = scene === 'catalog';
   let projects = fresh
     ? []
     : [
         ...(movie ? [movieProject(opened)] : []),
         ...(unrealStart ? [unrealStartProject(opened)] : []),
+        ...(shelf ? [shelfProject(opened)] : []),
         ...demoProjects(opened),
       ];
   const libraries = new Map<string, Asset[]>([['demo-film', filmLibrary(opened)]]);
@@ -3741,6 +3747,38 @@ export function createDemoControlPlane(
         };
         return store(projectId, next);
       }, 600),
+    catalog: (query) => (legacy ? missing() : soon(() => (shelf ? demoShelfPage(query) : EMPTY_SHELF), 150)),
+    // The demo's game has no world to change, so a piece is never placed: it goes to the library alone.
+    addFromCatalog: (projectId, id) =>
+      soon(() => {
+        const project = find(projectId);
+        const item = demoShelfItem(id);
+        if (item === undefined) {
+          throw new ApiError(404, 'That piece is no longer on the shelf.');
+        }
+        const entryId = `demo-ready-${id.replaceAll('/', '-')}`;
+        const held = libraries.get(projectId)?.find((entry) => entry.id === entryId);
+        if (held !== undefined) {
+          return { entry: held, placed: null };
+        }
+        const section = project.library_sections[0] ?? 'Props';
+        if (!project.library_sections.includes(section)) {
+          change(projectId, { library_sections: [...project.library_sections, section] });
+        }
+        const entry = asset(
+          {
+            id: entryId,
+            section,
+            name: item.name,
+            tag: storedTag(normalizeTag(item.name)),
+            description: null,
+            media: [{ kind: 'image', url: item.thumb, name: `${item.name}.svg` }],
+            metadata: { pack: item.pack_name },
+          },
+          Date.now(),
+        );
+        return { entry: store(projectId, entry), placed: null };
+      }, 500),
     deleteAsset: (projectId, assetId) =>
       soon(() => {
         findAsset(projectId, assetId);

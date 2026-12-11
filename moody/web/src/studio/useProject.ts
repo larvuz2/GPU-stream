@@ -28,7 +28,8 @@
  * fifteen while the tab is hidden; and at once while the control plane says the log goes on past
  * the page it returned (`EventPage.more`). Sending a message or stopping a turn polls at once, and
  * so do the tab coming back into view and linking a repository, which starts a turn of the agent's
- * (`readNow`). The tab coming back into view does not wait on a read still in flight: one sent
+ * (`readNow`), and so does placing a ready-made piece in a game's world, whose `game` event then
+ * reaches the game without waiting for an idle poll. The tab coming back into view does not wait on a read still in flight: one sent
  * before the tab was hidden, or before a phone froze it, can hang until the request times out, so
  * a new read takes its place, and the old one's outcome, whenever it settles, changes nothing.
  * From the moment a message is sent until the log shows its turn (the control plane takes a moment
@@ -117,6 +118,7 @@ import {
   type Session,
   type StudioEvent,
   type TurnId,
+  type ReadyMadeAdded,
   type UiLock,
   type UnrealProject,
 } from '../lib/api';
@@ -402,6 +404,11 @@ export interface ProjectData {
   deleteAsset: (assetId: string) => Promise<void>;
   /** Adds a section to the library. Rejects with an `ApiError`. */
   addSection: (name: string) => Promise<void>;
+  /**
+   * Adds a piece of the ready-made shelf to the library, and to a Three.js game's world where
+   * `place` is set. Rejects with an `ApiError`.
+   */
+  addFromCatalog: (id: string, place: boolean) => Promise<ReadyMadeAdded>;
 }
 
 /** What the open project's data reports back to the studio around it. */
@@ -1241,6 +1248,19 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     [client, projectId],
   );
 
+  const addFromCatalog = useCallback(
+    async (id: string, place: boolean): Promise<ReadyMadeAdded> => {
+      const added = await connected(client).addFromCatalog(projectId, id, place);
+      putAsset(added.entry);
+      if (added.placed !== null) {
+        // The world changed outside a turn: its `game` event is read now rather than at the next idle poll.
+        readNow();
+      }
+      return added;
+    },
+    [client, projectId, putAsset, readNow],
+  );
+
   const sections = useMemo(() => {
     const ordered = [...(library?.sections ?? []), ...project.library_sections];
     for (const asset of library?.assets ?? []) {
@@ -1299,6 +1319,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     uploadMedia,
     deleteAsset,
     addSection,
+    addFromCatalog,
   };
 }
 

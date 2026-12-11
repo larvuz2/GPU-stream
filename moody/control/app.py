@@ -15,7 +15,10 @@ public site that serves what was published (`playsite.py`): an origin of its
 own, with the workspace Volume mounted read-only, whose address the API
 learns as it learns its own (`own_address`). `reconcile`
 runs once a minute and is the service's upkeep (`Sessions.reconcile`). `check`
-is for an operator: it starts and stops one session the way the service does.
+is for an operator: it starts and stops one session the way the service does,
+and so is `publish_catalog`, which publishes the ready-made catalog from a
+staging folder of the workspace Volume, mounted read-only as `play` and
+`publish_job` mount it (`catalog.publish`).
 
 `api` keeps its container for `API_IDLE_SECONDS` after its last request. A new
 container's first answer takes 7.5 to 9.6 seconds against a quarter to half a
@@ -131,6 +134,7 @@ MODULES = (
     "edits.py",
     "browser.py",
     "game.py",
+    "catalog.py",
     "genui.py",
     "launcher.py",
     # The check of the vendored skills, which the launcher runs on the agent's workspace image as it builds it
@@ -162,6 +166,10 @@ TURN_IDLE_SECONDS = 1200
 PUBLISH_JOB_SECONDS = 3000
 # Where the play site and the publish job mount the workspace Volume, read-only
 PLAY_ROOT = "/workspace"
+# How long publishing the ready-made catalog may run: thousands of small files, uploaded a few at a time
+CATALOG_PUBLISH_SECONDS = 3600
+# The folder of the workspace Volume that holds every person's own files, which a catalog is never published from
+PEOPLE_FOLDER = "users"
 
 T = TypeVar("T")
 
@@ -458,6 +466,47 @@ def publish_job(project_id: str, if_changed: bool = False, claimed: str | None =
         sessions(build_shows).publish_web(project_id, if_changed, claimed)
     except Refused as refused:
         print(f"publish_job: {project_id}: {refused.message}")
+
+
+def staging_folder(folder: str) -> Path:
+    """The staging folder a catalog is published from: a folder of the workspace Volume, as mounted here, outside every person's own.
+
+    Raises:
+        ValueError: The path climbs out of the Volume, lies in the people's folder, or names no folder.
+    """
+    root = Path(PLAY_ROOT).resolve()
+    target = (root / folder.strip().lstrip("/")).resolve()
+    if not target.is_relative_to(root) or target == root:
+        raise ValueError(f"{folder} is not a folder of the workspace Volume")
+    if target.relative_to(root).parts[0] == PEOPLE_FOLDER:
+        raise ValueError(f"{folder} is a person's own folder, never a catalog's")
+    if not target.is_dir():
+        raise ValueError(f"{folder} is no folder of the workspace Volume")
+    return target
+
+
+@app.function(
+    image=image, secrets=[secret], timeout=CATALOG_PUBLISH_SECONDS,
+    volumes={PLAY_ROOT: workspace.with_mount_options(read_only=True)},
+)
+def publish_catalog(folder: str) -> dict[str, int]:
+    """Publish the ready-made catalog from a staging folder of the workspace Volume (`catalog.publish`).
+
+    For an operator: put the staging folder on the Volume (`modal volume put
+    <workspace volume> <staging folder> catalog/<date>`), then `modal run
+    moody/control/app.py::publish_catalog --folder catalog/<date>`. The Volume
+    is mounted read-only, and the folder must lie outside `users/`
+    (`staging_folder`).
+    The whole index is checked before anything is uploaded, and a run again
+    with the same folder changes nothing.
+    """
+    from catalog import publish
+    from service import Store
+
+    settings = config()
+    if not settings.supabase:
+        raise RuntimeError("publish_catalog needs SUPABASE_URL and SUPABASE_SECRET_KEY in the Secret moody")
+    return publish(Store(settings.supabase_url, settings.supabase_key), staging_folder(folder))
 
 
 @app.function(image=image, secrets=[secret], schedule=modal.Period(minutes=1), timeout=300)

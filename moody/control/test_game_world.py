@@ -278,7 +278,7 @@ def test_a_change_with_no_page_open_is_saved_and_said_unseen_and_a_thing_with_no
     message(client, quest["id"], "add a crate")
     (written,) = log_of(studio, quest["id"], "game")
     crate = written["world"]["things"][-1]
-    assert crate["at"] == [0.0, 0.0, agent_module.PLACE_AHEAD], "no page: ahead of the world's middle"
+    assert crate["at"] == [0.0, 0.0, game.PLACE_AHEAD], "no page: ahead of the world's middle"
     text = tool_results(model.requests[1])[add["id"]]["content"]
     assert agent_module.GAME_UNSEEN in text and json.loads(text.splitlines()[-1])["seen"] is False
 
@@ -288,7 +288,7 @@ def test_a_change_with_no_page_open_is_saved_and_said_unseen_and_a_thing_with_no
     message(client, quest["id"], "two balls")
     *_, after = log_of(studio, quest["id"], "game")
     placed = {thing["id"]: thing["at"] for thing in after["world"]["things"] if thing["id"] in ("a", "b")}
-    ahead = round(-2.0 + agent_module.PLACE_AHEAD, 2)
+    ahead = round(-2.0 + game.PLACE_AHEAD, 2)
     assert placed == {"a": [2.0, 1.25, ahead], "b": [4.0, 1.25, ahead]}, "side by side, ahead of where the page says the player stands"
     assert tab.calls[0] == ("game.settled", {"rev": 1}), "the page is asked where the player is before the change"
 
@@ -704,7 +704,7 @@ def test_things_with_no_place_stand_ahead_along_the_way_the_player_faces_and_spr
     model.script(reply(two), reply(say("Added.")))
     message(client, quest["id"], "two balls in front of me")
     placed = {thing["id"]: thing["at"] for thing in log_of(studio, quest["id"], "game")[-1]["world"]["things"] if thing["id"] in "ab"}
-    ahead = 2.0 + agent_module.PLACE_AHEAD
+    ahead = 2.0 + game.PLACE_AHEAD
     assert placed == {"a": [ahead, 0.0, 3.0], "b": [ahead, 0.0, 1.0]}, "ahead along +x, side by side across it"
     content = tool_results(model.requests[1])[two["id"]]["content"]
     facts = json.loads((content if isinstance(content, str) else content[0]["text"]).splitlines()[-1])
