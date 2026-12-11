@@ -43,6 +43,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import sys
 import time
 
@@ -73,6 +74,11 @@ SOLID = {"MESH", "CURVE", "CURVES", "SURFACE", "META", "FONT", "POINTCLOUD", "VO
 
 class Refused(Exception):
     """The asset cannot be previewed, in a sentence for the person."""
+
+
+# A level's sky, a mesh kilometers across around it (`preview_overview.SKY_DOME`), which would be all a camera
+# fitted to the level saw
+SKY_DOME = re.compile(r"sky[ _-]?(sphere|dome)", re.IGNORECASE)
 
 
 def emptied() -> None:
@@ -278,6 +284,10 @@ def preview(asked: dict) -> dict:
     """
     began = time.monotonic()
     read(asked["file"])
+    if asked.get("level"):
+        for thing in list(bpy.data.objects):
+            if SKY_DOME.search(thing.name):
+                bpy.data.objects.remove(thing, do_unlink=True)
     read_seconds = time.monotonic() - began
     scene = bpy.context.scene
     if scene.frame_current != scene.frame_start:
