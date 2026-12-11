@@ -19,7 +19,8 @@
  * checked it, so a response of the wrong shape is an error here and never a broken render later.
  *
  * The studio's routes and shapes are the contract in `moody/STUDIO.md`: projects, their engines
- * (sessions with a `project_id`), the agent's event log, the library, GitHub, Epic, and the socials
+ * (sessions with a `project_id`), the agent's event log, the library and the ready-made shelf it
+ * takes free pieces from ({@link ControlPlane.catalog}), GitHub, Epic, and the socials
  * each project's agent posts to, which belong to the project they were connected in. The event log is
  * read in pages after a cursor; an event whose kind or data this page does not know is skipped,
  * but still moves the cursor past it, so a newer control plane adds kinds without stalling an
@@ -653,6 +654,86 @@ export interface Library {
   sections: string[];
   /** The assets, each naming its section. */
   assets: Asset[];
+}
+
+/**
+ * What the ready-made shelf is asked for ({@link ControlPlane.catalog}); every field may be left out.
+ *
+ * The shelf is the control plane's catalog of free pieces (`GET /v1/catalog`), not the product
+ * catalog of apps and plans in `lib/catalog.ts`.
+ */
+export interface ReadyMadeQuery {
+  /** Words to search names, tags, and pack names for; empty lists the shelf by pack, then name. */
+  q?: string;
+  /** Only pieces of this kind, such as `model`. */
+  kind?: string;
+  /** Only pieces of this pack, by its identifier. */
+  pack?: string;
+  /** How many pieces to answer, at most {@link READY_MADE_PAGE_LIMIT}. */
+  limit?: number;
+  /** How many of the matching pieces to skip, for the next page. */
+  offset?: number;
+}
+
+/** The most pieces one read of the shelf answers. */
+export const READY_MADE_PAGE_LIMIT = 60;
+
+/** A piece on the ready-made shelf. */
+export interface ReadyMadeItem {
+  /** Its identifier, stable across publishes: lowercase segments joined by `/`. */
+  id: string;
+  /** What it is, such as `model`; the shelf holds models first and other kinds later. */
+  kind: string;
+  /** Its name, made from its file's. */
+  name: string;
+  /** The identifier of its pack. */
+  pack: string;
+  /** Its pack's name. */
+  pack_name: string;
+  /** Who made the pack, by the source's identifier. */
+  source: string;
+  /** Lowercase words it is found by. */
+  tags: string[];
+  /** Its picture, a public address. */
+  thumb: string;
+  /** Its file, a public address the page never links to: adding copies it into the project. */
+  file: string;
+  /** How many triangles its model has. */
+  triangles: number;
+  /** Its bounding box in its own units, as x, y, and z, y up. */
+  size: number[];
+}
+
+/** A pack of the ready-made shelf, as its chips name it. */
+export interface ReadyMadePack {
+  /** Its identifier. */
+  id: string;
+  /** Its name. */
+  name: string;
+  /** Who made it, by the source's identifier. */
+  source: string;
+  /** The word for what it holds, such as `city`. */
+  theme: string;
+  /** How many pieces it holds. */
+  count: number;
+}
+
+/** One read of the ready-made shelf. */
+export interface ReadyMadePage {
+  /** The pieces of this page, in the shelf's order. */
+  items: ReadyMadeItem[];
+  /** How many pieces match in all, across pages. */
+  total: number;
+  /** Every pack of the shelf, whatever the query: none while nothing is published. */
+  packs: ReadyMadePack[];
+}
+
+/** What adding a piece of the shelf to a project answers. */
+export interface ReadyMadeAdded {
+  /** The library entry that holds it, as the library's routes give entries; the same one for the same piece. */
+  entry: Asset;
+  /** The identifier of the thing it became in a Three.js game's world, or `null` where it was not placed. */
+  placed: string | null;
 }
 
 /** The identifier of an agent turn, as the control plane mints it. */
@@ -1817,6 +1898,24 @@ export interface ControlPlane {
   uploadMedia(projectId: string, assetId: string, file: File): Promise<Asset>;
   /** Deletes an asset. */
   deleteAsset(projectId: string, assetId: string): Promise<void>;
+  /**
+   * Reads a page of the ready-made shelf: free pieces anyone may add to a project.
+   *
+   * @param query What to search for, and which page.
+   * @returns The page, with every pack; no pieces and no packs while nothing is published.
+   */
+  catalog(query: ReadyMadeQuery): Promise<ReadyMadePage>;
+  /**
+   * Adds a piece of the ready-made shelf to a project's library, as one entry of its picture and
+   * its file; adding the same piece again answers the same entry. It costs nothing.
+   *
+   * @param projectId The project.
+   * @param id The piece.
+   * @param place Whether to also put it in the world of a Three.js game, near the start.
+   * @returns The entry, and the thing it became in the game where it was placed.
+   * @throws ApiError With status 404 for a piece the shelf lacks or a project not the person's.
+   */
+  addFromCatalog(projectId: string, id: string, place: boolean): Promise<ReadyMadeAdded>;
   /** Reads the person's GitHub connection. */
   github(): Promise<GitHubStatus>;
   /** Starts connecting GitHub and returns GitHub's authorization page, which returns to `returnTo`. */
@@ -2602,6 +2701,65 @@ const isAsset: Guard<Asset> = (value): value is Asset =>
 /** Checks a value into a {@link Library}. */
 export const isLibrary: Guard<Library> = (value): value is Library =>
   isRecord(value) && isStrings(value.sections) && arrayOf(isAsset)(value.assets);
+
+/** Checks a value into a {@link ReadyMadeItem}; its picture must be a web address, as any shown here is. */
+const isReadyMadeItem: Guard<ReadyMadeItem> = (value): value is ReadyMadeItem =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.kind) &&
+  isString(value.name) &&
+  isString(value.pack) &&
+  isString(value.pack_name) &&
+  isString(value.source) &&
+  isStrings(value.tags) &&
+  isWebUrl(value.thumb) &&
+  isWebUrl(value.file) &&
+  isNumber(value.triangles) &&
+  arrayOf(isNumber)(value.size);
+
+/** Checks a value into a {@link ReadyMadePack}. */
+const isReadyMadePack: Guard<ReadyMadePack> = (value): value is ReadyMadePack =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.name) &&
+  isString(value.source) &&
+  isString(value.theme) &&
+  isNumber(value.count);
+
+/** Checks a value into a {@link ReadyMadePage}. */
+const isReadyMadePage: Guard<ReadyMadePage> = (value): value is ReadyMadePage =>
+  isRecord(value) &&
+  arrayOf(isReadyMadeItem)(value.items) &&
+  isNumber(value.total) &&
+  arrayOf(isReadyMadePack)(value.packs);
+
+/** Checks a value into a {@link ReadyMadeAdded}. */
+const isReadyMadeAdded: Guard<ReadyMadeAdded> = (value): value is ReadyMadeAdded =>
+  isRecord(value) && isAsset(value.entry) && isNullableString(value.placed);
+
+/**
+ * Writes a read of the ready-made shelf as the query of its address, leaving out what is not asked.
+ *
+ * @param query The read.
+ * @returns The query, with its leading `?`, or an empty string for none.
+ */
+function readyMadeSearch(query: ReadyMadeQuery): string {
+  const search = new URLSearchParams();
+  const fields: [string, string | number | undefined][] = [
+    ['q', query.q?.trim()],
+    ['kind', query.kind],
+    ['pack', query.pack],
+    ['limit', query.limit],
+    ['offset', query.offset],
+  ];
+  for (const [key, value] of fields) {
+    if (value !== undefined && value !== '') {
+      search.set(key, String(value));
+    }
+  }
+  const text = search.toString();
+  return text === '' ? '' : `?${text}`;
+}
 
 /** Checks a value into a {@link TurnId}. */
 const isTurnId: Guard<TurnId> = (value): value is TurnId => isString(value) || isNumber(value);
@@ -3442,6 +3600,9 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     deleteAsset: async (projectId, assetId) => {
       await request('DELETE', assetPath(projectId, assetId));
     },
+    catalog: async (query) => expect(await request('GET', `/v1/catalog${readyMadeSearch(query)}`), isReadyMadePage),
+    addFromCatalog: async (projectId, id, place) =>
+      expect(await request('POST', projectPath(projectId, '/catalog'), { id, place }), isReadyMadeAdded),
     github: async () => {
       const report = expect(await request('GET', '/v1/github'), isGitHubReport);
       return {

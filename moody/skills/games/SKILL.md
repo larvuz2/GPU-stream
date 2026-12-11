@@ -1,6 +1,6 @@
 ---
 name: games
-description: Start and steer a Games project by its kind (Three.js game, Unreal Engine game, World, or Game assets) once the work goes past the kind's opening card, which the first turn's state carries. Open it for every change to the Three.js game playing on the Screen, made in place, never as an artifact: the person's own character (game_character), its world and look (game_world), a model from a picture (game_prop), rules, a score, enemies, and sound (game_script), and how it plays (game_set). Unreal games and Worlds go on in the unreal skill.
+description: Start and steer a Games project by its kind (Three.js game, Unreal Engine game, World, or Game assets) once the work goes past the kind's opening card, which the first turn's state carries. Open it for every change to the Three.js game playing on the Screen, made in place, never as an artifact: the person's own character (game_character), its world and look (game_world), a ready-made model from the shelf (catalog_search, catalog_add), a model from a picture (game_prop), rules, a score, enemies, and sound (game_script), and how it plays (game_set). Unreal games and Worlds go on in the unreal skill.
 disciplines: games
 ---
 
@@ -65,6 +65,7 @@ cannot change: its character, world, look, things, models, rules, and sound all 
 |---|---|
 | Their character | `game_character`, below |
 | A look, a mood, a style, things in the world, moving or removing them | `game_world` |
+| A model of a thing: a tree, a house, a car, a crate | `catalog_search`, then `catalog_add`; `game_prop` only where the shelf lacks it |
 | A 3D model of something from a picture | `game_prop` |
 | Rules: collecting, a score, a goal, enemies, moving platforms, sound | `game_script` |
 | How it plays: speed, jump, gravity, camera | `game_set` |
@@ -144,9 +145,24 @@ changed, or removed since.
   so take no screenshot and no `game.state` of your own unless it reports a problem, and fix what
   it reports. Where the page saw it, the message says what they will find, not how you checked.
 
+### A ready-made model from the shelf
+
+The shelf holds ready-made models from open packs: buildings, trees, rocks, furniture, vehicles,
+props. Before building a model of a thing, look on the shelf with `catalog_search` and a word or
+two ("oak tree", "crate"), and where a piece fits, put it in with `catalog_add` and its id, giving
+it a place and a size where the person said one. It is in the game at once, with its picture in the
+library under Ready-made; the call answers with a picture of the game, which is the check.
+
+- **Say it is ready-made.** One line names it as a ready-made piece from its pack, never as
+  something you made.
+- **Make only what the shelf lacks.** A particular thing (their cat, a car from their photo) or a
+  piece the search did not find is built with `game_prop`, below. Never build what the shelf had.
+- **Its size is its own.** A piece arrives at its model's size in meters, scaled evenly only when it
+  would be far too large or too small; a `size` given in the call replaces it.
+
 ### A model from a picture
 
-Where shapes cannot make it (a statue of a cat, a particular car) or the person asks for a model,
+Where shapes cannot make it and the shelf has nothing that fits (a statue of a cat, a particular car),
 make one picture of it (`generate_image` to the character picture's rules: one object, whole, from
 the front, plain light background) and call `game_prop` with its tag, giving it a place and a size
 where the person said one ("next to the stairs" is beside the steps `game_world`'s description lists). The picture
@@ -169,7 +185,7 @@ point to the button in a line.
 
 ## Time
 
-Cards, words, tuning, the world, and scripts take effect at once, and the game itself runs in the person's tab. A
+Cards, words, tuning, the world, scripts, and pieces from the shelf take effect at once, and the game itself runs in the person's tab. A
 character usually takes under three minutes to build, and a model about a minute. An Unreal machine runs until it is
 stopped, as the `unreal` and `studio` skills say.
 

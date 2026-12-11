@@ -12,7 +12,8 @@ the Studio contract's, `error` what the first pages read) with its status
 here, or the text of a failed tool call.
 
 The Studio's routes (`moody/STUDIO.md`, its contract) are projects, their
-library, their engines, their event log and agent (a message, which may lock
+library, the ready-made catalog and a piece of it added to a project
+(`catalog.py`), their engines, their event log and agent (a message, which may lock
 in an interactive card and attach files the page first keeps in the library
 through the attachments route; the answer to an approval the agent waits on;
 and what the project's agent can use: its connectors, subagents, and skills), the
@@ -72,7 +73,7 @@ from typing import Annotated, Any
 
 import anyio
 import httpx
-from fastapi import Depends, FastAPI, File, Header, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Header, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
@@ -86,6 +87,9 @@ from admin import DEFAULT_PERIOD, TURN_ROWS, Gate, Reports
 import billing
 import genui
 import relay
+from catalog import ID_CHARACTERS, QUERY_CHARACTERS
+from catalog import LISTED as CATALOG_LISTED
+from catalog import MOST as CATALOG_MOST
 from definitions import AgentSpec, Skill, agents_directory, agents_for, deployed_skills, operators, read_agents, skills_for
 from guest import PROMPT_CHARACTERS, Guests, Turnstile, client_address
 from launcher import origin
@@ -290,6 +294,13 @@ class NewAsset(BaseModel):
     tag: str | None = None
     description: str = ""
     metadata: dict[str, Any] = {}
+
+
+class CatalogAdd(BaseModel):
+    """What `POST /v1/projects/{pid}/catalog` takes: the piece's id, and whether to put it in the project's game too."""
+
+    id: str
+    place: bool = False
 
 
 class HeldLink(BaseModel):
@@ -1053,6 +1064,25 @@ def create_app(
     def delete_asset(project_id: str, asset_id: str, who: Who) -> Response:
         service().delete_asset(who, project_id, asset_id)
         return Response(status_code=204)
+
+    # The ready-made catalog
+
+    @app.get("/v1/catalog")
+    def catalog_items(
+        who: Who,
+        q: Annotated[str, Query(max_length=QUERY_CHARACTERS)] = "",
+        kind: Annotated[str | None, Query(max_length=ID_CHARACTERS)] = None,
+        pack: Annotated[str | None, Query(max_length=ID_CHARACTERS)] = None,
+        limit: Annotated[int, Query(ge=1, le=CATALOG_MOST)] = CATALOG_LISTED,
+        offset: Annotated[int, Query(ge=0)] = 0,
+    ) -> dict[str, Any]:
+        """A page of the catalog for anyone signed in: `{items, total, packs}` (`Sessions.catalog_items`)."""
+        return service().catalog_items(q, kind, pack, limit, offset)
+
+    @app.post("/v1/projects/{project_id}/catalog")
+    def add_from_catalog(project_id: str, body: CatalogAdd, who: Who) -> dict[str, Any]:
+        """Add a piece of the catalog to the project's library, and with `place` to its game: `{entry, placed}` (`Sessions.add_from_catalog`)."""
+        return service().add_from_catalog(who, project_id, body.id, body.place)
 
     # GitHub
 

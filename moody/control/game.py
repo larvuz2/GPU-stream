@@ -68,6 +68,13 @@ COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 FILE_NAME_CHARACTERS = 80
 # The most things a turn's start lists one by one, with their fields
 THINGS_LISTED = 120
+# Where a thing given no place lands: this far ahead of the player, in meters, and this far from the next one beside it
+PLACE_AHEAD = 4.0
+PLACE_APART = 2.0
+# How many spots on each side of its own a thing placed among the world's steps across to find one free (`placed`)
+PLACE_TRIES = 8
+# The level way the player faces where it starts (+z), as `(x, z)`, and wherever a page does not say
+START_FACING: tuple[float, float] = (0.0, 1.0)
 # What the person reads of a build that did not end in a model, by why; a stopped one's is `service.BUILD_STOPPED`,
 # which also marks a build whose turn went away (`Sessions.settled_game`)
 BUILD_FAILED = "The 3D model could not be made this time."
@@ -426,6 +433,69 @@ def id_from(text: str, taken: Collection[str]) -> str:
     """The id a thing named after `text` (a library tag) takes: the text as a slug where it is free, else a fresh one after it."""
     wanted = slugged(text, 40)
     return wanted if wanted and SLUG.fullmatch(wanted) and wanted not in taken else fresh_id(taken, wanted or "prop")
+
+
+def start(world: dict[str, Any] | None) -> tuple[float, float, float]:
+    """Where the player starts in a world: on the floor at the look's `spawn`, its table's default where the look sets none."""
+    spawn = ((world or {}).get("look") or {}).get("spawn")
+    if not (isinstance(spawn, list) and len(spawn) == 2 and all(number(part) for part in spawn)):
+        spawn = world_tables()["look"].get("spawn", {}).get("default") or [0, 0]
+    return float(spawn[0]), 0.0, float(spawn[1])
+
+
+def footprint(thing: dict[str, Any]) -> float:
+    """How wide a thing stands on the floor, in meters: the larger of its width and depth, its size's default where it sets none."""
+    size = thing.get("size")
+    if not (isinstance(size, list) and len(size) == 3 and all(number(side) for side in size)):
+        size = world_tables()["thing"].get("size", {}).get("default") or [1, 1, 1]
+    return float(max(size[0], size[2]))
+
+
+def placed(
+    things: list[dict[str, Any]],
+    at: tuple[float, float, float],
+    facing: tuple[float, float],
+    standing: list[dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
+    """Things with a place for each that has none (`prop.place`): a row `PLACE_AHEAD` along `facing` from `at`, `PLACE_APART` apart.
+
+    `at` is where the player's feet are and `facing` the level unit vector
+    they face, `(x, z)`; across the facing is its level perpendicular, which
+    is +x for a player facing +z. Where `standing` gives the world's things,
+    a thing whose spot one of them (or one placed before it here) already
+    holds steps across the row, a `PLACE_APART` at a time on either side,
+    to the nearest spot their footprints (`footprint`) leave free, and keeps
+    its first spot where none within `PLACE_TRIES` is.
+    """
+    place = prop().get("place")
+    loose = [thing for thing in things if place and place not in thing]
+    if not loose:
+        return things
+    x, y, z = at
+    ahead_x, ahead_z = facing
+    middle = (len(loose) - 1) / 2
+    held: list[tuple[float, float, float]] = [
+        (float(one[place][0]), float(one[place][2]), footprint(one))
+        for one in standing or []
+        if isinstance(one.get(place), list) and len(one[place]) == 3 and all(number(part) for part in one[place])
+    ]
+
+    def spot(side: float) -> tuple[float, float]:
+        return round(x + ahead_x * PLACE_AHEAD + ahead_z * side, 2), round(z + ahead_z * PLACE_AHEAD - ahead_x * side, 2)
+
+    def free(where: tuple[float, float], wide: float) -> bool:
+        return all(math.hypot(where[0] - other_x, where[1] - other_z) >= (wide + other_wide) / 2 for other_x, other_z, other_wide in held)
+
+    for count, thing in enumerate(loose):
+        side = (count - middle) * PLACE_APART
+        chosen = spot(side)
+        if standing is not None:
+            wide = footprint(thing)
+            steps = [0.0] + [sign * step * PLACE_APART for step in range(1, PLACE_TRIES + 1) for sign in (1, -1)]
+            chosen = next((spot(side + step) for step in steps if free(spot(side + step), wide)), chosen)
+            held.append((chosen[0], chosen[1], wide))
+        thing[place] = [chosen[0], round(max(y, 0.0), 2), chosen[1]]
+    return things
 
 
 def world_changed(
