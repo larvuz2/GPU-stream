@@ -10,10 +10,12 @@
  *
  * The connectors are the control plane's answer for the project (`GET
  * /v1/projects/{pid}/environment`). Each is a row of a small icon, which says what it is for, and
- * its name; what it gives the agent is the row's title. One the agent cannot use yet, which the
- * person connects or this server has off, reads dimmer, and its name for assistive technology says
- * which. Pressing any of them opens Settings on Connections, where the accounts the studio works
- * with are managed. Nothing is drawn while the answer is on its way, and a control plane that does
+ * its name; what it gives the agent is the row's title. Moody's own tools, the generation models
+ * and the outside data tools the control plane serves, are one connector named for the brand,
+ * marked with its eyes (`BrandMark`). One the agent cannot use yet, which the person connects or
+ * this server has off, reads dimmer, and its name for assistive technology says which. Pressing any
+ * of them opens Settings on Connections, where the accounts the studio works with are managed and
+ * Moody's card lists everything its tools do. Nothing is drawn while the answer is on its way, and a control plane that does
  * not serve the route shows no connectors.
  *
  * The tools the person answered "always allow" for in an approval (the project's `permissions`)
@@ -25,6 +27,7 @@
  */
 import { FolderGit2, Globe, KeyRound, Plug, Sparkles, Wrench, type LucideIcon } from 'lucide-react';
 import type { ConnectorKind, ConnectorState, Environment } from '../lib/api';
+import { BrandMark } from '../components/Brand';
 import { FoldSection } from './FoldSection';
 import { GitHubMark } from './Menu';
 import type { Availability } from './useAccount';
@@ -85,7 +88,13 @@ export function AgentEnvironment({ environment, status, onConnections }: AgentEn
                   title={connector.detail}
                   onClick={onConnections}
                 >
-                  {connector.id === 'github' ? <GitHubMark className="size-4" /> : <Icon aria-hidden="true" />}
+                  {connector.id === 'github' ? (
+                    <GitHubMark className="size-4" />
+                  ) : connector.id === 'moody' ? (
+                    <BrandMark />
+                  ) : (
+                    <Icon aria-hidden="true" />
+                  )}
                   <span className="min-w-0 flex-1 truncate">{connector.name}</span>
                 </button>
               </li>

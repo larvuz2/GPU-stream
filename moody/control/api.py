@@ -12,7 +12,8 @@ the Studio contract's, `error` what the first pages read) with its status
 here, or the text of a failed tool call.
 
 The Studio's routes (`moody/STUDIO.md`, its contract) are projects, their
-library, their engines, their event log and agent (a message, which may lock
+library, the ready-made catalog and a piece of it added to a project
+(`catalog.py`), their engines, their event log and agent (a message, which may lock
 in an interactive card and attach files the page first keeps in the library
 through the attachments route; the answer to an approval the agent waits on;
 and what the project's agent can use: its connectors, subagents, and skills), the
@@ -73,7 +74,7 @@ from typing import Annotated, Any
 
 import anyio
 import httpx
-from fastapi import Depends, FastAPI, File, Header, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Header, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
@@ -87,10 +88,13 @@ from admin import DEFAULT_PERIOD, TURN_ROWS, Gate, Reports
 import billing
 import genui
 import relay
+from catalog import ID_CHARACTERS, QUERY_CHARACTERS
+from catalog import LISTED as CATALOG_LISTED
+from catalog import MOST as CATALOG_MOST
 from definitions import AgentSpec, Skill, agents_directory, agents_for, deployed_skills, operators, read_agents, skills_for
 from guest import PROMPT_CHARACTERS, Guests, Turnstile, client_address
 from launcher import origin
-from service import MEDIA_LIMIT_BYTES, Catalog, Config, Refused, Sessions, User
+from service import MEDIA_LIMIT_BYTES, Catalog, Config, Refused, Sessions, User, moody_capabilities
 from turn import PRIORITIES
 
 START_WAIT_SECONDS = 150
@@ -297,6 +301,13 @@ class NewAsset(BaseModel):
     tag: str | None = None
     description: str = ""
     metadata: dict[str, Any] = {}
+
+
+class CatalogAdd(BaseModel):
+    """What `POST /v1/projects/{pid}/catalog` takes: the piece's id, and whether to put it in the project's game too."""
+
+    id: str
+    place: bool = False
 
 
 class HeldLink(BaseModel):
@@ -602,6 +613,8 @@ def create_app(
             # The ways each social network can be connected here, by network; none where socials are off
             "socials": config.social_ways,
             "outside_tools": config.outside_tools,
+            # What Moody's own connector does here, in groups, with each kind's top models; none where it is not listed
+            "moody": moody_capabilities(config.generation, config.outside_tools),
             "supabase": config.supabase,
             "billing": config.billing,
             "tiers": tiers,
@@ -915,6 +928,11 @@ def create_app(
     def send_message(project_id: str, body: Message, who: Who) -> dict[str, Any]:
         return service().send_message(who, project_id, body.text, body.ui, body.priority, body.attachments)
 
+    @app.post("/v1/projects/{project_id}/warm", status_code=202)
+    def warm_agent(project_id: str, who: Who) -> dict[str, bool]:
+        """Have the agent's worker start while the person writes, so their message waits on no container (`Sessions.warm_agent`)."""
+        return {"warming": service().warm_agent(who, project_id)}
+
     @app.post("/v1/projects/{project_id}/attachments")
     def attach(project_id: str, file: Annotated[UploadFile, File()], who: Who) -> dict[str, Any]:
         """Keep a file the person attaches to a message as a library entry of its own (`Sessions.attach`).
@@ -1063,6 +1081,25 @@ def create_app(
     def delete_asset(project_id: str, asset_id: str, who: Who) -> Response:
         service().delete_asset(who, project_id, asset_id)
         return Response(status_code=204)
+
+    # The ready-made catalog
+
+    @app.get("/v1/catalog")
+    def catalog_items(
+        who: Who,
+        q: Annotated[str, Query(max_length=QUERY_CHARACTERS)] = "",
+        kind: Annotated[str | None, Query(max_length=ID_CHARACTERS)] = None,
+        pack: Annotated[str | None, Query(max_length=ID_CHARACTERS)] = None,
+        limit: Annotated[int, Query(ge=1, le=CATALOG_MOST)] = CATALOG_LISTED,
+        offset: Annotated[int, Query(ge=0)] = 0,
+    ) -> dict[str, Any]:
+        """A page of the catalog for anyone signed in: `{items, total, packs}` (`Sessions.catalog_items`)."""
+        return service().catalog_items(q, kind, pack, limit, offset)
+
+    @app.post("/v1/projects/{project_id}/catalog")
+    def add_from_catalog(project_id: str, body: CatalogAdd, who: Who) -> dict[str, Any]:
+        """Add a piece of the catalog to the project's library, and with `place` to its game: `{entry, placed}` (`Sessions.add_from_catalog`)."""
+        return service().add_from_catalog(who, project_id, body.id, body.place)
 
     # GitHub
 

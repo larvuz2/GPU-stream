@@ -158,6 +158,48 @@
   the link's path must lie under `<owner>/<project>/` with no empty, `.`, or `..` part before anything is signed; an
   address the agent wrote in a reply reaches the picture route as text from the page, and anything outside that
   folder is a 404 whatever it names.
+- Moody's ready-made catalog (`moody/control/catalog.py`; the migration `20261220000000_catalog.sql`; the routes
+  `GET /v1/catalog` and `POST /v1/projects/{id}/catalog`, and the agent's `catalog_search` and `catalog_add`, which
+  call the same `catalog.search` and `catalog.add`): third-party CC0 model packs, kept in the tables `catalog_packs`
+  and `catalog_assets` and the Storage bucket `catalog`, which is public, so anyone with a file's path reads it
+  without signing in; it holds nothing but what an operator published. The tables have row-level security on with no
+  policy and their search function (`moody_catalog_search`) is executable by the service role alone, so a browser's
+  keys reach neither; the listing answers anyone signed in. An add's principal is the project's owner (the route
+  loads the project as the caller's, 404 otherwise), and the piece is named by an id matched against a strict slug
+  form before any lookup and then read from the table, never by a path the caller writes: the copy's source is the
+  table's path in the `catalog` bucket, its destination the owner's own folder of the private `library` bucket, both
+  built by the control plane, and the copy runs inside Storage. Placing a piece in a game goes through the same world
+  checks every thing of `game_world` is held to. The files are third-party content served to browsers: each GLB is
+  parsed by Three.js's `GLTFLoader` in the studio's game frame and in a shared game's page, and each WebP picture is
+  shown as an image in the studio. What enters the catalog is checked by the operator's publish
+  (`publish_catalog` in `moody/control/app.py`, run with `modal run`, never from a route): it reads a staging folder
+  of the workspace Volume, mounted read-only, that must lie outside the people's own `users/` folders, and refuses
+  the whole folder, uploading nothing, unless every id is a lowercase slug path, every pack's license is CC0, every
+  file is a regular file inside the folder under its pack's own path once every link is followed, every model is a
+  self-contained binary glTF 2.0 (its header, length, and JSON chunk read, no URI outside the file but a `data:` one, no extension
+  that needs a decoder the frame does not load), every picture a RIFF WebP, and every size within its bound. A
+  model that passes can still be hostile to a parser it reaches; the frame that parses it holds no credential of
+  Moody's beyond the studio page's own origin, as with any model the generators return.
+- Moody's posts on X in a reply (`moody/web/src/studio/rich/xpost.ts`, `XPost.tsx`): where the agent's answer links
+  to a post on X, the studio page frames X's own embed of it, a third-party frame in the signed-in studio. The
+  address the model wrote is only read: it counts only as an `http(s)` address on `x.com` or `twitter.com` (bare,
+  `www.`, `mobile.`, no port or credentials) whose path is a post's, and the frame's address is built from the
+  post's id alone, digits only, at `https://platform.twitter.com/embed/Tweet.html`, so a reply chooses which post
+  shows and nothing else of the frame. The frame runs X's script in X's origin, never in the studio's, under
+  `sandbox="allow-scripts allow-same-origin"` (its own origin, which its requests for the post need; no popups, top
+  navigation, forms, or modals) with no referrer, so it cannot read or script the studio, navigate it, or open a
+  window; it learns that some page showed that post. The studio reads only the frame's height and whether the post
+  was drawn, from messages whose `origin` is X's embed origin and whose `source` is that frame's own window, checked
+  into their shape. A click on the drawn post lands on a link of the studio's own laid over the frame, which opens
+  the post's address in a new tab without an opener. The site's CSP already allows any HTTPS frame (`netlify.toml`,
+  for the engines' screens), so this adds no origin to it.
+- Moody's warm route (`POST /v1/projects/{id}/warm`, `Sessions.warm_agent`): the project's owner says a message is
+  coming, and the control plane starts a worker for the agent's turns (`TurnWorker` in `app.py`), which reads nothing
+  of the project and runs nothing until a turn is handed to it. Its principal is the project's owner alone (404 for
+  anyone else's project). What it spends is bounded where it is asked: nothing while a turn runs or the agent is off,
+  and at most one worker started per person a minute (`WARM_SECONDS`) from each API container, so a page or a script
+  calling it on every keystroke keeps about one idle worker up for that person (a later call is served by the worker
+  already up), and none past the worker's idle window (`TURN_IDLE_SECONDS`) after it stops.
 - Moody's socials (`moody/control/socials.py`, `Sessions.connect_discord_webhook` and the routes under
   `/v1/projects/{id}/socials`): a project's Discord channels, each one webhook whose address is the whole credential
   to post there. A social is reachable only from the project it was connected in, by that project's owner: every
@@ -483,7 +525,9 @@ project carries (a `numpy.py`) is never imported in place of a library.
   the daily dollar cap, reading or claiming another visitor's first reply, or opening a cloud engine or video with
   no plan; publishing or sharing an Unreal game for an account with no recorded acceptance
   of Epic's current license, or an acceptance recorded by anyone but the person (the agent included); one Moody
-  account opening, closing, or handing over another's Unreal project.
+  account opening, closing, or handing over another's Unreal project; a catalog add
+  that writes into another person's project or copies anything but a published piece of the `catalog` bucket; a
+  catalog publish that uploads a file from outside its staging folder.
 - Medium: another local account reaching the session through shared sockets or directories; a `headless_*` tool of
   Moody's Unreal plugin reading a file outside the session's workspace or writing a package outside `/Game/`, or a
   `.glb` that makes its reader crash, hang, or read out of bounds; resource exhaustion

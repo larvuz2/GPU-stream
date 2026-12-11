@@ -80,7 +80,7 @@ import {
   type Session,
   type TurnLimit,
 } from '../lib/api';
-import { AUTO_REGION, asksKind, brand, findDiscipline } from '../lib/catalog';
+import { AUTO_REGION, asksKind, brand, findDiscipline, projectGame } from '../lib/catalog';
 import { ENGINE_PARAMETER, engineInAddress } from '../lib/engineHost';
 import { ArtifactViewer } from './ArtifactViewer';
 import { useCreditsWay } from './billing/credits';
@@ -118,6 +118,7 @@ import { connected, type Account, type Epic, type GitHub, type Projects } from '
 import type { WebLinkCalls } from './webLink';
 import { useBrowserEngines } from './useBrowserEngine';
 import { useGameEngine, type GameView } from './useGameEngine';
+import { useReadyMade } from './useReadyMade';
 import { useAttachments } from './useAttachments';
 import { boardPictures, useHandover, type HandoverCalls } from './unrealEditor';
 import { useNaming } from './useNaming';
@@ -268,6 +269,7 @@ export function Workspace(props: WorkspaceProps) {
     },
   });
   const game = useGameEngine(project, client, data.events);
+  const shelf = useReadyMade(client);
   const projectId = project.id;
   // One object for the project, so the Share that reads it starts no new read on every render.
   const webLink = useMemo<WebLinkCalls>(
@@ -683,6 +685,7 @@ export function Workspace(props: WorkspaceProps) {
               setDraft(value);
               if (value !== '') {
                 setTyped((count) => count + 1);
+                data.warm();
               }
             }}
             running={data.running}
@@ -874,6 +877,8 @@ export function Workspace(props: WorkspaceProps) {
                 process={process}
                 leads={leads}
                 onShowInConversation={showInConversation}
+                shelf={shelf}
+                inGame={projectGame(project) !== undefined}
               />
             </Panel>
           </div>

@@ -8,6 +8,11 @@
  * The Connections tab of Settings: the accounts the studio is connected to, in one place, each
  * with what it is for, how it stands, and how to connect or disconnect it.
  *
+ * Moody's own tools come first, where the control plane serves any (its health's `moody`): one
+ * card under the brand's eyes that lists what they do, by group in plain words, with each kind of
+ * model's top models by their makers' names, as the control plane orders them. It has nothing to
+ * connect: the tools are the deployment's, so the card only says what they cover.
+ *
  * GitHub keeps a project's files in a repository of the person's. Epic is the GitHub account
  * their Epic account is linked to, which their own copy of the Unreal Editor is pulled with where
  * the catalog offers Unreal on the person's own license (status `byol`); while Unreal comes with
@@ -24,8 +29,9 @@
 import { useState, type ReactNode } from 'react';
 import { ArrowRight, Gamepad2, LogOut, Plus, RefreshCw, Sparkles } from 'lucide-react';
 import { CommandBlock } from '../../components/Copy';
-import type { Health } from '../../lib/api';
-import { catalog, isOwnLicense } from '../../lib/catalog';
+import { BrandMark } from '../../components/Brand';
+import type { Health, MoodyGroup } from '../../lib/api';
+import { brand, catalog, isOwnLicense } from '../../lib/catalog';
 import { mcpEndpoint, mcpSetupCommand, SECRET_PLACEHOLDER } from '../../lib/mcp';
 import type { EpicReturn, GitHubReturn } from '../EnvironmentPanel';
 import { GitHubMark } from '../Menu';
@@ -60,6 +66,11 @@ export function ConnectionsTab({ github, epic, health, githubReturned, epicRetur
     <>
       <TabHeading title="Connections">The accounts the studio works with, and what each is for.</TabHeading>
       <ul className="mt-6 grid grid-cols-1 gap-3">
+        {health === null || health.moody.length === 0 ? null : (
+          <li>
+            <MoodyConnection groups={health.moody} />
+          </li>
+        )}
         <li>
           <GitHubConnection github={github} health={health} returned={githubReturned} />
         </li>
@@ -142,6 +153,48 @@ function Connection({ icon, name, purpose, state, children }: ConnectionProps) {
       <p className="mt-2.5 text-sm leading-relaxed text-muted">{purpose}</p>
       <div className="mt-3.5">{children}</div>
     </article>
+  );
+}
+
+/** Props of {@link MoodyConnection}. */
+interface MoodyConnectionProps {
+  /** What Moody's own tools do here, by group. */
+  groups: readonly MoodyGroup[];
+}
+
+/**
+ * Renders Moody's own tools: a group per line, its name and what it does, and a kind of model's
+ * top models under it.
+ *
+ * @param props The component's props.
+ * @returns The connection's card.
+ */
+function MoodyConnection({ groups }: MoodyConnectionProps) {
+  return (
+    <Connection
+      icon={<BrandMark className="w-5 text-fg" />}
+      name={brand}
+      purpose={`${brand}’s own tools, ready in every project.`}
+      state="connected"
+    >
+      <ul className="divide-y divide-line border-t border-line" aria-label={`What ${brand} can do`}>
+        {groups.map((group) => (
+          <li key={group.id} className="py-3">
+            <h5 className="text-sm font-medium">{group.name}</h5>
+            <p className="mt-0.5 text-sm leading-relaxed text-muted">{group.detail}</p>
+            {group.models.length === 0 ? null : (
+              <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={`Top ${group.name.toLowerCase()} models`}>
+                {group.models.map((model) => (
+                  <li key={model} className="pill h-6 border-line px-2 text-xs text-muted">
+                    {model}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Connection>
   );
 }
 

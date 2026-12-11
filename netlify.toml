@@ -74,8 +74,9 @@
     # which this file cannot read. So are pictures, sound, and video, which are the library's files
     # at the Supabase project's storage, and frames, which are the engines' screens at addresses the
     # control plane hands out for each session, and the documents the control plane serves for the
-    # agent's cards and pages and for a Three.js game: with either held to the site itself, a project
-    # shows none of its media, no engine, and no game. Pictures and media also come from `blob:`,
+    # agent's cards and pages and for a Three.js game, and X's embed of a post an answer links to
+    # (platform.twitter.com, moody/web/src/studio/rich/XPost.tsx): with either held to the site
+    # itself, a project shows none of its media, no engine, no game, and no post. Pictures and media also come from `blob:`,
     # which is how a 3D model's own textures are read.
     #
     # An app that runs in the browser (FilmCraft, CADCraft, VectorCraft, and LightCraft, under

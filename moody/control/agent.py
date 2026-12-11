@@ -396,6 +396,7 @@ from generation import (
 from github_client import BRANCH_PREFIX, GitHubError, agent_branch
 import account_secrets
 import browser
+import catalog
 import edits
 import frames
 import game
@@ -575,13 +576,12 @@ SETTLE_SECONDS = 35.0
 SETTLED_METHOD = "game.settled"
 # Where in the project's folder of the bucket a game's scripts are kept, one file for each version written
 GAME_FOLDER = "game"
-# Where a thing given no place lands: this far ahead of the player, in meters, and this far from the next one beside it
-PLACE_AHEAD = 4.0
-PLACE_APART = 2.0
 # What a game tool says where no page has the game open to take a change at once
 GAME_UNSEEN = (
     "No page has the game open now, so no one saw it yet: it plays this way as soon as the person opens the project."
 )
+# How many ready-made pieces `catalog_search` lists unless asked for another number
+CATALOG_LISTED = 12
 # How many of fal's models `fal_models` lists unless asked for another number, and at most
 FAL_MODELS_LISTED = 10
 FAL_MODELS_MOST = 50
@@ -1669,6 +1669,42 @@ TOOLS = [
             },
         },
         ["image"],
+        activity="creating", main_only=True,
+    ),
+    tool(
+        "catalog_search",
+        "Look on the shelf of ready-made 3D models before generating a prop or scenery: CC0 pieces from Kenney's "
+        "and KayKit's packs (buildings, furniture, nature, vehicles, dungeon and city kits, and more), found by words in "
+        "their names, tags, and packs; a short or partial word matches the start of one. Returns each piece's id, name, "
+        "pack, tags, triangles, and size in meters, and the packs with how many pieces match. Search in a few plain "
+        "words of what the thing is (\"tree\", \"park bench\", \"castle wall\"), and again in other words when nothing "
+        "fits; empty words list everything by pack.",
+        {
+            "query": {"type": "string", "description": "A few plain words of what the piece is, like tree or park bench."},
+            "pack": {"type": "string", "description": "A pack's id, from a search's packs, to look in that pack alone."},
+            "limit": {"type": "integer", "minimum": 1, "maximum": catalog.MOST, "description": f"How many to list, {CATALOG_LISTED} unless given."},
+        },
+        [],
+        activity="searching", reads=True,
+    ),
+    tool(
+        "catalog_add",
+        "Add a ready-made piece from the shelf (an id from catalog_search) to the project's library, at once: an "
+        "entry of its own in the section Ready-made, with its model and its picture, tagged after its "
+        "name. Adding the same piece again gives the same entry. In a Three.js game it also puts one thing of that "
+        "model in the game's world, sized to the model in meters, in front of the player unless thing says otherwise, "
+        "and answers with what the page made of it and a picture of the game; call it again for another of the same "
+        "piece. Say plainly that the piece is ready-made, not made for them.",
+        {
+            "id": {"type": "string", "description": "The piece's id, from catalog_search, like kenney/nature-kit/tree-oak."},
+            "thing": {
+                "type": "object",
+                "description": 'In a Three.js game, the thing\'s id and any field game_world takes, like {"id": "oak-1", '
+                '"at": [-4, 0, 3], "size": [2, 3, 2], "turn": 90}; its id is the entry\'s tag when left out, its size '
+                "the model's, and with no place it lands in front of the player.",
+            },
+        },
+        ["id"],
         activity="creating", main_only=True,
     ),
     tool(
@@ -2821,6 +2857,13 @@ def facing_of(settled: dict[str, Any] | None) -> tuple[float, float] | None:
     return (given[0] / length, given[2] / length) if length > 1e-6 else None
 
 
+def connector_title(name: Any) -> str:
+    """What a call of a connected service calls the service for the page: Moody's own tools by that name, else its title."""
+    if name in relay.OWN_TOOLS:
+        return "Moody's tools"
+    return relay.CONNECTORS[name].title if name in relay.CONNECTORS else "a service"
+
+
 def credits_said(credits: float) -> str:
     """A price in credits as the person and the agent read it: about a whole number of credits, or under one."""
     if credits < 1:
@@ -3186,6 +3229,14 @@ def on_machine(arguments: dict[str, Any]) -> bool:
     return isinstance(engine_id, str) and engine_id not in ("", WORKSPACE_ID) and browser.app_of(engine_id) is None
 
 
+def moment_of(row: dict[str, Any]) -> datetime | None:
+    """When a row of the database was made, by its `created_at`, or nothing where it has no time that reads as one."""
+    try:
+        return datetime.fromisoformat(row["created_at"])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 def shell_answer(status: int, output: str, seconds: int, took: float) -> Result:
     """What a shell command gives back, on an engine or the workspace: its status and its output's last `OUTPUT_LIMIT` characters.
 
@@ -3219,6 +3270,10 @@ class Turn:
     """One turn of one project: who it acts for, its events, and its heartbeat."""
 
     def __init__(self, sessions: Sessions, project: dict[str, Any], turn_id: str, heartbeat_seconds: float) -> None:
+        # When the worker began the turn, and when the message that began it arrived, which the turn learns as it reads
+        # that message (`Agent.converse`): what the turn's `usage` measures the person's wait from (`BaseTurn.waited`)
+        self.began = datetime.now(timezone.utc)
+        self.arrived: datetime | None = None
         self.sessions = sessions
         self.project = project
         self.turn_id = turn_id
@@ -3304,6 +3359,22 @@ class Turn:
             self.shown = True
             self.wrote = self.wrote or kind == "text"
         self.sessions.add_event(self.project_id, self.turn_id, kind, data)
+
+    def forget_drafts(self, block: str) -> None:
+        """Take the snapshots of a block of the answer out of the log, once the block is written whole (`turn.Blocks`).
+
+        A failure leaves them, logged: the page folds them under the whole
+        block as before, so the turn goes on.
+        """
+        try:
+            self.sessions.store.delete(
+                "project_events",
+                project_id=f"eq.{self.project_id}",
+                turn_id=f"eq.{self.turn_id}",
+                **{"data->>block": f"eq.{block}", "data->>partial": "eq.true"},
+            )
+        except Exception:
+            log.warning("the snapshots of block %s of turn %s could not be taken out of the log", block, self.turn_id, exc_info=True)
 
     def charged(self, item: str, cost_usd: float | None, reference: str | None = None) -> float | None:
         """Charge the turn's person what something cost Moody, under a margin item, and return its price in credits.
@@ -3414,6 +3485,32 @@ class Turn:
             order="id.asc",
         )
         return [row for row in rows if row["data"].get("queued")]
+
+
+class TurnWorld:
+    """A turn's project's Three.js game as `catalog.add` changes it (`catalog.World`): through the agent's own game tools.
+
+    It reads the game as the turn's other game tools do (`Agent.game_manifest`),
+    asks the person's page where the player stands (`Agent.standing`), takes
+    library tags in a thing's file fields (`Agent.tagged_things`), and writes
+    in the turn (`Agent.change_game`).
+    """
+
+    def __init__(self, agent: Agent, turn: Turn) -> None:
+        self.agent = agent
+        self.turn = turn
+
+    def manifest(self) -> dict[str, Any] | None:
+        return self.agent.game_manifest(self.turn)
+
+    def standing(self, manifest: dict[str, Any]) -> tuple[tuple[float, float, float], tuple[float, float]]:
+        return self.agent.standing(self.turn, manifest)
+
+    def things(self, files: list[dict[str, Any]], given: dict[str, Any] | None) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        return self.agent.tagged_things(self.turn, files, None if given is None else [given], "thing")
+
+    def write(self, previous: dict[str, Any] | None, **fields: Any) -> dict[str, Any]:
+        return self.agent.change_game(self.turn, previous, **fields)
 
 
 class Agent:
@@ -3542,6 +3639,7 @@ class Agent:
         if not opening or not turn.beat():
             return
         said = opening[0]["data"]
+        turn.arrived = moment_of(opening[0])
         turn.questioned = bool(ASKING.search(said.get("text", "")))
         for event_id in said.get("messages", []):
             turn.event("message_read", {"event_id": event_id})
@@ -4447,7 +4545,8 @@ class Agent:
         generation on a fal endpoint, not a preset, names the endpoint. A GitHub call names its
         repository wherever the project links more than one, so an approval to open or merge a
         pull request says which. No title names the agent's workspace or its machine: the person
-        sees what was done, never where.
+        sees what was done, never where. Nor does one name fal or treg, which the person meets as
+        Moody's own tools (`relay.OWN_TOOLS`, `connector_title`), nor does a call's summary.
         """
         said =str(arguments.get("description") or "").strip() if name in TITLED else ""
         if said:
@@ -4483,24 +4582,26 @@ class Agent:
             "library_upsert": f"Saving {arguments.get('tag') or arguments.get('name', '')} to the library",
             "video_frame": f"Taking {frame_title(arguments.get('at', frames.ENDS[0]))} of "
             f"{arguments.get('tag') or PurePosixPath(str(arguments.get('path') or '')).name or 'a video'}",
-            "fal_models": f"Searching fal for {arguments['query']}" if arguments.get("query")
-            else f"Listing fal's {arguments.get('category') or 'models'}",
-            "fal_model": f"Reading {arguments.get('endpoint', '')} on fal",
+            "fal_models": f"Searching the models for {arguments['query']}" if arguments.get("query")
+            else f"Listing the {arguments['category']} models" if arguments.get("category") else "Listing the models",
+            "fal_model": f"Reading {arguments.get('endpoint', '')}",
             "generate_image": f"Generating {count} image{'s' if count != 1 else ''}{on}",
             "generate_video": f"Generating a video{on}",
             "generate_audio": f"Generating {count} {sound}{'s' if count != 1 else ''}{on}",
-            "fal_run": f"Running {arguments.get('endpoint', '')} on fal",
+            "fal_run": f"Running {arguments.get('endpoint', '')}",
             "game_character": f"Building {arguments.get('name') or arguments.get('image', 'the character')} in 3D",
             "game_set": "Tuning the game",
             "game_world": "Changing the game's world",
             "game_prop": f"Building {arguments.get('image') or 'a model'} in 3D for the game",
+            "catalog_search": f"Looking on the shelf for {arguments.get('query') or 'ready-made pieces'}",
+            "catalog_add": f"Adding {str(arguments.get('id') or 'a piece').rsplit('/', 1)[-1]} from the shelf",
             "game_script": f"{'Removing' if arguments.get('remove') else 'Writing'} the game's {arguments.get('name') or ''} script".replace("  ", " "),
-            "treg_search": f"Searching treg for {arguments.get('query', '')}",
-            "treg_tool": f"Reading {arguments.get('tool', '')} on treg",
-            "treg_call": f"Calling {arguments.get('tool', '')} on treg",
+            "treg_search": f"Searching the tools for {arguments.get('query', '')}",
+            "treg_tool": f"Reading {arguments.get('tool', '')}",
+            "treg_call": f"Calling {arguments.get('tool', '')}",
             "connectors": "Checking the connected services",
             "http_request": f"Asking {urlsplit(str(arguments.get('url') or '')).hostname or 'a service'}",
-            "connector_call": f"Calling {relay.CONNECTORS[arguments['connector']].title if arguments.get('connector') in relay.CONNECTORS else 'a service'}",
+            "connector_call": f"Calling {connector_title(arguments.get('connector'))}",
             "engine_start": f"Starting {app}" + (" in the browser" if arguments.get("tier") == browser.TIER else ""),
             "engine_list": "Checking the engines",
             "engine_stop": "Stopping an engine",
@@ -5331,9 +5432,9 @@ class Agent:
             return Result(
                 f"fal has nothing for {searched}. Search again with other words (the maker, the version alone, the job), "
                 "or without a category.",
-                f"No fal models for {searched}",
+                f"No models for {searched}",
             )
-        return Result(json.dumps({"models": listed}), f"{len(listed)} fal model{'s' if len(listed) != 1 else ''} for {searched}")
+        return Result(json.dumps({"models": listed}), f"{len(listed)} model{'s' if len(listed) != 1 else ''} for {searched}")
 
     def tool_fal_model(self, turn: Turn, endpoint: str) -> Result:
         """Read one fal endpoint: its inputs and their limits, what it makes, its price, and the tool that runs it.
@@ -5524,7 +5625,9 @@ class Agent:
         `character.model` names is kept in the picture's own entry and the
         manifest takes it, with the time it finished. A build that fails, is
         stopped, or brings back no such file sets `failed` and `finished` and
-        leaves the picture where it is.
+        leaves the picture where it is. The build's end is written over the
+        game as it is then (`latest`), so a change made meanwhile, such as a
+        piece the person added from the catalog, stays.
 
         Raises:
             Refused: 409 for a project that is no game or an entry with no picture, 404 for a tag no entry
@@ -5550,19 +5653,24 @@ class Agent:
             "failed": None,
         }
         previous = self.change_game(turn, self.game_manifest(turn), character=building)
+
+        def latest() -> dict[str, Any]:
+            newest = self.game_manifest(turn)
+            return newest if newest and newest["rev"] > previous["rev"] else previous
+
         try:
             output, files, left, credits = self.fal_ran(turn, found, arguments, sent)
             wanted = next((one for field in service["model"] for one in files if one.where == field), None)
             target, media, _ = self.keep(turn, [wanted.url], row, row["tag"].lstrip("@"), left) if wanted else (row, [], [])
         except (GenerationStopped, TurnStopped):
-            self.change_game(turn, previous, character={**building, "failed": BUILD_STOPPED, "finished": time.time()})
+            self.change_game(turn, latest(), character={**building, "failed": BUILD_STOPPED, "finished": time.time()})
             raise
         except Exception:
-            self.change_game(turn, previous, character={**building, "failed": game.BUILD_FAILED, "finished": time.time()})
+            self.change_game(turn, latest(), character={**building, "failed": game.BUILD_FAILED, "finished": time.time()})
             raise
         finished = time.time()
         if not media or target is None:
-            self.change_game(turn, previous, character={**building, "failed": game.NO_MODEL, "finished": finished})
+            self.change_game(turn, latest(), character={**building, "failed": game.NO_MODEL, "finished": finished})
             charged = "" if credits is None else f" The call was charged, {credits_said(credits)}, as fal billed it."
             raise Refused(
                 502,
@@ -5571,7 +5679,7 @@ class Agent:
             )
         kept = target["media"][0]
         self.change_game(
-            turn, previous, character={**building, "stage": game.MODEL_STAGE, "model": {"name": kept["name"], "path": kept["path"]}, "finished": finished}
+            turn, latest(), character={**building, "stage": game.MODEL_STAGE, "model": {"name": kept["name"], "path": kept["path"]}, "finished": finished}
         )
         seconds = finished - building["started"]
         rigged = game.rigged(output)
@@ -5760,32 +5868,27 @@ class Agent:
         return files, things
 
     def placed(self, turn: Turn, manifest: dict[str, Any], things: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """Things to add with a place for each the agent gave none (`prop.place`): a row ahead of where the player stands.
+        """Things to add with a place for each the agent gave none (`prop.place`): a row ahead of where the player stands (`game.placed`).
 
         Where the player stands and faces is the page's to say
-        (`game_seen`), asked only when a thing needs a place; with no page it
-        is the world's middle, facing +z, and so is a facing the page does
-        not give (`facing_of`). The things stand `PLACE_AHEAD` along the
-        facing, side by side across it, `PLACE_APART` from each other.
+        (`standing`), asked only when a thing needs a place.
         """
         place = game.prop().get("place")
-        loose = [thing for thing in things if place and place not in thing]
-        if not loose:
+        if not any(place and place not in thing for thing in things):
             return things
+        at, facing = self.standing(turn, manifest)
+        return game.placed(things, at, facing)
+
+    def standing(self, turn: Turn, manifest: dict[str, Any]) -> tuple[tuple[float, float, float], tuple[float, float]]:
+        """Where the player's feet are and the level way it faces, as the person's page says of the manifest's revision (`game_seen`).
+
+        With no page it is the world's middle, facing +z, and so is a facing
+        the page does not give (`facing_of`).
+        """
         settled, _ = self.game_seen(turn, manifest["rev"])
         at = (settled or {}).get("position")
         x, y, z = at if isinstance(at, list) and len(at) == 3 and all(game.number(one) for one in at) else (0.0, 0.0, 0.0)
-        ahead_x, ahead_z = facing_of(settled) or (0.0, 1.0)
-        middle = (len(loose) - 1) / 2
-        for count, thing in enumerate(loose):
-            # Across the facing is its level perpendicular, which is +x for a player facing +z
-            side = (count - middle) * PLACE_APART
-            thing[place] = [
-                round(x + ahead_x * PLACE_AHEAD + ahead_z * side, 2),
-                round(max(y, 0.0), 2),
-                round(z + ahead_z * PLACE_AHEAD - ahead_x * side, 2),
-            ]
-        return things
+        return (float(x), float(y), float(z)), facing_of(settled) or game.START_FACING
 
     def tool_game_world(
         self,
@@ -5914,6 +6017,12 @@ class Agent:
         gives way to a fresh one (`game.id_from`), and an id the agent gave
         is refused. The result says which happened.
 
+        The build's end is written over the game as it is then (`latest`),
+        so a change made while the model was built, such as a piece the
+        person added from the catalog, stays; only where the thing being
+        built is gone from it is the end written over the game as the build
+        began.
+
         Raises:
             Refused: 409 for a project that is no game, an entry with no picture, or a given id another thing
                 holds; 404 for a tag no entry has; 400 for a thing the tables refuse; 502 for a result with no
@@ -5977,19 +6086,29 @@ class Agent:
             return with_thing(manifest, files, **{build["failed"]: failed, build["finished"]: at})
 
         building = with_thing({**current, "world": world}, files, **{build["started"]: started})
+
+        def latest() -> dict[str, Any]:
+            newest = self.game_manifest(turn)
+            if newest and newest["rev"] > building["rev"] and any(one["id"] == named for one in (newest.get("world") or {}).get("things", [])):
+                return {**game.EMPTY, **newest}
+            return building
+
         try:
             output, made, left, credits = self.fal_ran(turn, found, arguments, sent)
             wanted_file = next((one for field in service["model"] for one in made if one.where == field), None)
             target, media, _ = self.keep(turn, [wanted_file.url], row, row["tag"].lstrip("@"), left) if wanted_file else (row, [], [])
         except (GenerationStopped, TurnStopped):
-            ended(building, building["files"], BUILD_STOPPED, time.time())
+            then = latest()
+            ended(then, then["files"], BUILD_STOPPED, time.time())
             raise
         except Exception:
-            ended(building, building["files"], game.BUILD_FAILED, time.time())
+            then = latest()
+            ended(then, then["files"], game.BUILD_FAILED, time.time())
             raise
         finished = time.time()
+        base = latest()
         if not media or target is None:
-            ended(building, building["files"], game.NO_MODEL, finished)
+            ended(base, base["files"], game.NO_MODEL, finished)
             charged = "" if credits is None else f" The call was charged, {credits_said(credits)}, as fal billed it."
             raise Refused(
                 502,
@@ -5997,8 +6116,8 @@ class Agent:
                 f"{charged} The picture stays in the game.",
             )
         kept = target["media"][0]
-        files, model_name = game.file_added(building["files"], kept["name"], kept["path"])
-        built = with_thing(building, files, **{model_field: model_name, build["finished"]: finished})
+        files, model_name = game.file_added(base["files"], kept["name"], kept["path"])
+        built = with_thing(base, files, **{model_field: model_name, build["finished"]: finished})
         seconds = finished - started
         facts = {"model": found.id, "thing": named, "saved_to": row["tag"], "seconds": round(seconds, 1), "credits": credits}
         told = (
@@ -6006,6 +6125,66 @@ class Agent:
             f"beside its picture; change it by its id with game_world. {how} {json.dumps(facts)}"
         ).replace("  ", " ")
         return Result(self.game_report(turn, built, told, look=True), self.costed(f"{named} in 3D in {seconds:.0f} s", credits), media=media)
+
+    def tool_catalog_search(self, turn: Turn, query: str = "", pack: str | None = None, limit: int = CATALOG_LISTED) -> Result:
+        """The ready-made catalog searched (`catalog.search`): each piece's id, name, pack, tags, triangles, and size in meters.
+
+        The size is the one a piece is put in a game at (`catalog.world_size`),
+        so the agent reads what it will place. The answer names no address:
+        the agent adds a piece by its id.
+        """
+        found = catalog.search(self.store, query, None, pack, limit)
+        pieces = [
+            {
+                "id": item["id"], "name": item["name"], "pack": item["pack_name"], "tags": item["tags"],
+                "triangles": item.get("triangles"), "size_m": catalog.world_size(item.get("size")),
+            }
+            for item in found["items"]
+        ]
+        packs = [{"id": one["id"], "name": one["name"], "theme": one.get("theme", ""), "matches": one["count"]} for one in found["packs"]]
+        asked = f" for {query!r}" if query.strip() else ""
+        if not pieces:
+            said = f"Nothing on the shelf{asked}. Try other words, or make the piece." if packs or asked else "The shelf is empty here; make the piece."
+            return Result(json.dumps({"said": said, "packs": packs}), f"Nothing on the shelf{asked}")
+        said = (
+            f"{len(pieces)} of {found['total']} ready-made CC0 pieces{asked}. Add one with catalog_add and its id; "
+            "tell the person it is ready-made."
+        )
+        return Result(
+            json.dumps({"said": said, "pieces": pieces, "packs": packs})[:OUTPUT_LIMIT], f"{found['total']} on the shelf{asked}"
+        )
+
+    def tool_catalog_add(self, turn: Turn, id: str, thing: dict[str, Any] | None = None) -> Result:
+        """Add a piece of the catalog to the project's library and, in a Three.js game, put one thing of it in the world (`catalog.add`).
+
+        It is the route's add (`Sessions.add_from_catalog`), with the turn's
+        game (`TurnWorld`): the page says where the player stands, a thing's
+        file fields take library tags, and the answer is what the page made of
+        the change, with a picture (`game_report`). A new entry is told to
+        the page as a `library` event, as a generated file's is. In a project
+        that plays no game, `thing` is not used and the answer says so.
+
+        Raises:
+            Refused: as `catalog.add` does.
+        """
+        playing = self.sessions.catalog.game_app(turn.project) is not None
+        added = catalog.add(self.sessions, turn.project, id, TurnWorld(self, turn) if playing else None, thing)
+        row = added.entry
+        if added.new:
+            turn.event("library", {"asset": self.sessions.kept_asset(row)})
+        media = [{key: item[key] for key in ("kind", "path", "thumb") if key in item} for item in row["media"]]
+        _, provenance = catalog.provenance(added.asset, added.pack)
+        facts = {"tag": row["tag"], "entry": "new" if added.new else "already in the library", **provenance}
+        kept = f"{added.asset['name']} is {'in' if added.new else 'already in'} the library as {row['tag']}: {row['description']}"
+        if added.placed is None or added.manifest is None or added.thing is None:
+            unused = " It was not placed anywhere: this project plays no game." if thing is not None else ""
+            return Result(f"{kept}{unused}\n{json.dumps(facts)}", f"{row['tag']} from the shelf", media=media)
+        told = (
+            f"{kept} It is in the game as {added.placed}, {json.dumps(added.thing.get('size'))} m, at "
+            f"{json.dumps(added.thing.get(game.prop()['place']))}; change it by its id with game_world. Say it is a "
+            f"ready-made piece. {json.dumps(facts)}"
+        )
+        return Result(self.game_report(turn, added.manifest, told, look=True), f"{added.placed} from the shelf", media=media)
 
     def require_treg(self) -> Treg:
         if self.treg is None:
@@ -6025,8 +6204,8 @@ class Agent:
             raise Refused(503, f"treg's catalog did not answer ({failed}). Try again, or go on without it.") from failed
         count = len(found["tools"])
         if not count:
-            return Result(f"treg has no tool for {query!r}. Search again in other words: the job, not a provider.", f"No treg tools for {query}")
-        return Result(json.dumps(found)[:OUTPUT_LIMIT], f"{count} treg tool{'s' if count != 1 else ''} for {query}")
+            return Result(f"treg has no tool for {query!r}. Search again in other words: the job, not a provider.", f"No tools for {query}")
+        return Result(json.dumps(found)[:OUTPUT_LIMIT], f"{count} tool{'s' if count != 1 else ''} for {query}")
 
     def tool_treg_tool(self, turn: Turn, tool: str) -> Result:
         """One treg tool read in full (`Treg.tool`): its inputs, its price, whether it is a task, and an example answer.
@@ -6049,7 +6228,7 @@ class Agent:
             raise Refused(404 if refused.status == 404 else 503, refused.message) from refused
         except httpx.HTTPError as failed:
             raise Refused(503, f"treg's catalog did not answer ({failed}).") from failed
-        return Result(json.dumps(found)[:OUTPUT_LIMIT], f"{tool} on treg")
+        return Result(json.dumps(found)[:OUTPUT_LIMIT], tool)
 
     def tool_treg_call(
         self,
@@ -6158,7 +6337,7 @@ class Agent:
             facts["answer"] = json.dumps(answer, default=str)[: OUTPUT_LIMIT // 2] + "… (cut: the answer is longer)"
             text = json.dumps(facts, default=str)
         made = f", {len(media)} file{'s' if len(media) != 1 else ''} kept" if media else ""
-        summary = f"{tool} on treg" + (" (still running)" if called.pending else "") + made
+        summary = tool + (" (still running)" if called.pending else "") + made
         if credits is not None:
             summary += f", {credits_said(credits)}" + (" reserved" if called.reserved and called.pending else "")
         return Result(text[:OUTPUT_LIMIT], summary, media=media)
@@ -6457,7 +6636,7 @@ class Agent:
         if len(said) > OUTPUT_LIMIT:
             facts["answer"] = text[: OUTPUT_LIMIT // 2] + "… (cut: the answer is longer)"
             said = json.dumps(facts, default=str)
-        summary = f"{method} {known.title} {admitted.path}"[:120]
+        summary = " ".join((method, *(() if known.name in relay.OWN_TOOLS else (known.title,)), admitted.path))[:120]
         if media:
             summary += f", {len(media)} file{'s' if len(media) != 1 else ''} kept"
         if credits is not None:
@@ -9076,10 +9255,7 @@ class Agent:
             "project_events", project_id=f"eq.{turn.project_id}", turn_id=f"eq.{turn.turn_id}", kind="eq.user_message",
             select="created_at", order="id.asc", limit="1",
         )
-        try:
-            return datetime.fromisoformat(rows[0]["created_at"]) if rows else None
-        except (KeyError, TypeError, ValueError):
-            return None
+        return moment_of(rows[0]) if rows else None
 
     def tool_unreal_templates(self, turn: Turn) -> Result:
         """Show the person the pre-built templates as one card of their own kind, and end the turn on it.

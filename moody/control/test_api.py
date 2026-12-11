@@ -129,7 +129,7 @@ import genui
 from github_client import EPIC_FLOW, GitHub, GitHubError, Grant, read_state, seal, sign_state, unseal
 from launcher import ModalLauncher, origin
 from models import CLAUDE_SDK, LOOPS, MOODY, Models
-from service import MARGIN_SECONDS, MEDIA_LIMIT_BYTES, OPEN, OUT_OF_CREDITS_CALL, OWN_KEY, UNREAL_LICENSE, UNREAL_LICENSE_URL, UNREAL_LICENSE_VERSION, Catalog, Clone, Config, OwnCopy, Refused, Sessions, Store, Taken, User, hash_key, spending_item
+from service import MARGIN_SECONDS, MEDIA_LIMIT_BYTES, OPEN, OUT_OF_CREDITS_CALL, OWN_KEY, UNREAL_LICENSE, UNREAL_LICENSE_URL, UNREAL_LICENSE_VERSION, Catalog, Clone, Config, OwnCopy, Refused, Sessions, Store, Taken, User, hash_key, moody_capabilities, spending_item
 import admin
 import billing
 import browser
@@ -222,6 +222,8 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "fal_prices": {},
     "guest_replies": {},
     "license_acceptances": {},
+    "catalog_packs": {"theme": "", "source_url": "", "author": "", "fetched": None},
+    "catalog_assets": {"tags": [], "triangles": None, "size": None},
 }
 
 
@@ -262,6 +264,9 @@ def passes(row: dict[str, Any], column: str, condition: str) -> bool:
     if operator == "gt":
         return row[column] > int(value)
     if operator == "lt":
+        # A count, or a time before, which is what a catalog's publish removes its stale pieces by
+        if isinstance(row[column], str):
+            return datetime.fromisoformat(row[column]) < datetime.fromisoformat(value)
         return row[column] < int(value)
     if operator == "gte":
         # A time from on, which is what the admin reports filter by
@@ -290,7 +295,7 @@ class FakeStore:
                 for table in (
                     "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections",
                     "credit_ledger", "margins", "fal_prices", "social_accounts", "account_secrets", "guest_replies",
-                    "license_acceptances",
+                    "license_acceptances", "catalog_packs", "catalog_assets",
                 )
             },
         }
@@ -304,6 +309,10 @@ class FakeStore:
         # else publish and share an Unreal game without agreeing first, and the tests of the license gate turn this off
         self.unreal_agreed = True
         self.files: dict[str, tuple[bytes, str]] = {}
+        # The other buckets' files, by bucket and path: the ready-made catalog's (`catalog.py`)
+        self.buckets: dict[str, dict[str, tuple[bytes, str]]] = {}
+        # Every copy Storage made inside itself, as (bucket, path, to bucket, to path)
+        self.copies: list[tuple[str, str, str, str]] = []
         self.serial = Counter()
         self.clock = Counter()
         self.asking = RowLock()
@@ -704,6 +713,48 @@ class FakeStore:
         self.insert("project_events", {"project_id": p_project, "turn_id": p_turn, "kind": "turn_end"})
         return True
 
+    def moody_catalog_search(self, p_query: str, p_kind: str | None, p_pack: str | None, p_limit: int, p_offset: int) -> dict[str, Any]:
+        """The catalog's search as the migration's function answers it, every word taken as the start of one of a piece's.
+
+        A piece matches where each word starts a word of its name, tags, or
+        pack's name, and ranks by how many start one of its name's; Postgres's
+        stemming and ranking are the migration's checks' to hold.
+        """
+        words = re.findall(r"[a-z0-9]+", (p_query or "").lower())
+
+        def said(*texts: str) -> list[str]:
+            return re.findall(r"[a-z0-9]+", " ".join(texts).lower())
+
+        def rank(row: dict[str, Any]) -> int:
+            named = said(row["name"])
+            return sum(1 for word in words if any(one.startswith(word) for one in named))
+
+        matched = [
+            row for row in self.tables["catalog_assets"].values()
+            if (p_kind is None or row["kind"] == p_kind)
+            and all(any(one.startswith(word) for one in said(row["name"], *row["tags"], row["pack_name"])) for word in words)
+        ]
+        chosen = [row for row in matched if p_pack is None or row["pack"] == p_pack]
+        chosen.sort(key=lambda row: (-rank(row), row["name"], row["id"]) if words else (row["pack_name"], row["name"], row["id"]))
+        packs = self.tables["catalog_packs"]
+        page = chosen[max(p_offset, 0):][: max(1, min(p_limit, 60))]
+        counts: dict[str, int] = {}
+        for row in matched:
+            counts[row["pack"]] = counts.get(row["pack"], 0) + 1
+        return {
+            "items": [
+                {**{key: row[key] for key in ("id", "kind", "name", "pack", "pack_name", "tags", "thumb", "file", "triangles", "size")},
+                 "source": packs[row["pack"]]["source"]}
+                for row in page
+            ],
+            "total": len(chosen),
+            "packs": sorted(
+                ({"id": pack, "name": packs[pack]["name"], "source": packs[pack]["source"], "theme": packs[pack]["theme"], "count": count}
+                 for pack, count in counts.items()),
+                key=lambda one: (one["name"], one["id"]),
+            ),
+        }
+
     def moody_stop_turn(self, p_project: str, p_user: str, p_stale_seconds: int) -> bool:
         project = self.tables["projects"].get(p_project)
         if project is None or project["user_id"] != p_user or not project["turn_id"]:
@@ -822,11 +873,28 @@ class FakeStore:
             return copy.deepcopy(existing[0])
         return self.insert(table, row)
 
+    def upsert_many(self, table: str, rows: list[dict[str, Any]], on_conflict: str) -> None:
+        for row in rows:
+            self.upsert(table, row, on_conflict)
+
     # Storage
 
     def upload(self, bucket: str, path: str, data: bytes, content_type: str) -> None:
-        assert bucket == "library"
-        self.files[path] = (data, content_type)
+        if bucket == "library":
+            self.files[path] = (data, content_type)
+        else:
+            self.buckets.setdefault(bucket, {})[path] = (data, content_type)
+
+    def copy(self, bucket: str, path: str, to_bucket: str, to_path: str) -> None:
+        """A copy inside Storage, refused with a 4xx as Storage refuses one whose source is gone."""
+        source = self.files if bucket == "library" else self.buckets.get(bucket, {})
+        if path not in source:
+            raise httpx.HTTPStatusError("Object not found", request=httpx.Request("POST", path), response=httpx.Response(400))
+        self.copies.append((bucket, path, to_bucket, to_path))
+        self.upload(to_bucket, to_path, *source[path])
+
+    def public_url(self, bucket: str, path: str) -> str:
+        return f"https://storage.example.test/public/{bucket}/{path}"
 
     def download(self, bucket: str, path: str, limit: int) -> bytes:
         if path not in self.files:
@@ -988,6 +1056,8 @@ class InlineJobs:
     def __init__(self) -> None:
         self.agent: Agent | None = None
         self.turns: list[tuple[str, str]] = []
+        # How many workers were started ahead of a message (`Sessions.warm_agent`)
+        self.warmed = 0
         # The projects handed to their naming with the words, and what names them where a test gives it
         self.names: list[tuple[str, str]] = []
         self.namer: Callable[[str, str], None] | None = None
@@ -1002,6 +1072,9 @@ class InlineJobs:
         self.turns.append((project_id, turn_id))
         if self.agent is not None:
             self.agent.run(project_id, turn_id)
+
+    def warm(self) -> None:
+        self.warmed += 1
 
     def thumbnails(self, project_id: str) -> None:
         self.sessions.make_thumbnails(project_id)
@@ -1556,12 +1629,19 @@ def kinds(client: TestClient, project_id: str, after: int = 0) -> list[str]:
     return [event["kind"] for event in events(client, project_id, after=after)["events"]]
 
 
+def waited(usage: dict[str, Any]) -> dict[str, float]:
+    """What a turn's `usage` says the person waited from their message, each wait checked to end after the one before."""
+    found = {name: usage[name] for name in ("start_seconds", "first_event_seconds", "first_text_seconds") if name in usage}
+    assert list(found.values()) == sorted(found.values()) and all(seconds >= 0 for seconds in found.values()), found
+    return found
+
+
 def test_health_is_open_and_says_what_is_configured(world):
     client = world[0]
     assert client.get("/v1/health").json() == {
         "ok": True, "agent": False, "github": False, "epic": False, "generation": False, "supabase": True,
         "billing": False, "tiers": ["cpu", "t4"], "rates": {"cpu": 49, "t4": 194}, "media_limit_bytes": MEDIA_LIMIT_BYTES,
-        "outside_tools": False, "socials": {}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
+        "outside_tools": False, "moody": [], "socials": {}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
     }
 
 
@@ -2608,11 +2688,14 @@ def test_an_agent_cannot_reach_another_users_session(world):
 
 
 def test_health_says_which_integrations_are_configured(studio, world):
-    assert studio.client.get("/v1/health").json() == {
+    health = studio.client.get("/v1/health").json()
+    moody = health.pop("moody")
+    assert health == {
         "ok": True, "agent": True, "github": True, "epic": True, "generation": True, "supabase": True, "billing": False,
         "tiers": ["cpu", "t4"], "rates": {"cpu": 49, "t4": 194}, "media_limit_bytes": MEDIA_LIMIT_BYTES, "outside_tools": False,
         "socials": {"discord": ["webhook"]}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
     }
+    assert [group["id"] for group in moody] == ["images", "video", "sound", "3d"], "generation alone: Moody's model groups"
     bare = world[0].get("/v1/health").json()
     assert (bare["agent"], bare["github"], bare["epic"], bare["generation"], bare["socials"]) == (False, False, False, False, {})
 
@@ -3212,7 +3295,7 @@ def test_the_agent_works_through_its_tools_and_its_conversation_is_one_session_i
     assert [start["call_id"] for start in starts] == [end["call_id"] for end in ends], "each call's end follows its own start"
     usage = next(e["data"] for e in log["events"] if e["kind"] == "usage")
     assert usage == {"input_tokens": 600, "uncached_tokens": 600, "cache_read_tokens": 0, "cache_write_tokens": 0,
-                     "output_tokens": 120, "cost_usd": 0.006, "seconds": usage["seconds"], "agents": 0,
+                     "output_tokens": 120, "cost_usd": 0.006, "seconds": usage["seconds"], **waited(usage), "agents": 0,
                      "loop": "claude_sdk", "model": "claude-fable-5-2", "credits": 0.72}, (
         "the cost line names the loop and the model that answered, and what the turn was charged"
     )
@@ -5845,9 +5928,9 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
         "only what others see done in the person's name asks; spending never does")
     assert {name for name, definition in SPECS.items() if definition["read_only"]} == {
         "library_list", "library_look", "library_read", "engine_list", "engine_files", "github_read", "github_checks",
-        "unreal_assets", "unreal_projects", "fal_models", "fal_model", "treg_search", "treg_tool", "connectors"}
+        "unreal_assets", "unreal_projects", "fal_models", "fal_model", "catalog_search", "treg_search", "treg_tool", "connectors"}
     assert [name for name, definition in SPECS.items() if definition["main_only"]] == [
-        "ask_user", "game_character", "game_set", "game_world", "game_prop", "game_script", "show_ui", "artifact", "shader_check",
+        "ask_user", "game_character", "game_set", "game_world", "game_prop", "catalog_add", "game_script", "show_ui", "artifact", "shader_check",
         "github_pr", "github_merge", "social_post", "unreal_templates"]
     fewer = tmp_path / "catalog.json"
     fewer.write_text(json.dumps({**CATALOG.data, "activities": [a for a in CATALOG.data["activities"] if a["id"] != "creating"]}))
@@ -5978,6 +6061,92 @@ def test_an_answer_is_shown_while_it_is_written_about_once_a_second_and_then_who
         ("text", {"text": "Cut sh", "block": "msg_2:0"}),
         ("text", {"text": "Not streamed.", "block": "msg_3:whole-1"}),
     ], "a later event of a block replaces the earlier one, and the last is the whole block"
+
+
+def test_an_answers_words_are_shown_from_the_first_few_then_four_times_a_second_and_its_snapshots_go_once_it_is_whole():
+    shown: list[tuple[str, dict[str, Any]]] = []
+    forgotten: list[str] = []
+    now = [100.0]
+
+    async def emit(kind: str, data: dict[str, Any]) -> None:
+        shown.append((kind, data))
+
+    async def forget(block: str) -> None:
+        forgotten.append(block)
+
+    async def grow(index: int, kind: str, *pieces: str, every: float = 0.0) -> None:
+        delta = "text_delta" if kind == "text" else "thinking_delta"
+        for piece in pieces:
+            now[0] += every
+            await blocks.stream({"type": "content_block_delta", "index": index, "delta": {"type": delta, kind: piece}})
+
+    blocks = Blocks(emit, lambda: now[0], forget)
+
+    async def play() -> None:
+        await blocks.stream({"type": "message_start", "message": {"id": "msg_1"}})
+        await blocks.stream({"type": "content_block_start", "index": 0, "content_block": {"type": "text"}})
+        # No time passes: the first words are shown as soon as they are whole, the last one only once another began
+        await grow(0, "text", "Here ", "is ", "the", " plan")
+        await grow(0, "text", " for ", "the ", "film.", every=0.1)
+        await grow(0, "text", " It ", "opens ", "on ", "Mara.", every=0.1)
+        await blocks.stream({"type": "content_block_stop", "index": 0})
+        # A short block over before its first words are whole is written once, and has nothing to forget
+        await blocks.stream({"type": "content_block_start", "index": 1, "content_block": {"type": "text"}})
+        await grow(1, "text", "Done.")
+        await blocks.stream({"type": "content_block_stop", "index": 1})
+        # Reasoning keeps its own, slower pace
+        await blocks.stream({"type": "content_block_start", "index": 2, "content_block": {"type": "thinking"}})
+        await grow(2, "thinking", "Looking ", "at ", "the ", "library ", "first.", every=0.3)
+        await blocks.stream({"type": "content_block_stop", "index": 2})
+
+    anyio.run(play)
+    words = [data["text"] for kind, data in shown if kind == "text" and data["block"] == "msg_1:0"]
+    assert words[0] == "Here is the plan", "the answer shows from its first words, before any time has passed"
+    assert words[1:] == [
+        "Here is the plan for the film.", "Here is the plan for the film. It opens on ", "Here is the plan for the film. It opens on Mara.",
+    ], "then at most once a quarter of a second as it grows, and whole at its end"
+    assert [(kind, data) for kind, data in shown if data["block"] == "msg_1:1"] == [("text", {"text": "Done.", "block": "msg_1:1"})]
+    reasoning = [data for kind, data in shown if kind == "thinking"]
+    assert [data.get("partial", False) for data in reasoning] == [True, False], "reasoning grows about once a second"
+    assert forgotten == ["msg_1:0", "msg_1:2"], "a block's snapshots go once it is whole, and only a block that had some"
+
+
+def test_a_turns_usage_says_how_long_the_person_waited_from_their_message_for_its_worker_its_first_event_and_its_words(studio):
+    client, model, store, jobs = studio.client, studio.model, studio.store, studio.jobs
+    film = new_project(client)
+    model.script(reply(use("update_plan", items=[{"title": "Cut", "status": "active"}])), reply(say("The plan is set.")))
+    # The message waits five seconds for its worker, as one does for a machine that has to start
+    jobs.agent = None
+    turn_id = message(client, film["id"], "Plan the cut").json()["turn_id"]
+    sent = next(row for row in store.tables["project_events"].values() if row["kind"] == "user_message")
+    sent["created_at"] = (datetime.fromisoformat(sent["created_at"]) - timedelta(seconds=5)).isoformat()
+    studio.agent.run(film["id"], turn_id)
+    log = events(client, film["id"])["events"]
+    usage = next(e["data"] for e in log if e["kind"] == "usage")
+    waits = waited(usage)
+    assert list(waits) == ["start_seconds", "first_event_seconds", "first_text_seconds"]
+    assert 5 <= waits["start_seconds"] < 10, "the wait is counted from the person's message, not from the worker's start"
+    assert kinds(client, film["id"])[1:3] == ["tool_start", "plan"], "the turn's first event was the plan's call, its words after"
+
+
+def test_a_page_about_to_send_a_message_starts_a_worker_for_the_turn_once_a_minute_and_never_for_another(studio):
+    client, jobs = studio.client, studio.jobs
+
+    def minute_passes() -> None:
+        studio.sessions._warmed[ALICE.id] -= service_module.WARM_SECONDS
+
+    film = new_project(client)
+    warm = lambda token="alice-token": client.post(f"/v1/projects/{film['id']}/warm", headers=auth(token))
+    first = warm()
+    assert (first.status_code, first.json(), jobs.warmed) == (202, {"warming": True}, 1)
+    assert warm().json() == {"warming": False} and jobs.warmed == 1, "a page that says so again soon starts nothing more"
+    assert warm("bob-token").status_code == 404 and jobs.warmed == 1, "nobody warms a worker through another's project"
+    minute_passes()
+    assert warm().json() == {"warming": True} and jobs.warmed == 2
+    # While a turn runs, a message is queued in it and its worker reads it: nothing is started
+    studio.store.tables["projects"][film["id"]].update(turn_id="running", turn_seen_at=moment().isoformat())
+    minute_passes()
+    assert warm().json() == {"warming": False} and jobs.warmed == 2
 
 
 def test_the_transcript_store_keeps_the_sdks_contract_and_one_projects_rows_from_anothers():
@@ -8045,12 +8214,11 @@ def test_the_environment_lists_what_a_projects_agent_can_use(studio, monkeypatch
     found = environment(film).json()
     assert list(found) == ["connectors", "agents", "skills"]
     connectors = {connector["id"]: connector for connector in found["connectors"]}
-    assert list(connectors) == ["fal", "treg", "github", "web"], "Epic is for the projects whose discipline uses Unreal"
+    assert list(connectors) == ["moody", "github", "web"], "Epic is for the projects whose discipline uses Unreal"
     assert all(set(connector) == {"id", "name", "kind", "state", "detail"} for connector in connectors.values())
-    assert (connectors["fal"]["kind"], connectors["fal"]["state"]) == ("generation", "connected")
+    assert (connectors["moody"]["name"], connectors["moody"]["state"]) == ("Moody", "connected"), "fal and treg are Moody's own"
     assert (connectors["github"]["kind"], connectors["github"]["state"]) == ("repository", "available") and "Connect GitHub" in connectors["github"]["detail"]
     assert (connectors["web"]["kind"], connectors["web"]["state"]) == ("search", "connected")
-    assert (connectors["treg"]["kind"], connectors["treg"]["state"]) == ("tools", "off"), "no treg token here"
     assert found["agents"] == [
         {"name": "research", "title": "Research agent", "description": "Looks things up on the web and in the library."},
         {"name": "filmcraft", "title": "FilmCraft agent", "description": "Drives FilmCraft for one job in a running engine."},
@@ -8079,10 +8247,26 @@ def test_the_environment_lists_what_a_projects_agent_can_use(studio, monkeypatch
     assert environment(film, "bob-token").status_code == 404
 
     with_config(studio, treg_token="treg-token")
-    assert {c["id"]: c["state"] for c in environment(film).json()["connectors"]}["treg"] == "connected"
-    with_config(studio, fal_key="", github_app_client_id="", anthropic_key="", treg_token="")
+    moody = {c["id"]: c for c in environment(film).json()["connectors"]}["moody"]
+    assert moody["detail"] != connectors["moody"]["detail"] and "Search" in moody["detail"], "treg adds research to Moody"
+    with_config(studio, fal_key="", github_app_client_id="", anthropic_key="")
+    assert {c["id"]: c["state"] for c in environment(film).json()["connectors"]}["moody"] == "connected", "treg alone is still Moody"
+    with_config(studio, treg_token="")
     off = {c["id"]: c["state"] for c in environment(film).json()["connectors"]}
-    assert off == {"fal": "off", "treg": "off", "github": "off", "web": "off"}
+    assert off == {"github": "off", "web": "off"}, "with neither of its services, Moody is not listed"
+
+
+def test_moodys_connector_shows_only_the_groups_its_services_serve_with_each_kinds_top_models_from_the_generation_tables():
+    both, fal_alone, treg_alone = (moody_capabilities(True, True), moody_capabilities(True, False), moody_capabilities(False, True))
+    assert moody_capabilities(False, False) == [], "with neither service there is nothing to show"
+    names = lambda groups: [group["name"] for group in groups]
+    assert set(names(fal_alone)) < set(names(both)) and set(names(treg_alone)) < set(names(both))
+    assert "Search and SEO" in names(treg_alone) and "Search and SEO" not in names(fal_alone)
+    assert "3D" in names(fal_alone) and "3D" not in names(treg_alone), "only fal's catalog runs 3D here"
+    models = {group["id"]: group["models"] for group in both}
+    assert models["images"][0] == "Nano Banana Pro" and models["video"][0] == "Seedance 2.5", "each kind's default first"
+    assert all(len(listed) == len(set(listed)) <= 5 for listed in models.values()), "a handful, none twice"
+    assert all(group["models"] == [] for group in treg_alone), "treg's models are its live catalog's, not listed here"
 
 
 def test_a_session_that_begins_in_a_project_with_a_past_is_told_what_was_said(studio):
@@ -8784,7 +8968,7 @@ def test_fal_models_and_fal_model_read_fals_live_catalog_with_prices_and_the_too
         f"fal has no endpoint 'openai/gpt-2.5'. Its closest: {TEXT_TO_IMAGE} (GPT Image 2.5 Flare Text to Image, text-to-image)")
     starts = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start"]
     assert [start["title"] for start in starts[:3]] == [
-        "Searching fal for gpt image 2.5", "Listing fal's text-to-3d", f"Reading {EDIT} on fal"]
+        "Searching the models for gpt image 2.5", "Listing the text-to-3d models", f"Reading {EDIT}"]
 
     # Out of reach, the catalog says so, and the presets still run
     fal_catalog.down = True
@@ -8892,7 +9076,7 @@ def test_fal_run_places_library_files_by_field_and_keeps_every_file_it_makes_and
     kept = next(a for a in library if a["tag"] == "@boat")["media"]
     assert sorted((m["kind"], PurePosixPath(m["name"]).suffix) for m in kept) == [("file", ".glb"), ("image", ".png")]
     title = next(e["data"]["title"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start")
-    assert title == f"Running {TEXT_TO_3D} on fal"
+    assert title == f"Running {TEXT_TO_3D}"
 
 
 def test_generate_audio_and_generate_video_run_a_named_endpoint_with_each_argument_in_its_field(studio, fal_catalog):
@@ -9003,13 +9187,13 @@ def test_treg_search_tool_and_call_reach_treg_through_the_control_plane_and_keep
 
     ends = ended(client, film["id"])
     assert [end["summary"] for end in ends] == [
-        "1 treg tool for tiktok profile", f"{PROFILE} on treg", f"{PROFILE} on treg, under 1 credit",
-        f"{PICTURE} on treg, 2 files kept, under 1 credit", f"{VOICE} on treg, 1 file kept, about 4 credits",
-        f"{READER} on treg, under 1 credit"]
+        "1 tool for tiktok profile", PROFILE, f"{PROFILE}, under 1 credit",
+        f"{PICTURE}, 2 files kept, under 1 credit", f"{VOICE}, 1 file kept, about 4 credits",
+        f"{READER}, under 1 credit"]
     library = client.get(f"/v1/projects/{film['id']}/library", headers=auth("alice-token")).json()["assets"]
     assert [m["kind"] for m in next(a for a in library if a["tag"] == "@lighthouse")["media"]] == ["image", "image"]
     titles = [e["data"]["title"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start"]
-    assert titles[:3] == ["Searching treg for tiktok profile", f"Reading {PROFILE} on treg", f"Calling {PROFILE} on treg"]
+    assert titles[:3] == ["Searching the tools for tiktok profile", f"Reading {PROFILE}", f"Calling {PROFILE}"]
 
 
 def test_a_treg_task_still_running_comes_back_pending_with_the_free_check_that_keeps_its_files_later(studio, treg_catalog, monkeypatch):
@@ -9022,7 +9206,7 @@ def test_a_treg_task_still_running_comes_back_pending_with_the_free_check_that_k
     pending = json.loads(tool_results(model.requests[1])[started["id"]]["content"])
     assert pending["pending"]["tool"] == STATUS and pending["pending"]["input"] == {"id": "prediction-1"}
     assert pending["cost_is"] == "reserved until the task settles" and pending["kept"] == []
-    assert ended(client, film["id"])[0]["summary"] == f"{PICTURE} on treg (still running), under 1 credit reserved"
+    assert ended(client, film["id"])[0]["summary"] == f"{PICTURE} (still running), under 1 credit reserved"
 
     treg_catalog.polls_before_done = 0
     checked = use("treg_call", tool=STATUS, input={"id": "prediction-1"}, save_to={"section": "References", "name": "Lighthouse"})
@@ -9413,8 +9597,8 @@ def test_a_treg_call_runs_at_once_whatever_it_is_allowed_to_spend(studio, treg_c
 
 def test_the_admin_counts_treg_as_a_connector_and_a_treg_calls_charge_in_the_turns_spend():
     facts = admin.TurnFacts(id="t", project_id="p", started=ADMIN_NOW)
-    for call, tool, summary in (("c1", "treg_search", "3 treg tools for tiktok"), ("c2", "treg_call", f"{PROFILE} on treg, $0.002"),
-                                ("c3", "treg_call", f"{PROFILE} on treg, under $0.001"), ("c4", "generate_image", "1 image, under $0.01")):
+    for call, tool, summary in (("c1", "treg_search", "3 tools for tiktok"), ("c2", "treg_call", f"{PROFILE}, $0.002"),
+                                ("c3", "treg_call", f"{PROFILE}, under $0.001"), ("c4", "generate_image", "1 image, under $0.01")):
         facts.take({"kind": "tool_start", "data": {"tool": tool, "call_id": call}, "created_at": ADMIN_NOW.isoformat()})
         facts.take({"kind": "tool_end", "data": {"call_id": call, "ok": True, "summary": summary}, "created_at": ADMIN_NOW.isoformat()})
     assert (facts.generation_usd, facts.generations) == (0.002, 1), "a treg call spends but is not a generation"

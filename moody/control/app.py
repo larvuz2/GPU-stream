@@ -7,7 +7,7 @@ Its functions share one image. `api` serves the web API and the MCP endpoint
 (`api.py`). `start_job`, `stop_job`, and `thumbnail_job` do the seconds-long
 work a request hands off (a Sandbox's start and stop, and the small pictures of a
 project's library files that have none, `Sessions.make_thumbnails`), each in a
-container of its own so a request never holds one, and `agent_turn` runs one
+container of its own so a request never holds one, and `TurnWorker` runs one
 turn of a project's agent (`agent.py`), which can take minutes. `publish_job`
 publishes an Unreal project to the web from its running machine
 (`Sessions.publish_web`), which takes minutes the first time; `handover_job`
@@ -18,7 +18,10 @@ origin of its own, with the workspace Volume mounted read-only, whose address
 the API learns as it learns its own (`own_address`), and which also answers at
 a custom domain where the deploy names one (`PLAY_DOMAIN`). `reconcile`
 runs once a minute and is the service's upkeep (`Sessions.reconcile`). `check`
-is for an operator: it starts and stops one session the way the service does.
+is for an operator: it starts and stops one session the way the service does,
+and so is `publish_catalog`, which publishes the ready-made catalog from a
+staging folder of the workspace Volume, mounted read-only as `play` and
+`publish_job` mount it (`catalog.publish`).
 
 `api` keeps its container for `API_IDLE_SECONDS` after its last request. A new
 container's first answer takes 7.5 to 9.6 seconds against a quarter to half a
@@ -28,8 +31,26 @@ page meet that wait. A container that idles is still billed for what it
 reserves, an eighth of a core and its memory, which is why the window is
 minutes and not a container kept for good (`min_containers`).
 
+A turn's worker is kept the same way (`TurnWorker`, `TURN_IDLE_SECONDS`). What a
+turn does before it asks the model takes about half a second where everything
+is loaded already (its database reads, the loop's program starting), where
+production took some eleven seconds from a message to the model being asked,
+and the rest is the worker's own start: Modal starts a container for the
+call, the worker imports the agent with the Anthropic and Agent SDKs and MCP
+(two seconds of a warm disk's imports here, more on a container's first read
+of its image), and the configuration asks Modal twice for the app's own
+addresses (`own_address`).
+The worker does all of that once, as its container starts (`TurnWorker.ready`),
+with the agent and its database client built then and kept for every turn the
+container serves after, one at a time; a turn on a container that is already
+up starts at once, on a database connection that is already open. A person's
+message seldom comes without warning, so the API starts a worker as their
+page says they are about to write (`TurnWorker.warm`, `Sessions.warm_agent`),
+and the turn their message starts finds it up. A worker that idles holds what
+it reserves, a CPU and its memory, for the window and no longer.
+
 A turn is the Claude Agent SDK's loop (`loop.py`), whose `claude` program the
-SDK's package carries and the worker runs as a child process, so `agent_turn`
+SDK's package carries and the worker runs as a child process, so `TurnWorker`
 reserves a CPU and memory for both (`AGENT_TURN_CPUS`,
 `AGENT_TURN_MEMORY_MB`). Anthropic's hosting guidance for one agent starts at
 a gibibyte of memory, five of disk, and a CPU. The memory here is twice that:
@@ -116,6 +137,7 @@ MODULES = (
     "edits.py",
     "browser.py",
     "game.py",
+    "catalog.py",
     "genui.py",
     "launcher.py",
     # The check of the vendored skills, which the launcher runs on the agent's workspace image as it builds it
@@ -139,6 +161,9 @@ AGENT_TURN_CPUS = 1.0
 AGENT_TURN_MEMORY_MB = 2048
 # How long the API's container outlives its last request, so a page that comes back finds one running
 API_IDLE_SECONDS = 1200
+# How long a turn's worker outlives its last turn, so the person's next message, written after reading the answer,
+# finds one up
+TURN_IDLE_SECONDS = 1200
 # How long a publish's job may run: past the bound its command has on the machine (`service.PUBLISH_SECONDS`, 45
 # minutes) and the wait for its build to show (`service.BUILD_ARRIVAL_SECONDS`), so the job writes how it ended
 PUBLISH_JOB_SECONDS = 3000
@@ -151,6 +176,10 @@ HANDOVER_JOB_SECONDS = 1200
 # that deploys: Modal attaches a domain to a web function when the app is deployed, so the Secret, which reaches only
 # the running containers, cannot name it. Empty, the play site has Modal's address alone
 PLAY_DOMAIN = os.environ.get("MOODY_PLAY_DOMAIN", "").strip()
+# How long publishing the ready-made catalog may run: thousands of small files, uploaded a few at a time
+CATALOG_PUBLISH_SECONDS = 3600
+# The folder of the workspace Volume that holds every person's own files, which a catalog is never published from
+PEOPLE_FOLDER = "users"
 
 T = TypeVar("T")
 
@@ -327,7 +356,10 @@ class ModalJobs:
         stop_job.spawn(session_id, reason)
 
     def turn(self, project_id: str, turn_id: str) -> None:
-        agent_turn.spawn(project_id, turn_id)
+        TurnWorker().run.spawn(project_id, turn_id)
+
+    def warm(self) -> None:
+        TurnWorker().warm.spawn()
 
     def thumbnails(self, project_id: str) -> None:
         thumbnail_job.spawn(project_id)
@@ -385,14 +417,32 @@ def name_job(project_id: str, text: str) -> None:
     name_project(service, deployed_providers(service), project_id, text)
 
 
-@app.function(
-    image=image, secrets=[secret], timeout=AGENT_TURN_SECONDS, cpu=AGENT_TURN_CPUS, memory=AGENT_TURN_MEMORY_MB
+@app.cls(
+    image=image,
+    secrets=[secret],
+    timeout=AGENT_TURN_SECONDS,
+    cpu=AGENT_TURN_CPUS,
+    memory=AGENT_TURN_MEMORY_MB,
+    scaledown_window=TURN_IDLE_SECONDS,
 )
-def agent_turn(project_id: str, turn_id: str) -> None:
-    """Run one turn of a project's agent (`agent.Agent.run`)."""
-    from agent import Agent
+class TurnWorker:
+    """The worker of a project's agent: built as its container starts, then one turn at a time (the module's docblock)."""
 
-    Agent.for_deployment(sessions()).run(project_id, turn_id)
+    @modal.enter()
+    def ready(self) -> None:
+        """Import the agent and build it, with the service it works through, once for every turn this container serves."""
+        from agent import Agent
+
+        self.agent = Agent.for_deployment(sessions())
+
+    @modal.method()
+    def run(self, project_id: str, turn_id: str) -> None:
+        """Run one turn of a project's agent (`agent.Agent.run`)."""
+        self.agent.run(project_id, turn_id)
+
+    @modal.method()
+    def warm(self) -> None:
+        """Nothing: the call is for the container it starts, which is ready for a turn once this returns."""
 
 
 def build_shows(folder: str) -> bool:
@@ -461,6 +511,47 @@ def handover_job(project_id: str, started: str) -> None:
     container's view of the Volume (`volume_file`).
     """
     sessions(reads_volume=volume_file).run_handover(project_id, started)
+
+
+def staging_folder(folder: str) -> Path:
+    """The staging folder a catalog is published from: a folder of the workspace Volume, as mounted here, outside every person's own.
+
+    Raises:
+        ValueError: The path climbs out of the Volume, lies in the people's folder, or names no folder.
+    """
+    root = Path(PLAY_ROOT).resolve()
+    target = (root / folder.strip().lstrip("/")).resolve()
+    if not target.is_relative_to(root) or target == root:
+        raise ValueError(f"{folder} is not a folder of the workspace Volume")
+    if target.relative_to(root).parts[0] == PEOPLE_FOLDER:
+        raise ValueError(f"{folder} is a person's own folder, never a catalog's")
+    if not target.is_dir():
+        raise ValueError(f"{folder} is no folder of the workspace Volume")
+    return target
+
+
+@app.function(
+    image=image, secrets=[secret], timeout=CATALOG_PUBLISH_SECONDS,
+    volumes={PLAY_ROOT: workspace.with_mount_options(read_only=True)},
+)
+def publish_catalog(folder: str) -> dict[str, int]:
+    """Publish the ready-made catalog from a staging folder of the workspace Volume (`catalog.publish`).
+
+    For an operator: put the staging folder on the Volume (`modal volume put
+    <workspace volume> <staging folder> catalog/<date>`), then `modal run
+    moody/control/app.py::publish_catalog --folder catalog/<date>`. The Volume
+    is mounted read-only, and the folder must lie outside `users/`
+    (`staging_folder`).
+    The whole index is checked before anything is uploaded, and a run again
+    with the same folder changes nothing.
+    """
+    from catalog import publish
+    from service import Store
+
+    settings = config()
+    if not settings.supabase:
+        raise RuntimeError("publish_catalog needs SUPABASE_URL and SUPABASE_SECRET_KEY in the Secret moody")
+    return publish(Store(settings.supabase_url, settings.supabase_key), staging_folder(folder))
 
 
 @app.function(image=image, secrets=[secret], schedule=modal.Period(minutes=1), timeout=300)

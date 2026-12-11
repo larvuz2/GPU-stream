@@ -4,7 +4,7 @@
 """A trial of the agent's loop inside the control plane's image, as a throwaway Modal app.
 
 `modal run moody/control/trial.py::scripted` runs the agent on Modal the way
-`agent_turn` runs it (the control plane's image, the same CPU and memory),
+`TurnWorker` runs it (the control plane's image, the same CPU and memory),
 with the model scripted (`scripted_api.py`), no Secret attached, and the
 database the in-memory one of `test_api.py`. It says how long a worker takes
 to start and each turn to run, how much memory the worker and the loop's

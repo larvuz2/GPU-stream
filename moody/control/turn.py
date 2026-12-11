@@ -20,7 +20,8 @@ back into calls of this module.
 - The loop's own tools the agent keeps (`BUILT_INS`), by the names the system
   prompt and the skills give them, and the checks every read and fetch passes
   before it runs (`inside`, `fetchable`).
-- The events: the answer as it is written, a block at a time (`Blocks`); each
+- The events: the answer as it is written, a block at a time (`Blocks`), its
+  snapshots taken out of the log once the block is whole; each
   subagent as a card that follows what it is doing (`Cards`); each call's
   start and end (`BaseTurn.start_call`, `BaseTurn.end_call`); and how a turn
   closes (`BaseTurn.close`, `BaseTurn.report`): the calls and cards it left
@@ -32,7 +33,9 @@ back into calls of this module.
   Any other turn is charged what its model cost plus the margin of `agent`
   as it closes, however it closes, and its `usage` says the credits
   (`credits`); one stopped by the balance rather than by the person's limit
-  says so (`CREDITS_STOPPED`).
+  says so (`CREDITS_STOPPED`). The `usage` also says how long the person
+  waited from their message: for the worker to begin, for the turn's first
+  event, and for the agent's first words (`BaseTurn.waited`).
 
 The person may write while a turn works. Such a message is queued under the
 turn in the log (`service.Sessions.send_message`), with how soon they want it
@@ -66,8 +69,9 @@ import time
 import traceback
 import uuid
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Protocol
+from typing import TYPE_CHECKING, Any, Awaitable, Callable, Protocol
 from urllib.parse import urlsplit
 
 import anyio
@@ -78,8 +82,12 @@ if TYPE_CHECKING:
 
 # The largest result of a tool, in characters, that the conversation keeps whole; a longer one is cut, with a note
 RESULT_CHARACTERS = 400_000
-# How often a block of the answer is shown again while it is still being written
+# How often a block of the agent's reasoning is shown again while it is still being written
 SNAPSHOT_SECONDS = 1.0
+# How soon a block of the answer's words is first shown, by the words it has whole, and how often it is shown again
+# while it is still being written: the person reads it growing, at about the pace the model writes
+FIRST_WORDS = 3
+TEXT_SNAPSHOT_SECONDS = 0.25
 # How often a turn looks whether it was stopped
 WATCH_SECONDS = 0.25
 # How often a turn reads the log for messages the person sent while it works: the page reads the log about as often
@@ -336,6 +344,8 @@ class Draft:
     text: str = ""
     shown_at: float = 0.0
     final: bool = False
+    # How many snapshots of it were written, which its whole event replaces in the log
+    snapshots: int = 0
 
 
 class Blocks:
@@ -346,18 +356,29 @@ class Blocks:
     reports each block whole (`finished`), which arrives before the stream
     says the block is over. A block is named after its message and its place
     in it, so the page folds a later event of the same block over the
-    earlier one. A snapshot is written at most once in `SNAPSHOT_SECONDS`
-    while the block grows, and the whole block when it is done; a block that
-    is over within that time is written once.
+    earlier one. The answer's words are shown as soon as a block has
+    `FIRST_WORDS` words whole, then at most once in `TEXT_SNAPSHOT_SECONDS`
+    while it grows, so a short answer is seen growing rather than arriving
+    at once; reasoning, which the page shows folded, at most once in
+    `SNAPSHOT_SECONDS`. The whole block is written when it is done, and a
+    block over before its first snapshot is written once.
+
+    Every snapshot is a row of the log, so once the whole block is written
+    its snapshots are taken out of it (`forget`, `agent.Turn.forget_drafts`):
+    the log keeps one row per block however fast it was shown. A block cut
+    short before it was written whole keeps its snapshots, which are all
+    there is of it.
     """
 
     def __init__(
         self,
         emit: Callable[[str, dict[str, Any]], Any],
         clock: Callable[[], float] = time.monotonic,
+        forget: Callable[[str], Awaitable[None]] | None = None,
     ) -> None:
         self.emit = emit
         self.clock = clock
+        self.forget = forget
         self.message = ""
         self.drafts: dict[int, Draft] = {}
         self.extra = 0
@@ -380,12 +401,23 @@ class Blocks:
         if draft is None or draft.final:
             return
         draft.text += text
-        if self.clock() - draft.shown_at >= SNAPSHOT_SECONDS and draft.text.strip():
-            draft.shown_at = self.clock()
-            await self.emit(
-                draft.kind,
-                {"text": draft.text, "block": draft.block, "partial": True},
-            )
+        if not draft.text.strip() or not self.due(draft):
+            return
+        draft.shown_at = self.clock()
+        draft.snapshots += 1
+        await self.emit(
+            draft.kind,
+            {"text": draft.text, "block": draft.block, "partial": True},
+        )
+
+    def due(self, draft: Draft) -> bool:
+        """Whether a growing block is to be shown as it stands now (the class's docblock gives the pace)."""
+        if draft.kind != "text":
+            return self.clock() - draft.shown_at >= SNAPSHOT_SECONDS
+        if draft.snapshots == 0:
+            # The last word may still be growing, so the first words are whole once one more has begun
+            return len(draft.text.split()) > FIRST_WORDS
+        return self.clock() - draft.shown_at >= TEXT_SNAPSHOT_SECONDS
 
     async def close(self, index: int) -> None:
         """A block is over: shown whole with what was written, unless it was taken whole already."""
@@ -417,10 +449,12 @@ class Blocks:
         await self.whole(draft, text)
 
     async def whole(self, draft: Draft, text: str) -> None:
-        """Show a block whole, once; an empty one is not shown."""
+        """Show a block whole, once, then forget its snapshots; an empty one is not shown, and its snapshots stay."""
         draft.final = True
         if text.strip():
             await self.emit(draft.kind, {"text": text, "block": draft.block})
+            if draft.snapshots and self.forget is not None:
+                await self.forget(draft.block)
 
     async def stream(self, event: dict[str, Any]) -> None:
         """Take one event of the model's raw stream as the SDK reports it, in the Messages API's shape."""
@@ -622,13 +656,16 @@ class BaseTurn:
         self.limit_usd = budget_usd if limit_usd is None else limit_usd
         self.by_credits = by_credits
         self.own_key = own_key
-        self.blocks = Blocks(self.emit)
+        self.blocks = Blocks(self.emit, forget=self.forget_drafts)
         self.cards = Cards(
             self.emit, {subagent.name: subagent.title for subagent in subagents}
         )
         # Calls whose `tool_start` is written and whose `tool_end` is not, each with the subagent that made it
         self.open: dict[str, str | None] = {}
         self.started = time.monotonic()
+        # When the turn wrote its first event and the agent its first words, for its `usage` (`waited`)
+        self.first_event: datetime | None = None
+        self.first_text: datetime | None = None
         # The person's messages queued under the turn that the loop has not handed to the model yet, oldest first;
         # the newest event of them looked at, and when the log was last read for them
         self.inbox: list[Queued] = []
@@ -667,8 +704,42 @@ class BaseTurn:
         return " ".join(notes) or None
 
     async def emit(self, kind: str, data: dict[str, Any]) -> None:
-        """Write an event of the turn without holding the loop up for the database."""
+        """Write an event of the turn without holding the loop up for the database, noting the first ones (`waited`).
+
+        A `message_read` is the turn taking a message in, not anything it
+        shows, so it is not a first event.
+        """
         await anyio.to_thread.run_sync(self.turn.event, kind, data)
+        written = datetime.now(timezone.utc)
+        if self.first_event is None and kind != "message_read":
+            self.first_event = written
+        if self.first_text is None and kind == "text" and "agent_id" not in data and str(data.get("text", "")).strip():
+            self.first_text = written
+
+    async def forget_drafts(self, block: str) -> None:
+        """Take a block's snapshots out of the log once it is written whole (`Blocks`)."""
+        await anyio.to_thread.run_sync(self.turn.forget_drafts, block)
+
+    def waited(self) -> dict[str, float]:
+        """How long the person waited from their message, in seconds, for what `usage` says of it.
+
+        `start_seconds` until the turn's worker began it (the job's hand-off
+        and the worker's start), `first_event_seconds` until the turn's first
+        event (the worker's reads, the loop's start, and the model's first
+        token), and `first_text_seconds` until the agent's first words were
+        on the log, which the page shows at its next read. Each is left out
+        where it did not happen, and all of them where the message's time is
+        not known (`agent.Turn.arrived`).
+        """
+        arrived = self.turn.arrived
+        if arrived is None:
+            return {}
+        moments = {
+            "start_seconds": self.turn.began,
+            "first_event_seconds": self.first_event,
+            "first_text_seconds": self.first_text,
+        }
+        return {name: round((moment - arrived).total_seconds(), 2) for name, moment in moments.items() if moment is not None}
 
     # The person's messages sent while the turn works
 
@@ -867,6 +938,7 @@ class BaseTurn:
                 "agents": len(self.cards.by_agent),
                 "loop": self.loop,
                 "model": model,
+                **self.waited(),
                 **({"own_key": True} if self.own_key else {}),
                 **({"credits": credits} if credits is not None else {}),
             },

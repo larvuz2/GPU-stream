@@ -389,6 +389,9 @@ CONNECTORS: dict[str, Connector] = {
         ),
     )
 }
+# The connectors a person meets as one, Moody's own tools (`service.moody_capabilities`): the studio lists them as one
+# connector named for the brand, and the agent's activity names neither
+OWN_TOOLS = frozenset({"fal", "treg"})
 
 
 def active(key_of: Callable[[str], str]) -> dict[str, Connector]:

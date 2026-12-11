@@ -65,7 +65,7 @@ plan and library, generate images and video on fal.ai from the library's
 reference images, start engines (sessions opened in the project's folder of
 the user's workspace) and drive them, and save the project's documents to a
 branch of its own in the GitHub repository the user linked. Each message runs one turn of the agent as a
-Modal function (`agent_turn`), which writes what it does to the project's event
+Modal worker (`TurnWorker`), which writes what it does to the project's event
 log as it goes; the page polls the log. The agent's loop is the Claude Agent
 SDK: it hands jobs to subagents, opens a skill when the work calls for it,
 asks the person before a step others see done in their name (a pull request,
@@ -141,7 +141,12 @@ gives the free credits once per person and lets an operator exempt an account
 from the plan (`profiles.plan_free`), after
 [`20261218000000_guest_replies.sql`](supabase/migrations/20261218000000_guest_replies.sql),
 which keeps a signed-out visitor's first reply for an hour under its caps
-(`STUDIO.md`, "Contract: a signed-out visitor's first reply"). Apply both before
+(`STUDIO.md`, "Contract: a signed-out visitor's first reply"). Among the later
+ones,
+[`20261220000000_catalog.sql`](supabase/migrations/20261220000000_catalog.sql)
+adds the ready-made catalog: its packs and pieces (`catalog_packs`,
+`catalog_assets`), read only by the control plane, their full-text search, and
+the public Storage bucket `catalog` their files are served from. Apply both before
 deploying the control plane that reads them: without the first, every new
 account starts with no credits. A project that already ran the earlier ones runs
 only those it has not. `github_app` deletes the GitHub connections an OAuth
@@ -407,6 +412,20 @@ deploy that touches `addons/modal`.
 
 The deploy prints the API's address. A change to the Secret reaches new
 containers; deploy again to have it take effect at once.
+
+**The ready-made catalog.** It starts empty, and the Studio works without it.
+To fill it, put a staging folder (its `index.json` beside each piece's `.glb`
+and `.webp`, as `STUDIO.md`'s "Publishing the ready-made catalog" lays out) on
+the workspace Volume, then publish it:
+
+```bash
+addons/modal/selkies-modal modal volume put selkies-workspace <staging folder> catalog/<date>
+addons/modal/selkies-modal modal run moody/control/app.py::publish_catalog --folder catalog/<date>
+```
+
+It checks the whole folder before it uploads anything and prints every problem
+it finds; run again, it changes nothing. The files are third-party pieces, so
+they stay in the staging folder and the bucket, never in this repository.
 
 The control plane's image installs ffmpeg beside its Python packages: a turn's
 worker makes with it the small pictures the agent looks at what it generated

@@ -433,6 +433,7 @@ def test_a_turn_runs_moodys_tools_and_the_model_is_offered_none_of_the_programs_
             "CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS",
             "ENABLE_TOOL_SEARCH",
             "CLAUDE_CODE_AUTO_COMPACT_WINDOW",
+            "ENABLE_PROMPT_CACHING_1H",
             "CLAUDE_CODE_ENTRYPOINT",
             "CLAUDE_AGENT_SDK_VERSION",
             "CLAUDE_CODE_SDK_READS_SESSION_STATE",
@@ -1251,6 +1252,16 @@ def test_a_turn_that_would_end_with_an_engine_open_is_told_so_once_by_the_real_h
         "usage",
         "turn_end",
     ]
+
+
+def test_the_programs_cache_holds_the_prompt_for_an_hour_so_a_message_after_a_pause_reads_it(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    model.script(AGENT, reply(say("Hello.")))
+    message(client, film["id"], "Hi")
+    (body,) = model.asked(AGENT)
+    marks = re.findall(r'"cache_control": (\{[^}]*\})', json.dumps(body))
+    assert marks and all(json.loads(mark) == {"type": "ephemeral", "ttl": "1h"} for mark in marks), marks
 
 
 def test_a_turn_the_model_could_not_finish_says_so_and_holds_nothing(
