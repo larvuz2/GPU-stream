@@ -116,6 +116,8 @@ NEEDS_DECODER = frozenset({"KHR_draco_mesh_compression", "EXT_meshopt_compressio
 SIDE_RANGE = (0.25, 12.0)
 # How many files a publish uploads at once
 UPLOADS_AT_ONCE = 8
+# How many of a staging folder's files a publish checks at once: a network volume is slow to answer each one
+READS_AT_ONCE = 32
 # How many rows one upsert of a publish writes
 ROWS_AT_ONCE = 500
 
@@ -544,8 +546,10 @@ def problems(index: Any, folder: Path) -> list[str]:
     if len(index["assets"]) > MOST_ASSETS:
         return [*found_problems, f"the index lists {len(index['assets'])} pieces, more than {MOST_ASSETS}"]
     seen: set[str] = set()
-    for asset in index["assets"]:
-        found_problems += asset_problems(folder, asset, packs)
+    with ThreadPoolExecutor(READS_AT_ONCE) as pool:
+        checked = list(pool.map(lambda asset: asset_problems(folder, asset, packs), index["assets"]))
+    for asset, wrong in zip(index["assets"], checked, strict=True):
+        found_problems += wrong
         named = asset.get("id") if isinstance(asset, dict) else None
         if isinstance(named, str):
             if named in seen:
