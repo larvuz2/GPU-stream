@@ -34,8 +34,8 @@
  * message while it waits; a message of files alone is those and no bubble.
  *
  * What the agent reasons is a quiet note that unfolds (`ThinkingNote.tsx`), its sparkle and its
- * own words with no label, and its answer grows while it is written, ending in a caret until it is
- * whole. Before a tool that costs or changes something it asks, as a card with three answers
+ * own words with no label, and its answer grows while it is written, what each snapshot adds typed
+ * out until the next arrives (`reveal.ts`), ending in a caret until it is whole. Before a tool that costs or changes something it asks, as a card with three answers
  * (`ApprovalCard.tsx`). Under a finished turn's last entry is its footer, shown while that entry
  * is hovered or holds focus (always where nothing hovers): a button that copies the turn's answer
  * as Markdown, how long ago the turn ended, and how long it worked, whose title holds the tokens,
@@ -129,6 +129,7 @@ import { agoText, disciplineName, loopName, modelName, workedText } from './pres
 import { PlanCard, PlanLine } from './PlanCard';
 import { PreviewCard } from './PreviewCard';
 import { Prose } from './Prose';
+import { useReveal } from './reveal';
 import { ThinkingNote } from './ThinkingNote';
 import { StretchRow, ToolCard } from './ToolCard';
 import { useUnrealGate } from './unrealGate';
@@ -746,6 +747,29 @@ export function Conversation(props: ConversationProps) {
   );
 }
 
+/** Props of {@link Answer}. */
+interface AnswerProps {
+  /** The answer, in Markdown, as the latest snapshot has it. */
+  text: string;
+  /** The library's tags, which become references. */
+  tags: ReadonlySet<string>;
+  /** Opens the asset a tag names. */
+  onTag: (tag: string) => void;
+  /** Whether it is still being written. */
+  streaming: boolean;
+}
+
+/**
+ * Renders the agent's answer, revealing what each snapshot adds while it is written; a post on X
+ * it links to shows as the post once the answer is whole (`rich/XPost.tsx`).
+ *
+ * @param props The component's props.
+ * @returns The answer's prose.
+ */
+function Answer({ text, tags, onTag, streaming }: AnswerProps) {
+  return <Prose text={useReveal(text, streaming)} tags={tags} onTag={onTag} streaming={streaming} posts />;
+}
+
 /** Props of {@link ActivityLine}. */
 interface ActivityLineProps {
   /** What the agent is doing. */
@@ -1074,7 +1098,7 @@ function Entry({
     case 'agent':
       return (
         <AgentRow first={item.first}>
-          <Prose text={item.text} tags={tags} onTag={onTag} streaming={item.streaming} />
+          <Answer text={item.text} tags={tags} onTag={onTag} streaming={item.streaming} />
         </AgentRow>
       );
     case 'thinking':

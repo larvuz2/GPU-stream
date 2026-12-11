@@ -65,7 +65,7 @@ plan and library, generate images and video on fal.ai from the library's
 reference images, start engines (sessions opened in the project's folder of
 the user's workspace) and drive them, and save the project's documents to a
 branch of its own in the GitHub repository the user linked. Each message runs one turn of the agent as a
-Modal function (`agent_turn`), which writes what it does to the project's event
+Modal worker (`TurnWorker`), which writes what it does to the project's event
 log as it goes; the page polls the log. The agent's loop is the Claude Agent
 SDK: it hands jobs to subagents, opens a skill when the work calls for it,
 asks the person before a step others see done in their name (a pull request,

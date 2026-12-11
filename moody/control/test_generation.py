@@ -24,9 +24,13 @@ import pytest
 
 import generation
 from generation import (
+    AUDIO_MODELS,
+    IMAGE_MODELS,
     IMAGE_PRESETS,
+    MODEL_NAMES,
     MEGABYTE,
     REFERENCE_NAMES,
+    VIDEO_MODELS,
     VIDEO_PRESETS,
     CatalogUnreachable,
     Fal,
@@ -43,6 +47,7 @@ from generation import (
     reference_name,
     reference_refusal,
     runnable,
+    top_models,
 )
 from scripted_fal import (
     EDIT, FILES, HAPPY_WAN, IMAGE_TO_3D, MESH, MUSIC, REALTIME, RETIRED, STORYBOARD, STORYBOARD_EDIT, SUNBURST, TEXT_TO_3D,
@@ -372,3 +377,14 @@ def test_a_reference_past_what_cinematic_documents_is_refused_in_one_sentence_an
     for given, said in refusals:
         refused = reference_refusal(cinematic, "cinematic", given)
         assert refused == said and refused.count(". ") == 0, refused
+
+
+def test_every_model_the_generation_tools_choose_between_has_its_makers_name_so_the_top_models_list_it():
+    endpoints = {
+        *(plain for plain, _ in IMAGE_MODELS.values()), *VIDEO_MODELS.values(), *AUDIO_MODELS.values(),
+        *(preset.plain for preset in (*IMAGE_PRESETS.values(), *VIDEO_PRESETS.values())),
+    }
+    assert endpoints <= set(MODEL_NAMES), f"named nowhere: {endpoints - set(MODEL_NAMES)}"
+    for made in ("image", "video", "audio"):
+        assert top_models(made), made
+    assert top_models("model") == [], "a kind no generation tool makes has no top models"

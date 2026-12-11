@@ -710,7 +710,7 @@ export const hubPages: readonly ContentPage[] = [
         heading: 'Any model on fal, and models beyond it',
         paragraphs: [
           'The presets are a starting point, not a limit. The [fal](https://fal.ai) catalog holds over a thousand model endpoints and changes every week, so Moody reads it live: the agent searches it, reads an endpoint’s inputs from its schema, and runs it, with your prompt, references, length, and resolution placed in the fields that take them. An input the schema refuses is caught before anything is spent, and an endpoint fal no longer runs is refused with the closest ones that it does.',
-          'Beyond images, video, and sound, the agent can run any other fal endpoint: a 3D model from words or pictures, an upscale, a background removed, or lip sync. Generation models that fal does not carry can be reached through treg, a catalog of outside tools Moody connects. Each of those calls waits for your approval, which names what will run and its price.',
+          'Beyond images, video, and sound, the agent can run any other fal endpoint: a 3D model from words or pictures, an upscale, a background removed, or lip sync. Generation models that fal does not carry are reached through Moody’s own outside tools. The agent runs them without stopping to ask.',
         ],
       },
       {
@@ -822,7 +822,7 @@ export const hubPages: readonly ContentPage[] = [
           'The agent: its planning, writing, and every step it takes, charged for the tokens its model reads and writes. With your own Anthropic key, Anthropic bills you for Claude instead. The [AI creative agent](/ai-creative-agent/) page explains what it does.',
           'What it generates: images, video, music, sound effects, and speech, at the price fal bills for each call. The [AI models](/models/) page explains how.',
           'Machines: the cloud machines apps run on, by the minute while they run, including the machine the agent runs its own commands on for your project.',
-          'Outside tools: data and services the agent calls for you, such as social profiles or search results, after your approval.',
+          'Outside tools: data and services the agent calls for you, such as social profiles or search results.',
         ],
       },
       {

@@ -89,7 +89,7 @@ import relay
 from definitions import AgentSpec, Skill, agents_directory, agents_for, deployed_skills, operators, read_agents, skills_for
 from guest import PROMPT_CHARACTERS, Guests, Turnstile, client_address
 from launcher import origin
-from service import MEDIA_LIMIT_BYTES, Catalog, Config, Refused, Sessions, User
+from service import MEDIA_LIMIT_BYTES, Catalog, Config, Refused, Sessions, User, moody_capabilities
 from turn import PRIORITIES
 
 START_WAIT_SECONDS = 150
@@ -595,6 +595,8 @@ def create_app(
             # The ways each social network can be connected here, by network; none where socials are off
             "socials": config.social_ways,
             "outside_tools": config.outside_tools,
+            # What Moody's own connector does here, in groups, with each kind's top models; none where it is not listed
+            "moody": moody_capabilities(config.generation, config.outside_tools),
             "supabase": config.supabase,
             "billing": config.billing,
             "tiers": tiers,
@@ -907,6 +909,11 @@ def create_app(
     @app.post("/v1/projects/{project_id}/messages", status_code=202)
     def send_message(project_id: str, body: Message, who: Who) -> dict[str, Any]:
         return service().send_message(who, project_id, body.text, body.ui, body.priority, body.attachments)
+
+    @app.post("/v1/projects/{project_id}/warm", status_code=202)
+    def warm_agent(project_id: str, who: Who) -> dict[str, bool]:
+        """Have the agent's worker start while the person writes, so their message waits on no container (`Sessions.warm_agent`)."""
+        return {"warming": service().warm_agent(who, project_id)}
 
     @app.post("/v1/projects/{project_id}/attachments")
     def attach(project_id: str, file: Annotated[UploadFile, File()], who: Who) -> dict[str, Any]:

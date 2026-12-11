@@ -505,7 +505,9 @@ GET    /v1/health                          {ok, agent, github, epic, generation,
                                            the largest file the library takes, and each machine tier's price in
                                            credits an hour, by tier; `guest: {open, turnstile_site_key,
                                            prompt_characters}`, whether a signed-out visitor's first prompt is
-                                           answered here and the Turnstile site key its page uses
+                                           answered here and the Turnstile site key its page uses; `moody:
+                                           [MoodyGroup]`, what Moody's own connector does here, `[]` where it
+                                           is not listed
 GET    /v1/card-frame                      the document an `html` card's frame is opened on, with the policy that
                                            confines the card; no credential, the same for everyone
 GET    /v1/artifact-frame                  the same document, for an artifact's page, with the card's policy
@@ -573,6 +575,14 @@ POST   /v1/projects/{pid}/messages         {text, priority?, attachments?: [asse
                                            library, each once, at most 20; 404 for one that is not (another
                                            project's, another person's), 413 for more. `text` may be empty with
                                            attachments
+POST   /v1/projects/{pid}/warm             202 {warming}: a message is coming (the session is opened, the person
+                                           starts to type), so a worker for the agent's turn starts now and the
+                                           message waits on no machine's start. `warming` is whether one was
+                                           asked for: false while the agent is off, while a turn runs (a message
+                                           now is queued in it), or within a minute of this person's last call
+                                           that asked for one (`WARM_SECONDS`), so a page may call it on every
+                                           keystroke at no cost; a worker stays up 20 minutes after its last
+                                           turn. 404 for a project that is not the person's
 POST   /v1/projects/{pid}/attachments      multipart file -> {asset}: the file a message will attach, kept as an
                                            entry of its own in the library's Attachments section, tagged after
                                            the file's name and unique in the project (`@brief`, `@brief-2`); 400
@@ -1050,7 +1060,9 @@ every step re-reads the whole session; the next turn resumes from the summary.
   pay for this call now". What each call cost is in its result, and the admin
   routes count it into a turn's spend. `studio/references/outside-tools.md`
   says when the agent uses treg rather than the web or fal. The environment
-  lists treg as a connector, and `GET /v1/health` says `outside_tools`.
+  lists treg and fal as one connector, Moody's own tools (`moody`), whose
+  groups `GET /v1/health` gives (`moody`) beside `outside_tools`; the page
+  names neither service, nor does a tool call's title or summary.
 - **Connected services, from the agent and from machines.** Moody holds one
   account with each connected service, the deployment's key in its secret:
   treg (`TREG_TOKEN`), fal (`FAL_KEY`), and ElevenLabs (`ELEVENLABS_API_KEY`,
@@ -1344,11 +1356,22 @@ Social       {id, network: "discord" | "instagram" | "tiktok" | "youtube" | "x",
               (instagram.com/<handle>, tiktok.com/@<handle>, x.com/<handle>, and youtube.com/@<handle> where Upload-Post
               gave a YouTube handle with its `@`), `null` otherwise; `needs_reconnect` is true where Upload-Post asks for the account to be signed in to
               again, which the same connect route does. The credential is never in it
-Connector    {id, name, kind: "generation" | "repository" | "search" | "license" | "mcp",
+Connector    {id, name, kind: "generation" | "tools" | "repository" | "search" | "license" | "mcp",
               state: "connected" | "available" | "off", detail}: a service the project's agent can
-              use, or could once the person connects it. The ids are `fal`, `github`, `web`, and,
-              in a project whose discipline has Unreal Engine, `epic`; `off` is a service the
-              deployment is not configured for
+              use, or could once the person connects it. The ids are `moody` (named for the brand),
+              `github`, `web`, `elevenlabs` where it is configured, and, in a project whose discipline
+              has Unreal Engine, `epic`; `off` is a service the deployment is not configured for.
+              `moody` is fal's generation and treg's outside tools as one connector, Moody's own
+              tools, listed while either is configured and never `off`
+MoodyGroup   {id, name, detail, models: [string]}: one group of what Moody's own connector does
+              (`service.moody_capabilities`), in this order where each is served: treg's data
+              (`search` Search and SEO, `socials`, `web`, `people` People and companies;
+              `treg.DATA_GROUPS`, described rather than read from its catalog), then what the models
+              make (`images`, `video`, `sound` Voice, music, and sound, and `3d`, which only fal
+              runs; `generation.MADE_GROUPS`). `models` is a kind's top models by their makers'
+              names, at most five, in the order its generation tool reaches for them: the tool's
+              own choices with its default first, then the presets that are catalog endpoints
+              (`generation.top_models`), and empty for data and where fal is not configured
 Limits       {turn_budget_usd, turn_limit, own: {turn_budget_usd: number | null, turn_limit:
               number | null}, default: {turn_budget_usd, turn_limit}, max: {turn_budget_usd,
               turn_limit}}: what a turn of this person's may spend on the model, in dollars, and
@@ -1389,10 +1412,14 @@ ask              {question, options: [string], recommended?, decide_seconds?}
 text             {text, block?, partial?}   `block` names the block of the answer this is; a later
                                             event with the same `block` replaces it, which is how an
                                             answer appears while it is written (`partial: true`).
-                                            A block is written at most once a second while it grows,
-                                            each event carrying all of it so far, and once whole,
-                                            without `partial`
-thinking         {text, block?, partial?}   the model's reasoning, summarized; folded the same way
+                                            A block is first written once it has three words whole,
+                                            then at most four times a second while it grows, each
+                                            event carrying all of it so far, and once whole, without
+                                            `partial`; the whole event takes the block's partial ones
+                                            out of the log, so a page that reads the log later finds
+                                            the block once
+thinking         {text, block?, partial?}   the model's reasoning, summarized; folded the same way,
+                                            written at most once a second while it grows
 tool_start       {call_id, tool, title, activity, expected_seconds?}
                                             written as the call is about to run, after the words the
                                             model wrote before it. `expected_seconds` is how long the
@@ -1446,11 +1473,20 @@ game             GameManifest               a Three.js game changed (`game_chara
                                             `scripts`, and `files`. "Contract: a Three.js game" has its
                                             shape
 usage            {input_tokens, uncached_tokens, cache_read_tokens, cache_write_tokens, output_tokens,
-                 cost_usd, seconds, agents, credits?}   once per turn, before turn_end. `input_tokens`
+                 cost_usd, seconds, agents, credits?, start_seconds?, first_event_seconds?,
+                 first_text_seconds?}       once per turn, before turn_end. `input_tokens`
                                             is the sum of the three kinds of input (read from the
                                             cache, written to it, and neither), which are priced far
                                             apart; `agents` the subagents the turn started; `credits`
-                                            what the turn was charged, absent on the person's own key
+                                            what the turn was charged, absent on the person's own key.
+                                            The three `*_seconds` are the person's wait, from the time
+                                            of the message that began the turn: until its worker
+                                            began the turn (`start_seconds`: the job's hand-off and a
+                                            machine's start), until the turn's first event on the log
+                                            (`first_event_seconds`: the worker's reads, the loop's
+                                            start, and the model's first token), and until the agent's
+                                            first words were on the log (`first_text_seconds`); each
+                                            absent where it did not happen
 ```
 
 ## Contract: the agent on Moody's own loop
@@ -1731,7 +1767,8 @@ project's `Game`) is shown and named as it is, and only plays no game.
 - **Settings are the person's, and one place holds them.** The account menu
   opens Settings: Profile (name, email), Billing (credits, the plan, top-ups),
   Agent (what a turn may spend and how many steps it may take), Video editing,
-  Connections (GitHub, Epic, Claude), and API keys. A setting that is a plain
+  Connections (Moody's own tools, which a click on the Moody connector opens
+  on, by group with each kind's top models; GitHub, Epic, Claude), and API keys. A setting that is a plain
   switch or choice is data: `catalog.json`'s `settings` gives each its id, the
   tab it sits on, its label and one line of help, its kind (`toggle` or
   `choice`, with the options), and its default. The control plane keeps what a

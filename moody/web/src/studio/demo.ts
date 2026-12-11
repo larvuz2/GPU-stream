@@ -81,8 +81,13 @@
  * (`demoGuest.ts`), which has no projects until the sign-in claims the first reply into one,
  * `no-plan` for the film with a turn whose video step waited on a plan, `still-there` for the film's machine unused long enough that it stops in
  * under two minutes, and `time-limit` for one near the longest a machine runs at a stretch, both
- * of which the Screen says in a line of its own, and `working` for the film with a third turn under
- * way, which shows how the conversation follows the agent's work as it happens. `decide` is the film
+ * of which the Screen says in a line of its own; `working` for the film with a third turn under
+ * way, which shows how the conversation follows the agent's work as it happens; and `streaming` for
+ * the film with an answer written a few seconds after the page opens, and to every message sent
+ * there, as the control plane writes one: a snapshot a few words in, then four a second
+ * (`streamedTurn`); `x-post` is that film with an answer that links to the post it put on X, on a
+ * line of its own, and, to every message sent there, one that links to it inside a sentence
+ * ({@link X_POST_ID}). `decide` is the film
  * with a third turn under way too: a teaser whose video's usual length is known, three subagents at
  * work beside it, and a question at its end that goes ahead on its recommendation after a minute
  * unless the person acts first, then a card that does the same, playing the teaser as cut above its
@@ -175,6 +180,7 @@ import {
   type GitHubRepo,
   type GitHubStatus,
   type Health,
+  type MoodyGroup,
   type Limits,
   type Media,
   type Me,
@@ -203,6 +209,7 @@ import {
 import {
   AGENT_LOOP_SETTING,
   AGENT_MODEL_SETTING,
+  brand,
   catalog,
   defaultSections,
   featuredModel,
@@ -1147,6 +1154,87 @@ function shotTally(turn: TurnId, call: string, version: 1 | 2): EventBody[] {
   ];
 }
 
+/** How often the `streaming` scene's agent writes a snapshot of its answer, in seconds, as the control plane does. */
+const SNAPSHOT_EVERY = 0.25;
+/** How many words a second the `streaming` scene's agent writes. */
+const WORDS_PER_SECOND = 32;
+/** How many words the `streaming` scene's first snapshot holds: the control plane writes the first after a few. */
+const FIRST_WORDS = 4;
+
+/** The `streaming` scene's answer: plain words first, then the Markdown a reply carries. */
+const STREAMED_ANSWER = `Here is how I would play the cold open, beat by beat, so you can see where each board lands before I cut it. The whole thing runs about forty seconds and stays close on @pip the entire time, with the city only ever behind him.
+
+**The beats**, in order:
+
+1. The lights of Violet Flats die block by block, and the hum of the city drops out with them.
+2. Pip looks up from the workshop bench; the lamp is the only light left.
+3. He pulls the \`beacon\` from its shelf, and the title card cuts in on the first spark.
+
+| Beat | Length | Board |
+| --- | --- | --- |
+| Lights out | 12 s | Window |
+| The bench | 16 s | Workshop |
+| First spark | 12 s | Title card |
+
+I kept ~~two~~ three seconds of silence before the spark, since that pause is what makes it land. Say the word and I will lay it on the timeline in [FilmCraft](https://example.com/filmcraft).`;
+
+/**
+ * The post the `x-post` scene's answers link to: a long-lived public post of Vercel's official
+ * account, which X's embed draws, standing in for one the agent made through a social.
+ */
+const X_POST_ID = '1683920951807971329';
+
+/** The `x-post` scene's first answer, whose link to the post is a line of its own. */
+const X_POST_ANSWER = `Posted the teaser to X with the caption we settled on:
+
+https://x.com/vercel/status/${X_POST_ID}?s=20
+
+I will look at the replies in an hour and tell you which ones are worth answering. The same [link](https://x.com/vercel/status/${X_POST_ID}) works for sharing.`;
+
+/** The `x-post` scene's answer to a message sent there, whose link to the post is inside a sentence. */
+const X_POST_REPLY = `It is still up: the post (https://twitter.com/vercel/status/${X_POST_ID}) has its first replies, and none of them needs an answer yet.`;
+
+/**
+ * The `streaming` scene's answer, written as the control plane writes one: a snapshot of the block
+ * a few words in, then one every {@link SNAPSHOT_EVERY} seconds as the agent writes on, each the
+ * whole of the answer so far and `partial`, then the block whole, and the turn's end.
+ *
+ * @param turn The turn.
+ * @param start When the turn starts.
+ * @param asked The person's message that starts it, where the log does not have it yet.
+ * @param answer The answer it writes.
+ * @returns The events, with their times.
+ */
+function streamedTurn(turn: TurnId, start: number, asked?: string, answer = STREAMED_ANSWER): Scheduled[] {
+  const words = answer.match(/\S+\s*/g) ?? [];
+  const first = start + 1.2 * SECOND;
+  const block = `${String(turn)}-answer`;
+  const events: Scheduled[] =
+    asked === undefined ? [] : [{ at: start, event: { turn_id: turn, kind: 'user_message', data: { text: asked } } }];
+  let count = FIRST_WORDS;
+  let at = first;
+  for (; count < words.length; count += Math.round(WORDS_PER_SECOND * SNAPSHOT_EVERY), at += SNAPSHOT_EVERY * SECOND) {
+    events.push({
+      at,
+      event: { turn_id: turn, kind: 'text', data: { text: words.slice(0, count).join('').trimEnd(), block, partial: true } },
+    });
+  }
+  const seconds = (at - start) / SECOND;
+  events.push(
+    { at, event: { turn_id: turn, kind: 'text', data: { text: answer, block } } },
+    {
+      at: at + 0.2 * SECOND,
+      event: {
+        turn_id: turn,
+        kind: 'usage',
+        data: { input_tokens: 6310, output_tokens: 320, cost_usd: 0.04, seconds, agents: 0 },
+      },
+    },
+    { at: at + 0.3 * SECOND, event: { turn_id: turn, kind: 'turn_end', data: {} } },
+  );
+  return events;
+}
+
 /**
  * The film's last turn in the `broke` scene: the person asked for more, and the agent stopped
  * partway because the account's credits ran out, which its line says with the way on.
@@ -1858,6 +1946,38 @@ function storedTag(typed: string | undefined): string | null {
 /** The largest file the demo's library takes, as the control plane's (`MEDIA_LIMIT_BYTES`). */
 const DEMO_MEDIA_LIMIT_BYTES = 200 * 1024 * 1024;
 
+/** What Moody's own connector does in the demo, as a control plane with both of its services answers. */
+const DEMO_MOODY: readonly MoodyGroup[] = [
+  { id: 'search', name: 'Search and SEO', detail: 'Search results, keyword volume, rankings, and backlinks.', models: [] },
+  {
+    id: 'socials',
+    name: 'Socials',
+    detail: 'Profiles, posts, comments, and trends on TikTok, Instagram, YouTube, and X.',
+    models: [],
+  },
+  { id: 'web', name: 'Web', detail: 'Opens and reads pages, even ones that need a browser.', models: [] },
+  { id: 'people', name: 'People and companies', detail: 'A company’s facts, reviews, and the people behind it.', models: [] },
+  {
+    id: 'images',
+    name: 'Images',
+    detail: 'Pictures from words or from references.',
+    models: ['Nano Banana Pro', 'Seedream 5.5', 'Nano Banana 3'],
+  },
+  {
+    id: 'video',
+    name: 'Video',
+    detail: 'Shots from words, a picture, or references.',
+    models: ['Seedance 2.5', 'Seedance 2.5 Flash', 'Happy Wan'],
+  },
+  {
+    id: 'sound',
+    name: 'Voice, music, and sound',
+    detail: 'Spoken lines, songs, and sound effects.',
+    models: ['MiniMax Music 3', 'ElevenLabs Sound Effects v3', 'Gemini 3.8 Flash TTS'],
+  },
+  { id: '3d', name: '3D', detail: 'Models from words or a picture.', models: [] },
+];
+
 /** How fast an attachment uploads in the demo, in bytes a second, with a moment more for any file. */
 const DEMO_UPLOAD_BYTES_PER_SECOND = 400_000;
 
@@ -2407,6 +2527,12 @@ export function createDemoControlPlane(
   if (scene === 'working') {
     logs.get('demo-film')?.push(...filmWorking(opened, snapshot(filmSimulation, opened - 11 * MINUTE)));
   }
+  if (scene === 'streaming') {
+    logs.get('demo-film')?.push(...streamedTurn('turn-streamed', opened + 2 * SECOND, 'How would you play the cold open?'));
+  }
+  if (scene === 'x-post') {
+    logs.get('demo-film')?.push(...streamedTurn('turn-posted', opened + 2 * SECOND, 'Post the teaser to X.', X_POST_ANSWER));
+  }
   if (scene === 'broke') {
     logs.get('demo-film')?.push(...creditsRanOut(opened - 3 * MINUTE));
   }
@@ -2589,6 +2715,7 @@ export function createDemoControlPlane(
     tiers: catalog.tiers.slice(0, Math.max(1, catalog.tiers.length - 1)).map((tier) => tier.id),
     media_limit_bytes: DEMO_MEDIA_LIMIT_BYTES,
     guest: null,
+    moody: offline ? [] : [...DEMO_MOODY],
     socials:
       discordWays.length === 0
         ? {}
@@ -2959,7 +3086,7 @@ export function createDemoControlPlane(
   }
 
   /**
-   * What a project's agent works with in the demo: generation, the web, the person's GitHub, Epic
+   * What a project's agent works with in the demo: Moody's own tools, the web, the person's GitHub, Epic
    * for a discipline that uses Unreal Engine, and the discipline's subagents and skills.
    *
    * @param project The project.
@@ -2968,13 +3095,17 @@ export function createDemoControlPlane(
   function environmentOf(project: Project): Environment {
     const engines = findDiscipline(project.discipline)?.engines ?? [];
     const connectors: Connector[] = [
-      {
-        id: 'fal',
-        name: 'fal',
-        kind: 'generation',
-        state: offline ? 'off' : 'connected',
-        detail: offline ? 'Not configured on this server' : 'Image and video models, billed in credits',
-      },
+      ...(offline
+        ? []
+        : [
+            {
+              id: 'moody',
+              name: brand,
+              kind: 'tools',
+              state: 'connected',
+              detail: 'Search, socials, and the web, and image, video, and sound models.',
+            } satisfies Connector,
+          ]),
       { id: 'web', name: 'Web search', kind: 'search', state: 'connected', detail: 'Searches and reads the web for references' },
       {
         id: 'github',
@@ -3457,12 +3588,15 @@ export function createDemoControlPlane(
         const project = kind === null ? find(projectId) : takeKind(projectId, kind);
         const answer =
           openingTurn(project, answered, ui?.value, text, turn, now) ??
+          (scene === 'streaming' ? { events: streamedTurn(turn, now) } : null) ??
+          (scene === 'x-post' ? { events: streamedTurn(turn, now, undefined, X_POST_REPLY) } : null) ??
           reply(project, text, turn, now, epicLinked, entries, limits());
         play(projectId, { ...answer, events: [message, ...answer.events] });
         change(projectId, { updated_at: new Date(now).toISOString() });
         nameSoon(projectId, text);
         return { turn_id: turn, queued: false };
       }),
+    warmAgent: () => Promise.resolve(),
     stopTurn: (projectId) =>
       soon(() => {
         const now = Date.now();

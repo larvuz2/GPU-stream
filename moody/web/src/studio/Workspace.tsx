@@ -672,6 +672,7 @@ export function Workspace(props: WorkspaceProps) {
               setDraft(value);
               if (value !== '') {
                 setTyped((count) => count + 1);
+                data.warm();
               }
             }}
             running={data.running}

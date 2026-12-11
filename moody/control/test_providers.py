@@ -622,8 +622,10 @@ def test_the_anthropic_request_for_a_small_conversation() -> None:
         request(messages=answered_conversation(), tools=tools(), server_tools=frozenset({"web_search", "web_fetch"}), effort="xhigh"),
     )
     body, headers = api.bodies[0], api.headers[0]
-    assert body["system"] == [{"type": "text", "text": "You are Moody.", "cache_control": {"type": "ephemeral"}}]
-    assert body["cache_control"] == {"type": "ephemeral"} and body["stream"] is True
+    # The prompt and the conversation are cached for an hour, so a turn written after a pause reads them
+    held = {"type": "ephemeral", "ttl": "1h"}
+    assert body["system"] == [{"type": "text", "text": "You are Moody.", "cache_control": held}]
+    assert body["cache_control"] == held and body["stream"] is True
     assert [tool.get("name") for tool in body["tools"]] == ["Agent", "look", "web_search", "web_fetch"]
     assert all(tool["eager_input_streaming"] for tool in body["tools"][:2])
     assert [tool.get("type") for tool in body["tools"][2:]] == ["web_search_20260209", "web_fetch_20260209"]

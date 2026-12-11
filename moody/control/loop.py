@@ -55,6 +55,17 @@ What the loop is given:
   turn, and the summary is what the next turn resumes from: resuming reads
   the transcript from that compaction and the messages it keeps on
   (`transcript.Transcript.load`), never the history the summary replaced.
+- The prompt cached for an hour (`ENABLE_PROMPT_CACHING_1H`, which the
+  bundled program reads), in place of the five minutes it gives a request on
+  an API key. Every request of a turn re-reads the system prompt, the tools,
+  and the session, some eighty thousand tokens on a project of some length,
+  and a person who read an answer and wrote back more than five minutes later
+  found all of it gone from the cache, so the turn's first request wrote it
+  all again before its first token. Within the hour it is read instead,
+  sooner and at a small fraction of a write's price. A write kept for an hour
+  costs twice the input's price against one and a quarter for five minutes,
+  which one such turn more than pays back. Subagents' requests are cached
+  the same way.
 - The system prompt and the tools' definitions as the code that runs the turn
   has them (`snapshot: False`). Left to itself the loop records both at a
   session's first request and sends that record on every later one, resumed
@@ -311,7 +322,7 @@ def child_environment(settings: Settings, workspace: Workspace) -> dict[str, str
     model's, no work left running behind a turn's back (a subagent runs to
     its end before the step that started it returns), no subagent but the
     ones defined, and every tool's definition given to the model up front.
-    The auto-compact window bounds what a request reads (the module's
+    The prompt is cached for an hour (the module's docblock). The auto-compact window bounds what a request reads (the module's
     docblock); the program takes no window under 100,000 tokens.
 
     A turn on the person's own key reaches Anthropic's own address: neither
@@ -332,6 +343,7 @@ def child_environment(settings: Settings, workspace: Workspace) -> dict[str, str
         "CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS": "1",
         "ENABLE_TOOL_SEARCH": "false",
         "CLAUDE_CODE_AUTO_COMPACT_WINDOW": str(settings.context_tokens),
+        "ENABLE_PROMPT_CACHING_1H": "1",
         TURN_VARIABLE: workspace.token,
     }
     if settings.base_url and not settings.own_key:

@@ -584,6 +584,47 @@ VIDEO_PRESETS = {
         HAPPY_WAN_PACE,
     ),
 }
+# What each model the generation tools choose between is called by its maker, by endpoint
+MODEL_NAMES = {
+    IMAGE_MODELS["best"][0]: "Nano Banana Pro",
+    IMAGE_MODELS["cheap"][0]: "Seedream 5.5",
+    IMAGE_PRESETS["storyboard"].plain: "Nano Banana 3",
+    VIDEO_MODELS["standard"]: "Seedance 2.5",
+    VIDEO_MODELS["fast"]: "Seedance 2.5 Flash",
+    HAPPY_WAN: "Happy Wan",
+    AUDIO_MODELS["music"]: "MiniMax Music 3",
+    AUDIO_MODELS["sound"]: "ElevenLabs Sound Effects v3",
+    AUDIO_MODELS["speech"]: "Gemini 3.8 Flash TTS",
+}
+# The most models a kind lists as its top (`top_models`)
+TOP_MODELS = 5
+# The groups a person reads the generation models by: an id, a name, what a generation tool makes (`MADE_CATEGORIES`,
+# none for what only `fal_run` makes), and a line of what the group does
+MADE_GROUPS = (
+    ("images", "Images", "image", "Pictures from words or from references."),
+    ("video", "Video", "video", "Shots from words, a picture, or references."),
+    ("sound", "Voice, music, and sound", "audio", "Spoken lines, songs, and sound effects."),
+    ("3d", "3D", None, "Models from words or a picture."),
+)
+
+
+def top_models(made: str) -> list[str]:
+    """The top models of what a generation tool makes, by their makers' names, at most `TOP_MODELS`.
+
+    Top is the order the tool reaches for them: its own choices in the order
+    its table lists them, the default first (`IMAGE_MODELS`, `VIDEO_MODELS`,
+    `AUDIO_MODELS`), then the presets that are endpoints of fal's catalog
+    (`IMAGE_PRESETS`, `VIDEO_PRESETS`). A choice that runs the same endpoint
+    as one before it (the video `draft`) is that model again, so it is not
+    listed twice, and an endpoint `MODEL_NAMES` does not name is left out.
+    """
+    endpoints = {
+        "image": [plain for plain, _ in IMAGE_MODELS.values()] + [preset.plain for preset in IMAGE_PRESETS.values()],
+        "video": list(VIDEO_MODELS.values()) + [preset.plain for preset in VIDEO_PRESETS.values()],
+        "audio": list(AUDIO_MODELS.values()),
+    }.get(made, [])
+    names = [MODEL_NAMES[endpoint] for endpoint in endpoints if endpoint in MODEL_NAMES]
+    return list(dict.fromkeys(names))[:TOP_MODELS]
 
 
 def names_for(endpoint: str) -> str:

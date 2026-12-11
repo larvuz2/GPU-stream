@@ -491,6 +491,48 @@
     text-overflow: ellipsis;
   }
 
+  /*
+   * A post on X (`XPost.tsx`): X's embed draws its own frame and corners, so the card adds none,
+   * and takes no room until the post is drawn, leaving the reply's link as the only trace of it.
+   */
+  .rich-post {
+    display: grid;
+    gap: 0.35rem;
+    max-width: 550px;
+  }
+
+  .prose-studio > .rich-post[data-bare]:not([data-shown]) {
+    margin-top: 0;
+  }
+
+  /* Rounded as X rounds its card, since the embed's page behind the card's corners is white. */
+  .rich-post-frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+  }
+
+  .rich-post-frame > iframe {
+    display: block;
+    width: 100%;
+    border: 0;
+  }
+
+  .rich-post-open {
+    position: absolute;
+    inset: 0;
+    border-radius: 0.75rem;
+    cursor: pointer;
+  }
+
+  .rich-post[data-shown] .rich-post-link {
+    font-size: 0.8125rem;
+  }
+
+  .rich-post[data-shown] .rich-post-link .link {
+    color: var(--color-muted);
+  }
+
   .rich-missing {
     display: inline-flex;
     align-items: center;

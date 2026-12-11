@@ -19,17 +19,22 @@
  * puts them in memory before the studio opens, so a reloaded tab opens on them the same way.
  *
  * After that the log is read after a cursor, the highest event identifier seen, so each poll returns
- * only what is new. One poll is in flight at a time and the next is scheduled when it settles:
- * about once a second while a turn runs, every five seconds while idle, and every fifteen while
- * the tab is hidden, and at once while the control plane says the log goes on past the page it
- * returned (`EventPage.more`). Sending a message or stopping a turn polls at once, and so do the
- * tab coming back into view and linking a repository, which starts a turn of the agent's
+ * only what is new. One poll is in flight at a time and the next is scheduled when it settles, its
+ * pace counted from when the settled one began: every {@link LIVE_MS} while a turn runs in view
+ * and the agent is being heard from (a message on its way to it, or an event within
+ * {@link QUIET_MS}), so an answer it writes in snapshots a few times a second shows each within
+ * about a quarter of a second; every {@link RUNNING_MS} while it runs quietly in view (a long
+ * tool), or every second while it runs in a hidden tab; every five seconds while idle, and every
+ * fifteen while the tab is hidden; and at once while the control plane says the log goes on past
+ * the page it returned (`EventPage.more`). Sending a message or stopping a turn polls at once, and
+ * so do the tab coming back into view and linking a repository, which starts a turn of the agent's
  * (`readNow`). The tab coming back into view does not wait on a read still in flight: one sent
  * before the tab was hidden, or before a phone froze it, can hang until the request times out, so
  * a new read takes its place, and the old one's outcome, whenever it settles, changes nothing.
- * Between the message being accepted and the log showing its turn (the
- * agent is spawned elsewhere and takes a moment), the page counts the turn as running and shows
- * the message as sent, so the composer does not flicker back to idle. A message sent while a turn
+ * From the moment a message is sent until the log shows its turn (the control plane takes a moment
+ * to accept it, and the agent is spawned elsewhere), the page counts the turn as running and shows
+ * the message as sent, so the person sees at once that the agent is on it and the composer does
+ * not flicker back to idle; a message the control plane refuses leaves the conversation again. A message sent while a turn
  * runs is queued under it, and shows as queued until the log has the message itself: the turn's
  * other events say nothing of it.
  *
@@ -108,6 +113,7 @@ import {
   type NewAsset,
   type Project,
   type BrowserRequest,
+  type SentMessage,
   type Session,
   type StudioEvent,
   type TurnId,
@@ -117,8 +123,21 @@ import {
 import { describeError } from './messages';
 import { connected, type Availability } from './useAccount';
 
-/** How often the log is read while a turn runs. */
-const RUNNING_MS = 1000;
+/**
+ * How often the log is read while a turn runs in view and the agent is being heard from: one read
+ * of the events after the cursor takes a round trip and two small queries on the control plane, so
+ * reads back to back at this pace bring a snapshot written between two of them on screen within
+ * about a quarter of a second, without two ever being in flight.
+ */
+const LIVE_MS = 200;
+/** How long after the agent was last heard from its turn counts as quiet, read at {@link RUNNING_MS}. */
+const QUIET_MS = 10_000;
+/** How often the log is read while a turn runs quietly in view, a long tool call for one. */
+const RUNNING_MS = 500;
+/** How often the log is read while a turn runs in a hidden tab. */
+const RUNNING_HIDDEN_MS = 1000;
+/** The least time between one read settling and the next starting, but for a page that is behind. */
+const GAP_MS = 40;
 /** How often the log is read while the project is idle and in view. */
 const IDLE_MS = 5000;
 /** How often the log is read while the tab is hidden. */
@@ -199,6 +218,8 @@ export function librariesOf(client: ControlPlane): Map<string, Library> {
 const TURN_GRACE_MS = 20_000;
 /** How often the engines are re-read while one is coming up or cloning the project's repository. */
 const ENGINE_POLL_MS = 3000;
+/** How long after asking for the agent's worker to start the page asks again: the control plane's own minute. */
+const WARM_MS = 60_000;
 /** The least time between two readings of the whole log for fresh addresses. */
 const LINK_REFRESH_MS = 60_000;
 /** How long after a reading of the library whose pictures are still being made it is read again, and how often. */
@@ -224,8 +245,8 @@ function picturesPending(library: Library): boolean {
 
 /** A message the control plane accepted, shown as sent until the log has it. */
 export interface PendingMessage {
-  /** The turn it started, or the running one it was queued under. */
-  turn: TurnId;
+  /** The turn it started, or the running one it was queued under; `null` while it is on its way. */
+  turn: TurnId | null;
   /** Whether it was queued under a running turn. */
   queued: boolean;
   /** The message. */
@@ -333,6 +354,11 @@ export interface ProjectData {
   attach: (file: File, progress: (fraction: number) => void, signal: AbortSignal) => Promise<Asset>;
   /** Stops the running turn. Rejects with an `ApiError`. */
   stop: () => Promise<void>;
+  /**
+   * Says the person is about to write to the agent (the project opened, or they typed), so the agent's
+   * worker starts ahead of their message. Asked of the control plane at most once every `WARM_MS`.
+   */
+  warm: () => void;
   /** Answers an approval the running turn waits on. Rejects with an `ApiError`. */
   approve: (approvalId: string, decision: ApprovalDecision) => Promise<void>;
   /** What the agent works with (connectors, subagents, skills), or `null` until it has loaded. */
@@ -480,6 +506,10 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     }
   }, [client, projectId, library]);
   const pendingRef = useRef<PendingMessage | null>(null);
+  /** Whether the control plane last said a turn runs, which a message sent now is queued under. */
+  const runningRef = useRef(false);
+  /** When the agent was last heard from, or a message last sent to it, by `performance.now()`. */
+  const heard = useRef(Number.NEGATIVE_INFINITY);
   const wake = useRef<() => void>(() => undefined);
   const latest = useRef(callbacks);
   useEffect(() => {
@@ -523,10 +553,14 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     setLost((previous) => ({ since: previous?.since ?? since, detail }));
   }, []);
 
-  /** Hands a held message back to its sender as not sent. */
+  /** Hands a held message back to its sender as not sent, taking it out of the conversation. */
   const release = useCallback((): void => {
     const held = heldMessage.current;
     heldMessage.current = null;
+    if (held !== null && pendingRef.current?.turn === null) {
+      pendingRef.current = null;
+      setPending(null);
+    }
     held?.reject(new ApiError(NETWORK_ERROR, NOT_SENT));
   }, []);
 
@@ -653,6 +687,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
         }
         const fresh = page.events.filter((event) => event.id > after);
         if (fresh.length > 0) {
+          heard.current = performance.now();
           setEvents((previous) => [...previous, ...fresh]);
           if (!first) {
             applyLive(fresh);
@@ -689,7 +724,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
           waiting !== null &&
           (fresh.some(
             (event) =>
-              (event.turn_id === waiting.turn && !waiting.queued) ||
+              (waiting.turn !== null && event.turn_id === waiting.turn && !waiting.queued) ||
               (event.kind === 'user_message' && event.data.text === waiting.text),
           ) ||
             Date.now() - waiting.at > TURN_GRACE_MS)
@@ -697,6 +732,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
           pendingRef.current = null;
           setPending(null);
         }
+        runningRef.current = page.running;
         setServerRunning(page.running);
         setEventsStatus('ready');
         failingSince = null;
@@ -710,9 +746,12 @@ export function useProject(client: ControlPlane | null, project: Project, callba
           return 0;
         }
         if (page.running || pendingRef.current !== null) {
-          return RUNNING_MS;
+          if (!looking()) {
+            return RUNNING_HIDDEN_MS;
+          }
+          return pendingRef.current !== null || performance.now() - heard.current < QUIET_MS ? LIVE_MS : RUNNING_MS;
         }
-        return document.visibilityState === 'visible' ? IDLE_MS : HIDDEN_MS;
+        return looking() ? IDLE_MS : HIDDEN_MS;
       } catch (failure) {
         if (canceled || replaced()) {
           return RETRY_MS;
@@ -757,6 +796,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
           setCatchingUp(true);
         }, CATCH_UP_MS);
       }
+      const began = performance.now();
       const delay = await poll(() => mine !== generation);
       if (mine !== generation) {
         return;
@@ -774,7 +814,8 @@ export function useProject(client: ControlPlane | null, project: Project, callba
         settled();
       }
       if (!canceled) {
-        schedule(wanted ? 0 : delay);
+        // A pace counts from when this read began, so a slow read is followed sooner, never at once.
+        schedule(wanted || delay === 0 ? 0 : Math.max(GAP_MS, delay - (performance.now() - began)));
         wanted = false;
       }
     };
@@ -973,17 +1014,34 @@ export function useProject(client: ControlPlane | null, project: Project, callba
 
   const deliver = useCallback(
     async (text: string, ui?: UiLock, priority?: MessagePriority, attachments?: readonly string[]): Promise<void> => {
-      const sent = await connected(client).sendMessage(projectId, text, ui, priority, attachments);
-      const message: PendingMessage = {
-        turn: sent.turn_id,
-        queued: sent.queued,
+      const sending: PendingMessage = {
+        turn: null,
+        queued: runningRef.current,
         text,
         at: Date.now(),
         ...(ui === undefined ? {} : { ui }),
         ...(attachments === undefined || attachments.length === 0 ? {} : { attachments }),
       };
-      pendingRef.current = message;
-      setPending(message);
+      pendingRef.current = sending;
+      setPending(sending);
+      heard.current = performance.now();
+      let sent: SentMessage;
+      try {
+        sent = await connected(client).sendMessage(projectId, text, ui, priority, attachments);
+      } catch (failure) {
+        // One that got no answer stays on screen while it is held (`hold`), and leaves with it.
+        if (pendingRef.current === sending && !unreachable(failure)) {
+          pendingRef.current = null;
+          setPending(null);
+        }
+        throw failure;
+      }
+      // A read that came back meanwhile with the message in the log has let it go already.
+      if (pendingRef.current === sending) {
+        const message: PendingMessage = { ...sending, turn: sent.turn_id, queued: sent.queued, at: Date.now() };
+        pendingRef.current = message;
+        setPending(message);
+      }
       latest.current.onTouched();
       wake.current();
     },
@@ -1081,6 +1139,20 @@ export function useProject(client: ControlPlane | null, project: Project, callba
       wake.current();
     }
   }, [client, projectId]);
+
+  const warmed = useRef(Number.NEGATIVE_INFINITY);
+  const warm = useCallback((): void => {
+    if (client === null || performance.now() - warmed.current < WARM_MS) {
+      return;
+    }
+    warmed.current = performance.now();
+    // A worker that did not start ahead only makes the next message wait as it would have.
+    client.warmAgent(projectId).catch(() => undefined);
+  }, [client, projectId]);
+  useEffect(() => {
+    warmed.current = Number.NEGATIVE_INFINITY;
+    warm();
+  }, [warm]);
 
   const startEngine = useCallback(
     async (request: LaunchRequest): Promise<Session> => {
@@ -1206,6 +1278,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
     send,
     attach,
     stop,
+    warm,
     approve,
     environment,
     environmentStatus,

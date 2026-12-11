@@ -210,11 +210,12 @@ import relay
 import socials
 import thumbs
 from guest import inbox_key, network_key, secret_hash
-from generation import CatalogUnreachable, Fal, Generator, Price, billed_units, is_endpoint
+from generation import MADE_GROUPS, CatalogUnreachable, Fal, Generator, Price, billed_units, is_endpoint, top_models
 from github_client import EPIC_FLOW, EPIC_SCOPE, GitHub, GitHubError, Grant, agent_branch, read_state, seal, sign_state, unseal
 from models import ANTHROPIC, CAN, CLAUDE_SDK, LOOPS, MOODY, Model, Models
 from provider_anthropic import KeyUnchecked, key_accepted
 from socials import Discord, DiscordError, Upload, Webhook
+from treg import DATA_GROUPS
 from turn import PRIORITIES
 import unreal
 import uploadpost
@@ -324,6 +325,9 @@ SESSION_FIELDS = (
 API_KEY_PREFIX = "moody_"
 # A turn not heard from for this long has lost its worker (`agent.py` beats every 20 seconds)
 TURN_STALE_SECONDS = 120
+# How often one person's page may start a turn's worker ahead of their message (`Sessions.warm_agent`): a worker
+# stays up for minutes after it is started (`app.TURN_IDLE_SECONDS`), so a page that says it again sooner starts none
+WARM_SECONDS = 60
 LIBRARY_BUCKET = "library"
 SIGNED_URL_SECONDS = 3600
 MEGABYTE = 1024 * 1024
@@ -1314,6 +1318,9 @@ class Jobs(Protocol):
     def turn(self, project_id: str, turn_id: str) -> None:
         """Have the project's agent run this turn (`agent.Agent.run`)."""
 
+    def warm(self) -> None:
+        """Have a worker that runs turns start, so the next turn handed to a job finds it up."""
+
     def thumbnails(self, project_id: str) -> None:
         """Have `Sessions.make_thumbnails` run for this project."""
 
@@ -1354,6 +1361,32 @@ def fal_endpoint_item(fal: Generator | None, endpoint: str) -> str:
     except CatalogUnreachable:
         found = None
     return fal_item(found.category) if found is not None else "connectors"
+
+
+def moody_capabilities(generation: bool, outside_tools: bool) -> list[dict[str, Any]]:
+    """What Moody's own connector can do on a deployment, in the groups a person reads it by.
+
+    Moody's own tools are two services behind one name (`relay.OWN_TOOLS`):
+    the generation models on fal (`generation`) and treg's outside tools
+    (`outside_tools`). Each group is `{id, name, detail, models}`: the data
+    groups treg's catalog serves (`treg.DATA_GROUPS`), then the kinds of thing
+    a generation model makes (`generation.MADE_GROUPS`), which treg's catalog
+    also makes but for 3D, which only fal's runs here. `models` is a kind's top
+    models by their makers' names (`generation.top_models`), from fal's tables,
+    which are what the generation tools reach for; treg's models are its
+    catalog's, read live by the agent, so a deployment with treg alone lists a
+    kind with no models. A group neither service serves is left out, and with
+    neither configured there are none, and no Moody connector.
+    """
+    groups = [
+        {"id": group, "name": name, "detail": detail, "models": []} for group, name, detail in DATA_GROUPS
+    ] if outside_tools else []
+    groups += [
+        {"id": group, "name": name, "detail": detail, "models": top_models(made) if generation and made else []}
+        for group, name, made, detail in MADE_GROUPS
+        if generation or (outside_tools and made is not None)
+    ]
+    return groups
 
 
 class StorePrices:
@@ -1682,6 +1715,8 @@ class Sessions:
         self.play_lookups = Tally(PLAY_LOOKUPS_PER_MINUTE, 60, "Too many requests. Try again in a minute.")
         self._played = SharedLinks(self.play_lookups)
         self._served = SharedLinks(self.play_lookups)
+        # When each person's page last had a turn's worker started ahead of their message (`warm_agent`)
+        self._warmed: dict[str, float] = {}
 
     # Who is asking
 
@@ -5107,6 +5142,36 @@ class Sessions:
             self.store.rpc("moody_end_turn", p_project=project_id, p_turn=turn_id)
             raise Refused(503, "The agent could not be started. Try again.") from error
 
+    def warm_agent(self, user: User, project_id: str) -> bool:
+        """Start a worker for the user's next turn while they write their message, and say whether one was asked for.
+
+        The page says a message is coming (the project is opened, the person
+        starts to type), and the job runner starts a worker that idles until
+        the turn arrives (`Jobs.warm`, `app.TurnWorker`), so the person's
+        message waits on no container's start. Nothing is asked for where the
+        agent is off, a turn already runs (a message now is queued under it,
+        and its worker reads it), or this person's page asked within
+        `WARM_SECONDS`, which bounds what a page that says so on every
+        keystroke can start. A job runner that cannot start one is logged:
+        the turn then starts its own worker, as it would have.
+
+        Raises:
+            Refused: 404 for a project that is not the user's.
+        """
+        project = self.owned_project(user, project_id)
+        if not self.config.agent or self.turn_running(project):
+            return False
+        moment = time.monotonic()
+        if moment - self._warmed.get(user.id, -WARM_SECONDS) < WARM_SECONDS:
+            return False
+        self._warmed[user.id] = moment
+        try:
+            self.jobs.warm()
+        except Exception:
+            log.warning("a worker could not be started ahead of %s's message", user.id, exc_info=True)
+            return False
+        return True
+
     def attached(self, project: dict[str, Any], attachments: list[str]) -> list[str]:
         """The entries a message attaches, by ID, each once and in the order given, every one the project's own.
 
@@ -5170,30 +5235,27 @@ class Sessions:
         """The services the agent of the user's project can use, or could once the person connects them.
 
         Each is `{id, name, kind, state, detail}`, derived from what the
-        deployment is configured with and what the person connected:
-        generation through fal, GitHub and the project's repository, the
-        loop's web search, treg's outside tools, ElevenLabs where it is configured, and, for a project whose discipline uses Unreal
+        deployment is configured with and what the person connected: Moody's
+        own tools, fal's generation and treg's outside tools as one connector
+        named for the brand, listed while either is configured
+        (`moody_capabilities`, which `GET /v1/health` gives in full), GitHub and
+        the project's repository, the loop's web search, ElevenLabs where it is
+        configured, and, for a project whose discipline uses Unreal
         Engine while the catalog offers it on the person's own license (`byol`), the Epic link its editor is pulled
         through. While Unreal is `available`, its editor comes installed and the Epic link pulls nothing, so it is
         not listed: asking the person to connect it would do nothing for them. A service the
         deployment is not configured for is `off`.
         """
         project = self.owned_project(user, project_id)
-        found = [
-            {
-                "id": "fal", "name": "fal", "kind": "generation",
-                "state": "connected" if self.config.generation else "off",
-                "detail": "Image and video generation." if self.config.generation else "Generation is not configured on this deployment.",
-            }
-        ]
-        found.append(
-            {
-                "id": "treg", "name": "treg", "kind": "tools",
-                "state": "connected" if self.config.outside_tools else "off",
-                "detail": "Outside tools: live data from the web and social platforms, research, and more generation models."
-                if self.config.outside_tools else "treg is not configured on this deployment.",
-            }
-        )
+        found: list[dict[str, Any]] = []
+        if moody_capabilities(self.config.generation, self.config.outside_tools):
+            found.append(
+                {
+                    "id": "moody", "name": self.catalog.data["brand"], "kind": "tools", "state": "connected",
+                    "detail": "Search, socials, and the web, and image, video, and sound models."
+                    if self.config.outside_tools else "Image, video, sound, and 3D models.",
+                }
+            )
         if self.config.elevenlabs_key:
             found.append({"id": "elevenlabs", "name": "ElevenLabs", "kind": "generation", "state": "connected",
                           "detail": "Speech, voice cloning, sound effects, and music."})

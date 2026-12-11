@@ -342,6 +342,26 @@ export interface Health {
   socials: Readonly<Record<string, readonly SocialWay[]>>;
   /** Whether a signed-out visitor's first prompt gets a reply before they sign in, or `null` where it is not reported. */
   guest: GuestOffer | null;
+  /**
+   * What Moody's own connector does here, in groups, or empty where it is not listed and from a
+   * control plane that does not report it.
+   */
+  moody: MoodyGroup[];
+}
+
+/**
+ * One group of what Moody's own connector does, as the control plane reports it
+ * (`service.moody_capabilities`): a kind of data it reads, or a kind of thing its models make.
+ */
+export interface MoodyGroup {
+  /** The group's identifier, such as `socials` or `video`. */
+  id: string;
+  /** Its name, such as "Socials". */
+  name: string;
+  /** What it does, in a line. */
+  detail: string;
+  /** Its top models by their makers' names, best first, or empty for a group of data. */
+  models: string[];
 }
 
 /** What the control plane offers a signed-out visitor who writes a first prompt (`lib/guest.ts`). */
@@ -1545,7 +1565,7 @@ export type ConnectorState = (typeof CONNECTOR_STATES)[number];
 export interface Connector {
   /** The connector's identifier. */
   id: string;
-  /** Its name, such as "fal". */
+  /** Its name, such as "GitHub". */
   name: string;
   /** What it is for. */
   kind: ConnectorKind;
@@ -1755,6 +1775,11 @@ export interface ControlPlane {
   attach(projectId: string, file: File, progress?: (fraction: number) => void, signal?: AbortSignal): Promise<Asset>;
   /** Stops the running turn. */
   stopTurn(projectId: string): Promise<void>;
+  /**
+   * Has the agent's worker start ahead of a message, so the message waits on no worker starting.
+   * The control plane starts one at most once a minute per person, so calling it often is harmless.
+   */
+  warmAgent(projectId: string): Promise<void>;
   /**
    * Answers an approval the running turn waits on.
    *
@@ -2342,7 +2367,21 @@ interface HealthReport {
   socials?: Record<string, unknown[]> | null;
   /** What a signed-out visitor's first prompt is offered. */
   guest?: GuestOffer | null;
+  /** What Moody's own connector does, groups of a shape this page does not know among them. */
+  moody?: unknown[] | null;
 }
+
+/** Checks a value into a list of anything yet. */
+const isList: Guard<unknown[]> = (value): value is unknown[] => Array.isArray(value);
+
+/** Checks a value into a {@link MoodyGroup}. */
+const isMoodyGroup: Guard<MoodyGroup> = (value): value is MoodyGroup =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.name) &&
+  isString(value.detail) &&
+  Array.isArray(value.models) &&
+  value.models.every(isString);
 
 /** Checks a value into a {@link GuestOffer}. */
 const isGuestOffer: Guard<GuestOffer> = (value): value is GuestOffer =>
@@ -2365,7 +2404,8 @@ export const isHealthReport: Guard<HealthReport> = (value): value is HealthRepor
   optional(nullable(isRates))(value.rates) &&
   optional(isNullableNumber)(value.media_limit_bytes) &&
   optional(nullable(isSocialOffer))(value.socials) &&
-  optional(nullable(isGuestOffer))(value.guest);
+  optional(nullable(isGuestOffer))(value.guest) &&
+  optional(nullable(isList))(value.moody);
 
 /**
  * Reads a health report, a field it does not report as unknown, and a social network's ways as
@@ -2392,6 +2432,7 @@ export function toHealth(report: HealthReport): Health {
       Object.entries(report.socials ?? {}).map(([network, ways]) => [network, ways.filter(oneOf(SOCIAL_WAYS))]),
     ),
     guest: report.guest ?? null,
+    moody: (report.moody ?? []).filter(isMoodyGroup),
   };
 }
 
@@ -3375,6 +3416,9 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     },
     stopTurn: async (projectId) => {
       await request('POST', projectPath(projectId, '/stop'));
+    },
+    warmAgent: async (projectId) => {
+      await request('POST', projectPath(projectId, '/warm'));
     },
     approve: async (projectId, approvalId, decision) =>
       field(
