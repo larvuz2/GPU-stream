@@ -106,9 +106,9 @@ is its main repository, which `github_repo` names alone for whatever reads one.
 
 An app of status `byol` has a part that runs on a license the user brings.
 Unreal Engine's is the editor, on the user's Epic account, which Epic links to
-a GitHub account. The engine starts for anyone on a tier with a GPU, so the
-desktop it streams (a GitHub client, Git LFS, Firefox, and Blender) is there
-before anyone mentions Epic; what the start reads is whether the user's Epic
+a GitHub account. The engine starts for anyone on a tier with the memory it
+needs (`Catalog.unreal_tiers`), so the desktop it streams (a GitHub client,
+Git LFS, Firefox, and Blender) is there before anyone mentions Epic; what the start reads is whether the user's Epic
 connection, an OAuth App of its own that reads packages, is granted a pull of
 Epic's image by the registry (`epic_link`). With it, the image is the user's
 own copy of the editor, pulled from Epic's registry with that user's own GitHub
@@ -131,12 +131,22 @@ address the user commits under (`clone_for`, `Clone`). The token is in no row,
 event, or message; what the machine reports of the clone (`clone_status`) is
 what the engine's listing and the agent's turn read.
 
-An Unreal engine streams two pictures of one machine: its desktop, and the
-Unreal view, where the editor streams itself once it is open (a placeholder
-page until then). The engines a page lists report both as `streams`, each a
-link minted for that listing as `link` mints one, and the link route mints
-either again (`stream_link`). Links carry the session's credentials, so they
-go to the page that asked and are never written to the event log.
+Unreal Engine builds on a machine without a GPU unless the person wants to
+watch it: its default tier, `builder`, has none, and there the engine runs
+with no picture of its own (`picture: "board"`), the page drawing a Game view
+of the agent's previews and the play link in its place. On a tier with a GPU
+(`picture: "stream"`) an Unreal engine streams two pictures of one machine:
+its desktop, and the Unreal view, where the editor streams itself once it is
+open (a placeholder page until then). The engines a page lists report both as
+`streams`, each a link minted for that listing as `link` mints one, and the
+link route mints either again (`stream_link`). Links carry the session's
+credentials, so they go to the page that asked and are never written to the
+event log. A project has one Unreal engine open at a time (`one_unreal`), so
+two machines never write its files at once, and the editor's picture is had by
+handing the project over to a machine with a GPU and back
+(`open_unreal_editor`, `close_unreal_editor`, `run_handover`): the open machine
+saves and stops, its last writes are seen on the Volume, and the other starts
+on the same project, in a job of its own (`Jobs.handover`).
 
 An app whose catalog entry has a `browser` build can also run in the person's
 own browser tab, hosted by the project's page, with no session, no Sandbox,
@@ -303,8 +313,52 @@ STARTABLE = ("available", "team", "byol")
 # What a session's link opens, and the name of each picture an engine streams
 DESKTOP = "Desktop"
 UNREAL_VIEW = "Unreal"
-# The pictures an app's engines stream, by app: an app not named here streams its desktop alone
+# The pictures an app's engines stream, by app: an app not named here streams its desktop alone. An Unreal engine
+# streams the Unreal view only on a machine with a GPU (`Sessions.stream_names`)
 STREAMS: dict[str, tuple[str, ...]] = {"unreal": (DESKTOP, UNREAL_VIEW)}
+# What an Unreal engine shows of its work (`Session.picture`): the Unreal Editor's own stream, on a machine with a
+# GPU, or the board the page draws in the Game view from the agent's previews and the play link, on one without
+PICTURE_STREAM = "stream"
+PICTURE_BOARD = "board"
+# The view the page draws for an Unreal engine with no editor picture, which a `screen` event may name too; it is
+# no stream of the machine's, so no link is minted for it
+GAME_VIEW = "Game"
+# Where a machine's workspace is mounted, the user's own directory of the workspace Volume; a project's folder is
+# `projects/<project id>` under it, on the machine and on the Volume alike
+MACHINE_WORKSPACE = "/home/ubuntu/workspace"
+# A hand-over of an Unreal project between its machine without a picture and its machine with the editor's
+# (`Sessions.run_handover`): its states in order, those that are over, the machine's command and the bounds of each
+# step, and the nonce the machine proves its last writes by. A hand-over still under way after `HANDOVER_SECONDS`
+# lost its job, as the job's own timeout says, so another may start
+HANDOVER_STATES = ("saving", "stopping", "starting", "opening", "done", "failed")
+HANDOVER_OVER = ("done", "failed")
+HANDOVER_SECONDS = 1200
+HANDOVER_SAVE_SECONDS = 300
+HANDOVER_STOP_SECONDS = 180
+HANDOVER_ARRIVAL_SECONDS = 90.0
+HANDOVER_LOOK_SECONDS = 2.0
+# How long the machine's files are given to reach the Volume after a machine from before `handover` quit its editor
+# (`keep --quit`), which writes no nonce to wait for
+HANDOVER_COMMIT_SECONDS = 30.0
+# How long the new machine is waited for to run, and then its editor to answer, before the hand-over is done. Every
+# bound of a hand-over's steps together stays within `HANDOVER_SECONDS`, its job's timeout (`app.HANDOVER_JOB_SECONDS`)
+HANDOVER_START_SECONDS = 330
+HANDOVER_OPEN_SECONDS = 180
+HANDOVER_POLL_SECONDS = 2.0
+HANDOVER_TOOL = "selkies-modal-unreal-tool"
+HANDOVER_NONCE = re.compile(r"[0-9a-f]{32}")
+# The file the machine writes the nonce to, in the project's folder (addons/modal/unreal/unreal_tool.py `handover`)
+HANDOVER_FILE = ".moody/handover.json"
+# What the person reads where a hand-over is refused or ends without the other machine
+HANDOVER_UNDER_WAY = "Unreal Engine is already switching machines for this project. Wait until it is done."
+HANDOVER_NOT_STARTED = "Unreal Engine could not switch machines. Try again."
+HANDOVER_UNSAVED = "Unreal Engine could not save your work, so it was left open as it was."
+HANDOVER_NOT_STOPPED = "Unreal Engine did not stop in time. Your work is saved; try again in a minute."
+HANDOVER_PUBLISH = "Unreal Engine is switching machines; publish once it is done."
+HANDOVER_BROKE = "Switching machines stopped partway. Look at the engines before trying again."
+# The status a machine's command ends with where it does not know a subcommand or an option: an image from before
+# the hand-over (argparse's usage error)
+UNKNOWN_COMMAND = 2
 # The app of the agent's own computer for a project (`Sessions.workspace`), as the catalog keys its entry and the
 # database's functions name its pool; no person starts, lists, or sees a session of it
 WORKSPACE = "workspace"
@@ -434,6 +488,9 @@ PROJECT_FIELDS = (
     "plan",
     "permissions",
     "attention",
+    # An Unreal project's hand-over between its machine without a picture and its machine with the editor's, or null
+    # (`Sessions.open_unreal_editor`); a database from before its migration has no such column, and reads as null
+    "unreal_handover",
 )
 # What of a project the card that asks its kind sets, which is also the id of that card's one input
 KIND_FIELD = "format"
@@ -505,6 +562,10 @@ class PlanNeeded(Refused):
 
     def __init__(self) -> None:
         super().__init__(402, PLAN_NEEDED)
+
+
+class HandoverReplaced(Exception):
+    """A hand-over whose record another one replaced while it ran (`Sessions.handover_step`), which so stops where it is."""
 
 
 class LicenseNeeded(Refused):
@@ -974,6 +1035,41 @@ class Catalog:
         engines = self.disciplines.get(project["discipline"], {}).get("engines", [])
         return "unreal" in engines and self.game_app(project) is None
 
+    def app_tiers(self, app_id: str, switched_on: Collection[str]) -> list[str]:
+        """The tiers an app starts on here: those switched on with the memory it needs, its `default_tier` first, then the cheapest.
+
+        An app's `min_memory_gb` is the least memory its machine runs it in
+        (Unreal Engine's editor and its builds take 16 GB), and its
+        `default_tier` the machine it starts on unless one is named. A
+        default the deployment has not switched on is simply not listed, so
+        the cheapest switched-on tier that fits leads in its place: a
+        deployment that has not switched `builder` on yet starts Unreal on
+        its first GPU tier, as it did before `builder` existed.
+        """
+        app = self.apps.get(app_id, {})
+        least = app.get("min_memory_gb", 0)
+        fitting = [tier for tier in self.data["tiers"] if tier["id"] in switched_on and tier["memory_gb"] >= least]
+        fitting.sort(key=lambda tier: (tier["id"] != app.get("default_tier"), tier["cost_usd_hour"]))
+        return [tier["id"] for tier in fitting]
+
+    def unreal_tiers(self, switched_on: Collection[str]) -> list[str]:
+        """The tiers Unreal Engine starts on here, the one it starts on unless another is named first (`app_tiers`)."""
+        return self.app_tiers("unreal", switched_on)
+
+    def editor_tiers(self, switched_on: Collection[str]) -> list[str]:
+        """The tiers of `unreal_tiers` with a GPU: those the Unreal Editor streams its picture on, the cheapest first."""
+        return [tier for tier in self.unreal_tiers(switched_on) if self.tiers[tier]["gpu"]]
+
+    def unreal_picture(self, tier_id: str) -> str:
+        """What an Unreal engine on a tier shows of its work: the editor's stream with a GPU, else the board (`PICTURE_BOARD`).
+
+        The editor renders only on a GPU, so a machine without one runs Unreal
+        Engine with no picture of its own (`addons/modal/unreal/open.sh`
+        chooses by the GPU it finds), and the page draws the Game view in its
+        place. A tier the catalog no longer has reads as no GPU.
+        """
+        return PICTURE_STREAM if self.tiers.get(tier_id, {}).get("gpu") else PICTURE_BOARD
+
 
 class Store:
     """The Supabase project, reached with its secret key: its auth server and its tables.
@@ -1323,6 +1419,9 @@ class Jobs(Protocol):
     def publish(self, project_id: str, if_changed: bool, claimed: str | None) -> None:
         """Have `Sessions.publish_web` run for this project, on the publish `claimed` names where one is claimed already."""
 
+    def handover(self, project_id: str, started: str) -> None:
+        """Have `Sessions.run_handover` run the project's hand-over that `started` names."""
+
 
 def spending_item(*names: str) -> str:
     """The margin item a call to an outside service is charged under, by the words that name what it makes.
@@ -1434,6 +1533,16 @@ def now() -> str:
 def utc_stamp() -> str:
     """The time to the second in UTC, as a web build's record states it (`2026-12-06T18:18:32Z`)."""
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def last_json(output: str) -> dict[str, Any] | None:
+    """The JSON object a machine command prints as its last line, or nothing where that line is not one."""
+    lines = output.strip().splitlines()
+    try:
+        found = json.loads(lines[-1]) if lines else None
+    except json.JSONDecodeError:
+        return None
+    return found if isinstance(found, dict) else None
 
 
 def publish_answer(status: int, output: str) -> dict[str, Any]:
@@ -1644,6 +1753,7 @@ class Sessions:
         stripe: billing.Stripe | None = None,
         key_check: Callable[[str], bool] = key_accepted,
         sees_build: Callable[[str], bool] | None = None,
+        reads_volume: Callable[[str], bytes | None] | None = None,
         discord: Discord | None = None,
         upload_post: UploadPost | None = None,
     ) -> None:
@@ -1670,6 +1780,10 @@ class Sessions:
         # Volume, reloading that view first: the publish job's, which mounts the Volume (`app.py`), or a test's
         # stand-in; without it, a publish goes live as the machine answers (`publish_web`)
         self.sees_build = sees_build
+        # A file of the workspace Volume, from its top, as this container's view shows it once reloaded, or nothing
+        # where it is not there: the hand-over job's, which mounts the Volume (`app.py`), or a test's stand-in; without
+        # it, a hand-over takes the machine's last writes as arrived (`handover_arrived`)
+        self.reads_volume = reads_volume
         # Access tokens seen in the last minute, so a polling page costs the auth server one call a minute
         self._seen: dict[str, tuple[float, User]] = {}
         # Until when the margins last read hold, and each item's percent (`margins`)
@@ -2188,13 +2302,16 @@ class Sessions:
 
         `limit_at` is when a running machine reaches its time limit, from when it came up; it
         saves its work there and starts again in its place (`reconcile`). The engine's clock says it
-        to the second, measured on the machine (`engine_clock`).
+        to the second, measured on the machine (`engine_clock`). An Unreal engine's, running or
+        not, also says what it shows of its work (`picture`, `Catalog.unreal_picture`).
         """
         session = {name: row[name] for name in SESSION_FIELDS}
         session["queue_position"] = (
             self.store.rpc("moody_queue_position", p_session=row["id"]) if row["status"] == "queued" else None
         )
         session["limit_at"] = self.limit_at(row)
+        if row["app"] == "unreal":
+            session["picture"] = self.catalog.unreal_picture(row["tier"])
         return session
 
     @staticmethod
@@ -2231,49 +2348,20 @@ class Sessions:
     def start(self, user: User, app: str, tier: str, region: str, project_id: str | None = None) -> dict[str, Any]:
         """Record a new session for the user, in a project where one is named, and hand its start to a job or queue it.
 
-        An app of status `team` is for the accounts `MOODY_TEAM_EMAILS` names,
-        since its license is the user's own (Nuke's is per person), and Nuke
-        has as many seats open at once as `MOODY_NUKE_SEATS` says, counted by
-        the database with the capacity (`moody_request_session`). An app of
-        status `byol` starts for anyone, its licensed part coming with it where
-        the user has linked that license (`run_start`); the one such app is
-        Unreal Engine, since its license is the only one this service checks.
-
-        The tier `browser` is no machine and is refused: an engine of it is hosted by the
-        project's page in the person's own tab, so no session is ever recorded for one. So is
-        a game app (`Catalog.game_apps`) on any tier: it plays only in the page. A machine
-        opens only for an account with a plan (`has_plan`); the tab's engines and the game
-        need none.
+        What may start is `startable`'s to say. A project has one Unreal
+        engine open at a time: two machines writing one project's files on
+        Volume views that do not see each other's writes would lose one's
+        work, so a second is refused, and the editor's picture is had by
+        handing the project over to a machine that has one
+        (`open_unreal_editor`), which stops the first before it starts the
+        second.
 
         Raises:
-            Refused: 400 for an app, tier, or region that is not on offer, the tier that runs in the
-                browser or a game app, or a tier without the GPU the app needs (`requires_gpu`: Unreal's editor renders
-                only on one), 402 without a plan (`PlanNeeded`) or without the credits for a first minute of every open machine with this
-                one (at a balance below a minute of it, with the way on `out_of_credits` names), 403 for a team app outside the team, 409 at a cap an operator put on the account, with
-                every seat of the app taken, or for a tier that is switched off.
+            Refused: as `startable` does, and 409 for a second open Unreal engine of a project.
         """
-        if tier == BROWSER_TIER:
-            raise Refused(
-                400,
-                "An engine in the browser starts in the page, not on a machine: open the project in the studio "
-                "and start it there, or pick a machine tier.",
-            )
-        offered = self.catalog.apps.get(app, {})
-        if app in self.catalog.game_apps:
-            raise Refused(400, f"{offered['name']} plays in the project's page, not on a machine.")
-        if offered.get("status") not in STARTABLE or (offered["status"] == "byol" and app != "unreal"):
-            raise Refused(400, "That app is not available yet.")
-        if tier not in self.catalog.tiers or region not in self.catalog.regions:
-            raise Refused(400, "Unknown tier or region.")
-        if tier not in self.config.tiers:
-            raise Refused(409, "That tier is not switched on yet. Pick another one.")
-        if offered.get("requires_gpu") and not self.catalog.tiers[tier]["gpu"]:
-            raise Refused(400, f"{offered['name']} needs a GPU. Pick a tier with one.")
-        profile = self.profile(user)
-        if offered["status"] == "team" and (profile["email"] or user.email).lower() not in self.config.team_emails:
-            raise Refused(403, f"{offered['name']} is open to the team's accounts only.")
-        if not self.has_plan(profile):
-            raise PlanNeeded()
+        self.startable(user, app, tier, region)
+        if app == "unreal" and project_id is not None:
+            self.one_unreal(project_id)
         try:
             row = self.store.rpc(
                 "moody_request_session",
@@ -2295,6 +2383,74 @@ class Sessions:
         if row["status"] == "starting":
             self.jobs.start(row["id"])
         return self.public(row)
+
+    def startable(self, user: User, app: str, tier: str, region: str) -> dict[str, Any]:
+        """Check that the user may start an app on a tier and in a region, and return the app's catalog entry.
+
+        An app of status `team` is for the accounts `MOODY_TEAM_EMAILS` names,
+        since its license is the user's own (Nuke's is per person), and Nuke
+        has as many seats open at once as `MOODY_NUKE_SEATS` says, counted by
+        the database with the capacity (`moody_request_session`). An app of
+        status `byol` starts for anyone, its licensed part coming with it where
+        the user has linked that license (`run_start`); the one such app is
+        Unreal Engine, since its license is the only one this service checks.
+        An app runs on a tier with the memory its catalog entry asks for
+        (`min_memory_gb`: Unreal Engine's 16 GB), with a GPU or without one.
+
+        The tier `browser` is no machine and is refused: an engine of it is hosted by the
+        project's page in the person's own tab, so no session is ever recorded for one. So is
+        a game app (`Catalog.game_apps`) on any tier: it plays only in the page. A machine
+        opens only for an account with a plan (`has_plan`); the tab's engines and the game
+        need none. What the database checks as it records the start (the credits, the caps,
+        the seats) is not checked here.
+
+        Raises:
+            Refused: 400 for an app, tier, or region that is not on offer, the tier that runs in the
+                browser or a game app, or a tier with less memory than the app needs, 402 without a plan
+                (`PlanNeeded`), 403 for a team app outside the team, 409 for a tier that is switched off.
+        """
+        if tier == BROWSER_TIER:
+            raise Refused(
+                400,
+                "An engine in the browser starts in the page, not on a machine: open the project in the studio "
+                "and start it there, or pick a machine tier.",
+            )
+        offered = self.catalog.apps.get(app, {})
+        if app in self.catalog.game_apps:
+            raise Refused(400, f"{offered['name']} plays in the project's page, not on a machine.")
+        if offered.get("status") not in STARTABLE or (offered["status"] == "byol" and app != "unreal"):
+            raise Refused(400, "That app is not available yet.")
+        if tier not in self.catalog.tiers or region not in self.catalog.regions:
+            raise Refused(400, "Unknown tier or region.")
+        if tier not in self.config.tiers:
+            raise Refused(409, "That tier is not switched on yet. Pick another one.")
+        least = offered.get("min_memory_gb", 0)
+        if self.catalog.tiers[tier]["memory_gb"] < least:
+            raise Refused(400, f"{offered['name']} needs a machine with {least} GB of memory or more.")
+        profile = self.profile(user)
+        if offered["status"] == "team" and (profile["email"] or user.email).lower() not in self.config.team_emails:
+            raise Refused(403, f"{offered['name']} is open to the team's accounts only.")
+        if not self.has_plan(profile):
+            raise PlanNeeded()
+        return offered
+
+    def one_unreal(self, project_id: str) -> None:
+        """Refuse a second open Unreal engine of a project (`start`), saying what to do with the one that is open.
+
+        Raises:
+            Refused: 409 where the project has an Unreal engine queued, starting, or running.
+        """
+        held = self.store.rows(
+            "sessions", project_id=f"eq.{project_id}", app="eq.unreal", status=f"in.({','.join(OPEN)})", limit="1"
+        )
+        if not held:
+            return
+        watch = (
+            " To watch it work, choose Open Unreal Editor."
+            if self.catalog.unreal_picture(held[0]["tier"]) == PICTURE_BOARD
+            else ""
+        )
+        raise Refused(409, f"This project's Unreal Engine is open already: use that one, or stop it first.{watch}")
 
     # What things cost
 
@@ -2503,9 +2659,19 @@ class Sessions:
         row = self.owned(user, session_id)
         if row["status"] != "running":
             raise Refused(409, "This session is not running.")
-        if stream not in (None, DESKTOP, *STREAMS.get(row["app"], ())):
+        if stream not in (None, *self.stream_names(row)):
             raise Refused(404, f"This engine streams no picture named {stream!r}.")
         return self.stream_link(row, stream or DESKTOP)
+
+    def stream_names(self, row: dict[str, Any]) -> tuple[str, ...]:
+        """The pictures an engine streams, by name: its desktop, and the Unreal view for an Unreal engine on a GPU.
+
+        An Unreal engine without a GPU has no editor picture, so it streams its
+        desktop alone; the page draws its Game view itself (`GAME_VIEW`).
+        """
+        if row["app"] == "unreal" and self.catalog.unreal_picture(row["tier"]) == PICTURE_BOARD:
+            return (DESKTOP,)
+        return STREAMS.get(row["app"], (DESKTOP,))
 
     def stream_link(self, row: dict[str, Any], stream: str) -> str:
         """A fresh link to one picture of a running session, by its name in `STREAMS`."""
@@ -2516,12 +2682,13 @@ class Sessions:
     def streams(self, row: dict[str, Any]) -> list[dict[str, str]] | None:
         """Fresh links to each picture a running engine streams, for an app that streams more than its desktop.
 
-        Nothing for any other engine, and for one whose links cannot be minted right now (a
+        Nothing for any other engine, an Unreal engine with no editor picture, whose desktop is
+        its only stream (`stream_names`), and one whose links cannot be minted right now (a
         Sandbox that just ended, a launcher without the Unreal view), which the next listing
         tries again; the page then opens the desktop through `link`, which says what failed.
         """
-        names = STREAMS.get(row["app"])
-        if not names or row["status"] != "running":
+        names = self.stream_names(row)
+        if len(names) < 2 or row["status"] != "running":
             return None
         try:
             return [{"name": name, "url": self.stream_link(row, name)} for name in names]
@@ -3034,7 +3201,7 @@ class Sessions:
         The branch is named from the project's id (`agent_branch`), so the page shows it before the agent
         has made it.
         """
-        return {**{name: row[name] for name in PROJECT_FIELDS}, "agent_branch": agent_branch(row["id"])}
+        return {**{name: row.get(name) for name in PROJECT_FIELDS}, "agent_branch": agent_branch(row["id"])}
 
     def projects(self, user: User) -> list[dict[str, Any]]:
         """The user's projects, most recently updated first."""
@@ -3533,15 +3700,20 @@ class Sessions:
             raise Refused(409, f"That engine {what}. {self.start_unreal_hint()}")
         return row
 
-    def gpu_tiers(self) -> list[str]:
-        """The machine tiers with a GPU the deployment switched on, in the catalog's order: those Unreal starts on."""
-        return [tier["id"] for tier in self.catalog.data["tiers"] if tier["gpu"] and tier["id"] in self.config.tiers]
+    def unreal_tiers(self) -> list[str]:
+        """The tiers Unreal Engine starts on here, the one it starts on unless another is named first (`Catalog.unreal_tiers`)."""
+        return self.catalog.unreal_tiers(self.config.tiers)
+
+    def editor_tiers(self) -> list[str]:
+        """The tiers Unreal Engine starts on here with the Unreal Editor's picture, the cheapest first (`Catalog.editor_tiers`)."""
+        return self.catalog.editor_tiers(self.config.tiers)
 
     def start_unreal_hint(self) -> str:
-        """How an Unreal engine is started, for a refusal that needs one."""
-        gpus = self.gpu_tiers()
-        tiers = f" ({', '.join(gpus)})" if gpus else ""
-        return f"Start Unreal Engine on a tier with a GPU{tiers} first."
+        """How an Unreal engine is started, for a refusal that needs one: on which tiers, the default first."""
+        tiers = self.unreal_tiers()
+        if not tiers:
+            return "Start Unreal Engine first; no machine that runs it is switched on here yet."
+        return f"Start Unreal Engine first (on {', '.join(tiers)})."
 
     def unreal_projects(self, user: User, project_id: str, session_id: str, quick: bool = False) -> list[dict[str, Any]]:
         """The Unreal projects in a running Unreal engine's workspace, each with how the engine opens it.
@@ -3963,16 +4135,21 @@ class Sessions:
         and starts nothing. A job that could not be handed off leaves the
         publish failed, so the link's state never claims a publish nobody runs.
         A build carries Epic's engine code, so it is made only for an account
-        that agreed to Epic's license (`unreal_license_needed`).
+        that agreed to Epic's license (`unreal_license_needed`). Nor is one made
+        while the project switches machines (`run_handover`), whose machine is
+        about to stop.
 
         Raises:
             Refused: 404 for a project that is not the user's, 409 for one that is no Unreal project, before the
-                account agreed to Epic's license (`LicenseNeeded`), or with no running Unreal machine
-                (`START_TO_PUBLISH`), 502 where the job could not start.
+                account agreed to Epic's license (`LicenseNeeded`), while it switches machines
+                (`HANDOVER_PUBLISH`), or with no running Unreal machine (`START_TO_PUBLISH`), 502 where the job
+                could not start.
         """
         project = self.owned_project(user, project_id)
         self.unreal_only(project)
         self.unreal_license_needed(user.id)
+        if self.handover_under_way(project.get("unreal_handover")):
+            raise Refused(409, HANDOVER_PUBLISH)
         self.publish_machine(project)
         record, claimed = self.claim_publish(project)
         if claimed:
@@ -3993,10 +4170,13 @@ class Sessions:
         with `if_changed`). A project whose owner stopped sharing it is left
         alone: a sync never shares it again. Nor does one whose owner has not
         agreed to the current version of Epic's license (`unreal_license_needed`):
-        the build already live stays as it was.
+        the build already live stays as it was. Nor one switching machines
+        (`run_handover`), whose next turn's end publishes it.
         """
         rows = self.store.rows("projects", id=f"eq.{project_id}")
         if not rows or not self.catalog.unreal_project(rows[0]) or not rows[0].get("web_build") or not rows[0].get("game_share"):
+            return False
+        if self.handover_under_way(rows[0].get("unreal_handover")):
             return False
         try:
             self.unreal_license_needed(rows[0]["user_id"])
@@ -4132,6 +4312,376 @@ class Sessions:
         if not isinstance(build, str) or not WEB_BUILD.fullmatch(build) or not is_id(str(project["user_id"])) or not is_id(str(project["id"])):
             return None
         return f"users/{project['user_id']}/{WEB_FOLDER}/{project['id']}/{build}"
+
+    # An Unreal project's hand-over between its machine without a picture and its machine with the editor's
+
+    def open_unreal_editor(self, user: User, project_id: str, tier: str | None = None) -> dict[str, Any]:
+        """Open the Unreal Editor for an Unreal project: hand it over to a machine with a GPU, or start one there.
+
+        Unreal Engine runs on a machine without a GPU unless the person wants
+        to watch it (`Catalog.unreal_tiers`, `PICTURE_BOARD`); its editor
+        streams a picture only on one with a GPU. A project has one open
+        Unreal engine (`one_unreal`), so its picture is had by replacing that
+        machine, never by a second one beside it: the hand-over (`run_handover`)
+        saves the project on the first, stops it, waits until its last writes
+        reach the Volume, and starts the second, which opens the editor on the
+        same project and level. With no Unreal engine open, the editor's
+        machine is simply started, and there is no hand-over. `tier` is one
+        of `editor_tiers`, the cheapest by default.
+
+        Returns:
+            `{handover, engine}`: the hand-over as it stands, or nothing where the editor's machine was
+            started directly, and the engine that was open, or the one started.
+
+        Raises:
+            Refused: 404 for a project that is not the user's; 409 for one that is no Unreal project,
+                whose editor is open already, whose hand-over or publish is under way, whose engine is
+                still starting, or where no machine with a GPU is switched on; 400 for a tier without a
+                GPU; as `startable` and `start` do; 502 where the hand-over's job could not start.
+        """
+        return self.request_handover(user, project_id, PICTURE_STREAM, tier)
+
+    def close_unreal_editor(self, user: User, project_id: str) -> dict[str, Any]:
+        """Close the Unreal Editor: hand the project back to Unreal Engine's machine without a picture, as `open_unreal_editor` hands it over.
+
+        Raises:
+            Refused: as `open_unreal_editor` does, and 409 where the editor is closed already, no Unreal
+                engine is open, or no tier without a GPU runs Unreal Engine here.
+        """
+        return self.request_handover(user, project_id, PICTURE_BOARD, None)
+
+    def request_handover(self, user: User, project_id: str, to: str, tier: str | None) -> dict[str, Any]:
+        """Start handing an Unreal project over to a machine that shows `to`, in a job of its own (`Jobs.handover`).
+
+        Everything a person could be refused for is checked here, before the
+        open machine is touched: the target tier and the start's own gates
+        (`startable`), a publish under way, which would lose its machine, and
+        a hand-over under way. The hand-over is marked on the project
+        (`projects.unreal_handover`) where the record still holds the
+        `started` read before, as a publish is marked (`claim_publish`), so of
+        two requests at once one hands over and the other is refused.
+        """
+        project = self.owned_project(user, project_id)
+        if not self.catalog.unreal_project(project):
+            raise Refused(409, "Only an Unreal project opens in the Unreal Editor.")
+        target = self.handover_tier(to, tier)
+        held = project.get("unreal_handover")
+        if self.handover_under_way(held):
+            raise Refused(409, HANDOVER_UNDER_WAY)
+        engines = self.store.rows(
+            "sessions", project_id=f"eq.{project['id']}", app="eq.unreal", status=f"in.({','.join(OPEN)})", order="created_at.desc"
+        )
+        if not engines:
+            if to == PICTURE_BOARD:
+                raise Refused(409, "Unreal Engine is not open in this project, so there is no editor to close.")
+            return {"handover": None, "engine": self.start(user, "unreal", target, "auto", project["id"])}
+        engine = engines[0]
+        if self.catalog.unreal_picture(engine["tier"]) == to:
+            raise Refused(409, "The Unreal Editor is open already." if to == PICTURE_STREAM else "The Unreal Editor is closed already.")
+        if engine["status"] != "running":
+            raise Refused(409, "This project's Unreal Engine is still starting. Try again once it runs.")
+        build = project.get("web_build")
+        if build and build.get("state") == "building" and not self.publish_stale(build):
+            raise Refused(409, f"A publish is under way; {'open' if to == PICTURE_STREAM else 'close'} the editor once it is live.")
+        self.startable(user, "unreal", target, "auto")
+        record = {
+            "state": HANDOVER_STATES[0], "to": to, "from_engine_id": engine["id"], "engine_id": None, "tier": target,
+            "started": now(), "ended": None, "error": None,
+        }
+        unchanged = (
+            {"unreal_handover->>started": f"eq.{held['started']}"} if held and held.get("started") else {"unreal_handover": "is.null"}
+        )
+        if not self.store.update("projects", {"unreal_handover": record}, id=f"eq.{project['id']}", **unchanged):
+            raise Refused(409, HANDOVER_UNDER_WAY)
+        self.add_event(project["id"], None, "unreal_handover", record)
+        log.info("project %s is handed over from engine %s to %s (%s)", project["id"], engine["id"], target, to)
+        try:
+            self.jobs.handover(project["id"], record["started"])
+        except Exception as error:
+            log.warning("the hand-over of project %s could not start: %s", project["id"], error)
+            self.handover_step(project["id"], record, "failed", error=HANDOVER_NOT_STARTED)
+            raise Refused(502, HANDOVER_NOT_STARTED) from error
+        rows = self.store.rows("projects", id=f"eq.{project['id']}")
+        return {"handover": (rows[0].get("unreal_handover") if rows else None) or record, "engine": self.public(engine)}
+
+    def handover_tier(self, to: str, tier: str | None) -> str:
+        """The tier a hand-over to `to` starts its machine on: the one named, or the cheapest that shows `to`.
+
+        Raises:
+            Refused: 400 for a named tier the catalog lacks or that shows the other picture, 409 where no
+                switched-on tier shows `to`.
+        """
+        if to == PICTURE_STREAM:
+            offered = self.editor_tiers()
+        else:
+            offered = [one for one in self.unreal_tiers() if self.catalog.unreal_picture(one) == PICTURE_BOARD]
+        if tier is not None:
+            if tier not in self.catalog.tiers:
+                raise Refused(400, "Unknown tier or region.")
+            if self.catalog.unreal_picture(tier) != to:
+                raise Refused(
+                    400,
+                    "The Unreal Editor's picture needs a machine with a GPU"
+                    + (f": pick {', '.join(offered)}." if offered else "."),
+                )
+            return tier
+        if not offered:
+            raise Refused(
+                409,
+                "No machine with a GPU is switched on here, so the Unreal Editor cannot open."
+                if to == PICTURE_STREAM
+                else "No machine without a GPU runs Unreal Engine here, so the editor stays open.",
+            )
+        return offered[0]
+
+    @staticmethod
+    def handover_under_way(record: dict[str, Any] | None) -> bool:
+        """Whether a hand-over record is one still running: not over, and younger than `HANDOVER_SECONDS`, past which its job is gone."""
+        if not record or record.get("state") in HANDOVER_OVER:
+            return False
+        try:
+            started = datetime.fromisoformat(record["started"])
+        except (KeyError, TypeError, ValueError):
+            return False
+        return (datetime.now(timezone.utc) - started).total_seconds() <= HANDOVER_SECONDS
+
+    def handover_step(self, project_id: str, record: dict[str, Any], state: str, **changes: Any) -> dict[str, Any]:
+        """Write a hand-over's next state, while the project's record is still this hand-over's, and tell the page by an event.
+
+        Every state change is an `unreal_handover` event with the whole
+        record, so the page follows a hand-over from its log as it follows a
+        turn. A state that is over stamps `ended`.
+
+        Raises:
+            HandoverReplaced: The project's record names another hand-over now.
+        """
+        changed = {**record, **changes, "state": state}
+        if state in HANDOVER_OVER:
+            changed["ended"] = now()
+        written = self.store.update(
+            "projects", {"unreal_handover": changed}, id=f"eq.{project_id}", **{"unreal_handover->>started": f"eq.{record['started']}"}
+        )
+        if not written:
+            log.debug("the hand-over of project %s that started %s was replaced", project_id, record["started"])
+            raise HandoverReplaced()
+        self.add_event(project_id, None, "unreal_handover", changed)
+        if state == "failed":
+            log.info("the hand-over of project %s failed while %s: %s", project_id, record["state"], changed.get("error"))
+        elif state == "done":
+            log.info("project %s is open on engine %s (%s)", project_id, changed.get("engine_id"), changed["to"])
+        else:
+            log.debug("the hand-over of project %s is %s", project_id, state)
+        return changed
+
+    def run_handover(self, project_id: str, started: str) -> dict[str, Any] | None:
+        """Hand an Unreal project over from its open machine to one that shows the other picture; the record as it ended.
+
+        The steps, each written to the project's record and told to the page
+        as it begins (`handover_step`):
+
+        1. `saving`: the open machine saves every package and quits its
+           editor (`selkies-modal-unreal-tool handover --nonce N`, bounded by
+           `HANDOVER_SAVE_SECONDS`), and writes the nonce into the project's
+           folder last. A save that fails ends the hand-over `failed` in the
+           machine's sentence, with the machine left as it was, so nothing is
+           lost. A machine whose image is from before the hand-over knows no
+           such command (`UNKNOWN_COMMAND`), and quits its editor with `keep
+           --quit` instead, or, older still, saves with `keep` and quits as it
+           stops; it writes no nonce, so its files are given a fixed
+           `HANDOVER_COMMIT_SECONDS` to reach the Volume.
+        2. `stopping`: the machine is stopped and waited for until it has
+           ended (`HANDOVER_STOP_SECONDS`), then the nonce is waited for in
+           this container's view of the Volume (`handover_arrived`), which
+           proves the machine's last writes reached it, as a publish's build
+           is (`build_arrived`): the next machine mounts the Volume as it then
+           is.
+        3. `starting`: the machine of the record's tier is started through
+           the start's own gates (`start`), in the same project folder.
+        4. `opening`: once it runs, its editor is waited for
+           (`selkies-modal-unreal-mcp status --wait`, `HANDOVER_OPEN_SECONDS`),
+           which its machine opens by itself on what the first one left
+           open, and the page is switched to its picture: the Unreal view, or
+           the Game view (`screen`).
+        5. `done`.
+
+        A machine that ended by itself before its save (unused, or at its
+        time limit) saved as it ended, and is not waited on. A record that
+        is no longer this hand-over's (`started`) is left alone, so a job
+        handed the same hand-over twice runs it once.
+        """
+        rows = self.store.rows("projects", id=f"eq.{project_id}")
+        record = rows[0].get("unreal_handover") if rows else None
+        if not record or record.get("started") != started or record.get("state") != HANDOVER_STATES[0]:
+            return record
+        project = rows[0]
+        try:
+            return self.handed_over(project, record)
+        except HandoverReplaced:
+            return None
+        except Exception:
+            log.warning("the hand-over of project %s ended unexpectedly", project_id, exc_info=True)
+            current = (self.store.rows("projects", id=f"eq.{project_id}") or [{}])[0].get("unreal_handover") or record
+            try:
+                return self.handover_step(project_id, current, "failed", error=HANDOVER_BROKE)
+            except HandoverReplaced:
+                return None
+
+    def handed_over(self, project: dict[str, Any], record: dict[str, Any]) -> dict[str, Any]:
+        """The steps of `run_handover`, from `saving` to `done` or `failed`; the record as it ended.
+
+        Raises:
+            HandoverReplaced: Another hand-over replaced this one's record.
+        """
+        project_id = project["id"]
+        found = self.store.rows("sessions", id=f"eq.{record['from_engine_id']}")
+        engine = found[0] if found else None
+        nonce: str | None = None
+        quit_only = False
+        if engine is not None and engine["status"] == "running":
+            nonce, quit_only, error = self.handover_save(engine, project_id)
+            if error:
+                return self.handover_step(project_id, record, "failed", error=error)
+        record = self.handover_step(project_id, record, "stopping")
+        if engine is not None and engine["status"] in OPEN:
+            ended = self.handover_stop(engine)
+            if ended is None:
+                return self.handover_step(project_id, record, "failed", error=HANDOVER_NOT_STOPPED)
+            self.add_event(project_id, None, "engine", {"engine": self.public(ended)})
+        if nonce is not None and not self.handover_arrived(project, nonce):
+            again = "open" if record["to"] == PICTURE_STREAM else "close"
+            return self.handover_step(project_id, record, "failed", error=f"Your work is saved; {again} the editor again in a minute.")
+        if quit_only:
+            time.sleep(HANDOVER_COMMIT_SECONDS)
+        user = User(id=project["user_id"], email=str(self.profile_row(project["user_id"]).get("email") or ""))
+        try:
+            started = self.start(user, "unreal", record["tier"], "auto", project_id)
+        except Refused as refused:
+            return self.handover_step(project_id, record, "failed", error=refused.message)
+        record = self.handover_step(project_id, record, "starting", engine_id=started["id"])
+        self.add_event(project_id, None, "engine", {"engine": started})
+        running = self.handover_running(user, started)
+        if running["status"] != "running":
+            self.add_event(project_id, None, "engine", {"engine": running})
+            reason = running.get("end_reason") or ""
+            error = (
+                f"Unreal Engine did not start: {reason}" if running["status"] in ("ended", "failed")
+                else "Unreal Engine is waiting for a free machine, and opens by itself once one is."
+            )
+            return self.handover_step(project_id, record, "failed", error=error)
+        self.add_event(project_id, None, "engine", {"engine": running})
+        record = self.handover_step(project_id, record, "opening")
+        self.handover_opened(running)
+        view = UNREAL_VIEW if record["to"] == PICTURE_STREAM else GAME_VIEW
+        self.add_event(project_id, None, "screen", {"engine_id": running["id"], "stream": view})
+        return self.handover_step(project_id, record, "done")
+
+    def profile_row(self, user_id: str) -> dict[str, Any]:
+        """An account's profile row as it is stored, or nothing of it where there is none."""
+        rows = self.store.rows("profiles", id=f"eq.{user_id}")
+        return rows[0] if rows else {}
+
+    def handover_save(self, engine: dict[str, Any], project_id: str) -> tuple[str | None, bool, str | None]:
+        """Have a running Unreal machine save the project and quit its editor: the nonce it wrote, whether it only quit, and why it could not.
+
+        The nonce is the control plane's own (`secrets`, 32 hexadecimal
+        digits), and the folder the command runs in is the project's, both of
+        a fixed shape and quoted, so nothing of a person's or the model's
+        reaches the machine's shell. A machine from before the command
+        answers `UNKNOWN_COMMAND`, and falls back as `run_handover` says.
+
+        Returns:
+            The nonce where the machine wrote one, else nothing; whether the editor was quit with no
+            nonce written; and the sentence of a failure, or nothing.
+        """
+        launcher = self.launcher
+        sandbox = engine["sandbox_id"]
+        folder = shlex.quote(f"{MACHINE_WORKSPACE}/projects/{project_id}")
+        nonce = secrets.token_hex(16)
+        commands = (
+            f"cd {folder} && {HANDOVER_TOOL} handover --nonce {nonce}",
+            f"cd {folder} && {HANDOVER_TOOL} keep --quit",
+            f"cd {folder} && {HANDOVER_TOOL} keep",
+        )
+        for rung, command in enumerate(commands):
+            try:
+                status, output = launcher.exec(sandbox, command, HANDOVER_SAVE_SECONDS)
+            except Exception as error:
+                log.warning("engine %s could not be asked to save for its hand-over: %s", engine["id"], error)
+                return None, False, HANDOVER_UNSAVED
+            answer = last_json(output) or {}
+            if status == 0 and answer.get("ok") is not False:
+                if rung == 0 and answer.get("nonce") not in (None, nonce):
+                    return None, False, HANDOVER_UNSAVED
+                return (nonce, False, None) if rung == 0 else (None, True, None)
+            if status != UNKNOWN_COMMAND or answer.get("ok") is False:
+                said = str(answer.get("error") or "").strip()[:300]
+                log.info("engine %s did not save for its hand-over (status %s): %s", engine["id"], status, said or output[-300:])
+                return None, False, f"{HANDOVER_UNSAVED} {said}".strip() if said else HANDOVER_UNSAVED
+            log.debug("engine %s's machine knows no `%s`; it falls back", engine["id"], command.rsplit("&& ", 1)[-1])
+        return None, False, HANDOVER_UNSAVED
+
+    def handover_stop(self, engine: dict[str, Any]) -> dict[str, Any] | None:
+        """Stop an open engine and wait until it has ended, `HANDOVER_STOP_SECONDS` at most; its row then, or nothing past the bound."""
+        row = self.stop_row(engine)
+        deadline = time.monotonic() + HANDOVER_STOP_SECONDS
+        while True:
+            found = self.store.rows("sessions", id=f"eq.{engine['id']}")
+            row = found[0] if found else {**row, "status": "ended"}
+            if row["status"] not in OPEN:
+                return row
+            if time.monotonic() >= deadline:
+                return None
+            time.sleep(HANDOVER_POLL_SECONDS)
+
+    def handover_arrived(self, project: dict[str, Any], nonce: str) -> bool:
+        """Whether the nonce a machine wrote last shows in this container's view of the Volume, within `HANDOVER_ARRIVAL_SECONDS`.
+
+        The file is `users/<user id>/projects/<project id>/.moody/handover.json`
+        from the Volume's top, each id checked for its shape before it is
+        joined. Without a way to read the Volume (`reads_volume`), as in a
+        container that does not mount it, it is taken as arrived, as a build is
+        (`build_arrived`).
+        """
+        if self.reads_volume is None:
+            return True
+        if not is_id(str(project["user_id"])) or not is_id(str(project["id"])):
+            return False
+        path = f"users/{project['user_id']}/projects/{project['id']}/{HANDOVER_FILE}"
+        deadline = time.monotonic() + HANDOVER_ARRIVAL_SECONDS
+        while True:
+            try:
+                written = json.loads(self.reads_volume(path) or b"null")
+            except ValueError:
+                written = None
+            if isinstance(written, dict) and written.get("nonce") == nonce:
+                return True
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(HANDOVER_LOOK_SECONDS)
+
+    def handover_running(self, user: User, engine: dict[str, Any]) -> dict[str, Any]:
+        """An engine a hand-over started, once it runs, has ended, or `HANDOVER_START_SECONDS` have passed; as it then stands."""
+        deadline = time.monotonic() + HANDOVER_START_SECONDS
+        while engine["status"] in ("queued", "starting") and time.monotonic() < deadline:
+            time.sleep(HANDOVER_POLL_SECONDS)
+            engine = self.public(self.owned(user, engine["id"]))
+        return engine
+
+    def handover_opened(self, engine: dict[str, Any]) -> None:
+        """Wait, `HANDOVER_OPEN_SECONDS` at most, for the editor a new machine opens by itself to answer.
+
+        Its answer is not judged: the machine opens what the last one left
+        open, and the page shows its picture either way.
+        """
+        row = self.store.rows("sessions", id=f"eq.{engine['id']}")
+        if not row or not row[0].get("sandbox_id"):
+            return
+        try:
+            self.launcher.exec(
+                row[0]["sandbox_id"], f"selkies-modal-unreal-mcp status --wait {HANDOVER_OPEN_SECONDS}", HANDOVER_OPEN_SECONDS + 30
+            )
+        except Exception as error:
+            log.debug("engine %s's editor could not be asked about: %s", engine["id"], error)
 
     def shared_web(self, share: str, client: str = "") -> tuple[str, str | None] | None:
         """The folders the play site serves a shared link from: its live build's, and the one live before it or nothing.

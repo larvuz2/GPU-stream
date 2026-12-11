@@ -19,7 +19,8 @@ and what the project's agent can use: its connectors, subagents, and skills), th
 page's side of an engine that runs in the person's browser (what it is, the
 requests of the agent it claims and answers, and its files), a Three.js
 game's manifest and its link, an Unreal project's web build (what it last
-published, and a publish to start), the GitHub connection, the Epic connection, the person's agreement to Epic's
+published, and a publish to start) and its Unreal Editor (opened and closed by
+handing the project between machines), the GitHub connection, the Epic connection, the person's agreement to Epic's
 license for Unreal Engine (recorded only by their own request: no tool of the
 agent's reaches it), the person's own Anthropic key, the
 account's secrets (names listed, values set and deleted, never read back), and the loops and models a person may run their agent on. Billing is a plan's checkout
@@ -197,6 +198,12 @@ class NewEngine(BaseModel):
     app: str
     tier: str = "cpu"
     region: str = "auto"
+
+
+class EditorTier(BaseModel):
+    """What `POST /v1/projects/{pid}/unreal/editor` takes: the tier with a GPU the Unreal Editor opens on, the cheapest where left out."""
+
+    tier: str | None = None
 
 
 class Account(BaseModel):
@@ -994,6 +1001,16 @@ def create_app(
     def publish_web(project_id: str, who: Who) -> dict[str, Any]:
         """Start publishing an Unreal project to the web, answered as `web` is with the publish under way (`Sessions.request_publish`)."""
         return service().request_publish(who, project_id)
+
+    @app.post("/v1/projects/{project_id}/unreal/editor", status_code=202)
+    def open_unreal_editor(project_id: str, who: Who, body: EditorTier | None = None) -> dict[str, Any]:
+        """Open the Unreal Editor: hand the project's Unreal Engine over to a machine with a GPU, or start one there (`Sessions.open_unreal_editor`)."""
+        return service().open_unreal_editor(who, project_id, body.tier if body else None)
+
+    @app.delete("/v1/projects/{project_id}/unreal/editor", status_code=202)
+    def close_unreal_editor(project_id: str, who: Who) -> dict[str, Any]:
+        """Close the Unreal Editor: hand the project back to Unreal Engine's machine without a GPU (`Sessions.close_unreal_editor`)."""
+        return service().close_unreal_editor(who, project_id)
 
     @app.get("/v1/play/{share}")
     def play(share: str, request: Request) -> JSONResponse:

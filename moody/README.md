@@ -182,7 +182,8 @@ and set:
 | --- | --- |
 | `SUPABASE_URL` | The project's URL |
 | `SUPABASE_SECRET_KEY` | Its secret key (`sb_secret_...`; a legacy `service_role` key works too), which never leaves this Secret |
-| `MOODY_TIERS` | The tier ids users may start, `cpu` unless set; add `t4,l4,a10` once the Modal account can start GPUs |
+| `MOODY_TIERS` | The tier ids users may start, `cpu` unless set; add `builder`, the machine without a GPU Unreal Engine starts on, and `t4,l4,a10` once the Modal account can start GPUs. Without `builder`, Unreal starts on the cheapest GPU tier listed |
+| `MOODY_PLAY_URL` | The play site's address the shared Unreal games' pages send players to, Modal's own address of the `play` function unless set. Pin it to that address before attaching a custom domain, and change it to `https://<domain>` once `<domain>/healthz` answers `ok` |
 | `MOODY_CAPACITY` | Sessions that may run at once across all users, `10` unless set; more are queued |
 | `MOODY_SITE_URL` | The site's address, which a finished payment returns to |
 | `MOODY_PIN_REGIONS` | `false` to let Modal place every session; unset, a session whose user picked a region is pinned to it, which Modal bills at a higher rate, and one left on automatic is not |
@@ -376,6 +377,17 @@ Then deploy, and build every engine's session image:
 ```bash
 addons/modal/selkies-modal modal deploy moody/control/app.py
 ```
+
+To serve the shared Unreal games at a domain of your own (`play.moody.tools`),
+deploy with `MOODY_PLAY_DOMAIN` set to it in the shell that deploys (not the
+Secret: Modal reads it as it registers the `play` function), after pinning
+`MOODY_PLAY_URL` above to Modal's address so no player is sent to the domain
+before it answers. The domain is added and verified in the Modal workspace's
+settings (Custom Domains) first, with the DNS records Modal shows; a deploy
+naming a domain the workspace has not verified fails. Once
+`https://<domain>/healthz` answers `ok`, set `MOODY_PLAY_URL` to
+`https://<domain>`. Deploying without it serves the site at Modal's address
+alone.
 
 ```bash
 addons/modal/selkies-modal build

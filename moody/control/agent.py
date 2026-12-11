@@ -33,7 +33,11 @@ the turn goes on (`turn.py`), and, where the turn never read it, starts the
 next turn as that turn ends (`Agent.run`). A `screen` event puts an engine,
 and which of its pictures, on the person's Screen panel: the agent switches
 the view to what it wants them to look at, as `unreal_open` switches to the
-Unreal view once the editor opens. An event a subagent caused carries its `agent_id`
+Unreal view once the editor opens. An Unreal engine on a machine without a GPU
+has no editor picture (`PICTURE_BOARD`): its screen is the page's Game view,
+which the pictures `unreal_preview` makes (a `preview` marked `board`) and the
+play link fill, and `unreal_editor` hands the project to a machine with the
+editor's picture and back (`Sessions.run_handover`). An event a subagent caused carries its `agent_id`
 (`Turn.acting`).
 
 A project's conversation is one session of the loop
@@ -411,12 +415,17 @@ from service import (
     BUILD_STOPPED,
     DESKTOP,
     GAME_EVENT,
+    GAME_VIEW,
+    HANDOVER_OVER,
     KIND_FIELD,
     LIBRARY_BUCKET,
+    MACHINE_WORKSPACE,
     MEGABYTE,
     OPEN,
     OUT_OF_CREDITS_CALL,
     PLAN_NEEDED_CALL,
+    PICTURE_BOARD,
+    PICTURE_STREAM,
     PLAN_STATUSES,
     PREVIEWS,
     PUBLISH_SECONDS,
@@ -436,6 +445,7 @@ from service import (
     Sessions,
     User,
     clean_sections,
+    last_json,
     media_kind as typed_kind,
     normal_tag,
     safe_name,
@@ -512,6 +522,31 @@ UNREAL_PROJECT_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,19}")
 # How long unreal_new's machine command may take to copy a template, open it, and start play: a pre-built template
 # opens in about a minute, a first open that compiles shaders in a few
 UNREAL_NEW_SECONDS = 480
+# What unreal_preview pictures, by its `what`, with the machine's subcommand for each kind of source and how long one
+# may take: an asset is rendered in Blender's Cycles on the CPU (120 s at most on the machine), a level's map is drawn
+# from the editor's report of it (30 s); each is given half a minute more to answer
+# (addons/modal/unreal/preview.py)
+UNREAL_PREVIEWS = ("asset", "overview")
+UNREAL_PREVIEW_COMMAND = "selkies-modal-unreal-preview"
+UNREAL_PREVIEW_SECONDS = {"asset": 150, "overview": 60}
+# An Unreal asset's path as unreal_preview takes one, and a preview's name, which the machine also checks: neither
+# can say more than a path under /Game/ or a slug, and both are quoted for the shell all the same
+UNREAL_ASSET_PATH = re.compile(r"/Game/[A-Za-z0-9_/.-]{1,200}")
+PREVIEW_SLUG = re.compile(r"[a-z0-9-]{1,40}")
+# The status the preview command ends with where the editor does not answer, which a level's map and an Unreal
+# asset's picture need
+UNREAL_PREVIEW_NO_EDITOR = 3
+# What of the machine's answer unreal_preview passes on to the agent beside the card's facts
+UNREAL_PREVIEW_FACTS = ("kind", "name", "source", "level", "actors", "extent_m", "triangles", "size_cm", "seconds", "device")
+# What the agent is told where an Unreal engine runs with no editor picture (`PICTURE_BOARD`)
+NO_PICTURE_NOTE = (
+    "This machine has no editor picture: the person's screen is on the Game view. Work through unreal_mcp, show what "
+    "you make with unreal_preview, and publish (unreal_publish) for a link they play; if they want to watch, offer "
+    "unreal_editor open."
+)
+# How long unreal_editor waits for a switch of machines to end, and how often it reads how it stands
+UNREAL_EDITOR_WAIT_SECONDS = 480
+UNREAL_EDITOR_POLL_SECONDS = 3.0
 # The `kind` of the card that offers the templates, which the page draws as its own picker, and what its answer sets
 UNREAL_TEMPLATES_KIND = "unreal_templates"
 UNREAL_TEMPLATE_FIELD = "template"
@@ -595,7 +630,7 @@ TREG_FILES_MOST = 8
 RECAP_EVENTS = 60
 RECAP_CHARACTERS = 12000
 # Where an engine mounts the user's workspace, unless its environment says otherwise
-WORKSPACE = "/home/ubuntu/workspace"
+WORKSPACE = MACHINE_WORKSPACE
 # The agent's branches in a repository: this, the project's name as a slug, and the start of its id
 # How a file Git LFS keeps begins in the repository: its pointer, not the file
 LFS_POINTER = b"version https://git-lfs.github.com/spec/"
@@ -1888,12 +1923,14 @@ TOOLS = [
     ),
     tool(
         "engine_show",
-        "Put a running engine on the person's Screen panel, in one of the pictures it streams: Desktop (its desktop: "
-        "files, the GitHub client, Firefox, Blender) or, for an Unreal engine, Unreal (the editor's own stream). Show "
-        "what you want the person to look at or work in, such as Desktop to sign in to GitHub and clone their game.",
+        "Put a running engine on the person's Screen panel, in one of its views: Desktop (its desktop: files, the "
+        "GitHub client, Firefox, Blender); for an Unreal engine on a machine with a GPU, Unreal (the editor's own "
+        "stream); for an Unreal engine with no editor picture, Game (the page's view of your latest previews, the "
+        "level's map, and the Play link). Show what you want the person to look at or work in, such as Desktop to "
+        "sign in to GitHub and clone their game.",
         {
             "engine_id": ENGINE_ID,
-            "stream": {"type": "string", "enum": [DESKTOP, UNREAL_VIEW], "description": "Left out: Desktop."},
+            "stream": {"type": "string", "enum": [DESKTOP, UNREAL_VIEW, GAME_VIEW], "description": "Left out: Desktop."},
         },
         ["engine_id"],
         activity="processing",
@@ -2299,8 +2336,10 @@ TOOLS = [
     ),
     tool(
         "unreal_open",
-        "Open an Unreal project of a running Unreal engine's workspace in the Unreal Editor, which streams to the "
-        "engine's Unreal view, and switch the person's screen to it. A project saved with an older engine is first "
+        "Open an Unreal project of a running Unreal engine's workspace in Unreal Engine, and switch the person's "
+        "screen to it: on a machine with a GPU the editor streams to the Unreal view; on one without (Builder), the "
+        "project opens with no picture, the screen shows the Game view, and you work on it through unreal_mcp, show "
+        "it with unreal_preview, and publish it for a link they play. A project saved with an older engine is first "
         "put on the agent's own branch in its clone, so the editor's upgrade stays off the team's branches; a newer "
         "one is refused. It answers once the editor does (about a minute), or after about three minutes with how far "
         "the editor is; `ready` says which. Where the editor cannot open (a machine with no editor yet), says why.",
@@ -2310,11 +2349,15 @@ TOOLS = [
     ),
     tool(
         "unreal_new",
-        "Make a new Unreal game from a ready-made template and have the person playing it, in this one call: it "
-        "starts Unreal for this project where none runs, copies the template into the project's folder under `name`, "
-        "opens it in the editor, starts play, and switches the person's screen to it. Call it first, as soon as the "
-        "person asks for a game; change the game after they can play it. It answers with the project's path, whether "
-        "it is playing, and the seconds each step took, or why it could not, in a sentence to pass on. The templates:\n"
+        "Make a new Unreal game from a ready-made template, in this one call: it starts Unreal Engine for this project "
+        "where none runs (on the Builder machine, which has no GPU, unless the person named another), copies the "
+        "template into the project's folder under `name`, and opens it. On Builder there is no picture of the game: "
+        "the person's screen shows the Game view, and the game becomes something they see and play once you publish "
+        "it (unreal_publish). On a machine with a GPU (the Unreal Editor, unreal_editor) it also starts play and "
+        "switches the screen to the editor's stream. Call it first, as soon as the person asks for a game; then make "
+        "their changes (unreal_mcp), show previews (unreal_preview), and publish. It answers with the project's path, "
+        "whether it is playing, and the seconds each step took, or why it could not, in a sentence to pass on. The "
+        "templates:\n"
         + "\n".join(
             f"- {entry['id']}: {entry['line']}" + (f" ({', '.join(entry['words'])})" if entry["words"] else "")
             for entry in unreal_templates()
@@ -2334,7 +2377,7 @@ TOOLS = [
             "tier": {
                 "type": "string",
                 "description": "Only where Unreal is not running yet and the person named a machine: its tier's id. Left "
-                "out, the first machine with a GPU.",
+                "out, Unreal's own default machine (Builder, no GPU, where this deployment has it).",
             },
         },
         ["template", "name"],
@@ -2359,7 +2402,16 @@ TOOLS = [
         "engine: without engine_id they answer at once from the catalog of the editor's tools, so what the editor can "
         "do never needs a machine. `call` runs one tool by its full name, Toolset.Tool, with `arguments`, in a running "
         "Unreal engine's open editor (engine_id). A picture a tool returns is saved under renders/mcp/ for preview. It "
-        "inspects and edits; Moody's Unreal tools on the machine turn work into pictures and videos.",
+        "inspects and edits; Moody's Unreal tools on the machine turn work into pictures and videos.\n"
+        "Moody's own scene tools are called by their bare names, with or without the editor's picture: "
+        "headless_status; headless_inspect_scene (the open level: each actor's label, class, transform, mesh, and "
+        "bounds); headless_apply_scene (many actors in one call); headless_upsert_actor and headless_delete_actor; "
+        "headless_import_asset (a glb, gltf, fbx, or obj file in the project's workspace into a /Game/ folder); "
+        "headless_set_game_mode; headless_save_map (a /Game/ map path); and headless_save_all, which saves every "
+        "changed level and asset: call it after each batch of changes. Leave headless_shutdown alone: unreal_editor "
+        "and engine_stop save and close. On a machine without the editor's picture (Builder), the toolsets that render "
+        "or drive the editor's interface do not work and need the Unreal Editor (unreal_editor): SceneCapture (a "
+        "picture of the view), Slate (the editor's windows), and play-in-editor (PIE); everything else does.",
         {
             "engine_id": {
                 "type": "string",
@@ -2392,10 +2444,54 @@ TOOLS = [
         "a link with no machine running. Call it when the person asks for a link to their game or to play it in a "
         "browser. It takes minutes the first time, less after, and answers with the link, how long it took, and the "
         "size, or why it failed. Once a project is published, Moody publishes it again by itself after each of your "
-        "turns that changed it, so the link always plays the project as it is.",
+        "turns that changed it, so the link always plays the project as it is. On a machine without the editor's "
+        "picture, the published link is the person's picture: publish once there is something to play, and give them "
+        "the link.",
         {},
         [],
         activity="processing",
+    ),
+    tool(
+        "unreal_editor",
+        "Open the Unreal Editor so the person can watch and work in it (a GPU machine, more credits an hour), or close "
+        "it and go back to building without a picture. Use when the person asks to see, watch, or open the editor, or "
+        "when a tool answered `needs: editor` and the person agrees; never open it unasked. It saves everything first; "
+        "the same project and files open again. It replaces this project's Unreal machine, a minute or two each way, "
+        "so the engine's id changes: use the engine_id it answers with. It answers once the switch is done, or after "
+        "about eight minutes with how far it is.",
+        {
+            "action": {"type": "string", "enum": ["open", "close"]},
+            "tier": {
+                "type": "string",
+                "description": "open only: the id of a tier with a GPU the person named. Left out, the cheapest.",
+            },
+        },
+        ["action"],
+        activity="processing",
+    ),
+    tool(
+        "unreal_preview",
+        "Show the person a picture of what you made when there is no editor picture: an asset (a glb or file you "
+        "imported or made, or a /Game asset) rendered on its own, or a top-down map of the open level. Call it after "
+        "every import of a character, prop, or model, and once after a turn that changed the level. The picture is a "
+        "card in the conversation and shows in the person's Game view. It renders on the machine's CPU: an asset "
+        "takes up to two minutes, a map seconds.",
+        {
+            "engine_id": ENGINE_ID,
+            "what": {"type": "string", "enum": list(UNREAL_PREVIEWS), "description": "asset: one asset; overview: the open level's map."},
+            "file": {
+                "type": "string",
+                "description": "asset: a glb, gltf, fbx, obj, or blend file in the project's folder, relative to it.",
+            },
+            "asset": {"type": "string", "description": "asset: an Unreal asset by its path, like /Game/Characters/Hero."},
+            "name": {
+                "type": "string",
+                "description": "asset: the picture's name, lowercase letters, digits, and hyphens, like red-dragon.",
+            },
+            "caption": {"type": "string", "description": "What the picture shows, in a line the person reads."},
+        },
+        ["engine_id", "what", "caption"],
+        activity="creating",
     ),
 ]
 TOOL_NAMES = [definition["name"] for definition in TOOLS]
@@ -2728,16 +2824,6 @@ def credits_said(credits: float) -> str:
     return f"about {whole:,} credit{'s' if whole != 1 else ''}"
 
 
-def last_json(output: str) -> dict[str, Any] | None:
-    """The JSON object a machine command prints as its last line, or nothing where that line is not one."""
-    lines = output.strip().splitlines()
-    try:
-        found = json.loads(lines[-1]) if lines else None
-    except json.JSONDecodeError:
-        return None
-    return found if isinstance(found, dict) else None
-
-
 def editor_facts(editor: dict[str, Any] | None) -> dict[str, Any] | None:
     """The fields of an Unreal machine's report on its editor that a tool's answer carries."""
     if editor is None:
@@ -2778,6 +2864,18 @@ def project_named(given: str, projects: list[dict[str, Any]], folder: str) -> di
         if len(matched) == 1:
             return matched[0]
     return None
+
+
+def editor_line(editor: dict[str, Any] | None) -> str:
+    """What an Unreal machine's report on its editor says, in the few words a turn's state gives it (`Agent.unreal_state`)."""
+    if editor is None:
+        return "the machine did not say what it is doing"
+    said = str(editor.get("editor") or "unknown").replace("_", " ")
+    if editor.get("project"):
+        said += f" on {editor['project']}"
+    if editor.get("phase"):
+        said += f", {editor['phase']}"
+    return said + (", its tools answer" if editor.get("mcp") else ", its tools do not answer yet")
 
 
 def editor_note(editor: dict[str, Any]) -> str:
@@ -3797,7 +3895,7 @@ class Agent:
                 if launcher.has_channel(engine["app"])
                 else "no command channel (engine_exec, or the person on its screen)"
             )
-            + (f", streaming {' and '.join(STREAMS[engine['app']])}" if engine["app"] in STREAMS else "")
+            + (f", streaming {' and '.join(self.sessions.stream_names(engine))}" if engine["app"] in STREAMS else "")
             for engine in open_engines
         ]
         engines += [
@@ -3926,19 +4024,49 @@ class Agent:
     def unreal_state(
         self, turn: Turn, engines: list[dict[str, Any]], history: Callable[[], list[dict[str, Any]]]
     ) -> list[str]:
-        """What a turn's start says of the Unreal projects in each running Unreal engine's workspace.
+        """What a turn's start says of each running Unreal engine: what it shows, its editor, its projects, and the play link.
 
         The machine is asked only for a running Unreal engine, once per turn, and the session is read
-        back only then. A project no earlier `unreal_projects` call of the session returned is marked
-        as not reported yet, with what to do about it: what the person cloned is what they want to
-        talk about next. A clone the engine made as it started and has not finished, or that failed,
-        is said first: until it is done the project is not there to report, and a failed one the
-        person clones by hand.
+        back only then. Each engine's first line says its machine and whether it has the editor's
+        picture, since an engine without one (`PICTURE_BOARD`) takes no screenshot and renders
+        nothing in its editor, and what the person sees of the work there is the agent's previews and
+        the play link; the next is what its editor is doing (`editor_state`, one command). A project
+        no earlier `unreal_projects` call of the session returned is marked as not reported yet,
+        with what to do about it: what the person cloned is what they want to talk about next. A
+        clone the engine made as it started and has not finished, or that failed, is said first:
+        until it is done the project is not there to report, and a failed one the person clones by
+        hand. The project's play link and its last build follow, and a switch of machines under way
+        (`Sessions.run_handover`) is said whether or not an engine runs.
         """
         lines = []
+        handover = turn.project.get("unreal_handover")
+        if self.sessions.handover_under_way(handover):
+            toward = (
+                "to the Unreal Editor's picture" if handover.get("to") == PICTURE_STREAM else "back to building without a picture"
+            )
+            lines.append(
+                f"Unreal Engine is switching machines {toward} ({handover.get('state')}); it goes on by itself, and the "
+                "engine's id changes once it is done."
+            )
         running = [engine for engine in engines if engine["app"] == "unreal" and engine["status"] == "running"]
         reported = reported_unreal(history()) if running else set()
+        catalog = self.sessions.catalog
         for engine in running:
+            board = catalog.unreal_picture(engine["tier"]) == PICTURE_BOARD
+            machine = catalog.tiers.get(engine["tier"], {}).get("name", engine["tier"])
+            lines.append(
+                f"Engine {engine['id']}: Unreal Engine on {machine}; "
+                + (
+                    "no editor picture: screenshots and the editor's renders are not available — previews and the "
+                    "play link are what the person sees."
+                    if board
+                    else "the Unreal Editor streams to the Unreal view."
+                )
+            )
+            editor = self.editor_state(self.sessions.owned(turn.user, engine["id"])["sandbox_id"])
+            lines.append(f"Editor: {editor_line(editor)}.")
+            if board:
+                lines.append("If the person wants to watch, offer unreal_editor open.")
             clone = self.sessions.engine_clone(turn.user, turn.project_id, engine["id"])
             repo = turn.project["github_repo"] or "the linked repository"
             if clone is not None and clone["state"] == "cloning":
@@ -3971,7 +4099,25 @@ class Agent:
                     "Before anything else, call unreal_projects and tell the person what you found in the ones not "
                     "reported yet (engine version, C++ or Blueprints, plugins, Git LFS), and offer to open it in Unreal."
                 )
+        if running and catalog.unreal_project(turn.project):
+            lines.append(self.play_line(turn.project))
         return lines
+
+    def play_line(self, project: dict[str, Any]) -> str:
+        """The turn state's line on an Unreal project's play link and its last build, from the project as the turn read it."""
+        share = project.get("game_share")
+        build = project.get("web_build") or {}
+        link = self.sessions.play_link(share) if share else "not published yet"
+        state = build.get("state")
+        if state == "live":
+            last = f"live at {build.get('at') or 'an unknown time'}"
+        elif state == "building":
+            last = "building"
+        elif state == "failed":
+            last = f"failed: {build.get('error') or 'no reason given'}"
+        else:
+            last = "none yet"
+        return f"Play link: {link}; last build {last}."
 
     # How many of an engine's project files a turn's start names
     PROJECT_FILES_SHOWN = 20
@@ -4383,7 +4529,10 @@ class Agent:
             + (f" in {arguments['path']}" if arguments.get("path") else ""),
             "unreal_projects": "Looking for Unreal projects in the engine",
             "unreal_open": f"Opening {PurePosixPath(arguments.get('path', '')).stem or 'the project'} in Unreal",
-            "unreal_new": f"Making {arguments.get('name') or 'your game'} and starting play",
+            "unreal_new": f"Making {arguments.get('name') or 'your game'}",
+            "unreal_editor": "Closing the Unreal Editor" if arguments.get("action") == "close" else "Opening the Unreal Editor",
+            "unreal_preview": "Drawing the level's map" if arguments.get("what") == "overview"
+            else f"Picturing {PurePosixPath(str(arguments.get('file') or arguments.get('asset') or '')).stem or 'the asset'}",
             "unreal_templates": "Showing the kinds of game",
             "unreal_publish": "Publishing the game to the web",
             "unreal_mcp": (
@@ -6574,7 +6723,9 @@ class Agent:
         """Look at what a running engine shows now, and show the person an Unreal level view the agent captions.
 
         A picture for the person is a picture of the work, never the
-        program's window: an Unreal engine's editor renders its camera
+        program's window: an Unreal engine with no editor picture
+        (`PICTURE_BOARD`) has none to give, and its desktop goes to the model
+        alone with a word on what does show the work; an Unreal engine's editor renders its camera
         offscreen with no interface in it (`editor_view`), which is shown as
         a step under the agent's `caption`, a line saying what it shows. A
         machine's desktop is the program's window, handed to the model
@@ -6595,7 +6746,12 @@ class Agent:
         name = self.app_name(row["app"])
         caption = (caption or "").strip() or None
         said = ""
-        if row["app"] == "unreal":
+        if row["app"] == "unreal" and self.sessions.catalog.unreal_picture(row["tier"]) == PICTURE_BOARD:
+            said = (
+                "This Unreal engine runs with no editor picture, so the editor's view cannot be captured. Show the "
+                "person the work with unreal_preview, or publish it; offer unreal_editor open if they want to watch. "
+            )
+        elif row["app"] == "unreal":
             picture, editor, failed = self.editor_view(sandbox)
             if picture is not None:
                 note = f"Shown to the person as: {caption}" if caption else (
@@ -6705,7 +6861,7 @@ class Agent:
 
     def show_preview(
         self, turn: Turn, engine_id: str, caption: str, files: list[Shown], compare: bool, version: str | None = None,
-        step: bool = False,
+        step: bool = False, board: str | None = None,
     ) -> None:
         """Store a preview's files under the project's `previews/` folder and put its card in the conversation.
 
@@ -6717,6 +6873,8 @@ class Agent:
         one from a step along the way. `step` marks a look at work in
         progress (a screen, a viewport as the work goes), which the page draws
         small among the steps rather than as a result; a version is never one.
+        `board` marks a picture of an Unreal engine's work that the page's
+        Game view shows too (`asset` or `overview`, `tool_unreal_preview`).
         The person has seen the work, which the call that showed it tells the
         picture note (`run_tool`) by the turn's count of pictures.
         """
@@ -6731,6 +6889,8 @@ class Agent:
             data["version"] = label
         elif step:
             data["step"] = True
+        if board:
+            data["board"] = board
         turn.event("preview", data)
         turn.showed_picture()
 
@@ -6833,15 +6993,17 @@ class Agent:
         version: str | None,
         tracks: int | None,
         step: bool = False,
+        board: str | None = None,
     ) -> Result:
         """Put a preview's files in the conversation as its card, and tell the model what was shown.
 
         The files are ready to store, from whichever kind of engine holds them. `tracks` is how
         many changes a v2 version's edit holds, where the preview shows one (`version_edit`). `step`
-        draws it small, as a look at the work on its way (`show_preview`).
+        draws it small, as a look at the work on its way, and `board` shows it in an Unreal engine's
+        Game view too (`show_preview`).
         """
         words = caption.strip()[:300]
-        self.show_preview(turn, engine_id, words, files, compare, version, step)
+        self.show_preview(turn, engine_id, words, files, compare, version, step, board)
         answer = {
             "shown": words,
             "files": [shown.facts for shown in files],
@@ -7251,8 +7413,16 @@ class Agent:
             raise Refused(409, ONLY_YOURS)
         row, _ = self.engine_sandbox(turn, engine_id)
         name = self.app_name(row["app"])
-        if stream not in (DESKTOP, *STREAMS.get(row["app"], ())):
-            raise Refused(400, f"{name} streams its desktop only.")
+        board = row["app"] == "unreal" and self.sessions.catalog.unreal_picture(row["tier"]) == PICTURE_BOARD
+        shown = (*self.sessions.stream_names(row), *((GAME_VIEW,) if board else ()))
+        if stream not in shown:
+            if board and stream == UNREAL_VIEW:
+                raise Refused(
+                    400,
+                    "This Unreal engine runs with no editor picture: show Game, or offer the person the Unreal Editor "
+                    "(unreal_editor open).",
+                )
+            raise Refused(400, f"{name} streams its desktop only." if shown == (DESKTOP,) else f"{name} shows {', '.join(shown)}.")
         self.show_on_screen(turn, engine_id, stream)
         return Result(f"The person's Screen panel shows {name}'s {stream} view now.", f"{stream} on the screen")
 
@@ -8737,10 +8907,15 @@ class Agent:
                 "The Unreal Editor did not open",
                 ok=False,
             )
-        self.show_on_screen(turn, engine_id, UNREAL_VIEW)
+        board = self.sessions.catalog.unreal_picture(row["tier"]) == PICTURE_BOARD
+        view = GAME_VIEW if board else UNREAL_VIEW
+        self.show_on_screen(turn, engine_id, view)
         editor = self.editor_state(row["sandbox_id"], UNREAL_OPEN_WAIT_SECONDS)
         ready = bool(editor and editor.get("mcp"))
-        notes = [found["opens"], "The person's screen is on the Unreal view, which shows a placeholder until the editor streams."]
+        notes = [
+            found["opens"],
+            NO_PICTURE_NOTE if board else "The person's screen is on the Unreal view, which shows a placeholder until the editor streams.",
+        ]
         if editor is not None:
             notes.append(editor_note(editor))
         if branch:
@@ -8751,7 +8926,7 @@ class Agent:
                 "written for an older engine fails, show the errors and fix them on the agent's branch."
             )
         answer = {
-            "opened": where, "branch": branch, "screen": UNREAL_VIEW, "output": said, "ready": ready,
+            "opened": where, "branch": branch, "screen": view, "output": said, "ready": ready,
             "editor": editor_facts(editor), "notes": notes,
         }
         if ready:
@@ -8765,14 +8940,17 @@ class Agent:
         The template is one of the registry's ids (`unreal_templates`) and
         the name matches `UNREAL_PROJECT_NAME`, both checked here before any
         machine is asked, so the machine command is always the fixed
-        `selkies-modal-unreal-tool new TEMPLATE NAME --play` with two values
+        `selkies-modal-unreal-tool new TEMPLATE NAME [--play]` with two values
         it would also accept. Unreal is started for the project where no
         Unreal engine of it is open (`unreal_engine`), through the same start
-        as `engine_start` and its gates. The person's screen switches to the
-        Unreal view before the command runs, so they watch the editor come up
-        rather than a call that says nothing; the machine copies the template
-        (from its pre-built copy where it has one), opens it, and starts play,
-        bounded by `UNREAL_NEW_SECONDS`.
+        as `engine_start` and its gates. The person's screen switches before
+        the command runs, so they watch the work come up rather than a call
+        that says nothing: to the Unreal view on a machine with the editor's
+        picture, where the machine copies the template (from its pre-built
+        copy where it has one), opens it, and starts play (`--play`), and to
+        the Game view on one without (`PICTURE_BOARD`), where it copies and
+        opens it with nothing to play in, and the published link becomes
+        the game's picture. Either is bounded by `UNREAL_NEW_SECONDS`.
 
         The machine's last line is its answer: the project's path, whether it
         plays, the seconds of each phase (`copy`, `open`, `play`), or its
@@ -8812,10 +8990,13 @@ class Agent:
             answer = {"engine_id": engine["id"], "status": engine["status"],
                       "note": notes.get(engine["status"], f"Unreal did not start: {reason}")}
             return Result(json.dumps(answer), f"Unreal is {engine['status']}", ok=engine["status"] in ("queued", "starting"))
-        sandbox = self.sessions.running_unreal(turn.user, turn.project_id, engine["id"])["sandbox_id"]
-        self.show_on_screen(turn, engine["id"], UNREAL_VIEW)
+        row = self.sessions.running_unreal(turn.user, turn.project_id, engine["id"])
+        sandbox = row["sandbox_id"]
+        board = self.sessions.catalog.unreal_picture(row["tier"]) == PICTURE_BOARD
+        self.show_on_screen(turn, engine["id"], GAME_VIEW if board else UNREAL_VIEW)
         folder = shlex.quote(project_folder(turn.project_id))
-        command = f"cd {folder} && {shlex.join(['selkies-modal-unreal-tool', 'new', chosen, given, '--play'])}"
+        argv = ["selkies-modal-unreal-tool", "new", chosen, given, *(() if board else ("--play",))]
+        command = f"cd {folder} && {shlex.join(argv)}"
         status, output = self.sessions.launcher.exec(sandbox, command, UNREAL_NEW_SECONDS)
         made = last_json(output)
         if made is None:
@@ -8833,15 +9014,21 @@ class Agent:
             return Result(json.dumps({"engine_id": engine["id"], "error": error}), f"{given} could not be made: {error}"[:200], ok=False)
         phases = made.get("seconds") if isinstance(made.get("seconds"), dict) else {}
         playing = made.get("playing") is True
+        if board:
+            note = (
+                "The game is made and open. There is no picture on this machine: make the person's changes, show "
+                "previews, then publish (unreal_publish) for a link they play."
+            )
+        elif playing:
+            note = "The person is playing it on their screen now. Say so in a line, then make the changes they asked for."
+        else:
+            note = "The project is open but play did not start; say so, and the person can press Play in the editor."
         answer = {
             "engine_id": engine["id"], "project_path": made.get("project_path"), "template": chosen,
             "playing": playing, "prebuilt": made.get("prebuilt") is True,
+            "picture": PICTURE_BOARD if board else PICTURE_STREAM,
             "seconds": {"engine_start": starting, **phases},
-            "note": (
-                "The person is playing it on their screen now. Say so in a line, then make the changes they asked for."
-                if playing else
-                "The project is open but play did not start; say so, and the person can press Play in the editor."
-            ),
+            "note": note,
         }
         record: dict[str, Any] = {}
         if playing:
@@ -8850,7 +9037,7 @@ class Agent:
             answer["seconds"]["from_message"] = round(waited, 1) if waited is not None else None
             record = {"played": {"template": chosen, "prebuilt": answer["prebuilt"], "seconds": answer["seconds"]}}
         return Result(
-            json.dumps(answer), f"{given} is playing" if playing else f"{given} is open in Unreal", record=record,
+            json.dumps(answer), f"{given} is playing" if playing else f"{given} is open in Unreal Engine", record=record,
         )
 
     def unreal_engine(self, turn: Turn, tier: str | None) -> dict[str, Any]:
@@ -8858,11 +9045,12 @@ class Agent:
 
         A new one starts through `started_engine`, so its plan and credit
         gates are `engine_start`'s, on `tier` where the agent gives one and
-        else the first tier with a GPU the deployment switched on
-        (`Sessions.gpu_tiers`).
+        else the tier Unreal starts on here (`Sessions.unreal_tiers`): its
+        default, `builder`, where the deployment switched it on, else the
+        cheapest that fits.
 
         Raises:
-            Refused: 409 where the deployment has no tier with a GPU, and as `Sessions.start` does.
+            Refused: 409 where the deployment has no tier Unreal runs on, and as `Sessions.start` does.
         """
         open_engines = [
             engine for engine in self.sessions.engines(turn.user, turn.project_id)
@@ -8872,10 +9060,10 @@ class Agent:
             found = next((engine for engine in open_engines if engine["status"] == status), None)
             if found is not None:
                 return self.awaited_engine(turn, found) if status == "starting" else found
-        gpus = self.sessions.gpu_tiers()
-        if not (tier or gpus):
+        tiers = self.sessions.unreal_tiers()
+        if not (tier or tiers):
             raise Refused(409, "No machine that runs Unreal is switched on here yet, so a new game cannot start.")
-        return self.started_engine(turn, "unreal", tier or gpus[0])
+        return self.started_engine(turn, "unreal", tier or tiers[0])
 
     def message_arrived(self, turn: Turn) -> datetime | None:
         """When the message that began the turn arrived: its `user_message` event's time, or nothing where none is read."""
@@ -8968,6 +9156,172 @@ class Agent:
             "url": answer["url"],
         }
         return Result(json.dumps(still), "Still publishing to the web")
+
+    def tool_unreal_editor(self, turn: Turn, action: str, tier: str | None = None) -> Result:
+        """Open or close the Unreal Editor for the project, and answer once its machine has switched, or how far it is.
+
+        Opening and closing are the project's hand-over between its machine
+        without a picture and its machine with the editor's
+        (`Sessions.open_unreal_editor`, `Sessions.close_unreal_editor`), a job of
+        its own that goes on whatever happens to the turn; this call reads
+        the project's record of it every `UNREAL_EDITOR_POLL_SECONDS` until it
+        is over, the turn is stopped, or `UNREAL_EDITOR_WAIT_SECONDS` pass.
+        The job writes the `engine`, `screen`, and `unreal_handover` events the
+        page follows. With no Unreal engine open, opening starts the editor's
+        machine directly and waits for it as `engine_start` does.
+
+        Raises:
+            Refused: 400 for an action that is neither, or a tier with `close`; and as the service does.
+        """
+        if action not in ("open", "close"):
+            raise Refused(400, "`action` is open or close.")
+        if action == "close" and tier:
+            raise Refused(400, "`tier` is for open only: closing goes back to Unreal Engine's machine without a GPU.")
+        began = time.monotonic()
+        if action == "open":
+            answer = self.sessions.open_unreal_editor(turn.user, turn.project_id, (tier or "").strip() or None)
+        else:
+            answer = self.sessions.close_unreal_editor(turn.user, turn.project_id)
+        handover = answer["handover"]
+        if handover is None:
+            turn.event("engine", {"engine": answer["engine"]})
+            engine = self.awaited_engine(turn, answer["engine"])
+            if engine["status"] == "running":
+                self.show_on_screen(turn, engine["id"], UNREAL_VIEW)
+            told = {
+                "engine_id": engine["id"], "picture": engine.get("picture"),
+                "state": "done" if engine["status"] == "running" else engine["status"],
+                "seconds": round(time.monotonic() - began, 1),
+                "note": "Unreal Engine was not open, so it started with the Unreal Editor, which streams to the "
+                "person's Unreal view; open the project with unreal_open or make one with unreal_new."
+                if engine["status"] == "running" else f"Unreal Engine is {engine['status']}; check engine_list in a minute.",
+            }
+            return Result(json.dumps(told), f"The Unreal Editor is {'starting' if engine['status'] != 'running' else 'open'}")
+        deadline = time.monotonic() + UNREAL_EDITOR_WAIT_SECONDS
+        while handover.get("state") not in HANDOVER_OVER and time.monotonic() < deadline:
+            if turn.stopped.wait(UNREAL_EDITOR_POLL_SECONDS):
+                break
+            handover = self.sessions.owned_project(turn.user, turn.project_id).get("unreal_handover") or handover
+        state = handover.get("state")
+        opening = handover.get("to") == PICTURE_STREAM
+        engine = next(
+            (one for one in self.sessions.engines(turn.user, turn.project_id) if one["app"] == "unreal" and one["status"] in OPEN),
+            None,
+        )
+        if state == "done":
+            note = (
+                "The Unreal Editor is open and streams to the person's Unreal view. Screenshots and the editor's "
+                "renders work now. It costs more an hour than building without a picture: when they are done "
+                "watching, offer to close it (unreal_editor close)."
+                if opening else NO_PICTURE_NOTE
+            )
+            summary = "The Unreal Editor is open" if opening else "The Unreal Editor is closed"
+        elif state == "failed":
+            note = f"It did not switch machines: {handover.get('error')} Tell the person in a line."
+            summary = "The Unreal Editor did not " + ("open" if opening else "close")
+        else:
+            note = (
+                f"It is still switching machines ({state}); that goes on by itself and the person's screen follows. "
+                "Check engine_list in a minute rather than waiting."
+            )
+            summary = "The Unreal Editor is still " + ("opening" if opening else "closing")
+        told = {
+            "engine_id": engine["id"] if engine else handover.get("engine_id"),
+            "picture": engine.get("picture") if engine else None,
+            "state": state,
+            "seconds": round(time.monotonic() - began, 1),
+            "note": note,
+        }
+        return Result(json.dumps(told), summary, ok=state != "failed")
+
+    def tool_unreal_preview(
+        self,
+        turn: Turn,
+        engine_id: str,
+        what: str,
+        caption: str,
+        file: str | None = None,
+        asset: str | None = None,
+        name: str | None = None,
+    ) -> Result:
+        """Picture an asset or the open level on an Unreal machine, and show it as a card the Game view shows too.
+
+        Every value the model chose is checked here before the machine is
+        asked, and quoted for its shell all the same: `what` is one of
+        `UNREAL_PREVIEWS`; `file` a path inside the project's folder
+        (`folder_path`), relative to it; `asset` a path under `/Game/` of
+        `UNREAL_ASSET_PATH`'s characters with no `..`; and `name` a slug of
+        `PREVIEW_SLUG`. The machine's command
+        (`selkies-modal-unreal-preview`, run from the project's folder)
+        renders the asset in Blender on the CPU, exports an Unreal asset to
+        render it, or draws the level's map from the editor's report of its
+        actors, and answers with the picture's path as its last line, which
+        must be inside the project's folder before it is read. The picture
+        is shown as every preview is (`prepared`, `previewed`), marked
+        `board` with its kind.
+
+        Raises:
+            Refused: 400 for a value refused here, and as `running_unreal`, `prepared`, and `folder_path` do.
+        """
+        row = self.sessions.running_unreal(turn.user, turn.project_id, engine_id)
+        sandbox = row["sandbox_id"]
+        if what not in UNREAL_PREVIEWS:
+            raise Refused(400, f"`what` is one of {', '.join(UNREAL_PREVIEWS)}.")
+        words = caption.strip()
+        if not words:
+            raise Refused(400, "Say in `caption` what the picture shows, in a line the person reads.")
+        folder = project_folder(turn.project_id)
+        given_file, given_asset, given_name = (file or "").strip(), (asset or "").strip(), (name or "").strip()
+        if what == "overview":
+            if given_file or given_asset:
+                raise Refused(400, "An overview maps the open level: it takes no file or asset.")
+            argv = [UNREAL_PREVIEW_COMMAND, "overview"]
+        else:
+            if bool(given_file) == bool(given_asset):
+                raise Refused(400, "An asset's picture names one thing: `file`, a file in the project's folder, or `asset`, a /Game/ path.")
+            if given_file:
+                inside = folder_path(given_file, folder)
+                if not inside:
+                    raise Refused(400, "Name the file to picture, in the project's folder.")
+                argv = [UNREAL_PREVIEW_COMMAND, "asset", inside]
+            else:
+                if not UNREAL_ASSET_PATH.fullmatch(given_asset) or ".." in given_asset.split("/"):
+                    raise Refused(400, "An Unreal asset is named by its path under /Game/, like /Game/Characters/Hero.")
+                argv = [UNREAL_PREVIEW_COMMAND, "unreal-asset", given_asset]
+            if given_name:
+                if not PREVIEW_SLUG.fullmatch(given_name):
+                    raise Refused(400, "A picture's name is lowercase letters, digits, and hyphens, at most 40, like red-dragon.")
+                argv += ["--name", given_name]
+        command = f"cd {shlex.quote(folder)} && {shlex.join(argv)}"
+        status, output = self.sessions.launcher.exec(sandbox, command, UNREAL_PREVIEW_SECONDS[what])
+        made = last_json(output)
+        if made is None or made.get("ok") is not True:
+            error = str((made or {}).get("error") or "").strip()[:500] or (
+                f"the picture was not made (status {status}): {output.strip()[-300:] or 'no answer'}"
+            )
+            told = {"engine_id": engine_id, "error": error}
+            if status == UNREAL_PREVIEW_NO_EDITOR:
+                editor = self.editor_state(sandbox)
+                told["note"] = editor_note(editor) if editor else "The editor is not answering; unreal_mcp status says why."
+            return Result(json.dumps(told), f"No picture: {error}"[:200], ok=False)
+        pictures = [made.get("picture"), made.get("sheet")]
+        try:
+            chosen = [folder_path(str(path), folder) for path in pictures if isinstance(path, str) and path]
+        except Refused:
+            chosen = []
+        if not chosen or not all(chosen):
+            return Result(json.dumps({"engine_id": engine_id, "error": "The machine named no picture in the project's folder."}),
+                          "No picture was made", ok=False)
+        scratch = f"{PREVIEW_SCRATCH}/{uuid.uuid4().hex[:12]}"
+        try:
+            files = [self.prepared(sandbox, folder, inside, "image", f"{scratch}/{index}", False) for index, inside in enumerate(chosen)]
+        finally:
+            self.sessions.launcher.exec(sandbox, f"rm -rf {shlex.quote(scratch)}", EXEC_SECONDS)
+        result = self.previewed(turn, engine_id, words, files, False, False, None, None, board=what)
+        facts = {key: made[key] for key in UNREAL_PREVIEW_FACTS if key in made}
+        if isinstance(result.content, str):
+            result.content = json.dumps({**json.loads(result.content), "made": facts})
+        return result
 
     def editor_state(self, sandbox_id: str, wait: float = 0) -> dict[str, Any] | None:
         """What an Unreal machine says its editor is doing (`selkies-modal-unreal-mcp status`), waiting `wait` seconds for it to answer.

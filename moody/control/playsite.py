@@ -35,6 +35,9 @@ What a request may reach is the point of this module, and is checked in this
 order, before a byte is read:
 
 - **The method.** GET and HEAD alone; any other is 405.
+- **The health check.** `/healthz` answers 200 `ok`, never stored, with no
+  lookup and no file read: an operator's check that an address (the custom
+  domain `app.py` attaches) reaches the site.
 - **The link.** The first part of the path is a link's id of the shape
   `GAME_SHARE` fixes, or 404 with no lookup; an id that plays no live build
   (unknown, stopped, not published yet) is 404, and a client past its lookups
@@ -112,6 +115,9 @@ Folders = Callable[[str, str], tuple[str, str | None] | None]
 CHUNK = 1024 * 1024
 # The page a link's own address opens
 INDEX = "index.html"
+# The path that answers `ok` with no lookup and no file, by which an operator checks that an address reaches the site
+# (a custom domain, before players are sent to it); no link's id has its shape (`GAME_SHARE`)
+HEALTH = "/healthz"
 # The content type of each kind of file a build holds, by suffix; any other is `OCTETS`, which also covers the
 # containers and data (`.ucas`, `.utoc`, `.pak`, `.bin`, `.data`) and a `.br` asked for by its own name
 TYPES = {
@@ -338,6 +344,9 @@ def create_site(root: Path, lookup: Lookup, named: Named | None = None) -> ASGIA
             return
         if scope["method"] not in ("GET", "HEAD"):
             await plain(send, 405, "Only GET and HEAD are answered.", [("allow", "GET, HEAD")])
+            return
+        if scope["path"] == HEALTH:
+            await plain(send, 200, "ok", [("cache-control", "no-store")])
             return
         share, slash, inside = scope["path"].removeprefix("/").partition("/")
         if not GAME_SHARE.fullmatch(share):
