@@ -132,6 +132,20 @@ def test_actors_of_no_known_size_are_dots_and_the_environment_is_named_by_kind()
     assert plan.environment == ["sun", "sky", "fog"] and plan.sun_yaw == 135
 
 
+def test_a_sky_dome_mesh_is_environment_and_does_not_set_the_extent() -> None:
+    dome = {
+        "class": "StaticMeshActor", "label": "SM_SkySphere", "location": [0, 0, 0],
+        "bounds": {"origin": [0, 0, 0], "extent": [1638400, 1638400, 1638400]},
+    }
+    floor = {
+        "class": "StaticMeshActor", "label": "Floor", "location": [0, 0, 0],
+        "bounds": {"origin": [0, 0, 0], "extent": [2000, 2000, 10]},
+    }
+    plan = preview_overview.planned({"level": "/Game/L", "actors": [dome, floor]})
+    assert [thing.label for thing in plan.things] == ["Floor"] and plan.environment == ["sky"]
+    assert preview_overview.draw({"level": "/Game/L", "actors": [dome, floor]}, 400)[1]["extent_m"] == [40.0, 40.0]
+
+
 def test_an_empty_level_is_still_a_map() -> None:
     picture, shown = preview_overview.draw({"world": "Untitled_1", "actors": []}, 400)
     assert shown["actors"] == 0 and shown["extent_m"] == [10.0, 10.0]

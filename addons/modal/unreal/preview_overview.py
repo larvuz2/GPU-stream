@@ -62,6 +62,8 @@ ENVIRONMENT = {
     "DirectionalLight": "sun", "SkyAtmosphere": "sky", "BP_Sky_Sphere_C": "sky", "SkyLight": "sky light",
     "ExponentialHeightFog": "fog", "VolumetricCloud": "clouds",
 }
+# A mesh that is the sky itself, kilometers across around the level, which a template places as a plain mesh actor
+SKY_DOME = re.compile(r"sky[ _-]?(sphere|dome)", re.IGNORECASE)
 # The engine's basic shapes at scale 1, centered on their pivot: which outline, and its size in centimeters
 BASIC_SHAPES = {
     "/Engine/BasicShapes/Cube.Cube": ("box", (100.0, 100.0, 100.0)),
@@ -209,11 +211,11 @@ def planned(scene: dict) -> Plan:
         if kind_name in MACHINERY or (kind_name == "Brush" and actor.get("name") in ("Brush_0", "Brush0", None)):
             continue
         location, rotation = triple(actor.get("location")), triple(actor.get("rotation"))
-        if kind_name in ENVIRONMENT:
+        if kind_name in ENVIRONMENT or SKY_DOME.search(" ".join((label, str(actor.get("mesh") or "")))):
             if kind_name == "DirectionalLight" and sun_yaw is None:
                 sun_yaw = rotation[1]
-            if ENVIRONMENT[kind_name] not in environment:
-                environment.append(ENVIRONMENT[kind_name])
+            if ENVIRONMENT.get(kind_name, "sky") not in environment:
+                environment.append(ENVIRONMENT.get(kind_name, "sky"))
             continue
         kind = kind_of(actor)
         bounds = actor.get("bounds") if isinstance(actor.get("bounds"), dict) else None
