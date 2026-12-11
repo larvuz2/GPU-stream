@@ -55,7 +55,8 @@ adapts no exposure, and in 5.9 it took no exposure setting either:
 measured 13 against the game's 139 in mean brightness, whatever bias or method
 it was given), so `unreal_tool.py` brightens them. Where no copy arrives, the play viewport's high-resolution screenshot
 is taken instead, seldom, since each stalls the editor for seconds; like a render it returns at once, and writes a marker file
-when it is done.
+when it is done. `play` starts the same Play In Editor for the person in the Unreal view, with nothing driving the
+player, and `play_state` says when the player controls its pawn, which `selkies-modal-unreal-tool new --play` waits for.
 """
 
 from __future__ import annotations
@@ -880,6 +881,34 @@ def playtest(
     return {"level": editor_world().get_path_name(), "seconds": seconds, "rate": rate, "blueprints_with_errors": failing}
 
 
+def play() -> dict:
+    """Start Play In Editor on the open level for the person in the Unreal view, and return at once.
+
+    The play session runs in the level viewport the editor streams, so the
+    person controls the player there; nothing drives it, unlike a playtest.
+    Blueprints that do not compile are played past, as a person's "play
+    anyway" would (`play_past_blueprint_errors`), and named. `play_state`
+    says when the player is in control.
+    """
+    level = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+    if PLAYING or level.is_in_play_in_editor():
+        return {"already_playing": True, "blueprints_with_errors": []}
+    failing = play_past_blueprint_errors()
+    level.editor_request_begin_play()
+    return {"already_playing": False, "blueprints_with_errors": failing, "level": editor_world().get_path_name()}
+
+
+def play_state() -> dict:
+    """Whether a play session runs, and whether its first player controls a pawn: the game is playable."""
+    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world()
+    if world is None:
+        return {"playing": False, "controlled": False}
+    pawn = unreal.GameplayStatics.get_player_pawn(world, 0)
+    controller = unreal.GameplayStatics.get_player_controller(world, 0)
+    controlled = pawn is not None and controller is not None and controller.get_controlled_pawn() == pawn
+    return {"playing": True, "controlled": controlled, "pawn": pawn.get_class().get_name() if pawn is not None else None}
+
+
 def keep(end_play: bool = True) -> dict:
     """Save every change the editor holds unsaved, and say which project and level are open.
 
@@ -954,6 +983,8 @@ TOOLS = {
     "import_files": import_files,
     "health": health,
     "playtest": playtest,
+    "play": play,
+    "play_state": play_state,
 }
 
 

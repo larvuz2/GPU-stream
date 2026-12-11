@@ -29,6 +29,9 @@
  * pictures made for it, is none of these: it is there to look at and play, so it has no foot at
  * all, neither a button nor a line about locking in, and never counts down.
  *
+ * A card that names a game's templates (`unreal_templates`) is drawn as the one instant pick it
+ * reads as (`unrealTemplates.ts`), and keeps its own kind on the frame for the stylesheet.
+ *
  * An input may hold the card open while it is at work (`Card.hold`): a file on its way to the
  * library is not yet the input's value, so until it is in the card says so in place of locking
  * in an answer without it.
@@ -58,6 +61,7 @@ import { HtmlCard } from './HtmlCard';
 import { LockBar } from './LockBar';
 import { NodeView } from './NodeView';
 import { instantOf, readTree, type UiData, type UiMedia } from './tree';
+import { cardOf } from './unrealTemplates';
 import './ui.css';
 
 /** Props of {@link UiCard}. */
@@ -94,7 +98,8 @@ export interface UiCardProps {
  * @param props The component's props.
  * @returns The card.
  */
-export function UiCard({ ui, locked, live, onSubmit, draft, onUpload, decide }: UiCardProps) {
+export function UiCard({ ui: given, locked, live, onSubmit, draft, onUpload, decide }: UiCardProps) {
+  const ui = cardOf(given);
   const title = useId();
   const [touches, setTouches] = useState(0);
   const asks = asksAnything(ui);
@@ -112,7 +117,7 @@ export function UiCard({ ui, locked, live, onSubmit, draft, onUpload, decide }: 
       onKeyDownCapture={touch}
       onFocusCapture={touch}
       aria-labelledby={title}
-      data-kind={ui.kind}
+      data-kind={given.kind}
       data-locked={locked !== null}
       data-ui={ui.ui_id}
     >

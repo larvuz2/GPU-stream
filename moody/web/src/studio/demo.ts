@@ -98,7 +98,8 @@
  * `webhook-only` is the film on a server without a Discord application, which connects Discord by
  * a pasted webhook alone. `sign-in-unfinished` is the film where nobody finishes a hosted network's
  * sign-in page, so a return from one connects nothing, and `reconnect` the film with an Instagram
- * account its network stopped taking posts from.
+ * account its network stopped taking posts from. `unreal-templates` opens on a new Unreal game whose
+ * agent offers its six templates on one card, a press from a game to play (`demoOpenings.ts`).
  * The account's secrets are kept as names alone (`demoSecrets.ts`).
  *
  * Every project starts with no socials, and the server connects Discord both ways but offline and
@@ -228,7 +229,16 @@ import {
 } from './demoKit';
 import { demoBilling, demoRate, demoRates, demoTurnCredits } from './demoBilling';
 import { demoSecrets } from './demoSecrets';
-import { asksWorld, chosenKind, kindCard, openingTurn, worldTurn } from './demoOpenings';
+import {
+  UNREAL_START_PROJECT,
+  asksWorld,
+  chosenKind,
+  kindCard,
+  openingTurn,
+  unrealStartOpening,
+  unrealStartProject,
+  worldTurn,
+} from './demoOpenings';
 import type { SocialReturn } from './SocialsPanel';
 import {
   FILM_DISCIPLINES,
@@ -2318,7 +2328,14 @@ export function createDemoControlPlane(
   // When the film's machine came up: long enough ago, in the `time-limit` scene, to be near its limit.
   const filmRunning = scene === 'time-limit' ? opened - MACHINE_LIMIT + 9 * MINUTE + 30 * SECOND : opened - 11 * MINUTE;
   const fresh = scene === 'empty' || scene === 'guest' || scene === 'guest-refused';
-  let projects = fresh ? [] : [...(movie ? [movieProject(opened)] : []), ...demoProjects(opened)];
+  const unrealStart = scene === 'unreal-templates';
+  let projects = fresh
+    ? []
+    : [
+        ...(movie ? [movieProject(opened)] : []),
+        ...(unrealStart ? [unrealStartProject(opened)] : []),
+        ...demoProjects(opened),
+      ];
   const libraries = new Map<string, Asset[]>([['demo-film', filmLibrary(opened)]]);
   const filmSimulation: Simulation = {
     id: 'demo-engine-1',
@@ -2997,6 +3014,9 @@ export function createDemoControlPlane(
 
   if (movie) {
     play(MOVIE_PROJECT, atLimit ? movieSoFar(opened, limits()) : movieOpening(opened));
+  }
+  if (unrealStart) {
+    play(UNREAL_START_PROJECT, unrealStartOpening(opened));
   }
 
   /**

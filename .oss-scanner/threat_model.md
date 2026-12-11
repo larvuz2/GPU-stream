@@ -249,6 +249,15 @@
   in the service and the agent before anything is started or charged; browser-tab engines and the in-browser game
   are not gated. A refused step tells the agent only that it waits on the person, so the model is never the one to
   speak of money.
+- Moody's new Unreal game (`moody/control/agent.py`, `Agent.tool_unreal_new`): the agent's one tool that runs a
+  machine command built from model-chosen values, `selkies-modal-unreal-tool new TEMPLATE NAME --play`, on the
+  project's own Unreal engine, from the project's folder. Both values are checked in the control plane before any
+  machine is asked: the template by comparison against the ids of the registry (`addons/modal/unreal/templates.json`),
+  the name against `[A-Za-z][A-Za-z0-9_]{0,19}`, and both are shell-quoted, so a model steered by what it reads can
+  pick only a listed template and a plain folder name, never a path, an option, or a second command. The engine it
+  starts where none runs goes through the same start as `engine_start`, with its plan and credit refusals. The
+  template card (`unreal_templates`) is a `ui` event whose answer is an ordinary locked-card message, read as data
+  and checked again by `unreal_new`.
 - Moody's acceptance of Epic's license for Unreal Engine (`moody/control/service.py`,
   `Sessions.unreal_license_needed`, `Sessions.accept_unreal_license`; `GET /v1/me`'s `unreal_license` and
   `POST /v1/me/licenses/unreal`; the table `license_acceptances`): the hosted engine is used under Moody's own Terms,

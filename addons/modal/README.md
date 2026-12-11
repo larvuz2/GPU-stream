@@ -40,8 +40,9 @@ writes after you approve it in a browser.
 | `down` | Stops a session, with the scene Blender has open kept for the next one, and CADCraft's unsaved drawings saved |
 | `drive-login` | Opens Google's sign-in on a Nuke session's screen and keeps the Drive access it grants as a Modal Secret, which `up --secret` hands to a session as rclone's `gdrive:` |
 | `build` | Builds the image without starting a session |
+| `unreal-templates` | Builds the store of pre-built game templates for the Unreal image's editor on a GPU machine, then the Unreal image with it (A new project from a template, under Unreal) |
 
-Every command but `ls` and `build` takes `--name` (`blender` unless given), so
+Every command but `ls`, `build`, and `unreal-templates` takes `--name` (`blender` unless given), so
 several sessions run side by side under names of their own.
 
 ```bash
@@ -1164,6 +1165,99 @@ and the editor leaves a fifth of them to itself and the stream. A Studio (T4)
 machine so runs 16 compilers where it would run 5, and builds the same slice of
 a cold shader cache in 48 s rather than 120 s. `unreal/open.sh` has the command
 line and where each flag comes from.
+
+### A new project from a template
+
+```bash
+selkies-modal-unreal-tool new racing Speedway --play
+```
+
+makes `Speedway/Speedway.uproject` in the session's project folder from one
+of six game templates, opens it in the editor, and with `--play` starts Play
+In Editor in the streamed viewport, so the person in the Unreal view drives
+the car at once while the agent keeps the editor, and its Unreal MCP, for
+editing. It prints one line of JSON: `ok`, `project_path`, `template`,
+`prebuilt`, `playing`, `seconds` (`copy`, `open`, `play`), and `error`, a
+plain sentence, where it failed (status 1). A name Unreal does not take for a
+project (a letter, then letters, digits, and underscores, 20 at most) and a
+folder that exists are refused before anything is made.
+
+The templates are listed once, in `unreal/templates.json`, which the control
+plane and the studio read too: each with an `id` that does not change, a
+name and a line in Moody's words, Epic's template folder, its variant, and
+the words that suggest it.
+
+| `id` | Epic's template | Variant |
+| --- | --- | --- |
+| `third-person` (the default) | `TP_ThirdPersonBP` | none |
+| `top-down` | `TP_TopDownBP` | none |
+| `racing` | `TP_VehicleAdvBP` | `Timetrial` |
+| `shooter` | `TP_FirstPersonBP` | `ArenaShooter` (its pack is `Variant_Shooter`) |
+| `platformer` | `TP_ThirdPersonBP` | `Platforming` |
+| `side-scroller` | `TP_ThirdPersonBP` | `SideScroller` |
+
+A variant exists only as content packs Epic's New Project wizard adds to the
+Blueprint template, so `unreal/templates.py` assembles one as the wizard does
+to the files, without its window: the template copied without what its
+`TemplateDefs.ini` ignores, its name replaced by the project's in its config,
+a `ProjectID` of its own, and each shared pack's files (its
+`FeaturePack/manifest.json`) copied under `Content/<pack's folder>/`, a World
+Partition level's actors and objects under `Content/__ExternalActors__/` and
+`Content/__ExternalObjects__/` beside it. A variant's project opens and plays
+on the variant's level.
+
+**The store.** `addons/modal/selkies-modal unreal-templates` builds each
+template once on a GPU machine (`unreal/templates_store.py`): assembled,
+opened in the editor, played, left until its shader compilers are idle,
+saved, and closed, then kept with the derived data cache it compiled under
+`shared/unreal/templates/<version>-<changelist>/` on the Volume. It then
+builds the Unreal image, which copies the store into `/opt/unreal-templates`
+as a layer above the editor's (`templates_layer`). `new` copies the store's
+project for the running engine, with the editor's own folders
+(`Intermediate`, `Saved` without its logs), and `selkies-modal-unreal-open`
+reads the store's cache as a read-only shared layer of the editor's cache,
+so nothing the store compiled is compiled again. Where the image has no store
+for its engine (a new engine, before `unreal-templates` has run for it), `new`
+assembles from Epic's templates and says so in a `note`. Run
+`unreal-templates` after `unreal-editor`, then deploy the control plane.
+
+Measured on a T4 machine (`--cpu 8 --memory 32768`). Each row is one run of
+`selkies-modal-unreal-tool new <template> <name> --play` with the workspace's
+own cache moved aside, so only the store's cache could serve it. The seconds
+are the command's own `seconds`: `copy` until the project folder is written,
+`open` until the editor's Remote Control answers, and `play` until the
+player's controller possesses the pawn. Shaders are the count the editor's log
+reported compiling.
+
+| Template | Source | copy s | open s | play s | Shaders compiled |
+| --- | --- | --- | --- | --- | --- |
+| third-person | assembled (no store), first open on a fresh machine | 0.7 | 101.2 | (see below) | 334 |
+| third-person | assembled (no store), machine already warm | 1.0 | 65.4 | 0.4 | 334 |
+| third-person | store in the image, first open on a fresh machine | 2.4 | 56.8 | 0.7 | 0 |
+| third-person | store | 1.3 | 47.2 | 0.4 | 0 |
+| top-down | store | 1.3 | 49.0 | 0.4 | 0 |
+| racing | store | 0.9 | 51.3 | 0.7 | 0 |
+| shooter | store | 1.5 | 49.7 | 0.6 | 0 |
+| platformer | store | 1.4 | 53.3 | 0.4 | 0 |
+| side-scroller | store | 1.3 | 44.6 | 0.6 | 0 |
+
+The first-open row was taken by a script on a machine started minutes
+earlier. That script's play check failed, so its play figure is not used. The
+editor's log shows Play In Editor starting about 5 s after "Total Editor
+Startup", which was 84.1 s. Of each open, about 12 to 15 s is the editor
+looking for platform SDKs and devices at start, and up to 17 s passes before
+its first log line on a fresh machine. A machine reaches a listening Selkies
+in 30 s of `up`'s 47 s. The store for six templates is 1.6 GB, and its whole
+cache is 32 MB. Each stored project is larger than an assembled one (about
+260 MB against about 130 MB) because it keeps its `Intermediate` folder and
+its cooked shader maps.
+
+Two ways to play were measured. Play In Editor answered within a second of
+being asked. Launching the same project as a game (`-game`) with Pixel
+Streaming loaded its map 25.4 s after launch, and the streamer joined
+signaling about 5 s after that. A game is a second process beside the editor
+the agent edits in, and an edit reaches it only after a relaunch, so `--play`
+is Play In Editor.
 
 ### Rendering a sequence
 

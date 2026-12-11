@@ -184,6 +184,9 @@ def carried(base: modal.Image) -> modal.Image:
     made = made.add_local_file(HERE.parent / "game.json", "/root/game.json")
     for module in MODULES:
         made = made.add_local_file(HERE / module, f"/root/{module}")
+    # The pre-built Unreal templates (`agent.unreal_templates`), read from their one home beside the machine command
+    # that copies them, never kept a second time in this folder
+    made = made.add_local_file(REPO / "addons" / "modal" / "unreal" / "templates.json", "/root/unreal_templates.json")
     for name in DEFINITIONS:
         if (HERE.parent / name).is_dir():
             made = made.add_local_dir(HERE.parent / name, f"/root/{name}")
