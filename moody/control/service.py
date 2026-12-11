@@ -1702,13 +1702,17 @@ class Sessions:
 
         They are with a plan (`public_plan`), and for an account that is
         exempt: a team address (`Config.team_emails`), or one an operator
-        marked `plan_free`. Engines in the person's own browser tab and the
+        marked `plan_free`. A deployment that cannot sell a plan
+        (`Config.billing` is off: no Stripe keys) asks for none, since
+        nobody could get one; an account's credits still pay for what it
+        runs. Engines in the person's own browser tab and the
         in-browser game need none, since they cost nothing; neither do
         pictures, writing, or the conversation, which the sign-up credits pay
         for.
         """
         return (
-            self.public_plan(profile) is not None
+            not self.config.billing
+            or self.public_plan(profile) is not None
             or bool(profile.get("plan_free"))
             or str(profile.get("email") or "").lower() in self.config.team_emails
         )

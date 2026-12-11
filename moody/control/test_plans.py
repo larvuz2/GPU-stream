@@ -3,14 +3,16 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """What needs a plan (`Sessions.has_plan`): cloud engines, the agent's workspace, and video; and what the agent is told of a step that waits on one, or on credits.
 
-The accounts here are not exempt (`FakeStore.plan_free` off), so the gate is
-the one a new account meets. What the agent is told is read from the tool
+The accounts here are not exempt (`FakeStore.plan_free` off) and the
+deployment sells plans (`selling`), so the gate is the one a new account
+meets; a deployment that sells none asks for none. What the agent is told is read from the tool
 results the scripted model is sent, and what the page is shown from the
 project's log.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from types import SimpleNamespace
 
@@ -18,7 +20,7 @@ from scripted_fal import VIDEO
 from scripted_treg import PICTURE
 from service import OUT_OF_CREDITS_CALL, PLAN_NEEDED, PLAN_NEEDED_CALL
 from test_api import (
-    ALICE, Tab, auth, events, fal_catalog, message, new_project, reply, say, studio, tool_results, treg_catalog, turn_state, use,
+    ALICE, STRIPE_KEY, WEBHOOK_SECRET, Tab, auth, events, fal_catalog, message, new_project, reply, say, studio, tool_results, treg_catalog, turn_state, use,
 )
 
 # The backends a test runs on, which pytest finds by name in this module
@@ -31,7 +33,14 @@ PAGE_MONEY_WORDS = ("out of credits", "choose a plan", "top up", "add credits", 
 def without_plan(studio: SimpleNamespace) -> dict:
     """The studio for an account a new sign-up is: no plan, not exempt; returns a project of it."""
     studio.store.plan_free = False
+    selling(studio)
     return new_project(studio.client)
+
+
+def selling(studio: SimpleNamespace, sells: bool = True) -> None:
+    """Have the studio's deployment sell plans, as one with Stripe's keys does, or sell none."""
+    keys = (STRIPE_KEY, WEBHOOK_SECRET) if sells else ("", "")
+    studio.sessions.config = dataclasses.replace(studio.sessions.config, stripe_key=keys[0], stripe_webhook_secret=keys[1])
 
 
 def limits_shown(studio: SimpleNamespace, project_id: str) -> list[str]:
@@ -70,6 +79,14 @@ def test_a_cloud_engine_and_a_video_refuse_without_a_plan_and_run_with_one(studi
 def test_an_exempt_account_opens_engines_without_a_plan(studio):
     film = without_plan(studio)
     studio.store.profiles[ALICE.id]["plan_free"] = True
+    started = studio.client.post(f"/v1/projects/{film['id']}/engines", headers=auth("alice-token"), json={"app": "blender", "tier": "cpu"})
+    assert started.status_code == 200, started.text
+
+
+def test_a_deployment_that_sells_no_plan_opens_engines_to_an_account_without_one(studio):
+    film = without_plan(studio)
+    selling(studio, False)
+    assert studio.client.get("/v1/me", headers=auth("alice-token")).json()["has_plan"] is True
     started = studio.client.post(f"/v1/projects/{film['id']}/engines", headers=auth("alice-token"), json={"app": "blender", "tier": "cpu"})
     assert started.status_code == 200, started.text
 

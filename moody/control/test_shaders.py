@@ -193,7 +193,7 @@ def test_the_agent_checks_shows_and_renders_a_shader_into_the_library_for_free(s
     assert png_size(picture) == (320, 180) and [kind for kind, _ in handed(results[still["id"]]["content"])] == ["text", "picture", "text"]
     (video,) = next(row for row in store.tables["assets"].values() if row["tag"] == "@rings-loop")["media"]
     assert (video["kind"], video["seconds"]) == ("video", 1.0) and video.get("thumb"), "a clip has its tile, drawn from its opening"
-    assert json.loads(handed(results[clip["id"]]["content"])[2][1])["seconds_per_frame"] > 0
+    assert json.loads(handed(results[clip["id"]]["content"])[2][1])["seconds_per_frame"] >= 0, "a frame this small can round to no time"
 
     refused = {**tool_results(model.requests[4]), **tool_results(model.requests[5])}
     for call, said in ((neither, "by name"), (not_a_shader, "not a shown shader")):

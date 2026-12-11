@@ -170,7 +170,8 @@ insert into invites (email, credits, note) values ('mara@example.com', 1000, 'fi
 
 It is read once, when the person first signs in. To let an account start cloud
 engines and make video without a plan (a tester, a partner), set its
-`profiles.plan_free` in the table editor.
+`profiles.plan_free` in the table editor. Until Stripe's keys are in the
+Secret below, no account is asked for a plan.
 
 **Modal.** Edit the Secret named `moody` (the deploy below needs it to exist)
 and set:
