@@ -1,6 +1,6 @@
 ---
 name: shaders
-description: Make shader art - a picture or a loop drawn by one GLSL fragment shader - that runs live in the person's browser beside the chat and renders to a still or a looping video kept in the library. Open it whenever a person asks for a shader, Shadertoy or GLSL code, generative or procedural art, a raymarched scene, an animated background or texture made in code, or a looping abstract visual. It holds how a subject is routed to a technique and a ready template, the library of tested GLSL functions a shader calls by name, and the shader_check and shader_render recipe.
+description: Make shader art - a picture or a loop drawn by one GLSL fragment shader - that runs live in the person's browser beside the chat and renders to a still or a looping video kept in the library. Open it whenever a person asks for a shader, Shadertoy or GLSL code, generative or procedural art, a raymarched scene, a landscape, sea, or sky drawn in code, an animated background or texture made in code, or a looping abstract visual. A p5.js sketch, a flow field, or a particle system with seed controls is algorithmic-art's.
 disciplines: all
 ---
 

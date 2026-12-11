@@ -1,6 +1,6 @@
 ---
 name: video
-description: Start and steer a video project by its kind. Open it in a Media project once the work goes past the kind's opening card, which the first turn's state carries. The project's format is its kind (Film & TV, Social Media, Vertical Shows, Commercials, Music Videos, Education, or Other), and each kind opens with one card of its own and follows its own default workflow. It holds what each kind means, the rule for the first turn (that kind's opening card, never a list of questions), and which reference and which workflow each kind starts from: a story generated shot by shot and cut together in the Cut Room, a music video built on its track, or footage edited by code for social and educational video.
+description: Start and steer a video project by its kind. Open it in a Media project (Film & TV, Social Media, Vertical Shows, Commercials, Music Videos, Education, or Other) once the work goes past the kind's opening card, which the first turn's state carries, for the workflow and the reference each kind starts from: a story generated shot by shot and cut in the Cut Room, a music video built on its track, or footage edited by code for social and educational video; for which engine edits by code; and before you choose topics or moments from what is rising on a platform.
 disciplines: media
 ---
 

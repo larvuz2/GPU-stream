@@ -1,6 +1,6 @@
 ---
 name: games
-description: Start and steer a game project by its kind (Three.js game, Unreal Engine game, World, or Game assets). Open it in a Games project once the work goes past the kind's opening card, which the first turn's state carries. It holds each kind's opening card and the Three.js path - the game on the Screen changed in place, its character with game_character, its world and look with game_world, a model from a picture with game_prop, its rules and sound with game_script, and how it plays with game_set - and sends Unreal games and Worlds to the unreal skill.
+description: Start and steer a Games project by its kind (Three.js game, Unreal Engine game, World, or Game assets) once the work goes past the kind's opening card, which the first turn's state carries. Open it for every change to the Three.js game playing on the Screen, made in place, never as an artifact: the person's own character (game_character), its world and look (game_world), a model from a picture (game_prop), rules, a score, enemies, and sound (game_script), and how it plays (game_set). Unreal games and Worlds go on in the unreal skill.
 disciplines: games
 ---
 
