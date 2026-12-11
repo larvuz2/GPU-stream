@@ -1604,7 +1604,7 @@ def test_a_first_visit_makes_a_profile_with_the_sign_up_credits(world):
         "max": {"turn_budget_usd": 100.0, "turn_limit": 1000},
     }
     assert me == {"id": ALICE.id, "email": ALICE.email, "name": "", "credits": CATALOG.signup_credits, "max_sessions": None, "limits": limits,
-                  "settings": {"video_hyperframes": False, "video_versions": False, **AGENT_DEFAULTS}, "plan": None, "has_plan": False,
+                  "settings": {"video_hyperframes": False, "video_versions": False, **AGENT_DEFAULTS}, "plan": None, "has_plan": True,
                   "own_key": None}
 
 

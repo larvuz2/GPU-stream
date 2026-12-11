@@ -1649,7 +1649,8 @@ project's `Game`) is shown and named as it is, and only plays no game.
   admin page still shows who was invited.
 - **Cloud engines, the agent's workspace, and video need a plan.** One check
   decides it (`Sessions.has_plan`): a plan, a team address, or an account an
-  operator marked `profiles.plan_free`. Without one, starting a machine (the
+  operator marked `profiles.plan_free`; a deployment without Stripe's keys
+  sells no plan and so asks for none. Without one, starting a machine (the
   panel, `POST /v1/sessions`, the agent's `engine_start` on a machine tier, or
   its workspace) and every video (`generate_video`, a video model through
   `fal_run` or `treg_call`) is refused 402 (`PlanNeeded`) before anything is

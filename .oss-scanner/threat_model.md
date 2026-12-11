@@ -243,7 +243,8 @@
   `MOODY_SECRET_KEY`, and only a few times a day per network; an account that was invited with credits keeps those
   instead, and accounts made before the grant keep what they have. Cloud engines, the agent's own cloud machine,
   and every video generation (`generate_video`, and `fal_run` and `treg_call` on a video tool) are refused with a
-  402 for an account with no plan (`has_plan`: a public plan, the admin's `plan_free`, or the team's domain), checked
+  402 for an account with no plan (`has_plan`: a public plan, the admin's `plan_free`, or the team's domain; a
+  deployment without Stripe's keys sells no plan and asks for none, credits still paying for what runs), checked
   in the service and the agent before anything is started or charged; browser-tab engines and the in-browser game
   are not gated. A refused step tells the agent only that it waits on the person, so the model is never the one to
   speak of money.
