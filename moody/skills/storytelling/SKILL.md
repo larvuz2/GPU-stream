@@ -1,6 +1,6 @@
 ---
 name: storytelling
-description: How a video's story holds attention from its first frame to the moment someone sends it to a friend, in five steps (stop, stay, feel, finish, send), each a rule with its source. It holds the rule above all others (a story the person brings is theirs; these rules shape how it is told, never what happens), the form every pitched concept takes (a format viewers know and the one thing in it they cannot predict, the question opened in two seconds and answered at the end, the retell line, what the sharer gets to say), the benefit ladder that tells an ad as the viewer's life, beats joined by but and therefore, every setup paid off, words people can picture, the six shapes a story can take, and the story check that the review agent scores. Read it before you pitch concepts, write a hook, a script, or a voiceover, plan or judge a cut, or hand the story agent a job.
+description: How a video's story holds attention from its first frame to the moment someone sends it to a friend, in five steps (stop, stay, feel, finish, send), each a rule with its source: the form every pitched concept takes, the hook, the benefit ladder that tells an ad as the viewer's life, beats joined by but and therefore, setups paid off, the six shapes a story can take, and the story check the review agent scores; a story the person brings stays theirs. Read it before you pitch concepts, write a hook, a script, or a voiceover, plan or judge a cut, or hand the story agent a job.
 disciplines: media, animation, games, writing, experiences
 ---
 

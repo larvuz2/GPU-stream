@@ -1,7 +1,7 @@
 ---
 name: soundcraft
 description: Make music and sound with the person as artist and producer. Write, arrange, and produce a song, score a film's cut, edit and mix a podcast, or design sound effects, in SoundCraft (a digital audio workstation) through its command channel, from the first questions (genre, tempo, key, mood, references, length, deliverable) to mixed and measured masters and stems. Use for every Music project in Moody Studio, and whenever someone wants to write, arrange, record into, edit, mix, master, or export audio, or needs music or sound for a film.
-disciplines: music, media
+disciplines: music, media, animation
 ---
 
 <!--

@@ -1,0 +1,85 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+# The skills Moody's agent takes from Anthropic's skills repository
+# (moody/skills-upstream), synced weekly and on request by
+# moody/control/upstream_skills.py, and proposed as a pull request titled and
+# described with what changed. Nothing reaches the default branch from here:
+# the skills' text is instructions the agent follows, so every update is
+# reviewed. A sync that refuses (a taken skill's license text changed or is
+# no longer Apache-2.0's, a taken skill gone upstream) fails the run, and a
+# maintainer runs the tool by hand once they have read why.
+#
+# Opening the pull request needs "Allow GitHub Actions to create and approve
+# pull requests" in the repository's Actions settings. A pull request opened
+# with the workflow's own token starts no other workflow, so its checks run
+# only once a maintainer closes and reopens it, unless the secret
+# MOODY_SKILLS_TOKEN holds a token (a GitHub App's, or a fine-grained one with
+# contents and pull requests write) that the push and the pull request are
+# made with instead.
+name: Moody skills from upstream
+
+on:
+  schedule:
+    - cron: "41 4 * * 2"
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Upstream branch, tag, or commit; the default branch's head when empty
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: moody-skills-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync and propose
+    if: github.event_name != 'schedule' || !github.event.repository.fork
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ secrets.MOODY_SKILLS_TOKEN || github.token }}
+
+      - name: Sync from upstream
+        env:
+          REF: ${{ inputs.ref }}
+        run: python3 moody/control/upstream_skills.py ${REF:+--ref "$REF"} --summary "${RUNNER_TEMP}/summary.md"
+
+      - name: Check the tree against the lock it wrote
+        run: python3 moody/control/upstream_skills.py --check
+
+      - name: Open a pull request with what changed
+        env:
+          GH_TOKEN: ${{ secrets.MOODY_SKILLS_TOKEN || github.token }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain -- moody/skills-upstream)" ]; then
+            echo "Nothing Moody takes changed upstream"
+            exit 0
+          fi
+          commit=$(python3 -c 'import json; print(json.load(open("moody/skills-upstream/lock.json"))["commit"])')
+          branch="moody/skills-upstream-${commit:0:12}"
+          if git ls-remote --exit-code --heads origin "${branch}" >/dev/null; then
+            echo "${branch} is proposed already"
+            exit 0
+          fi
+          title=$(head -n 1 "${RUNNER_TEMP}/summary.md")
+          tail -n +2 "${RUNNER_TEMP}/summary.md" > "${RUNNER_TEMP}/body.md"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --create "${branch}"
+          git add -- moody/skills-upstream
+          { echo "${title}"; echo; cat "${RUNNER_TEMP}/body.md"; } | git commit --quiet --file -
+          git push --quiet origin "${branch}"
+          gh pr create --base "${BASE}" --head "${branch}" --title "${title}" --body-file "${RUNNER_TEMP}/body.md"

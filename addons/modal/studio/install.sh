@@ -75,7 +75,9 @@ modules = {
     "pedalboard": "pedalboard", "pyloudnorm": "pyloudnorm", "librosa": "librosa", "soundfile": "soundfile",
     "scipy": "scipy.signal", "mido": "mido", "matplotlib": "matplotlib.pyplot", "cairosvg": "cairosvg",
     "reportlab": "reportlab.pdfgen.canvas", "pypdf": "pypdf", "python-pptx": "pptx", "python-docx": "docx",
-    "openpyxl": "openpyxl", "pandas": "pandas", "ezdxf": "ezdxf", "shapely": "shapely", "trimesh": "trimesh",
+    "openpyxl": "openpyxl", "pandas": "pandas", "pdfplumber": "pdfplumber", "pypdfium2": "pypdfium2",
+    "pdf2image": "pdf2image", "pytesseract": "pytesseract", "markitdown": "markitdown", "defusedxml": "defusedxml",
+    "ezdxf": "ezdxf", "shapely": "shapely", "trimesh": "trimesh",
     "scikit-image": "skimage", "jinja2": "jinja2", "pyyaml": "yaml", "tqdm": "tqdm",
 }
 for module in modules.values():

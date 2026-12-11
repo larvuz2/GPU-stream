@@ -1,7 +1,7 @@
 ---
 name: photocraft
-description: Make posters, key art, thumbnails, social images, and retouched or composited stills with the person as art director, in PhotoCraft through its command channel. Ask what the image is for, lay it out with hierarchy and type that reads, build it without destroying anything (smart objects, masks, adjustment layers, named groups), retouch and grade, combine generated images with photographs, and export for print and for each platform. Use whenever someone wants a poster, a cover, an ad, a thumbnail, a retouch, a cut-out, or a composite, and when a film or a 3D scene needs a still made or finished.
-disciplines: media, art, design, photography, animation, games, architecture
+description: Make and finish stills with the person as art director, in PhotoCraft through its command channel: posters, key art, covers (an album, a book, a podcast), thumbnails, ads, social images, retouched portraits and products, cut-outs, and composites of generated pictures with photographs, laid out with type that reads and exported for print and each platform. Use whenever someone wants one of these, or a film's frame or a 3D render made into a finished still; it is the skill for a poster or a cover over canvas-design wherever photographs, generated pictures, retouching, or print and platform sizes are involved.
+disciplines: media, music, art, design, photography, animation, games, architecture
 ---
 
 <!--

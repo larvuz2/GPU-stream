@@ -49,9 +49,14 @@ The Sandboxes are the launcher's (`addons/modal/sandbox.py`), which this image
 carries beside the code that calls it, with the scripts the session image is
 built from: the image a session runs is defined in one place, and the Sandbox
 this service starts is the one `selkies-modal up` starts (`launcher.py`). The
-agent's skills (`moody/skills`) and its subagents' definitions
+agent's skills (`moody/skills`, and `moody/skills-upstream`, the skills taken
+from Anthropic's repository with their files whole, about 10 MB, most of it
+fonts and schemas their scripts use) and its subagents' definitions
 (`moody/agents`) are carried too, read when a turn starts and when the API
-lists what a project is offered.
+lists what a project is offered. The launcher also gives `moody/skills-upstream`
+to the agent's workspace image, with `upstream_skills.py` to check it there
+(`with_skills` in `addons/modal/sandbox.py`), so the files a skill's text sends
+the agent to are the ones this image read it from.
 
 The image is made in two steps so that another app can stand on it:
 `packages` is what is installed (ffmpeg, with which a turn's worker makes the
@@ -75,8 +80,10 @@ import modal
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
-# The definitions the agent reads, each a directory of `moody/` carried beside the code under its own name
-DEFINITIONS = ("skills", "agents")
+# The definitions the agent reads, each a directory of `moody/` carried beside the code under its own name: Moody's
+# skills, those it takes from upstream with their lock and overlays (`definitions.read_upstream_skills`), and the
+# subagents
+DEFINITIONS = ("skills", "skills-upstream", "agents")
 MODULES = (
     "service.py",
     "account_secrets.py",
@@ -108,6 +115,8 @@ MODULES = (
     "game.py",
     "genui.py",
     "launcher.py",
+    # The check of the vendored skills, which the launcher runs on the agent's workspace image as it builds it
+    "upstream_skills.py",
     "generation.py",
     "treg.py",
     "relay.py",

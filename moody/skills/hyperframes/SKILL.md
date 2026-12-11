@@ -1,6 +1,6 @@
 ---
 name: hyperframes
-description: Make video in HyperFrames, an engine with no application to click, in which a video is written as HTML, CSS, and animation and rendered frame by frame to MP4. Start a project, bring in the library's footage, sound, and pictures, write the composition, check it, show its live preview on the engine's Screen, and render it, all with commands. Use it whenever a turn's state says a video edited by code is made in HyperFrames, which is the person's setting, and for titles, captions, charts, and motion design composed in code.
+description: Make video in HyperFrames, an engine with no application to click, where a video is written as HTML, CSS, and animation and rendered frame by frame to MP4: titles, captions, charts, and motion design composed in code, with the library's footage, sound, and pictures as layers. Open it only when the turn's state names HyperFrames as where video edited by code is made, which is the person's setting and never a question; a motion-graphics video is still the motion skill's, and a film's takes are cut in the Cut Room.
 ---
 
 <!--
@@ -58,9 +58,8 @@ say so in a line, name the setting, and do what was asked with this engine.
 5. **Render** when they have seen it, read the file's facts back, and show it with `preview`
    and a `version`.
 
-Checkpoints, always asked first: starting the engine (the page asks), any generated voice,
-music, or picture and its cost, replacing a version the person approved, and anything that
-leaves the studio.
+Checkpoints, always asked first: any generated voice, music, or picture, replacing a version
+the person approved, and anything that leaves the studio.
 
 ## The engine
 

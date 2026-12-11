@@ -1433,8 +1433,10 @@ first on PATH, so `python3` and `pip` in any session are it
 project's work needs it: video and pictures (NumPy, OpenCV, Pillow, MoviePy),
 words (faster-whisper, edge-tts, deep-translator), fetching (requests, yt-dlp),
 sound (Pedalboard, pyloudnorm, librosa), deliverables (Matplotlib, CairoSVG,
-ReportLab, pypdf, python-pptx, python-docx, openpyxl, pandas), and drawings
-and 3D (ezdxf, Shapely, trimesh, scikit-image). `studio/python.lock` pins
+ReportLab, pypdf, python-pptx, python-docx, openpyxl, pandas, and what the
+document skills taken from upstream read PDFs and documents with: pdfplumber,
+pypdfium2, pdf2image, pytesseract, markitdown, defusedxml), and drawings and
+3D (ezdxf, Shapely, trimesh, scikit-image). `studio/python.lock` pins
 every wheel by hash for the base image's Python, and the build fails unless
 each package imports (`studio/install.sh verify`). PyTorch and what runs on it
 are left out for their size; a session adds any package with `pip install`
@@ -1503,6 +1505,56 @@ about seven and four times the clip's length on four cores, the most Moody's
 `cpu` tier gives, most of it two speech models listening for swear words, so a
 long one is started with `selkies-modal-job`.
 `pytest addons/modal/cutroom` runs the tests of the scripts' own logic.
+
+## Skills taken from upstream
+
+The agent's own workspace runs the Cut Room's image, so that image carries the
+skills Moody takes from Anthropic's repository (`moody/skills-upstream`,
+`moody/skills/README.md`) and what their recipes call, in one layer of its own
+over the motion assets (`with_skills`, `skills/install.sh`):
+
+- **Their files**, at `/opt/moody-skills/<name>`, where the overlays tell the
+  agent to run them: copied from `moody/skills-upstream/anthropic`, owned by
+  root and read-only, executable where upstream's are. The build runs
+  `upstream_skills.py --check` on that copy against `lock.json`, so an image
+  holds exactly the tree the control plane reads the skills' text from. A
+  script writes into the project's folder, never beside itself.
+- **Programs:** LibreOffice's Writer, Calc, and Impress without their windows
+  (`soffice`; MPL-2.0) with the Carlito and Caladea faces (OFL-1.1,
+  Apache-2.0), Poppler's `pdftoppm`, `pdftotext`, and `pdfimages`
+  (GPL-2.0-or-later, already in the base image), qpdf (Apache-2.0), Tesseract
+  with its English model (Apache-2.0), and ImageMagick (`magick`, the
+  ImageMagick License), from the distribution. Pandoc and pdftk are not
+  installed, and the docx and pdf overlays say what to use instead. FFmpeg is
+  the base image's (a GPL-3.0-or-later build, with `libavcodec-extra`); no
+  second one is added.
+- **Node.js packages**, at `/opt/moody-skills-node`, on `NODE_PATH`, exactly
+  as `skills/package-lock.json` pins them: pptxgenjs, docx, react, react-dom,
+  react-icons, sharp, pdf-lib, and pnpm (linked into `/usr/local/bin`), on
+  HyperFrames' Node.js. MIT, but sharp (Apache-2.0, with libvips under
+  LGPL-3.0-or-later as a shared library) and JSZip (MIT or GPL-3.0-or-later,
+  taken as MIT). web-artifacts-builder's scripts fetch a project's own
+  packages from npm as they run, through the machine's proxy.
+- **Python packages**: the studio's (above), which every image carries.
+
+The layer adds about 1 GB to the image, most of it LibreOffice (about
+490 MB with what it needs beyond the base image) and the Node.js packages
+(221 MB, 85 MB of it react-icons). Its last step converts a document with the
+docx skill's own LibreOffice wrapper as the session's user, draws the PDF with
+`pdftoppm`, and loads every Node.js package from outside its folder; each
+part's version is listed by `cutroom versions`.
+
+A sync of upstream changes this layer, so it is built again like any change
+here: `addons/modal/selkies-modal modal deploy moody/control/app.py`, which
+carries the tree and its checker to the launcher, then
+`addons/modal/selkies-modal build --app cutroom`, or the next workspace waits
+for the build. The sync's pull request lists every program and package a
+skill's recipes call that changed; a test in
+`moody/control/test_upstream_skills.py` fails, with its name, on one the image
+does not install and the skill's overlay does not name as missing. To change
+a Node.js package, edit `skills/package.json` and run `npm install
+--package-lock-only` in that folder; to change a Python one, `studio/python.in`
+as above.
 
 ## HyperFrames
 

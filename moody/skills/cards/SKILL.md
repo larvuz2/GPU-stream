@@ -1,6 +1,6 @@
 ---
 name: cards
-description: Answer with an interactive card when the person should see, try, and decide rather than read and reply. A look tuned by sliders over the frame itself, a lead picked from portraits, a style chosen from boards, a poster taken apart into layers, a 3D model turned to its hero angle, a storyboard put in order, a budget read off a chart, or a small application of your own. Covers when a card beats a question or a preview and when neither is wanted, how to write one with show_ui, the catalog of components with worked examples, when to write custom HTML and its rules, and what comes back when the person locks a card in.
+description: Answer with an interactive card in the conversation (show_ui) when the person should see, try, and decide rather than read and reply: a look tuned by sliders over the frame, a lead picked from portraits, a style chosen from boards, takes compared by ear, a storyboard put in order, a poster taken apart into layers, a 3D model turned to its angle, a file to upload, or a delivery to look at. Open it before the first card you write yourself, for the components, custom HTML cards, and what comes back at lock-in. A page or an app to open beside the chat is an artifact, not a card.
 disciplines: all
 ---
 

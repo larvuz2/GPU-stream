@@ -198,7 +198,7 @@ the person is listening.
   person's to judge, every time.
 - **`generate_audio` speaks in the voices its `voice` parameter lists.** It takes no recording
   to copy a voice from.
-- **Nothing is posted for the person.**
+- **Nothing is posted unless the person asks** (`social_post`, the video skill's rule).
 - **Facts beyond the recording need a source.** Where the video explains something the footage
   and the notes do not show, hand `research` the claim before it is said.
 - **What the engine can fetch, cut, and render is its skill's to say.**

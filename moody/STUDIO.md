@@ -98,7 +98,14 @@ FilmCraft's commands. `moody/skills/motion` is a motion-graphics video drawn
 in code on the Cut Room from an idea, a script, or a voice-over, in a style
 made for the video or one of seven ready-made ones, with the plan the person approves before anything is drawn. How a production runs across engines and subagents is a
 skill of its own, offered to every project (`moody/skills/studio`), as is how
-to answer with an interactive card (`moody/skills/cards`).
+to answer with an interactive card (`moody/skills/cards`). Beside them are
+skills taken from Anthropic's skills repository, vendored unmodified under
+`moody/skills-upstream` and offered through an overlay of Moody's each: Word,
+PowerPoint, Excel, and PDF files (`docx`, `pptx`, `xlsx`, `pdf`), the design of
+a page (`frontend-design`, and `web-artifacts-builder` for a built app in
+Technology and Experiences projects), themes (`theme-factory`), art drawn by
+code (`canvas-design`, `algorithmic-art`), animated GIFs
+(`slack-gif-creator`), and team updates (`internal-comms`).
 `moody/skills/README.md` is the guide to writing another, and
 `moody/agents/README.md` to writing a subagent.
 
@@ -157,6 +164,11 @@ with `pip` for anything else for the session's length (`addons/modal/README.md`,
   migration `20261204100000_agent_workspace.sql`). A link the person pastes,
   a Google Drive share link among them, is downloaded there with
   `selkies-modal-download` (`addons/modal/download.py`), which every engine has too.
+  Its image also holds the skills taken from Anthropic's repository at
+  `/opt/moody-skills/<name>`, read-only and checked against their lock as it is
+  built, with what their recipes call: LibreOffice, Poppler, qpdf, Tesseract,
+  ImageMagick, and their Node.js packages on `NODE_PATH` (`with_skills`,
+  `addons/modal/README.md`, "Skills taken from upstream").
 - **One tool drives every engine.** An app's command channel is the launcher
   function named after it, `<app id>_call(sandbox, method, params=None,
   timeout=60) -> dict` in `addons/modal/sandbox.py` (`filmcraft_call`,
@@ -1103,7 +1115,13 @@ every step re-reads the whole session; the next turn resumes from the summary.
   context, its body when the agent opens it with `skill`, a reference file
   when the body sends the agent to it and the agent reads it with `read`.
   Which skills a project is offered is the discipline's (`skills_for`), and
-  the loop refuses to open any other.
+  the loop refuses to open any other. Skills taken from Anthropic's skills
+  repository are `moody/skills-upstream/anthropic/<name>/`, byte for byte
+  upstream's at the commit `moody/skills-upstream/lock.json` pins, each offered
+  through Moody's `moody/skills-upstream/overlays/<name>.md`, whose
+  description and disciplines are the ones read and whose text the agent reads
+  before upstream's (`read_upstream_skills`). Their scripts run in the agent's
+  workspace, never in the loop.
 - **Subagents** are `moody/agents/<name>.md`: front matter and a system
   prompt. The agent hands a subagent one job; it works in a context of its
   own with the tools its definition lists, several at once where the jobs are

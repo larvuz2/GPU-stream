@@ -1,6 +1,6 @@
 ---
 name: motion
-description: Make a motion-graphics video from an idea, a script, or a voice-over, drawn in code in the Cut Room in any style - one made for that video from the person's own pictures (a screenshot, a frame they like, a brand sheet, their artwork) or their words, or chosen from two or three directions drawn as frames - with every piece landing on the word that names it. Seven ready-made styles (a map story, bold kinetic words, an evidence board, a whiteboard sketch, a chart story, a paper theater, a shadow play) are the quickest start when one fits. Open it whenever a person wants a motion-graphics video, an animated explainer, or a story told in animation from an idea, a script, or a voice-over (a map story, kinetic type, a whiteboard explainer, data in motion, a fable or a history told with paper puppets or shadows, or any look of their own), and as the work of an Animation project whose format is Motion graphics begins. It holds how a style is found and shown before work starts, the rule that a video is vertical unless the person asks for horizontal and as long as its story, the plan the person approves before anything is drawn, the commands (`cutroom motion`), and where the guides to making a style and to each ready-made style are.
+description: Make a motion-graphics video drawn in code in the Cut Room (`cutroom motion`) from an idea, a script, or a voice-over, every piece landing on the word that names it, in a style made for the video from the person's words or pictures (a screenshot, a brand sheet, their artwork) or one of seven ready-made styles (map story, bold kinetic words, evidence board, whiteboard sketch, chart story, paper theater, shadow play). Open it whenever someone wants a motion-graphics video, an animated explainer, kinetic type, a map story, data in motion, or a fable or a history told with paper puppets or shadows, and as an Animation project whose format is Motion graphics begins. It renders MP4 video; a small looping GIF for chat is slack-gif-creator's.
 disciplines: media, animation
 ---
 
@@ -162,7 +162,8 @@ is watching a version and has nothing for you yet.
   to read) with every version.
 - **Nothing speaks or composes in the engine.** Voices and music come from `generate_audio` or
   the person.
-- **Nothing is posted.** You hand over the file and the words to post.
+- **Nothing is posted unless the person asks.** `social_post` posts to a social connected in the
+  project, each post approved by them; otherwise you hand over the file and the words to post.
 
 ## Show your work
 
