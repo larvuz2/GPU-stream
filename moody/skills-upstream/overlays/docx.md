@@ -18,9 +18,10 @@ section holds.
   `{skill_dir}` there: a script the text names relative to this skill's directory is
   `{skill_dir}/<path>` (`python {skill_dir}/scripts/office/validate.py out.docx`). The base
   directory the Skill tool names is only for reading the skill's text with the Read tool.
-- docx (npm), pandoc, LibreOffice, and Poppler may not all be in the workspace, whatever the text
-  says is preinstalled: install what is missing as the text says where the workspace lets you, and
-  otherwise tell the person which step cannot run.
+- docx (npm, on `NODE_PATH`: `require('docx')` from a script in the project's folder, never
+  `npm install`), LibreOffice, Poppler, defusedxml, and lxml are installed. pandoc is not: read a
+  document as Markdown with `markitdown file.docx`, and accept tracked changes with
+  `accept_changes.py`. The skill's folder is read-only, so run scripts from the project's folder.
 - A document of the person's comes in with `engine_import` (engine `workspace`), under
   `library/<tag>/`; to only read its text, `library_read` does it without the workspace.
 - To look at the rendered pages yourself, `preview` them with `look` (with `step` while it is a

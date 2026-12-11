@@ -14,9 +14,9 @@ disciplines: all
 Below is Anthropic's `canvas-design` skill as its authors wrote it. Where it and this section
 differ, this section holds.
 
-- Draw with code run by `workspace`, in the project's folder. The fonts the text calls
-  `./canvas-fonts` are at `{skill_dir}/canvas-fonts/` there; download another font only where the
-  workspace reaches the web, and only one whose license allows it.
+- Draw with code run by `workspace`, in the project's folder, with Pillow, ReportLab, Matplotlib,
+  or CairoSVG, all installed. The fonts the text calls `./canvas-fonts` are at
+  `{skill_dir}/canvas-fonts/` there; download another font only where its license allows it.
 - Write the philosophy to a .md file in the project's folder and say its name and gist in a
   line; the person sees the piece, not the manifesto.
 - The line saying the user "ALREADY said" the work is not perfect enough is the skill's spur to a

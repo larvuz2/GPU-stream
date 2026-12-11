@@ -126,7 +126,7 @@ HyperFrames' (`hyperframes`), where the person has switched it on.
 
 Checkpoints, always asked first: any generated voice, music, or picture, every cut made in full (the person has seen its glimpse and
 heard its minutes), replacing a version the person approved, and anything that leaves the
-studio. Nothing here posts anywhere.
+studio. Nothing is posted unless the person asks for a post (`social_post`).
 
 ## A glimpse before the cut
 
@@ -484,7 +484,8 @@ the machine and prints it.
   video of either shape.
 - **The face finder needs a face that stays put**: a webcam box over a screen. A presenter
   filling the frame is answered `none`, and the cut falls back to the blur layout and says so.
-- **Nothing is posted.** The person posts. You hand over the file and the words.
+- **Nothing is posted unless the person asks.** `social_post` posts to a social connected in the
+  project, each post approved by them; otherwise you hand over the file and the words.
 - **You do not hear.** Every choice between sounds, and every "does this sound right", is the
   person's.
 

@@ -343,6 +343,11 @@ STUDIO_ROOT = "/opt/studio"
 
 # Where the Cut Room is installed in its image, and the log of its commands a session shows on its screen
 CUTROOM_ROOT = "/opt/cutroom"
+# Where the agent's workspace (the Cut Room's image) holds the skills Moody takes from Anthropic's repository, the
+# folder its overlays name to the agent (`WORKSPACE_SKILLS` in moody/control/definitions.py), and the npm packages
+# their recipes require, which `NODE_PATH` names (`with_skills`)
+SKILLS_ROOT = "/opt/moody-skills"
+SKILLS_NODE = "/opt/moody-skills-node"
 CUTROOM_LOG = "/tmp/selkies-modal/cutroom.log"
 
 # Where HyperFrames is installed in its image, and the log a session shows on its screen until a preview is on it
@@ -693,16 +698,19 @@ def cutroom_image() -> modal.Image:
     - **The motion styles' assets** (`with_motion_assets`): the fonts, line
       icons, and map data `cutroom motion` draws with, pinned and checked as
       the tools are.
+    - **The skills taken from upstream** (`with_skills`), since the agent's
+      own workspace runs this image: their files at `SKILLS_ROOT`, and the
+      programs and Node packages their recipes call.
 
     The session's screen is a terminal on the log of those commands
     (`cutroom/autostart`), until the versions page is put over it. The layers
     are ordered by how often they change: the tools (`cutroom_tools`), v2,
-    the motion assets, then the small files and the scripts, so a changed
-    script rebuilds a layer of kilobytes.
+    the motion assets, the skills, then the small files and the scripts, so a
+    changed script rebuilds a layer of kilobytes.
     """
     cutroom = HERE / "cutroom"
     return (
-        with_motion_assets(with_v2(cutroom_tools()))
+        with_skills(with_motion_assets(with_v2(cutroom_tools())))
         .add_local_file(HERE / "craft" / "project.sh", "/usr/local/bin/selkies-modal-project", copy=True)
         .add_local_file(cutroom / "autostart", "/etc/xdg/openbox/autostart", copy=True)
         .add_local_file(cutroom / "run.sh", "/usr/local/bin/cutroom", copy=True)
@@ -806,6 +814,78 @@ def with_motion_assets(image: modal.Image) -> modal.Image:
         .dockerfile_commands(
             f"RUN {install} map {CUTROOM_NATURAL_EARTH_VERSION} {CUTROOM_NATURAL_EARTH_LICENSE_SHA256} {converter} {layers}",
             f"RUN {install} verify {CUTROOM_LUCIDE_ICONS} {converter}",
+        )
+    )
+
+
+def upstream_skills() -> tuple[Path, Path]:
+    """The skills Moody takes from Anthropic's repository, and the tool that checks them: their folder and the tool's file.
+
+    Both are where the repository keeps them (`moody/skills-upstream`,
+    `moody/control/upstream_skills.py`) when this runs from a checkout, as
+    `selkies-modal` does, or where the control plane's image carries them
+    beside this file's own copy (`carried` in moody/control/app.py), so the
+    image a session runs is given the tree the agent's text is read from.
+
+    Raises:
+        FileNotFoundError: Neither place holds them.
+    """
+    for tree, checker in (
+        (HERE.parent.parent / "moody" / "skills-upstream", HERE.parent.parent / "moody" / "control" / "upstream_skills.py"),
+        (HERE.parent / "skills-upstream", HERE.parent / "upstream_skills.py"),
+    ):
+        if (tree / "lock.json").is_file() and checker.is_file():
+            return tree, checker
+    raise FileNotFoundError(f"no moody/skills-upstream with its lock and checker beside {HERE}")
+
+
+def with_skills(image: modal.Image) -> modal.Image:
+    """`image`, the Cut Room's, with the skills Moody takes from upstream and what their recipes call.
+
+    The agent's workspace runs the Cut Room's image, and the overlays of
+    those skills tell the agent their scripts are at
+    `SKILLS_ROOT/<name>` there and that their programs are installed
+    (`skills/install.sh` documents each step):
+
+    - **Programs:** LibreOffice without its windows, Poppler, qpdf, Tesseract,
+      ImageMagick, and the fonts that render Office's Calibri and Cambria to
+      their widths; then Node.js at HyperFrames' pin.
+    - **npm packages:** `skills/package-lock.json`, the packages the recipes
+      `require` as preinstalled, at `SKILLS_NODE`, which `NODE_PATH` names.
+    - **The skills' files:** `moody/skills-upstream/anthropic` copied to
+      `SKILLS_ROOT`, read-only, and checked by `upstream_skills.py --check`
+      against the lock, so the build fails unless the image holds the tree
+      the control plane reads the skills' text from. A sync of upstream
+      changes this layer and the ones above it alone.
+
+    Their Python packages are the studio's (`with_studio_python`). The last
+    step converts a document with the skills' own LibreOffice wrapper, draws
+    it with Poppler, and requires every npm package from outside its folder.
+    """
+    skills = HERE / "skills"
+    install = f"sh {SHARE}/skills/install.sh"
+    tree, checker = upstream_skills()
+    return (
+        image.add_local_file(skills / "install.sh", f"{SHARE}/skills/install.sh", copy=True)
+        .dockerfile_commands(
+            f"RUN selkies-privileged-files run {install} packages",
+            f"RUN sh {SHARE}/hyperframes/install.sh node {HYPERFRAMES_NODE_VERSION} {HYPERFRAMES_NODE_SHA256}",
+        )
+        .add_local_file(skills / "package.json", f"{SKILLS_NODE}/package.json", copy=True)
+        .add_local_file(skills / "package-lock.json", f"{SKILLS_NODE}/package-lock.json", copy=True)
+        .dockerfile_commands(
+            f"RUN {install} node {SKILLS_NODE}",
+            # pnpm 11 ends a command with an error where it skipped a package's install script, which it does
+            # unless told to run one; off, it says so and goes on, still running none, as pnpm 10 did and the
+            # web-artifacts-builder's scripts expect
+            f"ENV NODE_PATH={SKILLS_NODE}/node_modules pnpm_config_strict_dep_builds=false",
+        )
+        .add_local_file(checker, f"{SHARE}/skills/upstream_skills.py", copy=True)
+        .add_local_file(tree / "lock.json", f"{SHARE}/skills/lock.json", copy=True)
+        .add_local_dir(tree / "anthropic", SKILLS_ROOT, copy=True, ignore=["**/__pycache__"])
+        .dockerfile_commands(
+            f"RUN {install} files {SKILLS_ROOT} {SHARE}/skills/lock.json {SHARE}/skills/upstream_skills.py",
+            f"RUN {install} verify {SKILLS_ROOT} {SKILLS_NODE}",
         )
     )
 

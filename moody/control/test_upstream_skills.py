@@ -10,8 +10,12 @@ its overlay's text before upstream's, for the disciplines its overlay names,
 within the description budget, under a name no Moody skill or app has
 (`definitions.read_upstream_skills`, `deployed_skills`); and both loops hand
 the agent the overlaid text, the SDK's from a turn copy that leaves out what
-only the skill's scripts use. The sync's repository is a local one made from
-the vendored files, so nothing here reaches the network.
+only the skill's scripts use. Every program and package a taken skill's
+recipes call is one the workspace image installs, or one its overlay says is
+not there (`addons/modal/skills`, the studio's `python.lock`), so a sync that
+adds one fails here with its name as well as in its summary. The sync's
+repository is a local one made from the vendored files, so nothing here
+reaches the network.
 """
 
 from __future__ import annotations
@@ -49,7 +53,7 @@ from loop import SCRIPT_FILES, Workspace
 from models import CLAUDE_SDK, MOODY
 from test_api import CATALOG, message, new_project, reply, say, tool_results, use
 from test_own_loop import answered, moody, on, text_of
-from upstream_skills import APACHE_TERMS, NOTICES, SyncError, check, license_terms, listing, sync
+from upstream_skills import APACHE_TERMS, NOTICES, SyncError, check, dependencies, installed_by_name, license_terms, listing, sync
 
 # The backend a turn test runs on, which pytest finds by name in this module
 __all__ = ["moody"]
@@ -64,6 +68,68 @@ NARROW = {"web-artifacts-builder": {"technology", "experiences"}}
 # project at most
 DESCRIPTION_CHARACTERS = 320
 UPSTREAM_LISTING_CHARACTERS = 3200
+
+MODAL = Path(__file__).resolve().parents[2] / "addons" / "modal"
+# The workspace image's install lists: its system packages, its Node.js packages, and the studio's Python
+SKILLS_INSTALL = MODAL / "skills" / "install.sh"
+SKILLS_NODE_LOCK = MODAL / "skills" / "package-lock.json"
+STUDIO_PYTHON_LOCK = MODAL / "studio" / "python.lock"
+# The system package each program a recipe runs comes from, where the skills' layer installs it
+PROGRAM_PACKAGES = {
+    "soffice": "libreoffice-impress-nogui", "pdftoppm": "poppler-utils", "pdftotext": "poppler-utils",
+    "pdfimages": "poppler-utils", "qpdf": "qpdf", "magick": "imagemagick", "tesseract": "tesseract-ocr",
+}
+# Programs every image has without the skills' layer: the base image's, Node.js from HyperFrames' step,
+# the studio's Python and its `pip`, and markitdown, a package of that Python's
+OTHERWISE_INSTALLED = {
+    "bash", "cat", "cut", "dirname", "du", "grep", "ls", "rm", "tar", "timeout", "zip",
+    "node", "npm", "python", "python3", "pip", "markitdown",
+}
+# Programs of the skills' Node.js packages that their layer links onto PATH
+NODE_PROGRAMS = {"pnpm"}
+# Python modules whose distribution is named otherwise
+DISTRIBUTIONS = {"PIL": "pillow", "pptx": "python-pptx"}
+# Named by a recipe but left out of the image on purpose, each said so in its skill's overlay
+NOT_INSTALLED = {"program:pandoc": "docx", "program:pdftk": "pdf", "npm:pdfjs-dist": "pdf"}
+# Named by a recipe that never needs it in the workspace: soffice.py compiles its socket shim only where a sandbox
+# blocks Unix sockets, which a workspace does not, and recalc.py tries macOS's name for `timeout` before `timeout`
+NOT_NEEDED = {"program:gcc", "program:gtimeout"}
+# What create-vite's react-ts template, which web-artifacts-builder's init script runs, puts in a project
+TEMPLATE_PACKAGES = {"npm:@vitejs/plugin-react"}
+
+
+def unprovided(folder: Path) -> list[str]:
+    """The programs and packages a skill's recipes call that the workspace image does not provide, sorted.
+
+    Provided means: a program from `PROGRAM_PACKAGES` whose system package
+    the skills' layer installs, one in `OTHERWISE_INSTALLED`, or one of
+    `NODE_PROGRAMS` whose package the Node.js lock holds and the layer links; a Python
+    module whose distribution the studio's lock pins; an npm package the
+    skills' Node.js lock puts in its top-level `node_modules`, so `require`
+    finds it on `NODE_PATH`, or one the skill's own scripts install into the
+    project they make; or a name `NOT_INSTALLED` or `NOT_NEEDED` accounts for.
+    """
+    install = SKILLS_INSTALL.read_text()
+    command = install[install.index("apt-get install") : install.index("apt-get clean")]
+    packages = {word for word in command.split()[2:] if not word.startswith("-") and word != "\\"}
+    python = {line.split("==")[0].lower() for line in STUDIO_PYTHON_LOCK.read_text().splitlines() if "==" in line and not line.startswith(" ")}
+    node = {key.removeprefix("node_modules/") for key in json.loads(SKILLS_NODE_LOCK.read_text())["packages"] if key.count("node_modules/") == 1}
+    fetched = set().union(*(installed_by_name(path.read_text()) for path in folder.rglob("*.sh"))) | TEMPLATE_PACKAGES
+    missing = []
+    for dependency in sorted(dependencies(folder)):
+        kind, name = dependency.split(":", 1)
+        if dependency in NOT_INSTALLED or dependency in NOT_NEEDED or dependency in fetched:
+            continue
+        if kind == "program" and (PROGRAM_PACKAGES.get(name) in packages or name in OTHERWISE_INSTALLED):
+            continue
+        if kind == "program" and name in NODE_PROGRAMS and name in node and f"/usr/local/bin/{name}" in install:
+            continue
+        if kind == "python" and DISTRIBUTIONS.get(name, name).lower().replace("_", "-") in python:
+            continue
+        if kind == "npm" and name in node:
+            continue
+        missing.append(dependency)
+    return missing
 
 
 @pytest.fixture
@@ -136,6 +202,8 @@ def test_a_hand_edit_to_a_vendored_file_fails_the_check(copy):
         "theme-factory/escape is a symbolic link; a vendored skill holds files alone",
         "xlsx/scripts/recalc.py: its executable bit differs from upstream's",
     ]
+    image = ["--check", "--vendored", str(copy.vendored), "--lock", str(copy.lock)]
+    assert upstream_skills.main(image) == 1, "the image's build runs this check on its own copy and fails"
     assert upstream_skills.main(["--check"]) == 0, "the repository's own tree is untouched"
 
 
@@ -189,6 +257,27 @@ def test_the_sync_reports_each_changed_file_and_refuses_a_license_it_cannot_take
     assert not (copy.vendored / "theme-factory").exists() and "theme-factory" not in json.loads(copy.lock.read_text())["skills"]
 
 
+def test_the_sync_says_which_programs_and_packages_a_skills_recipes_call_now(copy, tmp_path):
+    repository = upstream_repository(tmp_path, copy.lock)
+    sync(str(repository), None, [], [], False, copy.vendored, copy.lock)
+    (repository / "skills" / "pdf" / "scripts" / "tables.py").write_text("import camelot\n")
+    (repository / "skills" / "xlsx" / "requirements.txt").write_text("openpyxl>=3.1\n")
+    (repository / "skills" / "docx" / "SKILL.md").write_text(
+        (repository / "skills" / "docx" / "SKILL.md").read_text().replace("pandoc", "markitdown"))
+    summary = sync(str(repository), commit(repository, "new dependencies upstream"), [], [], False, copy.vendored, copy.lock)
+    assert summary.dependencies == {
+        "docx": {"added": ["program:markitdown"], "removed": ["program:pandoc"], "manifests": []},
+        "pdf": {"added": ["python:camelot"], "removed": [], "manifests": []},
+        "xlsx": {"added": [], "removed": [], "manifests": ["requirements.txt"]},
+    }
+    text = summary.markdown()
+    assert "### Dependencies changed: the workspace image needs a look" in text
+    for line in ("- `pdf`: added `python:camelot`", "- `docx`: removed `program:pandoc`", "- `xlsx`: manifest changed `requirements.txt`"):
+        assert line in text
+    unchanged = sync(str(repository), None, [], [], False, copy.vendored, copy.lock)
+    assert unchanged.dependencies == {} and "Dependencies changed" not in unchanged.markdown()
+
+
 def test_every_taken_skill_loads_with_its_overlay_before_upstreams_text_unchanged():
     taken = {skill.name: skill for skill in read_upstream_skills(upstream_directory())}
     assert sorted(taken) == TAKEN
@@ -209,6 +298,26 @@ def test_every_taken_skill_loads_with_its_overlay_before_upstreams_text_unchange
     fields, body = front_matter(document)
     assert fields["name"] == "pptx" and json.loads(document.splitlines()[2][len("description: "):]) == taken["pptx"].description
     assert body.strip() == taken["pptx"].body
+
+
+def test_the_workspace_image_provides_every_program_and_package_a_taken_skills_recipes_call():
+    for name in TAKEN:
+        assert unprovided(upstream_directory() / UPSTREAM_VENDORED / name) == [], (
+            f"{name}'s recipes call these and the workspace image installs none of them: add each to "
+            "addons/modal/skills (install.sh's packages, package.json) or studio/python.in, or say in its overlay that it is not there"
+        )
+    for dependency, name in NOT_INSTALLED.items():
+        assert dependency in dependencies(upstream_directory() / UPSTREAM_VENDORED / name), (dependency, "is still named")
+        overlay = (upstream_directory() / UPSTREAM_OVERLAYS / f"{name}.md").read_text()
+        assert dependency.split(":", 1)[1] in overlay, f"{name}'s overlay says {dependency} is not installed"
+
+
+def test_a_program_or_package_a_sync_brings_that_the_image_lacks_fails_with_its_name(copy):
+    pdf = copy.vendored / "pdf"
+    assert unprovided(pdf) == []
+    (pdf / "scripts" / "tables.py").write_text("import camelot\nimport subprocess\nsubprocess.run(['ghostscript', '-v'])\n")
+    (pdf / "TABLES.md").write_text("Install it first:\n\n```bash\npip install tabula-py\nnpm install pdfmake\n```\n")
+    assert unprovided(pdf) == ["npm:pdfmake", "program:ghostscript", "python:camelot", "python:tabula-py"]
 
 
 def test_an_overlay_stands_for_exactly_the_skills_taken(copy):

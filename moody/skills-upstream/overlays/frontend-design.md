@@ -23,6 +23,7 @@ differ, this section holds.
 - "The client" is the person. What the text calls your memory of them is the project: its state,
   its library, and what they said. Confirm a direction with `ask_user` only where the studio
   skill says a decision is theirs.
-- You cannot screenshot a published page from the conversation. To see one, render it in your
-  workspace where a headless browser is installed and look with `preview` and `look`; otherwise
-  critique the code against your plan.
+- You cannot screenshot a published page from the conversation. To see one, write it to the
+  project's folder and render it with your workspace's Chrome
+  (`/opt/hyperframes/chrome/chrome --headless=new --screenshot=previews/page.png --window-size=1280,800 file://$PWD/page.html`),
+  then look with `preview` and `look`.

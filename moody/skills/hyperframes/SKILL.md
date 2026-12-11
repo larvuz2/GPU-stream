@@ -58,9 +58,8 @@ say so in a line, name the setting, and do what was asked with this engine.
 5. **Render** when they have seen it, read the file's facts back, and show it with `preview`
    and a `version`.
 
-Checkpoints, always asked first: starting the engine (the page asks), any generated voice,
-music, or picture and its cost, replacing a version the person approved, and anything that
-leaves the studio.
+Checkpoints, always asked first: any generated voice, music, or picture, replacing a version
+the person approved, and anything that leaves the studio.
 
 ## The engine
 

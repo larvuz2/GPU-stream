@@ -16,8 +16,8 @@ differ, this section holds.
 
 - Run the Python with `workspace`, in the project's folder, with the skill's folder on the path so
   `from core.gif_builder import GIFBuilder` imports: `PYTHONPATH={skill_dir} python make_gif.py`.
-  It needs Pillow, imageio, and numpy (`{skill_dir}/requirements.txt`); where one is missing and
-  cannot be installed, say so.
+  Pillow, imageio, and NumPy are installed; nothing in `{skill_dir}/requirements.txt` needs a
+  `pip install`.
 - An image of the person's comes in with `engine_import` (engine `workspace`), under
   `library/<tag>/`.
 - Show the GIF with `preview`, and keep it with `library_keep`. Posting it to Slack is the

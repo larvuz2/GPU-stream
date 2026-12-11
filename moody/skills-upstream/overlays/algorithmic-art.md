@@ -22,7 +22,8 @@ differ, this section holds.
   seed controls, and parameter controls, and give it the project's look or a quiet neutral one.
   Never present it as Anthropic's.
 - `artifact`'s frame allows no downloads, so leave out the template's download or save button.
-  A still or a loop as a file is made by the `shaders` skill (a GLSL version of the piece) or in
-  your workspace where a headless browser is installed; say which, or that neither is there.
+  A still as a file is a screenshot of the viewer with your workspace's Chrome
+  (`/opt/hyperframes/chrome/chrome --headless=new --screenshot=previews/art.png --window-size=1200,1200 file://$PWD/art.html`);
+  a loop is the `shaders` skill's (a GLSL version of the piece).
 - Write the philosophy as a .md file only where the person wants it kept; otherwise say its
   gist in a line.

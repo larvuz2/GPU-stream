@@ -19,9 +19,12 @@ section holds.
   `{skill_dir}/<path>` (`python {skill_dir}/scripts/office/validate.py deck.pptx`,
   `require("{skill_dir}/scripts/apply_theme.js")`). The base directory the Skill tool names is only
   for reading the skill's text with the Read tool.
-- pptxgenjs, python-pptx, LibreOffice, and Poppler may not all be in the workspace, whatever the
-  text says is preinstalled: install what is missing as the text says where the workspace lets
-  you, and otherwise tell the person which step cannot run.
+- What the text calls preinstalled is: pptxgenjs, react, react-dom, react-icons, and sharp for
+  Node (on `NODE_PATH`, so a script in the project's folder `require`s them; never `npm install`
+  them), python-pptx, Pillow, defusedxml, and lxml, LibreOffice with Carlito and Caladea (which
+  render Calibri and Cambria at their widths), and Poppler's `pdftoppm`.
+- The skill's folder is read-only: run each script from the project's folder, so what it writes
+  (a thumbnail grid, a PDF) lands there.
 - A deck of the person's comes in with `engine_import` (engine `workspace`), under
   `library/<tag>/`; to only read its text, `library_read` does it without the workspace.
 - Visual QA: render as the text says (`soffice.py`, then `pdftoppm`), and look at the pages with

@@ -164,6 +164,11 @@ with `pip` for anything else for the session's length (`addons/modal/README.md`,
   migration `20261204100000_agent_workspace.sql`). A link the person pastes,
   a Google Drive share link among them, is downloaded there with
   `selkies-modal-download` (`addons/modal/download.py`), which every engine has too.
+  Its image also holds the skills taken from Anthropic's repository at
+  `/opt/moody-skills/<name>`, read-only and checked against their lock as it is
+  built, with what their recipes call: LibreOffice, Poppler, qpdf, Tesseract,
+  ImageMagick, and their Node.js packages on `NODE_PATH` (`with_skills`,
+  `addons/modal/README.md`, "Skills taken from upstream").
 - **One tool drives every engine.** An app's command channel is the launcher
   function named after it, `<app id>_call(sandbox, method, params=None,
   timeout=60) -> dict` in `addons/modal/sandbox.py` (`filmcraft_call`,

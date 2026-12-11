@@ -211,8 +211,9 @@ before upstream's text, which follows unchanged (`read_upstream_skills` in
 only, what differs here and wins where the two disagree: commands run with `workspace` in the
 project's folder; results are kept with `library_keep` and shown with `preview`; a page is
 published with `artifact` under its rules (one self-contained page up to 1 MB, only the hosts its
-description lists); and what upstream calls preinstalled may be missing. It never repeats what
-the studio skill already says. Where the overlay names the skill's own files as the workspace holds
+description lists); which of the programs and packages upstream's recipes call the workspace
+has, and which it does not; and that the skill's folder is read-only, so every output goes to the
+project's folder. It never repeats what the studio skill already says. Where the overlay names the skill's own files as the workspace holds
 them, it writes `{skill_dir}`: the loader writes in its place the folder the workspace holds that
 skill's files in (`workspace_skill_directory`, under `WORKSPACE_SKILLS`), the one place that path
 is said. The base directory the Skill tool gives is only for reading the skill's text.
@@ -223,13 +224,27 @@ the copy leaves out the files only a skill's scripts use (fonts, archives, XML s
 the files where they are. The tests hold each overlay's description to 320 characters and the
 vendored skills' descriptions in one project to 3,200 together.
 
+The workspace's image (the Cut Room's, `with_skills` in `addons/modal/sandbox.py`) is built from
+the same tree: it copies `anthropic/` to `/opt/moody-skills`, read-only, and its build fails unless
+`upstream_skills.py --check` finds the lock's files there. It installs what the recipes call:
+LibreOffice, Poppler, qpdf, Tesseract, and ImageMagick (`addons/modal/skills/install.sh`), the
+Node.js packages they `require` (`addons/modal/skills/package.json`, on `NODE_PATH`), and the
+Python packages, which are the studio's (`addons/modal/studio/python.in`). A test reads every
+program and package a taken skill's scripts and Markdown name (`dependencies` in
+`upstream_skills.py`) and fails, with the name, on one the image does not install and the
+overlay does not say is missing (`test_the_workspace_image_provides_every_program_and_package_a_taken_skills_recipes_call`).
+
 - **Update.** A scheduled workflow (`.github/workflows/moody-skills.yaml`) syncs weekly and opens a
   pull request with what changed; nothing reaches the default branch unreviewed, since upstream's
   text is instructions the agent follows. By hand:
   `python moody/control/upstream_skills.py [--ref <branch, tag, or commit>]`, then read the diff and
   the overlays of the skills that changed. The sync refuses a taken skill whose `LICENSE.txt` is not
   the Apache License 2.0's terms, and any change to a taken skill's license text until
-  `--accept-license-changes` says a maintainer read it.
+  `--accept-license-changes` says a maintainer read it. Its summary, the pull request's
+  description, lists every program or package a skill's recipes call that it did not before, or
+  no longer call, and every changed `requirements.txt` or `package.json`: install the new ones in
+  the image, or name them in the overlay as missing, and build it (`addons/modal/README.md`,
+  "Skills taken from upstream").
 - **Add one.** Only a skill that carries Apache-2.0's `LICENSE.txt` (upstream's `doc-coauthoring`
   carries none, so it is not taken): run the sync with `--add <name>`, write
   `overlays/<name>.md`, and add the name to `TAKEN` in `moody/control/test_upstream_skills.py`.

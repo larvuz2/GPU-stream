@@ -162,7 +162,8 @@ is watching a version and has nothing for you yet.
   to read) with every version.
 - **Nothing speaks or composes in the engine.** Voices and music come from `generate_audio` or
   the person.
-- **Nothing is posted.** You hand over the file and the words to post.
+- **Nothing is posted unless the person asks.** `social_post` posts to a social connected in the
+  project, each post approved by them; otherwise you hand over the file and the words to post.
 
 ## Show your work
 

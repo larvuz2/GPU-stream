@@ -18,10 +18,9 @@ section holds.
   `{skill_dir}` there: a script the text names relative to this skill's directory is
   `{skill_dir}/<path>` (`python {skill_dir}/scripts/recalc.py budget.xlsx`). The base directory
   the Skill tool names is only for reading the skill's text with the Read tool.
-- openpyxl, pandas, markitdown, and LibreOffice (which `recalc.py` needs) may not all be in the
-  workspace, whatever the text says is preinstalled: install what is missing as the text says
-  where the workspace lets you, and otherwise tell the person that the workbook is not
-  recalculated rather than shipping it as checked.
+- openpyxl, pandas, markitdown, and LibreOffice (which `recalc.py` computes with) are installed,
+  as the text says. Where `recalc.py` answers with an `error`, the workbook is not recalculated:
+  say so rather than shipping it as checked.
 - A workbook of the person's comes in with `engine_import` (engine `workspace`), under
   `library/<tag>/`; to only read it, `library_read` does it without the workspace.
 - Deliver the file with `library_keep`. A table only to read in the conversation is a Markdown

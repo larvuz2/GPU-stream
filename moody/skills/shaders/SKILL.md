@@ -153,8 +153,9 @@ took: use it to size the next render, and say how long it will take before a lon
   simulations that grow), and no textures, video, or sound as input.
 - **The mouse moves only the live page**: dragging on it sets `iMouse`; a render has the mouse at
   rest, so give a render its camera in code.
-- **Renders have no sound**, and nothing is posted or uploaded to another site. The person can
-  download the file from the library, or copy the code (`bundled: true`).
+- **Renders have no sound**, and nothing is posted unless the person asks (`social_post`, to a
+  social connected in the project). The person can download the file from the library, or copy
+  the code (`bundled: true`).
 
 ## Show your work
 

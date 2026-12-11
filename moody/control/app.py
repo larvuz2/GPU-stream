@@ -53,7 +53,10 @@ agent's skills (`moody/skills`, and `moody/skills-upstream`, the skills taken
 from Anthropic's repository with their files whole, about 10 MB, most of it
 fonts and schemas their scripts use) and its subagents' definitions
 (`moody/agents`) are carried too, read when a turn starts and when the API
-lists what a project is offered.
+lists what a project is offered. The launcher also gives `moody/skills-upstream`
+to the agent's workspace image, with `upstream_skills.py` to check it there
+(`with_skills` in `addons/modal/sandbox.py`), so the files a skill's text sends
+the agent to are the ones this image read it from.
 
 The image is made in two steps so that another app can stand on it:
 `packages` is what is installed (ffmpeg, with which a turn's worker makes the
@@ -112,6 +115,8 @@ MODULES = (
     "game.py",
     "genui.py",
     "launcher.py",
+    # The check of the vendored skills, which the launcher runs on the agent's workspace image as it builds it
+    "upstream_skills.py",
     "generation.py",
     "treg.py",
     "relay.py",

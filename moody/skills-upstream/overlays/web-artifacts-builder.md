@@ -21,8 +21,11 @@ section differ, this section holds.
   `artifact`'s description allows, write it that way instead of building.
 - Run the scripts with `workspace`, in the project's folder: they are at `{skill_dir}/scripts/`
   there (`bash {skill_dir}/scripts/init-artifact.sh my-app`). The base directory the Skill tool
-  names is only for reading the skill's text. They need Node, pnpm, and the npm registry; where the
-  workspace lacks them, say so and write the page by hand.
+  names is only for reading the skill's text. Node and pnpm are installed, and the scripts fetch
+  the rest from the npm registry.
+- Before `bundle-artifact.sh`, delete the `<link rel="icon" ...>` line from `index.html` and add
+  `"@parcel/resolver-default": { "packageExports": true }` to `package.json`: Parcel resolves
+  neither today's Vite template's icon nor the Radix packages without them.
 - A bundle too large to publish is kept with `library_keep` for the person to download, and you
   say plainly that it is not published.
 - The page follows `artifact`'s rules once published: no requests, frames, or navigation, and

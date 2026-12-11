@@ -16,11 +16,14 @@ section holds.
 
 - Run every command with `workspace`, in the project's folder. The skill's own files are at
   `{skill_dir}` there: a script the text names is `{skill_dir}/scripts/<name>`
-  (`python {skill_dir}/scripts/check_fillable_fields.py form.pdf`). FORMS.md and REFERENCE.md are
-  read with the Read tool, under the base directory the Skill tool names.
-- The Python packages and programs the text uses (pypdf, pdfplumber, reportlab, qpdf, Poppler,
-  Tesseract) may not all be in the workspace: install what is missing where the workspace lets
-  you, and otherwise tell the person which step cannot run.
+  (`python {skill_dir}/scripts/check_fillable_fields.py form.pdf`), run from the project's folder,
+  never from the skill's, which is read-only. Make an output folder before a script writes into
+  it (`mkdir -p images`). FORMS.md and REFERENCE.md are read with the Read tool, under the base
+  directory the Skill tool names.
+- Installed: pypdf, pdfplumber, reportlab, pypdfium2, pdf2image, pytesseract with Tesseract's
+  English model, qpdf, Poppler (`pdftotext`, `pdftoppm`, `pdfimages`), ImageMagick (`magick`),
+  and pdf-lib for Node. Not installed: pdftk (qpdf does the same), pdfjs-dist (use pdfplumber or
+  pypdfium2), and Tesseract's other languages.
 - A PDF of the person's comes in with `engine_import` (engine `workspace`), under
   `library/<tag>/`. Reading its text needs no workspace: `library_read` gives its pages.
 - To look at a page yourself, render it to an image and `preview` it with `look` (with `step`
