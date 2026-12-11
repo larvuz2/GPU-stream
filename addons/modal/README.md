@@ -1219,6 +1219,40 @@ Measured on 2026-12-11 on a machine of 4 cores (20 as its limit) and 16 GB,
 | `BuildPlugin` of the plugin on that machine | 218 to 259 s, 2.1 GB at most |
 | Remote Control under the commandlet, `-RCWebControlEnable` given | does not answer |
 
+### Pictures without the editor
+
+`selkies-modal-unreal-preview` makes the pictures that stand in for the
+editor's where the machine has none, beside Unreal Engine rather than in it
+(`unreal/preview.py` has the flags and the JSON it prints last):
+
+```bash
+selkies-modal-unreal-preview asset library/dragon/dragon.glb --name red-dragon [--views]
+selkies-modal-unreal-preview unreal-asset /Game/Imported/Watchtower
+selkies-modal-unreal-preview overview [--render]
+```
+
+- `asset` renders a `.glb`, `.gltf`, `.fbx`, `.obj`, or `.blend` of the
+  project folder on its own in the session's Blender, Cycles on the CPU with
+  four threads, in a studio light with a camera fitted to its bounds
+  (`unreal/preview_blender.py`); `--views` adds a sheet of four views.
+- `unreal-asset` has Unreal Engine export a `/Game/` mesh to glTF through its
+  Python and renders it the same way; its materials are plain colors, since
+  baking them needs a picture, unless the file it was imported from is still
+  in the project folder, which is then rendered instead.
+- `overview` draws the open level from above from `headless_inspect_scene`'s
+  actors and bounds, with Pillow (`unreal/preview_overview.py`); `--render`
+  exports the level to glTF and renders it as a model from a high corner,
+  ending with status 4 where Unreal's glTF exporter is not enabled.
+
+Pictures go under `renders/previews/` in the project folder, listed newest
+first in `renders/previews/index.json`. A file must resolve inside the project
+folder and a `/Game/` path match a fixed pattern; status 3 says Unreal Engine
+is not answering. Moody's agent runs it through `unreal_preview`. Measured on
+a CPU session: a small prop in 11 to 13 s at 1.4 GB, a two-million-triangle
+mesh in 28 to 36 s at 2.4 GB, the map in under a second, and the level as a
+model in 15 to 16 s; the asset export and the level's model were run through a
+stand-in for the session's Unreal Python.
+
 ### A new project from a template
 
 ```bash

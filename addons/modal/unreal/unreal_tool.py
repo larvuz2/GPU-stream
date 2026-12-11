@@ -164,7 +164,7 @@ LOG_ERROR = re.compile(r"(Error|error):.*(Shader|shader|Material|material|Bluepr
 LOG_ERRORS_MOST = 40
 # The commands that look at the editor's picture, which the daemon has none of
 PICTURE_COMMANDS = frozenset({"catalog", "turntable", "anim-sheet", "shot", "flythrough", "still", "looks", "playtest"})
-NEEDS_EDITOR = "This needs the Unreal Editor's picture, which runs on a GPU machine; open the Unreal Editor to do it."
+NEEDS_EDITOR = readiness.NEEDS_EDITOR
 # A hand-over's nonce, which the control plane makes and waits to see in the Volume
 NONCE = re.compile(r"[0-9a-f]{32}")
 # How long `keep --quit` and `handover` wait for the engine's job to end once it was asked to quit

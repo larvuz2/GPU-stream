@@ -25,6 +25,8 @@ alter table public.projects add column unreal_handover jsonb
         unreal_handover is null
         or (
             jsonb_typeof(unreal_handover) = 'object'
+            and unreal_handover ? 'state'
+            and unreal_handover ? 'to'
             and unreal_handover->>'state' in ('saving', 'stopping', 'starting', 'opening', 'done', 'failed')
             and unreal_handover->>'to' in ('stream', 'board')
         )

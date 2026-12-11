@@ -2341,8 +2341,9 @@ TOOLS = [
         "project opens with no picture, the screen shows the Game view, and you work on it through unreal_mcp, show "
         "it with unreal_preview, and publish it for a link they play. A project saved with an older engine is first "
         "put on the agent's own branch in its clone, so the editor's upgrade stays off the team's branches; a newer "
-        "one is refused. It answers once the editor does (about a minute), or after about three minutes with how far "
-        "the editor is; `ready` says which. Where the editor cannot open (a machine with no editor yet), says why.",
+        "one is refused. It answers once Unreal does (about 25 seconds on Builder, about a minute for the editor; a "
+        "second open on the same machine can first wait about a minute for its port), or after about three minutes "
+        "with how far it is; `ready` says which. Where it cannot open (a machine with no editor yet), says why.",
         {"engine_id": ENGINE_ID, "path": {"type": "string", "description": "The .uproject's path, from unreal_projects."}},
         ["engine_id", "path"],
         activity="processing",
@@ -2406,7 +2407,8 @@ TOOLS = [
         "Moody's own scene tools are called by their bare names, with or without the editor's picture: "
         "headless_status; headless_inspect_scene (the open level: each actor's label, class, transform, mesh, and "
         "bounds); headless_apply_scene (many actors in one call); headless_upsert_actor and headless_delete_actor; "
-        "headless_import_asset (a glb, gltf, fbx, or obj file in the project's workspace into a /Game/ folder); "
+        "headless_import_asset (a file of the workspace into a /Game/ folder: one .glb, as a static mesh with no "
+        "skeleton or animation, an .fbx, or a .png or .jpg picture; a .gltf is refused); "
         "headless_set_game_mode; headless_save_map (a /Game/ map path); and headless_save_all, which saves every "
         "changed level and asset: call it after each batch of changes. Leave headless_shutdown alone: unreal_editor "
         "and engine_stop save and close. On a machine without the editor's picture (Builder), the toolsets that render "
@@ -2446,7 +2448,7 @@ TOOLS = [
         "size, or why it failed. Once a project is published, Moody publishes it again by itself after each of your "
         "turns that changed it, so the link always plays the project as it is. On a machine without the editor's "
         "picture, the published link is the person's picture: publish once there is something to play, and give them "
-        "the link.",
+        "the link. There the first publish takes about four minutes and a later one about a minute and a half.",
         {},
         [],
         activity="processing",
@@ -2458,7 +2460,8 @@ TOOLS = [
         "when a tool answered `needs: editor` and the person agrees; never open it unasked. It saves everything first; "
         "the same project and files open again. It replaces this project's Unreal machine, a minute or two each way, "
         "so the engine's id changes: use the engine_id it answers with. It answers once the switch is done, or after "
-        "about eight minutes with how far it is.",
+        "about eight minutes with how far it is. Where it fails, its sentence says why; the work is saved, and where "
+        "the save itself failed the first machine is left running as it was.",
         {
             "action": {"type": "string", "enum": ["open", "close"]},
             "tier": {
@@ -2475,7 +2478,9 @@ TOOLS = [
         "imported or made, or a /Game asset) rendered on its own, or a top-down map of the open level. Call it after "
         "every import of a character, prop, or model, and once after a turn that changed the level. The picture is a "
         "card in the conversation and shows in the person's Game view. It renders on the machine's CPU: an asset "
-        "takes up to two minutes, a map seconds.",
+        "takes about 15 seconds (half a minute for millions of triangles, two minutes at most), a map under a second. "
+        "A /Game asset is exported first, and shows its materials as plain colors unless the file it was imported "
+        "from is still in the project's folder.",
         {
             "engine_id": ENGINE_ID,
             "what": {"type": "string", "enum": list(UNREAL_PREVIEWS), "description": "asset: one asset; overview: the open level's map."},
@@ -4057,8 +4062,8 @@ class Agent:
             lines.append(
                 f"Engine {engine['id']}: Unreal Engine on {machine}; "
                 + (
-                    "no editor picture: screenshots and the editor's renders are not available — previews and the "
-                    "play link are what the person sees."
+                    "no editor picture: screenshots, renders, and Moody's picture tools (they answer needs: editor) "
+                    "are not available; previews (unreal_preview) and the play link are what the person sees."
                     if board
                     else "the Unreal Editor streams to the Unreal view."
                 )

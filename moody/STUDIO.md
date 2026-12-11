@@ -2302,8 +2302,11 @@ names such an app; no kind's name is written in the page's code.
 ## Contract: a new Unreal game in one call
 
 A person who asks for a game ("make me a racing game", "I want an adventure
-with this character") is playing it after one call of the agent's,
-`unreal_new(template, name)`, on one of six pre-built templates.
+with this character") has it made and open after one call of the agent's,
+`unreal_new(template, name)`, on one of six pre-built templates: playing in
+the Unreal Editor's stream on a machine with a GPU, and on Builder, which has
+none, a game the agent changes, shows in pictures, and publishes for a link
+they play.
 
 - **The registry.** `addons/modal/unreal/templates.json` is the one list of
   templates: each with `id`, `name`, `line` (a sentence a person reads),
@@ -2368,11 +2371,12 @@ watch it: the editor renders its picture only on a GPU, and building,
 importing, and publishing need none.
 
 - **The tiers.** The catalog's Unreal entry names `min_memory_gb: 16` and
-  `default_tier: "builder"`, a tier without a GPU (4 CPUs, 16 GB). Unreal
+  `default_tier: "builder"`, a tier without a GPU (4 CPU cores, which Modal
+  counts as 8 vCPUs, and 16 GB). Unreal
   starts on the switched-on tiers with that memory, the default first and
   then by cost (`Catalog.unreal_tiers`); a deployment whose `MOODY_TIERS`
-  does not list `builder` starts it on its cheapest such tier with a GPU, as
-  before. The editor's picture is had on those with a GPU
+  does not list `builder` starts it on its cheapest such tier with a GPU.
+  The editor's picture is had on those with a GPU
   (`Catalog.editor_tiers`). An Unreal session's `picture` says which it is:
   `stream`, or `board`, which streams its desktop alone and for which the
   page draws the Game view.

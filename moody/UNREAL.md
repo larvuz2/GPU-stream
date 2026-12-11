@@ -1,8 +1,11 @@
 # Unreal Engine in Moody: the plan
 
-An Unreal engine is one machine that runs the Unreal Editor and Blender side
-by side, on a GPU, for one user and their project, streamed to their browser.
-This file is what was measured and found, the design that follows from it, and
+An Unreal engine is one machine for one user and their project, with Unreal
+Engine and Blender side by side. It builds on a machine without a GPU, where
+Unreal Engine runs with no picture of the editor and the person sees the work
+as pictures the agent makes and as the published game; when they want to
+watch, the Unreal Editor opens on the same project on a machine with a GPU and
+streams to their browser. This file is what was measured and found, the design that follows from it, and
 what is built in which order. The code that implements each part documents its
 mechanism.
 
@@ -133,11 +136,11 @@ the editor, what Moody does toward its conditions, and what is still open.
 | --- | --- |
 | Identity | None asked. A person uses the installed editor under Moody's Terms, with no Epic account; they agree to Epic's license in the studio only before their first export (Epic's license, above). The per-person route, kept for an operator who lists Unreal as `byol`, links a GitHub account to Epic and connects it with "Connect Epic" (an OAuth App asking for `read:packages` alone); while Unreal is `available`, the studio and the agent never ask for it. |
 | Image | One Unreal image for everyone (`session_image("unreal")`): the editor, unpacked from the operator's download (The editor, installed, above), with the GitHub client, Git LFS, Firefox, Blender, the bridge, and a TURN relay. The `byol` route's per-user image, Epic's development image pulled with the user's own token (`unreal_image(registry_secret, version)`), stays in the code and is not offered. |
-| Machine | L4 (24 GB, two NVENC, AV1), 8 cores, 32 GB by default; L40S (48 GB) for heavy scenes. Its CPU limit is its cores plus 16, which its shader compilers use while they build and which are billed only while used (`BUILD_CORES` in `moody/control/launcher.py`). A100 and H100 have no NVENC and are not offered. |
-| Picture | Two streams of one machine, `Desktop` (files, the GitHub client, Blender, the browser for Epic and Fab sign-ins) and `Unreal` (the editor's own stream, a placeholder page until it streams). The studio's Screen panel switches between them with a toggle (Alt+1, Alt+2), both kept loaded, and the agent switches it too (a `screen` event). |
+| Machine | Builder by default: no GPU, 4 CPU cores (8 vCPUs), 16 GB (`default_tier` and `min_memory_gb` of Unreal in `moody/catalog.json`). The Unreal Editor's machine is a GPU tier with NVENC (T4, L4, A10G), started only when the person opens the editor (Building without a picture, below). Either machine's CPU limit is its cores plus 16, which the shader compilers and a web publish's cook use while they build and which are billed only while used (`BUILD_CORES` in `moody/control/launcher.py`). A100 and H100 have no NVENC and are not offered. |
+| Picture | On Builder, `Desktop` (files, the GitHub client, Blender, the browser for Epic and Fab sign-ins) and the studio's own `Game` view (the agent's previews, the level's map, the publish state with Play, and Open Unreal Editor). On the editor's machine, `Desktop` and `Unreal` (the editor's own stream, a placeholder page until it streams). The studio's Screen panel switches between the two with a toggle (Alt+1, Alt+2), both kept loaded, and the agent switches it too (a `screen` event). |
 | Transport | The editor's stream is WebRTC. Its signalling and player page pass Modal's HTTPS proxy; its media goes through a TURN relay inside the Sandbox, reached over TCP through a raw port Modal exposes (`unencrypted_ports`), with per-session credentials. |
-| Blender and Unreal | One machine, one project folder. A Blender add-on exports the selection (glTF, or FBX for rigs) into the project's `bridge/` folder and asks the editor to import it through its Remote Control API on loopback, which runs the import in the editor's Python; the editor sends back the same way to Blender's Python spool. No network between machines is needed for the hand-off. |
-| The agent | Drives the editor through the Remote Control API and its Python, and through the editor's MCP server. |
+| Blender and Unreal | One machine, one project folder. On Builder, Blender exports a `.glb` that the agent imports through Unreal MCP (`headless_import_asset`). In the editor, a Blender add-on exports the selection (glTF, or FBX for rigs) into the project's `bridge/` folder and asks the editor to import it through its Remote Control API on loopback, which runs the import in the editor's Python; the editor sends back the same way to Blender's Python spool. No network between machines is needed for the hand-off. |
+| The agent | Drives Unreal Engine through its MCP server on loopback, Epic's toolsets with Moody's scene tools (`UnrealHeadlessMCP`, `addons/modal/unreal/plugin`) beside them, and through its Python: over MCP on Builder, over the Remote Control API in the editor. |
 
 ## A studio's existing project
 
@@ -156,7 +159,7 @@ the cloud, without changing how the team works.
    opens the app's installation page, where the developer installs it, or, in
    an organization that keeps installing to its owners, sends them the request
    an owner approves once for everyone.
-2. They start an Unreal engine: one click, on a tier with a GPU. The engine
+2. They start an Unreal engine: one click, on Builder. The engine
    clones the repository into the project's folder of their workspace
    (`<project folder>/<repository name>`), Git LFS included, with their own
    GitHub App token and under their own GitHub name and noreply address, and
@@ -185,8 +188,10 @@ from the GitHub client as on their own machine.
 **A new game.** With no repository yet, the agent makes the game in one
 call, `unreal_new(template, name)`: it starts Unreal where none runs, the
 machine copies one of six pre-built templates (`addons/modal/unreal/templates.json`)
-into the project's folder under that name and opens it with play started, and
-the person's screen switches to it. The agent picks the template from the
+into the project's folder under that name and opens it, and the person's
+screen switches to it: on Builder to the Game view, where the agent shows
+pictures of what it changes and publishes the game for a link they play; in
+the Unreal Editor to its stream, with play started. The agent picks the template from the
 person's words and asks only when they say nothing of the kind, with a card of
 the templates (`unreal_templates`); `moody/STUDIO.md`, "Contract: a new Unreal
 game in one call", has both shapes. A repository comes after, when they want
@@ -473,9 +478,10 @@ A person who asks for a game gets one from six templates, listed once in
 `addons/modal/unreal/templates.json` (`third-person`, the default,
 `top-down`, `racing`, `shooter`, `platformer`, `side-scroller`), each one of
 Epic's Blueprint templates and, for four of them, one of its variants. One
-command on the machine makes, opens, and plays it:
-`selkies-modal-unreal-tool new TEMPLATE NAME --play` (the launcher's README,
-A new project from a template). The variants exist only as content packs
+command on the machine makes and opens it, and in the Unreal Editor plays it:
+`selkies-modal-unreal-tool new TEMPLATE NAME [--play]` (the launcher's README,
+A new project from a template). On Builder it opens with no picture, in about
+25 seconds, and `--play` is passed over. The variants exist only as content packs
 the editor's New Project wizard adds, so the command assembles them as the
 wizard does to the files.
 
@@ -499,8 +505,78 @@ took 65 s on a warm machine and 101 s on a fresh one, compiling 334 shaders.
 The table and how each number was taken are in `addons/modal/README.md`,
 "A new project from a template".
 
+## Building without a picture (2026-12-11)
+
+The editor renders its picture only on a GPU, and building a game needs none:
+importing, placing, scripting, saving, and packaging for the web all run on
+the CPU. So Unreal Engine runs on Builder unless the person wants to watch it,
+and the Unreal Editor is a step they take on purpose.
+
+- **On the machine.** `selkies-modal-unreal-open` opens the streamed editor
+  where the machine has a GPU and, where it has none, a daemon of Moody's engine
+  plugin, `UnrealHeadlessMCP` (`UnrealEditor-Cmd PROJECT -run=McpDaemon
+  -nullrhi`), on the template's or project's start level. Both run as the job
+  `unreal-editor`, are recorded, kept, and reopened the same way, and serve
+  Unreal MCP on `127.0.0.1:8000`: Epic's toolsets behind its four tool-search
+  tools, and the plugin's scene tools beside them (`headless_inspect_scene`,
+  with each actor's bounds and the level; `headless_apply_scene`,
+  `headless_upsert_actor`, `headless_delete_actor`, `headless_import_asset`,
+  `headless_set_game_mode`, `headless_save_map`, `headless_save_all`,
+  `headless_status`, `headless_shutdown`). The streamed editor loads the same
+  plugin, so the agent has the same tools on either machine. Python reaches
+  the daemon through Epic's Python toolset over MCP, since a commandlet serves
+  no Remote Control. `selkies-modal-unreal-mcp status` says which runs
+  (`picture`: `none` or `stream`) and whether Python answers. The tools that
+  look through the editor's picture (`catalog`, `turntable`, `anim-sheet`,
+  `shot`, `flythrough`, `still`, `looks`, `playtest`) answer `needs: editor`
+  with status 6 on the daemon. The launcher's README, "On a machine with no
+  GPU", has the command line and the measurements.
+- **Confinement.** The plugin's tools answer whoever reaches the loopback
+  server, so a file they read must resolve, links followed, inside the
+  session's workspace, and a package they write must be a valid package path
+  under `/Game/` (`HeadlessConfinement.h`). A `.glb` is read by the plugin's
+  own parser, which bounds every chunk, view, accessor, and index by the bytes
+  that hold it, because Interchange's glTF reader ended the daemon on a
+  malformed file; a `.gltf` is refused.
+- **Pictures without the editor.** `selkies-modal-unreal-preview` renders an
+  asset file, or a `/Game/` mesh exported to glTF, in the session's Blender with
+  Cycles on the CPU, and draws the open level from above from what
+  `headless_inspect_scene` reports (`addons/modal/unreal/preview.py`). The agent
+  runs it through `unreal_preview`, and the picture shows as a card and in the
+  studio's Game view. The game itself is the published link, which Moody
+  publishes again at the end of each turn that changed the project.
+- **The Unreal Editor on request.** A project has one open Unreal engine, so
+  two machines never write its files. Opening the editor (`POST
+  /v1/projects/{pid}/unreal/editor`, the studio's Open Unreal Editor, the
+  agent's `unreal_editor`) hands the project over: the Builder machine saves
+  everything, quits, and writes a nonce the control plane chose into
+  `.moody/handover.json` last; the control plane stops it, waits until its own
+  view of the Volume shows that nonce, and starts a machine with a GPU on the
+  same project, whose editor reopens the same level. Closing it (`DELETE`) is
+  the same toward Builder. Each step is in `projects.unreal_handover` and an
+  `unreal_handover` event (`STUDIO.md`, "Contract: Unreal Engine without a
+  picture, and the Unreal Editor").
+
+Measured on Modal on a machine of 4 cores (20 as its limit) and 16 GB, with
+5.9.0-61469031:
+
+| | |
+| --- | --- |
+| Open a template until Unreal Engine answers, each of the six | 24 to 25 s, 3.8 to 4.0 GB |
+| What it serves | Epic's 126 toolsets and the plugin's ten tools |
+| Open again on the same machine | about 62 s: the MCP port is held for 60 s after Unreal quits, which the open command waits for |
+| Save and quit for a hand-over | 2 to 4 s on Builder, 6 to 11 s in the editor |
+| Web publish of the Third Person template: first, after one actor changed, unchanged with `--if-changed` | 236 s, 80 s, 0.7 s |
+| A preview of a small prop, of a two-million-triangle mesh, the level's map | 11 to 13 s, 28 to 36 s, under 1 s |
+
 ## What is open
 
+- Building without a picture: a whole hand-over, Builder to the editor and
+  back, has not been timed end to end on Modal (only its save and quit); which
+  of Epic's toolsets fail under the daemon (scene capture, Slate, play in
+  editor) is read from what they need, not measured tool by tool; and Blender's
+  Send to Unreal reaches only the editor, since the daemon serves no Remote
+  Control.
 - Not gated by the agreement to Epic's license, as stated limits: files taken
   off a running Unreal machine any other way than a publish or a share
   (`engine_files` and `engine_send`, `library_keep`, an `engine_exec` that runs
@@ -579,8 +655,9 @@ The table and how each number was taken are in `addons/modal/README.md`,
   own change, with every app checked and the team's Nuke image built before it
   reaches main.
 
-An Unreal start on a tier without a GPU is refused (`requires_gpu` in the
-catalog), and the Environment panel marks such a tier "needs a GPU".
+Unreal starts on a tier with 16 GB of memory or more (`min_memory_gb`), Builder
+first where the deployment switched it on; the Environment panel lists every
+tier that fits, and the Unreal Editor's picture needs one with a GPU.
 
 The agent answers questions about a project's assets from its repository
 before any engine runs: `unreal_assets` (`moody/control/unreal.py`) reads the

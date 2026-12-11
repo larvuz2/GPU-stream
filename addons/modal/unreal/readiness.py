@@ -137,6 +137,10 @@ BUILDS = (("textures", frozenset({"LogTexture"})), ("meshes", frozenset({"LogSta
           ("shaders", frozenset({"LogShaderCompilers"})))
 
 
+# What a command that looks at the editor's picture answers where the project is open in the daemon, which has none
+NEEDS_EDITOR = "This needs the Unreal Editor's picture, which runs on a GPU machine; open the Unreal Editor to do it."
+
+
 def command(*argv: str, seconds: float = 10.0) -> str:
     """What a command printed, or nothing where it failed or is not on this machine."""
     try:

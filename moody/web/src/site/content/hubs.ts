@@ -156,14 +156,14 @@ const BALANCED_MODEL = namedModel(CLAUDE_TIERS.balanced ?? '');
 const LIGHT_MODEL = namedModel(CLAUDE_TIERS.light ?? '');
 
 /**
- * A tier's hardware in a phrase, such as "an NVIDIA T4 with 16 GB of video memory, 4 vCPUs, and 16 GB of RAM".
+ * A tier's hardware in a phrase, such as "an NVIDIA T4 with 16 GB of video memory, 4 CPU cores, and 16 GB of RAM".
  *
  * @param tier The tier.
  * @returns The phrase.
  */
 function hardware(tier: Tier): string {
   const gpu = tier.gpu === null ? 'no GPU (software rendering)' : `an NVIDIA ${tier.gpu} with ${tier.vram_gb} GB of video memory`;
-  return allOf.format([gpu, `${tier.cpu} vCPUs`, `${tier.memory_gb} GB of RAM`]);
+  return allOf.format([gpu, `${tier.cpu} CPU cores`, `${tier.memory_gb} GB of RAM`]);
 }
 
 /**

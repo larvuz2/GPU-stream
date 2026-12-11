@@ -70,7 +70,7 @@ const UNREAL_EDITOR = editorTier(UNREAL, null);
 const THREE = app('threejs');
 
 /**
- * A machine size in a phrase, such as "Studio, an NVIDIA T4 with 16 GB of video memory, 4 vCPUs,
+ * A machine size in a phrase, such as "Studio, an NVIDIA T4 with 16 GB of video memory, 4 CPU cores,
  * and 16 GB of memory".
  *
  * @param tier The size.
@@ -78,8 +78,8 @@ const THREE = app('threejs');
  */
 function machine(tier: Tier): string {
   return tier.gpu === null
-    ? `${tier.name}, with no GPU, ${tier.cpu} vCPUs, and ${tier.memory_gb} GB of memory`
-    : `${tier.name}, an NVIDIA ${tier.gpu} with ${tier.vram_gb} GB of video memory, ${tier.cpu} vCPUs, and ${tier.memory_gb} GB of memory`;
+    ? `${tier.name}, with no GPU, ${tier.cpu} CPU cores, and ${tier.memory_gb} GB of memory`
+    : `${tier.name}, an NVIDIA ${tier.gpu} with ${tier.vram_gb} GB of video memory, ${tier.cpu} CPU cores, and ${tier.memory_gb} GB of memory`;
 }
 
 /**

@@ -365,11 +365,17 @@ connects Epic again, and deleting it when they disconnect Epic; a named Secret
 keeps the layer that pulls the engine cached
 per user, where one made for each start would pull it again every time.
 
-Either way, a GPU tier with NVENC: the editor renders off screen on the GPU and streams itself. Inside the image, the
-Unreal project the session opens needs the Python Editor Script Plugin and the
-Remote Control API plugin, with `addons/modal/unreal/DefaultRemoteControl.ini`
-in its `Config` folder, so Blender's Send to Unreal can ask the editor to import
-(`addons/modal/unreal/send_to_unreal.py`). What is open with Epic before the
+Either way, Unreal Engine runs on the `builder` tier, which has no GPU, and
+opens a project there with no picture of the editor, with Moody's engine
+plugin (`addons/modal/unreal/plugin`, built into the image) serving the
+agent's tools; the deployment lists `builder` in `MOODY_TIERS` for that. The
+Unreal Editor's picture needs a GPU tier with NVENC, where the editor renders
+off screen on the GPU and streams itself; the person opens it on request,
+which moves the project to that machine (`UNREAL.md`, Building without a
+picture). In the editor, Blender's Send to Unreal asks it to import through
+its Python Editor Script Plugin and Remote Control API plugin, with
+`addons/modal/unreal/DefaultRemoteControl.ini` in the project's `Config`
+folder (`addons/modal/unreal/send_to_unreal.py`). What is open with Epic before the
 editor is offered to the public is listed in `UNREAL.md`, Epic's license.
 
 Then deploy, and build every engine's session image:
@@ -531,7 +537,8 @@ Plans and top-ups have run only against a scripted Stripe
 (`control/scripted_stripe.py`), not yet against Stripe itself. Regions are a
 broad choice (`us`, `eu`, `ap`) the user makes; nothing measures latency to
 pick one. The GPU tiers are switched off until the Modal account can start
-GPUs, and the session has not been run on one.
+GPUs; Unreal Engine builds on `builder` without one, and only the Unreal
+Editor's picture waits on them.
 
 The Studio's backend has run only against its tests' stand-ins: not yet against
 Anthropic, GitHub, or Supabase Storage, and against fal only for sound, where
