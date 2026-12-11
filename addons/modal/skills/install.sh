@@ -66,6 +66,14 @@ record() {
   printf '%s\n' "$*" >> "${PROVENANCE}"
 }
 
+# npm, pnpm, and LibreOffice each make a configuration or cache directory in the home as they run, and a build
+# step runs as root, so in the session user's home they would leave `.config` root's, where nothing of the
+# session could then write (studio/install.sh `verify` fails the build on it). They run with a home of their own.
+scratch_home() {
+  SCRATCH_HOME="$(mktemp -d)"
+  export HOME="${SCRATCH_HOME}" XDG_CONFIG_HOME="${SCRATCH_HOME}/.config" XDG_CACHE_HOME="${SCRATCH_HOME}/.cache"
+}
+
 case "${1-}" in
   packages)
     apt-get update
@@ -78,9 +86,10 @@ case "${1-}" in
     ;;
   node)
     dir="$2"
+    scratch_home
     cache="$(mktemp -d)"
     (cd "${dir}" && npm ci --omit=dev --no-audit --no-fund --cache "${cache}")
-    rm -rf "${cache}"
+    rm -rf "${cache}" "${SCRATCH_HOME}"
     ln -sf "${dir}/node_modules/pnpm/bin/pnpm.mjs" /usr/local/bin/pnpm
     record "skills' npm packages: npm ci of package-lock.json (sha256 $(sha256sum "${dir}/package-lock.json" | cut -d ' ' -f 1)), in ${dir}/node_modules"
     ;;
@@ -109,6 +118,7 @@ PY
   verify)
     root="$2"
     dir="$3"
+    scratch_home
     as_user="setpriv --reuid=1000 --regid=1000 --init-groups env HOME=/tmp/skills-verify"
     for program in soffice pdftoppm pdftotext pdfimages qpdf tesseract magick node npm pnpm; do
       command -v "${program}" > /dev/null || {
@@ -132,6 +142,13 @@ PY
     rm -rf "${work}" /tmp/skills-verify
     record "LibreOffice: $(soffice --version | head -n 1); $(qpdf --version | head -n 1); $(tesseract --version 2>&1 | head -n 1); $(magick -version | head -n 1); pdftoppm $(pdftoppm -v 2>&1 | head -n 1 | cut -d ' ' -f 3)"
     record "node $(node --version), pnpm $(pnpm --version)"
+    rm -rf "${SCRATCH_HOME}"
+    for made in .config .cache .npm .local; do
+      if [ -e "/home/ubuntu/${made}" ] && [ "$(stat -c %u "/home/ubuntu/${made}")" != "1000" ]; then
+        echo "skills: /home/ubuntu/${made} is not the session user's" >&2
+        exit 1
+      fi
+    done
     ;;
   *)
     sed -n '/^#     install.sh/s/^#     //p' "$0" >&2
