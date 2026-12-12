@@ -5484,6 +5484,39 @@ def test_engine_start_says_what_an_unreal_machine_is_reopening_and_that_its_tool
     assert asked == ["selkies-modal-unreal-mcp status"], "the Unreal machine is asked once, without waiting; no other machine is"
 
 
+def test_an_engine_started_with_no_tier_named_starts_on_the_machine_its_app_starts_on_by_default(
+    studio, unreal_for_everyone, monkeypatch
+):
+    client, model, sessions = studio.client, studio.model, studio.sessions
+    monkeypatch.setattr(sessions, "config", replace(sessions.config, tiers=frozenset({"cpu", "builder", "t4"})))
+    studio.store.moody_ensure_profile(ALICE.id, ALICE.email, 60)["max_sessions"] = 2
+    connect_alice(studio)
+    connect_epic(studio)
+    game = new_project(client, name="Ember Ridge", discipline="games", format="Unreal Engine game")
+    studio.launcher.answers.append(("selkies-modal-unreal-mcp status", (0, editor_report("not_open"))))
+    starting = [use("engine_start", app="unreal"), use("engine_start", app="cutroom")]
+    model.script(reply(*starting), reply(say("Both run.")))
+    message(client, game["id"], "Start Unreal and the Cut Room")
+    unreal, cutroom = (json.loads(tool_results(model.requests[-1])[call["id"]]["content"]) for call in starting)
+    assert (unreal["tier"], cutroom["tier"]) == ("builder", "cpu"), "Unreal on its Builder, never a GPU it was not asked for"
+
+
+def test_an_overdue_unreal_start_is_told_as_late_with_what_to_tell_the_person_and_never_as_about_to_answer(studio, unreal_for_everyone):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    game, engine, sandbox = running_unreal(studio)
+    path = f"/home/ubuntu/workspace/projects/{game['id']}/EmberRidge/EmberRidge.uproject"
+    launcher.uprojects[sandbox] = [uproject(path)]
+    late = "The Unreal Editor is starting on EmberRidge, 584 s so far. That is past the 60 s a start usually takes."
+    launcher.answers.append(("selkies-modal-unreal-mcp status --wait", (0, editor_report(
+        "opening", phase="starting the editor", seconds=584, overdue=True, detail=late))))
+    opening = use("unreal_open", engine_id=engine["id"], path=path)
+    model.script(reply(opening), reply(say("It is slow to start.")))
+    message(client, game["id"], "Open it")
+    told = json.loads(tool_results(model.requests[-1])[opening["id"]]["content"])
+    note = next(note for note in told["notes"] if late in note)
+    assert "Tell the person now" in note and "never poll" not in note and "usually answers in about" not in note
+
+
 def test_unreal_open_lists_quickly_and_answers_once_the_editor_answers_or_with_how_far_it_is(studio, unreal_for_everyone):
     client, model, launcher = studio.client, studio.model, studio.launcher
     game, engine, sandbox = running_unreal(studio)

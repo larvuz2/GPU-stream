@@ -61,6 +61,16 @@ def test_an_editor_starting_says_so_and_about_how_long_until_its_mcp_answers(mac
     found = readiness.state()
     assert found["editor"] == "opening" and found["phase"] == "starting the editor" and found["project"] == "MultiverseBR"
     assert 30 <= found["ready_in_seconds"] <= 40 and "MultiverseBR" in found["detail"] and not found["mcp"]
+    assert not found["overdue"]
+
+
+def test_a_start_past_its_usual_time_promises_no_time_and_says_it_is_late_and_whether_its_log_moves(machine: dict) -> None:
+    started(machine, 584)
+    machine["processes"] = {readiness.EDITOR_PROCESS}
+    found = readiness.state()
+    assert found["editor"] == "opening" and found["phase"] == "starting the editor" and found["seconds"] >= 584
+    assert found["overdue"] and found["ready_in_seconds"] is None and "usually answers in about" not in found["detail"]
+    assert "past the 60 s a start usually takes" in found["detail"] and "written no log yet" in found["detail"]
 
 
 def test_a_cpp_build_before_the_editor_is_said_as_the_build(machine: dict) -> None:
@@ -274,6 +284,8 @@ def test_an_editor_stuck_before_its_start_with_a_still_log_reads_as_silent_not_a
     logged(machine, START, "[2026.11.30-09.00.30:000][  0]LogModuleManager: Loaded a made-up plugin", still=readiness.SILENT_SECONDS + 60)
     found = readiness.state()
     assert found["activity"] == "silent" and found["phase"] == "not answering" and "usually answers" not in found["detail"]
+    assert "has not reached its first frame" in found["detail"] and "loading its shaders" in found["detail"]
+    assert "a long call" not in found["detail"], "no call runs in an editor before its first frame"
     assert readiness.activity()["activity"] == "silent"
     machine["processes"] = {readiness.EDITOR_PROCESS, readiness.SHADER_PROCESS}
     assert readiness.state()["activity"] == "opening", "a shader compiler at work is no stuck editor"

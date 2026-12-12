@@ -327,6 +327,9 @@ def classify(reading: dict, running: bool, answering: bool, compiling: bool = Fa
     `running` is whether the editor's job runs here, `answering` whether the
     editor answered a call, and `compiling` and `cpp` whether a shader
     compiler or a C++ build runs, which is work the log may say nothing of.
+    No call runs in an editor before its first frame, so a still log there
+    is said as what a start does in silence (reading a large project's
+    assets, loading its shaders), a dialog on that frame, or a hang.
     """
     building = reading["building"] + (["shaders"] if compiling and "shaders" not in reading["building"] else [])
     still, what = reading["log_seconds"], ", ".join(building)
@@ -347,6 +350,11 @@ def classify(reading: dict, running: bool, answering: bool, compiling: bool = Fa
         doing = f"building {what}" if what else f"working (its log: {', '.join(list(reading['log_categories'])[:3])})"
         proof = f"its log moved {still} s ago" if moving else "its shader compilers are running"
         return "busy", f"The Unreal Editor is busy {doing} and takes no call until it finishes; {proof}, so it is moving."
+    if not reading["started"]:
+        return "silent", (f"The Unreal Editor has not reached its first frame and its log has been still for {still} s: it "
+                          "may be reading a large project's assets or loading its shaders, which write no log for minutes, "
+                          "a dialog may be waiting on its first frame (the Unreal view shows it), or it hangs; the log "
+                          "cannot tell which.")
     return "silent", (f"The Unreal Editor does not answer and its log has been still for {still} s: a long call may still be "
                       "running in it (a script writes nothing to the log), a dialog may be waiting for an answer (the Unreal "
                       "view shows it), or it hangs; the log cannot tell which.")
@@ -365,6 +373,25 @@ def activity(answering: bool = False) -> dict:
     reading["activity"], reading["sentence"] = classify(
         reading, here, answering, here and running(SHADER_PROCESS), here and running(BUILD_PROCESS))
     return reading
+
+
+def overdue_said(reading: dict) -> str:
+    """What a start that has outrun `MCP_TYPICAL_SECONDS` is doing, by its log, with no time promised for it.
+
+    A start is measured against a project of ordinary size. One that links
+    a whole game's content is indexed asset by asset before its first frame,
+    for many minutes, and a report that kept saying "about 10 s more" through
+    all of them had its caller wait on it in silence. So past the usual time
+    the report says the start is late, whether the log still moves and with
+    what, and what makes a start that long.
+    """
+    still, busiest = reading["log_seconds"], ", ".join(list(reading["log_categories"])[:3])
+    moving = "It has written no log yet" if still is None else f"Its log moved {still} s ago" + (f" ({busiest})" if busiest else "")
+    return (
+        f"That is past the {MCP_TYPICAL_SECONDS} s a start usually takes, and it has not reached its first frame. {moving}. "
+        "The editor indexes every asset under the project's Content folder before it answers, so a project that holds a "
+        "whole game's content takes many minutes the first time, and no time can be given for it."
+    )
 
 
 def state() -> dict:
@@ -391,7 +418,9 @@ def reading() -> dict:
     `mode` and `picture` (how it was opened, and what the person sees of it;
     the module docblock), `mcp` and `remote_control` (whether each answers), `seconds` since the
     editor's job started, `ready_in_seconds` (about how long until MCP answers,
-    where that can be told), and `detail`, a sentence saying it all; then
+    where that can be told), `overdue` (a start that has outrun its usual
+    time, which is given no estimate: `overdue_said`), and `detail`, a
+    sentence saying it all; then
     what its log says (`log_reading`'s fields, and `activity`), which keeps an
     open editor that does not answer from reading as one still opening, one
     stuck before its start from reading as one about to answer, and a
@@ -408,7 +437,7 @@ def reading() -> dict:
     mode = open_mode()
     found: dict = {"editor": "not_open", "project": None, "project_path": None, "phase": "", "mode": mode,
                    "picture": PICTURES.get(mode or ""), "mcp": False,
-                   "remote_control": False, "seconds": None, "ready_in_seconds": None, "detail": "",
+                   "remote_control": False, "seconds": None, "ready_in_seconds": None, "overdue": False, "detail": "",
                    **{key: reading[key] for key in ("log_seconds", "log_categories", "building", "fatal")}}
     found["activity"], said = classify(reading, here, mcp or remote, shaders, cpp)
     if found["activity"] == "crashed":
@@ -427,10 +456,12 @@ def reading() -> dict:
         elif reading["started"] or found["activity"] == "silent":
             found.update(editor="open", phase="busy" if found["activity"] == "busy" else "not answering", detail=said)
         else:
-            left = max(10, MCP_TYPICAL_SECONDS - elapsed) if elapsed is not None else None
-            found.update(editor="opening", phase="starting the daemon" if mode == "headless" else "starting the editor", ready_in_seconds=left)
+            overdue = elapsed is not None and elapsed > MCP_TYPICAL_SECONDS
+            left = None if elapsed is None or overdue else max(10, MCP_TYPICAL_SECONDS - elapsed)
+            found.update(editor="opening", phase="starting the daemon" if mode == "headless" else "starting the editor",
+                         ready_in_seconds=left, overdue=overdue)
             found["detail"] = f"The Unreal Editor is starting on {name}" + (f", {elapsed} s so far" if elapsed is not None else "") + (
-                f"; it usually answers in about {left} s more." if left is not None else "."
+                f"; it usually answers in about {left} s more." if left is not None else f". {overdue_said(reading)}" if overdue else "."
             )
         return found
     record = kept_record()

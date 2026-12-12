@@ -795,7 +795,9 @@ Event    {id, turn_id, kind, data, created_at}, kind one of
            user_message  {text, queued?, priority?, messages?, attachments?: [asset id]}  `attachments` are the
                                               entries the message attaches, in order
            message_read  {event_id}     the agent was handed a queued message
-           text          {text}            a piece of the agent's reply, in order
+           text          {text, reply_to?}  a piece of the agent's reply, in order; with `reply_to`, the
+                                              line that tells the person the queued message of that event
+                                              arrived
            tool_start    {call_id, tool, title, expected_seconds?}
                                               `title` says what the step does in the work: the
                                               agent's own `description` of it on the tools
@@ -1395,7 +1397,17 @@ every step re-reads the whole session; the next turn resumes from the summary.
   the message that carries the next results, or after an answer that made no
   call, which then goes on instead of ending. Each one handed over is recorded
   with a `message_read` naming its event, and until then the page shows it as
-  queued where it was sent. A turn that ends with queued messages it never
+  queued where it was sent. The next step can be minutes away behind a call in
+  flight, so as the worker finds a message it also asks the light model,
+  beside the turn, for a line that says the message arrived and what the
+  agent is in the middle of (`replying.py`), and writes it as a `text` naming
+  the message (`reply_to`), under it: it promises nothing, costs the person
+  nothing, and is left out where the agent's own words came first or no model
+  answered within ten seconds. The answer is the agent's: once it has read a
+  message, the calls of its next request are not run unless that request
+  also writes the person words, and are answered once with why, so it
+  answers before it goes on (`BaseTurn.hold`). A turn that ends with queued
+  messages it never
   read starts the next turn with them, as one opening `user_message` whose
   `messages` name the events it carries, which that turn records as read; the
   database decides this as it ends the turn (`moody_next_turn`), under the
@@ -1500,7 +1512,8 @@ ask              {question, options: [string], recommended?, decide_seconds?}
                                             (`ask_user`'s `public`): the page counts down from the
                                             event's time and, untouched, sends the recommendation as
                                             the answer
-text             {text, block?, partial?}   `block` names the block of the answer this is; a later
+text             {text, block?, partial?, reply_to?}
+                                            `block` names the block of the answer this is; a later
                                             event with the same `block` replaces it, which is how an
                                             answer appears while it is written (`partial: true`).
                                             A block is first written once it has three words whole,
@@ -1508,7 +1521,10 @@ text             {text, block?, partial?}   `block` names the block of the answe
                                             event carrying all of it so far, and once whole, without
                                             `partial`; the whole event takes the block's partial ones
                                             out of the log, so a page that reads the log later finds
-                                            the block once
+                                            the block once. With `reply_to`, the event of a queued
+                                            message, it is no part of the answer: the line that tells
+                                            the person that message arrived, written while the agent
+                                            is still at its step
 thinking         {text, block?, partial?}   the model's reasoning, summarized; folded the same way,
                                             written at most once a second while it grows
 tool_start       {call_id, tool, title, activity, expected_seconds?}

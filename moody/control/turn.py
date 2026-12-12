@@ -52,6 +52,17 @@ messages of its session, which the program reads after the calls in flight;
 Moody's in the message that carries those calls' results, its pictures after
 them. One the turn never hands over starts the next turn (`moody_next_turn`).
 
+That step can be minutes away, behind a call in flight, so two things are
+decided here for both loops. The turn tells the person at once that the
+message arrived, in a line a light model writes beside the turn's work
+(`BaseTurn.acknowledge`, `replying.py`). And the agent, once it has read the
+message, writes the person its answer before anything else: calls it makes
+with no word written since are not run, once, and answered with why
+(`BaseTurn.hold`), so a model that goes straight back to work is sent to
+answer first. Which words count is decided where every event is written
+(`BaseTurn.emit`): the agent's own, never a subagent's and never the line
+written in its name.
+
 The line between this module and a loop's is drawn at the loop's own types:
 nothing here knows the SDK's messages or a provider's steps. `Blocks` and
 `Cards` take neutral calls (a message begins, a block opens, grows, closes; a
@@ -75,6 +86,9 @@ from typing import TYPE_CHECKING, Any, Awaitable, Callable, Protocol
 from urllib.parse import urlsplit
 
 import anyio
+from anyio.abc import TaskGroup
+
+from replying import REPLY_SECONDS
 
 if TYPE_CHECKING:
     # The definitions read the service's catalog, and the service reads this module
@@ -94,6 +108,12 @@ WATCH_SECONDS = 0.25
 # while a turn runs, so a message reaches the agent about as soon as the person sees it sent, and the database is
 # read no more often than the page reads it
 QUEUE_SECONDS = 1.0
+# What the agent is told of calls it made after reading a message of the person's with no word written to them since
+ANSWER_FIRST = (
+    "This call did not run: the person wrote to you while you worked, and you have not answered them. Write them your "
+    "answer now, in full where they ask something, or a line saying what you will do about it, and then make the "
+    "call again."
+)
 # How soon a message sent while a turn works is read: at the agent's next step, or at once, cutting short what it
 # is writing; the first is a message's own unless it says otherwise
 PRIORITIES = ("next", "now")
@@ -292,6 +312,15 @@ class Host(Protocol):
 
     def message_blocks(self, turn: Any, words: str, attachments: list[str]) -> list[dict[str, Any]]:
         """The person's words and the files they attach as the model reads them, in the Messages API's blocks."""
+
+    def quick_reply(self, turn: Any, words: str, before: int, running: list[str]) -> str | None:
+        """A line telling the person a message they sent while the turn works arrived (`replying.py`), or nothing.
+
+        `words` is what they wrote, `before` the log's index of their message,
+        which the conversation the line is written from stops short of, and
+        `running` the calls in flight, each as a line. Nothing where no model
+        is there to write it.
+        """
 
 
 def inside(path: str, root: Path, base: Path) -> bool:
@@ -672,6 +701,16 @@ class BaseTurn:
         self.looked_through = 0
         self.looked_at = -QUEUE_SECONDS
         self.looking = anyio.Lock()
+        # Where the lines that tell the person a message arrived are written from, while the turn is watched
+        self.replies: TaskGroup | None = None
+        # The newest queued message handed to the model, the newest the agent has written words after, whether it
+        # owes the person an answer to one, and the step whose calls were held for it (`hold`)
+        self.read_through = 0
+        self.answered_through = 0
+        self.unanswered = False
+        self.held: int | None = None
+        # What each call that was started is titled and when it started, for the calls still open
+        self.titled: dict[str, tuple[str, float]] = {}
         # The agent's own requests since it last wrote the person something, and how often it was reminded to; how
         # often it was reminded to show a picture
         self.quiet = 0
@@ -707,13 +746,20 @@ class BaseTurn:
         """Write an event of the turn without holding the loop up for the database, noting the first ones (`waited`).
 
         A `message_read` is the turn taking a message in, not anything it
-        shows, so it is not a first event.
+        shows, and a line that tells the person a message arrived
+        (`acknowledge`) is not the agent's work, so neither is a first event.
+        Words of the agent's own, a snapshot of them included, are what
+        answers the messages it has read (`replied`).
         """
+        aside = kind == "message_read" or "reply_to" in data
+        own_words = kind == "text" and not aside and "agent_id" not in data and bool(str(data.get("text", "")).strip())
+        if own_words:
+            self.replied()
         await anyio.to_thread.run_sync(self.turn.event, kind, data)
         written = datetime.now(timezone.utc)
-        if self.first_event is None and kind != "message_read":
+        if self.first_event is None and not aside:
             self.first_event = written
-        if self.first_text is None and kind == "text" and "agent_id" not in data and str(data.get("text", "")).strip():
+        if self.first_text is None and own_words:
             self.first_text = written
 
     async def forget_drafts(self, block: str) -> None:
@@ -749,20 +795,29 @@ class BaseTurn:
         The stop is the heartbeat's to learn, and costs nothing to look at;
         the messages are read from the log, at most once in `QUEUE_SECONDS`,
         and what arrived goes to `arrived`. Once the turn is stopped, `stop`.
+        The lines that tell the person a message arrived are written from
+        here (`acknowledge`), beside the watch, and none outlives it.
         """
-        while not self.turn.stopped.is_set():
-            await anyio.sleep(WATCH_SECONDS)
-            if time.monotonic() - self.looked_at >= QUEUE_SECONDS and not self.turn.stopped.is_set():
-                fresh = await self.look()
-                if fresh:
-                    await self.arrived(fresh)
+        async with anyio.create_task_group() as replies:
+            self.replies = replies
+            try:
+                while not self.turn.stopped.is_set():
+                    await anyio.sleep(WATCH_SECONDS)
+                    if time.monotonic() - self.looked_at >= QUEUE_SECONDS and not self.turn.stopped.is_set():
+                        fresh = await self.look()
+                        if fresh:
+                            await self.arrived(fresh)
+            finally:
+                self.replies = None
+                replies.cancel_scope.cancel()
         await self.stop()
 
     async def look(self) -> list[Queued]:
         """Read the messages queued under the turn since the last look into `inbox`, and return them.
 
         A read of the log that fails finds nothing, and the next look reads
-        from where this one would have.
+        from where this one would have. Whoever looks, the person is told at
+        once that what was found arrived (`acknowledge`).
         """
         async with self.looking:
             self.looked_at = time.monotonic()
@@ -784,7 +839,40 @@ class BaseTurn:
             ]
             self.looked_through = max([self.looked_through, *(row["id"] for row in rows)])
             self.inbox.extend(fresh)
+            if fresh and self.replies is not None:
+                self.replies.start_soon(self.acknowledge, fresh)
             return fresh
+
+    async def acknowledge(self, fresh: list[Queued]) -> None:
+        """Tell the person at once that the messages they just sent arrived, in a line a light model writes (`replying.py`).
+
+        The agent reads a message at its next step, which a call in flight
+        can put minutes away, and until then the person cannot tell it was
+        heard. The line is asked for beside the turn's work, of a model that
+        is told what is running and to promise nothing, and is written as a
+        `text` event naming the newest of the messages (`reply_to`). None is
+        written where the agent's own words came first, where the line took
+        longer than `REPLY_SECONDS`, or where it could not be had: the
+        agent's answer is owed either way (`hold`).
+        """
+        newest, now = fresh[-1].event_id, time.monotonic()
+        running = [
+            f"{title} (running for {round(now - since)} s)"
+            for call_id, (title, since) in self.titled.items()
+            if call_id in self.open
+        ]
+        words = "\n\n".join(queued.text or "(no words, only files attached)" for queued in fresh)
+        line = None
+        with anyio.move_on_after(REPLY_SECONDS):
+            try:
+                line = await anyio.to_thread.run_sync(
+                    self.host.quick_reply, self.turn, words, fresh[0].event_id, running, abandon_on_cancel=True
+                )
+            except Exception:
+                # A line that could not be had is not written; the agent's answer does not wait on it
+                traceback.print_exc()
+        if line and newest > self.answered_through and not self.turn.stopped.is_set():
+            await self.emit("text", {"text": line, "reply_to": newest})
 
     async def arrived(self, fresh: list[Queued]) -> None:
         """What the loop does at once with messages the person queued while it works: nothing, until it reads them."""
@@ -804,8 +892,39 @@ class BaseTurn:
         return await anyio.to_thread.run_sync(self.host.message_blocks, self.turn, queued.text, list(queued.attachments))
 
     async def record_read(self, queued: Queued) -> None:
-        """Record that a queued message was handed to the model: a `message_read` naming its event."""
+        """Record that a queued message was handed to the model: a `message_read` naming its event.
+
+        From here the agent owes the person an answer to it (`hold`).
+        """
+        self.read_through = max(self.read_through, queued.event_id)
+        self.unanswered, self.held = True, None
         await self.emit("message_read", {"event_id": queued.event_id})
+
+    def replied(self) -> None:
+        """Note that the agent wrote the person words of its own: every message it has read has its answer begun."""
+        self.answered_through = self.read_through
+        self.unanswered = False
+
+    def hold(self, step: int) -> str | None:
+        """Why the calls of the agent's request numbered `step` do not run, or nothing: it has not answered a message it read.
+
+        A model handed a message in the middle of its work tends to carry
+        on and answer at the end, if at all, so the person who asked a
+        question watches calls go by. The calls of the first request the
+        agent makes after reading a message, with no word written since, are
+        answered with `ANSWER_FIRST` instead of being run; the model writes
+        its answer and makes them again. It is done once for the messages
+        read: the calls of a later request run whatever the model wrote, so
+        a model that will not answer still works.
+        """
+        if not self.unanswered:
+            return None
+        if self.held is None:
+            self.held = step
+        if step != self.held:
+            self.unanswered = False
+            return None
+        return ANSWER_FIRST
 
     async def start_call(
         self,
@@ -823,6 +942,7 @@ class BaseTurn:
         time it has run; a call without one says nothing of how long it takes.
         """
         self.open[call_id] = agent_id
+        self.titled[call_id] = (title, time.monotonic())
         started: dict[str, Any] = {"call_id": call_id, "tool": tool, "title": title, "activity": activity}
         if expected is not None:
             started["expected_seconds"] = expected

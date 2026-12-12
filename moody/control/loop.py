@@ -93,7 +93,7 @@ as a card; and what the turn cost, with the model that answered. A tool's own
 events (a plan, a library entry, an engine) come from its implementation,
 between its start and its end.
 
-Four things are decided here rather than by the model. A tool whose
+Five things are decided here rather than by the model. A tool whose
 definition says the person approves it first is not among the tools the loop
 may run unasked, so the loop asks (`TurnLoop.permit`), and the answer is the
 agent's to get: it writes an `approval` event and waits for the person. A tool
@@ -104,7 +104,10 @@ with engines of the project still open, it is told so once
 (`TurnLoop.stopping`) and goes on, to stop them or say why they stay. After
 a run of its own requests in which it wrote the person nothing, a tool's
 result carries a short note telling it to say where it is
-(`BaseTurn.reminder`), as context the hook after a tool adds.
+(`BaseTurn.reminder`), as context the hook after a tool adds. And the calls
+of its first request after it read a message of the person's, with no word
+written to them since, are refused with why (`BaseTurn.hold`,
+`TurnLoop.before`), so the answer comes before the work goes on.
 
 A message the person sends while the turn works (`turn.Queued`) is handed to
 the program as soon as the turn finds it (`TurnLoop.hand_over`): another user
@@ -948,7 +951,10 @@ class TurnLoop(BaseTurn):
         call has been reported, so it follows the words the model wrote before
         the call; a call of the subagent tool has no start of its own, since
         its subagent's card is what the page shows. A call of Moody's tools
-        is then announced to the handler that will run it.
+        is then announced to the handler that will run it. A call the agent
+        itself makes while it owes the person an answer is refused with why
+        (`BaseTurn.hold`), judged once the block that makes it was reported,
+        so the words the model wrote before the call count.
         """
         name, arguments, agent_id = (
             given["tool_name"],
@@ -956,6 +962,13 @@ class TurnLoop(BaseTurn):
             given.get("agent_id"),
         )
         tool = moody_name(name)
+        if agent_id is None and self.unanswered:
+            if call_id is not None:
+                with anyio.move_on_after(SEEN_SECONDS):
+                    await self.call(call_id).seen.wait()
+            owed = self.hold(self.steps)
+            if owed is not None:
+                return self.refusal(owed)
         if name == SUBAGENT_TOOL:
             return {}
         if tool is None or (tool not in BUILT_INS and tool not in self.activities):

@@ -46,7 +46,7 @@ from typing import TYPE_CHECKING, Any, Callable
 import anyio
 
 from models import Model
-from providers import Ended, Message, Provider, Request
+from providers import Message, Provider, Request, answer
 
 if TYPE_CHECKING:
     from service import Catalog, Sessions
@@ -129,13 +129,7 @@ async def ask(provider: Provider, model: Model, system: str, text: str) -> str:
     request = Request(
         model=model, system=system, messages=[message], effort="low", thinking=False, max_tokens=NAMING_TOKENS
     )
-    try:
-        async for step in provider.stream(request):
-            if isinstance(step, Ended):
-                return "".join(part["text"] for part in step.message["parts"] if part["type"] == "text")
-    finally:
-        await provider.aclose()
-    return ""
+    return await answer(provider, request)
 
 
 def asks_kind(discipline: dict[str, Any]) -> bool:

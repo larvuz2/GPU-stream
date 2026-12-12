@@ -79,7 +79,7 @@ from loop import PREFIX, LoopClient, bundled_cli, sdk_loop
 from scripted_api import ScriptedAPI, system_text
 from scripted_loop import Reply
 from service import Sessions
-from turn import QUIET_NOTE, QUIET_STEPS
+from turn import ANSWER_FIRST, QUIET_NOTE, QUIET_STEPS
 from test_api import (
     ALICE,
     CATALOG,
@@ -385,10 +385,7 @@ def test_a_turn_runs_moodys_tools_and_the_model_is_offered_none_of_the_programs_
         "Start an engine for this project"
         in served[f"{PREFIX}engine_start"]["description"]
     )
-    assert served[f"{PREFIX}engine_start"]["input_schema"]["required"] == [
-        "app",
-        "tier",
-    ]
+    assert served[f"{PREFIX}engine_start"]["input_schema"]["required"] == ["app"], "no tier named starts the app's default"
     words, state = first["messages"][0]["content"]
     assert words["text"] == f"Make a film about Mara. See @{private} and /compact", (
         "the person's words are sent as they wrote them"
@@ -1104,6 +1101,32 @@ def test_a_message_sent_during_a_call_reaches_the_models_next_request_after_its_
     assert '"tag": "@mara"' in json.dumps(asked[1]["messages"]), "the call ran to its result before the message was read"
     handed = sent[-1]
     assert handed["priority"] == "next" and handed["message"] == {"role": "user", "content": [{"type": "text", "text": "Make her older"}]}
+
+
+def test_the_program_is_refused_the_calls_it_makes_after_reading_a_message_until_it_has_answered_the_person(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    sent = watched(studio)
+    upsert = use("library_upsert", section="Characters", name="Mara", tag="@mara")
+    unanswered, answered_first = (use("library_upsert", section="Characters", name="Nora", tag="@nora") for _ in range(2))
+    queue_on(studio, film["id"], "library", "Why is it slow?",
+             until=lambda: any("Why is it slow?" in json.dumps(given) for given in sent))
+    model.script(
+        AGENT,
+        reply(say("Saving Mara."), upsert),
+        reply(unanswered),
+        reply(say("The first save is the slow one."), answered_first),
+        reply(say("Both are saved.")),
+    )
+    message(client, film["id"], "Make a film about Mara")
+    log = events(client, film["id"])["events"]
+    assert [e["kind"] for e in log] == [
+        "user_message", "text", "tool_start", "library", "user_message", "tool_end", "message_read",
+        "text", "tool_start", "library", "tool_end", "text", "usage", "turn_end",
+    ], "the call the model made with no word to the person never started; the one after its answer ran"
+    asked = model.asked(AGENT)
+    assert len(asked) == 4 and ANSWER_FIRST in spoken(asked[2]) and ANSWER_FIRST not in spoken(asked[1])
+    assert spoken(asked[3]).count(ANSWER_FIRST) == 1, "held once: the call made after the answer was not"
 
 
 def test_a_message_to_be_read_at_once_cuts_the_call_in_flight_short_which_only_its_priority_tells_the_program(studio):
