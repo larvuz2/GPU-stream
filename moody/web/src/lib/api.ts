@@ -76,6 +76,26 @@ export interface EngineStream {
 /** The name of the picture a session's own link opens, which every engine has. */
 export const DESKTOP_STREAM = 'Desktop';
 
+/** The name of an Unreal engine's editor stream, on a machine whose {@link Session.picture} is `stream`. */
+export const UNREAL_STREAM = 'Unreal';
+
+/**
+ * The name of the view the page draws for an Unreal engine whose {@link Session.picture} is
+ * `board`: the game's pictures and its play link, in place of an editor stream it does not have.
+ * The agent puts it on screen by this name (a `screen` event) as it puts a stream.
+ */
+export const GAME_STREAM = 'Game';
+
+/**
+ * What an Unreal engine shows the person: `stream` for one on a machine with a GPU, which streams
+ * the Unreal Editor, and `board` for one on a machine without, which builds the game with no
+ * editor picture and has the page draw its pictures instead.
+ */
+const ENGINE_PICTURES = ['stream', 'board'] as const;
+
+/** One way an Unreal engine shows the person its work. */
+export type EnginePicture = (typeof ENGINE_PICTURES)[number];
+
 /** How an engine of this version opens an Unreal project, by the version it was saved with. */
 const UNREAL_VERSIONS = ['same', 'older', 'newer', 'source', 'unknown'] as const;
 
@@ -160,6 +180,12 @@ export interface Session {
    * work kept, as an ISO 8601 timestamp; absent or `null` for one that is not running.
    */
   limit_at?: string | null;
+  /**
+   * What an Unreal engine shows the person, from its tier: the editor's stream, or the board the
+   * page draws ({@link EnginePicture}). Absent for every other app, and from a control plane that
+   * runs Unreal on GPU machines alone, whose engines stream.
+   */
+  picture?: EnginePicture;
 }
 
 /**
@@ -495,6 +521,55 @@ export interface Project {
    * ({@link ControlPlane.markSeen}).
    */
   attention?: Attention | null;
+  /**
+   * The newest hand-over of the project's Unreal engine between a machine without the editor's
+   * picture and one with it ({@link UnrealHandover}), or `null` (or absent, from an older control
+   * plane) for none.
+   */
+  unreal_handover?: UnrealHandover | null;
+}
+
+/**
+ * Where a hand-over of an Unreal project between machines stands, in the order it passes through:
+ * the work saved on the machine it leaves, that machine stopped, the other started, and the project
+ * opened there; `done` and `failed` are final.
+ */
+export const HANDOVER_STATES = ['saving', 'stopping', 'starting', 'opening', 'done', 'failed'] as const;
+
+/** One state of a hand-over. */
+export type HandoverState = (typeof HANDOVER_STATES)[number];
+
+/**
+ * A hand-over of a project's Unreal engine to another machine (`projects.unreal_handover`): to one
+ * with a GPU that streams the Unreal Editor (Open Unreal Editor), or back to the default machine,
+ * which builds without its picture (Close Unreal Editor). The project's one Unreal engine is
+ * stopped before the next starts, so one machine at a time writes its files.
+ */
+export interface UnrealHandover {
+  /** Where it stands. */
+  state: HandoverState;
+  /** What the engine it starts shows: the editor's stream, or the board. */
+  to: EnginePicture;
+  /** The engine it leaves. */
+  from_engine_id: string;
+  /** The engine it started, or `null` before it has. */
+  engine_id: string | null;
+  /** The tier it starts on. */
+  tier: string;
+  /** When it started, as an ISO 8601 timestamp; it names the hand-over. */
+  started: string;
+  /** When it ended, done or failed, as an ISO 8601 timestamp, or `null` while it runs. */
+  ended: string | null;
+  /** Why it failed, in a sentence a person can act on, or `null`. */
+  error: string | null;
+}
+
+/** What the control plane answers a request to open or close the Unreal Editor with. */
+export interface UnrealEditorAnswer {
+  /** The hand-over it started, or `null` where no Unreal engine was open and one simply started. */
+  handover: UnrealHandover | null;
+  /** The engine that started directly, or `null` where a hand-over starts it later. */
+  engine: Session | null;
 }
 
 /** What a session asks of its person: an answer, or a look at what a turn finished. */
@@ -1234,7 +1309,18 @@ export interface PreviewData {
   version?: string;
   /** Whether it is a look at the work under way, such as a screenshot, rather than a result to judge. */
   step?: boolean;
+  /**
+   * What the Game view of an Unreal engine without the editor's picture shows it as: an asset
+   * rendered on its own, or the open level from above. Absent for a preview of anything else.
+   */
+  board?: BoardPicture;
 }
+
+/** What a preview is on an Unreal engine's Game view: an asset on its own, or the level from above. */
+const BOARD_PICTURES = ['asset', 'overview'] as const;
+
+/** One kind of picture of the Game view. */
+export type BoardPicture = (typeof BOARD_PICTURES)[number];
 
 /**
  * What a turn can stop at, or a step of it be refused for: one of the person's limits, a balance
@@ -1461,6 +1547,7 @@ export type StudioEvent = EventEnvelope &
     | { kind: 'engine'; data: EngineData }
     | { kind: 'screen'; data: ScreenData }
     | { kind: 'preview'; data: PreviewData }
+    | { kind: 'unreal_handover'; data: UnrealHandover }
     | { kind: 'browser_request'; data: BrowserRequest }
     | { kind: 'game'; data: GameManifest }
     | { kind: 'turn_end'; data: Record<string, unknown> }
@@ -2027,6 +2114,22 @@ export interface ControlPlane {
    * @throws ApiError 409 with a sentence to show where the machine is not running.
    */
   publishWeb(projectId: string): Promise<WebRead>;
+  /**
+   * Opens the Unreal Editor for an Unreal project: hands its engine over from the machine without
+   * the editor's picture to one with a GPU, saving first, or starts one there where none is open.
+   *
+   * @param tier The tier with a GPU to open it on; the control plane's first where left out.
+   * @throws ApiError 409 with a sentence to show (a hand-over or a publish under way, the editor
+   *   open already), 400 for a tier with no GPU, 402 for want of credits.
+   */
+  openUnrealEditor(projectId: string, tier?: string): Promise<UnrealEditorAnswer>;
+  /**
+   * Closes the Unreal Editor: hands the project's engine back to the default machine, which builds
+   * without the editor's picture, saving first.
+   *
+   * @throws ApiError 409 with a sentence to show where the editor is not open or a hand-over is under way.
+   */
+  closeUnrealEditor(projectId: string): Promise<UnrealEditorAnswer>;
 }
 
 /** The status an {@link ApiError} carries when no response arrived at all. */
@@ -2167,7 +2270,24 @@ const isSession: Guard<Session> = (value): value is Session =>
   optional(isNullableString)(value.project_id) &&
   optional(arrayOf(isEngineStream))(value.streams) &&
   optional(isEngineClone)(value.clone) &&
-  optional(isNullableString)(value.limit_at);
+  optional(isNullableString)(value.limit_at) &&
+  optional(oneOf(ENGINE_PICTURES))(value.picture);
+
+/** Checks a value into an {@link UnrealHandover}. */
+const isUnrealHandover: Guard<UnrealHandover> = (value): value is UnrealHandover =>
+  isRecord(value) &&
+  oneOf(HANDOVER_STATES)(value.state) &&
+  oneOf(ENGINE_PICTURES)(value.to) &&
+  isString(value.from_engine_id) &&
+  isNullableString(value.engine_id) &&
+  isString(value.tier) &&
+  isString(value.started) &&
+  isNullableString(value.ended) &&
+  isNullableString(value.error);
+
+/** Checks a value into an {@link UnrealEditorAnswer}. */
+const isUnrealEditorAnswer: Guard<UnrealEditorAnswer> = (value): value is UnrealEditorAnswer =>
+  isRecord(value) && nullable(isUnrealHandover)(value.handover) && nullable(isSession)(value.engine);
 
 /** Checks a value into an {@link EngineClock}. */
 const isEngineClock: Guard<EngineClock> = (value): value is EngineClock =>
@@ -2630,7 +2750,8 @@ export const isProjectReport: Guard<ProjectReport> = (value): value is ProjectRe
   isStrings(value.library_sections) &&
   isPlan(value.plan) &&
   optional(isAnswers)(value.permissions) &&
-  optional(nullable(oneOf(ATTENTIONS)))(value.attention);
+  optional(nullable(oneOf(ATTENTIONS)))(value.attention) &&
+  optional(nullable(isUnrealHandover))(value.unreal_handover);
 
 /** Checks a value into a {@link Media}. */
 const isMedia: Guard<Media> = (value): value is Media =>
@@ -2682,7 +2803,8 @@ const isPreview: Guard<PreviewData> = (value): value is PreviewData =>
   arrayOf(isPreviewItem)(value.items) &&
   isBoolean(value.compare) &&
   optional(isString)(value.version) &&
-  optional(isBoolean)(value.step);
+  optional(isBoolean)(value.step) &&
+  optional(oneOf(BOARD_PICTURES))(value.board);
 
 /** Checks a value into an {@link Asset}. */
 const isAsset: Guard<Asset> = (value): value is Asset =>
@@ -2976,6 +3098,8 @@ export function parseEvent(value: unknown): StudioEvent | null {
       return isScreen(data) ? { ...envelope, kind: 'screen', data } : null;
     case 'preview':
       return isPreview(data) ? { ...envelope, kind: 'preview', data } : null;
+    case 'unreal_handover':
+      return isUnrealHandover(data) ? { ...envelope, kind: 'unreal_handover', data } : null;
     case 'browser_request':
       return isBrowserRequest(data) ? { ...envelope, kind: 'browser_request', data } : null;
     case 'game':
@@ -3730,5 +3854,12 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     },
     getWeb: async (projectId) => toWebRead(await request('GET', projectPath(projectId, '/web'))),
     publishWeb: async (projectId) => toWebRead(await request('POST', projectPath(projectId, '/web/publish'))),
+    openUnrealEditor: async (projectId, tier) =>
+      expect(
+        await request('POST', projectPath(projectId, '/unreal/editor'), tier === undefined ? {} : { tier }),
+        isUnrealEditorAnswer,
+      ),
+    closeUnrealEditor: async (projectId) =>
+      expect(await request('DELETE', projectPath(projectId, '/unreal/editor')), isUnrealEditorAnswer),
   };
 }

@@ -1,31 +1,44 @@
 {
-  "repository": "https://github.com/anthropics/skills",
-  "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
-  "license": "Apache-2.0",
-  "notices": "a8ff7a84dee9dfb42ab448de281784387ceafdf63881b7c070ee2de7f6ed865c",
-  "upstream_skills": [
-    "academy-guide",
-    "algorithmic-art",
-    "brand-guidelines",
-    "canvas-design",
-    "claude-api",
-    "discernment-nudge",
-    "doc-coauthoring",
-    "docx",
-    "frontend-design",
-    "internal-comms",
-    "mcp-builder",
-    "pdf",
-    "pptx",
-    "skill-creator",
-    "slack-gif-creator",
-    "theme-factory",
-    "web-artifacts-builder",
-    "webapp-testing",
-    "xlsx"
-  ],
+  "sources": {
+    "anthropic": {
+      "repository": "https://github.com/anthropics/skills",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "license": "Apache-2.0",
+      "notices": "a8ff7a84dee9dfb42ab448de281784387ceafdf63881b7c070ee2de7f6ed865c",
+      "upstream_skills": [
+        "academy-guide",
+        "algorithmic-art",
+        "brand-guidelines",
+        "canvas-design",
+        "claude-api",
+        "discernment-nudge",
+        "doc-coauthoring",
+        "docx",
+        "frontend-design",
+        "internal-comms",
+        "mcp-builder",
+        "pdf",
+        "pptx",
+        "skill-creator",
+        "slack-gif-creator",
+        "theme-factory",
+        "web-artifacts-builder",
+        "webapp-testing",
+        "xlsx"
+      ]
+    },
+    "basakozsoy": {
+      "repository": "https://github.com/basakozsoy/video-edit-shaders",
+      "commit": "d6f8b4ba4cae18e5e59dc232523f9d307eedd68c",
+      "license": "MIT",
+      "upstream_skills": [
+        "shader-video-editing"
+      ]
+    }
+  },
   "skills": {
     "algorithmic-art": {
+      "source": "anthropic",
       "hash": "7842943043eb8168a8b994eb211bc279e656aea0a2e7000679245a0ae277361b",
       "files": {
         "LICENSE.txt": "bc6b3af2f331cbc7fb0da1344efb2cbe5877a31498b4d70dbc7000f3405a1362",
@@ -37,6 +50,7 @@
       "license": "bc6b3af2f331cbc7fb0da1344efb2cbe5877a31498b4d70dbc7000f3405a1362"
     },
     "canvas-design": {
+      "source": "anthropic",
       "hash": "be255266adef9c67dbc0f878b40ce78e52ce3125fe3d7dddfc0fef41c979788a",
       "files": {
         "LICENSE.txt": "bc6b3af2f331cbc7fb0da1344efb2cbe5877a31498b4d70dbc7000f3405a1362",
@@ -127,6 +141,7 @@
       "license": "bc6b3af2f331cbc7fb0da1344efb2cbe5877a31498b4d70dbc7000f3405a1362"
     },
     "docx": {
+      "source": "anthropic",
       "hash": "0b17942418275a40215c6d592ecbeae7443b90228ed864169c67a190c82d0921",
       "files": {
         "LICENSE.txt": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
@@ -201,6 +216,7 @@
       "license": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
     },
     "frontend-design": {
+      "source": "anthropic",
       "hash": "c8491700f95dcd806c37655bf62e49fdc1c603f161e49e60a223e228f90f1367",
       "files": {
         "LICENSE.txt": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
@@ -210,6 +226,7 @@
       "license": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
     },
     "internal-comms": {
+      "source": "anthropic",
       "hash": "9bd923e139f171319336e809d8dedcf1b6edfbc1a35c657be4ba11178e7d9827",
       "files": {
         "LICENSE.txt": "bc6b3af2f331cbc7fb0da1344efb2cbe5877a31498b4d70dbc7000f3405a1362",
@@ -223,6 +240,7 @@
       "license": "bc6b3af2f331cbc7fb0da1344efb2cbe5877a31498b4d70dbc7000f3405a1362"
     },
     "pdf": {
+      "source": "anthropic",
       "hash": "b460a54da6cf12ea66623f5cc6ed107181c826c4245cfafb6991ea450340c545",
       "files": {
         "FORMS.md": "d5df5757e23634cd8a1a37e092af6c3b3b63afb3fd3ce86337fce9017cc3ee9f",
@@ -244,6 +262,7 @@
       "license": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
     },
     "pptx": {
+      "source": "anthropic",
       "hash": "d76523577bfd9ae9a8bd231dc310814f1440699f429217760042b1c4261d695c",
       "files": {
         "LICENSE.txt": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
@@ -314,7 +333,46 @@
       ],
       "license": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
     },
+    "shader-video-editing": {
+      "source": "basakozsoy",
+      "hash": "73bb135fb4d391199519f89dd2a99848e79eda877ad834d9a0380ea68b5b2e62",
+      "files": {
+        "LICENSE": "67eaa541f78de94f96298ea93ca8213679f982c7ffce2c06c81236c80d88a529",
+        "SKILL.md": "33bc88934d96155026e2497ff25a345604617843ff08b27bcc4198d753dbdc0c",
+        "assets/studio/CREDITS.md": "8c66b01b6dccec8e8c44719c9671927eeeebd38911176735fb754825beb8efd3",
+        "assets/studio/licenses/glsl-studies.txt": "aef53f2f0dc940edc6eb1bb383b355028b6d02d0a9b07af175ab6d92795c734c",
+        "assets/studio/licenses/shader-skills.txt": "ac8a01b40cdfade035cdcdee1925594014e450796c2641aaf4a215a1dca3555a",
+        "assets/studio/originals/aurora.json": "ee48ab94e89bbfbde9f9a5da7ffe8779fdc660a8e13a1eb5f4a508d57339274e",
+        "assets/studio/originals/autumn-tree.json": "9f62990055e2a9d503601b0f6446e2f610709d17760e323c92f55da54627dd55",
+        "assets/studio/originals/coast-styles.json": "55f7d885624e398b661f00a7d265c3932bcc77df575b21bca2088938ddbb5de2",
+        "assets/studio/originals/flooded-square.json": "00535fa16e14b5be75639e9fa2b37633a7a41f3eecfbf29f1f3f5ba49d9afe28",
+        "assets/studio/originals/ringed-planet.json": "ce67f255db76d4a69f611ca67025150ce7d19a3d19ece6fb6c29a79755c5d660",
+        "assets/studio/originals/soap-bubble.json": "85ace497715164d6e33dc3f83ff53ba9e1ebe71bf590e72da4f3264216d553e1",
+        "assets/studio/shaders/aurora.glsl": "83740140e6ed8279ed1f54e2e192dbd6c1411d08fbef84a086323f395b34b9e6",
+        "assets/studio/shaders/aurora.state.glsl": "e60e3a01e7ebffa5b97dfe55f078a1f6ae259d7be19c4a3c71d55cafe12d779a",
+        "assets/studio/shaders/autumn-tree.glsl": "4026e0e407d46d13a45f65e6242e305102fac1d379605fa9c39244c473530f0a",
+        "assets/studio/shaders/autumn-tree.state.glsl": "6d345a9b73a29cdd133f1a1dea4f26223f3c5d99575288b7070c52c88e955e42",
+        "assets/studio/shaders/coast-styles.glsl": "1f8407e1b2715706bc2a91896d9e9de176bb284e1fe396b5c31a723a65eb017b",
+        "assets/studio/shaders/common.glsl": "98b17a32112d13b9dadaf4c4a94ca5b473e6769a81330e6db97dcc04d4cae09d",
+        "assets/studio/shaders/composite.glsl": "0fe74dcb0a91a46ee1f81955b8e3c2b252d69a850a35d0460c57a1d1bafc23de",
+        "assets/studio/shaders/flooded-square.glsl": "f4850bb38c833fabe38c0912ea3188b5d069bfa4a67764652e95d545cf3e9ecd",
+        "assets/studio/shaders/flooded-square.state.glsl": "5bf9d69f57958096be62fb068d9554a0e6d24e71ca80a1ef502a8e7efe6b2926",
+        "assets/studio/shaders/fullscreen.vert": "739ca4b0e57194e943bdacd5ce82d42aa8b4223559ae22082a1f4980535f0bc0",
+        "assets/studio/shaders/ringed-planet.glsl": "ac4a4ab0a50e97728c8ac1ae42c2204a7abafa7606d56c874c2b0ec4d45f637d",
+        "assets/studio/shaders/ringed-planet.state.glsl": "fb8b323bbfcda29654c8ba864c845f634ba8ef2d091364f9c735c30ef7805b73",
+        "assets/studio/shaders/soap-bubble.glsl": "2e405f1a2b34c3fc716feee959af158e35cbc86e5811b4ec787cfd4500e7c9f1",
+        "assets/studio/shaders/soap-bubble.state.glsl": "7ad6b1a819eafb4847bfd7ebd74579225d949c53fe3deec27746344cfd6ab1fb",
+        "assets/studio/shaders/statepass.glsl": "633f8eb96d8c4c312d7ac3baac00c7b8142577546481067cf835a15f00089262",
+        "assets/studio/tools/inspect_clip.py": "40aec625c9d3dfbdb7aec529a63864cee4371646999e64edd4c194b32e9b111c",
+        "assets/studio/tools/render.py": "ab85a86cf3ca9885fbc17eb943f4fa9905e99b6811c942a406593c865f60330f",
+        "assets/studio/tools/verify.py": "af943ceb1b7d1a206d6224bd7c3d771090f3d1516858c01e7aed111b8d57e707",
+        "references/host.md": "9fbd1732bd228f0cfe74502c354930d5bd070f7cb3f62512999a917e4dedf9f1"
+      },
+      "executable": [],
+      "license": "67eaa541f78de94f96298ea93ca8213679f982c7ffce2c06c81236c80d88a529"
+    },
     "slack-gif-creator": {
+      "source": "anthropic",
       "hash": "e13185cb9f3c0656c2098a3f88dbf84649d41ace0db6ce0f76a6c3fe98f2432f",
       "files": {
         "LICENSE.txt": "bc6b3af2f331cbc7fb0da1344efb2cbe5877a31498b4d70dbc7000f3405a1362",
@@ -334,6 +392,7 @@
       "license": "bc6b3af2f331cbc7fb0da1344efb2cbe5877a31498b4d70dbc7000f3405a1362"
     },
     "theme-factory": {
+      "source": "anthropic",
       "hash": "1472e2389965e7ffaf26817e0923695e3247fa1f20a2006559431e747a0b63ca",
       "files": {
         "LICENSE.txt": "bc6b3af2f331cbc7fb0da1344efb2cbe5877a31498b4d70dbc7000f3405a1362",
@@ -354,6 +413,7 @@
       "license": "bc6b3af2f331cbc7fb0da1344efb2cbe5877a31498b4d70dbc7000f3405a1362"
     },
     "web-artifacts-builder": {
+      "source": "anthropic",
       "hash": "53e212523f7d62ce3312daa0d0e558f22d372b7736b29e3fe7e1306b5b72a9e0",
       "files": {
         "LICENSE.txt": "bc6b3af2f331cbc7fb0da1344efb2cbe5877a31498b4d70dbc7000f3405a1362",
@@ -369,6 +429,7 @@
       "license": "bc6b3af2f331cbc7fb0da1344efb2cbe5877a31498b4d70dbc7000f3405a1362"
     },
     "xlsx": {
+      "source": "anthropic",
       "hash": "ef71b1efd2e86646142a323c6891a8fe6a32249e9785dd021a46fd9f2cf0f165",
       "files": {
         "LICENSE.txt": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",

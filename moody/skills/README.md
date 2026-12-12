@@ -183,22 +183,35 @@ and saw do what the skill says. That rule is what makes a skill worth more than 
 
 ## Skills taken from upstream
 
-Some skills are Anthropic's, from its public skills repository
-(<https://github.com/anthropics/skills>): `docx`, `pptx`, `xlsx`, `pdf`, `frontend-design`,
-`web-artifacts-builder`, `theme-factory`, `canvas-design`, `algorithmic-art`,
-`slack-gif-creator`, and `internal-comms`. They live apart from Moody's own:
+Some skills are other authors', taken from their public repositories. Each repository is a source
+the sync knows (`SOURCES` in `moody/control/upstream_skills.py`):
+
+| Source | Repository | License | Skills taken |
+|---|---|---|---|
+| `anthropic` | <https://github.com/anthropics/skills> | Apache-2.0, a `LICENSE.txt` in every skill's folder | `docx`, `pptx`, `xlsx`, `pdf`, `frontend-design`, `web-artifacts-builder`, `theme-factory`, `canvas-design`, `algorithmic-art`, `slack-gif-creator`, `internal-comms` |
+| `basakozsoy` | <https://github.com/basakozsoy/video-edit-shaders> | MIT, one `LICENSE` at the repository's root | `shader-video-editing` |
+
+They live apart from Moody's own:
 
 ```text
 moody/skills-upstream/
-  lock.json                      the repository, the commit, every upstream skill, and per skill taken its files' hashes
-  anthropic/<name>/              the skill's folder, byte for byte upstream's, its LICENSE.txt among the files
+  lock.json                      per source its repository, its commit, and every upstream skill; per skill taken its source and its files' hashes
+  <source>/<name>/               the skill's folder, byte for byte upstream's, its license among the files
   anthropic/THIRD_PARTY_NOTICES.md   upstream's notices for what its skills' scripts use
   overlays/<name>.md             Moody's word on the skill
 ```
 
-Never edit a file under `anthropic/`: `moody/control/upstream_skills.py --check` (a pre-commit
-hook and a test) fails on any byte, file, or executable bit the lock does not record. What Moody
-has to say goes in the overlay, which opens with the same front matter as a skill of its own:
+A skill's name is its folder's and is one of a kind across the sources. A copy differs from
+upstream's folder in two ways alone, each its source's and stated in `SOURCES`: where a
+repository states its license once at its root, the sync copies that file into the skill's
+folder, so the license goes wherever the folder does; and a source may leave paths out
+(`left_out`). Shader Edit Skills' example clips, 35 MB of footage its example operators were
+fitted to, stay upstream, and the skill's overlay says so.
+
+Never edit a file under a source's folder: `moody/control/upstream_skills.py --check` (a
+pre-commit hook and a test) fails on any byte, file, or executable bit the lock does not record.
+What Moody has to say goes in the overlay, which opens with the same front matter as a skill of
+its own:
 
 | Field | Meaning |
 |---|---|
@@ -225,33 +238,46 @@ the files where they are. The tests hold each overlay's description to 320 chara
 vendored skills' descriptions in one project to 3,200 together.
 
 The workspace's image (the Cut Room's, `with_skills` in `addons/modal/sandbox.py`) is built from
-the same tree: it copies `anthropic/` to `/opt/moody-skills`, read-only, and its build fails unless
-`upstream_skills.py --check` finds the lock's files there. It installs what the recipes call:
-LibreOffice, Poppler, qpdf, Tesseract, and ImageMagick (`addons/modal/skills/install.sh`), the
-Node.js packages they `require` (`addons/modal/skills/package.json`, on `NODE_PATH`), and the
-Python packages, which are the studio's (`addons/modal/studio/python.in`). A test reads every
+the same tree: it copies every source's skills into `/opt/moody-skills`, each by its name,
+read-only, and its build fails unless `upstream_skills.py --check` finds the lock's files there.
+It installs what the recipes call: LibreOffice, Poppler, qpdf, Tesseract, and ImageMagick
+(`addons/modal/skills/install.sh`), the Node.js packages they `require`
+(`addons/modal/skills/package.json`, on `NODE_PATH`), and the Python packages, which are the
+studio's (`addons/modal/studio/python.in`): Playwright among them, with which
+`shader-video-editing`'s host drives the image's own Chrome for Testing, and the build fails
+unless that host draws a clip there (`with_skills_proven`). A test reads every
 program and package a taken skill's scripts and Markdown name (`dependencies` in
 `upstream_skills.py`) and fails, with the name, on one the image does not install and the
 overlay does not say is missing (`test_the_workspace_image_provides_every_program_and_package_a_taken_skills_recipes_call`).
 
-- **Update.** A scheduled workflow (`.github/workflows/moody-skills.yaml`) syncs weekly and opens a
-  pull request with what changed; nothing reaches the default branch unreviewed, since upstream's
-  text is instructions the agent follows. By hand:
-  `python moody/control/upstream_skills.py [--ref <branch, tag, or commit>]`, then read the diff and
-  the overlays of the skills that changed. The sync refuses a taken skill whose `LICENSE.txt` is not
-  the Apache License 2.0's terms, and any change to a taken skill's license text until
+- **Update.** A scheduled workflow (`.github/workflows/moody-skills.yaml`) syncs each source on a
+  schedule of its own, Anthropic's skills weekly and Shader Edit Skills monthly, and opens a pull
+  request with what changed; nothing reaches the default branch unreviewed, since upstream's text
+  is instructions the agent follows. By hand:
+  `python moody/control/upstream_skills.py [--from <source>] [--ref <branch, tag, or commit>]`,
+  then read the diff and the overlays of the skills that changed. Where an overlay states what
+  upstream's tools do (a flag, a default, the name of a file they write), a test holds the
+  statement to the vendored tool, so a sync that moves one fails until the overlay follows
+  (`test_what_the_shader_video_overlay_says_of_upstreams_tools_is_what_the_vendored_ones_do`).
+  The sync refuses a taken skill whose license is not the terms its source is taken under (the
+  Apache License 2.0's, MIT's), and any change to a taken skill's license text until
   `--accept-license-changes` says a maintainer read it. Its summary, the pull request's
   description, lists every program or package a skill's recipes call that it did not before, or
   no longer call, and every changed `requirements.txt` or `package.json`: install the new ones in
   the image, or name them in the overlay as missing, and build it (`addons/modal/README.md`,
   "Skills taken from upstream").
-- **Add one.** Only a skill that carries Apache-2.0's `LICENSE.txt` (upstream's `doc-coauthoring`
-  carries none, so it is not taken): run the sync with `--add <name>`, write
-  `overlays/<name>.md`, and add the name to `TAKEN` in `moody/control/test_upstream_skills.py`.
+- **Add one.** Only a skill that carries its source's license (Anthropic's `doc-coauthoring`
+  carries no `LICENSE.txt`, so it is not taken): run the sync with `--from <source> --add <name>`,
+  write `overlays/<name>.md`, and add the name to `FROM` in
+  `moody/control/test_upstream_skills.py`.
   The name must be neither a Moody skill's (`deployed_skills` refuses the pair) nor a catalog
   app's, whose skill is its operator's.
-- **Remove one.** Run the sync with `--remove <name>`, delete its overlay, and drop it from the
-  test's list.
+- **Remove one.** Run the sync with `--from <source> --remove <name>`, delete its overlay, and
+  drop it from the test's list.
+- **Add a source.** A `Source` in `SOURCES`: its repository, its license with the SHA-256 of that
+  license's terms, where its license file is, and what it leaves out. Then a schedule and an
+  option of `from` in the workflow, its folder among ruff's and codespell's exclusions
+  (`ruff.toml`, `.codespellrc`), since its files are upstream's to lint, and its skills as above.
 
 ## Moving a skill to its own repository
 

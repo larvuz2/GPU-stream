@@ -354,7 +354,7 @@ def find_project(folder: Path, open_project: Path | None) -> Path:
         try:
             open_project.resolve().relative_to(folder.resolve())
         except ValueError:
-            raise Refused("The Unreal Editor has a project of another folder open; open this project's game, then publish again.") from None
+            raise Refused("Unreal Engine has a project of another folder open; open this project's game, then publish again.") from None
         return open_project
     found = [Path(entry["path"]) for entry in project_index.find(folder) if entry["app"] == "unreal"]
     if not found:

@@ -23,7 +23,12 @@
  * An engine that streams more than its desktop (`Session.streams`: an Unreal engine's Desktop,
  * where the files, the GitHub client, and Blender are, and Unreal, the editor's own stream) gets a
  * toggle between them in the header, in the column and in focus mode alike, with Alt+1, Alt+2,
- * and so on as its keys while this page, rather than the stream, has the keyboard. Outside focus
+ * and so on as its keys while this page, rather than the stream, has the keyboard. An Unreal engine
+ * on a machine without a GPU has no editor stream (`Session.picture` `board`): its toggle is Game,
+ * first and shown unless another is chosen, and Desktop. Game is a view the page draws itself from
+ * what the agent showed and where the game's link stands (`UnrealBoard.tsx`), so looking at it costs
+ * the machine nothing, and its Desktop is loaded only once it is first shown, then kept like any
+ * other picture, rather than encoded unseen on a machine whose processor builds the game. Outside focus
  * mode the toggle takes the place of the engine's name, which only focus mode has room for. Every picture
  * of the engine on screen is loaded at once and kept loaded, the ones not shown hidden rather than
  * removed, so a switch is instant and the stream switched away from keeps its connection: both
@@ -72,7 +77,12 @@
  * browser allows it, and none where it does not (an iPhone's Safari), and beside it Share, which
  * makes a link that plays the game for anyone (`ShareGame.tsx`). An Unreal engine's header has the
  * same Share, running or not, whose link plays the project's newest publish for the browser; outside
- * focus mode it is its icon alone, since the column has no room for its word beside the picture toggle. While a narrow screen's
+ * focus mode it is its icon alone, since the column has no room for its word beside the picture toggle.
+ * An Unreal engine that streams the editor has Close Unreal Editor beside it, which hands the project
+ * back to the machine without the editor's picture; while that hand-over, or the one Open Unreal
+ * Editor starts from the Game view, is under way, the Screen follows its steps in the place of the
+ * engine leaving and the one starting (`HandoverScreen`), and a hand-over that failed or was refused
+ * says so in a line under the header. While a narrow screen's
  * conversation has the window, the stage of a game is laid out out of sight rather than removed
  * (`studio.css`), so the paused game keeps a size to draw the agent's screenshots at.
  * @module
@@ -81,6 +91,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentType } from 're
 import {
   Box,
   ChevronDown,
+  Gamepad2,
   ExternalLink,
   Fullscreen,
   Layers,
@@ -92,10 +103,21 @@ import {
   RefreshCw,
   type LucideIcon,
 } from 'lucide-react';
-import { DESKTOP_STREAM, isActive, type EngineClock, type EngineStream, type Session } from '../lib/api';
+import {
+  DESKTOP_STREAM,
+  GAME_STREAM,
+  isActive,
+  type EngineClock,
+  type EngineStream,
+  type Session,
+} from '../lib/api';
 import { BrowserFrame } from './BrowserFrame';
 import { GameScreen } from './GameScreen';
-import { ShareGame, ShareUnreal, type WebLinkCalls } from './ShareGame';
+import { ShareGame, ShareUnreal } from './ShareGame';
+import { CloseEditor, HandoverNote, HandoverScreen, UnrealBoard } from './UnrealBoard';
+import { handoverFailure, handoverUnderway, type BoardPictures, type Handover } from './unrealEditor';
+import type { WebLinkCalls } from './webLink';
+import { UNREAL_APP } from '../lib/unreal';
 import { findApp, findTier, type CatalogApp } from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { clock, timestamp } from '../lib/format';
@@ -172,16 +194,24 @@ interface StageProps {
   webLink: WebLinkCalls;
   /** Whether the stage is out of sight in the layout (a narrow screen showing the conversation). */
   away: boolean;
+  /** The pictures the agent showed of an Unreal game, which its Game view shows. */
+  board: BoardPictures;
+  /** The project's hand-over to and from the Unreal Editor. */
+  handover: Handover;
+  /** The credits an hour of each tier, or `null` before they are read. */
+  rates: Readonly<Record<string, number>> | null;
+  /** The tiers that can start now, or `null` where the control plane lists none. */
+  openTiers: readonly string[] | null;
 }
 
 /**
  * The icon of a picture in the toggle.
  *
  * @param name The picture's name.
- * @returns A monitor for the desktop, a cube for the editor.
+ * @returns A monitor for the desktop, a gamepad for the Game view, a cube for the editor.
  */
 function pictureIcon(name: string): LucideIcon {
-  return name === DESKTOP_STREAM ? Monitor : Box;
+  return name === DESKTOP_STREAM ? Monitor : name === GAME_STREAM ? Gamepad2 : Box;
 }
 
 /**
@@ -216,19 +246,48 @@ export function Stage({
   game,
   webLink,
   away,
+  board,
+  handover,
+  rates,
+  openTiers,
 }: StageProps) {
   const [opening, setOpening] = useState(false);
   const [tabError, setTabError] = useState<string | null>(null);
   const [blockedLink, setBlockedLink] = useState<string | null>(null);
   // A look at the empty screen while nothing is on it, which no reload keeps.
   const [peek, setPeek] = useState(false);
+  // The Desktop of the board engine shown so far, loaded from its first showing on.
+  const [desktopOf, setDesktopOf] = useState<string | null>(null);
+  // The hand-over whose failure the person dismissed, by when it started, and a refusal to close.
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const [closeError, setCloseError] = useState<string | null>(null);
   const app = engine === null ? undefined : findApp(engine.app);
   const running = engine?.status === 'running';
+  const unreal = engine?.app === UNREAL_APP;
+  const boardEngine = unreal && engine.picture === 'board';
   const pictures: EngineStream[] =
-    running && engine.streams !== undefined && engine.streams.length > 1 ? engine.streams : [];
-  const shown = pictures.find((picture) => picture.name === stream) ?? pictures[0] ?? null;
+    running && !boardEngine && engine.streams !== undefined && engine.streams.length > 1 ? engine.streams : [];
+  const pictureNames = running && boardEngine ? [GAME_STREAM, DESKTOP_STREAM] : pictures.map((picture) => picture.name);
+  const shownName = pictureNames.find((name) => name === stream) ?? pictureNames[0] ?? null;
+  const shown = pictures.find((picture) => picture.name === shownName) ?? null;
   const appName = app?.name ?? engine?.app ?? 'Engine';
-  const pictureName = shown?.name ?? appName;
+  const pictureName = shownName ?? appName;
+  const handing = handoverUnderway(handover.current) && (engine === null || unreal) ? handover.current : null;
+  const gameView = boardEngine && running && shownName === GAME_STREAM && !versionsShown && handing === null;
+  const desktopShown = boardEngine && running && shownName === DESKTOP_STREAM;
+  if (desktopShown && desktopOf !== engine.id) {
+    setDesktopOf(engine.id);
+  }
+  const failedHandover =
+    handover.current?.state === 'failed' && handover.current.started !== dismissed ? handover.current : null;
+  // A failure the Game view says itself is not said again under the header.
+  const handoverNote =
+    closeError ??
+    (failedHandover === null || !unreal || (gameView && failedHandover.to === 'stream')
+      ? null
+      : handoverFailure(failedHandover));
+  // The picture box is out of sight, still loaded, under the Game view or a hand-over.
+  const boxCovered = versionsShown || gameView || handing !== null;
   const choices = engines.filter(isActive);
   // The engines in this tab whose frames are drawn, and the one of them on screen.
   const framed = locals.filter((one) => one.snapshot.phase === 'loading' || one.snapshot.phase === 'ready');
@@ -236,7 +295,8 @@ export function Stage({
   const elsewhere = locals.filter((one) => one.snapshot.phase === 'elsewhere');
   const gameShown = game !== null && engine !== null && engine.id === game.engine.id && !versionsShown;
   const gameBox = useRef<HTMLDivElement>(null);
-  const showable = engine !== null || versionsShown || framed.length > 0 || elsewhere.length > 0 || game !== null;
+  const showable =
+    engine !== null || versionsShown || framed.length > 0 || elsewhere.length > 0 || game !== null || handing !== null;
   const unfolded = focus || (showable ? open : peek);
   // In the column, a folded Screen is its header alone: the title, the arrow, and whether it is on.
   const headerOnly = !focus && !unfolded;
@@ -250,7 +310,7 @@ export function Stage({
   );
   // By the names alone: the engine list is read again with fresh links, which must not count as
   // new pictures.
-  const names = pictures.map((picture) => picture.name).join('\n');
+  const names = pictureNames.join('\n');
 
   useEffect(() => {
     const order = names === '' ? [] : names.split('\n');
@@ -360,18 +420,27 @@ export function Stage({
                   </option>
                 ))}
               </select>
-            ) : versions.length > 0 || (pictures.length > 0 && !focus) ? null : (
+            ) : versions.length > 0 || (pictureNames.length > 0 && !focus) ? null : (
               <span className="flex min-w-0 items-center gap-1.5 truncate text-xs text-muted">
                 <span className={cx('dot', engineDot(engine))} aria-hidden="true" />
                 <span className="truncate">{appName}</span>
               </span>
             )}
-            {pictures.length > 0 && shown !== null && !versionsShown ? (
-              <PictureToggle pictures={pictures} shown={shown.name} onStream={onStream} />
+            {pictureNames.length > 0 && shownName !== null && !versionsShown && handing === null ? (
+              <PictureToggle names={pictureNames} shown={shownName} onStream={onStream} />
             ) : null}
             <div className="ml-auto flex flex-none items-center gap-0.5">
               {gameShown ? <ShareGame engine={game.engine} sharing={game.snapshot.sharing} narrow={narrow} /> : null}
-              {engine?.app === 'unreal' && !versionsShown ? <ShareUnreal calls={webLink} narrow={narrow || !focus} /> : null}
+              {unreal && !versionsShown ? <ShareUnreal calls={webLink} narrow={narrow || !focus} /> : null}
+              {unreal && running && engine.picture === 'stream' && !versionsShown && handing === null ? (
+                <CloseEditor
+                  handover={handover}
+                  rates={rates}
+                  openTiers={openTiers}
+                  wide={focus && !narrow}
+                  onError={setCloseError}
+                />
+              ) : null}
               {gameShown && document.fullscreenEnabled ? (
                 <button
                   type="button"
@@ -392,7 +461,7 @@ export function Stage({
                   <Fullscreen aria-hidden="true" />
                 </button>
               ) : null}
-              {running && !versionsShown && !gameShown ? (
+              {running && !versionsShown && !gameShown && !gameView && handing === null ? (
                 <button
                   type="button"
                   className="icon-btn"
@@ -436,6 +505,16 @@ export function Stage({
         )}
       </div>
 
+      {headerOnly || handoverNote === null ? null : (
+        <HandoverNote
+          message={handoverNote}
+          onDismiss={() => {
+            setCloseError(null);
+            setDismissed(handover.current?.started ?? null);
+          }}
+        />
+      )}
+
       {running && local === null && !gameShown ? (
         <MachineNotice
           key={engine.id}
@@ -474,8 +553,21 @@ export function Stage({
               </p>
             </>
           ) : null}
-          {versionsShown && framed.length === 0 && game === null ? null : (
-            <div className="stream-box" data-covered={versionsShown} data-game={gameShown}>
+          {handing === null ? null : <HandoverScreen handover={handing} engines={engines} />}
+          {gameView ? (
+            <UnrealBoard
+              engine={engine}
+              pictures={board}
+              webLink={webLink}
+              handover={handover}
+              rates={rates}
+              openTiers={openTiers}
+              playable={standIn === undefined}
+              wide={focus}
+            />
+          ) : null}
+          {boxCovered && framed.length === 0 && game === null && !(gameView && desktopOf === engine.id) ? null : (
+            <div className="stream-box" data-covered={boxCovered} data-game={gameShown}>
               {game === null ? null : (
                 <GameScreen
                   game={game}
@@ -519,6 +611,26 @@ export function Stage({
                 />
               ) : !running ? (
                 <Waiting engine={engine} appName={appName} />
+              ) : boardEngine ? (
+                desktopOf === engine.id ? (
+                  <Stream
+                    key={`${engine.id} ${DESKTOP_STREAM}`}
+                    engine={engine}
+                    picture={null}
+                    label={DESKTOP_STREAM}
+                    app={app}
+                    shown={desktopShown}
+                    link={link}
+                    standIn={standIn}
+                    interactive={focus || narrow}
+                    onFocus={() => {
+                      onFocus(true);
+                    }}
+                    onOpenTab={() => {
+                      void openTab();
+                    }}
+                  />
+                ) : null
               ) : pictures.length === 0 ? (
                 <Stream
                   key={engine.id}
@@ -560,7 +672,7 @@ export function Stage({
               )}
             </div>
           )}
-          {versionsShown ? null : gameShown ? (
+          {versionsShown || gameView || handing !== null ? null : gameShown ? (
             game.snapshot.phase === 'failed' ? null : (
               <p className="mt-2 text-[0.6875rem] text-faint">
                 {narrow
@@ -603,8 +715,8 @@ export function Stage({
 
 /** Props of {@link PictureToggle}. */
 interface PictureToggleProps {
-  /** The engine's pictures, in order. */
-  pictures: EngineStream[];
+  /** The names of the engine's pictures, in order. */
+  names: readonly string[];
   /** The name of the one shown. */
   shown: string;
   /** Shows another. */
@@ -617,27 +729,27 @@ interface PictureToggleProps {
  * @param props The component's props.
  * @returns The toggle.
  */
-function PictureToggle({ pictures, shown, onStream }: PictureToggleProps) {
+function PictureToggle({ names, shown, onStream }: PictureToggleProps) {
   return (
     <div className="segmented flex-none" role="group" aria-label="View on screen">
-      {pictures.map((picture, index) => {
-        const Icon = pictureIcon(picture.name);
+      {names.map((name, index) => {
+        const Icon = pictureIcon(name);
         const keys = `Alt+${index + 1}`;
-        const chosen = picture.name === shown;
+        const chosen = name === shown;
         return (
           <button
-            key={picture.name}
+            key={name}
             type="button"
             className="segment"
             aria-pressed={chosen}
             aria-keyshortcuts={keys}
-            title={`${picture.name} (${keys})`}
+            title={`${name} (${keys})`}
             onClick={() => {
-              onStream(picture.name);
+              onStream(name);
             }}
           >
             <Icon aria-hidden="true" />
-            {picture.name}
+            {name}
           </button>
         );
       })}

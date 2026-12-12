@@ -25,6 +25,9 @@
 #   had a file under `/Game/Moody/Kept` (`selkies-modal-unreal-tool keep`), and
 #   quits, so its next start has no recovery to offer. The project and level it
 #   was on go in `.moody/open.json`, and `--reopen` opens the editor on them.
+#   On a machine with no GPU the daemon that stands in for the editor
+#   (`unreal/open.sh`) does the same through its MCP server, and `--reopen`
+#   there starts the daemon, so a project moves between the two with its level.
 # - Blender, wherever it runs (as the session's application, or beside the
 #   Unreal Editor), quits, which has it write the scene it is on as its own
 #   recovery reads it back (`quit.blend`), kept under this Sandbox's name in the
@@ -63,6 +66,8 @@ folder="$(selkies-modal-project)" || exit 1
 record="${folder}/.moody/open.json"
 recovery="${folder}/.blender/autosave"
 REMOTE_CONTROL=http://127.0.0.1:30010
+MCP_URL=http://127.0.0.1:8000/mcp
+OPEN_MODE="${SELKIES_MODAL_UNREAL_OPEN_MODE:-/tmp/selkies-modal/unreal-mode}"
 NUKE_REQUEST=/tmp/selkies-modal/nuke-keep
 
 say() {
@@ -74,17 +79,22 @@ running() {
   pgrep -x "$1" > /dev/null 2>&1
 }
 
-# Saves the editor's unsaved work and has it quit; prints the open project and level as JSON.
+# Whether the open editor, or the daemon that stands in for it where the machine has no GPU, can be asked to save:
+# the editor through its Remote Control, the daemon through its MCP server (`unreal/open.sh`).
+unreal_answers() {
+  [ "$(curl -s -o /dev/null -m 3 -w '%{http_code}' "${REMOTE_CONTROL}/remote/info")" = 200 ] && return 0
+  [ "$(cat "${OPEN_MODE}" 2> /dev/null)" = headless ] || return 1
+  curl -s -o /dev/null -m 3 -X POST -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+    -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"moody-keep","version":"1"}}}' \
+    "${MCP_URL}"
+}
+
+# Saves the editor's unsaved work and has it quit, waiting for its job to end; prints the open project and level as JSON.
 keep_unreal() {
-  [ "$(curl -s -o /dev/null -m 3 -w '%{http_code}' "${REMOTE_CONTROL}/remote/info")" = 200 ] || return 2
+  [ "$(selkies-modal-job status unreal-editor 2> /dev/null | cut -f 2)" = running ] && unreal_answers || return 2
   local answer
-  answer="$(timeout 90 selkies-modal-unreal-tool keep --quit 2> /dev/null | tail -n 1)" || return 1
+  answer="$(timeout 120 selkies-modal-unreal-tool keep --quit 2> /dev/null | tail -n 1)" || return 1
   jq -ce '{project, level}' <<< "${answer}" || return 1
-  # The editor quits once the call has answered; the Sandbox's end would only kill it
-  for _ in $(seq 1 30); do
-    [ "$(selkies-modal-job status unreal-editor 2> /dev/null | cut -f 2)" = running ] || break
-    sleep 1
-  done
 }
 
 # Has Blender quit, keeping the scene it writes on its way out under this Sandbox's name.
@@ -120,11 +130,13 @@ keep() {
   if [ -f "${record}" ] && [ "$(selkies-modal-job status unreal-editor 2> /dev/null | cut -f 2)" = running ]; then
     unreal="$(jq -c '.unreal // null' "${record}" 2> /dev/null || echo null)"
   fi
+  local engine="the Unreal Editor"
+  [ "$(cat "${OPEN_MODE}" 2> /dev/null)" = headless ] && engine="Unreal Engine"
   if kept="$(keep_unreal)"; then
     unreal="${kept}"
-    say "the Unreal Editor saved its work and quit on $(jq -r .level <<< "${unreal}")"
+    say "${engine} saved its work and quit on $(jq -r .level <<< "${unreal}")"
   elif [ $? -eq 1 ]; then
-    say "the Unreal Editor did not save its work; its own autosave is what the project has"
+    say "${engine} did not save its work; its own autosave is what the project has"
     status=1
   fi
   if [ "${SELKIES_MODAL_APP-}" != blender ] && running blender; then

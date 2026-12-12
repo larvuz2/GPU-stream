@@ -3,14 +3,16 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 #
-# Gives the agent's workspace image the skills Moody takes from Anthropic's
-# repository (moody/skills-upstream) and what their recipes call, one step per
-# layer, each run once as the image is built (sandbox.py, `with_skills`):
+# Gives the agent's workspace image the skills Moody takes from other
+# repositories (moody/skills-upstream) and what their recipes call, one step
+# per layer, each run once as the image is built (sandbox.py, `with_skills`,
+# and `with_skills_proven` for the last):
 #
 #     install.sh packages
 #     install.sh node DIR
 #     install.sh files ROOT LOCK CHECKER
 #     install.sh verify ROOT DIR
+#     install.sh render ROOT CHROME
 #
 # The workspace runs the Cut Room's image (the catalog's `workspace` entry), so
 # these layers are that image's, and what they install is listed with the rest
@@ -46,17 +48,26 @@
 #   by its own step (hyperframes/install.sh node). The lock overrides
 #   pptxgenjs's image-size to the release that fixes its parsers' advisories:
 #   pptxgenjs declares it and never loads it.
-# - `files`: ROOT is the copy of moody/skills-upstream/anthropic the image was
-#   given, LOCK its lock.json, and CHECKER moody/control/upstream_skills.py.
-#   Every file is made the image's, read-only, executable where the lock says
-#   upstream's is, and then CHECKER's own check fails the build unless ROOT
-#   holds exactly the files the lock records, byte for byte. A script that
-#   would write beside itself cannot, so the overlays send every output to
-#   the project's folder.
+# - `files`: ROOT is what the image was given of moody/skills-upstream, the
+#   skills of every source in one folder by name, LOCK its lock.json, and
+#   CHECKER moody/control/upstream_skills.py. Every file is made the image's,
+#   read-only, executable where the lock says upstream's is, and then
+#   CHECKER's own check fails the build unless ROOT holds exactly the files
+#   the lock records, byte for byte. A script that would write beside itself
+#   cannot, so the overlays send every output to the project's folder, and a
+#   skill that works in its own folder is copied into the project first.
 # - `verify`: fails the build unless every program answers, LibreOffice
 #   converts a document to PDF with ROOT's own wrapper (scripts/office/soffice.py),
 #   pdftoppm draws that PDF, and Node finds every package of DIR by `require`
 #   from outside it.
+# - `render`, in a layer above the studio's Python, whose Playwright the
+#   shader-video-editing skill's host drives a browser with: fails the build
+#   unless that host, run as its overlay tells the agent to run it (a copy of
+#   the skill's studio, CHROME the image's Chrome for Testing), draws every
+#   frame of a clip through an operator that keeps a state buffer, so through
+#   WebGL2 and its float render targets on the browser's software rasterizer.
+#   Both pins are others' (studio/python.lock, HyperFrames' Chrome), and a
+#   move of either that breaks the renderer stops here.
 set -eu
 
 PROVENANCE="/opt/cutroom/provenance.txt"
@@ -112,8 +123,17 @@ for name, skill in lock["skills"].items():
         os.chmod(root / name / path, 0o555)
 PY
     python3 "${checker}" --check --vendored "${root}" --lock "${lock}"
-    commit="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["commit"])' "${lock}")"
-    record "skills from github.com/anthropics/skills at ${commit} (Apache-2.0), checked against lock.json (sha256 $(sha256sum "${lock}" | cut -d ' ' -f 1)), read-only in ${root}"
+    sources="$(python3 - "${lock}" << 'PY'
+import json
+import sys
+
+for source in json.load(open(sys.argv[1]))["sources"].values():
+    print(source["repository"].removeprefix("https://"), source["commit"], source["license"])
+PY
+    )"
+    printf '%s\n' "${sources}" | while read -r repository commit license; do
+      record "skills from ${repository} at ${commit} (${license}), checked against lock.json (sha256 $(sha256sum "${lock}" | cut -d ' ' -f 1)), read-only in ${root}"
+    done
     ;;
   verify)
     root="$2"
@@ -149,6 +169,25 @@ PY
         exit 1
       fi
     done
+    ;;
+  render)
+    root="$2"
+    chrome="$3"
+    frames=6
+    work="$(mktemp -d)"
+    mkdir -p /tmp/skills-verify
+    chmod 0777 "${work}" /tmp/skills-verify
+    as_user="setpriv --reuid=1000 --regid=1000 --init-groups env HOME=/tmp/skills-verify"
+    (cd "${work}" && ${as_user} cp -r --no-preserve=mode "${root}/shader-video-editing/assets/studio" shader-studio)
+    (cd "${work}" && ${as_user} ffmpeg -v error -f lavfi -i "testsrc2=size=256x144:rate=24" -frames:v "${frames}" -pix_fmt yuv420p clip.mp4)
+    (cd "${work}/shader-studio" && ${as_user} env CHROME="${chrome}" python3 tools/render.py shaders/soap-bubble.glsl -i ../clip.mp4 -o ../edit.mp4)
+    drawn="$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of default=noprint_wrappers=1:nokey=1 "${work}/edit.mp4")"
+    [ "${drawn}" = "${frames}" ] || {
+      echo "skills: shader-video-editing's renderer drew ${drawn:-no} frames of ${frames}" >&2
+      exit 1
+    }
+    rm -rf "${work}" /tmp/skills-verify
+    record "shader-video-editing: its renderer draws on playwright $(python3 -c 'from importlib.metadata import version; print(version("playwright"))') and $("${chrome}" --version)"
     ;;
   *)
     sed -n '/^#     install.sh/s/^#     //p' "$0" >&2

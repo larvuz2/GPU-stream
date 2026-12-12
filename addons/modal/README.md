@@ -1155,9 +1155,9 @@ person in the Unreal view counts instead, while the player's stream is open
 touched it for ten minutes (`UNREAL_VIEW_SETTINGS` in `sandbox.py`); the
 agent's commands and jobs such as a render count as before. Where the image
 has no editor it opens nothing and says, with status 3, that the editor is not
-installed in this machine yet and what the user does to get it; a machine
-without a GPU (4), a project saved by a newer Unreal (5), and an editor that
-ends as it starts (1) are refused the same way. The engine sizes its shader
+installed in this machine yet and what the user does to get it; a project
+saved by a newer Unreal (5), and an editor that ends as it starts (1) are
+refused the same way, and `--mode editor` on a machine without a GPU (4). The engine sizes its shader
 compilers from the cores the machine shows, which on Modal is the CPU limit;
 Moody's control plane gives an Unreal machine its tier's cores plus 16 as its
 limit (`BUILD_CORES` in `moody/control/launcher.py`), billed only while used,
@@ -1165,6 +1165,93 @@ and the editor leaves a fifth of them to itself and the stream. A Studio (T4)
 machine so runs 16 compilers where it would run 5, and builds the same slice of
 a cold shader cache in 48 s rather than 120 s. `unreal/open.sh` has the command
 line and where each flag comes from.
+
+### On a machine with no GPU
+
+`selkies-modal-unreal-open` opens a project in the editor where the machine
+has a GPU and in Unreal Engine with no picture where it has none
+(`--mode auto`, the default; `--mode editor` or `--mode headless` force one,
+and the editor without a GPU is refused with status 4). The second is a
+daemon, `UnrealEditor-Cmd PROJECT -run=McpDaemon -nullrhi`, the commandlet of
+Moody's engine plugin, `UnrealHeadlessMCP` ([`unreal/plugin`](unreal/plugin),
+adapted from ue5-headless-mcp under its MIT license). It loads the level
+(`-Map=`, else the project's `EditorStartupMap`, else its `GameDefaultMap`,
+else a new one, named in `headless_status`), loads every actor of a World
+Partition level, and serves the same Unreal MCP on the same port as the
+editor, Epic's toolsets with the plugin's beside them: `headless_status`,
+`headless_inspect_scene` (with each actor's `bounds` and the `level`),
+`headless_apply_scene`, `headless_import_asset`, `headless_upsert_actor`,
+`headless_delete_actor`, `headless_set_game_mode`, `headless_save_map`,
+`headless_save_all`, and `headless_shutdown`, which ends it with status 0. A
+file a tool reads must lie in the session's workspace once every link in it
+is resolved, and a package it writes under `/Game/`
+(`HeadlessConfinement.h`). The streamed editor loads the plugin too, so the
+agent has the same tools on either machine.
+
+It runs as the same job, `unreal-editor`, records the same project, and is
+kept and reopened the same way (`selkies-modal-keep`), so a project moves
+between a machine with a GPU and one without on its level, with nothing lost
+(`selkies-modal-unreal-tool handover`). `selkies-modal-unreal-mcp status` says
+which runs (`mode`: `headless` or `editor`; `picture`: `none` or `stream`)
+and whether Python can be run in it (`python`). Python reaches the daemon
+through Epic's Python toolset over MCP, since a commandlet serves no Remote
+Control (`unreal/editor.py`), so `python`, `import`, `health`, `fetch`, `keep`
+and a web publish work on it; the tools that look through the editor's
+picture (`catalog`, `turntable`, `anim-sheet`, `shot`, `flythrough`, `still`,
+`looks`, `playtest`) answer `{"ok": false, "needs": "editor", ...}` with
+status 6.
+
+The image builds the plugin with the editor's `RunUAT.sh BuildPlugin` into
+`/opt/unreal/Engine/Plugins/Moody` (`headless_plugin_layer`).
+
+Measured on 2026-12-11 on a machine of 4 cores (20 as its limit) and 16 GB,
+5.9.0-61469031, each template copied from the store:
+
+| | |
+| --- | --- |
+| Open until the daemon answers, each of the six templates, twice | 24.0 to 25.4 s |
+| Its memory once open | 3.8 to 4.0 GB |
+| What it serves | 126 toolsets and the plugin's ten tools, each level's every actor (44 to 153) |
+| `keep --quit` | 3.2 s, status 0 |
+| Open again at once | 62 s: Epic's listener cannot bind its port for 60 s after it closed (TIME_WAIT), which `open.sh` waits for |
+| Web publish of the Third Person template, first, after one actor changed, unchanged with `--if-changed` | 236 s, 80 s, 0.7 s |
+| Its peak, all processes' memory summed, during the first publish | 14.5 GB; 2,689 CPU-seconds, 1,865 of them above 4 cores |
+| `BuildPlugin` of the plugin on that machine | 218 to 259 s, 2.1 GB at most |
+| Remote Control under the commandlet, `-RCWebControlEnable` given | does not answer |
+
+### Pictures without the editor
+
+`selkies-modal-unreal-preview` makes the pictures that stand in for the
+editor's where the machine has none, beside Unreal Engine rather than in it
+(`unreal/preview.py` has the flags and the JSON it prints last):
+
+```bash
+selkies-modal-unreal-preview asset library/dragon/dragon.glb --name red-dragon [--views]
+selkies-modal-unreal-preview unreal-asset /Game/Imported/Watchtower
+selkies-modal-unreal-preview overview [--render]
+```
+
+- `asset` renders a `.glb`, `.gltf`, `.fbx`, `.obj`, or `.blend` of the
+  project folder on its own in the session's Blender, Cycles on the CPU with
+  four threads, in a studio light with a camera fitted to its bounds
+  (`unreal/preview_blender.py`); `--views` adds a sheet of four views.
+- `unreal-asset` has Unreal Engine export a `/Game/` mesh to glTF through its
+  Python and renders it the same way; its materials are plain colors, since
+  baking them needs a picture, unless the file it was imported from is still
+  in the project folder, which is then rendered instead.
+- `overview` draws the open level from above from `headless_inspect_scene`'s
+  actors and bounds, with Pillow (`unreal/preview_overview.py`); `--render`
+  exports the level to glTF and renders it as a model from a high corner,
+  ending with status 4 where Unreal's glTF exporter is not enabled.
+
+Pictures go under `renders/previews/` in the project folder, listed newest
+first in `renders/previews/index.json`. A file must resolve inside the project
+folder and a `/Game/` path match a fixed pattern; status 3 says Unreal Engine
+is not answering. Moody's agent runs it through `unreal_preview`. Measured on
+a CPU session: a small prop in 11 to 13 s at 1.4 GB, a two-million-triangle
+mesh in 28 to 36 s at 2.4 GB, the map in under a second, and the level as a
+model in 15 to 16 s; the asset export and the level's model were run through a
+stand-in for the session's Unreal Python.
 
 ### A new project from a template
 
@@ -1528,8 +1615,9 @@ project's work needs it: video and pictures (NumPy, OpenCV, Pillow, MoviePy),
 words (faster-whisper, edge-tts, deep-translator), fetching (requests, yt-dlp),
 sound (Pedalboard, pyloudnorm, librosa), deliverables (Matplotlib, CairoSVG,
 ReportLab, pypdf, python-pptx, python-docx, openpyxl, pandas, and what the
-document skills taken from upstream read PDFs and documents with: pdfplumber,
-pypdfium2, pdf2image, pytesseract, markitdown, defusedxml), and drawings and
+skills taken from upstream run on: pdfplumber, pypdfium2, pdf2image,
+pytesseract, markitdown, and defusedxml for PDFs and documents, and Playwright,
+which drives the image's Chrome for the shader video skill), and drawings and
 3D (ezdxf, Shapely, trimesh, scikit-image). `studio/python.lock` pins
 every wheel by hash for the base image's Python, and the build fails unless
 each package imports (`studio/install.sh verify`). PyTorch and what runs on it
@@ -1603,13 +1691,14 @@ long one is started with `selkies-modal-job`.
 ## Skills taken from upstream
 
 The agent's own workspace runs the Cut Room's image, so that image carries the
-skills Moody takes from Anthropic's repository (`moody/skills-upstream`,
+skills Moody takes from other repositories (`moody/skills-upstream`,
 `moody/skills/README.md`) and what their recipes call, in one layer of its own
 over the motion assets (`with_skills`, `skills/install.sh`):
 
 - **Their files**, at `/opt/moody-skills/<name>`, where the overlays tell the
-  agent to run them: copied from `moody/skills-upstream/anthropic`, owned by
-  root and read-only, executable where upstream's are. The build runs
+  agent to run them: copied from every source's folder under
+  `moody/skills-upstream`, owned by root and read-only, executable where
+  upstream's are. The build runs
   `upstream_skills.py --check` on that copy against `lock.json`, so an image
   holds exactly the tree the control plane reads the skills' text from. A
   script writes into the project's folder, never beside itself.
@@ -1630,6 +1719,14 @@ over the motion assets (`with_skills`, `skills/install.sh`):
   taken as MIT). web-artifacts-builder's scripts fetch a project's own
   packages from npm as they run, through the machine's proxy.
 - **Python packages**: the studio's (above), which every image carries.
+- **The shader video skill's renderer** is one of those packages, Playwright,
+  driving the image's own Chrome for Testing (HyperFrames' pin, at
+  `/opt/hyperframes/chrome/chrome`) with WebGL2 on its software rasterizer, so
+  no browser is downloaded. Neither pin is the skill's, so the layer above
+  the studio's Python renders a six-frame clip through the skill's host as
+  the session's user, the way its overlay tells the agent to, and the build
+  fails unless every frame is drawn (`with_skills_proven`,
+  `skills/install.sh render`).
 
 The layer adds about 1 GB to the image, most of it LibreOffice (about
 490 MB with what it needs beyond the base image) and the Node.js packages

@@ -203,7 +203,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "projects": {
         "format": "", "pinned": False, "library_sections": [], "plan": [], "github_repo": None, "github_repos": [], "github_branch": None,
         "turn_id": None, "turn_seen_at": None, "stop_requested": False, "agent_session": None, "permissions": {}, "game_share": None,
-        "attention": None, "web_build": None,
+        "attention": None, "web_build": None, "unreal_handover": None,
     },
     "assets": {"tag": None, "description": "", "metadata": {}, "media": []},
     "project_events": {"data": {}, "turn_id": None},
@@ -1086,6 +1086,9 @@ class InlineJobs:
 
     def publish(self, project_id: str, if_changed: bool, claimed: str | None) -> None:
         self.sessions.publish_web(project_id, if_changed, claimed)
+
+    def handover(self, project_id: str, started: str) -> None:
+        self.sessions.run_handover(project_id, started)
 
 
 class FakeGitHub:
@@ -5053,8 +5056,10 @@ def test_unreal_starts_for_anyone_and_brings_the_editor_only_for_an_epic_connect
     def stop(engine: dict[str, Any], token: str = "alice-token") -> None:
         client.delete(f"/v1/sessions/{engine['id']}", headers=auth(token))
 
-    no_gpu = client.post(f"/v1/projects/{game['id']}/engines", headers=auth("alice-token"), json={"app": "unreal", "tier": "cpu"})
-    assert no_gpu.status_code == 400 and "needs a GPU" in no_gpu.json()["detail"], "the editor renders only on a GPU"
+    small = client.post(f"/v1/projects/{game['id']}/engines", headers=auth("alice-token"), json={"app": "unreal", "tier": "cpu"})
+    assert small.status_code == 400 and small.json()["detail"] == "Unreal Engine needs a machine with 16 GB of memory or more.", (
+        "Unreal needs no GPU, but its editor and its builds need the memory"
+    )
 
     stop(start())
     connect_alice(studio)
@@ -5558,7 +5563,8 @@ def test_unreal_mcp_runs_the_editors_own_tools_on_the_machine_with_arguments_nev
     assert [result.get("is_error", False) for result in results] == [False, False, True, True]
     assert json.loads(results[1]["content"])["structured"] == {"returnValue": 48}
     assert "No actor named Door" in results[2]["content"] and "names" in results[3]["content"]
-    ran = [command for _, command in launcher.commands if command.startswith("selkies-modal-unreal-mcp")]
+    # The turn's state asks the editor what it is doing as the turn starts, which is no request of the tool's
+    ran = [command for _, command in launcher.commands if command.startswith("selkies-modal-unreal-mcp") and command != "selkies-modal-unreal-mcp status"]
     encoded = base64.b64encode(json.dumps(arguments).encode()).decode()
     assert ran == [
         "selkies-modal-unreal-mcp toolsets --match keys section --wait 30",
@@ -5774,7 +5780,9 @@ def test_the_unreal_tools_say_how_to_start_unreal_where_none_runs(studio):
     results = [tool_results(model.requests[-1])[call["id"]] for call in calls]
     assert all(result["is_error"] for result in results)
     assert "is not Unreal Engine" in results[0]["content"] and "No such engine" in results[1]["content"]
-    assert all("Start Unreal Engine on a tier with a GPU (t4)" in result["content"] for result in results[:2])
+    assert all("Start Unreal Engine first (on t4)" in result["content"] for result in results[:2]), (
+        "the tiers Unreal starts on here, the one it starts on first"
+    )
     assert "desktop only" in results[2]["content"] and screens(client, game["id"]) == []
 
 

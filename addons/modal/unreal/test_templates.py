@@ -224,7 +224,9 @@ def machine(tool, engine: Path, store: Path, folder: Path, opened: list, states:
         opened.append(project)
         return fail_open
 
-    made = tool.Machine(folder=lambda: folder, open=open_project, ready=lambda: None, ask=ask, store=store, engine=engine, play_seconds=5)
+    made = tool.Machine(
+        folder=lambda: folder, open=open_project, ready=lambda: None, ask=ask, mode=lambda: "editor", store=store, engine=engine, play_seconds=5,
+    )
     return made, asked
 
 

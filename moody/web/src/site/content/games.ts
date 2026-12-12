@@ -132,7 +132,7 @@ export const gamePages: readonly ContentPage[] = [
       {
         heading: 'Bigger games: an AI game builder in Unreal Engine',
         paragraphs: [
-          `For a larger game, pick the kind Unreal Engine game. It runs ${versioned('unreal')} on a cloud machine with an NVIDIA GPU, streamed to your tab, starting from one of Unreal’s templates (Third Person, First Person, Top Down, Vehicle, or Blank) or from your team’s game on GitHub. ${brand} is not affiliated with Epic Games. Blender runs beside the editor on the same machine.`,
+          `For a larger game, pick the kind Unreal Engine game. It runs ${versioned('unreal')} on a cloud machine, with the editor a click away on one with an NVIDIA GPU, streamed to your tab, starting from one of Unreal’s templates (Third Person, First Person, Top Down, Vehicle, or Blank) or from your team’s game on GitHub. ${brand} is not affiliated with Epic Games. Blender runs beside Unreal Engine on the same machine.`,
           'The agent works in the open editor through Epic’s Unreal MCP tools, which reach actors, materials, Blueprints, Sequencer, Niagara, and more, and shows its work with turntables, flythroughs, and playtests. When you ask for a link, it publishes the project for the browser, so anyone can play it with no machine running. The machine is billed by the minute while it runs; the [Unreal Engine online](/unreal-engine-online/) page covers how it starts.',
         ],
       },
