@@ -8228,6 +8228,23 @@ def test_the_minifilm_skill_is_read_where_video_is_made_links_every_reference_an
         "the film skills' descriptions say a mini film is not theirs"
 
 
+def test_the_minifilm_skill_makes_every_shot_move_asks_one_question_sends_each_step_at_once_and_never_talks_spending():
+    """A mini film is moving pictures made in few waits: the skill gives no leave to skip motion or to ask more than once.
+
+    A real run read the old wording as leave to build a slideshow of stills, asked before every step, and made its
+    stills one at a time; the skill now says the opposite of each, and `cutroom minifilm` refuses a film of stills.
+    """
+    minifilm = next(skill for skill in read_skills(skills_directory()) if skill.name == "minifilm")
+    text = " ".join("\n".join([minifilm.body, *(path.read_text() for path in (minifilm.directory / "references").glob("*.md"))]).split())
+    assert "Every shot moves." in text and '"asked_for_stills": true' in text, "motion is the film, and stills only on the person's ask"
+    assert not re.search(r"stay(s)? (a )?stills?\b|better as stills|becomes a still with", text), "nothing reads as leave to skip motion"
+    assert "Bring them to life?" not in text and '"waits": true' not in text, "no question before motion, and no pick card"
+    assert "Make this film?" in text and "no further question" in text, "one question, then the finished film"
+    assert "one message, as parallel tool calls" in text and "Never send one still, wait for it, and send the next" in text
+    assert "About 15 seconds | 5 or 6" in text, "a shorter ask makes a shorter film"
+    assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
+
+
 def test_the_animated_short_skill_is_read_where_video_is_made_links_every_reference_and_never_talks_spending():
     """An animated short is read where video is made, makes its takes on tools and presets the agent has, and says no price.
 

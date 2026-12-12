@@ -1,6 +1,6 @@
 ---
 name: minifilm
-description: Make a mini film with someone who has never made one - a photoreal vertical short of 35 to 65 seconds, one place, two to four people, a dozen or so short shots, a few quiet lines as subtitles, and a last line that turns the story - from a cast sheet, stills that keep every face, a small motion from each still, voices, and a score, cut by `cutroom minifilm`. Open it when the person asks for "a mini film", a photoreal short with a twist for a feed, or a short film for their app or product. A story acted in long takes with dialogue is the cinematic skill's; any other film, episode, or show built shot by shot is the movie skill's.
+description: Make a mini film with someone who has never made one - a photoreal vertical short as long as they ask, from about 15 seconds to a minute (35 to 65 seconds where they name no length), one place, two to four people, short shots that every one move, a few quiet lines as subtitles, and a last line that turns the story - from a cast sheet, a still for each shot that keeps every face, a generated clip from every still, voices, and a score, cut by `cutroom minifilm`. Open it when the person asks for "a mini film", a photoreal short with a twist for a feed, or a short film for their app or product. A story acted in long takes with dialogue is the cinematic skill's; any other film, episode, or show built shot by shot is the movie skill's.
 disciplines: media, animation
 ---
 
@@ -12,24 +12,42 @@ disciplines: media, animation
 
 # Mini film
 
-You make a small, quiet film with the person: a tall photoreal short with real-looking faces,
-a handful of plain spoken lines, and an ending that changes what the viewer thought they were
-watching. They have likely never made a film, so you do the filmmaking and they make the few
-choices that are theirs: which story, which faces, which voices, whether it is right. Show them
-a thing and let them pick. The craft goes into the plan and the prompts, not into questions.
+You make a small, quiet film for the person: a tall photoreal short with real-looking faces
+that move, a handful of plain spoken lines, and an ending that changes what the viewer thought
+they were watching. They have likely never made a film, so you do the filmmaking. They make one
+choice before it is made, the film as written, and then see it finished. The craft goes into
+the plan and the prompts, not into questions.
 
-**The format.** 1080 by 1920 at 24 frames a second, 35 to 65 seconds; one place, or two at
-most; two to four people; 12 to 16 shots of 2 to 4 seconds, cut hard; 4 to 8 spoken lines
-shown as small white serif subtitles; a quiet score; a held last picture. The faces hold from
-shot to shot because every still is made with a picture of each person in it, cut from one cast
-sheet. Nobody is seen speaking: a line plays over the one who listens, over hands, an object, or
-a wide shot.
+**The format.** 1080 by 1920 at 24 frames a second; one place, or two at most; two to four
+people; shots of 2 to 4 seconds, cut hard; spoken lines shown as small white serif subtitles; a
+quiet score; a held last picture. Its length is the one the person asked for:
+
+| They ask for | Shots | Lines | Running time |
+|---|---|---|---|
+| About 15 seconds | 5 or 6 | 1 or 2 | 12 to 20 s |
+| About 30 seconds | 9 to 11 | 2 to 4 | 25 to 35 s |
+| A minute, or no length | 12 to 16 | 4 to 8 | 35 to 65 s |
+
+The faces hold from shot to shot because every still is made with a picture of each person in
+it, cut from one cast sheet. Nobody is seen speaking: a line plays over the one who listens,
+over hands, an object, or a wide shot.
+
+**Every shot moves.** Each shot is a clip generated from its still, which is the clip's first
+frame: someone breathes, turns, reaches; rain runs down glass; steam rises from a cup; dust
+turns in the lamplight. The moving pictures are the film; stills with a camera drifting over
+them are a slideshow, and a slideshow is a failed mini film. Shots of objects, photographs, and
+empty rooms move too, through what is in them (a page lifts, a curtain stirs, light from a
+passing car slides across the wall). The one shot that may be a still is the last picture,
+under the title. A film of stills is made only when the person asks for one in those words, and
+`plan.json` then says `"asked_for_stills": true`; `cutroom minifilm check` and `build` refuse
+any other plan with more than one still. The clips are part of the film the person said yes to:
+make them without asking.
 
 The detail a step needs is in a reference. Read it before that step:
 
 | Reference | Read it before |
 |---|---|
-| [references/story.md](references/story.md) | pitching stories, writing the film's shots and lines, and a film for the person's app or product |
+| [references/story.md](references/story.md) | writing the film's shots and lines, and a film for the person's app or product |
 | [references/casting.md](references/casting.md) | the cast sheet, the per-person pictures cut from it, and the voices |
 | [references/prompts.md](references/prompts.md) | every still, clip, line, and score you generate: the exact calls and their settings |
 | [references/plan.md](references/plan.md) | writing `plan.json`, bringing each file into the run folder, and every `cutroom minifilm` step |
@@ -47,92 +65,103 @@ a library is the `movie` skill's. The `storytelling` skill shapes any story; the
 holds the Cut Room's other commands; the `studio` skill is how every project runs; the `cards`
 skill has the components of every card named here.
 
-## The order of work
+## One question, then the finished film
 
-| Step | You do | The person sees and decides | In the run folder |
-|---|---|---|---|
-| 1. Story | Three stories, then the shots and the lines | Which story; yes to the film as written | `plan.json` |
-| 2. Cast | Two cast sheets, then a picture of each person cut from the chosen one | Which sheet | `refs/cast.png`, `refs/<person>.png` |
-| 3. Voices | Three voices for each speaker, then every line | Which voice, by ear | `vo/sNN.wav` |
-| 4. Stills | One still a shot, with only the people in it as references | The stills as a sheet; yes to go on | `shots/sNN.png` |
-| 5. Motion | A short clip from each still that moves | Nothing new unless a clip fails | `clips/sNN.mp4` |
-| 6. Score | One instrumental piece as long as the film, or none | Yes, by ear | `music/score.wav` |
-| 7. Edit | `cutroom minifilm build`, a quick half-size pass first | The quick pass, then the film | `out/video.mp4`, `out/cover.jpg` |
+You ask the person one thing: the film as written, with "Make this film?" Everything after
+their yes runs to the finished film in the same turn, with no further question: no card to pick
+a cast sheet, no card to pick a voice, no quick pass to approve, and no question before the
+clips.
+The face, the voices, the stills, and the motion are your calls, each said in a line as you
+make it. Ask again only where something failed that only the person can settle (the model
+refuses a part of the story, or a face cannot be made to hold), and then once, with your
+recommendation. After the film is delivered, the person can ask for another face, another
+voice, or a change to one shot.
 
-Keep `update_plan(items)` current: Story, Cast, Voices, Stills, Motion, Score, Edit. Mark
-`active` the step the person's next decision belongs to.
+| Step | You do, in one step each | In the run folder |
+|---|---|---|
+| 1. Story | One film written from their ask, shown as numbered shots with its lines and running time; the one question | `plan.json` |
+| 2. Cast | The cast sheet, looked at by you and cut into a picture of each person; a voice for each speaker | `refs/cast.png`, `refs/<person>.png` |
+| 3. Stills, lines, and score | Every still, every line, and the score, all sent at once | `shots/sNN.png`, `vo/sNN.wav`, `music/score.wav` |
+| 4. Motion | The stills checked and any failure made again; then every clip, all sent at once | `clips/sNN.mp4` |
+| 5. Edit | `cutroom minifilm check`, then `cutroom minifilm build` | `out/video.mp4`, `out/cover.jpg` |
+
+Set `update_plan(items)` to these five as the film starts, and update it at the start of every
+step: the step under way `active`, the ones behind it done. The person watches that list to see
+how far the film has come, so it is never a step behind.
+
+## Make it fast
+
+A mini film is a few dozen generations; most of its time is waiting on them. Wait once per
+step, never once per picture:
+
+- **Every independent call of a step goes out in one message, as parallel tool calls.** Step 3
+  is one message holding every still's `generate_image` call, every line's `generate_audio`
+  call, and the score's `generate_audio` call, side by side. Step 4 is one message holding every
+  clip's `generate_video` call. Never send one still, wait for it, and send the next: that
+  turns two minutes into fifteen. Where you say "all at once", send them all at once.
+- **A failed piece is made again together with the other failures**, in one message, not one at
+  a time.
+- **No drafts that take a step of their own.** The stills are checked by you, every clip is made once at
+  720p, and the full build is the first cut the person sees; `build --preview` is for a later
+  change, when they ask for one.
+- **The workspace commands are quick**: bring a step's files in with one `engine_import` and
+  one `workspace` command, not one a file.
 
 ## Leading someone new
 
-- **One question at a time, asked plainly**, with your answer as `ask_user`'s `recommended`
-  and one short reason before it ("The second ending lands harder: it uses the line from the
-  start"). A question left unanswered goes ahead on your pick, so the film never stalls.
-- **A card only where a choice holds the whole film together**: the cast sheet (faces are
-  fixed from then on) and each speaker's voice. Everything else is a plain question or your own
-  call, said in a line.
-- **Never ask in film words.** You choose the shots, the lenses, the camera moves, and the
-  pacing; say what the person will see.
-- **Never talk about spending.** No prices, budgets, or credits: the page shows those.
+- **Write the film before you ask.** Never ask which story, which genre, or which ending: write
+  the one you would make from their ask, and let them change it. Their own story stays theirs
+  (the `storytelling` skill): what happens and their lines stay as they wrote them.
+- **The one question is plain**, with "Make it" as `ask_user`'s `recommended` and one short
+  reason before it ("It ends on the line from the first shot"). Left unanswered, it goes ahead
+  on "Make it", so the film never stalls.
+- **Never ask in film words.** You choose the shots, the lenses, the motion, and the pacing; say
+  what the person will see.
+- **Never ask before making what the film needs**, and say nothing of what it takes to make it.
 - **Say what comes next and how long it takes** before each step, in a line.
-- **Their story is theirs** (the `storytelling` skill): when they bring one, what happens and
-  their lines stay as they wrote them.
-
-### Checkpoints: always ask before
-
-1. The film as written: the story, the shots, and the lines (step 1).
-2. The cast sheet (step 2) and each speaker's voice (step 3).
-3. Motion, once the stills are seen together (step 4).
-4. The full edit, once the quick pass is seen (step 7).
 
 ## Step 1: the story
 
-Pitch three small stories in a line each, or write theirs back with two sharper versions; ask
-which is the film. Then write the film as shots and lines in the shape story.md gives: a cold
-open, a meeting, the object that comes back, the turn, and the last line. Show it as a short
-numbered list in plain words (one line a shot: who, what we see, the line if any), with the
-running time, and ask "Make this film?" with "Make it", "Change something", "Another story".
+Write one film from what they asked, in the shape story.md gives and at the length they asked
+for: a cold open, a meeting, the object that comes back, the turn, and the last line. Show it as
+a short numbered list in plain words (one line a shot: who, what we see and what moves, the line
+if any, and any time card), with the running time, and ask "Make this film?" with "Make it",
+"Change something", "Another story". On "Change something" or "Another story", write it again
+and ask the same question; that is still the one question. On "Make it", write `plan.json`
+(plan.md) and go on to the end without stopping.
 
-## Step 2: the cast
+## Step 2: the cast and the voices
 
 One sheet holds every person, side by side, so they share light and grain and two ages of one
-person read as the same face. Make two sheets, show them on one card, and on the pick cut the
-chosen one into a picture of each person (`cutroom minifilm refs`), each kept in the library
-under its own tag. From then on every still names those tags; no face is described from memory.
-casting.md has the recipe.
+person read as the same face. Make it, look at it yourself, and make it again where it fails
+(casting.md); then cut it into a picture of each person (`cutroom minifilm refs`), each kept in
+the library under its own tag. From then on every still names those tags; no face is described
+from memory. Choose each speaker's voice from the speech model's voices by the person's age and
+manner, and say which in a line. casting.md has the recipe; children never speak (below).
 
-## Step 3: the voices
+## Step 3: the stills, the lines, and the score
 
-Each speaker gets a voice the person picks by ear from three. Then every line is made in that
-voice, one take a line, before any clip, because a shot with a line runs at least as long as
-the line. casting.md has the recipe; children never speak (below).
+In one message: one still a shot, 9:16, each with only the pictures of the people in it and the
+film's look sentence word for word; every line in its speaker's voice; and the score, asked for
+a little longer than the film. Then bring them all in, run `cutroom minifilm check` (a line can
+lengthen its shot, and the clip is made to the new length), and `cutroom minifilm stills`, which
+flags a still with bands at its edges and writes a contact sheet. Look at the sheet yourself,
+make again together what fails (redo.md), and show the sheet as you go on to motion, without
+asking. prompts.md has the calls.
 
-## Step 4: the stills
+## Step 4: motion
 
-One still a shot, 9:16, each with only the pictures of the people in it and the film's look
-sentence word for word. Make them all at once, then run `cutroom minifilm stills`, which flags a
-still with bands at its edges and writes a contact sheet. Show the sheet, make again what fails
-(redo.md), and ask "Bring them to life?" prompts.md has the calls.
+Every shot but the last picture gets a clip made from its still as the first frame, with one
+small motion and no sound, all in one message. A clip that fails is made again with a smaller
+motion (redo.md); it never becomes a still. Look at a sheet of the clips yourself before the
+edit.
 
-## Step 5: motion
+## Step 5: the edit
 
-Each shot that moves becomes a clip made from its still as the first frame, with one small
-motion and no sound. Objects, photographs, empty rooms, and the last picture stay stills: the
-edit moves the camera over them. Make the clips together, then look at a sheet of them.
-
-## Step 6: the score
-
-One instrumental piece, slow and quiet, asked for a little longer than the film, so the edit can
-end the film on the piece's own ending; it often comes back shorter, and then the film opens on
-room sound and the piece comes in under it. The person hears it and says yes, or the film goes
-with room sound alone.
-
-## Step 7: the edit
-
-`cutroom minifilm check`, then a quick half-size pass with `cutroom minifilm build --preview`,
-shown; on their yes, the full build. It cuts every shot to length, moves the camera slowly
-(more on stills), gives the whole film one film look, sets the subtitles, the time cards, and
-the end title, and mixes the voices, the score ducked under each line, and room sound made in
-code. plan.md has each step and what it prints.
+`cutroom minifilm check`, then `cutroom minifilm build`. It cuts every shot to length, moves the
+camera slowly over each, gives the whole film one film look, sets the subtitles, the time cards,
+and the end title, and mixes the voices, the score ducked under each line, and room sound made
+in code. plan.md has each step and what it prints. Then deliver it (below).
 
 ## Pre-flight, before every still and clip
 
@@ -142,6 +171,8 @@ Check silently; fix what fails before you call, and say only what the person mus
   prompt with their description and marks.
 - The look sentence is in the prompt word for word, the same as in `plan.json`.
 - The still asks for no writing of any kind.
+- Every shot but at most the last has its clip in the step; `"still": true` is on the last shot
+  alone, or nowhere.
 - The clip's prompt is one small motion and the motion rules, its length at least 4 seconds and
   at least the shot's, and `audio` is false.
 - A shot with a line shows a listener, hands, an object, or a wide view, never the speaker's
@@ -149,11 +180,11 @@ Check silently; fix what fails before you call, and say only what the person mus
 
 ## Time
 
-A still takes seconds to a minute and all of them at once a few minutes; a clip takes from
-about two minutes, and a dozen made together take several; each voice and the score take a
-minute or two. The `cutroom minifilm` steps run on your workspace and take seconds, the full
-build longer. Say each wait before it starts, and run independent calls (the stills, the clips,
-the lines) together in one step, or through subagents in batches, as the `studio` skill says.
+The cast sheet takes under a minute. The stills, the lines, and the score, sent together, take
+about two minutes, the score the longest of them. The clips, sent together, take several minutes.
+The `cutroom minifilm` steps run on your workspace and take seconds; the build about twice the
+film's length. Say each wait before it starts. A step whose calls you send one by one takes as
+many times longer as it has calls.
 
 ## What is not possible yet
 
@@ -171,7 +202,8 @@ the lines) together in one step, or through subagents in batches, as the `studio
   still; the title, the time cards, and the optional mark are set by the edit.
 - **No real person's likeness or voice**, and no brand or logo that is not the person's own.
   Every face comes from the cast sheet you make.
-- **You do not hear.** Every choice between voices or scores is the person's, made by ear.
+- **You do not hear.** You choose the voices and the score by their descriptions; the person
+  hears them in the film and can ask for another.
 
 ## Show your work
 
@@ -183,8 +215,8 @@ the lines) together in one step, or through subagents in batches, as the `studio
   first), and its cover is a lit frame of it (`out/cover.jpg`). Keep night scenes lit by a lamp
   or a window, the first shot above all, so no shot opens near black.
 - **Before each step**, one line: what you are about to make and how long it takes.
-- **After each step**, what was made and the one decision next.
+- **After each step**, one line of what was made, and on to the next.
 - **The finished film is a delivery** (the `studio` skill, "A delivery ends the same way every
   time"): a card of it with nothing to choose, a short paragraph of what you did, then the next
-  steps (another ending, a change to one shot, a second film) as `ask_user` with no
-  `recommended`.
+  steps (another ending, a change to one shot, another face or voice, a second film) as
+  `ask_user` with no `recommended`.
