@@ -1,0 +1,770 @@
+{
+ "calls": [
+  {
+   "step": "voices",
+   "item": "young-Vindemiatrix",
+   "model": "google/gemini-3.8-flash-tts",
+   "settings": {
+    "prompt": "Is this the right platform for the city?",
+    "voice": "Vindemiatrix",
+    "style_instructions": "a young woman in her twenties, soft, a little out of breath, shy"
+   },
+   "seconds": 6.8,
+   "saved": "voices/young-Vindemiatrix.wav",
+   "result": {},
+   "error": null
+  },
+  {
+   "step": "voices",
+   "item": "young-Leda",
+   "model": "google/gemini-3.8-flash-tts",
+   "settings": {
+    "prompt": "Is this the right platform for the city?",
+    "voice": "Leda",
+    "style_instructions": "a young woman in her twenties, soft, a little out of breath, shy"
+   },
+   "seconds": 6.9,
+   "saved": "voices/young-Leda.wav",
+   "result": {},
+   "error": null
+  },
+  {
+   "step": "voices",
+   "item": "clerk-Charon",
+   "model": "google/gemini-3.8-flash-tts",
+   "settings": {
+    "prompt": "Mind the step, it's slippery tonight.",
+    "voice": "Charon",
+    "style_instructions": "a man in his sixties, low, kind, unhurried, a little tired"
+   },
+   "seconds": 6.9,
+   "saved": "voices/clerk-Charon.wav",
+   "result": {},
+   "error": null
+  },
+  {
+   "step": "voices",
+   "item": "young-Sulafat",
+   "model": "google/gemini-3.8-flash-tts",
+   "settings": {
+    "prompt": "Is this the right platform for the city?",
+    "voice": "Sulafat",
+    "style_instructions": "a young woman in her twenties, soft, a little out of breath, shy"
+   },
+   "seconds": 6.9,
+   "saved": "voices/young-Sulafat.wav",
+   "result": {},
+   "error": null
+  },
+  {
+   "step": "voices",
+   "item": "clerk-Algenib",
+   "model": "google/gemini-3.8-flash-tts",
+   "settings": {
+    "prompt": "Mind the step, it's slippery tonight.",
+    "voice": "Algenib",
+    "style_instructions": "a man in his sixties, low, kind, unhurried, a little tired"
+   },
+   "seconds": 7.0,
+   "saved": "voices/clerk-Algenib.wav",
+   "result": {},
+   "error": null
+  },
+  {
+   "step": "voices",
+   "item": "clerk-Iapetus",
+   "model": "google/gemini-3.8-flash-tts",
+   "settings": {
+    "prompt": "Mind the step, it's slippery tonight.",
+    "voice": "Iapetus",
+    "style_instructions": "a man in his sixties, low, kind, unhurried, a little tired"
+   },
+   "seconds": 7.0,
+   "saved": "voices/clerk-Iapetus.wav",
+   "result": {},
+   "error": null
+  },
+  {
+   "step": "cast",
+   "item": "sheet",
+   "model": "fal-ai/nano-banana-pro",
+   "settings": {
+    "prompt": "A cast sheet: a row of three separate head-and-shoulders portrait photographs side by side, divided by thin plain gaps, each person alone in their own cell on the same plain warm gray backdrop, soft window light from the left, each looking just past the camera with a calm face. Left: a thin man of 65 with pale weathered skin, a neat white mustache, gray hair combed back, round wire glasses, a navy wool cardigan over a white shirt, a deep crease between his brows, a small dark mole high on his left cheek. Middle: a woman of 22, slight, warm brown skin, dark curly hair tied back, a yellow rain jacket, a thin white scar through her left eyebrow, a small gap between her front teeth. Right: the same woman at 62, clearly the same face, the same thin white scar through her left eyebrow and the same small gap between her front teeth, gray curly hair cut short, reading glasses pushed up on her head, a navy wool cardigan over a white shirt. Photoreal, 35mm film, fine grain, real skin. No words, letters, numbers, or logos.",
+    "num_images": 1,
+    "aspect_ratio": "21:9",
+    "resolution": "2K",
+    "output_format": "png"
+   },
+   "seconds": 28.0,
+   "saved": "refs/cast.png",
+   "result": {
+    "description": ""
+   },
+   "error": null
+  },
+  {
+   "step": "cast",
+   "item": "sheet (redo 1)",
+   "model": "fal-ai/nano-banana-pro",
+   "settings": {
+    "prompt": "A cast sheet: three separate head-and-shoulders portrait photographs side by side, divided by two thin plain white gaps, the three portraits filling the whole picture to its edges: not a print, a page, or a board lying on a surface. Each person alone in their own cell on the same plain warm gray backdrop, soft window light from the left, each looking just past the camera with a calm face. Left: a thin man of 65 with pale weathered skin, a neat white mustache, gray hair combed back, round wire glasses, a navy wool cardigan over a white shirt, a deep crease between his brows, a small dark mole high on his left cheek. Middle and right are one woman at two ages, the same face, both with a thin faint white scar through her left eyebrow and a small gap between her front teeth, warm brown skin, dark brown eyes. Middle: the woman at 22, slight, dark curly hair tied back, a yellow rain jacket. Right: the same woman at 62, clearly the same face and the same skin, gray curly hair cut short, reading glasses pushed up on her head, a navy wool cardigan over a white shirt. Photoreal, 35mm film, fine grain, real skin. No words, letters, numbers, or logos.",
+    "num_images": 1,
+    "aspect_ratio": "21:9",
+    "resolution": "2K",
+    "output_format": "png"
+   },
+   "seconds": 31.1,
+   "saved": "refs/cast.png",
+   "result": {
+    "description": ""
+   },
+   "error": null
+  },
+  {
+   "step": "lines",
+   "item": "s09",
+   "model": "google/gemini-3.8-flash-tts",
+   "settings": {
+    "prompt": "Last train's in ten minutes.",
+    "voice": "Sulafat",
+    "style_instructions": "a woman in her sixties, low and kind, matter-of-fact, a little tired"
+   },
+   "seconds": 6.9,
+   "saved": "vo/raw/s09.wav",
+   "result": {},
+   "error": null
+  },
+  {
+   "step": "lines",
+   "item": "s06",
+   "model": "google/gemini-3.8-flash-tts",
+   "settings": {
+    "prompt": "I'll pay you back!",
+    "voice": "Sulafat",
+    "style_instructions": "a young woman in her twenties, calling back over her shoulder as she runs, bright, out of breath"
+   },
+   "seconds": 6.9,
+   "saved": "vo/raw/s06.wav",
+   "result": {},
+   "error": null
+  },
+  {
+   "step": "lines",
+   "item": "s04",
+   "model": "google/gemini-3.8-flash-tts",
+   "settings": {
+    "prompt": "Someone didn't show up.",
+    "voice": "Algenib",
+    "style_instructions": "a man in his sixties, low and offhand, as if it is nothing"
+   },
+   "seconds": 7.0,
+   "saved": "vo/raw/s04.wav",
+   "result": {},
+   "error": null
+  },
+  {
+   "step": "lines",
+   "item": "s11",
+   "model": "google/gemini-3.8-flash-tts",
+   "settings": {
+    "prompt": "Someone didn't show up.",
+    "voice": "Sulafat",
+    "style_instructions": "a woman in her sixties, low and offhand, as if it is nothing, a small smile in the voice"
+   },
+   "seconds": 7.0,
+   "saved": "vo/raw/s11.wav",
+   "result": {},
+   "error": null
+  },
+  {
+   "step": "lines",
+   "item": "s03",
+   "model": "google/gemini-3.8-flash-tts",
+   "settings": {
+    "prompt": "I'm a little short.",
+    "voice": "Sulafat",
+    "style_instructions": "a young woman in her twenties, quiet, embarrassed, almost under her breath"
+   },
+   "seconds": 7.1,
+   "saved": "vo/raw/s03.wav",
+   "result": {},
+   "error": null
+  },
+  {
+   "step": "lines",
+   "item": "s02",
+   "model": "google/gemini-3.8-flash-tts",
+   "settings": {
+    "prompt": "Last train's in ten minutes.",
+    "voice": "Algenib",
+    "style_instructions": "a man in his sixties, low and kind, matter-of-fact, a little tired"
+   },
+   "seconds": 7.2,
+   "saved": "vo/raw/s02.wav",
+   "result": {},
+   "error": null
+  },
+  {
+   "step": "stills",
+   "item": "s09",
+   "model": "fal-ai/nano-banana-pro",
+   "settings": {
+    "prompt": "Close on a young man's wet hands, only his hands and the soaked sleeves of a gray hoodie in the frame, counting a few worn plain coins on the wooden sill of the ticket window: a pane of glass over a worn wooden sill, a single warm lamp inside. Warm lamplight on the sill, rain beyond. Photoreal still from a film shot on 35mm, 50mm lens, shallow focus, warm light from a single lamp against a cold blue rainy night, warm muted color, fine grain, real skin with pores and lines, ordinary faces. The picture fills the whole tall frame to every edge, with no bands, borders, or picture inside a picture. No words, letters, numbers, signs, or logos anywhere.",
+    "num_images": 1,
+    "aspect_ratio": "9:16",
+    "resolution": "2K",
+    "output_format": "png"
+   },
+   "seconds": 28.1,
+   "saved": "shots/s09.png",
+   "result": {
+    "description": ""
+   },
+   "error": null
+  },
+  {
+   "step": "stills",
+   "item": "s07",
+   "model": "fal-ai/nano-banana-pro",
+   "settings": {
+    "prompt": "the ticket window: a pane of glass over a worn wooden sill, a single warm lamp inside at night, seen from outside, nobody in the frame: the lamp lit over the empty wooden sill, rain streaking the glass, a small country railway station at night in the rain, a lit ticket window in a weathered wooden wall. Photoreal still from a film shot on 35mm, 50mm lens, shallow focus, warm light from a single lamp against a cold blue rainy night, warm muted color, fine grain, real skin with pores and lines, ordinary faces. The picture fills the whole tall frame to every edge, with no bands, borders, or picture inside a picture. No words, letters, numbers, signs, or logos anywhere.",
+    "num_images": 1,
+    "aspect_ratio": "9:16",
+    "resolution": "2K",
+    "output_format": "png"
+   },
+   "seconds": 28.3,
+   "saved": "shots/s07.png",
+   "result": {
+    "description": ""
+   },
+   "error": null
+  },
+  {
+   "step": "stills",
+   "item": "s05",
+   "model": "fal-ai/nano-banana-pro/edit",
+   "settings": {
+    "prompt": "Close on the face of @Image1, a woman of 22, slight, warm brown skin, dark curly hair tied back, a yellow rain jacket, a thin white scar through her left eyebrow, a small gap between her front teeth, outside the ticket window: a pane of glass over a worn wooden sill, a single warm lamp inside in the rain, rain in her hair, looking down at a worn plain brass token in her open palm, her lips together. Warm lamplight on her face from the window, cold blue night behind. Photoreal still from a film shot on 35mm, 50mm lens, shallow focus, warm light from a single lamp against a cold blue rainy night, warm muted color, fine grain, real skin with pores and lines, ordinary faces. The picture fills the whole tall frame to every edge, with no bands, borders, or picture inside a picture. No words, letters, numbers, signs, or logos anywhere.\n\n@Image1 is The Brass Token, the young woman.",
+    "num_images": 1,
+    "aspect_ratio": "9:16",
+    "resolution": "2K",
+    "output_format": "png",
+    "image_urls": [
+     "young.png"
+    ]
+   },
+   "seconds": 28.2,
+   "saved": "shots/s05.png",
+   "result": {
+    "description": ""
+   },
+   "error": null
+  },
+  {
+   "step": "stills",
+   "item": "s02",
+   "model": "fal-ai/nano-banana-pro/edit",
+   "settings": {
+    "prompt": "Close on the wet hands of @Image1, a woman of 22, slight, warm brown skin, dark curly hair tied back, a yellow rain jacket, a thin white scar through her left eyebrow, a small gap between her front teeth, counting a few worn plain coins on the wooden sill of the ticket window: a pane of glass over a worn wooden sill, a single warm lamp inside, only her hands and the yellow sleeves of her rain jacket in the frame. Warm lamplight on the sill, rain beyond. Photoreal still from a film shot on 35mm, 50mm lens, shallow focus, warm light from a single lamp against a cold blue rainy night, warm muted color, fine grain, real skin with pores and lines, ordinary faces. The picture fills the whole tall frame to every edge, with no bands, borders, or picture inside a picture. No words, letters, numbers, signs, or logos anywhere.\n\n@Image1 is The Brass Token, the young woman.",
+    "num_images": 1,
+    "aspect_ratio": "9:16",
+    "resolution": "2K",
+    "output_format": "png",
+    "image_urls": [
+     "young.png"
+    ]
+   },
+   "seconds": 28.3,
+   "saved": "shots/s02.png",
+   "result": {
+    "description": ""
+   },
+   "error": null
+  },
+  {
+   "step": "stills",
+   "item": "s10",
+   "model": "fal-ai/nano-banana-pro/edit",
+   "settings": {
+    "prompt": "Close on the face of @Image1, the same woman at 62, gray curly hair cut short, reading glasses pushed up on her head, a navy wool cardigan over a white shirt, a thin white scar through her left eyebrow, a small gap between her front teeth, behind the glass of the ticket window: a pane of glass over a worn wooden sill, a single warm lamp inside, looking down at coins on the sill, something remembered crossing her face, her lips together. Warm lamplight on her face. Photoreal still from a film shot on 35mm, 50mm lens, shallow focus, warm light from a single lamp against a cold blue rainy night, warm muted color, fine grain, real skin with pores and lines, ordinary faces. The picture fills the whole tall frame to every edge, with no bands, borders, or picture inside a picture. No words, letters, numbers, signs, or logos anywhere.\n\n@Image1 is The Brass Token, the older woman.",
+    "num_images": 1,
+    "aspect_ratio": "9:16",
+    "resolution": "2K",
+    "output_format": "png",
+    "image_urls": [
+     "old.png"
+    ]
+   },
+   "seconds": 28.4,
+   "saved": "shots/s10.png",
+   "result": {
+    "description": ""
+   },
+   "error": null
+  },
+  {
+   "step": "stills",
+   "item": "s13",
+   "model": "fal-ai/nano-banana-pro/edit",
+   "settings": {
+    "prompt": "Wide from outside in the rain, a small country railway station at night in the rain, a lit ticket window in a weathered wooden wall: the ticket window: a pane of glass over a worn wooden sill, a single warm lamp inside, and inside it, small, @Image1, the same woman at 62, gray curly hair cut short, reading glasses pushed up on her head, a navy wool cardigan over a white shirt, a thin white scar through her left eyebrow, a small gap between her front teeth. Beyond, the warm lit windows of the last train on the wet platform, cold blue night. Photoreal still from a film shot on 35mm, 50mm lens, shallow focus, warm light from a single lamp against a cold blue rainy night, warm muted color, fine grain, real skin with pores and lines, ordinary faces. The picture fills the whole tall frame to every edge, with no bands, borders, or picture inside a picture. No words, letters, numbers, signs, or logos anywhere.\n\n@Image1 is The Brass Token, the older woman.",
+    "num_images": 1,
+    "aspect_ratio": "9:16",
+    "resolution": "2K",
+    "output_format": "png",
+    "image_urls": [
+     "old.png"
+    ]
+   },
+   "seconds": 28.5,
+   "saved": "shots/s13.png",
+   "result": {
+    "description": ""
+   },
+   "error": null
+  },
+  {
+   "step": "stills",
+   "item": "s08",
+   "model": "fal-ai/nano-banana-pro/edit",
+   "settings": {
+    "prompt": "Close on @Image1, the same woman at 62, gray curly hair cut short, reading glasses pushed up on her head, a navy wool cardigan over a white shirt, a thin white scar through her left eyebrow, a small gap between her front teeth, alone behind the glass of the ticket window: a pane of glass over a worn wooden sill, a single warm lamp inside, sorting worn coins into a wooden tray, her mouth closed. Warm light from the lamp on her face, the dark wooden room behind her. Photoreal still from a film shot on 35mm, 50mm lens, shallow focus, warm light from a single lamp against a cold blue rainy night, warm muted color, fine grain, real skin with pores and lines, ordinary faces. The picture fills the whole tall frame to every edge, with no bands, borders, or picture inside a picture. No words, letters, numbers, signs, or logos anywhere.\n\n@Image1 is The Brass Token, the older woman.",
+    "num_images": 1,
+    "aspect_ratio": "9:16",
+    "resolution": "2K",
+    "output_format": "png",
+    "image_urls": [
+     "old.png"
+    ]
+   },
+   "seconds": 34.3,
+   "saved": "shots/s08.png",
+   "result": {
+    "description": ""
+   },
+   "error": null
+  },
+  {
+   "step": "stills",
+   "item": "s03",
+   "model": "fal-ai/nano-banana-pro/edit",
+   "settings": {
+    "prompt": "Close on @Image1, a thin man of 65 with pale weathered skin, a neat white mustache, gray hair combed back, round wire glasses, a navy wool cardigan over a white shirt, a deep crease between his brows, a small dark mole high on his left cheek, alone behind the glass of the ticket window: a pane of glass over a worn wooden sill, a single warm lamp inside, looking down at the coins on the sill, his mouth closed. Warm light from the lamp on his face, the dark wooden room behind him. Photoreal still from a film shot on 35mm, 50mm lens, shallow focus, warm light from a single lamp against a cold blue rainy night, warm muted color, fine grain, real skin with pores and lines, ordinary faces. The picture fills the whole tall frame to every edge, with no bands, borders, or picture inside a picture. No words, letters, numbers, signs, or logos anywhere.\n\n@Image1 is The Brass Token, the clerk.",
+    "num_images": 1,
+    "aspect_ratio": "9:16",
+    "resolution": "2K",
+    "output_format": "png",
+    "image_urls": [
+     "clerk.png"
+    ]
+   },
+   "seconds": 34.1,
+   "saved": "shots/s03.png",
+   "result": {
+    "description": ""
+   },
+   "error": null
+  },
+  {
+   "step": "stills",
+   "item": "s12",
+   "model": "fal-ai/nano-banana-pro/edit",
+   "settings": {
+    "prompt": "Close on a small faded color photograph pinned to the wooden wall inside the ticket window: a pane of glass over a worn wooden sill, a single warm lamp inside, filling most of the frame: in the photograph, @Image1, a thin man of 65 with pale weathered skin, a neat white mustache, gray hair combed back, round wire glasses, a navy wool cardigan over a white shirt, a deep crease between his brows, a small dark mole high on his left cheek, smiling, standing at the same window. Warm lamplight, nobody else in the frame. Photoreal still from a film shot on 35mm, 50mm lens, shallow focus, warm light from a single lamp against a cold blue rainy night, warm muted color, fine grain, real skin with pores and lines, ordinary faces. The picture fills the whole tall frame to every edge, with no bands, borders, or picture inside a picture. No words, letters, numbers, signs, or logos anywhere.\n\n@Image1 is The Brass Token, the clerk.",
+    "num_images": 1,
+    "aspect_ratio": "9:16",
+    "resolution": "2K",
+    "output_format": "png",
+    "image_urls": [
+     "clerk.png"
+    ]
+   },
+   "seconds": 35.3,
+   "saved": "shots/s12.png",
+   "result": {
+    "description": ""
+   },
+   "error": null
+  },
+  {
+   "step": "stills",
+   "item": "s11",
+   "model": "fal-ai/nano-banana-pro/edit",
+   "settings": {
+    "prompt": "Close on the hand of @Image1, the same woman at 62, gray curly hair cut short, reading glasses pushed up on her head, a navy wool cardigan over a white shirt, a thin white scar through her left eyebrow, a small gap between her front teeth, only her hand and navy cardigan cuff in the frame, sliding a worn plain brass token with a hole in its middle across the wooden sill of the ticket window: a pane of glass over a worn wooden sill, a single warm lamp inside, pushing a few coins back. Warm lamplight on the sill. Photoreal still from a film shot on 35mm, 50mm lens, shallow focus, warm light from a single lamp against a cold blue rainy night, warm muted color, fine grain, real skin with pores and lines, ordinary faces. The picture fills the whole tall frame to every edge, with no bands, borders, or picture inside a picture. No words, letters, numbers, signs, or logos anywhere.\n\n@Image1 is The Brass Token, the older woman.",
+    "num_images": 1,
+    "aspect_ratio": "9:16",
+    "resolution": "2K",
+    "output_format": "png",
+    "image_urls": [
+     "old.png"
+    ]
+   },
+   "seconds": 37.2,
+   "saved": "shots/s11.png",
+   "result": {
+    "description": ""
+   },
+   "error": null
+  },
+  {
+   "step": "stills",
+   "item": "s01",
+   "model": "fal-ai/nano-banana-pro/edit",
+   "settings": {
+    "prompt": "Wide, a small country railway station at night in the rain, a lit ticket window in a weathered wooden wall. @Image1, a woman of 22, slight, warm brown skin, dark curly hair tied back, a yellow rain jacket, a thin white scar through her left eyebrow, a small gap between her front teeth, stands alone under the lamp outside the ticket window: a pane of glass over a worn wooden sill, a single warm lamp inside, small in the frame, pulling her jacket close. Rain falls through the warm lamplight; the rest is cold blue night. Photoreal still from a film shot on 35mm, 50mm lens, shallow focus, warm light from a single lamp against a cold blue rainy night, warm muted color, fine grain, real skin with pores and lines, ordinary faces. The picture fills the whole tall frame to every edge, with no bands, borders, or picture inside a picture. No words, letters, numbers, signs, or logos anywhere.\n\n@Image1 is The Brass Token, the young woman.",
+    "num_images": 1,
+    "aspect_ratio": "9:16",
+    "resolution": "2K",
+    "output_format": "png",
+    "image_urls": [
+     "young.png"
+    ]
+   },
+   "seconds": 37.1,
+   "saved": "shots/s01.png",
+   "result": {
+    "description": ""
+   },
+   "error": null
+  },
+  {
+   "step": "stills",
+   "item": "s06",
+   "model": "fal-ai/nano-banana-pro/edit",
+   "settings": {
+    "prompt": "Wide from behind @Image1, a woman of 22, slight, warm brown skin, dark curly hair tied back, a yellow rain jacket, a thin white scar through her left eyebrow, a small gap between her front teeth, running away from the camera along the wet platform of a small country railway station at night in the rain, a lit ticket window in a weathered wooden wall, toward the warm lit windows of a waiting train, her face not seen. The lamplight of the ticket window behind, reflections on the wet platform. Photoreal still from a film shot on 35mm, 50mm lens, shallow focus, warm light from a single lamp against a cold blue rainy night, warm muted color, fine grain, real skin with pores and lines, ordinary faces. The picture fills the whole tall frame to every edge, with no bands, borders, or picture inside a picture. No words, letters, numbers, signs, or logos anywhere.\n\n@Image1 is The Brass Token, the young woman.",
+    "num_images": 1,
+    "aspect_ratio": "9:16",
+    "resolution": "2K",
+    "output_format": "png",
+    "image_urls": [
+     "young.png"
+    ]
+   },
+   "seconds": 37.0,
+   "saved": "shots/s06.png",
+   "result": {
+    "description": ""
+   },
+   "error": null
+  },
+  {
+   "step": "stills",
+   "item": "s04",
+   "model": "fal-ai/nano-banana-pro/edit",
+   "settings": {
+    "prompt": "Close on the hand of @Image1, a thin man of 65 with pale weathered skin, a neat white mustache, gray hair combed back, round wire glasses, a navy wool cardigan over a white shirt, a deep crease between his brows, a small dark mole high on his left cheek, only his hand and navy cardigan cuff in the frame, sliding a worn plain brass token with a hole in its middle across the wooden sill of the ticket window: a pane of glass over a worn wooden sill, a single warm lamp inside, pushing a few coins back. Warm lamplight on the sill. Photoreal still from a film shot on 35mm, 50mm lens, shallow focus, warm light from a single lamp against a cold blue rainy night, warm muted color, fine grain, real skin with pores and lines, ordinary faces. The picture fills the whole tall frame to every edge, with no bands, borders, or picture inside a picture. No words, letters, numbers, signs, or logos anywhere.\n\n@Image1 is The Brass Token, the clerk.",
+    "num_images": 1,
+    "aspect_ratio": "9:16",
+    "resolution": "2K",
+    "output_format": "png",
+    "image_urls": [
+     "clerk.png"
+    ]
+   },
+   "seconds": 37.5,
+   "saved": "shots/s04.png",
+   "result": {
+    "description": ""
+   },
+   "error": null
+  },
+  {
+   "step": "stills",
+   "item": "s09 (redo 1)",
+   "model": "fal-ai/nano-banana-pro",
+   "settings": {
+    "prompt": "Close on a young man's wet hands, only his hands and the soaked sleeves of a gray hoodie in the frame, counting a few worn plain coins on the wooden sill of the ticket window: a pane of glass over a worn wooden sill, a single warm lamp inside. Warm lamplight on the sill, rain beyond. He stands outside in the rain, rain on his shoulders; the glass and the lamp are beyond his hands, inside. Photoreal still from a film shot on 35mm, 50mm lens, shallow focus, warm light from a single lamp against a cold blue rainy night, warm muted color, fine grain, real skin with pores and lines, ordinary faces. The picture fills the whole tall frame to every edge, with no bands, borders, or picture inside a picture. No words, letters, numbers, signs, or logos anywhere.",
+    "num_images": 1,
+    "aspect_ratio": "9:16",
+    "resolution": "2K",
+    "output_format": "png"
+   },
+   "seconds": 28.2,
+   "saved": "shots/s09.png",
+   "result": {
+    "description": ""
+   },
+   "error": null
+  },
+  {
+   "step": "stills",
+   "item": "s11 (redo 1)",
+   "model": "fal-ai/nano-banana-pro/edit",
+   "settings": {
+    "prompt": "Close on the hand of @Image1, the same woman at 62, gray curly hair cut short, reading glasses pushed up on her head, a navy wool cardigan over a white shirt, a thin white scar through her left eyebrow, a small gap between her front teeth, only her hand and navy cardigan cuff in the frame, sliding a worn plain brass token with a hole in its middle across the wooden sill of the ticket window: a pane of glass over a worn wooden sill, a single warm lamp inside, pushing a few coins back. Warm lamplight on the sill. Her one hand is alone in the frame: no other hand, arm, or sleeve anywhere. Photoreal still from a film shot on 35mm, 50mm lens, shallow focus, warm light from a single lamp against a cold blue rainy night, warm muted color, fine grain, real skin with pores and lines, ordinary faces. The picture fills the whole tall frame to every edge, with no bands, borders, or picture inside a picture. No words, letters, numbers, signs, or logos anywhere.\n\n@Image1 is The Brass Token, the older woman.",
+    "num_images": 1,
+    "aspect_ratio": "9:16",
+    "resolution": "2K",
+    "output_format": "png",
+    "image_urls": [
+     "old.png"
+    ]
+   },
+   "seconds": 31.1,
+   "saved": "shots/s11.png",
+   "result": {
+    "description": ""
+   },
+   "error": null
+  },
+  {
+   "step": "score",
+   "item": "score",
+   "model": "minimax/music-3",
+   "settings": {
+    "prompt": "Instrumental, no voice. A slow, tender score for a short film: a soft felt piano alone at first, then low strings under it that grow a little and resolve warmly at the end, 66 bpm, quiet and unhurried, with a clear final chord and a natural fade.",
+    "lyrics": "[instrumental]",
+    "duration": 52.5
+   },
+   "seconds": 29.1,
+   "saved": "music/score.wav",
+   "result": {
+    "seed": 312142686,
+    "duration": 23.14
+   },
+   "error": null
+  },
+  {
+   "step": "clips",
+   "item": "s06",
+   "model": "bytedance/seedance-2.5/image-to-video",
+   "settings": {
+    "prompt": "She runs toward the train. Slow, small movement, as a real film camera would see it. People breathe and blink. Lips stay together; nobody speaks. Faces, hair, clothes, and the room stay exactly as the first frame shows them. No writing appears.\n\n@Image1 is The Brass Token, s06.",
+    "duration": "4",
+    "aspect_ratio": "auto",
+    "resolution": "720p",
+    "generate_audio": false,
+    "image_url": "s06.png"
+   },
+   "seconds": 133.5,
+   "saved": "clips/s06.mp4",
+   "result": {
+    "seed": 832392123
+   },
+   "error": null
+  },
+  {
+   "step": "clips",
+   "item": "s08",
+   "model": "bytedance/seedance-2.5/image-to-video",
+   "settings": {
+    "prompt": "She sorts the coins, then glances up. Slow, small movement, as a real film camera would see it. People breathe and blink. Lips stay together; nobody speaks. Faces, hair, clothes, and the room stay exactly as the first frame shows them. No writing appears.\n\n@Image1 is The Brass Token, s08.",
+    "duration": "4",
+    "aspect_ratio": "auto",
+    "resolution": "720p",
+    "generate_audio": false,
+    "image_url": "s08.png"
+   },
+   "seconds": 133.3,
+   "saved": "clips/s08.mp4",
+   "result": {
+    "seed": 1131782459
+   },
+   "error": null
+  },
+  {
+   "step": "clips",
+   "item": "s01",
+   "model": "bytedance/seedance-2.5/image-to-video",
+   "settings": {
+    "prompt": "Rain falls past the lamp; she pulls her jacket closer. Slow, small movement, as a real film camera would see it. People breathe and blink. Lips stay together; nobody speaks. Faces, hair, clothes, and the room stay exactly as the first frame shows them. No writing appears.\n\n@Image1 is The Brass Token, s01.",
+    "duration": "4",
+    "aspect_ratio": "auto",
+    "resolution": "720p",
+    "generate_audio": false,
+    "image_url": "s01.png"
+   },
+   "seconds": 148.3,
+   "saved": "clips/s01.mp4",
+   "result": {
+    "seed": 205615625
+   },
+   "error": null
+  },
+  {
+   "step": "clips",
+   "item": "s05",
+   "model": "bytedance/seedance-2.5/image-to-video",
+   "settings": {
+    "prompt": "She looks up at him, a small smile. Slow, small movement, as a real film camera would see it. People breathe and blink. Lips stay together; nobody speaks. Faces, hair, clothes, and the room stay exactly as the first frame shows them. No writing appears.\n\n@Image1 is The Brass Token, s05.",
+    "duration": "4",
+    "aspect_ratio": "auto",
+    "resolution": "720p",
+    "generate_audio": false,
+    "image_url": "s05.png"
+   },
+   "seconds": 148.3,
+   "saved": "clips/s05.mp4",
+   "result": {
+    "seed": 178169743
+   },
+   "error": null
+  },
+  {
+   "step": "clips",
+   "item": "s03",
+   "model": "bytedance/seedance-2.5/image-to-video",
+   "settings": {
+    "prompt": "He looks from the coins up to her. Slow, small movement, as a real film camera would see it. People breathe and blink. Lips stay together; nobody speaks. Faces, hair, clothes, and the room stay exactly as the first frame shows them. No writing appears.\n\n@Image1 is The Brass Token, s03.",
+    "duration": "4",
+    "aspect_ratio": "auto",
+    "resolution": "720p",
+    "generate_audio": false,
+    "image_url": "s03.png"
+   },
+   "seconds": 157.3,
+   "saved": "clips/s03.mp4",
+   "result": {
+    "seed": 1919784007
+   },
+   "error": null
+  },
+  {
+   "step": "clips",
+   "item": "s11",
+   "model": "bytedance/seedance-2.5/image-to-video",
+   "settings": {
+    "prompt": "Her hand slides the token across and lifts away. Slow, small movement, as a real film camera would see it. People breathe and blink. Lips stay together; nobody speaks. Faces, hair, clothes, and the room stay exactly as the first frame shows them. No writing appears.\n\n@Image1 is The Brass Token, s11.",
+    "duration": "4",
+    "aspect_ratio": "auto",
+    "resolution": "720p",
+    "generate_audio": false,
+    "image_url": "s11.png"
+   },
+   "seconds": 172.5,
+   "saved": "clips/s11.mp4",
+   "result": {
+    "seed": 1672811328
+   },
+   "error": null
+  },
+  {
+   "step": "clips",
+   "item": "s04",
+   "model": "bytedance/seedance-2.5/image-to-video",
+   "settings": {
+    "prompt": "His hand slides the token across and lifts away. Slow, small movement, as a real film camera would see it. People breathe and blink. Lips stay together; nobody speaks. Faces, hair, clothes, and the room stay exactly as the first frame shows them. No writing appears.\n\n@Image1 is The Brass Token, s04.",
+    "duration": "4",
+    "aspect_ratio": "auto",
+    "resolution": "720p",
+    "generate_audio": false,
+    "image_url": "s04.png"
+   },
+   "seconds": 181.6,
+   "saved": "clips/s04.mp4",
+   "result": {
+    "seed": 567440322
+   },
+   "error": null
+  },
+  {
+   "step": "clips",
+   "item": "s02",
+   "model": "bytedance/seedance-2.5/image-to-video",
+   "settings": {
+    "prompt": "Her fingers push the last coin into the small pile, then stop. Slow, small movement, as a real film camera would see it. People breathe and blink. Lips stay together; nobody speaks. Faces, hair, clothes, and the room stay exactly as the first frame shows them. No writing appears.\n\n@Image1 is The Brass Token, s02.",
+    "duration": "4",
+    "aspect_ratio": "auto",
+    "resolution": "720p",
+    "generate_audio": false,
+    "image_url": "s02.png"
+   },
+   "seconds": 181.6,
+   "saved": "clips/s02.mp4",
+   "result": {
+    "seed": 1522461075
+   },
+   "error": null
+  },
+  {
+   "step": "clips",
+   "item": "s09",
+   "model": "bytedance/seedance-2.5/image-to-video",
+   "settings": {
+    "prompt": "His fingers count the coins and stop, not enough. Slow, small movement, as a real film camera would see it. People breathe and blink. Lips stay together; nobody speaks. Faces, hair, clothes, and the room stay exactly as the first frame shows them. No writing appears.\n\n@Image1 is The Brass Token, s09.",
+    "duration": "4",
+    "aspect_ratio": "auto",
+    "resolution": "720p",
+    "generate_audio": false,
+    "image_url": "s09.png"
+   },
+   "seconds": 217.4,
+   "saved": "clips/s09.mp4",
+   "result": {
+    "seed": 938916123
+   },
+   "error": null
+  },
+  {
+   "step": "clips",
+   "item": "s10",
+   "model": "bytedance/seedance-2.5/image-to-video",
+   "settings": {
+    "prompt": "Her eyes go from the coins to the boy, softening. Slow, small movement, as a real film camera would see it. People breathe and blink. Lips stay together; nobody speaks. Faces, hair, clothes, and the room stay exactly as the first frame shows them. No writing appears.\n\n@Image1 is The Brass Token, s10.",
+    "duration": "4",
+    "aspect_ratio": "auto",
+    "resolution": "720p",
+    "generate_audio": false,
+    "image_url": "s10.png"
+   },
+   "seconds": 223.5,
+   "saved": "clips/s10.mp4",
+   "result": {
+    "seed": 474749945
+   },
+   "error": null
+  },
+  {
+   "step": "score",
+   "item": "score (redo 1)",
+   "model": "minimax/music-3",
+   "settings": {
+    "prompt": "Instrumental, no voice. A slow, tender score for a short film: a soft felt piano alone at first, then low strings under it that grow a little and resolve warmly at the end, 66 bpm, quiet and unhurried, with a clear final chord and a natural fade.",
+    "lyrics": "[intro]\n[instrumental]\n[instrumental]\n[instrumental]\n[outro]",
+    "duration": 52.5
+   },
+   "seconds": 55.4,
+   "saved": "music/score.wav",
+   "result": {
+    "seed": 963995794,
+    "duration": 39.6
+   },
+   "error": null
+  },
+  {
+   "step": "clips",
+   "item": "s05 (redo 1)",
+   "model": "bytedance/seedance-2.5/image-to-video",
+   "settings": {
+    "prompt": "She looks up at him, a small smile. She lifts her eyes up and to the right, toward the window; she never looks into the camera. Slow, small movement, as a real film camera would see it. People breathe and blink. Lips stay together; nobody speaks. Faces, hair, clothes, and the room stay exactly as the first frame shows them. No writing appears.\n\n@Image1 is The Brass Token, s05.",
+    "duration": "4",
+    "aspect_ratio": "auto",
+    "resolution": "720p",
+    "generate_audio": false,
+    "image_url": "s05.png"
+   },
+   "seconds": 136.3,
+   "saved": "clips/s05.mp4",
+   "result": {
+    "seed": 1315825860
+   },
+   "error": null
+  }
+ ],
+ "builds": [
+  {
+   "step": "build --preview",
+   "seconds": 19.4,
+   "note": "540x960, first run; 19 s again after the score-entry fix"
+  },
+  {
+   "step": "build",
+   "seconds": 82.3,
+   "note": "1080x1920, 4 cores, includes the cover"
+  }
+ ],
+ "fonts": "IM FELL English from github.com/google/fonts at 6ebe737e, sha256-verified by motion-assets.sh, found through FONTCONFIG_FILE"
+}

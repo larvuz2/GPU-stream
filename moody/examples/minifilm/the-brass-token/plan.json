@@ -1,0 +1,196 @@
+{
+ "title": "THE BRASS TOKEN",
+ "logline": "A night clerk lets a young woman short of her fare onto the last train; forty years later she is behind the same window.",
+ "style": "Photoreal still from a film shot on 35mm, 50mm lens, shallow focus, warm light from a single lamp against a cold blue rainy night, warm muted color, fine grain, real skin with pores and lines, ordinary faces. The picture fills the whole tall frame to every edge, with no bands, borders, or picture inside a picture. No words, letters, numbers, signs, or logos anywhere.",
+ "people": [
+  {
+   "id": "clerk",
+   "describe": "a thin man of 65 with pale weathered skin, a neat white mustache, gray hair combed back, round wire glasses, a navy wool cardigan over a white shirt",
+   "marks": "a deep crease between his brows, a small dark mole high on his left cheek"
+  },
+  {
+   "id": "young",
+   "describe": "a woman of 22, slight, warm brown skin, dark curly hair tied back, a yellow rain jacket",
+   "marks": "a thin white scar through her left eyebrow, a small gap between her front teeth"
+  },
+  {
+   "id": "old",
+   "describe": "the same woman at 62, gray curly hair cut short, reading glasses pushed up on her head, a navy wool cardigan over a white shirt",
+   "marks": "a thin white scar through her left eyebrow, a small gap between her front teeth"
+  }
+ ],
+ "cast_sheet": {
+  "cols": 3,
+  "rows": 1,
+  "order": [
+   "clerk",
+   "young",
+   "old"
+  ]
+ },
+ "music": {
+  "file": "music/score.wav",
+  "align": "end",
+  "gain_db": -14
+ },
+ "shots": [
+  {
+   "id": "s01",
+   "image": "Wide, a small country railway station at night in the rain: one lit ticket window in a wooden wall, and the young woman alone under its lamp",
+   "motion": "Rain falls past the lamp; she pulls her jacket closer",
+   "cast": [
+    "young"
+   ],
+   "secs": 3.0,
+   "amb": "rain"
+  },
+  {
+   "id": "s02",
+   "image": "Close on her wet hands counting a few worn coins on the wooden sill of the ticket window",
+   "motion": "Her fingers push the last coin into the small pile, then stop",
+   "cast": [
+    "young"
+   ],
+   "secs": 3.0,
+   "amb": "rain",
+   "line": {
+    "who": "clerk",
+    "text": "Last train's in ten minutes."
+   }
+  },
+  {
+   "id": "s03",
+   "image": "Close on the clerk behind the ticket window glass, lamplight on his face, looking down at the coins",
+   "motion": "He looks from the coins up to her",
+   "cast": [
+    "clerk"
+   ],
+   "secs": 3.0,
+   "amb": "room",
+   "line": {
+    "who": "young",
+    "text": "I'm a little short."
+   }
+  },
+  {
+   "id": "s04",
+   "image": "Close on the clerk's hand sliding a worn brass token across the sill, pushing her coins back toward her",
+   "motion": "His hand slides the token across and lifts away",
+   "cast": [
+    "clerk"
+   ],
+   "secs": 3.0,
+   "amb": "room",
+   "line": {
+    "who": "clerk",
+    "text": "Someone didn't show up."
+   }
+  },
+  {
+   "id": "s05",
+   "image": "Close on the young woman's face outside the window, rain in her hair, looking down at the token in her palm",
+   "motion": "She looks up at him, a small smile",
+   "cast": [
+    "young"
+   ],
+   "secs": 2.5,
+   "amb": "rain"
+  },
+  {
+   "id": "s06",
+   "image": "Wide from behind the young woman as she runs along the wet platform toward the lit windows of a waiting train, the lit ticket window small behind her",
+   "motion": "She runs toward the train",
+   "cast": [
+    "young"
+   ],
+   "secs": 3.5,
+   "amb": "rain",
+   "line": {
+    "who": "young",
+    "text": "I'll pay you back!"
+   }
+  },
+  {
+   "id": "s07",
+   "image": "The empty ticket window at night, the lamp lit over the wooden sill, rain on the glass, nobody in the frame",
+   "motion": "",
+   "cast": [],
+   "secs": 3.0,
+   "still": true,
+   "move": "push",
+   "card": "forty years later",
+   "amb": "rain"
+  },
+  {
+   "id": "s08",
+   "image": "Close on the older woman behind the same ticket window glass, lamplight on her face, sorting coins into a wooden tray",
+   "motion": "She sorts the coins, then glances up",
+   "cast": [
+    "old"
+   ],
+   "secs": 3.0,
+   "amb": "room"
+  },
+  {
+   "id": "s09",
+   "image": "Close on a young man's wet hands, sleeves of a soaked gray hoodie, counting a few worn coins on the same wooden sill",
+   "motion": "His fingers count the coins and stop, not enough",
+   "cast": [],
+   "secs": 3.0,
+   "amb": "rain",
+   "line": {
+    "who": "old",
+    "text": "Last train's in ten minutes."
+   }
+  },
+  {
+   "id": "s10",
+   "image": "Close on the older woman's face behind the glass as she looks at the coins, something remembered crossing her face",
+   "motion": "Her eyes go from the coins to the boy, softening",
+   "cast": [
+    "old"
+   ],
+   "secs": 2.5,
+   "amb": "room"
+  },
+  {
+   "id": "s11",
+   "image": "Close on the older woman's hand sliding a worn brass token across the sill, pushing the coins back",
+   "motion": "Her hand slides the token across and lifts away",
+   "cast": [
+    "old"
+   ],
+   "secs": 3.0,
+   "amb": "room",
+   "line": {
+    "who": "old",
+    "text": "Someone didn't show up."
+   }
+  },
+  {
+   "id": "s12",
+   "image": "Close on a faded photograph pinned to the wooden wall inside the ticket window: the clerk smiling, younger, in his cardigan",
+   "motion": "",
+   "cast": [
+    "clerk"
+   ],
+   "secs": 3.0,
+   "still": true,
+   "move": "push",
+   "amb": "room"
+  },
+  {
+   "id": "s13",
+   "image": "Wide from outside in the rain: the lit ticket window, the older woman inside, the lit windows of the last train beyond",
+   "motion": "",
+   "cast": [
+    "old"
+   ],
+   "secs": 5.0,
+   "still": true,
+   "move": "pull",
+   "title": true,
+   "amb": "rain"
+  }
+ ]
+}
