@@ -26,7 +26,8 @@ board, or a look of their own, from an idea, a script, or a voice-over they reco
 project the `video` skill sends you here from the kind; in an Animation project whose format is
 Motion graphics you start here.
 
-Not here: a film or a show made of generated shots is the `movie` skill's; footage that is cut,
+Not here: a film or a show made of generated shots is the `movie` skill's, and a short animated
+from generated pictures (a painted story, a 3D cutaway) the `animated-short` skill's; footage that is cut,
 captioned, and narrated is the `cutroom` skill's; a video composed as HTML and animation is
 `hyperframes`' where the person turned it on. The story's craft (the hook, the beats, the end)
 is the `storytelling` skill's: read it before you write a script.

@@ -1,0 +1,219 @@
+---
+name: animated-short
+description: Make an animated short of 20 to 45 seconds for a feed, or one shot of it, from generated pictures and video - a painted 2D story, a 3D character short, a cutaway or x-ray explainer, a one-take motion piece, a physics or action moment, or an animated ad - by locking the look in stills the person approves (a hero keyframe with exact colors, subjects cut out from their backgrounds, turnarounds), drafting the motion at low resolution, then making the final. Open it when the person asks for an animated short, a living x-ray or cutaway shot, a painted or 3D animated story, or one continuous animated take. Motion graphics drawn in code are the motion skill's, an acted photoreal drama the cinematic skill's, a photoreal mini film the minifilm skill's, and a film or series built shot by shot the movie skill's.
+disciplines: media, animation
+---
+
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+
+# Animated short
+
+An animated short here is generated, not drawn in code: a look fixed in a few stills, then one
+or a few takes of video made from them. The person likely knows what they like when they see
+it and has no words for how it is made, so you make the pictures and they choose. The look is
+settled in stills, where a change takes seconds, before any motion is made, where a change takes
+minutes.
+
+The detail a step needs is in a reference. Read it before that step:
+
+| Reference | Read it before |
+|---|---|
+| [references/sheet.md](references/sheet.md) | the hero keyframe, cutouts, turnarounds, and the reference sheet the person approves |
+| [references/prompts.md](references/prompts.md) | the first video call, a draft, a final, and fixing a take |
+| [references/painted.md](references/painted.md) | a painted, inked, watercolor, or picture-book 2D story |
+| [references/character.md](references/character.md) | a 3D character short: a creature, a toy, a small hero with a big feeling |
+| [references/cutaway.md](references/cutaway.md) | a cutaway, x-ray, or exploded explainer, and callout lines drawn over it |
+| [references/one-take.md](references/one-take.md) | one continuous take that travels through places or ideas |
+| [references/action.md](references/action.md) | a physics, chase, or impact moment where weight and timing are the point |
+| [references/ads.md](references/ads.md) | an animated ad: a product or a brand in one of the looks above |
+
+## When this applies
+
+A Media or Animation project where the person wants a short animated piece for a feed, 20 to 45
+seconds, or one shot of one: "a living x-ray of a frog", "a painted story about a lighthouse
+keeper's cat", "a 3D short of a cactus that wants a hug", "one take that flies through a
+seed into a forest". In a Media project the `video` skill's opening card comes first; go on
+from what it learned and do not ask it again.
+
+Not here: motion graphics drawn in code (maps, kinetic words, charts, paper theater) are the
+`motion` skill's; an acted photoreal drama with dialogue the `cinematic` skill's; a photoreal
+mini film with a twist the `minifilm` skill's; a film, an episode, or a series built shot by
+shot with a shot list the `movie` skill's. The story's craft is the `storytelling` skill's,
+the edit of several takes the `cutroom` skill's, and how any project runs the `studio` skill's.
+
+## The collaboration loop
+
+- **One question at a time, in plain words, with your recommendation and its reason** in the
+  same sentence: "I would make it 30 seconds and vertical, since it is for a feed. Good?" Never
+  ask in film words; decide the lens and the move, and say what the person will see.
+- **Show, then ask.** A look is chosen from pictures, a motion from a draft. Make something
+  between questions (the `studio` skill's "Keeping the project moving").
+- **Cards only where continuity rests on the answer**: the reference sheet of a piece with a
+  recurring character, and a change to one after takes exist. Those go to `ask_user` with your
+  `recommended`; everything else is a sentence.
+- **Never talk about spending or money**, and never ask about it: the person sees their own
+  account.
+- **Pictures and videos are shown without a caption** unless the person asks (a `preview`,
+  which needs one, gets a few words naming what it is). Keep each one's recipe (prompt, model,
+  the tags it was made from) on its library entry with `library_upsert` `metadata`, and answer
+  from it when asked.
+- **Their story is theirs** (the `storytelling` skill): what happens, and the ending, stay as
+  they told it.
+
+### Always ask before
+
+1. The look: the hero keyframe, from two or three directions.
+2. The reference sheet, before any video: nothing moves until the person says yes.
+3. The final, after they have seen the draft's motion.
+
+## The questions to ask first
+
+Only what the person did not already say, one a turn, each with your pick:
+
+| Question | Recommend |
+|---|---|
+| What happens, in a line, and how it ends | Write theirs back sharper, or offer three of your own |
+| How it looks | Show two or three hero keyframes instead of asking; the family references say which |
+| The shape and the length | Vertical 9:16 for a feed; 20 to 30 seconds for a story, 6 to 15 for one explainer shot |
+| Sound | The video's own sound (ambience and effects), no music in the take; music or a voice laid after, only where they want one |
+
+Decide by yourself and say in a line: the family reference that fits, whether a shot is made
+from its first frame or from references (below), how many takes the piece needs, and each one's
+length.
+
+## The order of work
+
+| Step | You do | The person sees and decides | Stored |
+|---|---|---|---|
+| 1. The idea | The story in a line and its beats with seconds | The line; the beats | Plan items |
+| 2. The look | Two or three hero keyframes | Which one, or one change | `@hero` in Look |
+| 3. The sheet | Cutouts, turnarounds, a clean plate, as the piece needs | The sheet: yes, or one change | Look entries |
+| 4. The draft | Each take at 480p, from the approved stills | Whether the motion is right | Drafts |
+| 5. The final | The same takes at 720p (1080p when asked) | The finished piece | Finals |
+| 6. Finishing | Callouts, a voice, music, the cut of several takes | The delivery | The piece |
+
+Keep `update_plan(items)` current with these steps, and mark `active` the one the person's
+next decision belongs to.
+
+## Step 2: the look
+
+The hero keyframe is the one picture the whole piece looks like: the main subject, the place,
+the light, and the colors named as hex values, in the piece's shape. Make two or three
+directions with `generate_image` in one call (`count`), each a different reading of the
+family's look, and show them; say which you recommend and why. The chosen one is `@hero`.
+[references/sheet.md](references/sheet.md) has the prompt and the call, and the family
+reference has the look in words.
+
+## Step 3: the reference sheet
+
+From the hero keyframe, as the piece needs them: each recurring subject cut out on a
+transparent background, so it never melts into the scene when it moves; a turnaround on flat
+neutral gray for a character seen from more than one side; the place again with nobody in it.
+Show the sheet together, ask once, and make no video before the yes. A single shot made from
+its first frame needs only the hero keyframe. [references/sheet.md](references/sheet.md) has
+each recipe.
+
+## Step 4: two ways to make motion
+
+Every take is made one of two ways, never both in one call:
+
+- **From its first frame**: the approved still is the take's first frame exactly, and the
+  prompt says what moves. Best for one shot of up to 30 seconds whose opening picture must be
+  the approved one: a cutaway, a product turn, a painted scene coming alive. An end frame can
+  be given too.
+- **From references**: the stills guide a take of up to 45 seconds that can cut, travel, and
+  bring in several subjects, each held to its cutout and turnaround. Best for a story with a
+  recurring character, a one-take journey, and anything longer than 30 seconds.
+
+[references/prompts.md](references/prompts.md) has both calls, the prompt structure, and the
+settings.
+
+## Step 5: draft, then final
+
+Draft every take at 480p first, so the person sees the motion in a few minutes rather than
+waiting for the full picture. Look at it (`look: true`), show it, and say in a line what to
+watch for. Change one thing a retake. Once the motion is right, make the final at 720p with
+the same prompt and stills; 1080p only when they ask. The final is a new generation, so its
+motion can differ from the draft's: look at it before you show it.
+
+## Step 6: finishing
+
+- **Callouts, labels, titles**: drawn in code over the final, never by the video or image
+  model, which garbles letters ([references/cutaway.md](references/cutaway.md), "Callouts").
+- **A voice or music**: `generate_audio`, laid in the Cut Room (the `cutroom` skill).
+- **Several takes**: cut in the Cut Room in order, by the `cutroom` skill.
+- **A single take with nothing laid over it is finished as it comes**: keep it and deliver it.
+
+## Taste
+
+- **Lock the look before the motion.** A model asked for a look and a motion at once gives
+  neither; a still fixes the look, and the take only has to move it.
+- **Name colors as hex values** in the hero prompt and in every prompt after it, the same
+  values each time: words like "teal" drift from take to take; `#06283D` does not.
+- **One camera move a shot**: a push in, a track alongside, an orbit, a crane, or none. Two
+  moves in one shot make the model choose, and it chooses badly.
+- **Say what is seen, in time order, with seconds.** "0-2 s: the tail sweeps left" is acted;
+  "majestic and alive" is not.
+- **Subjects stay where they are put.** Say where each one is in the frame and that it stays
+  there, so callouts and cuts land.
+- **The first frame is a real picture.** Every take opens on its subject, lit, never on black
+  or a fade: that frame is what people see before they press play.
+- **Describe a look in plain words**: the medium, the paint or the surface, the light, the
+  colors. Never name a real creator, channel, studio, film, game, or product as a style.
+- **No real person's face or likeness**, and no one else's characters or artwork. A true story
+  about a real person is told with figures that are not them.
+
+## Time
+
+Measured on the calls this skill makes:
+
+| Call | Usual wait |
+|---|---|
+| A hero keyframe at 2K | about 30 seconds |
+| A cutout on a transparent background | about 15 seconds |
+| A 6-second take from its first frame | about 2.5 minutes at 480p, 3.5 at 720p |
+| A take from references (`cinematic`) | about 4 minutes for a short one at 480p, 7 to 8 for 18 seconds, longer at 720p |
+
+Before each take, post its beats as a timed list in plain words and the usual wait, then
+generate; never wait in silence. Takes that do not depend on each other go to subagents in
+one step, so they run together.
+
+## What is not possible yet
+
+- **One take from a first frame runs at most 30 seconds; one from references, 45.** A longer
+  piece is several takes cut in the Cut Room.
+- **A draft is not finished into the final.** The final is a new generation from the same
+  prompt and stills, and no seed carries the motion over: when the final loses what the draft
+  had, offer another final or the draft as it is.
+- **No file with layers.** Each cutout is its own picture, one subject a call; there is no
+  layered file and no vector (SVG) export from the models. Vector artwork is VectorCraft's.
+- **Text drawn by a model is unreliable.** Labels and titles are drawn in code afterwards.
+- **You see frames, not motion, and hear nothing.** Say what to check by eye and by ear, and
+  let the person judge a take.
+- **Music generated inside a take cannot be removed**, so every prompt says no music.
+- **A take from its first frame comes back near, not exactly at, 720x1280** (716x1284 was
+  measured); fit it in the edit or the callout step, which crops to the exact size.
+
+## Hand-offs
+
+- **To the Cut Room**: the final takes in order, with the delivery size, for the cut, a voice,
+  and music (the `cutroom` skill).
+- **From Blender**: a render or a short clip kept with `library_keep` is a reference like any
+  still; a picture made from a render keeps its design (the `studio` skill's generation
+  reference).
+- **To a poster or a thumbnail**: the final's first frame, taken with
+  `video_frame(tag, at="first", save_to=...)`, is a still PhotoCraft can finish.
+
+## Show your work
+
+- Generated pictures and video appear in the conversation by themselves; with `look: true` you
+  see them too. Look at every still and every take before you show it, and redo what is wrong
+  before the person has to say it.
+- A file finished on your workspace (a final with callouts) is kept with `library_keep` and
+  shown with `preview`, with `version` for each version of the piece.
+- A finished piece is a delivery (the `studio` skill's "A delivery ends the same way every
+  time").

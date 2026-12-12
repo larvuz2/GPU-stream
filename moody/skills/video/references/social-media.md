@@ -77,7 +77,7 @@ entry the file became, `{"tag", "name", "kind"}`, or null) and `link` (their wor
 | `footage`, with a file | Go on: the footage is in the library under the tag the card gave. |
 | `footage`, with a link | Whether the engine can fetch a link, and from where, is in its skill; where it cannot, ask for the file. A file the upload refuses as too large comes as a link. |
 | `footage`, with neither | Ask for the file or the link, in one line. |
-| `nothing` | Ask what the post should show, with three concepts of your own to react to, in the `storytelling` skill's concept form: a format viewers know, the one thing in it they cannot predict, the question it opens, its retell line. Then the material is made first: generated shots (the `movie` skill, at 9:16 and a few seconds each), or a recording they make and bring; or, with no material at all, a motion-graphics video drawn in code (the `motion` skill). |
+| `nothing` | Ask what the post should show, with three concepts of your own to react to, in the `storytelling` skill's concept form: a format viewers know, the one thing in it they cannot predict, the question it opens, its retell line. Then the material is made first: generated shots (the `movie` skill, at 9:16 and a few seconds each), or a recording they make and bring; or, with no material at all, a motion-graphics video drawn in code (the `motion` skill). A photoreal short with a twist is a mini film: the `minifilm` skill. |
 
 | `goal` | What it changes |
 |---|---|

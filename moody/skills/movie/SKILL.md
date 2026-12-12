@@ -1,6 +1,6 @@
 ---
 name: movie
-description: Make a film, an episode, a vertical show, a commercial, or the pictures of a music video with the person as director, generated shot by shot from the first idea to the cut: the story, the cast, the art style, a library of characters, places, props, and logos made through fal, animation tests, the shot list, and the shots, with no engine before assembly. Open it when the video skill's reference for the project's kind sends you here, as the work of an Animation project's short or series begins, and whenever someone wants to write, storyboard, design, generate, or test moving picture. The edit is the cutroom skill's, a timeline's work the filmcraft skill's, and a story acted in long takes the cinematic skill's.
+description: Make a film, an episode, a vertical show, a commercial, or the pictures of a music video with the person as director, generated shot by shot from the first idea to the cut: the story, the cast, the art style, a library of characters, places, props, and logos made through fal, animation tests, the shot list, and the shots, with no engine before assembly. Open it when the video skill's reference for the project's kind sends you here, as the work of an Animation project's short or series begins, and whenever someone wants to write, storyboard, design, generate, or test moving picture. The edit is the cutroom skill's, a timeline's work the filmcraft skill's, a story acted in long takes the cinematic skill's, and a mini film (a photoreal short with a twist, under a minute) the minifilm skill's.
 disciplines: media, animation
 ---
 
@@ -44,8 +44,10 @@ a film: a vertical show's episodes, a commercial's product and exact length, a m
 track. Start from what the person answered there, and do not ask it again.
 
 When the person asks for the cinematic process, a short drama or mini episode, or a story
-acted in long takes with dialogue, open the `cinematic` skill and follow it instead; otherwise
-this skill stays the film path.
+acted in long takes with dialogue, open the `cinematic` skill and follow it instead; for a mini
+film (a photoreal short with a twist for a feed, or a short film for their app or product), the
+`minifilm` skill; for an animated short of 20 to 45 seconds for a feed, the `animated-short`
+skill. Otherwise this skill stays the film path.
 
 Not here: the edit's commands (the `cutroom` skill, and the `filmcraft` skill for what the Cut
 Room does not do); music, a poster, exact vector artwork, and 3D, which are other engines' work.
