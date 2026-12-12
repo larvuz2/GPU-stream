@@ -103,7 +103,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from check import integrated_lufs
+from check import integrated_lufs, leveled
 from common import (
     GLIMPSE_ENCODER,
     MUSIC_GAIN,
@@ -1716,7 +1716,7 @@ def assemble(
     joined = ["-f", "concat", "-safe", "0", "-i", str(listing)]
     inputs, chains, total, sounds = laid(edit, first, last)
     ffmpeg = tool("ffmpeg")
-    gain = 0.0
+    level = "acopy"
     if sounds:
         graph = ";".join(chains) + ";[mix]ebur128[measured]"
         done = run(
@@ -1736,14 +1736,7 @@ def assemble(
             ],
             capture=True,
         )
-        lufs = integrated_lufs(done.stderr)
-        if lufs is not None and lufs > -70:
-            gain = min(20.0, -14.0 - lufs)
-    level = (
-        f"volume={gain:.2f}dB,alimiter=limit={10 ** (-1.5 / 20):.4f}:level=0:latency=1"
-        if sounds
-        else "acopy"
-    )
+        level = leveled(integrated_lufs(done.stderr), -14.0)
     graph = ";".join(chains) + f";[mix]{level}[ao]"
     partial = cutter.folder / f"{out.name}.tmp"
     run(

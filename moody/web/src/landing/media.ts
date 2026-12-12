@@ -115,10 +115,19 @@ export const ENGINE_ART = {
   music: { src: '/media/discipline-music.webp', width: 1200, height: 800 },
 } as const satisfies Record<string, PictureFile>;
 
+/**
+ * The folder under `public/media` that holds an example film, named for the skill that made it:
+ * `motion` for the narrated motion styles, `minifilm` for the photoreal mini film, and
+ * `animated-short` for the generated animated short.
+ */
+export type FilmFolder = 'motion' | 'minifilm' | 'animated-short';
+
 /** A short film of the video section: its file, its poster, and what it is. */
 export interface ExampleFilm {
-  /** The file's stem under `public/media/motion`. */
+  /** The file's stem under its folder. */
   id: string;
+  /** The folder its file and poster are in. */
+  folder: FilmFolder;
   /** What it is, in a few words. */
   title: string;
   /** Its look, in a word or two. */
@@ -127,13 +136,15 @@ export interface ExampleFilm {
 
 /** The example films, each 720 by 1280 with sound. */
 export const FILMS: readonly ExampleFilm[] = [
-  { id: 'theater-cat-mayor', title: 'The cat who was mayor', look: 'Paper theater' },
-  { id: 'board-mary-celeste', title: 'The ship found empty', look: 'Mystery board' },
-  { id: 'shadow-hachiko', title: 'The dog who waited', look: 'Shadow play' },
-  { id: 'map-around-the-world', title: 'The first trip around the world', look: 'Old map' },
-  { id: 'sketch-blue-sky', title: 'Why is the sky blue?', look: 'Hand drawn' },
-  { id: 'chart-deadliest-animal', title: 'The deadliest animal', look: 'Moving chart' },
-  { id: 'words-half-of-you', title: "Half of you isn't you", look: 'Bold type' },
+  { id: 'the-brass-token', folder: 'minifilm', title: 'The brass token', look: 'Photoreal' },
+  { id: 'xray-shark', folder: 'animated-short', title: 'A shark, inside and out', look: '3D x-ray' },
+  { id: 'theater-cat-mayor', folder: 'motion', title: 'The cat who was mayor', look: 'Paper theater' },
+  { id: 'board-mary-celeste', folder: 'motion', title: 'The ship found empty', look: 'Mystery board' },
+  { id: 'shadow-hachiko', folder: 'motion', title: 'The dog who waited', look: 'Shadow play' },
+  { id: 'map-around-the-world', folder: 'motion', title: 'The first trip around the world', look: 'Old map' },
+  { id: 'sketch-blue-sky', folder: 'motion', title: 'Why is the sky blue?', look: 'Hand drawn' },
+  { id: 'chart-deadliest-animal', folder: 'motion', title: 'The deadliest animal', look: 'Moving chart' },
+  { id: 'words-half-of-you', folder: 'motion', title: "Half of you isn't you", look: 'Bold type' },
 ];
 
 /** The size every example film was made at. */
@@ -146,7 +157,7 @@ export const FILM_SIZE = { width: 720, height: 1280 } as const;
  * @returns Its video file.
  */
 export function filmSource(film: ExampleFilm): string {
-  return `/media/motion/${film.id}.mp4`;
+  return `/media/${film.folder}/${film.id}.mp4`;
 }
 
 /**
@@ -156,7 +167,7 @@ export function filmSource(film: ExampleFilm): string {
  * @returns Its still.
  */
 export function filmPoster(film: ExampleFilm): string {
-  return `/media/motion/${film.id}-poster.webp`;
+  return `/media/${film.folder}/${film.id}-poster.webp`;
 }
 
 /** The marks of the models the agent runs on, each drawn in one color by its shape alone. */

@@ -1,0 +1,59 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+
+# Physics and action
+
+A moment where weight, speed, and impact are the point: a boulder rolling through a toy town,
+a wave rising out of a teacup, a giant robot catching a falling bus. It works when cause and
+effect are clear: what is pushed, how heavy it is, what it hits, and what flies off.
+
+## The look, in words
+
+Choose whether it is stylized (chunky 3D, bright colors, glossy surfaces, a clean studio
+backdrop) or grounded (real materials, dust, debris, real light). Then name the materials of
+everything that collides, since materials decide how things break: "glass that shatters into
+sharp shards", "wet sand that slumps", "steel that dents and sparks". Colors as hex values, as
+in every family.
+
+## The sheet
+
+The hero keyframe at the moment just before the impact; every moving subject cut out
+(sheet.md), so it stays solid and separate from what it hits; the place as a clean plate when
+things move across it.
+
+## Making it
+
+From references on `cinematic`, up to 45 seconds. Write the action as cause and effect in
+time order, with the speeds and the weights: "1-3 s: the bowling ball rolls slowly, heavily,
+down the ramp; 3-4 s: it hits the first domino, which tips with a clack". Give the big moment
+room: a beat before it (the wind-up) and a beat after (the dust settling). One camera move a
+shot; for a hit, a still camera or a slow push reads better than a fast swing. Sound carries
+weight: name each impact's sound and leave music out, so a crack or a thud is heard.
+
+## An example
+
+```text
+@ball-cut - a heavy chrome ball. @town-plate - a small model town of wooden blocks on a table, empty. @hero - the look.
+0-4 s: Wide: the chrome ball @ball-cut rests at the top of a wooden ramp above the model town @town-plate.
+A finger flicks it.
+4-10 s: The ball rolls down slowly and heavily, gathering speed, the ramp creaking under it.
+10-14 s: It smashes through the first row of block houses; blocks fly up and tumble, the roofs spinning.
+14-20 s: It slows, rolls through the square, nudges the clock tower, which wobbles and stays standing.
+20-24 s: Still: dust settles; one last block drops onto the ball with a small clack.
+Camera: a slow track alongside the ball, at its speed; still for the last shot.
+Look: stylized 3D, glossy chrome, matte painted wood, clean warm studio light. Colors: blocks #E4B363, roofs
+#C8553D, table #3B2F2A, chrome highlights #F1F4F7.
+Sound: the ramp creaking, a rolling rumble, wooden blocks clattering, one small clack at the end. No music.
+Constraints: one continuous shot. The ball stays the same size and never passes through a block. No text, no
+subtitles, no logos, no watermark.
+```
+
+## What goes wrong
+
+- **Things pass through each other**: the cutout of each moving subject, and "never passes
+  through" in the constraints.
+- **No sense of weight**: slower speeds before the hit, the material words, and the sounds.
+- **The action blurs into chaos**: fewer things moving at once; one impact a beat.

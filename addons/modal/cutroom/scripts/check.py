@@ -155,6 +155,22 @@ def integrated_lufs(text: str) -> float | None:
     return float(found.group(1)) if found else None
 
 
+def leveled(lufs: float | None, target: float) -> str:
+    """The filters that bring a sound measured at `lufs` to `target` LUFS: one gain, then a limiter at -1.5 dB.
+
+    The gain is at most +20 dB, so a near-silent mix is not lifted into
+    noise, and a sound with no measurable loudness (none, or below -70
+    LUFS, where `ebur128` gates everything) keeps its level. One gain
+    measured in a sound-only pass, rather than `loudnorm` in one pass,
+    keeps the mix's own dynamics: a quiet line stays quieter than a loud
+    one.
+    """
+    gain = 0.0
+    if lufs is not None and lufs > -70:
+        gain = min(20.0, target - lufs)
+    return f"volume={gain:.2f}dB,alimiter=limit={10 ** (-1.5 / 20):.4f}:level=0:latency=1"
+
+
 def loudness(clip: Path) -> float | None:
     """A file's integrated loudness in LUFS, as FFmpeg's `ebur128` measures it."""
     cmd = [

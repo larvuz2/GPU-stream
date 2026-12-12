@@ -32,8 +32,8 @@ reference. Where they do not, ask in one sentence what kind of video it is and p
 
 | Kind | What it is | Starts from | Reference |
 |---|---|---|---|
-| Film & TV | A story told in scenes: a short film, a pilot, an episode, a trailer | The `movie` skill: story, look, library, tests, and shots, all generated; then the edit in the Cut Room | [references/film-tv.md](references/film-tv.md) |
-| Social Media | Short clips made to stop a scroll: highlights, reactions, posts for a page | Footage edited by code: moments, hooks, voice, captions, the cut, the check, and what each post teaches; a post with no footage can be drawn by the `motion` skill | [references/social-media.md](references/social-media.md) |
+| Film & TV | A story told in scenes: a short film, a pilot, an episode, a trailer | The `movie` skill: story, look, library, tests, and shots, all generated; then the edit in the Cut Room; a mini film, the `minifilm` skill | [references/film-tv.md](references/film-tv.md) |
+| Social Media | Short clips made to stop a scroll: highlights, reactions, posts for a page | Footage edited by code: moments, hooks, voice, captions, the cut, the check, and what each post teaches; a post with no footage can be drawn by the `motion` skill, or made as a mini film by the `minifilm` skill | [references/social-media.md](references/social-media.md) |
 | Vertical Shows | A serial drama in vertical episodes of a minute or two, each ending on a cliffhanger | The `movie` skill, framed 9:16 and built an episode at a time | [references/vertical-shows.md](references/vertical-shows.md) |
 | Commercials | An ad for a product, a brand, or an event, at a length fixed to the second | The `movie` skill, with the product and the brand first | [references/commercials.md](references/commercials.md) |
 | Music Videos | Pictures cut to one track | The track first, brought or generated; then the `movie` skill's look, library, and shots, cut to it | [references/music-videos.md](references/music-videos.md) |
@@ -44,9 +44,13 @@ A format this table does not list is read as Other.
 
 Where the person asks for the cinematic process, a short drama or mini episode, or a story
 acted in long takes with dialogue, open the `cinematic` skill in place of `movie`; otherwise
-`movie` stays the path for every kind that starts from it. Where they ask for an ad that teaches
+`movie` stays the path for every kind that starts from it. Where they ask for a mini film (a
+photoreal short with a twist for a feed, or a short film for their app or product), in any
+kind, open the `minifilm` skill. Where they ask for an ad that teaches
 one idea before it sells (a parable ad, an idea-led ad, an ad like Deepstash's), open the
-`parable` skill.
+`parable` skill. Where they ask for an animated short for a feed, or one shot of one (a painted
+story, a 3D character short, a cutaway or x-ray explainer, a one-take piece), open the
+`animated-short` skill.
 
 ## The first turn
 

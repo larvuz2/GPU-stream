@@ -1,0 +1,56 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+
+# Animated ads
+
+A product or a brand told in one of the looks above: a painted story that ends on the jar, a
+3D character who loves the shoe, a cutaway of how the watch works, a one-take through the
+café. The product has to be exactly the person's own, so it is never described from memory.
+
+## What is different
+
+- **The product comes from the person**: photos of it, uploaded or attached, each a library
+  entry. The hero keyframe and every take carry those photos as references, first, and the
+  prompt says what must not change: its shape, its proportions, its colors, its label's layout.
+- **A logo and the words on a label are not drawn by the model**: it misspells and redraws them.
+  Keep the product's own label out of close view in the takes, or turned away, and lay the real
+  logo and the words over the final in code or in the Cut Room. A generated logo is a concept,
+  never the brand's.
+- **The length is fixed to the second** where the ad will run somewhere; the `video` skill's
+  Commercials reference has the lengths and how an ad is cut.
+- **No real person's face**, and no other brand's products or marks in the frame.
+
+## The sheet
+
+The product from its photos, cut out on transparency, and turned around where it is seen from
+more than one side (sheet.md); the hero keyframe of the ad's best moment in the chosen look,
+the product in it from the cutout. Approval is an `ask_user` card.
+
+## Making it
+
+The look's own reference for how it moves (painted.md, character.md, cutaway.md, one-take.md,
+or action.md), with the product's cutout first among the references. The last beat holds the
+product still, well lit, in the middle of the frame, with empty space for the real logo laid
+over it later.
+
+## An example
+
+A 15-second painted ad for a jar of honey, from references (`@jar-cut`, `@jar-turn`,
+`@meadow-plate`, `@hero`):
+
+```text
+@jar-cut - the honey jar: its exact shape, glass, lid, and color; keep it as it is. @jar-turn - the same jar from
+the side and back. @meadow-plate - a meadow at morning, empty. @hero - the look and the paint only.
+0-5 s: Morning meadow; a bee drifts from flower to flower, leaving a thin golden trail in the air.
+5-10 s: Hard cut: the trail winds down and pours, as a ribbon of honey, into the open jar @jar-cut on a stone.
+10-15 s: Hard cut: the jar alone in the middle of the frame, lid on, sunlight through the honey; space above it.
+Camera: a slow drift following the bee; still for the last shot.
+Look: watercolor washes, pencil lines underneath, white paper showing through. Colors: meadow #9BBF6A, honey
+#E8A321, sky #F6E7C1, shadow #5A4A3A.
+Sound: a bee's hum, birds, honey pouring softly. No music, no voice.
+Constraints: the jar keeps its exact shape and color in every shot; its label faces away. Keep the hand-painted look
+in every frame. No text, no logos, no subtitles, no watermark.
+```

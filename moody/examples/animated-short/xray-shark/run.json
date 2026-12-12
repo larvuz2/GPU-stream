@@ -1,0 +1,119 @@
+{
+  "calls": [
+    {
+      "step": "hero",
+      "model": "fal-ai/nano-banana-pro",
+      "settings": {
+        "prompt": "Vertical 3D educational cutaway render, one living x-ray shot. A single large shark in exact side view, facing right, swims across the middle of the frame, its whole body from snout to tail tip inside the frame with clear empty space above and below it. Its skin is a thin translucent glass shell in pale cyan, so the inside is plainly seen: the cartilage skeleton glowing soft white #F4F8FF (the jaws with rows of teeth, the skull, the long spine of vertebrae running up into the upper lobe of the tail, five curved gill arches behind the head, the rays inside the fins), a large liver in warm amber #F2A541 filling most of the belly, a small red heart #E0484F low behind the gills, the stomach as a pale sac beneath the spine. Backdrop: open water, a smooth gradient from deep teal #06283D at the top to near-black #020B14 at the bottom, a few soft out-of-focus specks, no seabed, nothing else in frame. A cool cyan rim light #7FE3FF along the top of the body, soft fill from below. Clean, clinical, semi-gloss 3D shaders, the shark in sharp focus. No text, no letters, no labels, no arrows, no lines, no logos, no watermark.",
+        "num_images": 1,
+        "aspect_ratio": "9:16",
+        "resolution": "2K",
+        "output_format": "png"
+      },
+      "seconds": 30.4,
+      "files": [
+        "hero.png"
+      ],
+      "seed": null
+    },
+    {
+      "step": "hero-v2",
+      "model": "fal-ai/nano-banana-pro",
+      "settings": {
+        "prompt": "Vertical 3D educational cutaway render, one living x-ray shot. A single large shark in exact side view swims across the middle of the frame with its head on the RIGHT side of the frame and its tail on the LEFT, its whole body from snout to tail tip inside the frame with clear empty space above and below it. Its skin is a thin translucent glass shell in pale cyan, so the inside is plainly seen: the cartilage skeleton glowing soft white #F4F8FF (the jaws with rows of teeth, the skull as a smooth rounded cartilage case with no bony eye socket, the long spine of vertebrae running without a break up into the upper lobe of the tail, five curved gill arches behind the head, the rays inside the fins), a large liver in warm amber #F2A541 filling most of the belly, a small red heart #E0484F low behind the gills, the stomach as a pale sac beneath the spine. Backdrop: open water, a smooth gradient from deep teal #06283D at the top to near-black #020B14 at the bottom, a few soft out-of-focus specks, no seabed, nothing else in frame. A cool cyan rim light #7FE3FF along the top of the body, soft fill from below. Clean, clinical, semi-gloss 3D shaders, the shark in sharp focus. No text, no letters, no labels, no arrows, no lines, no logos, no watermark.",
+        "num_images": 1,
+        "aspect_ratio": "9:16",
+        "resolution": "2K",
+        "output_format": "png"
+      },
+      "seconds": 30.4,
+      "files": [
+        "hero-v2.png"
+      ],
+      "seed": null
+    },
+    {
+      "step": "cutout",
+      "model": "google/nano-banana-3/edit",
+      "settings": {
+        "prompt": "Keep the shark in Image 1 exactly as it is: the same pose, size, position, glass skin, skeleton, organs, colors, and light. Remove everything else: the water, the gradient, and the specks. The shark alone on a fully transparent background, with clean edges and its translucent skin kept translucent. No text.",
+        "image_urls": [
+          "hero-v2.png"
+        ],
+        "background": "transparent",
+        "output_format": "png",
+        "resolution": "2K",
+        "aspect_ratio": "9:16",
+        "num_images": 1
+      },
+      "seconds": 15.3,
+      "files": [
+        "cutout.png"
+      ],
+      "seed": null
+    },
+    {
+      "step": "draft",
+      "model": "bytedance/seedance-2.5/image-to-video",
+      "settings": {
+        "prompt": "The video opens exactly on the start picture and keeps its look for all six seconds.\n0-2 s: The glass shark swims steadily forward, head right, its tail sweeping slowly from side to side; the five gill arches behind its head flex as water passes through them.\n2-4 s: With each tail stroke the spine bends in a gentle wave from head to tail; the jaw parts slightly and closes; the pectoral fins tilt a little.\n4-6 s: The same steady swim; a few soft specks drift past from right to left, showing it moves through the water.\nWhere: the shark stays in the middle of the frame in side view, at the same size, from the first frame to the last.\nCamera: one move only: the camera travels alongside the shark at its speed, so the shark holds its place in the frame. No zoom, no cut.\nLook: as the start picture: translucent pale-cyan glass skin, the cartilage skeleton glowing soft white, the amber liver, the small red heart, deep teal water fading to black below, a cyan rim light on the back.\nSound: a deep underwater hush and a soft slow whoosh with each tail stroke. No music, no voice.\nConstraints: one continuous shot with no cuts. The skeleton and the organs stay inside the body and keep their shapes and colors. The shark does not turn toward or away from the camera. No text, no labels, no lines, no subtitles, no logos, no watermark.",
+        "image_url": "hero-v2.png",
+        "duration": "6",
+        "generate_audio": true,
+        "resolution": "480p"
+      },
+      "seconds": 141.8,
+      "files": [
+        "draft.mp4"
+      ],
+      "seed": 43808010
+    },
+    {
+      "step": "final-raw",
+      "model": "bytedance/seedance-2.5/image-to-video",
+      "settings": {
+        "prompt": "The video opens exactly on the start picture and keeps its look for all six seconds.\n0-2 s: The glass shark swims steadily forward, head right, its tail sweeping slowly from side to side; the five gill arches behind its head flex as water passes through them.\n2-4 s: With each tail stroke the spine bends in a gentle wave from head to tail; the jaw parts slightly and closes; the pectoral fins tilt a little.\n4-6 s: The same steady swim; a few soft specks drift past from right to left, showing it moves through the water.\nWhere: the shark stays in the middle of the frame in side view, at the same size, from the first frame to the last.\nCamera: one move only: the camera travels alongside the shark at its speed, so the shark holds its place in the frame. No zoom, no cut.\nLook: as the start picture: translucent pale-cyan glass skin, the cartilage skeleton glowing soft white, the amber liver, the small red heart, deep teal water fading to black below, a cyan rim light on the back.\nSound: a deep underwater hush and a soft slow whoosh with each tail stroke. No music, no voice.\nConstraints: one continuous shot with no cuts. The skeleton and the organs stay inside the body and keep their shapes and colors. The shark does not turn toward or away from the camera. No text, no labels, no lines, no subtitles, no logos, no watermark.",
+        "image_url": "hero-v2.png",
+        "duration": "6",
+        "generate_audio": true,
+        "resolution": "720p"
+      },
+      "seconds": 217.0,
+      "files": [
+        "final-raw.mp4"
+      ],
+      "seed": 1940511943
+    },
+    {
+      "step": "callouts",
+      "model": "local: Pillow 12.3 + ffmpeg (libx264 crf 17, AAC 160k)",
+      "settings": {
+        "input": "final-raw.mp4",
+        "size": "720x1280 (fill, center crop from 716x1284)",
+        "callouts": [
+          "Cartilage skeleton at 0.4 s",
+          "Five gill arches at 1.4 s",
+          "Oily liver at 2.4 s"
+        ],
+        "line": "2 px white, draws on over 0.5 s, label fades in over 0.3 s"
+      },
+      "seconds": 7.3,
+      "files": [
+        "final.mp4"
+      ]
+    },
+    {
+      "step": "poster",
+      "model": "local: ffmpeg",
+      "settings": {
+        "frame": 0,
+        "from": "final.mp4"
+      },
+      "seconds": 0.2,
+      "files": [
+        "poster.jpg"
+      ]
+    }
+  ],
+  "note": "Times are wall-clock seconds from submit to result through fal's queue, from this container. No keys or URLs are recorded; file references name the local file that was sent."
+}

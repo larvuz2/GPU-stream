@@ -9,7 +9,9 @@
 A story told in scenes: a short film, a pilot or an episode, a trailer, a proof of concept. It is
 generated shot by shot from a library of characters and places, and cut in the Cut Room. The
 production itself is the `movie` skill, unchanged; this file is how such a project opens and
-what you learn before that skill takes over.
+what you learn before that skill takes over. A mini film (a photoreal short of under a minute
+with a twist, for a feed or for the person's app) is the `minifilm` skill's from its first
+story: open it in place of this file's steps.
 
 ## The opening card
 

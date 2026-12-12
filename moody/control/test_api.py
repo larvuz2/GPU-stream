@@ -8207,6 +8207,55 @@ def test_the_parable_skill_is_read_where_video_is_made_links_every_reference_and
     assert "`parable` skill" in next(skill for skill in skills if skill.name == "video").body, "the video skill sends an ad that teaches here"
 
 
+def test_the_minifilm_skill_is_read_where_video_is_made_links_every_reference_and_names_only_tools_the_agent_has():
+    """A mini film is read where video is made, beside the Cut Room that edits it and the skills it sends the agent to."""
+    skills = read_skills(skills_directory())
+    chosen = {discipline: {skill.name for skill in skills_for(skills, CATALOG, discipline)} for discipline in CATALOG.disciplines}
+    assert [discipline for discipline, names in chosen.items() if "minifilm" in names] == ["media", "animation"]
+    assert all({"cutroom", "storytelling", "cards", "studio"} <= chosen[discipline] for discipline in ("media", "animation"))
+    minifilm = next(skill for skill in skills if skill.name == "minifilm")
+    linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", minifilm.body))
+    references = sorted((minifilm.directory / "references").glob("*.md"))
+    assert linked and {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
+    text = "\n".join([minifilm.body, *(path.read_text() for path in references)])
+    named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal|fal)_[a-z_]+|ask_user|update_plan|show_ui|preview|workspace)[`(]", text))
+    assert {"generate_image", "generate_video", "generate_audio", "library_keep", "engine_import", "workspace", "update_plan"} <= named
+    assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
+    assert "cutroom minifilm build" in text, "its edit is the Cut Room's command"
+    routed = {name: next(skill for skill in skills if skill.name == name) for name in ("video", "movie", "cinematic")}
+    assert "`minifilm` skill" in routed["video"].body and "`minifilm` skill" in routed["movie"].body, "a mini film is sent here"
+    assert all("minifilm skill" in skill.description for skill in routed.values() if skill.name != "video"), \
+        "the film skills' descriptions say a mini film is not theirs"
+
+
+def test_the_animated_short_skill_is_read_where_video_is_made_links_every_reference_and_never_talks_spending():
+    """An animated short is read where video is made, makes its takes on tools and presets the agent has, and says no price.
+
+    Its takes are made two ways that are never mixed, from a first frame or from references, so both calls are written
+    out; its pictures, cutouts included, are `generate_image`'s; and the video, movie, and motion skills send it here.
+    """
+    skills = read_skills(skills_directory())
+    chosen = {discipline: {skill.name for skill in skills_for(skills, CATALOG, discipline)} for discipline in CATALOG.disciplines}
+    assert [discipline for discipline, names in chosen.items() if "animated-short" in names] == ["media", "animation"]
+    assert all({"cutroom", "storytelling", "cards", "studio"} <= chosen[discipline] for discipline in ("media", "animation"))
+    short = next(skill for skill in skills if skill.name == "animated-short")
+    families = ("painted", "character", "cutaway", "one-take", "action", "ads")
+    linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", short.body))
+    assert linked == {"references/sheet.md", "references/prompts.md", *(f"references/{family}.md" for family in families)}
+    references = sorted((short.directory / "references").glob("*.md"))
+    assert {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
+    text = "\n".join([short.body, *(path.read_text() for path in references)])
+    named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal|fal|video)_[a-z_]+|ask_user|update_plan|show_ui|preview|workspace)[`(]", text))
+    assert {"generate_image", "generate_video", "fal_run", "video_frame", "library_keep", "workspace", "ask_user", "update_plan"} <= named
+    assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
+    assert 'model="cinematic"' in text and 'model="bytedance/seedance-2.5/image-to-video"' in text, "both ways of making a take"
+    assert '"background": "transparent"' in text, "a cutout is a picture with real transparency"
+    assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
+    for name in ("video", "movie", "motion"):
+        body = " ".join(next(skill for skill in skills if skill.name == name).body.split())
+        assert "`animated-short` skill" in body, f"the {name} skill sends a short here"
+
+
 def test_the_environment_lists_what_a_projects_agent_can_use(studio, monkeypatch):
     client = studio.client
     film, game = new_project(client), new_project(client, name="Ember Ridge", discipline="games", format="Unreal Engine game")

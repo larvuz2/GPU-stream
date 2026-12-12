@@ -41,7 +41,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 from check import integrated_lufs
 from common import duration, font_file, save_json, tool
@@ -163,9 +163,26 @@ def stack_layout(count: int, columns: int) -> str:
 
 
 def check_frames(video: str, out: Path, seconds: list[float], width: int) -> str:
-    """Write one picture of the frames at chosen seconds, each labeled with its second, in rows of four.
+    """Write one picture of the frames at chosen seconds, each labeled with its second, in rows of four."""
+    frames = [(video, at, f"{at:g}") for at in seconds]
+    return labeled_grid(frames, out / "frames.jpg", width)
 
-    One frame is taken from each reading of the video, so what the stream
+
+def labeled_grid(
+    frames: Sequence[tuple[str, float, str]],
+    target: Path,
+    width: int,
+    height: int | None = None,
+) -> str:
+    """Write one picture of single frames, each with its label, in rows of four, and return its path and grid.
+
+    Each frame is `(file, second, label)`: the frame of a video at that
+    second, or a picture at second 0. Without `height` each frame is `width`
+    wide at its own shape, which the frames of one video share; with it,
+    each is fitted inside `width` by `height` and padded black, so pictures
+    of different shapes share a grid and a picture's own bands stay visible.
+
+    One frame is taken from each reading of a file, so what the stream
     turns into after that frame is not the graph's concern (`-reinit_filter
     0`). Left on, a video whose color tags change right after a wanted frame
     has FFmpeg 8 set the graph up again before its first picture is out, and
@@ -174,17 +191,22 @@ def check_frames(video: str, out: Path, seconds: list[float], width: int) -> str
     """
     inputs: list[str] = []
     chains = []
-    for index, at in enumerate(seconds):
-        inputs += ["-ss", f"{at:.3f}", "-reinit_filter", "0", "-i", video]
-        label = labeled(f"{at:g}", max(14, width // 17))
-        chains.append(f"[{index}:v]trim=end_frame=1,scale={width}:-2,{label}[f{index}]")
-    columns = min(4, len(seconds))
-    rows = math.ceil(len(seconds) / columns)
-    pads = "".join(f"[f{index}]" for index in range(len(seconds)))
+    fit = f"scale={width}:-2"
+    if height:
+        fit = (
+            f"scale={width}:{height}:force_original_aspect_ratio=decrease,"
+            f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1"
+        )
+    for index, (path, at, text) in enumerate(frames):
+        inputs += ["-ss", f"{at:.3f}", "-reinit_filter", "0", "-i", path]
+        label = labeled(text, max(14, width // 17))
+        chains.append(f"[{index}:v]trim=end_frame=1,{fit},{label}[f{index}]")
+    columns = min(4, len(frames))
+    rows = math.ceil(len(frames) / columns)
+    pads = "".join(f"[f{index}]" for index in range(len(frames)))
     grid = "[f0]null[v]"
-    if len(seconds) > 1:
-        grid = f"{pads}xstack=inputs={len(seconds)}:layout={stack_layout(len(seconds), columns)}:fill=black[v]"
-    target = out / "frames.jpg"
+    if len(frames) > 1:
+        grid = f"{pads}xstack=inputs={len(frames)}:layout={stack_layout(len(frames), columns)}:fill=black[v]"
     cmd = [
         tool("ffmpeg"),
         "-y",
