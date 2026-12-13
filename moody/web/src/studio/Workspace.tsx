@@ -8,7 +8,8 @@
  * The open project: its header, conversation, and composer in the center, and in the right column
  * the Screen, then Environment (engines, repositories, and what the agent works with) right under
  * it, then Socials (where this project's agent posts, each connected in this project alone:
- * `SocialsPanel.tsx`, `useSocials.ts`), then the Subagents while one works, then the Latest (the newest version of
+ * `SocialsPanel.tsx`, `useSocials.ts`, with the ad accounts its agent manages under them: `useAds.ts`),
+ * then the Subagents while one works, then the Latest (the newest version of
  * the piece, once the session has shown one) and the Library, which starts folded.
  *
  * It renders three regions of the studio's grid (`studio.css`) and is keyed by the project, so
@@ -99,6 +100,7 @@ import { WorkingBody } from './WorkingPanel';
 import { describeError } from './messages';
 import { Panel } from './Panel';
 import { SocialsPanel, type SocialReturn } from './SocialsPanel';
+import { useAds } from './useAds';
 import { DisciplineIcon } from '../components/DisciplineIcon';
 import { disciplineName, normalizeTag } from './present';
 import { describeAnswer } from './ui/answer';
@@ -225,6 +227,7 @@ export function Workspace(props: WorkspaceProps) {
     project.id,
     HOSTED_NETWORKS.some((network) => (account.health?.socials[network]?.length ?? 0) > 0),
   );
+  const ads = useAds(client, project.id);
   const data = useProject(client, project, {
     onProject: projects.accept,
     onTouched: () => {
@@ -827,6 +830,7 @@ export function Workspace(props: WorkspaceProps) {
           <div ref={socialsRef}>
             <SocialsPanel
               socials={socials}
+              ads={ads}
               health={account.health}
               open={unfolded('socials')}
               onToggle={toggle('socials')}

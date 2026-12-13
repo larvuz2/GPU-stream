@@ -37,26 +37,53 @@
  * with a refusal they cannot act on. The studio holds either return until the panel has taken
  * it, so another project opened after does not show it again; taking it shows the right column
  * and unfolds the panel, so the new row is in view.
+ *
+ * Under the socials is the Ads group (`useAds.ts`): the Meta Ads and Google Ads accounts this
+ * project's agent reads and manages campaigns on, kept apart from the socials it posts to. Each is a
+ * row like a social's: the platform's mark and the account's name, its id on the platform and its
+ * currency at the row's end, giving way to its disconnect, which asks first the same way and says
+ * that the campaigns keep running. An account the ads service can no longer reach
+ * (`needs_reconnect`) shows "Reconnect", which opens the platform's step of the dialog again. With
+ * no ad accounts the group is one quiet row, "Connect ad accounts", where the server connects a
+ * platform (`Health.ads`), and nothing where it does not or where the control plane is from before
+ * ads, so a server without the ads service shows no trace of them here; the dialog's Ads tiles say
+ * "Soon" there. A return from the ads service's page (`?ads=returned&platform=`) is finished as a
+ * hosted network's is: the panel says it is checking, syncs (`finishReturn` in `useAds.ts`), and
+ * lights the account connected with a line under the group, or says the platform was not connected
+ * with a way to try again.
  * @module
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowUpRight, Check, Plus, Send, X } from 'lucide-react';
-import { MAX_SOCIALS, isHostedNetwork, type HostedNetwork, type Health, type Social } from '../lib/api';
-import { brand, findSocialNetwork } from '../lib/catalog';
+import {
+  MAX_SOCIALS,
+  isHostedNetwork,
+  type AdAccount,
+  type AdPlatform,
+  type HostedNetwork,
+  type Health,
+  type Social,
+} from '../lib/api';
+import { brand, findAdPlatform, findSocialNetwork } from '../lib/catalog';
 import { ConnectSocialDialog, type ConnectStart } from './ConnectSocial';
 import { ErrorNotice, Notice } from './Notice';
 import { Panel } from './Panel';
 import { SocialMark } from './SocialMarks';
+import type { Ads } from './useAds';
 import { postsAs, type Socials } from './useSocials';
 
 /**
- * The outcome of returning from a network's page: from Discord's, as its callback reports it, or
- * from a hosted sign-in page, which names only the network it came back from.
+ * The outcome of returning from a network's page: from Discord's, as its callback reports it, from
+ * a hosted sign-in page, which names only the network it came back from, or from the ads service's
+ * page, which names only the ad platform. The demo also opens the connect dialog on a step this way
+ * (`open`), as a return from Discord does, so a scene can show that step as the page opens.
  */
 export type SocialReturn =
   | { outcome: 'connected'; id: string }
   | { outcome: 'failed' }
   | { outcome: 'returned'; network: HostedNetwork }
+  | { outcome: 'ads'; platform: AdPlatform }
+  | { outcome: 'open'; start: ConnectStart }
   | null;
 
 /** Where a return from a hosted sign-in page has come to. */
@@ -67,6 +94,35 @@ type Arrival =
   | { network: HostedNetwork; phase: 'connected'; first: Social; fresh: Social[] }
   /** It found none, or could not sync. */
   | { network: HostedNetwork; phase: 'missed' };
+
+/** Where a return from the ads service's page has come to. */
+type AdArrival =
+  /** The project's ad accounts are being synced. */
+  | { platform: AdPlatform; phase: 'checking' }
+  /** The sync found these accounts connected or reconnected there, `first` among them. */
+  | { platform: AdPlatform; phase: 'connected'; first: AdAccount; fresh: AdAccount[] }
+  /** It found none, or could not sync. */
+  | { platform: AdPlatform; phase: 'missed' };
+
+/**
+ * The ad platform's name, as the catalog has it.
+ *
+ * @param platform The platform's identifier.
+ * @returns Its name, else the identifier.
+ */
+function platformName(platform: string): string {
+  return findAdPlatform(platform)?.name ?? platform;
+}
+
+/**
+ * What an ad account is called: its name on the platform, else its id there.
+ *
+ * @param account The ad account.
+ * @returns The name.
+ */
+function adName(account: AdAccount): string {
+  return account.name.trim() === '' ? account.external_id : account.name;
+}
 
 /**
  * The network's name, as the catalog has it.
@@ -85,6 +141,8 @@ const SENT_SHOWN_MS = 2000;
 interface SocialsPanelProps {
   /** The project's socials. */
   socials: Socials;
+  /** The project's ad accounts. */
+  ads: Ads;
   /** What the control plane can do, which says how each network can be connected; `null` until it answers. */
   health: Health | null;
   /** Whether the panel is unfolded. */
@@ -106,8 +164,11 @@ interface SocialsPanelProps {
  * @returns The dialog's first step, or `null` where the page did not come back from Discord.
  */
 function startFrom(returned: SocialReturn): ConnectStart | null {
-  if (returned === null || returned.outcome === 'returned') {
+  if (returned === null || returned.outcome === 'returned' || returned.outcome === 'ads') {
     return null;
+  }
+  if (returned.outcome === 'open') {
+    return returned.start;
   }
   return returned.outcome === 'connected' ? { step: 'connected', id: returned.id } : { step: 'discord', failed: true };
 }
@@ -118,10 +179,22 @@ function startFrom(returned: SocialReturn): ConnectStart | null {
  * @param props The component's props.
  * @returns The panel.
  */
-export function SocialsPanel({ socials, health, open, onToggle, returned, onReturnTaken, onReveal }: SocialsPanelProps) {
+export function SocialsPanel({
+  socials,
+  ads,
+  health,
+  open,
+  onToggle,
+  returned,
+  onReturnTaken,
+  onReveal,
+}: SocialsPanelProps) {
   const [opened, setOpened] = useState<ConnectStart | null>(() => startFrom(returned));
   const [arrival, setArrival] = useState<Arrival | null>(() =>
     returned?.outcome === 'returned' ? { network: returned.network, phase: 'checking' } : null,
+  );
+  const [adArrival, setAdArrival] = useState<AdArrival | null>(() =>
+    returned?.outcome === 'ads' ? { platform: returned.platform, phase: 'checking' } : null,
   );
   // The control that opened the dialog, which takes the focus back as it closes unless it is gone
   const opener = useRef<HTMLElement | null>(null);
@@ -130,9 +203,15 @@ export function SocialsPanel({ socials, health, open, onToggle, returned, onRetu
   const taken = useRef(false);
   // The social whose row takes the focus once the list is drawn again: '' for the panel's way to connect one
   const focusNext = useRef<string | null>(null);
+  const adsTitleId = useId();
+  // The ad account whose disconnect takes the focus once the group is drawn again: '' for the panel's first row
+  const focusNextAd = useRef<string | null>(null);
   const { list, availability } = socials;
   const off = health !== null && Object.values(health.socials).every((ways) => ways.length === 0);
-  const canConnect = availability === 'ready' && !off && list.length < MAX_SOCIALS;
+  const adsOn = health !== null && Object.values(health.ads).some((ways) => ways.length > 0);
+  const adsReady = ads.availability === 'ready';
+  const canConnect = (availability === 'ready' && !off && list.length < MAX_SOCIALS) || (adsOn && adsReady);
+  const connectedCount = list.length + (adsReady ? ads.list.length : 0);
 
   useEffect(() => {
     if (returned !== null && !taken.current) {
@@ -169,6 +248,47 @@ export function SocialsPanel({ socials, health, open, onToggle, returned, onRetu
       current = false;
     };
   }, [checking, availability, finishReturn]);
+
+  const finishAdReturn = ads.finishReturn;
+  const adChecking = adArrival?.phase === 'checking' ? adArrival.platform : null;
+  useEffect(() => {
+    if (adChecking === null || ads.availability !== 'ready') {
+      return;
+    }
+    let current = true;
+    finishAdReturn(adChecking)
+      .then((fresh) => {
+        if (current) {
+          const [first] = fresh;
+          setAdArrival(
+            first === undefined
+              ? { platform: adChecking, phase: 'missed' }
+              : { platform: adChecking, phase: 'connected', first, fresh },
+          );
+        }
+      })
+      .catch(() => {
+        if (current) {
+          setAdArrival({ platform: adChecking, phase: 'missed' });
+        }
+      });
+    return () => {
+      current = false;
+    };
+  }, [adChecking, ads.availability, finishAdReturn]);
+
+  useEffect(() => {
+    const target = focusNextAd.current;
+    if (target === null) {
+      return;
+    }
+    focusNextAd.current = null;
+    const row =
+      target === ''
+        ? null
+        : body.current?.querySelector<HTMLElement>(`[data-ad="${CSS.escape(target)}"] button[data-disconnect]`);
+    (row ?? plus.current ?? body.current?.querySelector<HTMLElement>('button.env-main, button[data-disconnect]'))?.focus();
+  }, [ads.list]);
 
   useEffect(() => {
     const target = focusNext.current;
@@ -207,7 +327,7 @@ export function SocialsPanel({ socials, health, open, onToggle, returned, onRetu
     opener.current = null;
     window.requestAnimationFrame(() => {
       if (!from?.isConnected) {
-        (body.current?.querySelector<HTMLElement>('.env-main') ?? plus.current)?.focus();
+        (body.current?.querySelector<HTMLElement>('button.env-main, button[data-disconnect]') ?? plus.current)?.focus();
       }
     });
   }
@@ -228,6 +348,68 @@ export function SocialsPanel({ socials, health, open, onToggle, returned, onRetu
       throw failure;
     }
   }
+
+  /**
+   * Forgets an ad account, moving the focus to the row that takes its place.
+   *
+   * @param account The ad account.
+   * @throws ApiError Where the control plane refused, with the list as it was.
+   */
+  async function disconnectAd(account: AdAccount): Promise<void> {
+    const at = ads.list.findIndex((other) => other.id === account.id);
+    focusNextAd.current = ads.list[at + 1]?.id ?? ads.list[at - 1]?.id ?? '';
+    try {
+      await ads.disconnect(account.id);
+    } catch (failure) {
+      focusNextAd.current = null;
+      throw failure;
+    }
+  }
+
+  const adsGroup =
+    adsReady && (ads.list.length > 0 || adsOn || adArrival !== null) ? (
+      <div role="group" aria-labelledby={adsTitleId} className="mt-3">
+        <h3 id={adsTitleId} className="fold-title px-2 pb-1">
+          Ads
+        </h3>
+        {ads.list.length === 0 ? null : (
+          <ul aria-label="Ad accounts">
+            {ads.list.map((account) => (
+              <AdRow
+                key={account.id}
+                account={account}
+                fresh={adArrival?.phase === 'connected' && adArrival.fresh.some((one) => one.id === account.id)}
+                onReconnect={(platform, from) => {
+                  openDialog({ step: 'ad', platform, reconnect: true }, from);
+                }}
+                onDisconnect={disconnectAd}
+              />
+            ))}
+          </ul>
+        )}
+        {ads.list.length === 0 && adsOn ? (
+          <button
+            type="button"
+            className="env-main w-full text-muted"
+            onClick={(event) => {
+              openDialog({ step: 'networks' }, event.currentTarget);
+            }}
+          >
+            <Plus aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate">Connect ad accounts</span>
+          </button>
+        ) : null}
+        {adArrival === null ? null : (
+          <AdArrivalNote
+            arrival={adArrival}
+            ads={ads}
+            onDismiss={() => {
+              setAdArrival(null);
+            }}
+          />
+        )}
+      </div>
+    ) : null;
 
   let content;
   if (availability === 'loading') {
@@ -290,9 +472,9 @@ export function SocialsPanel({ socials, health, open, onToggle, returned, onRetu
         title="Socials"
         open={open}
         onToggle={onToggle}
-        badge={list.length === 0 ? undefined : String(list.length)}
+        badge={connectedCount === 0 ? undefined : String(connectedCount)}
         actions={
-          canConnect && list.length > 0 ? (
+          canConnect && connectedCount > 0 ? (
             <button
               ref={plus}
               type="button"
@@ -308,9 +490,12 @@ export function SocialsPanel({ socials, health, open, onToggle, returned, onRetu
           ) : undefined
         }
       >
-        <div ref={body}>{content}</div>
+        <div ref={body}>
+          {content}
+          {adsGroup}
+        </div>
       </Panel>
-      <ConnectSocialDialog start={opened} onClose={closeDialog} socials={socials} health={health} />
+      <ConnectSocialDialog start={opened} onClose={closeDialog} socials={socials} ads={ads} health={health} />
     </>
   );
 }
@@ -609,6 +794,240 @@ function SocialRow({ social, fresh, onOpen, onReconnect, onTest, onDisconnect }:
         >
           <span className="min-w-0 flex-1 text-xs text-muted">
             {brand} stops posting to {social.name}.
+          </span>
+          <button
+            type="button"
+            className="btn btn-danger btn-sm h-7 px-2.5 text-xs"
+            disabled={busy}
+            onClick={() => {
+              void disconnect();
+            }}
+          >
+            {busy ? <span className="spinner size-3" aria-hidden="true" /> : null}
+            Disconnect
+          </button>
+          <button type="button" className="btn btn-quiet btn-sm h-7 px-2 text-xs" onClick={keep}>
+            Keep
+          </button>
+        </div>
+      ) : null}
+      {error === null ? null : (
+        <div className="mt-1 mb-2">
+          <ErrorNotice error={error} />
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** Props of {@link AdArrivalNote}. */
+interface AdArrivalNoteProps {
+  /** Where the return has come to. */
+  arrival: AdArrival;
+  /** The project's ad accounts, which try the platform again. */
+  ads: Ads;
+  /** Puts the line away. */
+  onDismiss: () => void;
+}
+
+/**
+ * Renders what a return from the ads service's page came to, under the Ads group: that it is being
+ * checked, the account it connected, or that it connected none, with a way to try again.
+ *
+ * @param props The component's props.
+ * @returns The line.
+ */
+function AdArrivalNote({ arrival, ads, onDismiss }: AdArrivalNoteProps) {
+  const [going, setGoing] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const name = platformName(arrival.platform);
+
+  /** Leaves for the ads service's page again; stays here with the refusal where it cannot. */
+  async function again(): Promise<void> {
+    setGoing(true);
+    setError(null);
+    try {
+      await ads.connect(arrival.platform);
+    } catch (failure) {
+      setError(failure);
+      setGoing(false);
+    }
+  }
+
+  const dismiss = (
+    <button type="button" className="icon-btn icon-btn-sm -my-1 -mr-1" aria-label="Dismiss" title="Dismiss" onClick={onDismiss}>
+      <X aria-hidden="true" />
+    </button>
+  );
+  let note;
+  if (arrival.phase === 'checking') {
+    note = (
+      <p className="env-note flex items-center gap-2">
+        <span className="spinner size-3" aria-hidden="true" />
+        Checking your {name} connection&hellip;
+      </p>
+    );
+  } else if (arrival.phase === 'connected') {
+    const more = arrival.fresh.length - 1;
+    note = (
+      <Notice tone="ok" action={dismiss}>
+        <span className="text-sm">
+          {name} connected: {adName(arrival.first)}
+          {more > 0 ? ` and ${String(more)} more` : ''}. This project&rsquo;s agent can read its campaigns now; it asks
+          before it changes one or spends money.
+        </span>
+      </Notice>
+    );
+  } else {
+    note = (
+      <Notice tone="info" action={dismiss}>
+        <span className="text-sm">{name} wasn’t connected. Try again?</span>
+        <div className="mt-2">
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm h-7 px-2.5 text-xs"
+            disabled={going}
+            onClick={() => {
+              void again();
+            }}
+          >
+            {going ? (
+              <span className="spinner size-3" aria-hidden="true" />
+            ) : (
+              <SocialMark network={arrival.platform} name={name} className="size-3.5" />
+            )}
+            Try again
+          </button>
+        </div>
+      </Notice>
+    );
+  }
+  return (
+    <div role="status" className="mt-2">
+      {note}
+      {error === null ? null : (
+        <div className="mt-2">
+          <ErrorNotice error={error} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Props of {@link AdRow}. */
+interface AdRowProps {
+  /** The ad account. */
+  account: AdAccount;
+  /** Whether it is the account a return from the ads service's page just connected, which the row lights. */
+  fresh: boolean;
+  /** Opens its platform's step of the connect dialog again, for an account that needs signing in again. */
+  onReconnect: (platform: AdPlatform, from: HTMLElement) => void;
+  /** Forgets it. */
+  onDisconnect: (account: AdAccount) => Promise<void>;
+}
+
+/**
+ * Renders one ad account as a row: its platform's mark and its name, its reconnect where the ads
+ * service can no longer reach it, its id on the platform and its currency at its right, which give
+ * way to its disconnect where the pointer or the keyboard is; the disconnect asks first on a line
+ * under the row.
+ *
+ * @param props The component's props.
+ * @returns The list item.
+ */
+function AdRow({ account, fresh, onReconnect, onDisconnect }: AdRowProps) {
+  const nameId = useId();
+  const questionId = useId();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const disconnectButton = useRef<HTMLButtonElement>(null);
+  const platform = platformName(account.platform);
+  const name = adName(account);
+  const detail = [account.external_id, account.currency].filter((part) => part !== '').join(' · ');
+
+  /** Forgets the ad account, after which its row goes. */
+  async function disconnect(): Promise<void> {
+    setBusy(true);
+    setError(null);
+    try {
+      await onDisconnect(account);
+    } catch (failure) {
+      setError(failure);
+      setBusy(false);
+    }
+  }
+
+  /** Keeps the ad account, and gives the focus back to its disconnect. */
+  function keep(): void {
+    setConfirming(false);
+    disconnectButton.current?.focus();
+  }
+
+  return (
+    <li
+      data-ad={account.id}
+      onKeyDown={(event) => {
+        if (confirming && event.key === 'Escape') {
+          event.stopPropagation();
+          keep();
+        }
+      }}
+    >
+      <div className="env-line" data-fresh={fresh ? 'true' : undefined}>
+        <span
+          className="env-main"
+          title={
+            account.needs_reconnect
+              ? `Sign in to ${platform} again so this project’s agent can reach ${name}`
+              : `${platform} account ${account.external_id}${account.currency === '' ? '' : `, in ${account.currency}`}`
+          }
+        >
+          <SocialMark network={account.platform} name={platform} className="size-4" />
+          <span id={nameId} className="min-w-0 flex-1 truncate">
+            {name}
+          </span>
+        </span>
+        {account.needs_reconnect ? (
+          <button
+            type="button"
+            className="btn btn-quiet btn-sm h-7 flex-none px-2 text-xs text-warn"
+            aria-describedby={nameId}
+            title={`Sign in to ${platform} again`}
+            onClick={(event) => {
+              onReconnect(account.platform, event.currentTarget);
+            }}
+          >
+            Reconnect
+          </button>
+        ) : null}
+        <span className="env-end">
+          {account.needs_reconnect || detail === '' ? null : <span className="env-value">{detail}</span>}
+          <span className="env-actions" data-shown={confirming ? 'true' : undefined}>
+            <button
+              ref={disconnectButton}
+              type="button"
+              className="icon-btn icon-btn-sm"
+              data-disconnect
+              aria-label="Disconnect"
+              aria-describedby={nameId}
+              title="Disconnect"
+              aria-expanded={confirming}
+              aria-controls={confirming ? questionId : undefined}
+              disabled={busy}
+              onClick={() => {
+                setConfirming(!confirming);
+              }}
+            >
+              <X aria-hidden="true" />
+            </button>
+          </span>
+        </span>
+      </div>
+      {confirming ? (
+        <div id={questionId} role="group" aria-label={`Disconnect ${name}?`} className="flex items-center gap-1 py-1 pr-1 pl-7">
+          <span className="min-w-0 flex-1 text-xs text-muted">
+            {brand} stops managing {name}. Its campaigns keep running on {platform}.
           </span>
           <button
             type="button"

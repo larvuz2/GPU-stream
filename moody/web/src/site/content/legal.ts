@@ -42,7 +42,7 @@ export const privacyPolicy: LegalDocument = {
         'Technical logs: records our servers and providers keep when you use the service, such as request times, errors, and the browser you use, which we use to keep the service running and to fix problems.',
         'Signed-out first prompts: if you write a prompt before signing in, we keep it and its reply for about an hour so that you can carry it into a new project when you sign in, and then delete it.',
         'Abuse limits: to limit how often free features can be used, we keep a keyed hash of your network address, and of your email address for the one-time free credits, instead of the address itself.',
-        'Connected accounts and keys: if you connect a GitHub repository, a social account, or another service, or add your own Anthropic API key, we keep what is needed to act on your behalf there. Your own key is stored encrypted and used only for your requests.',
+        'Connected accounts and keys: if you connect a GitHub repository, a social account, an ad account, or another service, or add your own Anthropic API key, we keep what is needed to act on your behalf there. Your own key is stored encrypted and used only for your requests.',
         'Messages you send us: if you write to us, we keep the message and our reply.',
       ],
     },
@@ -77,7 +77,7 @@ export const privacyPolicy: LegalDocument = {
         'Payments and subscriptions: Stripe.',
         'Bot checks for signed-out prompts: Cloudflare Turnstile.',
         'AI models and generation: Anthropic, OpenRouter, fal, ElevenLabs, and similar services that produce text, images, video, voices, and sound.',
-        'Accounts you choose to connect: GitHub, your social media accounts through Upload-Post, and other services you link, only when you connect them.',
+        'Accounts you choose to connect: GitHub, your social media accounts through Upload-Post, your Meta Ads and Google Ads accounts through Pipeboard, which connects them and carries out the reads and changes you allow there, and other services you link, only when you connect them.',
       ],
     },
     {

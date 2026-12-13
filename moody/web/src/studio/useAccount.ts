@@ -369,8 +369,15 @@ export const SOCIAL_ID_PARAMETER = 'social_id';
 /** The query parameter that names the network a return from a hosted sign-in page came back from, beside `social=returned`. */
 export const SOCIAL_NETWORK_PARAMETER = 'network';
 
+/** The query parameter a return from the ads service's hosted page says it came back in, as `ads=returned`. */
+export const ADS_RESULT_PARAMETER = 'ads';
+
+/** The query parameter that names the ad platform such a return came back from. */
+export const AD_PLATFORM_PARAMETER = 'platform';
+
 /**
- * The address to come back to from GitHub, Discord, or a hosted sign-in page: the one given, or this page's, without
+ * The address to come back to from GitHub, Discord, or a hosted sign-in page (a social network's or
+ * an ad platform's): the one given, or this page's, without
  * the outcome parameters of an earlier attempt.
  *
  * @param back The address to come back to, where not this page's.
@@ -384,6 +391,8 @@ export function returnAddress(back?: URL): string {
     SOCIAL_RESULT_PARAMETER,
     SOCIAL_ID_PARAMETER,
     SOCIAL_NETWORK_PARAMETER,
+    ADS_RESULT_PARAMETER,
+    AD_PLATFORM_PARAMETER,
   ]) {
     address.searchParams.delete(parameter);
   }
