@@ -7,7 +7,8 @@ Which of Epic's editor downloads an Unreal image unpacks, and where the
 workspace image finds the skills Moody takes from upstream and puts them:
 the folder the control plane tells the agent their scripts are in, every
 source's skills together by name, with the proof that the one whose renderer
-runs on the studio's Python draws, in the layer above that Python.
+runs on the studio's Python draws, in the layer above that Python; and where
+it writes the walkable-worlds kit from its page and proves it, above that.
 """
 
 from __future__ import annotations
@@ -117,8 +118,44 @@ def test_the_cut_rooms_image_alone_proves_the_shader_renderer_and_does_so_above_
     studio = ("run", f"RUN sh {sandbox.SHARE}/studio/install.sh verify")
     steps = sandbox.with_session(Layers(), "cutroom").steps
     assert steps.index(render) == steps.index(studio) + 1, "Playwright is the studio's Python's, so the proof follows it"
-    assert all(step[0] == "file" for step in steps[steps.index(render) + 1 :]), "and only the small files change above it"
+    above = [step for step in steps[steps.index(render) + 1 :] if step[0] == "run"]
+    assert above == list(world_kit_steps()), "only the walkable-worlds kit and its proof run above it"
     assert render not in sandbox.with_session(Layers(), "blender").steps, "an image without the skills proves none"
+
+
+def world_kit_steps() -> tuple[tuple[str, str], tuple[str, str]]:
+    """The two steps that write the walkable-worlds kit into the image and prove it."""
+    install = f"sh {sandbox.SHARE}/skills/install.sh"
+    return (
+        ("run", f"RUN {install} kit {sandbox.SHARE}/skills/world-kit.md {sandbox.SHARE}/skills/world_kit.py {sandbox.WORLD_KIT}"),
+        ("run", f"RUN {install} walk {sandbox.WORLD_KIT} {sandbox.HYPERFRAMES_ROOT}/chrome/chrome"),
+    )
+
+
+def test_the_cut_rooms_image_writes_the_world_kit_from_its_page_and_proves_it_under_the_small_files_alone() -> None:
+    page, extractor = sandbox.world_kit()
+    repository = Path(__file__).resolve().parents[2]
+    assert page == repository / "moody" / "skills" / "walkable-worlds" / "references" / "kit.md"
+    assert extractor == Path(__file__).with_name("skills") / "world_kit.py"
+    steps = sandbox.with_session(Layers(), "cutroom").steps
+    given = steps.index(("file", str(page), f"{sandbox.SHARE}/skills/world-kit.md"))
+    kit, walk = (steps.index(step) for step in world_kit_steps())
+    assert given < kit == walk - 1, "the kit is written from the page it was given, then proven"
+    assert steps.index(("file", str(extractor), f"{sandbox.SHARE}/skills/world_kit.py")) < given, "the page, which changes most, comes last"
+    assert all(step[0] == "file" for step in steps[walk + 1 :]), "and only the small files change above the proof"
+    assert world_kit_steps()[0] not in sandbox.with_session(Layers(), "blender").steps
+
+
+def test_the_control_planes_layout_gives_the_world_kit_from_the_skills_it_carries(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    launcher = tmp_path / "root" / "launcher"
+    launcher.mkdir(parents=True)
+    monkeypatch.setattr(sandbox, "HERE", launcher)
+    with pytest.raises(FileNotFoundError, match="no walkable-worlds kit.md"):
+        sandbox.world_kit()
+    page = tmp_path / "root" / "skills" / "walkable-worlds" / "references" / "kit.md"
+    page.parent.mkdir(parents=True)
+    page.write_text("")
+    assert sandbox.world_kit() == (page, launcher / "skills" / "world_kit.py")
 
 
 def test_the_control_planes_layout_gives_the_same_when_no_checkout_is_beside_it(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

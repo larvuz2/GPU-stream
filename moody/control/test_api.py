@@ -8103,6 +8103,103 @@ def test_an_artifact_is_refused_with_what_to_do_for_a_bad_name_an_empty_page_too
     assert len(published) == len(read_as_the_web_app_reads_them), "nothing refused is published"
 
 
+def built_page(studio: SimpleNamespace, project_id: str, path: str, data: bytes) -> str:
+    """Put a page a build wrote in the project's folder on the workspace, answering its probe; its full path."""
+    full = f"{project_folder(project_id)}/{path}"
+    studio.launcher.files[full] = data
+    studio.launcher.answers.insert(0, (f"stat -c %s ./{path}", (0, f"{len(data)}\n")))
+    return full
+
+
+def test_an_artifact_published_from_a_file_on_the_workspace_is_stored_byte_for_byte_and_told_as_one_given_as_html(studio):
+    client, model, launcher, store = studio.client, studio.model, studio.launcher, studio.store
+    film = new_project(client)
+    mara = client.post(f"/v1/projects/{film['id']}/library", headers=auth("alice-token"),
+                       json={"section": "Characters", "name": "Mara", "tag": "@mara"}).json()["asset"]
+    client.post(f"/v1/projects/{film['id']}/library/{mara['id']}/media", headers=auth("alice-token"),
+                files={"file": ("sheet.png", b"png", "image/png")})
+    page = '<!doctype html>\r\n<h1>Harbor — café</h1>\r\n<img src="moody-media://hero">\n'.encode()
+    full = built_page(studio, film["id"], "worlds/harbor/dist/index.html", page)
+    published = use("artifact", title="Harbor", path="worlds/harbor/dist/index.html", media=[{"name": "hero", "tag": "@mara"}])
+    model.script(reply(published), reply(say("The harbor is up.")))
+    message(client, film["id"], "Publish the harbor world")
+
+    answer = json.loads(tool_results(model.requests[1])[published["id"]]["content"])
+    assert answer["published"] == "Harbor" and answer["name"] == "harbor" and answer["tag"] == "@harbor"
+    assert "do not paste" in answer["note"] and "change the file and publish it again with this name and path" in answer["note"]
+    assert "library_read" not in answer["note"], "a page from a file is changed in the file, not read back"
+    (machine,) = workspace_rows(store)
+    assert launcher.reads == [(machine["sandbox_id"], full)], "the page is read from the workspace, once"
+    (shown,) = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "artifact"]
+    assert {key: shown[key] for key in ("name", "title", "tag")} == {"name": "harbor", "title": "Harbor", "tag": "@harbor"}
+    assert store.files[shown["path"]][0] == page, "the bytes the build wrote are the bytes published"
+    assert [one["name"] for one in shown["media"]] == ["hero"]
+    assert tools_shown(client, film["id"])[0] == ("Publishing Harbor", "Published Harbor", True)
+
+
+def test_publishing_an_artifact_again_by_its_path_under_its_name_updates_the_same_entry(studio):
+    client, model, store = studio.client, studio.model, studio.store
+    film = new_project(client)
+    built_page(studio, film["id"], "app/bundle.html", b"<h1>One</h1>")
+    first = use("artifact", title="Tide app", path="app/bundle.html")
+    second = use("artifact", title="Tide app", path="app/bundle.html", name="tide-app")
+    model.script(reply(first), reply(say("Published.")))
+    message(client, film["id"], "Publish the app")
+    assert json.loads(tool_results(model.requests[1])[first["id"]]["content"])["published"] == "Tide app"
+
+    built_page(studio, film["id"], "app/bundle.html", b"<h1>Two</h1>")
+    model.script(reply(second), reply(say("Updated.")))
+    message(client, film["id"], "Bundle it again and publish it")
+
+    assert json.loads(tool_results(model.requests[-1])[second["id"]]["content"])["updated"] == "Tide app"
+    (entry,) = [row for row in store.tables["assets"].values() if row["project_id"] == film["id"]]
+    assert entry["tag"] == "@tide-app" and [store.files[item["path"]][0] for item in entry["media"]] == [b"<h1>Two</h1>", b"<h1>One</h1>"]
+
+
+def test_an_artifact_from_a_path_is_refused_with_what_to_do_before_a_byte_of_a_file_it_cannot_publish_is_read(studio):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    film = new_project(client)
+    folder = project_folder(film["id"])
+    big = f"{folder}/pages/huge.html"
+    launcher.answers.insert(0, ("stat -c %s ./pages/huge.html", (0, f"{2 * MB}\n")))
+    binary = built_page(studio, film["id"], "pages/picture.html", b"\x89PNG\r\n\x1a\n\xff\xfe")
+    empty = built_page(studio, film["id"], "pages/empty.html", b" \n")
+    launcher.answers += [("./pages/missing.html ] || exit 44", (44, "")), ("[ -f ./pages/dist ] || exit 45", (45, ""))]
+    calls = {
+        "both": use("artifact", title="Page", html="<p>x</p>", path="pages/huge.html"),
+        "neither": use("artifact", title="Page"),
+        "outside": use("artifact", title="Page", path="../elsewhere/index.html"),
+        "absolute_outside": use("artifact", title="Page", path="/etc/passwd"),
+        "the_folder": use("artifact", title="Page", path=folder),
+        "a_folder": use("artifact", title="Page", path="pages/dist"),
+        "missing": use("artifact", title="Page", path="pages/missing.html"),
+        "too_large": use("artifact", title="Page", path="pages/huge.html"),
+        "not_text": use("artifact", title="Page", path="pages/picture.html"),
+        "empty": use("artifact", title="Page", path="pages/empty.html"),
+    }
+    model.script(reply(*calls.values()), reply(say("None of those.")))
+    message(client, film["id"], "Publish those pages")
+
+    results = tool_results(model.requests[1])
+    assert all(results[call["id"]].get("is_error") for call in calls.values())
+    said_of = {key: results[call["id"]]["content"] for key, call in calls.items()}
+    one_way = "Give the page one way: html with its whole text, or path to the file a build wrote"
+    assert said_of["both"].startswith(one_way) and said_of["neither"].startswith(one_way)
+    assert "outside the project's folder" in said_of["outside"] and "outside the project's folder" in said_of["absolute_outside"]
+    assert said_of["the_folder"].startswith("Name the page's file inside the project's folder")
+    assert said_of["a_folder"] == "pages/dist is a folder; name the page's HTML file in it."
+    assert said_of["missing"].startswith("There is no pages/missing.html in the project's folder")
+    assert said_of["too_large"].startswith("pages/huge.html is 2.0 MB, over the 1.0 MB an artifact may be. Make it lighter")
+    assert "The file stays where it is, and library_keep keeps it" in said_of["too_large"]
+    assert said_of["not_text"].startswith("pages/picture.html is not UTF-8 text.")
+    assert said_of["empty"].startswith("pages/empty.html is empty.")
+    assert sorted(path for _, path in launcher.reads) == sorted([binary, empty]), f"{big} is refused from its size, unread"
+    assert not any("elsewhere" in command or "passwd" in command for _, command in launcher.commands), (
+        "a path outside the folder reaches no machine"
+    )
+    assert not [e for e in events(client, film["id"])["events"] if e["kind"] == "artifact"], "nothing refused is published"
+
+
 def test_the_real_definitions_offer_a_film_its_skills_its_subagents_and_an_agent_for_each_engine():
     skills = read_skills(skills_directory())
     agents, derived = read_agents(agents_directory()), operators(agents_directory(), CATALOG, skills)
@@ -8247,6 +8344,30 @@ def test_the_parable_skill_is_read_where_video_is_made_links_every_reference_and
     assert {"generate_video", "generate_audio", "ask_user", "update_plan"} <= named
     assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
     assert "`parable` skill" in next(skill for skill in skills if skill.name == "video").body, "the video skill sends an ad that teaches here"
+
+
+def test_the_walkable_worlds_skill_is_read_under_its_disciplines_links_every_reference_names_only_tools_the_agent_has_and_says_no_price():
+    """A walkable world is read where places are made, beside the skills whose work it is told apart from.
+
+    Its description sends a Games project's Three.js game to the games skill and an Unreal level to the
+    unreal skill, so both are offered wherever it is; every file in its references is one its body sends
+    the agent to; and it works only through tools the agent has, publishing the built file by its path.
+    """
+    skills = read_skills(skills_directory())
+    chosen = {discipline: {skill.name for skill in skills_for(skills, CATALOG, discipline)} for discipline in CATALOG.disciplines}
+    assert [discipline for discipline, names in chosen.items() if "walkable-worlds" in names] == ["art", "games", "architecture", "experiences"]
+    assert "games" in chosen["games"] and all("unreal" in chosen[discipline] for discipline in ("games", "architecture", "experiences"))
+    worlds = next(skill for skill in skills if skill.name == "walkable-worlds")
+    assert "games skill" in worlds.description and "unreal skill" in worlds.description, "the boundary is in what is always read"
+    linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", worlds.body))
+    references = sorted((worlds.directory / "references").glob("*.md"))
+    assert {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
+    text = "\n".join([worlds.body, *(path.read_text() for path in references)])
+    named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal)_[a-z_]+|ask_user|update_plan|show_ui|preview|workspace|artifact)[`(]", text))
+    assert {"workspace", "preview", "artifact", "ask_user", "generate_image", "engine_import", "library_keep"} <= named
+    assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
+    assert "cp -r --no-preserve=mode /opt/moody-worlds/kit worlds/NAME" in worlds.body and '`path: "worlds/NAME/dist/index.html"`' in worlds.body
+    assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
 
 
 def test_the_minifilm_skill_is_read_where_video_is_made_links_every_reference_and_names_only_tools_the_agent_has():

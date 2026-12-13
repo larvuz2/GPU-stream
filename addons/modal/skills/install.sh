@@ -4,15 +4,18 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 #
 # Gives the agent's workspace image the skills Moody takes from other
-# repositories (moody/skills-upstream) and what their recipes call, one step
-# per layer, each run once as the image is built (sandbox.py, `with_skills`,
-# and `with_skills_proven` for the last):
+# repositories (moody/skills-upstream) and what their recipes call, and the
+# kit of Moody's own walkable-worlds skill, one step per layer, each run once
+# as the image is built (sandbox.py: `with_skills`, `with_skills_proven` for
+# `render`, and `with_world_kit` for the last two):
 #
 #     install.sh packages
 #     install.sh node DIR
 #     install.sh files ROOT LOCK CHECKER
 #     install.sh verify ROOT DIR
 #     install.sh render ROOT CHROME
+#     install.sh kit MARKDOWN EXTRACTOR KIT
+#     install.sh walk KIT CHROME
 #
 # The workspace runs the Cut Room's image (the catalog's `workspace` entry), so
 # these layers are that image's, and what they install is listed with the rest
@@ -39,9 +42,13 @@
 # - `node`: the Node.js packages the recipes `require` as preinstalled,
 #   exactly as DIR's package-lock.json pins them (`npm ci`, every tarball
 #   checked against its integrity hash): pptxgenjs, docx, react, react-dom,
-#   react-icons, sharp, pdf-lib, and pnpm, which web-artifacts-builder's
-#   scripts run. DIR is on `NODE_PATH`, so a script in a project's folder
-#   finds them by `require` with nothing installed beside it, and `pnpm` is
+#   react-icons, sharp, pdf-lib, pnpm, which web-artifacts-builder's
+#   scripts run, and three and esbuild, which the walkable-worlds kit's
+#   build bundles a page with. npm runs the packages' install scripts, among
+#   them esbuild's, which checks that the binary of its platform's package
+#   (an optional dependency the lock pins) runs. DIR is on `NODE_PATH`, so a
+#   script in a project's folder finds them by `require` with nothing
+#   installed beside it, and `pnpm` is
 #   linked into /usr/local/bin. The image tells pnpm that a package's skipped
 #   install script is a warning, not a failure (`with_skills`): it still runs
 #   none, and Parcel's and SWC's prebuilt binaries need none. Node.js itself is HyperFrames' pin, installed
@@ -68,6 +75,20 @@
 #   WebGL2 and its float render targets on the browser's software rasterizer.
 #   Both pins are others' (studio/python.lock, HyperFrames' Chrome), and a
 #   move of either that breaks the renderer stops here.
+# - `kit`: MARKDOWN is moody/skills/walkable-worlds/references/kit.md, the one
+#   source of the kit's ten files, and EXTRACTOR the world_kit.py beside this
+#   script, which writes them into KIT by the rule the agent writes them by
+#   hand (the control plane's tests read the kit through the same file). KIT
+#   is made the image's and read-only; a world starts as a copy of it in the
+#   project's folder (`cp -r --no-preserve=mode`), which is the session
+#   user's to change.
+# - `walk`, in a layer above `kit` and the studio's Python, whose Playwright
+#   the kit's browser check drives: fails the build unless the commands the
+#   skill's starter.md gives work as the session's user in a scratch project.
+#   The kit is copied and the copy is writable, the route test passes, the
+#   build writes the page from DIR's packages on `NODE_PATH` with nothing
+#   installed, and check.py plays that page in CHROME, the image's Chrome for
+#   Testing, under the artifact frame's policy and ends `check ok`.
 set -eu
 
 PROVENANCE="/opt/cutroom/provenance.txt"
@@ -157,7 +178,7 @@ PY
       exit 1
     }
     (cd "${work}" && ${as_user} env NODE_PATH="${dir}/node_modules" node -e '
-      for (const name of ["pptxgenjs", "docx", "react", "react-dom/server", "react-icons/fa", "sharp", "pdf-lib"]) require(name);
+      for (const name of ["pptxgenjs", "docx", "react", "react-dom/server", "react-icons/fa", "sharp", "pdf-lib", "three", "esbuild"]) require(name);
     ')
     rm -rf "${work}" /tmp/skills-verify
     record "LibreOffice: $(soffice --version | head -n 1); $(qpdf --version | head -n 1); $(tesseract --version 2>&1 | head -n 1); $(magick -version | head -n 1); pdftoppm $(pdftoppm -v 2>&1 | head -n 1 | cut -d ' ' -f 3)"
@@ -188,6 +209,35 @@ PY
     }
     rm -rf "${work}" /tmp/skills-verify
     record "shader-video-editing: its renderer draws on playwright $(python3 -c 'from importlib.metadata import version; print(version("playwright"))') and $("${chrome}" --version)"
+    ;;
+  kit)
+    markdown="$2"
+    extractor="$3"
+    kit="$4"
+    python3 "${extractor}" "${markdown}" "${kit}"
+    chown -R 0:0 "${kit}"
+    find "${kit}" -type d -exec chmod 0555 {} +
+    find "${kit}" -type f -exec chmod 0444 {} +
+    record "walkable-worlds kit: $(find "${kit}" -type f | wc -l) files from kit.md (sha256 $(sha256sum "${markdown}" | cut -d ' ' -f 1)), read-only in ${kit}"
+    ;;
+  walk)
+    kit="$2"
+    chrome="$3"
+    work="$(mktemp -d)"
+    mkdir -p /tmp/skills-verify
+    chmod 0777 "${work}" /tmp/skills-verify
+    as_user="setpriv --reuid=1000 --regid=1000 --init-groups env HOME=/tmp/skills-verify CHROME=${chrome}"
+    fail() {
+      echo "skills: the walkable-worlds kit $1" >&2
+      exit 1
+    }
+    (cd "${work}" && ${as_user} sh -c "mkdir -p worlds && cp -r --no-preserve=mode '${kit}' worlds/proof") || fail "could not be copied into a project"
+    (cd "${work}" && ${as_user} sh -c 'touch worlds/proof/plan.mjs && [ -w worlds/proof/plan.mjs ]') || fail "copy is not the session user's to change"
+    (cd "${work}" && ${as_user} node worlds/proof/route.test.mjs) || fail "example fails its route test"
+    (cd "${work}" && ${as_user} node worlds/proof/build.cjs) || fail "example does not build with the image's packages"
+    (cd "${work}" && ${as_user} python3 worlds/proof/check.py worlds/proof/dist/index.html previews/proof) || fail "example fails its browser check in ${chrome}"
+    rm -rf "${work}" /tmp/skills-verify
+    record "walkable-worlds kit: its example builds on three $(node -p 'require(require("path").join(require.resolve("three"), "../../package.json")).version') and esbuild $(node -p 'require("esbuild").version') and passes its check on playwright $(python3 -c 'from importlib.metadata import version; print(version("playwright"))') and $("${chrome}" --version)"
     ;;
   *)
     sed -n '/^#     install.sh/s/^#     //p' "$0" >&2

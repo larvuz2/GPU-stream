@@ -14,11 +14,11 @@ disciplines: technology, experiences
 Below is Anthropic's `web-artifacts-builder` skill as its authors wrote it. Where it and this
 section differ, this section holds.
 
-- "A claude.ai artifact" here is a page published with Moody's `artifact`, and `artifact` takes the
-  page's whole text in its `html` argument, up to 1 MB, never a file. A bundle reaches it only as
-  text you send, so it costs its size in your output: check it first (`wc -c bundle.html`). Where
-  the page can be written by hand, loading React, ReactDOM, and Tailwind from the hosts
-  `artifact`'s description allows, write it that way instead of building.
+- "A claude.ai artifact" here is a page published with Moody's `artifact`. Publish the bundle by
+  its `path` (`my-app/bundle.html`), never as `html`: `artifact` reads it from your workspace as it
+  is, up to 1 MB. To change it, change the app, bundle it again, and publish it again with the same
+  `name` and `path`. Where the page can be written by hand, loading React, ReactDOM, and Tailwind
+  from the hosts `artifact`'s description allows, write it that way instead of building.
 - Run the scripts with `workspace`, in the project's folder: they are at `{skill_dir}/scripts/`
   there (`bash {skill_dir}/scripts/init-artifact.sh my-app`). The base directory the Skill tool
   names is only for reading the skill's text. Node and pnpm are installed, and the scripts fetch
@@ -26,7 +26,7 @@ section differ, this section holds.
 - Before `bundle-artifact.sh`, delete the `<link rel="icon" ...>` line from `index.html` and add
   `"@parcel/resolver-default": { "packageExports": true }` to `package.json`: Parcel resolves
   neither today's Vite template's icon nor the Radix packages without them.
-- A bundle too large to publish is kept with `library_keep` for the person to download, and you
-  say plainly that it is not published.
+- A bundle over 1 MB is not published: `artifact` refuses it from its size. Keep it with
+  `library_keep` for the person to download, and say plainly that it is not published.
 - The page follows `artifact`'s rules once published: no requests, frames, or navigation, and
   nothing loaded from a host its description does not list.
