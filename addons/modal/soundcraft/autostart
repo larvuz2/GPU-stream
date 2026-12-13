@@ -63,7 +63,7 @@ unsaved() {
 # that has stopped changing, and pressed again where the status line does not say "Recovered".
 recover() {
   size=""
-  for attempt in 1 2 3 4 5; do
+  for _ in 1 2 3 4 5; do
     sleep 1
     last="${size}"
     size="$(echo '{"method": "ui.inspect"}' | selkies-modal-soundcraft 60 | jq -r '.result.window_size | "\(.[0]) \(.[1])"')" || return
