@@ -1390,6 +1390,8 @@ export interface ApprovalData {
   title: string;
   /** What that costs or changes, in a sentence or two. */
   detail: string;
+  /** False for a tool that asks every time, whose card offers no lasting answer; absent for every other. */
+  always?: boolean;
 }
 
 /** What a person answers an approval with: this once, for good in this project, or not now. */
@@ -3044,7 +3046,8 @@ const isApproval: Guard<ApprovalData> = (value): value is ApprovalData =>
   isString(value.approval_id) &&
   isString(value.tool) &&
   isString(value.title) &&
-  isString(value.detail);
+  isString(value.detail) &&
+  optional(isBoolean)(value.always);
 
 /** Checks a value into an {@link ApprovalResultData}. */
 const isApprovalResult: Guard<ApprovalResultData> = (value): value is ApprovalResultData =>

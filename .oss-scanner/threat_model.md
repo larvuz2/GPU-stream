@@ -236,8 +236,10 @@
   power, not a crossing. Shared games, the play site, published pages, and the admin site read none of them.
 - Moody's approvals and credits (`moody/control/agent.py`, `Agent.approved` and `Agent.run_tool`): the person
   approves only what other people see done in their name, a pull request opened or merged (`github_pr`,
-  `github_merge`), a post to a social (`social_post`), and an `http_request` that is not a read; a definition
-  marked `approval: ask` is that set, and both agent loops read it, so neither runs one unasked. Spending is never
+  `github_merge`), a post to a social (`social_post`), and an `http_request` that is not a read, and a change to
+  their ad accounts (an `ads` call that is not a read); a definition marked `approval: ask` is that set, and both
+  agent loops read it, so neither runs one unasked. A definition marked `always: false` (`ads`) asks every time: an
+  "always" never stands for it. Spending is never
   asked: a generation, an outside tool, a connector call, or an engine runs at once and is charged to the account,
   and a call that spends is refused at a balance of nothing (`SPENDING_TOOLS`, `Sessions.connector_admit`, the
   engine start), and a call with no price is refused rather than run unpriced. A model steered by what it reads can
@@ -417,6 +419,38 @@
   project's profile, and deleting a project deletes its profile (both best effort). A post through these networks is
   public on the platform, so the agent's `social_post` takes the same approval as a Discord post and the panel's test
   post is refused for them.
+- Moody's Meta Ads and Google Ads accounts (`moody/control/pipeboard.py`, `Sessions.ads_connect`, `Sessions.sync_ads`,
+  `Sessions.ads_call` and its neighbors, and the routes `GET /v1/projects/{id}/ads`,
+  `POST /v1/projects/{id}/ads/{platform}/connect`, `POST /v1/projects/{id}/ads/sync`, and
+  `DELETE /v1/projects/{id}/ads/{ad id}`): reached through Pipeboard (an outbound service) with the deployment's one
+  partner key (`PIPEBOARD_PARTNER_KEY`), a credential that reaches every Pipeboard user the deployment made and so
+  every project's connected ad accounts, to read them and to change their campaigns, budgets, and bids. It lives only
+  in the control plane's environment and goes only to Pipeboard's own constant hosts (`pipeboard.co`'s partner API
+  and the `meta-ads.mcp.pipeboard.co` and `google-ads.mcp.pipeboard.co` MCP servers, `API_URL` and `MCP_URLS`):
+  never to the page, the agent, a machine, or a host a person or the model writes. A deployment without the key
+  offers no ads at all: `/v1/health` names no way, the routes refuse with a 503, and the agent is not offered the
+  tool. A project's ad accounts live under one Pipeboard user made for the project (`moody-<project id>`), whose
+  Pipeboard id is stored on the project's own row (`ad_profiles`); every request names that stored id, read from a
+  project the caller owns (each route loads the project as the caller's first, 404 for another's, and a disconnect
+  reads the account by id, project, and owner), never from anything the page or the model writes, so a project
+  reaches its own ad accounts alone and a person cannot connect, list, read, change, or disconnect another project's.
+  The rows (`ad_accounts`) hold no credential (the platforms' sign-ins stay on Pipeboard), and row-level security is
+  on with no policy, so a browser's keys reach none. The connect route returns Pipeboard's hosted link for one
+  platform and the project's user, which lets whoever holds it connect accounts to that user, so it is handed only to
+  the project's owner; its return address is `return_to` checked as a page of the site, with
+  `ads=returned&platform=<platform>` added, and carries nothing the control plane trusts on return: the page then
+  calls sync, which reads the accounts from the platforms' servers. The project's agent reaches them through the tool
+  `ads` (`Agent.tool_ads`), whose values are an `action` (`accounts`, `tools`, `describe`, or `call`), a `platform`
+  (`meta` or `google`, compared against the fixed set), a tool's name (checked against a fixed pattern before it is
+  sent), and the tool's arguments (a JSON object of bounded size), each sent as data in an MCP request to that
+  platform's constant host for the project's own Pipeboard user; the answer is bounded in size and handed to the model
+  as data. A call runs unasked only where the platform's server marks its tool read-only, or, where the server gives
+  no mark, its name begins as a read's does (`get_`, `list_`, `search_`, `describe_`; `pipeboard.read_only`); every other call waits for the person's approval every time, from the main agent alone:
+  the tool offers no "always", a standing `always` in the project's permissions is never read for it, and an
+  "always" answered all the same runs that one call alone (`Agent.approved`). The card names the platform, the
+  account, the tool, every figure of money in the arguments with the account's currency, and the arguments. Spend is
+  billed by Meta or Google to the person's own ad account; Moody holds no payment method for it and charges no
+  credits for these calls.
 - Local input: other accounts on the same host, through sockets and directories under `/tmp` and
   `$XDG_RUNTIME_DIR` (interposers, CUPS, X11, Wayland, PulseAudio, D-Bus), and through a file-manager directory they
   can write (planted names, FIFOs, set-ID files). `selkies session` keeps the session bus and the system bus it
@@ -534,7 +568,9 @@ project carries (a `numpy.py`) is never imported in place of a library.
   of Epic's current license, or an acceptance recorded by anyone but the person (the agent included); one Moody
   account opening, closing, or handing over another's Unreal project; a catalog add
   that writes into another person's project or copies anything but a published piece of the `catalog` bucket; a
-  catalog publish that uploads a file from outside its staging folder.
+  catalog publish that uploads a file from outside its staging folder; one Moody account or project reading or changing
+  another's ad accounts, or reaching Pipeboard as another project's user; a campaign, budget, or bid change, or any
+  spend, made through `ads` without the person's approval of that call.
 - Medium: another local account reaching the session through shared sockets or directories; a `headless_*` tool of
   Moody's Unreal plugin reading a file outside the session's workspace or writing a package outside `/Game/`, or a
   `.glb` that makes its reader crash, hang, or read out of bounds; resource exhaustion

@@ -53,6 +53,8 @@ interface ApprovalCardProps {
   detail: string;
   /** The tool's name, shown in words (`toolWords.ts`) with the name itself on hover. */
   tool: string;
+  /** Whether "Always allow" is offered: not for a tool that asks every time, as one that spends money does. */
+  lasting: boolean;
   /** How the approval ended, or `null` while the agent waits. */
   outcome: ApprovalOutcome | null;
   /** Whether it can be answered now: its turn is running and the agent can be reached. */
@@ -62,12 +64,12 @@ interface ApprovalCardProps {
 }
 
 /**
- * Renders an approval with its three answers, or with how it ended.
+ * Renders an approval with its answers (three, or two for a tool that asks every time), or with how it ended.
  *
  * @param props The component's props.
  * @returns The card.
  */
-export function ApprovalCard({ title, detail, tool, outcome, live, onDecide }: ApprovalCardProps) {
+export function ApprovalCard({ title, detail, tool, lasting, outcome, live, onDecide }: ApprovalCardProps) {
   const [sent, setSent] = useState<ApprovalDecision | null>(null);
   const [error, setError] = useState<unknown>(null);
 
@@ -100,7 +102,7 @@ export function ApprovalCard({ title, detail, tool, outcome, live, onDecide }: A
       {detail === '' ? null : <p className="mt-1 text-sm leading-relaxed text-muted">{detail}</p>}
       {ended === null ? (
         <div className="mt-3.5 flex flex-wrap items-center gap-2">
-          {ANSWERS.map((answer) => (
+          {ANSWERS.filter((answer) => lasting || answer.decision !== 'always').map((answer) => (
             <button
               key={answer.decision}
               type="button"
