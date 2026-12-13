@@ -271,7 +271,10 @@
   for them are pinned (the distribution's packages, `skills/package-lock.json` by integrity hash, the studio's
   `python.lock` by wheel hash, Chrome for Testing by version and checksum) and read a person's documents and clips as
   any of the account's commands would. A change upstream that would widen this is a change to this model and is
-  reviewed as one.
+  reviewed as one. The image also holds Moody's own walkable-worlds kit at `/opt/moody-worlds/kit`, written at build
+  from the skill's `kit.md` (`with_world_kit`, `addons/modal/skills/world_kit.py`), root's and read-only; the agent
+  copies it into the project and runs it as any of the account's commands, and its build reads `three` and `esbuild`
+  from the same pinned lock.
 - Moody's shaders (`moody/control/shaders.py`, `shader_raster.py`, `shader_player.html`; the agent's
   `shader_check` and `shader_render`): GLSL the model writes, which a person's words or a file it read can steer,
   is bundled with the vendored library of `moody/skills/shaders`, compiled by `glslangValidator`, and drawn by Mesa's

@@ -355,6 +355,9 @@ CUTROOM_ROOT = "/opt/cutroom"
 # their recipes require, which `NODE_PATH` names (`with_skills`)
 SKILLS_ROOT = "/opt/moody-skills"
 SKILLS_NODE = "/opt/moody-skills-node"
+# Where the workspace holds the walkable-worlds kit, the folder a world starts as a copy of, which the skill's
+# starter.md names to the agent (`with_world_kit`)
+WORLD_KIT = "/opt/moody-worlds/kit"
 CUTROOM_LOG = "/tmp/selkies-modal/cutroom.log"
 
 # Where HyperFrames is installed in its image, and the log a session shows on its screen until a preview is on it
@@ -620,11 +623,12 @@ def with_session(image: modal.Image, app: str) -> modal.Image:
     rebuilds only themselves, never the application under them. The studio's
     Python comes first among them, since it changes least, and on the Cut
     Room's image the proof that its skills run on that Python follows it
-    (`with_skills_proven`).
+    (`with_skills_proven`), then the walkable-worlds kit with its own proof
+    (`with_world_kit`).
     """
     image = with_studio_python(image)
     if app == "cutroom":
-        image = with_skills_proven(image)
+        image = with_world_kit(with_skills_proven(image))
     return (
         image.add_local_file(HERE / "session.sh", "/usr/local/bin/selkies-modal-session", copy=True)
         .add_local_file(HERE / "run.sh", "/usr/local/bin/selkies-modal-run", copy=True)
@@ -715,7 +719,9 @@ def cutroom_image() -> modal.Image:
       the tools are.
     - **The skills taken from upstream** (`with_skills`), since the agent's
       own workspace runs this image: their files at `SKILLS_ROOT`, and the
-      programs and Node packages their recipes call.
+      programs and Node packages their recipes call; and, above the
+      studio's Python, the walkable-worlds kit at `WORLD_KIT`
+      (`with_world_kit`).
 
     The session's screen is a terminal on the log of those commands
     (`cutroom/autostart`), until the versions page is put over it. The layers
@@ -866,7 +872,8 @@ def with_skills(image: modal.Image) -> modal.Image:
       ImageMagick, and the fonts that render Office's Calibri and Cambria to
       their widths; then Node.js at HyperFrames' pin.
     - **npm packages:** `skills/package-lock.json`, the packages the recipes
-      `require` as preinstalled, at `SKILLS_NODE`, which `NODE_PATH` names.
+      `require` as preinstalled and those the walkable-worlds kit builds a
+      page with, at `SKILLS_NODE`, which `NODE_PATH` names.
     - **The skills' files:** the folder of each source the lock names
       (`moody/skills-upstream/<source>`) copied into `SKILLS_ROOT`, so every
       taken skill is there by its name, read-only, and checked by
@@ -921,6 +928,58 @@ def with_skills_proven(image: modal.Image) -> modal.Image:
     than a project finding out.
     """
     return image.dockerfile_commands(f"RUN sh {SHARE}/skills/install.sh render {SKILLS_ROOT} {HYPERFRAMES_ROOT}/chrome/chrome")
+
+
+def world_kit() -> tuple[Path, Path]:
+    """The walkable-worlds kit's Markdown and the extractor that writes its files: the page's path and the script's.
+
+    The page is where the repository keeps it
+    (`moody/skills/walkable-worlds/references/kit.md`) when this runs from a
+    checkout, or where the control plane's image carries Moody's skills beside
+    this file's own copy (`carried` in moody/control/app.py), so the kit a
+    session holds is the text the agent's reference shows. The extractor is
+    this folder's `skills/world_kit.py` in both.
+
+    Raises:
+        FileNotFoundError: Neither place holds the page.
+    """
+    for skills in (HERE.parent.parent / "moody" / "skills", HERE.parent / "skills"):
+        page = skills / "walkable-worlds" / "references" / "kit.md"
+        if page.is_file():
+            return page, HERE / "skills" / "world_kit.py"
+    raise FileNotFoundError(f"no walkable-worlds kit.md beside {HERE}")
+
+
+def with_world_kit(image: modal.Image) -> modal.Image:
+    """`image`, the Cut Room's with the studio's Python on it, with the walkable-worlds kit at `WORLD_KIT`, proven.
+
+    The kit's ten files are text the agent would otherwise retype for every
+    world from its reference, so the image holds them and a world starts as
+    a copy of the folder. Its one source stays the reference's Markdown
+    (`kit.md`): the image is given that page and the extractor the control
+    plane's tests read it with (`skills/world_kit.py`), and writes the files
+    from it as it is built, read-only (`skills/install.sh kit`). The kit's
+    packages, three and esbuild, are among the skills' npm packages on
+    `NODE_PATH` (`with_skills`).
+
+    The proof (`skills/install.sh walk`) runs the starter's commands as the
+    session's user: it copies the kit, runs the route test, builds the page,
+    and plays it with the kit's browser check, on the studio's Playwright
+    and the image's Chrome for Testing, so the build fails where a move of
+    either pin, or of the packages, breaks a world. These layers sit above
+    the shader renderer's proof and under the small files, so a change to the
+    kit rebuilds its page's kilobytes and the minute its proof takes.
+    """
+    page, extractor = world_kit()
+    install = f"sh {SHARE}/skills/install.sh"
+    return (
+        image.add_local_file(extractor, f"{SHARE}/skills/world_kit.py", copy=True)
+        .add_local_file(page, f"{SHARE}/skills/world-kit.md", copy=True)
+        .dockerfile_commands(
+            f"RUN {install} kit {SHARE}/skills/world-kit.md {SHARE}/skills/world_kit.py {WORLD_KIT}",
+            f"RUN {install} walk {WORLD_KIT} {HYPERFRAMES_ROOT}/chrome/chrome",
+        )
+    )
 
 
 def with_v2(image: modal.Image) -> modal.Image:

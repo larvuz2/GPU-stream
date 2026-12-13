@@ -1225,10 +1225,12 @@ ARTIFACT_BYTES = MEGABYTE
 
 
 def artifact_description(catalog: genui.UiCatalog) -> str:
-    """What the model is told of `artifact`: when to publish one, how it is kept, and what its page may do.
+    """What the model is told of `artifact`: when to publish one, how it is given and kept, and what its page may do.
 
-    The hosts a page may load from are the catalog's (`moody/ui.json`,
-    `artifact`), the list the frame's policy is built from
+    A page a build wrote is named by its path rather than typed out, which
+    would cost its size in output and publish text that is not the file
+    that was tested (`Agent.page_on_workspace`). The hosts a page may load
+    from are the catalog's (`moody/ui.json`, `artifact`), the list the frame's policy is built from
     (`genui.artifact_frame_policy`), so what the agent is told is what the
     frame lets in.
     """
@@ -1236,8 +1238,9 @@ def artifact_description(catalog: genui.UiCatalog) -> str:
     return (
         "Publish a web page for the project, which the person opens beside the chat: a page, a website, a mockup, or a "
         "small tool, whatever they asked for as an artifact or as something to open and use. Not for a short "
-        "answer. It is kept in the library under Artifacts, tagged @ and its name: library_list lists them, and "
-        "library_read reads a page back to change it. To change a page already published, give its name: "
+        "answer. Give a page you write whole as html, and one a build wrote on your workspace as path, never typed "
+        "out again. It is kept in the library under Artifacts, tagged @ and its name: library_list lists them, and "
+        "library_read reads a page back to change it (one from a file: change the file). To change a page already published, give its name: "
         "publishing under it updates that artifact in place. With no name, a new page is published. What a page may do: it is a self-contained page, its own markup, inline styles, and "
         f"inline script. Scripts may also load from these hosts and no other: {hosts['scripts']}; style sheets from "
         f"{hosts['styles']}; font files from {hosts['fonts']}. Pictures, video, and sound: data: addresses, or library "
@@ -2164,6 +2167,11 @@ TOOLS = [
                 "type": "string",
                 "description": f"The whole page: a full document, or a fragment of one, up to {ARTIFACT_BYTES // MEGABYTE} MB.",
             },
+            "path": {
+                "type": "string",
+                "description": "In place of html: a page a build wrote on your workspace, as a file of the project's "
+                "folder, like dist/index.html, published as it is.",
+            },
             "name": {
                 "type": "string",
                 "description": f"The artifact's id in the project, like launch-page: lowercase letters, digits, and "
@@ -2186,7 +2194,7 @@ TOOLS = [
                 },
             },
         },
-        ["title", "html"],
+        ["title"],
         activity="creating", main_only=True,
     ),
     tool(
@@ -7689,19 +7697,87 @@ class Agent:
         return {"name": request.name, "kind": found[0], "path": found[1]["path"]} | ({"thumb": found[1]["thumb"]} if found[1].get("thumb") else {})
 
     def tool_artifact(
-        self, turn: Turn, title: str, html: str, name: str | None = None, media: list[dict[str, Any]] | None = None
+        self,
+        turn: Turn,
+        title: str,
+        html: str | None = None,
+        path: str | None = None,
+        name: str | None = None,
+        media: list[dict[str, Any]] | None = None,
     ) -> Result:
-        """Publish a page the person opens beside the chat (`artifact`), as `published_page` publishes one, and say so."""
-        title, name, tag, created = self.published_page(turn, title, html, name, media)
+        """Publish a page the person opens beside the chat (`artifact`), as `published_page` publishes one, and say so.
+
+        The page is given one way: as text in `html`, or as a file of the
+        project's folder on the workspace in `path` (`page_on_workspace`).
+        How the agent changes it later follows from which: a page from a file
+        is changed in the file and published from it again, so what is
+        published stays the file that was built and tested.
+
+        Raises:
+            Refused: 400 for both or neither of `html` and `path`, and as `page_on_workspace` and
+                `published_page` do.
+        """
+        if (html is None) == (path is None):
+            raise Refused(
+                400,
+                "Give the page one way: html with its whole text, or path to the file a build wrote in the project's "
+                "folder on your workspace.",
+            )
+        page = html if path is None else self.page_on_workspace(turn, path)
+        title, name, tag, created = self.published_page(turn, title, page, name, media)
+        change = (
+            "read it back with library_read and publish it again with this name"
+            if path is None
+            else "change the file and publish it again with this name and path"
+        )
         answer = {
             "published" if created else "updated": title,
             "name": name,
             "tag": tag,
             "note": "The person sees a card for it in the conversation, and it opens beside the chat. Say in a line what "
-            "it is; do not paste the page's code into your reply. To change it, read it back with library_read and "
-            "publish it again with this name; with no name, a new artifact is published.",
+            f"it is; do not paste the page's code into your reply. To change it, {change}; with no name, a new "
+            "artifact is published.",
         }
         return Result(json.dumps(answer), f"{'Published' if created else 'Updated'} {title}"[:200])
+
+    def page_on_workspace(self, turn: Turn, path: str) -> str:
+        """The text of a page a build wrote in the project's folder on the workspace, read as it is, for `artifact`.
+
+        The path is bounded to the folder (`folder_path`) before the
+        workspace is reached, and the workspace is asked what is at it as
+        `library_keep` asks an engine (`file_on_engine`), so a path outside
+        the folder, the folder itself, a folder, a missing file, or a file
+        over `ARTIFACT_BYTES` is refused before a byte moves. The file is
+        then read whole, up to that limit, and taken as UTF-8 text, which
+        `published_page` stores as the same bytes.
+
+        Raises:
+            Refused: as `folder_path`, `engine_sandbox`, and `file_on_engine` do; 400 for the folder
+                itself, an empty file, or one that is not UTF-8 text, 413 for a file over the limit.
+        """
+        folder = project_folder(turn.project_id)
+        inside = folder_path(path, folder)
+        if not inside:
+            raise Refused(400, "Name the page's file inside the project's folder, like dist/index.html, not the folder itself.")
+        _, sandbox = self.engine_sandbox(turn, WORKSPACE_ID)
+        size, _ = self.file_on_engine(sandbox, folder, inside, [], "name the page's HTML file in it")
+        lighter = (
+            "Make it lighter: show pictures as library files through media, not as data: addresses, or load a library "
+            "from a host. The file stays where it is, and library_keep keeps it for the person to download."
+        )
+        if size > ARTIFACT_BYTES:
+            raise Refused(413, f"{inside} is {readable_size(size)}, over the {readable_size(ARTIFACT_BYTES)} an artifact may be. {lighter}")
+        try:
+            data = self.sessions.launcher.read_file(sandbox, f"{folder}/{inside}", ARTIFACT_BYTES)
+        except ValueError:
+            raise Refused(413, f"{inside} grew past the {readable_size(ARTIFACT_BYTES)} an artifact may be while it was read. {lighter}") from None
+        try:
+            text = data.decode()
+        except UnicodeDecodeError:
+            raise Refused(400, f"{inside} is not UTF-8 text. Publish the page's HTML file, saved as UTF-8.") from None
+        if not text.strip():
+            raise Refused(400, f"{inside} is empty. Build the page again, and publish it once it is written.")
+        return text
 
     def published_page(
         self, turn: Turn, title: str, html: str, name: str | None, media: list[dict[str, Any]] | None
