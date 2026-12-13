@@ -211,6 +211,8 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "social_accounts": {
         "channel_id": "", "guild_id": "", "guild_name": "", "last_posted_at": None, "handle": "", "needs_reconnect": False,
     },
+    "ad_profiles": {},
+    "ad_accounts": {"name": "", "currency": "", "via": "pipeboard", "needs_reconnect": False},
     "account_secrets": {},
     "github_connections": {
         "avatar_url": "", "scope": "", "github_id": None, "name": "", "refresh_token_encrypted": None,
@@ -294,7 +296,7 @@ class FakeStore:
                 table: {}
                 for table in (
                     "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections",
-                    "credit_ledger", "margins", "fal_prices", "social_accounts", "account_secrets", "guest_replies",
+                    "credit_ledger", "margins", "fal_prices", "social_accounts", "ad_profiles", "ad_accounts", "account_secrets", "guest_replies",
                     "license_acceptances", "catalog_packs", "catalog_assets",
                 )
             },
@@ -1641,7 +1643,7 @@ def test_health_is_open_and_says_what_is_configured(world):
     assert client.get("/v1/health").json() == {
         "ok": True, "agent": False, "github": False, "epic": False, "generation": False, "supabase": True,
         "billing": False, "tiers": ["cpu", "t4"], "rates": {"cpu": 49, "t4": 194}, "media_limit_bytes": MEDIA_LIMIT_BYTES,
-        "outside_tools": False, "moody": [], "socials": {}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
+        "outside_tools": False, "moody": [], "socials": {}, "ads": {}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
     }
 
 
@@ -2693,7 +2695,7 @@ def test_health_says_which_integrations_are_configured(studio, world):
     assert health == {
         "ok": True, "agent": True, "github": True, "epic": True, "generation": True, "supabase": True, "billing": False,
         "tiers": ["cpu", "t4"], "rates": {"cpu": 49, "t4": 194}, "media_limit_bytes": MEDIA_LIMIT_BYTES, "outside_tools": False,
-        "socials": {"discord": ["webhook"]}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
+        "socials": {"discord": ["webhook"]}, "ads": {}, "guest": {"open": False, "turnstile_site_key": "", "prompt_characters": 2000},
     }
     assert [group["id"] for group in moody] == ["images", "video", "sound", "3d"], "generation alone: Moody's model groups"
     bare = world[0].get("/v1/health").json()
@@ -3327,7 +3329,7 @@ def test_the_agent_works_through_its_tools_and_its_conversation_is_one_session_i
     assert "Kind: Film & TV" in said(requests[0])[1], "which kind the project is, is its state: it can be chosen after the project is made"
     assert "SKILL-TEXT" not in prompt, "no skill's text is in the prompt: the loop loads one when the work calls for it"
     assert all(r["system"] == requests[0]["system"] for r in requests)
-    assert requests[0]["tools"] == ["Agent", "WebSearch", "WebFetch", "Skill", "Read", *(f"{PREFIX}{name}" for name in TOOL_NAMES)]
+    assert requests[0]["tools"] == ["Agent", "WebSearch", "WebFetch", "Skill", "Read", *(f"{PREFIX}{name}" for name in TOOL_NAMES if name != "ads")]
     words, state = said(requests[0])
     assert words == "Make a film about Mara" and "Library sections: Characters, Environments, Props" in state
     assert "What was said in this project before" not in state, "a project's first turn has nothing before it"
@@ -5924,14 +5926,15 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
     known = {activity["id"] for activity in CATALOG.data["activities"]}
     assert all(definition["activity"] in known for definition in TOOLS) and all(built_in.activity in known for built_in in BUILT_INS.values())
     assert {name for name, definition in SPECS.items() if definition["approval"] == "ask"} == {
-        "github_pr", "github_merge", "social_post", "http_request"}, (
-        "only what others see done in the person's name asks; spending never does")
+        "github_pr", "github_merge", "social_post", "http_request", "ads"}, (
+        "only what others see done in the person's name, or what changes their ads, asks; spending never does")
+    assert [name for name, definition in SPECS.items() if not definition["always"]] == ["ads"], "an ad change asks every time"
     assert {name for name, definition in SPECS.items() if definition["read_only"]} == {
         "library_list", "library_look", "library_read", "engine_list", "engine_files", "github_read", "github_checks",
         "unreal_assets", "unreal_projects", "fal_models", "fal_model", "catalog_search", "treg_search", "treg_tool", "connectors"}
     assert [name for name, definition in SPECS.items() if definition["main_only"]] == [
         "ask_user", "game_character", "game_set", "game_world", "game_prop", "catalog_add", "game_script", "show_ui", "artifact", "shader_check",
-        "github_pr", "github_merge", "social_post", "unreal_templates"]
+        "github_pr", "github_merge", "social_post", "ads", "unreal_templates"]
     fewer = tmp_path / "catalog.json"
     fewer.write_text(json.dumps({**CATALOG.data, "activities": [a for a in CATALOG.data["activities"] if a["id"] != "creating"]}))
     with pytest.raises(ValueError, match="generate_image"):
@@ -5942,7 +5945,7 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
     model.script(reply(say("Hello.")))
     message(client, film["id"], "Hi")
     served = model.clients[0].tools
-    assert list(served) == [f"{PREFIX}{name}" for name in TOOL_NAMES]
+    assert list(served) == [f"{PREFIX}{name}" for name in TOOL_NAMES if name != "ads"], "ads only where Pipeboard's key is set"
     listing, stopping = served[f"{PREFIX}library_list"], served[f"{PREFIX}engine_stop"]
     assert listing["inputSchema"] == SPECS["library_list"]["input_schema"] and listing["description"] == SPECS["library_list"]["description"]
     assert listing["annotations"]["readOnlyHint"] is True and stopping["annotations"]["readOnlyHint"] is False
