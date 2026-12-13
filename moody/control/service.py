@@ -223,6 +223,8 @@ from guest import inbox_key, network_key, secret_hash
 from generation import MADE_GROUPS, CatalogUnreachable, Fal, Generator, Price, billed_units, is_endpoint, top_models
 from github_client import EPIC_FLOW, EPIC_SCOPE, GitHub, GitHubError, Grant, agent_branch, read_state, seal, sign_state, unseal
 from models import ANTHROPIC, CAN, CLAUDE_SDK, LOOPS, MOODY, Model, Models
+import pipeboard
+from pipeboard import NotConnected, Pipeboard, PipeboardError
 from provider_anthropic import KeyUnchecked, key_accepted
 from socials import Discord, DiscordError, Upload, Webhook
 from treg import DATA_GROUPS
@@ -520,6 +522,10 @@ REPO_FULL_NAME = re.compile(r"[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}")
 LINKED_REPO_LIMIT = 8
 # The most socials one project connects
 MAX_SOCIALS = 20
+# The most ad accounts one project connects
+MAX_AD_ACCOUNTS = 20
+# The most a call of an ad platform's tool may carry as its arguments, as JSON
+AD_ARGUMENTS_MOST_BYTES = 64 * 1024
 BRANCH_NAME = re.compile(r"[A-Za-z0-9._/-]{1,250}")
 # A GitHub App user token with less than this left is refreshed before it is used
 TOKEN_MARGIN_SECONDS = 300
@@ -821,6 +827,9 @@ class Config:
     # Upload-Post's API key, through which a project posts to Instagram, TikTok, YouTube, and X (`uploadpost.py`); unset
     # leaves those networks off
     upload_post_key: str = ""
+    # Pipeboard's partner key, through which a project connects its Meta Ads and Google Ads accounts and its agent
+    # manages them (`pipeboard.py`); unset leaves ads off
+    pipeboard_key: str = ""
     # Signs GitHub's `state` and seals the tokens it grants and a person's own Anthropic key; any long random string
     secret_key: str = ""
     # The accounts, by email in lowercase, that may start apps of status `team`
@@ -972,6 +981,13 @@ class Config:
         if self.upload_post_key:
             ways |= {network: [uploadpost.VIA] for network in uploadpost.NETWORKS}
         return ways
+
+    @property
+    def ad_ways(self) -> dict[str, list[str]]:
+        """The ways each ad platform can be connected here: through Pipeboard where its partner key is set, else none."""
+        if not self.supabase or not self.pipeboard_key:
+            return {}
+        return {platform: [pipeboard.VIA] for platform in pipeboard.PLATFORMS}
 
 
 class Catalog:
@@ -1817,6 +1833,7 @@ class Sessions:
         reads_volume: Callable[[str], bytes | None] | None = None,
         discord: Discord | None = None,
         upload_post: UploadPost | None = None,
+        pipeboard_client: Pipeboard | None = None,
     ) -> None:
         self.config = config
         self.catalog = catalog
@@ -1827,6 +1844,8 @@ class Sessions:
         self.discord = discord or Discord()
         # Upload-Post, reached only for the networks `Config.social_ways` offers through it
         self.upload_post = upload_post or UploadPost(config.upload_post_key)
+        # Pipeboard, reached only where `Config.ad_ways` offers ads
+        self.pipeboard = pipeboard_client or Pipeboard(config.pipeboard_key)
         # Stripe, reached only once `Config.billing` says both of its keys are set
         self.stripe = stripe or billing.Stripe(config.stripe_key)
         # The connector relay's way out, made at its first use (`relay`)
@@ -3499,7 +3518,8 @@ class Sessions:
         disconnecting each would, as is its Upload-Post profile where the
         deployment has Upload-Post (`forget_profile`); what Discord or
         Upload-Post does not delete is logged and the project is deleted all
-        the same.
+        the same. Its ad accounts and its Pipeboard user's id go with its row
+        too; Pipeboard has no call that deletes the user (`pipeboard.py`).
         """
         row = self.owned_project(user, project_id)
         self.store.rpc("moody_stop_turn", p_project=row["id"], p_user=user.id, p_stale_seconds=0)
@@ -7068,6 +7088,293 @@ class Sessions:
             self.forget_upload_post_account(row)
         self.forget_social_webhook(row)
         self.store.delete("social_accounts", id=f"eq.{row['id']}")
+
+    # Ads: a project's Meta Ads and Google Ads accounts, through its Pipeboard user (`pipeboard.py`), which its agent
+    # reads and manages; kept apart from its socials, so nothing that posts ever sees one
+
+    @staticmethod
+    def ad_view(row: dict[str, Any]) -> dict[str, Any]:
+        """An ad account as the page and the agent see it: what it is and whether it needs signing in again."""
+        return {
+            "id": row["id"],
+            "platform": row["platform"],
+            "external_id": row["external_id"],
+            "name": row["name"],
+            "currency": row["currency"],
+            "via": row["via"],
+            "needs_reconnect": bool(row.get("needs_reconnect")),
+            "connected_at": row["created_at"],
+        }
+
+    def ad_rows(self, user_id: str, project_id: str) -> list[dict[str, Any]]:
+        """The rows of a project's ad accounts, oldest first; the account's id is matched too, so another's project has none."""
+        return self.store.rows("ad_accounts", project_id=f"eq.{project_id}", user_id=f"eq.{user_id}", order="created_at.asc")
+
+    def ads(self, user: User, project_id: str) -> list[dict[str, Any]]:
+        """The ad accounts connected in one of the user's projects, oldest first (`ad_view`); listed with ads off too.
+
+        Raises:
+            Refused: 404 as `owned_project` does.
+        """
+        project = self.owned_project(user, project_id)
+        return [self.ad_view(row) for row in self.ad_rows(user.id, project["id"])]
+
+    def require_ads(self, platform: str | None = None) -> None:
+        """Refuse where this deployment has no ads, or does not connect the platform.
+
+        Raises:
+            Refused: 400 for a platform Moody does not connect, 503 where the deployment has no Pipeboard key.
+        """
+        if platform is not None and platform not in pipeboard.PLATFORMS:
+            raise Refused(400, f"Moody does not connect {platform or 'that'} ads: it connects {' and '.join(pipeboard.TITLES.values())}.")
+        if not self.config.ad_ways:
+            raise Refused(503, "Ads are not switched on here yet.")
+
+    @staticmethod
+    def pipeboard_refusal(error: PipeboardError | httpx.HTTPError) -> Refused:
+        """What a refusal of Pipeboard's, or its silence, is to the person or the agent, in plain words.
+
+        Its status is never the person's own: a 401 or 403 is the
+        deployment's partner key, and a 429 its rate, so each is said as what
+        it is and none is a 500. The key itself is never in what is said.
+        """
+        if isinstance(error, httpx.HTTPError):
+            return Refused(502, "Pipeboard did not answer. Try again in a moment.")
+        if error.status in (401, 403):
+            return Refused(502, "Pipeboard refused this deployment's key. Ask its operator to check PIPEBOARD_PARTNER_KEY.")
+        if error.status == 429:
+            return Refused(429, "Pipeboard asks for fewer requests just now. Try again in a minute.")
+        if error.status in (400, 404, 409, 422):
+            return Refused(error.status if error.status != 422 else 400, f"Pipeboard refused: {error.message}")
+        return Refused(502, f"Pipeboard refused: {error.message}")
+
+    def ad_profile(self, project_id: str) -> str | None:
+        """The id of a project's Pipeboard user, where one was made for it."""
+        rows = self.store.rows("ad_profiles", project_id=f"eq.{project_id}")
+        return rows[0]["provider_user_id"] if rows else None
+
+    def ensure_ad_profile(self, user_id: str, project_id: str) -> str:
+        """The id of a project's Pipeboard user, made and kept the first time (`Pipeboard.ensure_user`).
+
+        Two first connects at once both ask Pipeboard, which answers the same
+        external id with the same user; the row the database took first is
+        the one kept.
+
+        Raises:
+            PipeboardError, httpx.HTTPError: as `Pipeboard.ensure_user` does.
+        """
+        kept = self.ad_profile(project_id)
+        if kept is not None:
+            return kept
+        made = self.pipeboard.ensure_user(pipeboard.user_name(project_id))
+        try:
+            self.store.insert("ad_profiles", {"project_id": project_id, "user_id": user_id, "provider_user_id": made})
+        except Taken:
+            return self.ad_profile(project_id) or made
+        return made
+
+    def ads_connect(self, user: User, project_id: str, platform: str, return_to: str) -> str:
+        """The address of the page on which the person signs in to a platform's ad account for a project.
+
+        The project's Pipeboard user is made here the first time
+        (`ensure_ad_profile`). The page returns the person to `return_to`
+        with `ads=returned` and the platform, where the page syncs
+        (`sync_ads`); the link carries no state of Moody's, since nothing is
+        kept until the platform is read.
+
+        Raises:
+            Refused: 400 for a platform Moody does not connect or a `return_to` that is not a page of the site, 503
+                where the deployment has no Pipeboard key, 404 for a project that is not the user's, 409 where it has
+                `MAX_AD_ACCOUNTS` and none of the platform, and as `pipeboard_refusal` says.
+        """
+        self.require_ads(platform)
+        if not self.site_page(return_to):
+            raise Refused(400, "return_to has to be a page of this site.")
+        self.me(user)
+        project = self.owned_project(user, project_id)
+        rows = self.ad_rows(user.id, project["id"])
+        if len(rows) >= MAX_AD_ACCOUNTS and not any(row["platform"] == platform for row in rows):
+            raise Refused(409, f"A project connects up to {MAX_AD_ACCOUNTS} ad accounts. Disconnect one first.")
+        try:
+            provider_user = self.ensure_ad_profile(user.id, project["id"])
+            return self.pipeboard.connect_url(provider_user, platform, with_query(return_to, ads="returned", platform=platform))
+        except (PipeboardError, httpx.HTTPError) as error:
+            raise self.pipeboard_refusal(error) from error
+
+    def sync_ads(self, user: User, project_id: str) -> list[dict[str, Any]]:
+        """Match a project's ad accounts to what its Pipeboard user has connected on each platform, and list them.
+
+        An account newly listed becomes a row, one already a row takes its
+        name and currency again and no longer needs reconnecting, and one no
+        longer listed is forgotten. A platform whose listing its server
+        answers as an error (`NotConnected`) keeps its rows, marked as needing
+        reconnecting, since that answer cannot tell a sign-in that lapsed from
+        one never made. A new account past `MAX_AD_ACCOUNTS` is left at
+        Pipeboard and not listed. Where ads are off, or the project has no
+        Pipeboard user yet, only lists.
+
+        Raises:
+            Refused: 404 as `owned_project` does, and as `pipeboard_refusal` says.
+        """
+        project = self.owned_project(user, project_id)
+        provider_user = self.ad_profile(project["id"]) if self.config.ad_ways else None
+        if provider_user is None:
+            return [self.ad_view(row) for row in self.ad_rows(user.id, project["id"])]
+        found: dict[str, list[pipeboard.AdAccount] | None] = {}
+        for platform in pipeboard.PLATFORMS:
+            try:
+                found[platform] = self.pipeboard.accounts(provider_user, platform)
+            except NotConnected:
+                found[platform] = None
+            except (PipeboardError, httpx.HTTPError) as error:
+                raise self.pipeboard_refusal(error) from error
+        rows = self.ad_rows(user.id, project["id"])
+        room = MAX_AD_ACCOUNTS - len(rows)
+        now = datetime.now(timezone.utc).isoformat()
+        for platform, accounts in found.items():
+            kept = {row["external_id"]: row for row in rows if row["platform"] == platform}
+            if accounts is None:
+                for row in kept.values():
+                    if not row.get("needs_reconnect"):
+                        self.store.update("ad_accounts", {"needs_reconnect": True, "updated_at": now}, id=f"eq.{row['id']}")
+                continue
+            listed = {account.external_id: account for account in accounts}
+            for external_id, row in kept.items():
+                if external_id not in listed:
+                    self.store.delete("ad_accounts", id=f"eq.{row['id']}")
+                    room += 1
+        for platform, accounts in found.items():
+            kept = {row["external_id"]: row for row in rows if row["platform"] == platform}
+            for account in accounts or []:
+                row = kept.get(account.external_id)
+                changes = {"name": account.name, "currency": account.currency, "needs_reconnect": False}
+                if row is not None:
+                    if any(row.get(key) != value for key, value in changes.items()):
+                        self.store.update("ad_accounts", {**changes, "updated_at": now}, id=f"eq.{row['id']}")
+                elif room > 0:
+                    try:
+                        self.store.insert(
+                            "ad_accounts",
+                            {"user_id": user.id, "project_id": project["id"], "platform": platform,
+                             "external_id": account.external_id, "via": pipeboard.VIA, **changes},
+                        )
+                        room -= 1
+                    except Taken:
+                        pass
+        return [self.ad_view(row) for row in self.ad_rows(user.id, project["id"])]
+
+    def disconnect_ad(self, user: User, project_id: str, ad_id: str) -> None:
+        """Forget one of the ad accounts of one of the user's projects.
+
+        Pipeboard has no call that disconnects an account (`pipeboard.py`), so
+        only Moody's row goes, and the agent no longer reaches the account; a
+        sync while the sign-in stays at Pipeboard lists it again.
+
+        Raises:
+            Refused: 404 for a project that is not the user's, or an ad account it has none of.
+        """
+        project = self.owned_project(user, project_id)
+        rows = (
+            self.store.rows("ad_accounts", id=f"eq.{ad_id}", project_id=f"eq.{project['id']}", user_id=f"eq.{user.id}")
+            if is_id(ad_id)
+            else []
+        )
+        if not rows:
+            raise Refused(404, "No such ad account.")
+        self.store.delete("ad_accounts", id=f"eq.{rows[0]['id']}")
+
+    def ads_reach(self, user: User, project_id: str, platform: str) -> str:
+        """The Pipeboard user through which the agent reaches a platform for one of the user's projects.
+
+        Raises:
+            Refused: 400 for a platform Moody does not connect, 503 where ads are off, 404 for a project that is not
+                the user's, 409 where the project has no account of the platform connected.
+        """
+        self.require_ads(platform)
+        project = self.owned_project(user, project_id)
+        provider_user = self.ad_profile(project["id"])
+        if provider_user is None or not any(row["platform"] == platform for row in self.ad_rows(user.id, project["id"])):
+            raise Refused(
+                409, f"No {pipeboard.TITLES[platform]} account is connected in this project. The person connects one in "
+                "the Socials panel's Ads group."
+            )
+        return provider_user
+
+    def ad_accounts(self, user: User, project_id: str) -> list[dict[str, Any]]:
+        """The ad accounts connected in one of the user's projects, for its agent (`ad_view`); empty where none is.
+
+        Raises:
+            Refused: 503 where ads are off, 404 for a project that is not the user's.
+        """
+        self.require_ads()
+        return self.ads(user, project_id)
+
+    def ads_tools(self, user: User, project_id: str, platform: str) -> list[dict[str, Any]]:
+        """The tools of a platform's MCP server for a project: each one's name, one line on it, and whether it is read-only.
+
+        Raises:
+            Refused: as `ads_reach` does, and as `pipeboard_refusal` says.
+        """
+        provider_user = self.ads_reach(user, project_id, platform)
+        try:
+            return self.pipeboard.tools(provider_user, platform)
+        except (PipeboardError, httpx.HTTPError) as error:
+            raise self.pipeboard_refusal(error) from error
+
+    @staticmethod
+    def ad_tool_name(tool: str) -> str:
+        """A tool's name as the agent gave it, where it is one a server could have.
+
+        Raises:
+            Refused: 400 for one that is not.
+        """
+        if not isinstance(tool, str) or not pipeboard.TOOL_NAME.fullmatch(tool):
+            raise Refused(400, "Name a tool as the platform's tools list it.")
+        return tool
+
+    def ads_schema(self, user: User, project_id: str, platform: str, tool: str) -> dict[str, Any]:
+        """One tool of a platform's MCP server for a project: its description, what it takes, and whether it is read-only.
+
+        Raises:
+            Refused: 400 for a name no tool could have, 404 for a tool the server does not list, as `ads_reach`
+                does, and as `pipeboard_refusal` says.
+        """
+        self.ad_tool_name(tool)
+        provider_user = self.ads_reach(user, project_id, platform)
+        try:
+            return self.pipeboard.schema(provider_user, platform, tool)
+        except (PipeboardError, httpx.HTTPError) as error:
+            raise self.pipeboard_refusal(error) from error
+
+    def ads_read_only(self, user: User, project_id: str, platform: str, tool: str) -> bool:
+        """Whether a tool of a platform's MCP server reads and changes nothing (`pipeboard.read_only`).
+
+        Raises:
+            Refused: as `ads_schema` does.
+        """
+        return bool(self.ads_schema(user, project_id, platform, tool)["read_only"])
+
+    def ads_call(self, user: User, project_id: str, platform: str, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        """Run a tool of a platform's MCP server for a project's own Pipeboard user; its text and whether it failed.
+
+        The user is the project's, read here, never one the caller names.
+        Whether the call needed the person's approval is the caller's to have
+        asked (`ads_read_only`).
+
+        Raises:
+            Refused: 400 for a name no tool could have or arguments that are not an object or weigh more than
+                `AD_ARGUMENTS_MOST_BYTES`, as `ads_reach` does, and as `pipeboard_refusal` says.
+        """
+        self.ad_tool_name(tool)
+        if not isinstance(arguments, dict):
+            raise Refused(400, "A tool's arguments are an object.")
+        if len(json.dumps(arguments, default=str)) > AD_ARGUMENTS_MOST_BYTES:
+            raise Refused(400, f"A tool's arguments carry at most {AD_ARGUMENTS_MOST_BYTES // 1024} KiB.")
+        provider_user = self.ads_reach(user, project_id, platform)
+        try:
+            return self.pipeboard.call(provider_user, platform, tool, arguments)
+        except (PipeboardError, httpx.HTTPError) as error:
+            raise self.pipeboard_refusal(error) from error
 
     # Jobs
 

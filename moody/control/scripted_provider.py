@@ -27,7 +27,12 @@ carry `raw` in place of an input, the text a model wrote that is not JSON.
 A failure (`Reply.error`) is a `ProviderError` of the kind it names, in the
 SDK's spelling or the provider's, raised before the reply or after `after`
 of its blocks. Subagents and the summary of a compaction are scripted apart,
-by a piece of the system prompt their requests carry (`script_agent`).
+by a piece of the system prompt their requests carry (`script_agent`). So is
+the line a turn writes at once for a message sent while it works
+(`replying.py`, by `REPLY_MARK`), which a turn asks for beside its own
+requests: where a test scripts none, the request fails as a provider that
+does not answer and is not recorded, so the turn writes no line and the
+agent's own script is not touched.
 """
 
 from __future__ import annotations
@@ -40,6 +45,7 @@ from typing import Any, AsyncIterator, Callable
 import anyio
 
 import scripted_loop
+from replying import REPLY_SYSTEM
 from providers import (
     Began,
     Called,
@@ -115,6 +121,10 @@ def failing(kind: str, retry_after: float | None = None, after: int | None = Non
     return Reply(content=[], error=kind, retry_after=retry_after, after=after)
 
 
+# A piece of the system prompt every request for a reply at once carries (`replying.REPLY_SYSTEM`)
+REPLY_MARK = REPLY_SYSTEM.split("{brand}")[1].split(".")[0]
+
+
 class ScriptedProvider:
     """A provider whose model is a script: the factory's answer for every model, recording what each request was."""
 
@@ -162,6 +172,8 @@ class ScriptedProvider:
             ProviderError: The reply is scripted as a failure.
             RuntimeError: The script has no reply left for the request.
         """
+        if REPLY_MARK in request.system and not self.agent_steps.get(REPLY_MARK):
+            raise ProviderError("overloaded", "no reply at once is scripted")
         self.requests.append(replace(request, messages=copy.deepcopy(request.messages)))
         steps = self.queue(request)
         if not steps:

@@ -52,6 +52,8 @@
  * named it, and goes with its project, and that one connected before it was its project's moves to its account's most
  * recently updated project, or goes where the account has none, that a project holds one Instagram, TikTok,
  * YouTube, and X account each, through Upload-Post and with no credential, where a Discord social holds its webhook,
+ * that a project has one Pipeboard user and connects each Meta Ads and Google Ads account once, apart from its
+ * socials, both going with it,
  * that a signed-out visitor's first reply is admitted under its caps per network and on the day's dollars and claimed
  * once, only by its secret and into its account's project, that the sign-up credits are granted once per inbox and to
  * a few inboxes a day per network, an invite's credits still winning, and every account from before keeping what it
@@ -817,6 +819,36 @@ check("a project connects one X account through Upload-Post, holding no credenti
 check("twitter is no network there is: X is called x",
   /check constraint/.test(await refused(uploadPost, [A, pb.id, "twitter", "Mara", "upload-post", "1446000004", "", ""]) ?? ""));
 
+// A project's ad accounts, through its one Pipeboard user, apart from its socials.
+const pa3 = await one("insert into projects (user_id,name,discipline) values ($1,'Ads','media') returning *", [A]);
+const adProfile = "insert into ad_profiles (project_id, user_id, provider_user_id) values ($1,$2,$3)";
+check("a project has one Pipeboard user, named",
+  (await refused(adProfile, [pa3.id, A, "pbu_1"])) === null
+  && /duplicate key/.test(await refused(adProfile, [pa3.id, A, "pbu_2"]) ?? "")
+  && /check constraint/.test(await refused(adProfile, [pa.id, A, ""]) ?? ""));
+const ad = "insert into ad_accounts (project_id, user_id, platform, external_id, name, currency) values ($1,$2,$3,$4,$5,$6)";
+check("a project connects Meta Ads and Google Ads accounts through Pipeboard, needing no reconnect at first",
+  (await refused(ad, [pa3.id, A, "meta", "act_1", "Mara Films", "USD"])) === null
+  && (await refused(ad, [pa3.id, A, "meta", "act_2", "", ""])) === null
+  && (await refused(ad, [pa3.id, A, "google", "123", "Search", "GBP"])) === null
+  && (await one("select via, needs_reconnect from ad_accounts where external_id = 'act_1'")).via === "pipeboard"
+  && (await one("select needs_reconnect from ad_accounts where external_id = 'act_1'")).needs_reconnect === false);
+check("an ad account is connected once per project and platform, and may be in another project too",
+  /duplicate key/.test(await refused(ad, [pa3.id, A, "meta", "act_1", "Again", "USD"]) ?? "")
+  && (await refused(ad, [pa.id, A, "meta", "act_1", "Mara Films", "USD"])) === null);
+check("an ad account is of a platform there is, through Pipeboard alone, and has an id",
+  /check constraint/.test(await refused(ad, [pa3.id, A, "tiktok", "t1", "", ""]) ?? "")
+  && /check constraint/.test(await refused(ad, [pa3.id, A, "meta", "", "", ""]) ?? "")
+  && /check constraint/.test(await refused(
+    "insert into ad_accounts (project_id, user_id, platform, external_id, via) values ($1,$2,'meta','act_5','upload-post')", [pa3.id, A]) ?? ""));
+check("an ad account belongs to a project", /null value|not-null/.test(await refused(ad, [null, A, "meta", "act_6", "", ""]) ?? ""));
+check("no ad account is a social", (await one("select count(*)::int n from social_accounts where external_id in ('act_1', '123')")).n === 0);
+await db.query("delete from projects where id = $1", [pa3.id]);
+check("a project's ad accounts and Pipeboard user go with it, and no other project's",
+  (await one("select count(*)::int n from ad_accounts where project_id = $1", [pa3.id])).n === 0
+  && (await one("select count(*)::int n from ad_profiles where project_id = $1", [pa3.id])).n === 0
+  && (await one("select count(*)::int n from ad_accounts where project_id = $1", [pa.id])).n === 1);
+
 // A signed-out visitor's first reply: admitted under the caps, claimed once into its account's project.
 const admit = "select * from moody_guest_admit($1,'h-secret',$2,'media','',$3,$4,$5,$6)";
 const g1 = await one(admit, ["net-1", "a lighthouse", 2, 3, 1, 0.3]);
@@ -946,7 +978,7 @@ for (const role of ["anon", "authenticated"]) {
   check(`${role} sees no api key rows`, (await one("select count(*)::int n from api_keys")).n === 0);
   for (const table of ["projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "invites",
     "connector_usage", "connector_daily", "connector_resources", "margins", "credit_ledger", "fal_prices", "social_accounts",
-    "guest_replies", "guest_admissions", "signup_grants", "license_acceptances"]) {
+    "ad_profiles", "ad_accounts", "guest_replies", "guest_admissions", "signup_grants", "license_acceptances"]) {
     check(`${role} sees no ${table} rows`, (await one(`select count(*)::int n from ${table}`)).n === 0);
   }
   check(`${role} cannot start a turn`, /permission denied/.test(await refused("select moody_begin_turn($1,$2,'x',120)", [pa.id, A]) ?? "")

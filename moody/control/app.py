@@ -113,6 +113,7 @@ MODULES = (
     "account_secrets.py",
     "socials.py",
     "uploadpost.py",
+    "pipeboard.py",
     "billing.py",
     "api.py",
     "admin.py",
@@ -126,6 +127,7 @@ MODULES = (
     "provider_openrouter.py",
     "models.py",
     "naming.py",
+    "replying.py",
     "guest.py",
     "transcript.py",
     "definitions.py",
@@ -322,6 +324,7 @@ def config() -> Any:
         discord_client_id=os.environ.get("DISCORD_CLIENT_ID", ""),
         discord_client_secret=os.environ.get("DISCORD_CLIENT_SECRET", ""),
         upload_post_key=os.environ.get("UPLOAD_POST_API_KEY", ""),
+        pipeboard_key=os.environ.get("PIPEBOARD_PARTNER_KEY", ""),
         secret_key=os.environ.get("MOODY_SECRET_KEY", ""),
         team_emails=frozenset(
             email.strip().lower() for email in os.environ.get("MOODY_TEAM_EMAILS", "").split(",") if email.strip()

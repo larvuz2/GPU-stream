@@ -63,16 +63,20 @@
  * owners were asked for, or `failed`), the Epic connection's with `?epic=connected` or
  * `?epic=failed`, Discord's with `?social=connected&social_id=` and the social it made, or
  * `?social=failed`, and a hosted sign-in page's (Instagram, TikTok, YouTube, X) with
- * `?social=returned&network=` and the network; each is read once and dropped from the address. The
- * demo takes those returns too, holding the social Discord's names and connecting an account of the
- * network a hosted page's names, so each round trip can be shown without the network.
+ * `?social=returned&network=` and the network, and the ads service's hosted page (Meta Ads, Google
+ * Ads) with `?ads=returned&platform=` and the platform; each is read once and dropped from the
+ * address. The demo takes those returns too, holding the social Discord's names and connecting an
+ * account of the network or the platform a hosted page's names, so each round trip can be shown
+ * without the network. `?demo=ads` is the film with a Meta Ads and a Google Ads account connected,
+ * the Google one needing a new sign-in, and `?demo=ads-connect` the film with the connect dialog
+ * open on Meta Ads' step as the page opens.
  * @module
  */
 import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../styles.css';
 import './studio.css';
-import { createControlPlane, isHostedNetwork, type ControlPlane } from '../lib/api';
+import { createControlPlane, isAdPlatform, isHostedNetwork, type ControlPlane } from '../lib/api';
 import { apiUrl } from '../lib/env';
 import { createGuestService } from '../lib/guest';
 import type { Session as AuthSession, SupabaseClient } from '@supabase/supabase-js';
@@ -105,6 +109,8 @@ import {
 } from './lastKnown';
 import { Studio, StudioShell } from './Studio';
 import {
+  AD_PLATFORM_PARAMETER,
+  ADS_RESULT_PARAMETER,
   EPIC_RESULT_PARAMETER,
   GITHUB_RESULT_PARAMETER,
   PROJECT_PARAMETER,
@@ -167,16 +173,21 @@ function takeEpicReturn(parameters: URLSearchParams): EpicReturn {
 
 /**
  * Reads, and drops from the address, the outcome of a return from Discord's page or a hosted
- * sign-in page.
+ * sign-in page, a social network's or the ads service's.
  *
  * @param parameters The page's query parameters.
- * @returns The outcome, or `null` when the page was not opened by either. A return that says it
+ * @returns The outcome, or `null` when the page was not opened by any. A return that says it
  *   connected but names no social is taken as a failure, since there is nothing to show; a return
- *   from a hosted sign-in page says only which network it came back from, what was connected
- *   there being the control plane's to read, and one naming a network this page does not connect
- *   that way is not taken.
+ *   from a hosted sign-in page says only which network or ad platform it came back from, what was
+ *   connected there being the control plane's to read, and one naming a network or a platform this
+ *   page does not connect that way is not taken.
  */
 function takeSocialReturn(parameters: URLSearchParams): SocialReturn {
+  const ads = takeReturn(parameters, ADS_RESULT_PARAMETER);
+  const platform = takeReturn(parameters, AD_PLATFORM_PARAMETER);
+  if (ads === 'returned' && isAdPlatform(platform)) {
+    return { outcome: 'ads', platform };
+  }
   const value = takeReturn(parameters, SOCIAL_RESULT_PARAMETER);
   const id = takeReturn(parameters, SOCIAL_ID_PARAMETER);
   const network = takeReturn(parameters, SOCIAL_NETWORK_PARAMETER);
@@ -257,7 +268,10 @@ async function boot(show: (page: ReactNode) => void): Promise<void> {
     const scene = parameters.get(DEMO_PARAMETER);
     const [{ createDemoControlPlane, DEMO_EMAIL }, { DemoScreen }, { createDemoGuestService, DEMO_GUEST_PROMPT }] =
       await Promise.all([import('./demo'), import('./DemoScreen'), import('./demoGuest')]);
-    const socialReturned = takeSocialReturn(parameters);
+    // Where no return came back, the scene's connect dialog opens on Meta Ads' step as a return opens the dialog.
+    const socialReturned: SocialReturn =
+      takeSocialReturn(parameters) ??
+      (scene === 'ads-connect' ? { outcome: 'open', start: { step: 'ad', platform: 'meta', reconnect: false } } : null);
     const guest = createDemoGuestService(scene);
     const githubReturned = takeGitHubReturn(parameters);
     const epicReturned = takeEpicReturn(parameters);

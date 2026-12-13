@@ -300,6 +300,22 @@ export interface SocialNetwork {
   status: string;
 }
 
+/**
+ * An ad platform a project's agent can read and manage campaigns on, as the Socials panel's Ads
+ * group offers it.
+ *
+ * Which ways a deployment can connect it are the control plane's to say (`Health.ads`); the catalog
+ * says only which platforms there are, in the order they are offered, and which are open yet.
+ */
+export interface AdPlatformEntry {
+  /** The identifier an ad account names its platform by, and its mark's (`studio/SocialMarks.tsx`). */
+  id: string;
+  /** The platform's name, such as "Meta Ads". */
+  name: string;
+  /** `available` for a platform that can be connected, `soon` for one that is only announced. */
+  status: string;
+}
+
 /** One of the values a setting of kind `choice` offers. */
 export interface SettingOption {
   /** The value the control plane keeps. */
@@ -465,6 +481,8 @@ export interface Catalog {
   margins: MarginItem[];
   /** The networks the Socials panel offers, in the order it offers them. */
   socials: SocialNetwork[];
+  /** The ad platforms the Socials panel's Ads group offers, in the order it offers them; none where the catalog lists none. */
+  ads?: AdPlatformEntry[];
   /**
    * Pixel icons by name, each twelve rows of twelve cells written as `0` and `1`. A discipline's
    * kinds name theirs here, and the control plane puts the rows on the card that asks the kind.
@@ -615,6 +633,19 @@ export function findApp(id: string): CatalogApp | undefined {
  */
 export function findSocialNetwork(id: string): SocialNetwork | undefined {
   return catalog.socials.find((network) => network.id === id);
+}
+
+/** The ad platforms the Socials panel's Ads group offers, in the catalog's order. */
+export const adPlatforms: readonly AdPlatformEntry[] = catalog.ads ?? [];
+
+/**
+ * Looks an ad platform up by its identifier.
+ *
+ * @param id The platform's identifier, as an ad account names it.
+ * @returns The platform, or `undefined` for one the catalog does not list.
+ */
+export function findAdPlatform(id: string): AdPlatformEntry | undefined {
+  return adPlatforms.find((platform) => platform.id === id);
 }
 
 /**

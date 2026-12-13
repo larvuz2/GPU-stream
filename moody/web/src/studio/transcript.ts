@@ -173,6 +173,8 @@ export type TranscriptItem =
       tool: string;
       title: string;
       detail: string;
+      /** Whether a lasting answer is offered: not for a tool that asks every time. */
+      lasting: boolean;
       /** How it ended, or `null` while the agent still waits. */
       outcome: ApprovalOutcome | null;
       first: boolean;
@@ -621,6 +623,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
           tool: event.data.tool,
           title: event.data.title,
           detail: event.data.detail,
+          lasting: event.data.always !== false,
           outcome: null,
           first: false,
         });

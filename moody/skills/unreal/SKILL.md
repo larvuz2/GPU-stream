@@ -73,8 +73,11 @@ Python runs in it now.
 
 ## The Unreal engine
 
-- `engine_start` with `unreal` needs nothing else: no repository, no link. It starts on Builder
-  where the deployment has it, else on the cheapest machine Unreal fits (16 GB of memory or more).
+- `engine_start` with `unreal` needs nothing else: no tier, no repository, no link. It starts on
+  Builder where the deployment has it, else on the cheapest machine Unreal fits (16 GB of memory or
+  more). Never name a tier with a GPU yourself: the editor's machine is reached only through
+  `unreal_editor(action: "open")`, once the person agreed (below), and never to run git, a fetch, or
+  any command, all of which run on Builder for less.
   The machine has Unreal Engine 5.9 installed. A project has one Unreal engine at a time: a second
   start is refused, so use the one that runs.
 - The person needs no Epic account and no sign-in to use Unreal here; never ask them for one.
@@ -104,6 +107,13 @@ Python runs in it now.
   hang, which the log cannot tell apart), or `crashed` (with `fatal`, the line that says why);
   `detail` says it in a sentence. Tell the person that sentence in plain words and about how long,
   then go on; never wait blind.
+- **A start that runs past its minute is late, and you say so at once.** The status then says so
+  itself, with whether the log still moves, and gives no time. Tell the person in a line that the
+  project is slow to open and why, and what you will do meanwhile; never keep waiting on "a few
+  seconds more". Never start the editor's machine hoping it opens sooner: the editor there reads
+  the same project and loads its shaders besides, a stage that has run from under a minute to over
+  twenty, and stopping a late start to open it again on the same machine has repeated the wait. What
+  needs no picture from the editor is done on Builder meanwhile.
 - **A crashed or hung engine**: `selkies-modal-job stop unreal-editor` (the job's name on both
   machines), which returns once it is gone, then `unreal_open` with the path exactly as
   `unreal_projects` gives it. Never `pkill` or `killall` by name: the pattern matches the shell
@@ -420,6 +430,15 @@ thing, `fetch` it: it reads that asset and what it references (materials, textur
 animations, shared functions) from the branch without checking anything out, writes them into the
 project at their paths there so their references hold, and loads it. Never check out, switch, or
 download a whole branch for that, and never write a closure of your own.
+
+**Never give a project a whole game's Content.** Unreal indexes every asset under a project's
+`Content` folder before it answers, on every start until one finishes. So a small project whose
+`Content` is a link to, or a copy of, a repository's whole Content (tens of thousands of files)
+opens as slowly as the whole game, however little of it the work touches: one such project had not
+reached its first frame after 14 minutes on the editor's machine, nor answered after 5 on Builder,
+while a project holding only the thirteen files of the asset in question opened there in 25 seconds. To look at or check one asset, bring
+that asset and what it references into the open project with `fetch`, or copy those files into a
+small project of its own; never `ln -s` a Content folder.
 
 - A map, or anything large: `fetch ... --look`, started as a job (`selkies-modal-job start
   fetch -- selkies-modal-unreal-tool fetch /Game/Maps/MAP --branch BRANCH --look`). A map brings
