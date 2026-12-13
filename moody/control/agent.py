@@ -68,8 +68,9 @@ session could not be resumed) starts with a recap of the log (`recap`).
 
 A tool's definition is data (`tool`): beside its name, description, and input,
 it says what the agent looks like while the tool runs (`activity`, one of the
-catalog's `activities`, checked when an agent is made), whether it only reads,
-so the loop may run several at once, whether the person approves it first
+catalog's `activities`, checked when an agent is made), whether it only reads
+or depends on no other call of its step (a generation), so the loop may run
+several at once, whether the person approves it first
 (`approval`), and whether only the agent itself may call it, not a subagent.
 The loop checks every input against its tool's schema before the tool runs.
 A tool's result may end the turn (`Result.ends_turn`): `ask_user` writes its
@@ -370,6 +371,7 @@ from generation import (
     audio_arguments,
     audio_units,
     call_cost,
+    counted_cost,
     video_kilotokens,
     IMAGE_ASPECT_RATIOS,
     IMAGE_MODELS,
@@ -1134,6 +1136,7 @@ def tool(
     *,
     activity: str,
     reads: bool = False,
+    alongside: bool = False,
     approval: str | None = None,
     main_only: bool = False,
     always: bool = True,
@@ -1142,7 +1145,14 @@ def tool(
 
     `activity` is what the agent looks like while the tool runs, one of the
     catalog's `activities`. `reads` says the tool changes nothing, so the loop
-    may run it beside other such calls. `approval` is `ask` for a tool the
+    may run it beside other such calls. `alongside` says the same of a tool
+    that writes, where a call depends on no other call of its step and none
+    on it (`turn.ToolSpec.together`): what it writes is its own (a provider's
+    request, a charge under its own call, new files), and what it shares with
+    a call beside it is made safe where it is shared (the balance it
+    reserves against, `Turn.reserve`; an entry's media, `Sessions.store_media`;
+    an entry made by name, `Agent.save_target`). Neither says anything of
+    approval or spending. `approval` is `ask` for a tool the
     person approves before it runs. `main_only` keeps a tool to the agent
     itself: a subagent is not offered it. `always` is false for a tool that
     asks before every call whatever the person answered before: its approval
@@ -1155,6 +1165,7 @@ def tool(
         "input_schema": {"type": "object", "properties": properties, "required": required},
         "activity": activity,
         "read_only": reads,
+        "alongside": alongside,
         "approval": approval,
         "main_only": main_only,
         "always": always,
@@ -1162,6 +1173,8 @@ def tool(
 
 
 STRING = {"type": "string"}
+# What a generation's references are told of the calls beside it, which run at once (`tool`'s `alongside`)
+SAME_STEP = "Generations of one step run at once: a result another call makes is a reference from the next step on."
 # The repository a GitHub tool acts in, among the project's linked ones (`Agent.repository`)
 REPO = {"type": "string", "description": "One of the linked repositories, as owner/name; the main one when left out."}
 STRINGS = {"type": "array", "items": {"type": "string"}}
@@ -1525,7 +1538,7 @@ TOOLS = [
             "references": {
                 **STRINGS,
                 "description": f"Library tags whose images to use, first first: at most {IMAGE_REFERENCES['best']} "
-                f"({IMAGE_REFERENCES['cheap']} with the cheap model; an endpoint's own limit otherwise).",
+                f"({IMAGE_REFERENCES['cheap']} with the cheap model; an endpoint's own limit otherwise). {SAME_STEP}",
             },
             "aspect_ratio": {"type": "string", "enum": list(IMAGE_ASPECT_RATIOS)},
             "resolution": {
@@ -1549,7 +1562,7 @@ TOOLS = [
             "look": LOOK,
         },
         ["prompt"],
-        activity="creating",
+        activity="creating", alongside=True,
     ),
     tool(
         "generate_video",
@@ -1566,7 +1579,7 @@ TOOLS = [
                 **STRINGS,
                 "description": f"Library tags to use as references, first first: at most {VIDEO_REFERENCES} on Seedance. "
                 "cinematic: up to 50 pictures, 10 clips of 2 to 45 seconds and 45 in all, billed as seconds it makes, "
-                "and 10 sounds (voices, wav or mp3) of 2 to 45 seconds and 45 in all.",
+                f"and 10 sounds (voices, wav or mp3) of 2 to 45 seconds and 45 in all. {SAME_STEP}",
             },
             "duration_seconds": {
                 "type": "integer",
@@ -1605,7 +1618,7 @@ TOOLS = [
             "look": LOOK,
         },
         ["prompt"],
-        activity="creating",
+        activity="creating", alongside=True,
     ),
     tool(
         "generate_audio",
@@ -1654,7 +1667,7 @@ TOOLS = [
             "save_to": SAVE_TO,
         },
         ["prompt", "kind"],
-        activity="creating",
+        activity="creating", alongside=True,
     ),
     tool(
         "fal_run",
@@ -3579,8 +3592,14 @@ class Turn:
         self.wrote = False
         # The engines this turn asked to stop, which the end of the turn does not raise as open again
         self.stopping: set[str] = set()
-        # The limits a refused call has shown the page this turn (`Agent.run_tool`), each once
+        # The limits a refused call has shown the page this turn (`Agent.limited`), each once, under their own lock, as
+        # calls that run at once may each meet one
         self.limits_shown: set[str] = set()
+        self.limits_lock = threading.Lock()
+        # What each spending call of this turn in flight is expected to cost, in credits, by its charge's reference
+        # (`reserve`), and the lock under which a reservation, the balance it is read against, and a charge are made
+        self.reserved: dict[str, float] = {}
+        self.spending = threading.Lock()
         # The subagent the tool running on this thread was called by, where it was one; the call running on it
         # (`call_id`), and what that call was charged, as its `tool_end` says (`charge`)
         self.actor = threading.local()
@@ -3675,13 +3694,17 @@ class Turn:
             return None
         call_id = getattr(self.actor, "call_id", None)
         reference = reference or self.call_reference()
-        try:
-            credits = self.sessions.price(item, cost_usd)
-            self.sessions.charge(self.user.id, item, cost_usd, project_id=self.project_id, reference=reference)
-        except Exception:
-            # Charging never breaks a turn; the operator settles the charge by its reference
-            log.warning("a charge of %s for %s (%s, $%.6f) failed", self.user.id, reference, item, cost_usd, exc_info=True)
-            return None
+        with self.spending:
+            # The charge takes the place of what the call reserved, in one step, so no call reserving meanwhile counts both
+            try:
+                credits = self.sessions.price(item, cost_usd)
+                self.sessions.charge(self.user.id, item, cost_usd, project_id=self.project_id, reference=reference)
+            except Exception:
+                # Charging never breaks a turn; the operator settles the charge by its reference
+                log.warning("a charge of %s for %s (%s, $%.6f) failed", self.user.id, reference, item, cost_usd, exc_info=True)
+                return None
+            finally:
+                self.reserved.pop(reference, None)
         if call_id is not None:
             self.noted(cost_usd, credits)
         return credits
@@ -3712,14 +3735,51 @@ class Turn:
         """Whether the person's credits are spent, so a call that spends is refused before it reaches a provider.
 
         The balance is read afresh, since the turn's own calls spend it as it
-        works; where it cannot be read, the call goes on, as a charge that
-        fails does.
+        works, less what the turn's spending calls in flight reserve
+        (`reserve`); where it cannot be read, the call goes on, as a charge
+        that fails does.
         """
+        with self.spending:
+            return self.left() <= 0
+
+    def left(self) -> float:
+        """The balance less what the turn's calls in flight reserve, read under `spending`; endless where it cannot be read."""
         try:
-            return self.sessions.balance(self.user.id) <= 0
+            balance = self.sessions.balance(self.user.id)
         except Exception:
             log.warning("the balance of %s could not be read", self.user.id, exc_info=True)
-            return False
+            return math.inf
+        return balance - sum(self.reserved.values())
+
+    def reserve(self, item: str, cost_usd: float | None) -> None:
+        """Count what the call running on this thread is expected to cost against the balance, or refuse it where none is left.
+
+        Calls of one step run at once (`turn.ToolSpec.together`), and each is
+        charged only once its provider has answered, so the balance a call
+        reads as it starts does not yet show what the calls beside it will
+        cost. Each generation reserves its estimate here, under one lock
+        with the balance it is read against, just before it reaches its
+        provider (`Agent.reserve`): a call is refused where the
+        balance less what the calls in flight reserve is spent, which is
+        where it would have been refused had they run one after another and
+        been charged their estimates. The reservation goes when the call is
+        charged (`charged`, in the same step as the charge) or ends
+        (`release`). A call whose estimate is not known reserves nothing and
+        is held to the rest, as any call was before.
+
+        Raises:
+            Refused: 402 where what is left (`left`) is spent.
+        """
+        credits = self.sessions.price(item, cost_usd) if cost_usd is not None and cost_usd > 0 else 0.0
+        with self.spending:
+            if self.left() <= 0:
+                raise Refused(402, OUT_OF_CREDITS_CALL)
+            self.reserved[self.call_reference()] = credits
+
+    def release(self) -> None:
+        """Drop what the call running on this thread reserved and was not charged: it failed, was stopped, or charged nothing."""
+        with self.spending:
+            self.reserved.pop(self.call_reference(), None)
 
     def unseen_work(self, seconds: float | None) -> None:
         """Count seconds of work in a machine engine the person has seen no picture of, or, given none, start again.
@@ -3997,7 +4057,14 @@ class Agent:
                 ),
                 prompt=prompt,
                 tools=[
-                    ToolSpec(name, definition["description"], definition["input_schema"], definition["activity"], definition["read_only"])
+                    ToolSpec(
+                        name,
+                        definition["description"],
+                        definition["input_schema"],
+                        definition["activity"],
+                        definition["read_only"],
+                        definition["alongside"],
+                    )
                     for name, definition in served.items()
                 ],
                 unasked=unasked,
@@ -4619,8 +4686,10 @@ class Agent:
         count again. Its pictures are held to what the model can be handed
         (`within_reach`), on both loops. A tool that spends is refused at a
         balance of nothing before it reaches its provider (`SPENDING_TOOLS`),
-        and what a call was charged (`Turn.charged`) is in its `tool_end` as
-        the provider's cost (`cost_usd`) and the credits (`credits`), and what
+        the balance less what the turn's calls in flight reserve
+        (`Turn.reserve`, released as the call ends), and what a call was
+        charged (`Turn.charged`) is in its `tool_end` as the provider's cost
+        (`cost_usd`) and the credits (`credits`), and what
         the result records for the operator (`Result.record`). A video
         needs a plan (`PLAN_TOOLS`, and the tools that refuse `PlanNeeded`
         themselves), and is refused before it reaches its provider too. What
@@ -4665,6 +4734,9 @@ class Agent:
                 # A tool that fails tells the model why, and the operator gets the traceback
                 traceback.print_exc()
                 result = Result(f"{type(error).__name__}: {error}", (str(error) or type(error).__name__)[:200], ok=False)
+            finally:
+                if name in SPENDING_TOOLS:
+                    turn.release()
             result.content = redacted(within_reach(result.content), turn.redact)
             result.summary = turn.redact(result.summary)
             ended = {"call_id": call_id, "ok": result.ok, "summary": result.summary, **(turn.actor.charge or {})}
@@ -4693,8 +4765,10 @@ class Agent:
             shown, told = PLAN_STOPPED, PLAN_NEEDED_CALL
         else:
             shown, told = CREDITS_NEEDED, OUT_OF_CREDITS_CALL
-        if shown["limit"] not in turn.limits_shown:
+        with turn.limits_lock:
+            first = shown["limit"] not in turn.limits_shown
             turn.limits_shown.add(shown["limit"])
+        if first:
             turn.event("error", dict(shown))
         return told
 
@@ -5257,17 +5331,37 @@ class Agent:
             raise Refused(503, "Image and video generation is not configured on this deployment.")
         return self.generator
 
+    def reserve(self, turn: Turn, endpoint: str, made: str, units: dict[str, float], times: int = 1) -> None:
+        """Reserve what `times` calls of an endpoint, each making `units`, are expected to cost (`Turn.reserve`).
+
+        The estimate is the endpoint's price times the units it counts
+        (`generation.counted_cost`), which asks fal nothing past the price
+        the call was just held to (`priced_first`), so a call waits on no
+        request of fal's to reserve; one whose units its price does not count
+        reserves nothing. It is charged under the item the call is
+        (`MADE_ITEMS`), before anything is kept or submitted.
+
+        Raises:
+            Refused: 402 as `Turn.reserve` does.
+        """
+        estimated = counted_cost(self.require_generator().price(endpoint), units)
+        turn.reserve(MADE_ITEMS[made], None if estimated is None else estimated * times)
+
     def save_target(self, turn: Turn, save_to: dict[str, Any] | None) -> dict[str, Any] | None:
         """The library entry results go to: by its tag, or made from a section and name; nothing for nothing.
 
-        It is found before anything is generated, so a wrong `save_to` costs no generation.
+        It is found before anything is generated, so a wrong `save_to` costs
+        no generation. It is found or made under the project's lock of the
+        library (`Sessions.library_lock`), so calls of one step that run at
+        once and name the same new entry make it once and share it.
 
         Raises:
             Refused: as `saved_entry` does.
         """
         if not save_to:
             return None
-        return self.saved_entry(turn, save_to) or self.new_entry(turn, save_to)
+        with self.sessions.library_lock(f"project:{turn.project_id}"):
+            return self.saved_entry(turn, save_to) or self.new_entry(turn, save_to)
 
     def saved_entry(self, turn: Turn, save_to: dict[str, Any]) -> dict[str, Any] | None:
         """The existing entry a `save_to` names by its tag, or nothing where it gives a section and a name for a new one.
@@ -5579,6 +5673,7 @@ class Agent:
                 IMAGE_PRESETS.get(model),
             )
             priced_first(generator, endpoint)
+            self.reserve(turn, endpoint, "image", {"image": float(count), "unit": float(count)})
             target = self.save_target(turn, save_to)
             ran = generator.run(endpoint, arguments, turn.alive, IMAGE_SECONDS)
             return self.endpoint_generated(turn, "image", endpoint, [ran], [url for _, _, url in chosen], target, told, look, {})
@@ -5594,6 +5689,7 @@ class Agent:
         text, urls = self.labeled(prompt, chosen)
         endpoint, arguments = image_arguments(model, text, urls["image"], aspect_ratio, count, (resolution or IMAGE_RESOLUTION).upper())
         priced_first(generator, endpoint)
+        self.reserve(turn, endpoint, "image", {"image": float(count), "unit": float(count)})
         target = self.save_target(turn, save_to)
         output, billed = generator.run(endpoint, arguments, turn.alive, IMAGE_SECONDS)
         made = len(output.get("images") or [])
@@ -5639,13 +5735,14 @@ class Agent:
                 given, input, preset,
             )
             priced_first(generator, endpoint)
+            known = {"second": float(duration_seconds)} if duration_seconds else {}
+            self.reserve(turn, endpoint, "video", {"video": 1.0, **known})
             target = self.save_target(turn, save_to)
             made_at, wait = str(arguments.get("resolution", "")), VIDEO_SECONDS
             if preset is not None:
                 made_seconds = float(duration_seconds or self.default_seconds(endpoint) or 0)
                 wait = preset.wait_seconds(made_seconds, made_at, VIDEO_SECONDS, VIDEO_WAIT_CEILING)
             ran = generator.run(endpoint, arguments, turn.alive, wait)
-            known = {"second": float(duration_seconds)} if duration_seconds else {}
             billed_as = None
             if preset is not None:
                 clips = sum(float(item.get("seconds") or 0) for _, item, _ in chosen if item["kind"] == "video")
@@ -5676,13 +5773,14 @@ class Agent:
         chosen = self.references(turn, references or [], VIDEO_REFERENCE_KINDS)
         text, urls = self.labeled(prompt, chosen)
         endpoint, arguments = video_arguments(model, text, urls, duration_seconds, aspect_ratio, resolution, audio)
-        priced_first(generator, endpoint)
-        target = self.save_target(turn, save_to)
-        output, billed = generator.run(endpoint, arguments, turn.alive, VIDEO_SECONDS)
         units = {"video": 1.0}
         if duration_seconds:
             units["second"] = float(duration_seconds)
             units["1000 token"] = video_kilotokens(resolution, aspect_ratio, duration_seconds)
+        priced_first(generator, endpoint)
+        self.reserve(turn, endpoint, "video", units)
+        target = self.save_target(turn, save_to)
+        output, billed = generator.run(endpoint, arguments, turn.alive, VIDEO_SECONDS)
         credits = turn.charged("videos", call_cost(generator, endpoint, billed, units))
         stem = ((target or {}).get("tag") or "video").lstrip("@")
         target, media, files = self.keep(turn, [output["video"]["url"]], target, stem)
@@ -5724,9 +5822,10 @@ class Agent:
             given = {"lyrics": lyrics, "instrumental": instrumental, "voice": voice, "style": style, "duration_seconds": seconds}
             endpoint, arguments, told, _ = self.endpoint_call(turn, "audio", model, "left out for the kind's own", prompt, [], (), given, input)
             priced_first(generator, endpoint)
+            known = {"1000 character": len(prompt) / 1000, **({"second": float(seconds), "minute": seconds / 60} if seconds else {})}
+            self.reserve(turn, endpoint, "audio", known, count)
             target = self.save_target(turn, save_to)
             runs, failed = self.takes(generator, endpoint, arguments, count, turn.alive)
-            known = {"1000 character": len(prompt) / 1000, **({"second": float(seconds), "minute": seconds / 60} if seconds else {})}
             result = self.endpoint_generated(turn, "audio", endpoint, runs, [], target, told, False, known, noun)
             return self.with_failed_takes(result, failed, count)
         if input:
@@ -5750,6 +5849,7 @@ class Agent:
             raise Refused(400, f"seconds is from {AUDIO_SECONDS[kind][0]:g} to {AUDIO_SECONDS[kind][1]:g} for kind {kind}.")
         endpoint, arguments = audio_arguments(kind, prompt, lyrics if sung else None, voice, style, seconds)
         priced_first(generator, endpoint)
+        self.reserve(turn, endpoint, "audio", audio_units(kind, prompt, seconds), count)
         target = self.save_target(turn, save_to)
         runs, failed = self.takes(generator, endpoint, arguments, count, turn.alive)
         outputs = [output for output, _ in runs]

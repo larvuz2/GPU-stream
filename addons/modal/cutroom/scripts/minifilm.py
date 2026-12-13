@@ -869,6 +869,11 @@ def card_chain(order: int, tier: Tier) -> str:
 def film_look(width: int, height: int) -> str:
     """The film look as a chain from `[cut]` to `[look]`, in Rec. 709 at limited range throughout.
 
+    RGB here is packed (`rgb24`), never planar: FFmpeg 8's conversion from
+    `yuv420p` to `gbrp` leaves the columns past the last multiple of 16
+    unwritten on the image's processors, which at 1080 wide is a band of 8
+    at the right edge that the tone then lifts to a flat color.
+
     - Tone, in RGB (`curves`): each channel's black lifted to about 5%, its
       white rolled off below full, red's highlights kept higher and blue's
       pulled down, so the light is warm and the shadows soft.
@@ -888,7 +893,7 @@ def film_look(width: int, height: int) -> str:
     """
     quarter = f"{even(width / 4)}:{even(height / 4)}"
     half = f"{even(width / 2)}x{even(height / 2)}"
-    to_rgb = "scale=in_color_matrix=bt709:in_range=tv,format=gbrp"
+    to_rgb = "scale=in_color_matrix=bt709:in_range=tv,format=rgb24"
     to_yuv = "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p"
     return (
         f"[cut]{to_rgb},"

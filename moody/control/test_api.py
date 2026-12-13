@@ -3743,8 +3743,10 @@ def test_engine_files_lists_the_project_folder_as_an_engine_sees_it(studio):
     commands = [command for _, command in launcher.commands]
     assert len(commands) == 4, "a path outside the folder never reaches the machine"
     assert all(command.startswith(f"cd {folder} ") for command in commands)
-    assert "find ./handoff/cadcraft-to-blender -mindepth 1 -maxdepth 1" in commands[0] and "find ./ -mindepth 1" in commands[1]
-    assert tools_shown(client, film["id"])[0] == ("Listing handoff/cadcraft-to-blender", "3 entries in handoff/cadcraft-to-blender", True)
+    # The reads of one step run at once, so the machine hears them in no set order
+    assert any("find ./handoff/cadcraft-to-blender -mindepth 1 -maxdepth 1" in command for command in commands)
+    assert any("find ./ -mindepth 1" in command for command in commands)
+    assert ("Listing handoff/cadcraft-to-blender", "3 entries in handoff/cadcraft-to-blender", True) in tools_shown(client, film["id"])
 
 
 # How a probe's ffprobe line ends, after the path of the file it reads
@@ -4658,10 +4660,11 @@ def test_unreal_assets_are_read_from_the_repository_by_their_names(studio):
 
     log = events(client, game["id"])["events"]
     titles = [e["data"]["title"] for e in log if e["kind"] == "tool_start"]
-    assert titles == ["Listing the Unreal project's assets", "Listing the Unreal project's animations",
-                      "Listing the Unreal project's assets in Content/Environment"]
-    ends = [e["data"]["summary"] for e in log if e["kind"] == "tool_end"]
-    assert ends[0].startswith("28 assets: 2 maps, 8 animations") and ends[1] == "8 animations"
+    # The reads of one step run at once, so they start in no set order
+    assert sorted(titles) == ["Listing the Unreal project's animations", "Listing the Unreal project's assets",
+                              "Listing the Unreal project's assets in Content/Environment"]
+    ends = {e["data"]["call_id"]: e["data"]["summary"] for e in log if e["kind"] == "tool_end"}
+    assert ends[everything["id"]].startswith("28 assets: 2 maps, 8 animations") and ends[animations["id"]] == "8 animations"
     assert github.refs == before and github.made_branches == [], "reading the team's repository changed nothing"
 
 
@@ -9192,8 +9195,8 @@ def test_fal_models_and_fal_model_read_fals_live_catalog_with_prices_and_the_too
     assert read["tool"] is None and "runs in real time" in read["cannot_run"]
     assert results[unknown["id"]]["is_error"] and results[unknown["id"]]["content"].startswith(
         f"fal has no endpoint 'openai/gpt-2.5'. Its closest: {TEXT_TO_IMAGE} (GPT Image 2.5 Flare Text to Image, text-to-image)")
-    starts = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start"]
-    assert [start["title"] for start in starts[:3]] == [
+    starts = {e["data"]["call_id"]: e["data"]["title"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_start"}
+    assert [starts[call["id"]] for call in (search, three_d, edit)] == [
         "Searching the models for gpt image 2.5", "Listing the text-to-3d models", f"Reading {EDIT}"]
 
     # Out of reach, the catalog says so, and the presets still run
@@ -11044,8 +11047,8 @@ def test_video_styles_is_listed_read_only_and_answers_a_lookup_by_words_and_by_i
     assert found[0]["skill"] == "code-film" and found[0]["recipe"]["signature"], "a code film carries the recipe its skill builds from"
     assert [style["id"] for style in json.loads(results[map_style["id"]]["content"])["styles"]] == ["mo-map"]
     assert results[wrong["id"]]["is_error"] and "filter by visual" in results[wrong["id"]]["content"]
-    summaries = [end["summary"] for end in ended(client, film["id"])]
-    assert summaries[0] == f"Video styles: {', '.join(style['name'] for style in found)}"
+    summaries = {end["call_id"]: end["summary"] for end in ended(client, film["id"])}
+    assert summaries[rainy["id"]] == f"Video styles: {', '.join(style['name'] for style in found)}"
 
 
 def test_a_project_created_with_a_style_keeps_it_and_an_unknown_style_is_refused(studio):

@@ -83,13 +83,14 @@ from test_api import (
     with_config,
     write_definitions,
 )
-from generation import Fal
+from generation import IMAGE_MODELS, Fal
 from scripted_fal import ScriptedFal
 from transcript import Transcript
 import turn as turn_module
 from turn import (
     ANSWER_FIRST,
     API_FAILURES,
+    CREDITS_NEEDED,
     CREDITS_STOPPED,
     OWN_KEY_REFUSED,
     PICTURE_NOTE,
@@ -343,6 +344,135 @@ def test_reads_in_one_reply_run_at_once_the_rest_alone_and_all_results_go_back_i
     plan, engines = calls[2]["id"], calls[3]["id"]
     assert max(place[("tool_end", calls[0]["id"])], place[("tool_end", calls[1]["id"])]) < place[("tool_start", plan)]
     assert place[("tool_end", plan)] < place[("tool_start", engines)], "a call that changes something runs alone, in its place"
+
+
+def results_by_call(studio: SimpleNamespace, loop: str) -> dict[str, str]:
+    """The text of each result the agent's newest request carried back, by the call it answers, on either loop."""
+    if loop == MOODY:
+        return {call: text_of(part) for call, part in answered(studio.provider.asked(AGENT_PROMPT)[-1]).items()}
+    last = next(kept for kept in reversed(studio.model.requests[-1]["messages"]) if kept["role"] == "user")
+    return {
+        block["tool_use_id"]: "".join(piece.get("text", "") for piece in block["content"])
+        for block in last["content"] if block.get("type") == "tool_result"
+    }
+
+
+def test_generations_of_one_step_run_at_once_on_both_loops_each_result_on_its_own_call_and_each_charged_once(moody):
+    client, store, fal = moody.client, moody.store, moody.fal
+    store.profiles[ALICE.id]["credits"] = 10_000
+    shots = 6
+    together = threading.Barrier(shots, timeout=10)
+    flight = {"now": 0, "most": 0}
+    counting = threading.Lock()
+    answer = fal.result
+
+    def run(model: str, arguments: dict[str, Any], alive: Callable[[], bool], limit_seconds: float) -> tuple[dict[str, Any], None]:
+        with counting:
+            flight["now"] += 1
+            flight["most"] = max(flight["most"], flight["now"])
+        try:
+            # Every shot waits here for the others: run one after another, the first waits out the barrier and all fail
+            together.wait()
+            made = answer(model, arguments)
+        finally:
+            with counting:
+                flight["now"] -= 1
+        shot = int(arguments["prompt"].split()[-1])
+        return {**made, "video": {"url": f"https://fal.example.test/files/shot-{shot}.mp4"}, "seed": shot}, None
+
+    fal.run = run
+    calls: dict[str, list[dict[str, Any]]] = {}
+
+    def scenario(loop: str, model: Loop, film: dict[str, Any]) -> None:
+        flight["most"] = 0
+        calls[loop] = [
+            use("generate_video", prompt=f"Shot {n}", duration_seconds=5, save_to={"section": "Shots", "name": f"Shot {n}", "tag": f"@shot{n}"})
+            for n in range(1, shots + 1)
+        ]
+        model.script(reply(say("Six shots."), *calls[loop]), reply(say("Made.")))
+        message(client, film["id"], "Six shots")
+        assert flight["most"] == shots, f"all six were in flight at once on {loop}"
+
+    logs = played(moody, scenario)
+    assert kinds_of(logs[MOODY]) == kinds_of(logs[CLAUDE_SDK])
+    ledger = list(store.tables["credit_ledger"].values())
+    for loop, log in logs.items():
+        ends = {e["data"]["call_id"]: e["data"] for e in log if e["kind"] == "tool_end"}
+        told = results_by_call(moody, loop)
+        (turn_id,) = {e["turn_id"] for e in log if e["kind"] == "usage"}
+        for n, call in enumerate(calls[loop], start=1):
+            end = ends[call["id"]]
+            assert end["ok"] and f"saved to @shot{n}" in end["summary"], "the page shows each shot on its own call"
+            assert f'"seed": {n}' in told[call["id"]] and f'"saved_to": "@shot{n}"' in told[call["id"]], "the model too"
+            charged = [row for row in ledger if row["reference"] == f"tool:{turn_id}:{call['id']}"]
+            assert len(charged) == 1 and -charged[0]["delta"] == pytest.approx(end["credits"]), "each call charged once, as it says"
+    for film in moody.films.values():
+        entries = {row["tag"]: row for row in store.tables["assets"].values() if row["project_id"] == film["id"]}
+        assert all(len(entries[f"@shot{n}"]["media"]) == 1 for n in range(1, shots + 1)), "each shot kept in its own entry"
+
+
+def test_generations_of_one_step_that_save_to_one_new_entry_make_it_once_and_keep_every_result_on_both_loops(moody):
+    client, store, fal = moody.client, moody.store, moody.fal
+    store.profiles[ALICE.id]["credits"] = 10_000
+    takes = 6
+    together = threading.Barrier(takes, timeout=10)
+    answer, rows = fal.result, store.rows
+
+    def run(model: str, arguments: dict[str, Any], alive: Callable[[], bool], limit_seconds: float) -> tuple[dict[str, Any], None]:
+        together.wait()
+        return answer(model, arguments), None
+
+    def slow_rows(table: str, **filters: Any) -> list[dict[str, Any]]:
+        # A read of the library answers a moment after it was taken, as the database's does, so calls at once read the
+        # same entry before any of them writes it
+        found = rows(table, **filters)
+        if table == "assets":
+            time.sleep(0.05)
+        return found
+
+    fal.run, store.rows = run, slow_rows
+    saved = {"section": "Characters", "name": "Mara", "tag": "@mara"}
+
+    def scenario(loop: str, model: Loop, film: dict[str, Any]) -> None:
+        model.script(reply(*(use("generate_image", prompt=f"Mara, take {n}", save_to=saved) for n in range(takes))), reply(say("Six.")))
+        message(client, film["id"], "Six of Mara")
+
+    logs = played(moody, scenario)
+    for loop, film in moody.films.items():
+        assert all(e["data"]["ok"] for e in logs[loop] if e["kind"] == "tool_end")
+        (mara,) = [row for row in store.tables["assets"].values() if row["project_id"] == film["id"]]
+        assert mara["tag"] == "@mara" and len(mara["media"]) == takes, f"one entry, every take kept, on {loop}"
+
+
+def test_spending_calls_started_together_are_held_to_the_balance_as_if_they_ran_one_after_another_on_both_loops(moody):
+    client, store, fal = moody.client, moody.store, moody.fal
+    price = moody.sessions.price("images", fal.cost(IMAGE_MODELS["best"][0], {"image": 1}))
+    answer = fal.result
+
+    def run(model: str, arguments: dict[str, Any], alive: Callable[[], bool], limit_seconds: float) -> tuple[dict[str, Any], None]:
+        # Long enough that every call of the step has started before the first is charged
+        time.sleep(0.3)
+        return answer(model, arguments), None
+
+    fal.run = run
+    made: dict[str, int] = {}
+
+    def scenario(loop: str, model: Loop, film: dict[str, Any]) -> None:
+        # Two and a half pictures' worth: one after another, the third takes the half that is left and the fourth is refused
+        store.profiles[ALICE.id]["credits"] = 2.5 * price
+        before = len(fal.calls)
+        model.script(reply(*(use("generate_image", prompt=f"Lamp {n}") for n in range(4))), reply(say("Three.")))
+        message(client, film["id"], "Four lamps")
+        made[loop] = len(fal.calls) - before
+
+    logs = played(moody, scenario)
+    assert made == {CLAUDE_SDK: 3, MOODY: 3}, "the balance less what the calls in flight reserve admits three"
+    for log in logs.values():
+        ends = [e["data"] for e in log if e["kind"] == "tool_end"]
+        assert sorted(end["ok"] for end in ends) == [False, True, True, True]
+        assert [e["data"] for e in log if e["kind"] == "error"] == [CREDITS_NEEDED], "the limit is shown once"
+    pictures = [row for row in store.tables["credit_ledger"].values() if row["reason"] == "images"]
+    assert len(pictures) == 6 and -sum(row["delta"] for row in pictures) == pytest.approx(2 * 2.5 * price), "no more than was held"
 
 
 def test_a_step_the_person_approves_is_asked_refused_and_approved_and_a_spend_is_not_asked_the_same_on_both_loops(moody):
