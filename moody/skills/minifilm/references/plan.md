@@ -25,16 +25,16 @@ for one film. Every path below is relative to the project's folder.
 minifilm/<slug>/plan.json            the film: people, shots, lines, music
 minifilm/<slug>/refs/cast.png        the chosen cast sheet; refs/<id>.png, one a person, cut from it
 minifilm/<slug>/shots/s01.png ...    one still a shot
-minifilm/<slug>/clips/s01.mp4 ...    one clip a moving shot; none for a still shot
+minifilm/<slug>/clips/s01.mp4 ...    one clip a shot; none for the last picture where it is a still
 minifilm/<slug>/vo/s03.wav ...       one take a line, named by the shot it plays over
 minifilm/<slug>/music/score.wav      the score, if there is one (the music model makes WAV)
-minifilm/<slug>/out/video.mp4        the film; out/cover.jpg its cover; out/preview.mp4 the quick pass
+minifilm/<slug>/out/video.mp4        the film; out/cover.jpg its cover; out/preview.mp4 a quick pass after a change
 ```
 
 ## plan.json
 
-Write it with `workspace` once the person says "Make it", and keep it current: every later step
-reads it.
+Write it with `workspace` once the person says "Make it", run `check` on it in the same step,
+and keep it current: every later step reads it.
 
 ```json
 {
@@ -52,7 +52,7 @@ reads it.
   "shots": [
     {"id": "s01", "image": "Wide, through a rain-streaked diner window at night: the girl alone at the counter over a textbook", "motion": "Rain runs down the glass; she turns a page", "cast": ["girl"], "secs": 3.0, "amb": "rain"},
     {"id": "s03", "image": "Close on the cook setting a slice of pie on the counter, his scarred wrist toward the camera", "motion": "He slides the plate across and lifts his eyes", "cast": ["cook"], "secs": 3.0, "line": {"who": "cook", "text": "Kitchen made too much."}, "amb": "room"},
-    {"id": "s06", "image": "The wall above the grill, rows of pencil napkin drawings of the diner pinned up, nobody in the frame", "motion": "", "cast": [], "secs": 3.5, "still": true, "move": "push", "amb": "room"},
+    {"id": "s06", "image": "The wall above the grill, rows of pencil napkin drawings of the diner pinned up, nobody in the frame", "motion": "One drawing stirs in the fan's draft; the camera holds still", "cast": [], "secs": 3.5, "amb": "room"},
     {"id": "s07", "image": "The same wall, the drawings yellowed, half the stools stacked on the counter", "motion": "Dust turns in the lamplight", "cast": [], "secs": 3.0, "card": "twenty years later", "amb": "room"},
     {"id": "s14", "image": "Wide, through the rainy window: the old cook and the woman at the counter in warm light", "motion": "", "cast": ["old-cook", "woman"], "secs": 5.0, "still": true, "move": "pull", "title": true, "amb": "rain"}
   ]
@@ -65,17 +65,24 @@ reads it.
   it.
 - **`secs`** is 1.5 to 8. A shot with a line runs at least the take's length plus 0.4 seconds;
   `check` and `build` lengthen one that is shorter and say so.
-- **`still: true`** has no clip, and `move` (`push`, `pull`, `drift`, or `none`) is the camera
-  over the still; a moving shot's `move` is the edit's gentler drift over its clip.
+- **Every shot has a clip** made from its still, and `move` (`push`, `pull`, `drift`, or
+  `none`) is the edit's gentle camera over it. **`still: true`**, no clip and a wider camera
+  move over the still, is for the last picture alone, or nowhere: `check` and `build` refuse a
+  plan with more than one still, naming the shots to make clips of. **`asked_for_stills: true`**
+  at the top of the plan lifts that, only where the person asked for a film of stills in those
+  words.
 - **`line`** plays over that shot: `who` is a person's id, `text` the exact words of the take.
-- **`card`** is a small italic time card before the shot, never on the first shot: the film
-  opens on a picture, and `check` refuses a card there; **`title: true`** on the last shot sets
+- **`card`** is a small italic time card before the shot, on every jump in time (a flashback
+  and its return included, story.md), never on the first shot: the film opens on a picture, and
+  `check` refuses a card there; **`title: true`** on the last shot sets
   the title small and spaced; **`amb`** is the room sound, `rain`, `room`, or `none`.
 - **`music`** is left out for a film with room sound only; `align: "end"` ends the film on the
   piece's ending, `"start"` starts it with the film.
 - **`mark`**, optional: a short line set small and spaced at the bottom of every frame, the
   person's own studio or app name only.
-- The whole film is 20 to 90 seconds; aim for 35 to 65.
+- The whole film is 10 to 90 seconds: the length the person asked for, 35 to 65 where they
+  named none. `check` and `build` say so where the shot count is outside 5 to 16, and still
+  build it.
 
 ## Bringing files in
 
@@ -88,8 +95,8 @@ workspace(command="mkdir -p minifilm/slice/shots && cp 'library/slice-s03/01-<na
   description="Put the still of shot 3 in the film's folder")
 ```
 
-Use the path `engine_import` answered with; import several tags in one call and copy them in
-one command. The same for the cast sheet (`refs/cast.png`), each clip (`clips/sNN.mp4`), and
+Use the path `engine_import` answered with; import every tag of a step in one call and copy them
+all in one command. The same for the cast sheet (`refs/cast.png`), each clip (`clips/sNN.mp4`), and
 the score (`music/score.wav`, the WAV the music model makes; another format with `music.file` to match). A line is trimmed of the
 silence at both ends as it is converted, so the subtitle and the duck start with the voice:
 
@@ -109,26 +116,28 @@ workspace(command="cutroom minifilm build minifilm/slice", description="Make the
 ```
 
 1. **`check`**, after the plan is written and again after the lines land: the plan's problems
-   in plain sentences, or the timeline (each shot, its seconds, its line), the running time, and
-   the files still missing. Where it lengthens a shot to fit its line, write that length into
-   the plan's `secs` before the shot's clip is made.
+   in plain sentences, or the timeline (each shot, its seconds, its line), the running time, a
+   warning where the shot count is outside the format, and the files still missing. Where it
+   lengthens a shot to fit its line, write that length into the plan's `secs` before the shot's
+   clip is made. Where it says the film is mostly stills, make the clips it names; never answer
+   it by setting `asked_for_stills` on your own.
 2. **`refs`**, once the sheet is chosen and in `refs/cast.png`: casting.md.
 3. **`stills`**, once every still is in `shots/`: it names each still with bands or borders at
    its edges, by shot id, and writes a contact sheet. Look at the sheet with `preview(...,
-   look=true)` yourself, make again what redo.md says to, then show the person the sheet.
+   look=true)` yourself, make again together what redo.md says to, and show the person the
+   sheet as you send the clips, with no question.
 4. **The clips**, made and brought into `clips/`, are looked at together before the edit: a
    sheet of their frames, `cutroom sheet minifilm/slice/clips/s03.mp4 --every 1` for one clip,
    or `preview` of several clips with `look=true`.
-5. **`build --preview`**: a half-size, quick pass at `out/preview.mp4`. Show it with `preview`
-   and no `version`, say in a line that it is a quick pass, and ask "Make the film?" with "Make
-   it" and "Change something first".
-6. **`build`**, on their yes: `out/video.mp4` (1080 by 1920, H.264 and AAC) and `out/cover.jpg`.
+5. **`build`**, straight after the clips: `out/video.mp4` (1080 by 1920, H.264 and AAC) and
+   `out/cover.jpg`; no quick pass first and no question before it.
    Where it would run past the workspace's wait, start it as a job (`selkies-modal-job start
    film -- cutroom minifilm build minifilm/slice`, then `selkies-modal-job wait film`), said
    first. Then `preview(engine_id="workspace", path="minifilm/slice/out/video.mp4", caption="The
    Extra Slice", version="v1")`, and keep the film and its cover with `library_keep` in the
    `Mini film` section.
 
-A note on the film is a change to the plan or one file, then `build --preview` again: a shot
-longer or shorter is its `secs`; a new line is its take in `vo/`; a shot made again is its
-still, or its clip, replaced under the same name.
+A note on the film after it is delivered is a change to the plan or one file, then `build
+--preview`, a half-size quick pass at `out/preview.mp4`, to show the change, and `build` once
+they like it: a shot longer or shorter is its `secs`; a new line is its take in `vo/`; a shot
+made again is its still, or its clip, replaced under the same name.

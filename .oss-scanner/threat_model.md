@@ -172,7 +172,8 @@
   checks every thing of `game_world` is held to. The files are third-party content served to browsers: each GLB is
   parsed by Three.js's `GLTFLoader` in the studio's game frame and in a shared game's page, and each WebP picture is
   shown as an image in the studio. What enters the catalog is checked by the operator's publish
-  (`publish_catalog` in `moody/control/app.py`, run with `modal run`, never from a route): it reads a staging folder
+  (`publish_catalog` in `moody/control/app.py`, called on the deployed app by an operator, never from a route): it
+  reads a staging folder
   of the workspace Volume, mounted read-only, that must lie outside the people's own `users/` folders, and refuses
   the whole folder, uploading nothing, unless every id is a lowercase slug path, every pack's license is CC0, every
   file is a regular file inside the folder under its pack's own path once every link is followed, every model is a
@@ -180,6 +181,28 @@
   that needs a decoder the frame does not load), every picture a RIFF WebP, and every size within its bound. A
   model that passes can still be hostile to a parser it reaches; the frame that parses it holds no credential of
   Moody's beyond the studio page's own origin, as with any model the generators return.
+- Moody's catalog of video styles (`moody/control/styles.py`, its bundled copy `video_styles.json`; the migration
+  `20261221000000_video_styles.sql`; the agent's `video_styles`; the `style` field of `POST /v1/projects` and of
+  `POST /v1/guest/replies`): every style Moody can make, each with an example film, partly third-party (the code
+  films of cpp-3d-styles, MIT). The agent's lookup reads only the copy carried on the image and only reads: its
+  words are matched in memory (at most 200 characters), and a filter naming a group or a value the catalog has not
+  is a 400. A `style` sent to either route is looked up in that copy (`styles.by_id`) and refused with a 400 unless
+  it is a style there, before anything is made or a model is asked; only the catalog's own id is stored
+  (`projects.video_style`, `guest_replies.video_style`, both also held to the catalog's id form by a check), and it
+  reaches a model only as the catalog's own sentence for that style (`styles.first_turn`), never as the caller's
+  text. A claimed guest reply hands its style to the project that claims it, under the claim's own rules. The table
+  `video_styles` has row-level security on with no policy, and its functions (`moody_video_styles_search`,
+  `moody_video_style_words`) and the guest admission that takes the style (`moody_guest_admit`) are executable by
+  the service role alone, so a browser's keys reach none of them. The Storage bucket `styles` is public, so anyone
+  with a file's path reads it without signing in; it holds nothing but what an operator published, a WebP poster
+  and an MP4 clip per shown code film and the MIT notice, under a type list and a size bound where Storage has
+  them. What enters it is checked by the operator's publish (`publish_styles` in `moody/control/app.py`, called on
+  the deployed app, never from a route): it reads a staging folder of the workspace Volume, mounted read-only,
+  that must lie outside the people's own `users/` folders, and refuses the whole folder, uploading nothing, unless
+  every row has a style id of the catalog's form and its fields, no id is listed twice, the notice is there, and
+  every shown film's poster and clip lie at their own path inside the folder once every link is followed, within
+  their size bounds, and are a RIFF WebP and an MP4 by their headers. The clips are third-party media played by
+  the site's video element; a file that passes can still be hostile to a decoder it reaches.
 - Moody's posts on X in a reply (`moody/web/src/studio/rich/xpost.ts`, `XPost.tsx`): where the agent's answer links
   to a post on X, the studio page frames X's own embed of it, a third-party frame in the signed-in studio. The
   address the model wrote is only read: it counts only as an `http(s)` address on `x.com` or `twitter.com` (bare,
@@ -275,19 +298,36 @@
   from the skill's `kit.md` (`with_world_kit`, `addons/modal/skills/world_kit.py`), root's and read-only; the agent
   copies it into the project and runs it as any of the account's commands, and its build reads `three` and `esbuild`
   from the same pinned lock.
-- Moody's shaders (`moody/control/shaders.py`, `shader_raster.py`, `shader_player.html`; the agent's
-  `shader_check` and `shader_render`): GLSL the model writes, which a person's words or a file it read can steer,
-  is bundled with the vendored library of `moody/skills/shaders`, compiled by `glslangValidator`, and drawn by Mesa's
-  llvmpipe in a child Python (`-I`, the stdlib and ctypes alone). Both run as `nobody` with an empty environment
-  and their own process group, so they reach no secret of the deployment and no file of the worker's but their
-  temporary folder; GLSL has no file, socket, or process call, so the program itself reaches nothing outside its
-  frame. Their bounds: a source of 256 KB and a bundle of 768 KB, a compile of 30 seconds, a render of 300 seconds
-  in all with the process group killed past it (a clip whose measured frames would run past it is refused before it
-  is drawn), sides of 16 to 1920 pixels and at most 1920x1080, a clip of 0.5 to 20 seconds at 1 to 60 fps. ffmpeg
-  encodes the raw frames as it does for `look`. The player page is an artifact like any other (the same 1 MB, the
-  same sandboxed frame), its own CSP refusing every request (`default-src 'none'`, images only from `data:`), and a
-  render reads a shader only from an artifact of the turn's own project. Neither tool spends: each runs on the
-  turn's own worker.
+- Moody's shaders (`moody/control/shaders.py`, `shader_inputs.py`, `shader_raster.py`, `shader_player.html`; the
+  agent's `shader_check` and `shader_render`; the Modal function `shader_segment`): GLSL the model writes, which a
+  person's words or a file it read can steer, is bundled with the vendored library of `moody/skills/shaders`,
+  compiled by `glslangValidator`, and drawn by Mesa's llvmpipe in a child Python (`-I`, the stdlib and ctypes
+  alone). A shader is its image and up to 8 buffer passes, each its own program drawing into a floating-point
+  target of the frame's size or a fixed one of at most 4096 a side and 2048x2048 in all, run once (at most 64
+  iterations) or every frame (at most 16 runs a frame). Both run as `nobody` with an empty environment and their
+  own process group, so they reach no secret of the deployment and no file of the worker's but their temporary
+  folder; GLSL has no file, socket, or process call, so the program itself reaches nothing outside its frame.
+  Their bounds: a source of 256 KB and a bundle of 768 KB, a compile of 30 seconds, a render of 300 seconds in all
+  with the process group killed past it (a clip whose measured frames would run past it, across the renderers it
+  is split over, is refused before it is drawn), sides of 16 to 1920 pixels and at most 1920x1080, a clip of 0.5 to
+  60 seconds at 1 to 60 fps in up to 12 scenes. ffmpeg encodes the raw frames, joins the parts, and crossfades
+  scenes as it does for `look`, over files of the render's own making. A channel may read a library picture,
+  video, or sound by its tag (`Agent.shader_files`), and only from the turn's own project (`assets_by_tags`): a
+  tag of another project is not found. Each file is at most 64 MB, a picture at most 4096 a side and a video frame
+  at most 1920x1080; ffprobe and ffmpeg decode them as `nobody`, with an empty environment, `-protocol_whitelist
+  file`, in the render's folder, so a crafted file reaches the decoder and nothing past it; a sound is read for its
+  first 60 seconds and analyzed in pure Python. The player page is an artifact like any other (the same 1 MB, the
+  same sandboxed frame, its own CSP refusing every request where it is opened outside the studio). Its library
+  files reach it only as the artifact's `media` (`published_page`): the `artifact` event keeps their paths, which
+  are signed only when the project's owner reads its events (`GET /v1/projects/{id}/events`, `owned_project`) or
+  asks for links (`POST /v1/projects/{id}/links`), and the studio's frame policy lets the page load those exact
+  addresses and no other, as pictures and media without credentials; an artifact is not shared outside its
+  project, so no one who could not open the project's library sees its files through a page. A render reads a
+  shader only from an artifact of the turn's own project. Neither tool spends. A render's frames are drawn on the
+  turn's own worker, or, where the deployment offers it, on `shader_segment` containers of 8 CPUs (8 at once for
+  one clip): they are given no Secret and no Volume, and receive only the checked shader, its files' bytes and the
+  sound's analysis, and return the encoded parts through Modal's own call, with their network blocked, so code a model wrote runs there
+  with nothing to reach.
 - Moody's project naming (`moody/control/naming.py`, `Sessions.name_soon`, the Modal function `name_job`):
   `POST /v1/projects` takes an empty body, and a project made so carries the catalog's placeholder name and no
   discipline until its first message. That message's text (its first 4000 characters) then goes, beside the first
@@ -314,7 +354,9 @@
   wrong secret, another visitor's id, and an expired reply are the same 404. `POST /v1/projects` with that id and
   secret (a signed-in owner only) writes the prompt and reply as the new project's first two events and deletes
   the reply in the same statement (`moody_claim_guest_reply`), so a reply is claimed once, by whoever holds its
-  secret; a refused claim makes no project. A prompt steering that model can at worst make its own reply wrong.
+  secret; a refused claim makes no project. A prompt steering that model can at worst make its own reply wrong. A
+  `style` sent with the prompt is a catalog id or a 400 before the captcha is asked (the catalog of video styles,
+  above), and changes the fixed system prompt only by that style's own sentence.
 - Moody's sign-up and plans (`moody/control/service.py`, `Sessions.profile`, `Sessions.has_plan`,
   `moody_signup_grant`): sign-up is open to anyone Supabase Auth admits. A new account's free credits are granted
   once per inbox, the email lowercased with its `+tag` dropped and, for Gmail, its dots, keyed under
@@ -571,7 +613,8 @@ project carries (a `numpy.py`) is never imported in place of a library.
   of Epic's current license, or an acceptance recorded by anyone but the person (the agent included); one Moody
   account opening, closing, or handing over another's Unreal project; a catalog add
   that writes into another person's project or copies anything but a published piece of the `catalog` bucket; a
-  catalog publish that uploads a file from outside its staging folder; one Moody account or project reading or changing
+  catalog or video styles publish that uploads a file from outside its staging folder; a project or guest reply
+  storing a video style the catalog does not have; one Moody account or project reading or changing
   another's ad accounts, or reaching Pipeboard as another project's user; a campaign, budget, or bid change, or any
   spend, made through `ads` without the person's approval of that call.
 - Medium: another local account reaching the session through shared sockets or directories; a `headless_*` tool of

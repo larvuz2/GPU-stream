@@ -29,6 +29,13 @@
  * Google or an emailed link finds it, on this device or another. A sign-in that completes on the
  * page, as a password one does, hands the draft straight on.
  *
+ * A visitor who chose a style in the style library and wrote nothing yet (`styles/catalog.ts`, a
+ * link with `style` and no prompt) is first asked what the video is about, in Moody's words, with
+ * the style shown (`StyleQuestion.tsx`, which the signed-in studio asks with too), and answers in a
+ * message box ({@link GuestAnswer}). That answer is then their prompt, sent with the style, and
+ * everything above follows from it: the reply, then the sign-in. The question is the page's own, written before any request, so nothing
+ * is asked of the control plane, and no dialog comes up, until the visitor has answered.
+ *
  * {@link GuestHandover} is the signed-in studio's center while that reply becomes a project: it
  * shows the prompt and the reply, whole, while the project that claims them is made, waits for a
  * reply still being written before claiming it, and where the reply is gone (expired, failed,
@@ -36,8 +43,8 @@
  * visitor typed is lost.
  * @module
  */
-import { useEffect, useId, useRef, useState } from 'react';
-import { LogIn, Plus } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type SubmitEvent } from 'react';
+import { ArrowUp, LogIn, Plus } from 'lucide-react';
 import { AuthDialog, type AuthMode } from '../components/AuthDialog';
 import { DisciplineIcon } from '../components/DisciplineIcon';
 import { MoodyLogo } from '../components/Moody';
@@ -49,6 +56,8 @@ import { keepDraft, returnAddress, SEND_FIRST, type GuestStart, type ProjectDraf
 import { useMediaQuery } from './hooks';
 import { disciplineName } from './present';
 import { Prose } from './Prose';
+import { StyleOpening } from './StyleQuestion';
+import { useChosenStyle } from './useChosenStyle';
 import { SidebarButton } from './Workspace';
 
 /** How long after the reply's first words the sign-in dialog comes up. */
@@ -96,6 +105,8 @@ function openingOf(reply: string): string {
 
 /** Props of {@link GuestConversation}. */
 interface GuestConversationProps {
+  /** What Moody says before the visitor's prompt, or `null` for nothing: the question a chosen style opens on. */
+  opening: ReactNode;
   /** The visitor's prompt, or `null` where this device does not have it. */
   prompt: string | null;
   /** The reply so far, or `null` before its first words. */
@@ -115,12 +126,13 @@ interface GuestConversationProps {
  * @param props The component's props.
  * @returns The conversation's scrolling region.
  */
-function GuestConversation({ prompt, reply, writing, masked, thinking }: GuestConversationProps) {
+function GuestConversation({ opening, prompt, reply, writing, masked, thinking }: GuestConversationProps) {
   return (
     <div className="relative min-h-0 flex-1">
       <div className="conversation thin-scroll h-full overflow-y-auto">
         <div className="mx-auto w-full max-w-[46rem] px-4 pt-6 pb-8 sm:px-6">
           <ol className="grid grid-cols-1 gap-y-3" aria-label="Conversation">
+            {opening === null ? null : <AgentRow first>{opening}</AgentRow>}
             {prompt === null ? null : (
               <UserMessage
                 text={prompt}
@@ -181,6 +193,83 @@ function GuestHead({ discipline, onOpenSidebar }: GuestHeadProps) {
   );
 }
 
+/** Props of {@link GuestAnswer}. */
+interface GuestAnswerProps {
+  /**
+   * Called with the visitor's answer once they send it.
+   *
+   * @param text What they wrote, trimmed and not empty.
+   */
+  onSend: (text: string) => void;
+}
+
+/**
+ * Renders the message box a visitor answers the style's question in, as the studio's composer
+ * looks: Enter sends and Shift+Enter breaks the line. It takes the focus as it appears.
+ *
+ * @param props The component's props.
+ * @returns The form.
+ */
+function GuestAnswer({ onSend }: GuestAnswerProps) {
+  const [text, setText] = useState('');
+  const fieldId = useId();
+  const field = useRef<HTMLTextAreaElement>(null);
+  const answer = text.trim();
+
+  useEffect(() => {
+    field.current?.focus({ preventScroll: true });
+  }, []);
+
+  const send = (): void => {
+    if (answer !== '') {
+      onSend(answer);
+    }
+  };
+  const onSubmit = (event: SubmitEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    send();
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      send();
+    }
+  };
+
+  return (
+    <form
+      className="mx-auto w-full max-w-[46rem] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6"
+      onSubmit={onSubmit}
+    >
+      <div className="composer">
+        <label htmlFor={fieldId} className="sr-only">
+          What is your video about?
+        </label>
+        <textarea
+          ref={field}
+          id={fieldId}
+          rows={2}
+          value={text}
+          placeholder="Your idea, story, or script"
+          onChange={(event) => {
+            setText(event.target.value);
+          }}
+          onKeyDown={onKeyDown}
+        />
+        <div className="flex items-center gap-2 px-2.5 pb-2.5">
+          <p className="hidden pl-1.5 text-[0.6875rem] text-faint sm:block">
+            <kbd className="font-sans">Enter</kbd> to send · <kbd className="font-sans">Shift</kbd>+
+            <kbd className="font-sans">Enter</kbd> for a new line
+          </p>
+          <button type="submit" className="send-btn ml-auto" aria-label="Send" title="Send" disabled={answer === ''}>
+            <ArrowUp className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+}
+
 /** Props of {@link GuestStudio}. */
 interface GuestStudioProps {
   /** What the visitor typed, and the reply's key where one was already asked for. */
@@ -203,7 +292,13 @@ interface GuestStudioProps {
  * @param props The component's props.
  * @returns The page.
  */
-export function GuestStudio({ draft, service, demo, onSignedIn }: GuestStudioProps) {
+export function GuestStudio({ draft: linked, service, demo, onSignedIn }: GuestStudioProps) {
+  // The answer to the style's question, which stands for the prompt a style-only link did not carry.
+  const [answer, setAnswer] = useState<string | null>(null);
+  const draft = useMemo<ProjectDraft>(() => (answer === null ? linked : { ...linked, prompt: answer }), [linked, answer]);
+  const asking =
+    linked.style !== undefined && linked.guest === undefined && (linked.prompt ?? '').trim() === '' && answer === null;
+  const chosen = useChosenStyle(linked.style);
   const prompt = draft.prompt ?? null;
   const narrow = useMediaQuery(NARROW);
   const [reply, setReply] = useState<string | null>(null);
@@ -219,6 +314,13 @@ export function GuestStudio({ draft, service, demo, onSignedIn }: GuestStudioPro
   const written = reply !== null && reply.trim() !== '';
   const refused = start === SEND_FIRST;
 
+  // A style's question waits for an answer, so the style is kept for a sign-in or a reload meanwhile.
+  useEffect(() => {
+    if (asking && !demo) {
+      keepDraft(linked);
+    }
+  }, [asking, demo, linked]);
+
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -226,9 +328,9 @@ export function GuestStudio({ draft, service, demo, onSignedIn }: GuestStudioPro
     };
   }, []);
 
-  // The reply is asked for once, as the page opens, or read where a reload left one asked for.
+  // The reply is asked for once, as the page opens or the style's question is answered, or read where a reload left one asked for.
   useEffect(() => {
-    if (started.current) {
+    if (asking || started.current) {
       return;
     }
     started.current = true;
@@ -300,7 +402,13 @@ export function GuestStudio({ draft, service, demo, onSignedIn }: GuestStudioPro
       const asked: { key: GuestReplyKey | null } = { key: null };
       try {
         const ended = await service.stream(
-          { prompt: prompt.trim(), discipline: draft.discipline ?? '', format: draft.format ?? '', captcha },
+          {
+            prompt: prompt.trim(),
+            discipline: draft.discipline ?? '',
+            format: draft.format ?? '',
+            ...(draft.style === undefined ? {} : { style: draft.style }),
+            captcha,
+          },
           {
             onStart: (given) => {
               asked.key = given;
@@ -332,7 +440,7 @@ export function GuestStudio({ draft, service, demo, onSignedIn }: GuestStudioPro
       }
     };
     void ask();
-  }, [draft, prompt, service, demo]);
+  }, [asking, draft, prompt, service, demo]);
 
   // The dialog comes up once the reply's first words have been seen, or a while after opening where none is written.
   useEffect(() => {
@@ -421,22 +529,29 @@ export function GuestStudio({ draft, service, demo, onSignedIn }: GuestStudioPro
           }
         />
         <GuestConversation
+          opening={
+            linked.style === undefined || chosen === undefined ? null : <StyleOpening style={chosen} />
+          }
           prompt={prompt}
           reply={reply}
           writing={writing}
           masked={dialog !== 'waiting'}
-          thinking={!written}
+          thinking={asking ? chosen === undefined : !written}
         />
-        <div className="guest-bar">
-          <div className="guest-bar-inner">
-            <p className="text-sm text-muted">
-              {written ? 'Sign in to read the whole reply and keep going.' : `Sign in and ${brand} starts on this.`}
-            </p>
-            <button ref={barButton} type="button" className="btn btn-primary btn-sm" onClick={openDialog}>
-              Sign in
-            </button>
+        {asking ? (
+          chosen === undefined ? null : <GuestAnswer onSend={setAnswer} />
+        ) : (
+          <div className="guest-bar">
+            <div className="guest-bar-inner">
+              <p className="text-sm text-muted">
+                {written ? 'Sign in to read the whole reply and keep going.' : `Sign in and ${brand} starts on this.`}
+              </p>
+              <button ref={barButton} type="button" className="btn btn-primary btn-sm" onClick={openDialog}>
+                Sign in
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </main>
 
       <AuthDialog
@@ -579,7 +694,7 @@ export function GuestHandover({ prompt, replyKey, service, ready, claim, onClaim
       <p id={statusId} className="sr-only" role="status">
         Signed in. Your project is being made with {brand}&rsquo;s reply.
       </p>
-      <GuestConversation prompt={prompt} reply={reply} writing={writing} masked={false} thinking={reply === null} />
+      <GuestConversation opening={null} prompt={prompt} reply={reply} writing={writing} masked={false} thinking={reply === null} />
     </main>
   );
 }

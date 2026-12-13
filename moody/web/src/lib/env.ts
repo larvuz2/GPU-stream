@@ -32,7 +32,11 @@ function setting(value: string | undefined): string | null {
   return trimmed === '' ? null : trimmed;
 }
 
-const supabaseUrl = setting(import.meta.env.VITE_SUPABASE_URL);
+/**
+ * The Supabase project's URL without a trailing slash, or `null` when it is unset: what the
+ * sign-in and the storage bucket's public addresses (`styles/catalog.ts`) start with.
+ */
+export const supabaseUrl: string | null = setting(import.meta.env.VITE_SUPABASE_URL)?.replace(/\/+$/, '') ?? null;
 const supabasePublishableKey = setting(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
 
 /** The Supabase project, or `null` when either half of it is missing: sign-up is then not open. */

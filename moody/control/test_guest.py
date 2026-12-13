@@ -26,6 +26,7 @@ from guest import PROMPT_CHARACTERS, REPLY_TOKENS, Guests, client_address, guest
 from scripted_provider import ScriptedProvider
 from scripted_provider import reply as scripted
 from service import User
+import styles
 from test_api import ALICE, CATALOG, TOKENS, auth, events, reply, said, say, studio, world
 
 # The backends a test runs on, which pytest finds by name in this module
@@ -231,3 +232,16 @@ def test_an_account_made_before_the_grant_keeps_what_it_has(world):
     store.profiles[ALICE.id] = {**store.moody_ensure_profile(ALICE.id, ALICE.email, 0), "credits": 512, "signup_decided": True}
     assert client.get("/v1/me", headers=auth("alice-token")).json()["credits"] == 512
     assert store.signup_grants == {}
+
+
+def test_a_guest_reply_with_a_style_is_written_in_it_and_its_claim_keeps_the_style(guested):
+    client, store = guested.client, guested.store
+    assert ask(guested, style="cf-99999").status_code == 400 and guested.provider.requests == [], "an unknown style reaches no model"
+    started = replied(guested, discipline="animation", format="Short", style="cf-503")
+    (request,) = guested.provider.requests
+    assert styles.first_turn("cf-503")[1] in request.system, "the reply is written knowing the style, as a first turn is"
+    claimed = client.post("/v1/projects", headers=auth("alice-token"), json={"guest": {"id": started["id"], "secret": started["secret"]}})
+    assert claimed.status_code == 200, claimed.text
+    project = claimed.json()["project"]
+    assert project["style"] == "cf-503" and store.tables["projects"][project["id"]]["video_style"] == "cf-503", (
+        "the claim keeps the style though it names none")

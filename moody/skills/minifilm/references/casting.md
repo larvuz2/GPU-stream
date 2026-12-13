@@ -6,8 +6,9 @@
 
 # Casting: the sheet, the pictures cut from it, and the voices
 
-Every face in a mini film comes from one cast sheet you generate, and every speaker's voice from
-three the person heard. Paths here are relative to the project's folder; `minifilm/<slug>` is the
+Every face in a mini film comes from one cast sheet you generate, and every speaker's voice is
+one you choose for them. Neither is a question for the person: you make the calls, say each in a
+line, and they can ask for another face or voice once they have seen the film. Paths here are relative to the project's folder; `minifilm/<slug>` is the
 run folder (plan.md), and `<slug>` is the film's short name, which also starts every tag of the
 film (`@slice-cook`).
 
@@ -55,35 +56,23 @@ generate_image(prompt="A cast sheet: a 2 by 2 grid of four separate head-and-sho
   save_to={"section": "Mini film", "name": "The Extra Slice, cast sheet A", "tag": "@slice-cast-a"})
 ```
 
-Make two sheets in one step, the same call twice with its own entry each (`@slice-cast-a`,
-`@slice-cast-b`): a card names a picture by its entry's tag, so each sheet needs an entry of its
-own. Look at both yourself (`library_look(tags=["@slice-cast-a", "@slice-cast-b"])`): every cell
+Make the sheet, then look at it yourself (`library_look(tags=["@slice-cast-a"])`): every cell
 holds one person, the two ages read as one face, nobody is lettered, and the grid fills the
-picture, with no table or paper edge round it. Make again what fails before the person sees it.
-A sheet whose two ages are two different faces, or whose faces miss their description, is made
-again with what the two ages share said first and together, before each age's own
-differences: "Middle and right are one woman at two ages, the same face, both with ...,
-warm brown skin, dark brown eyes. Middle: ... Right: ..." Then say one plain line on your pick ("B: the two ages of the cook
-read as one man") and show the two on one card, with no captions:
-
-```json
-{
-  "title": "The cast",
-  "components": {"type": "pick", "id": "sheet", "columns": 2, "options": [
-    {"value": "a", "label": "A", "image": "slice-cast-a"},
-    {"value": "b", "label": "B", "image": "slice-cast-b"}]},
-  "submit": "These are the people",
-  "waits": true,
-  "media": [{"tag": "@slice-cast-a"}, {"tag": "@slice-cast-b"}]
-}
-```
+picture, with no table or paper edge round it. A sheet that fails is made again before any
+still. A sheet whose two ages are two different faces, or whose faces miss their description, is
+made again with what the two ages share said first and together, before each age's own
+differences: "Middle and right are one woman at two ages, the same face, both with ..., warm
+brown skin, dark brown eyes. Middle: ... Right: ..." Where a film has two ages of one person,
+make two sheets in one message (`@slice-cast-a`, `@slice-cast-b`) and keep the one whose ages
+read as one face: they take as long as one. Say one plain line on what you kept ("The cast:
+the two ages of the cook read as one man") and go on; no card asks the person to pick.
 
 ## The pictures cut from the sheet
 
 A whole sheet given as a reference leaks its grid and its other faces into the still, so each
 still is given only the people in it, one picture each.
 
-1. Bring the chosen sheet into the run folder (plan.md, "Bringing files in") as
+1. Bring the sheet you kept into the run folder (plan.md, "Bringing files in") as
    `minifilm/<slug>/refs/cast.png`.
 2. Cut it: `workspace(command="cutroom minifilm refs minifilm/slice", description="Cut the cast
    sheet into one picture a person")`. It writes `refs/<id>.png` for each id of
@@ -108,25 +97,18 @@ The speech model is `generate_audio`'s `speech` kind: thirty named voices, each 
 with a line of direction (`style`) for how it is said, which is not spoken. A child in the film
 has no voice and no lines.
 
-For each speaker, three candidates: the same short sentence the character might say that is not
-in the film, the same `style`, three different `voice` names that could fit their age and
-weight, each its own call and entry.
-
-```text
-generate_audio(kind="speech", prompt="Sit anywhere you like. The coffee is fresh, more or less.",
-  voice="Charon", style="a man in his fifties, low, warm, unhurried, a little gravel",
-  save_to={"section": "Mini film", "name": "Cook, voice A", "tag": "@slice-cook-voice-a"})
-```
-
-Show them on a card whose options carry `audio` and whose media say `"kind": "audio"` (the
-`cards` skill, "Sounds, compared by ear"), with "This is his voice" as the submit. Write the
-picked voice and its `style` into the person's entry metadata (`library_upsert`, `"voice":
-"Charon"`). Two ages of one person keep the same voice with a different `style` ("the same man
-at 75, slower, thinner, a little breath between words").
+For each speaker, choose one of the thirty voices by what the model says of it, to fit their
+age, weight, and manner, and write a `style` for how they talk ("a man in his fifties, low,
+warm, unhurried, a little gravel"). No candidates are made and nothing is compared: the voice is
+heard in the film's lines, which go out with the stills. Write the voice and its `style` into
+the person's entry metadata (`library_upsert`, `"voice": "Charon"`). Two ages of one person keep
+the same voice with a different `style` ("the same man at 75, slower, thinner, a little breath
+between words"). Where the person asks for another voice after the film, make their lines again
+in it and build again.
 
 ## The lines
 
-One call a line, in the picked voice, the exact words of the plan, saved under the line's shot:
+One call a line, in the chosen voice, the exact words of the plan, saved under the line's shot:
 
 ```text
 generate_audio(kind="speech", prompt="Kitchen made too much.",
@@ -134,6 +116,7 @@ generate_audio(kind="speech", prompt="Kitchen made too much.",
   save_to={"section": "Mini film", "name": "The Extra Slice, line s03", "tag": "@slice-s03-line"})
 ```
 
-Make every line in one step. Bring each into the run folder as `vo/<shot id>.wav`, trimmed of
-silence at both ends (plan.md). A line said with the wrong stress is made again with the stress
-written into `style` ("lean on too"), or `count=2` to hear two takes; the person picks by ear.
+Every line goes out in the same message as the stills and the score, each its own call. Bring
+each into the run folder as `vo/<shot id>.wav`, trimmed of silence at both ends (plan.md). A
+line the person later says has the wrong stress is made again with the stress written into
+`style` ("lean on too").

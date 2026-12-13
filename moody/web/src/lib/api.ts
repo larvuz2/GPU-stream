@@ -517,6 +517,11 @@ export interface Project {
   /** The agent's plan. */
   plan: PlanItem[];
   /**
+   * The identifier of the style it was started in from the style library (`styles/catalog.ts`),
+   * such as `cf-503`; absent or empty for none, or from a control plane that does not return it.
+   */
+  style?: string;
+  /**
    * What the person no longer wants to be asked about, by tool name: `always` for a tool the agent
    * may run in this project without an approval. Absent from a control plane that asks for none.
    */
@@ -605,6 +610,11 @@ export interface NewProject {
   format?: string;
   /** The repository it starts linked to, as `owner/name`: a project imported from GitHub. */
   github_repo?: string;
+  /**
+   * The identifier of the style it starts in, chosen in the style library (`styles/catalog.ts`),
+   * such as `cf-503`: the agent's first turn reads it and makes the video in that style.
+   */
+  style?: string;
   /**
    * The first reply a visitor was written before signing in (`lib/guest.ts`), which the project
    * starts with: their prompt and that reply become its first two messages, and its kind is the

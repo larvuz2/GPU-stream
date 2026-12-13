@@ -18,6 +18,7 @@
  */
 import { brand } from '../../lib/catalog';
 import type { LegalDocument } from '../legal';
+import { STYLE_LIBRARY_NOTICE } from '../../styles/notice';
 
 /** The Privacy Policy. */
 export const privacyPolicy: LegalDocument = {
@@ -216,6 +217,7 @@ export const termsOfService: LegalDocument = {
       heading: 'Open-source and licensed software',
       paragraphs: [
         'Many of the apps the studio opens, such as Blender, are open-source software offered under their own licenses, and nothing in these terms limits the rights those licenses give you. Some apps come under their makers\' own licenses; the next section covers Unreal Engine.',
+        STYLE_LIBRARY_NOTICE,
       ],
     },
     {

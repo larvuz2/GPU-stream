@@ -22,5 +22,7 @@ declare module 'react' {
     '--decide-span'?: string;
     /** How far into that sweep the dial starts, as a negative delay (`Countdown.tsx`). */
     '--decide-delay'?: string;
+    /** A tall style poster as a CSS image, which its frame's blurred backdrop is painted from (`StyleQuestion.tsx`). */
+    '--guest-poster'?: string;
   }
 }

@@ -162,6 +162,12 @@ CUTROOM_WHISPER = {
 CUTROOM_YUNET_REVISION = "3cc26e7f1014a5ee5d74a42acee58bafc9d0a310"
 CUTROOM_YUNET_SHA256 = "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"
 CUTROOM_YUNET_LICENSE_SHA256 = "c83b8120c50ccbd4c4f96edf53141bdd566ebb8f8e9227e415326aa1b1aba958"
+# The library of styles `cutroom codefilm` draws from, github.com/petergpt/cpp-3d-styles: the release, the SHA-256 of
+# its code-to-video-cpp.zip, the commit the release was cut from, and the SHA-256 of the license at that commit; MIT
+CUTROOM_CODE_FILM_VERSION = "1.0.0"
+CUTROOM_CODE_FILM_SHA256 = "ae1e2c0af87b3a97db4d59a1a19b29490152afc77a35b8d6502191e5c657a882"
+CUTROOM_CODE_FILM_COMMIT = "839fc738a85513fc7bd14fb36076029e3d6ac89f"
+CUTROOM_CODE_FILM_LICENSE_SHA256 = "a83f1e703e5aeb569f5007e82a9e0d1cbe546911ae983b3b42a5bf20ce06b351"
 # What the motion styles draw with (`with_motion_assets`, `cutroom/motion-assets.sh`). Their fonts as
 # github.com/google/fonts has them at `CUTROOM_ARCHIVO_BLACK_COMMIT`: each file by its path under ofl/, whose folder
 # is its family's in the image too, with its SHA-256, and each family's license beside it; SIL Open Font License 1.1
@@ -708,6 +714,9 @@ def cutroom_image() -> modal.Image:
       version and checksum, with the SIL Open Font License beside it.
     - **Models.** The two Whisper conversions the scripts load and the face
       detector, at pinned revisions and checksums, so a session fetches none.
+    - **The code-film library.** The 630 styles `cutroom codefilm` draws from
+      (recipes, C++ sources, and stills), at a pinned release and checksum
+      with its MIT license beside it, and the clang that builds them.
     - **The scripts,** `cutroom/scripts`, at `CUTROOM_ROOT/scripts`, each run
       as `cutroom NAME` from any directory (`cutroom/run.sh`).
     - **v2,** for the versions of a cut and the page that shows them
@@ -776,6 +785,8 @@ def cutroom_tools() -> modal.Image:
                 for name, (revision, files) in CUTROOM_WHISPER.items()
             ),
             f"RUN {install} yunet {CUTROOM_YUNET_REVISION} {CUTROOM_YUNET_SHA256} {CUTROOM_YUNET_LICENSE_SHA256}",
+            f"RUN {install} codefilm {CUTROOM_CODE_FILM_VERSION} {CUTROOM_CODE_FILM_SHA256} "
+            f"{CUTROOM_CODE_FILM_COMMIT} {CUTROOM_CODE_FILM_LICENSE_SHA256}",
             f"RUN {install} verify",
         )
         .add_local_file(HERE / "hyperframes" / "install.sh", f"{SHARE}/hyperframes/install.sh", copy=True)

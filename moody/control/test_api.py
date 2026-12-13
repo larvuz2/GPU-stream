@@ -135,6 +135,7 @@ import billing
 import browser
 import reading
 import service as service_module
+import styles
 import unreal
 
 CATALOG = Catalog(Path(__file__).resolve().parent.parent / "catalog.json")
@@ -367,7 +368,8 @@ class FakeStore:
         return dict(profile)
 
     def moody_guest_admit(self, p_network: str, p_secret_hash: str, p_prompt: str, p_discipline: str, p_format: str,
-                          p_hour_cap: int, p_day_cap: int, p_day_usd: float, p_reserve_usd: float) -> dict[str, Any]:
+                          p_hour_cap: int, p_day_cap: int, p_day_usd: float, p_reserve_usd: float,
+                          p_video_style: str | None = None) -> dict[str, Any]:
         hour, day = moment() - timedelta(hours=1), moment() - timedelta(days=1)
         mine = [a for a in self.guest_admissions.values() if a["network"] == p_network]
         if sum(a["at"] > hour for a in mine) >= p_hour_cap:
@@ -378,7 +380,7 @@ class FakeStore:
             raise Refused(*Store.REFUSALS["guest_day_spend"])
         made = {
             "id": str(uuid.uuid4()), "secret_hash": p_secret_hash, "prompt": p_prompt, "discipline": p_discipline,
-            "format": p_format, "reply": "", "status": "writing", "created_at": moment().isoformat(),
+            "format": p_format, "video_style": p_video_style or None, "reply": "", "status": "writing", "created_at": moment().isoformat(),
             "expires_at": (moment() + timedelta(hours=1)).isoformat(),
         }
         self.tables["guest_replies"][made["id"]] = made
@@ -5964,7 +5966,8 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
     assert [name for name, definition in SPECS.items() if not definition["always"]] == ["ads"], "an ad change asks every time"
     assert {name for name, definition in SPECS.items() if definition["read_only"]} == {
         "library_list", "library_look", "library_read", "engine_list", "engine_files", "github_read", "github_checks",
-        "unreal_assets", "unreal_projects", "fal_models", "fal_model", "catalog_search", "treg_search", "treg_tool", "connectors"}
+        "unreal_assets", "unreal_projects", "fal_models", "fal_model", "catalog_search", "video_styles", "treg_search", "treg_tool",
+        "connectors"}
     assert [name for name, definition in SPECS.items() if definition["main_only"]] == [
         "ask_user", "game_character", "game_set", "game_world", "game_prop", "catalog_add", "game_script", "show_ui", "artifact", "shader_check",
         "github_pr", "github_merge", "social_post", "ads", "unreal_templates"]
@@ -8383,6 +8386,23 @@ def test_the_minifilm_skill_is_read_where_video_is_made_links_every_reference_an
     assert "`minifilm` skill" in routed["video"].body and "`minifilm` skill" in routed["movie"].body, "a mini film is sent here"
     assert all("minifilm skill" in skill.description for skill in routed.values() if skill.name != "video"), \
         "the film skills' descriptions say a mini film is not theirs"
+
+
+def test_the_minifilm_skill_makes_every_shot_move_asks_one_question_sends_each_step_at_once_and_never_talks_spending():
+    """A mini film is moving pictures made in few waits: the skill gives no leave to skip motion or to ask more than once.
+
+    A real run read the old wording as leave to build a slideshow of stills, asked before every step, and made its
+    stills one at a time; the skill now says the opposite of each, and `cutroom minifilm` refuses a film of stills.
+    """
+    minifilm = next(skill for skill in read_skills(skills_directory()) if skill.name == "minifilm")
+    text = " ".join("\n".join([minifilm.body, *(path.read_text() for path in (minifilm.directory / "references").glob("*.md"))]).split())
+    assert "Every shot moves." in text and '"asked_for_stills": true' in text, "motion is the film, and stills only on the person's ask"
+    assert not re.search(r"stay(s)? (a )?stills?\b|better as stills|becomes a still with", text), "nothing reads as leave to skip motion"
+    assert "Bring them to life?" not in text and '"waits": true' not in text, "no question before motion, and no pick card"
+    assert "Make this film?" in text and "no further question" in text, "one question, then the finished film"
+    assert "one message, as parallel tool calls" in text and "Never send one still, wait for it, and send the next" in text
+    assert "About 15 seconds | 5 or 6" in text, "a shorter ask makes a shorter film"
+    assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
 
 
 def test_the_animated_short_skill_is_read_where_video_is_made_links_every_reference_and_never_talks_spending():
@@ -11007,3 +11027,59 @@ def test_a_voice_made_with_generate_audio_keeps_its_length_so_a_take_holds_it_to
     assert stored["seconds"] == pytest.approx(1.0, abs=0.1), "the length is kept with the sound"
     refused = ended(client, film["id"])[-1]
     assert not refused["ok"] and refused["summary"].endswith("@mara-voice's sound runs 1 second, and the cinematic model takes a sound of 2 to 45 seconds.")
+
+
+def test_video_styles_is_listed_read_only_and_answers_a_lookup_by_words_and_by_id(studio):
+    client, model = studio.client, studio.model
+    assert SPECS["video_styles"]["read_only"] and not SPECS["video_styles"]["main_only"]
+    film = new_project(client)
+    rainy, map_style, wrong = (
+        use("video_styles", query="rain at night"), use("video_styles", id="mo-map"), use("video_styles", filters={"genre": ["noir"]}))
+    model.script(reply(rainy, map_style, wrong), reply(say("Found it.")))
+    message(client, film["id"], "Something rainy")
+    results = tool_results(model.requests[1])
+
+    found = json.loads(results[rainy["id"]]["content"])["styles"]
+    assert 1 <= len(found) <= styles.MOST and found[0]["id"] == "cf-503"
+    assert found[0]["skill"] == "code-film" and found[0]["recipe"]["signature"], "a code film carries the recipe its skill builds from"
+    assert [style["id"] for style in json.loads(results[map_style["id"]]["content"])["styles"]] == ["mo-map"]
+    assert results[wrong["id"]]["is_error"] and "filter by visual" in results[wrong["id"]]["content"]
+    summaries = [end["summary"] for end in ended(client, film["id"])]
+    assert summaries[0] == f"Video styles: {', '.join(style['name'] for style in found)}"
+
+
+def test_a_project_created_with_a_style_keeps_it_and_an_unknown_style_is_refused(studio):
+    client, store = studio.client, studio.store
+    film = new_project(client, style="CF-503")
+    assert film["style"] == "cf-503" and store.tables["projects"][film["id"]]["video_style"] == "cf-503"
+    assert client.get(f"/v1/projects/{film['id']}", headers=auth("alice-token")).json()["project"]["style"] == "cf-503"
+    assert new_project(client)["style"] == "", "a project without a style says none"
+    before = len(store.tables["projects"])
+    refused = client.post("/v1/projects", headers=auth("alice-token"), json={"discipline": "media", "style": "cf-99999"})
+    assert refused.status_code == 400 and refused.json()["detail"] == "Unknown video style."
+    assert len(store.tables["projects"]) == before, "nothing is made of a refused style"
+
+
+def test_the_first_turn_of_a_project_with_a_style_carries_its_sentence_and_later_turns_keep_its_id(studio):
+    client, model = studio.client, studio.model
+    # The real video skill, which holds the opening card a Film & TV project's first turn is otherwise handed
+    studio.agent.skills = read_skills(skills_directory())
+    film = new_project(client, style="cf-503")
+    model.script(reply(say("Rain it is.")), reply(say("And more rain.")))
+    message(client, film["id"], "A tram at night")
+    first = said(model.requests[-1])[1]
+    sentence = styles.first_turn("cf-503")[1]
+    assert sentence in first and "Video style: cf-503 (video_styles with this id)" in first
+    assert "The opening card of this kind" not in first, "the chosen style stands in for the kind's card"
+    message(client, film["id"], "Slower")
+    later = said(model.requests[-1])[1]
+    assert "Video style: cf-503 (video_styles with this id)" in later and sentence not in later
+    for words in ("price", "budget", "cost", "credit", "money"):
+        assert words not in sentence.lower(), words
+
+    plain = new_project(client)
+    model.script(reply(say("Hello.")))
+    message(client, plain["id"], "A tram at night")
+    plain_first = said(model.requests[-1])[1]
+    assert "Video style:" not in plain_first and "The opening card of this kind" in plain_first, "without a style, the kind's card"
+

@@ -6,7 +6,7 @@
 
 /**
  * The video section: a wide film still, the steps from an idea to a finished film, a row of short
- * films the agent made, and a link to the page about video.
+ * films the agent made, and links to the page about video and to its style library.
  *
  * Each film is its poster, lazy, until a visitor plays it: a click (or the keyboard) plays or
  * pauses it, and a mouse resting on it plays it until the mouse leaves. Only then is its video
@@ -25,6 +25,9 @@ import { SectionHeading } from './SectionHeading';
 
 /** The page about making video, which the section links to. */
 export const VIDEO_PAGE = '/ai-video-maker/';
+
+/** The style library on that page (`video-landing/StyleExplorer.tsx`). */
+const STYLES_LINK = `${VIDEO_PAGE}#styles`;
 
 /** The steps from an idea to a film, a few words each. */
 const STEPS: readonly string[] = [
@@ -73,10 +76,15 @@ export function Video() {
 
         <div className="mt-16 flex flex-wrap items-end justify-between gap-4">
           <h3 className="text-2xl font-semibold tracking-tight sm:text-3xl">Short films, made by the agent</h3>
-          <a href={VIDEO_PAGE} className="btn btn-ghost">
-            See what video can do
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </a>
+          <div className="flex flex-wrap gap-2">
+            <a href={STYLES_LINK} className="btn btn-quiet">
+              Browse video styles
+            </a>
+            <a href={VIDEO_PAGE} className="btn btn-ghost">
+              See what video can do
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </a>
+          </div>
         </div>
         <ul className="film-row mt-6" aria-label="Short films">
           {FILMS.map((film) => (

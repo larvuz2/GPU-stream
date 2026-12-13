@@ -8,10 +8,10 @@
     cutroom minifilm stills RUN             bordered stills named; RUN/out/stills.jpg, a labeled sheet of them
     cutroom minifilm build RUN [--preview]  RUN/out/video.mp4 and cover.jpg (--preview: RUN/out/preview.mp4)
 
-A mini film is 1080x1920 at 24 fps, 20 to 90 s: one place, a few people,
-shots of a few seconds, short spoken lines shown as small subtitles, hard
-cuts. The pictures, the takes, and the score are made elsewhere and laid in
-the run folder; this command spends nothing.
+A mini film is 1080x1920 at 24 fps, 10 to 90 s: one place, a few people,
+shots of a few seconds that move, short spoken lines shown as small
+subtitles, hard cuts. The pictures, the takes, and the score are made
+elsewhere and laid in the run folder; this command spends nothing.
 
     RUN/plan.json
     RUN/refs/cast.png             the cast sheet, a grid of faces; `refs` writes refs/PERSON.png
@@ -29,6 +29,7 @@ plan.json:
      "cast_sheet": {"cols": 2, "rows": 2, "order": ["barber", "boy"]},     the grid, row by row
      "music": {"file": "music/score.wav", "align": "end", "gain_db": -14},  optional
      "mark": "SMALL TEXT",                                                  optional, the whole film
+     "asked_for_stills": false,                                             true only where the person asked
      "shots": [{"id": "s01", "image": "...", "motion": "...", "cast": ["boy"], "secs": 3.0,
                 "still": false, "move": "push" | "pull" | "drift" | "none",
                 "line": {"who": "barber", "text": "First one's free."},     optional
@@ -40,11 +41,20 @@ What the plan is held to, each problem named in a sentence by `check` and
 refused by `build`: ids unique and `sNN` for shots, lowercase for people;
 `secs` 1.5 to 8; a line's speaker one of the people; a card or a title a
 line of text, the title on the last shot alone, and no card on the first
-shot, since a film opens on its first picture, never on black; the film 20
+shot, since a film opens on its first picture, never on black; the film 10
 to 90 s with its cards. A shot with a line plays at least its take plus 0.4 s (the line
 starts 0.2 s in): a longer take lengthens the shot, and `check` and `build`
 say so. A take is trimmed of the silence around it, as `narrate` trims one,
 before it is measured.
+
+The film moves (`motion_problems`): every shot but at most one is a clip
+made from its still, the one left a still usually the last picture under
+the title. A plan with more stills is refused by `check` and `build`, with
+the shots to make clips of named, unless `asked_for_stills` is true, which
+the plan says only where the person asked for a film of stills: a picture
+with nothing moving in it reads as a slideshow, however the edit's camera
+travels over it. A plan of fewer than 5 or more than 16 shots is built, and
+`check` and `build` say it is outside the format (`warnings`).
 
 The timeline is counted in frames at 24 fps, each shot its seconds rounded
 up to a whole frame, so a film's length is the sum of what `check` prints.
@@ -138,7 +148,10 @@ from sheet import labeled_grid
 FPS = 24
 W, H = 1080, 1920
 SECS = (1.5, 8.0)
-LENGTH = (20.0, 90.0)
+LENGTH = (10.0, 90.0)
+# The shot counts of the format, from a 15 s film to a 65 s one; outside them `check` warns
+SHOT_COUNT = (5, 16)
+MOST_STILLS = 1
 MOST_PEOPLE = 4
 LINE_LEAD = 0.2
 LINE_ROOM = 0.4
@@ -424,6 +437,41 @@ def shot_problems(plan: Plan) -> list[str]:
     return found
 
 
+def motion_problems(plan: Plan) -> list[str]:
+    """Why the plan's film would not move, as one sentence that names the shots to make clips of, or nothing.
+
+    Every shot but `MOST_STILLS` is a clip. The still kept is the last
+    shot where it is a still, else the last still, so the sentence names
+    the others; `asked_for_stills` set true lifts the rule.
+    """
+    asked = plan.get("asked_for_stills", False)
+    if not isinstance(asked, bool):
+        return ["The plan's asked_for_stills is true or false."]
+    shots = [shot for shot in plan["shots"] if isinstance(shot, dict)]
+    stills = [shot["id"] for shot in shots if shot.get("still")]
+    if asked or len(stills) <= MOST_STILLS:
+        return []
+    kept = shots[-1]["id"] if shots[-1].get("still") else stills[-1]
+    to_clip = [name for name in stills if name != kept]
+    return [
+        f"{len(stills)} of the {len(shots)} shots are stills, and a mini film moves: every shot but one, "
+        f"the last picture, is a clip made from its still. Make the clips of {', '.join(to_clip)} in one step, each "
+        "from its still, and set their still to false. A film of stills is made only where the person asked "
+        'for one, with "asked_for_stills": true in the plan.'
+    ]
+
+
+def warnings(plan: Plan) -> list[str]:
+    """What is outside the format but still builds, a sentence each: a shot count outside `SHOT_COUNT`."""
+    count = len(plan["shots"])
+    if SHOT_COUNT[0] <= count <= SHOT_COUNT[1]:
+        return []
+    return [
+        f"The film has {count} shots; a mini film has {SHOT_COUNT[0]} to {SHOT_COUNT[1]}: "
+        "5 or 6 for about 15 s, 9 to 11 for about 30 s, 12 to 16 for a minute."
+    ]
+
+
 def problems(plan: Plan, takes: dict[str, float]) -> list[str]:
     """Everything wrong with a plan, a sentence each; nothing where it can be built once its files are there.
 
@@ -435,6 +483,7 @@ def problems(plan: Plan, takes: dict[str, float]) -> list[str]:
         found.append("The mark is a line of text, or left out.")
     if found:
         return found
+    found = motion_problems(plan)
     total = seconds(timeline(plan, takes).frames)
     if not LENGTH[0] <= total <= LENGTH[1]:
         found.append(
@@ -543,7 +592,7 @@ def cmd_check(a: argparse.Namespace) -> None:
     print(
         f"{seconds(line.frames):.2f} s, {len(line.shots)} shots, {cards} card{'' if cards == 1 else 's'}"
     )
-    for sentence in line.lengthened:
+    for sentence in line.lengthened + warnings(plan):
         print(sentence)
     gone = missing(plan, folder)
     print(f"missing: {', '.join(gone)}" if gone else "every file is there")
@@ -1197,7 +1246,7 @@ def cmd_build(a: argparse.Namespace) -> None:
     if gone:
         sys.exit(f"missing: {', '.join(gone)}")
     line = timeline(plan, lengths)
-    for sentence in line.lengthened:
+    for sentence in line.lengthened + warnings(plan):
         print(sentence)
     work = folder / "out" / "work"
     work.mkdir(parents=True, exist_ok=True)
