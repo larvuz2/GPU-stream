@@ -1,13 +1,14 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Tests of `cutroom minifilm`: the plan's problems, the motion it is held to, the timeline a line lengthens, the cast cut, the border check, the mix, and a build.
+"""Tests of `cutroom minifilm`: the plan's problems, the motion it is held to, the timeline a line lengthens, the cast cut, the border check, the mix, a build, and the sheet the clips are looked at by.
 
 The plan and timeline tests run anywhere. The cast and border tests draw
-their pictures with Pillow. The mix, the cover, and the build make
-stills, clips, takes, and a score with FFmpeg's own sources in a temporary
-run folder; the build renders a whole film of about 20 s from a still and
-clips at the sizes the models make, which takes about a minute on four cores.
+their pictures with Pillow. The mix, the cover, the build, and the clip
+sheets make stills, clips, takes, and a score with FFmpeg's own sources in a
+temporary run folder; the build renders a whole film of about 20 s from a
+still and clips at the sizes the models make, which takes about a minute on
+four cores.
 Those are skipped, saying so, where `ffmpeg` is not on the path. Run with
 `pytest addons/modal/cutroom`.
 """
@@ -17,8 +18,10 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -478,3 +481,86 @@ def test_a_build_makes_a_vertical_film_of_the_planned_length_with_sound_opening_
     assert len(gaps) > 30 and max(gaps) < 2.0, (
         f"the right edge's color matches its neighbors', not a stripe {max(gaps):.1f} levels off"
     )
+
+
+def sheet_of(
+    video: Path, out: Path, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
+    """Run `cutroom sheet VIDEO --every 1` as the skill does after the clips, writing into `out`."""
+    script = Path(minifilm.__file__).with_name("sheet.py")
+    return subprocess.run(
+        [sys.executable, str(script), str(video), "--every", "1", "--out", str(out)],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=120,
+        env=env,
+    )
+
+
+@renders
+@pytest.mark.parametrize("size", ["716x1284", "717x1285"])
+def test_a_sheet_is_made_of_a_silent_clip_at_the_video_models_size(
+    tmp_path: Path, size: str
+):
+    clip = tmp_path / "s03.mp4"
+    ffmpeg(
+        "-f",
+        "lavfi",
+        "-i",
+        f"testsrc2=s={size}:r=24:d=4.5",
+        "-pix_fmt",
+        "yuv420p",
+        str(clip),
+    )
+    done = sheet_of(clip, tmp_path / "sheets")
+    assert done.returncode == 0, done.stderr
+    found = json.loads(done.stdout)
+    assert found["sound"] is None, "a clip without sound has no level"
+    assert (
+        all(Path(path).stat().st_size > 0 for path in found["sheets"])
+        and found["sheets"]
+    )
+
+
+@renders
+def test_a_sheet_ffmpeg_cannot_make_ends_on_one_line_naming_the_signal(tmp_path: Path):
+    clip = tmp_path / "s03.mp4"
+    ffmpeg(
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc2=s=716x1284:r=24:d=1",
+        "-pix_fmt",
+        "yuv420p",
+        str(clip),
+    )
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    (tools / "ffprobe").symlink_to(shutil.which("ffprobe") or "ffprobe")
+    aborting = tools / "ffmpeg"
+    aborting.write_text(
+        "#!/bin/sh\necho 'Assertion w > 0 failed at libavfilter/vf_tile.c:1' >&2\nkill -ABRT $$\n",
+        encoding="utf-8",
+    )
+    aborting.chmod(0o755)
+    env = {**os.environ, "PATH": f"{tools}{os.pathsep}{os.environ['PATH']}"}
+    done = sheet_of(clip, tmp_path / "sheets", env)
+    assert done.returncode == 1
+    told = done.stderr.strip()
+    assert (
+        "\n" not in told
+        and "SIGABRT" in told
+        and "Assertion" in told
+        and "s03.mp4" in told
+    )
+
+
+def test_the_film_look_and_a_warmed_clip_reach_rgb_packed_never_planar() -> None:
+    """Planar RGB loses the columns past the last multiple of 16 on the image's FFmpeg, so neither graph names it."""
+    import edit
+
+    warmed = ",".join(edit.graded({**edit.CLIP, "warmth": 0.5}))
+    for graph in (minifilm.film_look(1080, 1920), warmed):
+        assert "format=rgb24" in graph
+        assert "gbrp" not in graph

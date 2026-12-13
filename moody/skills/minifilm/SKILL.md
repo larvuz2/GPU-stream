@@ -20,13 +20,17 @@ the plan and the prompts, not into questions.
 
 **The format.** 1080 by 1920 at 24 frames a second; one place, or two at most; two to four
 people; shots of 2 to 4 seconds, cut hard; spoken lines shown as small white serif subtitles; a
-quiet score; a held last picture. Its length is the one the person asked for:
+quiet score; a held last picture.
 
-| They ask for | Shots | Lines | Running time |
-|---|---|---|---|
-| About 15 seconds | 5 or 6 | 1 or 2 | 12 to 20 s |
-| About 30 seconds | 9 to 11 | 2 to 4 | 25 to 35 s |
-| A minute, or no length | 12 to 16 | 4 to 8 | 35 to 65 s |
+| They ask for | Shots | Lines |
+|---|---|---|
+| About 15 seconds | 5 or 6 | 1 or 2 |
+| About 30 seconds | 9 to 11 | 2 to 4 |
+| A minute, or no length | 12 to 16 | 4 to 8 |
+
+A length they name is the film's length to within about a second; with none named, it runs 35
+to 65 seconds. Sum the shots' `secs`, and 2 seconds a time card, before any still is made; where
+a line lengthens its shot, take the seconds back from shots without a line (plan.md, `check`).
 
 The faces hold from shot to shot because every still is made with a picture of each person in
 it, cut from one cast sheet. Nobody is seen speaking: a line plays over the one who listens,
@@ -85,9 +89,9 @@ voice, or a change to one shot.
 | 4. Motion | The stills checked and any failure made again; then every clip, all sent at once | `clips/sNN.mp4` |
 | 5. Edit | `cutroom minifilm check`, then `cutroom minifilm build` | `out/video.mp4`, `out/cover.jpg` |
 
-Set `update_plan(items)` to these five as the film starts, and update it at the start of every
-step: the step under way `active`, the ones behind it done. The person watches that list to see
-how far the film has come, so it is never a step behind.
+`update_plan(items)` with these five is your first call once the story is settled, before any
+generation, and each step begins with it again: the step under way `active`, the ones behind it
+done. The person follows the film on that list.
 
 ## Make it fast
 
@@ -118,7 +122,6 @@ step, never once per picture:
 - **Never ask in film words.** You choose the shots, the lenses, the motion, and the pacing; say
   what the person will see.
 - **Never ask before making what the film needs**, and say nothing of what it takes to make it.
-- **Say what comes next and how long it takes** before each step, in a line.
 
 ## Step 1: the story
 
@@ -128,7 +131,9 @@ a short numbered list in plain words (one line a shot: who, what we see and what
 if any, and any time card), with the running time, and ask "Make this film?" with "Make it",
 "Change something", "Another story". On "Change something" or "Another story", write it again
 and ask the same question; that is still the one question. On "Make it", write `plan.json`
-(plan.md) and go on to the end without stopping.
+(plan.md) and go on to the end without stopping. Where their ask already says to go ahead ("Go",
+"just make it"), skip the question: show the same list in the message that starts step 2, and
+go on.
 
 ## Step 2: the cast and the voices
 
@@ -154,14 +159,15 @@ asking. prompts.md has the calls.
 Every shot but the last picture gets a clip made from its still as the first frame, with one
 small motion and no sound, all in one message. A clip that fails is made again with a smaller
 motion (redo.md); it never becomes a still. Look at a sheet of the clips yourself before the
-edit.
+edit. Where a sheet of the stills or the clips fails, the `studio` skill's "Nothing is claimed
+that was not seen" holds: run it once more after reading its error, then look with `preview`
+and `look=true`, or say plainly that they were not checked.
 
 ## Step 5: the edit
 
-`cutroom minifilm check`, then `cutroom minifilm build`. It cuts every shot to length, moves the
-camera slowly over each, gives the whole film one film look, sets the subtitles, the time cards,
-and the end title, and mixes the voices, the score ducked under each line, and room sound made
-in code. plan.md has each step and what it prints. Then deliver it (below).
+`cutroom minifilm check`, then `cutroom minifilm build`, which cuts, moves the camera over,
+grades, titles, and mixes the film; plan.md has each step and what it prints. Then deliver it
+(below).
 
 ## Pre-flight, before every still and clip
 
@@ -183,21 +189,18 @@ Check silently; fix what fails before you call, and say only what the person mus
 The cast sheet takes under a minute. The stills, the lines, and the score, sent together, take
 about two minutes, the score the longest of them. The clips, sent together, take several minutes.
 The `cutroom minifilm` steps run on your workspace and take seconds; the build about twice the
-film's length. Say each wait before it starts. A step whose calls you send one by one takes as
-many times longer as it has calls.
+film's length.
 
 ## What is not possible yet
 
 - **No lip sync.** The clips are silent and nobody is seen speaking; a line plays over a
   listener, hands, an object, or a wide shot. A clip in which a mouth starts talking is made
-  again (redo.md). Lip-sync models exist on fal, but this format does not use them.
+  again (redo.md).
 - **No child's voice.** The speech model's thirty voices are adult voices, and none is offered
   as a child's, so a child in the film acts and never speaks; give the line to an adult, or let
   a gesture say it.
 - **A clip is 4 to 30 seconds long.** A shorter shot still makes a 4-second clip, which the edit
   cuts down; a clip that runs short is slowed by up to 15 percent, then held on its last frame.
-- **A still takes at most 14 reference pictures**; a shot needs one a person, so this is never
-  the limit for a cast of four.
 - **Writing drawn in a picture is unreliable.** No sign, label, or screen with words in any
   still; the title, the time cards, and the optional mark are set by the edit.
 - **No real person's likeness or voice**, and no brand or logo that is not the person's own.
@@ -217,6 +220,6 @@ many times longer as it has calls.
 - **Before each step**, one line: what you are about to make and how long it takes.
 - **After each step**, one line of what was made, and on to the next.
 - **The finished film is a delivery** (the `studio` skill, "A delivery ends the same way every
-  time"): a card of it with nothing to choose, a short paragraph of what you did, then the next
-  steps (another ending, a change to one shot, another face or voice, a second film) as
-  `ask_user` with no `recommended`.
+  time"): a card of it with nothing to choose; two or three lines of what the film is, its
+  length, and where it is kept; then the next steps (another ending, a change to one shot,
+  another face or voice, a second film) as `ask_user` with no `recommended`.

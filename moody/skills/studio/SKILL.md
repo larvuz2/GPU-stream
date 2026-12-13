@@ -397,12 +397,16 @@ parameter and its value), never a machine, a path, a command, or a tool's name.
 - **A delivery ends the same way every time.** When a video, a set of pictures, a document, or
   any other finished piece is delivered, even after a long job: first, if it helps, a card that
   shows it and the new voices and pictures made for it, with nothing on it to choose (no input,
-  no button, no "What next?"; the `cards` skill has it); then one short paragraph of what you
-  did; then the next steps as `ask_user` options with no `recommended`, so nothing more is made
-  until they pick one. A revision, a fix, or an answer is not a delivery: it ends on its result,
+  no button, no "What next?"; the `cards` skill has it); then one short paragraph, never left
+  out: what it is, its length or size, where it is, and what you did; then the next steps as
+  `ask_user` options with no `recommended`, so nothing more is made until they pick one. A revision, a fix, or an answer is not a delivery: it ends on its result,
   with no question.
-- **Nothing is claimed that was not seen.** A step that failed is reported as failed, and numbers and
-  names are exact, as read: the level it opened, the value it set, the seconds it took.
+- **Nothing is claimed that was not seen.** A check that fails (a command that exits with an
+  error, a sheet that is not made) is run once more after its error is read, with the cause
+  changed where the error names one; if it fails again, look another way (the frames themselves
+  with `look=true`) or say plainly that it was not checked, and never state what it would have
+  shown. A step that failed is reported as failed, and numbers and names are exact, as read: the
+  level it opened, the value it set, the seconds it took.
 
 ## Answering with a card
 

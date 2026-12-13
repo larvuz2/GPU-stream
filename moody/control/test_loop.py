@@ -79,7 +79,7 @@ from loop import PREFIX, LoopClient, bundled_cli, sdk_loop
 from scripted_api import ScriptedAPI, system_text
 from scripted_loop import Reply
 from service import Sessions
-from turn import ANSWER_FIRST, QUIET_NOTE, QUIET_STEPS
+from turn import ANSWER_FIRST, CALLS_AT_ONCE, QUIET_NOTE, QUIET_STEPS
 from test_api import (
     ALICE,
     CATALOG,
@@ -413,6 +413,7 @@ def test_a_turn_runs_moodys_tools_and_the_model_is_offered_none_of_the_programs_
         and child["ANTHROPIC_BASE_URL"] == model.url
         and child["CLAUDE_CODE_AUTO_COMPACT_WINDOW"]
         == str(studio.sessions.config.agent_context_tokens)
+        and child["CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY"] == str(CALLS_AT_ONCE)
     )
     assert sorted(child) == sorted(
         [
@@ -431,6 +432,7 @@ def test_a_turn_runs_moodys_tools_and_the_model_is_offered_none_of_the_programs_
             "ENABLE_TOOL_SEARCH",
             "CLAUDE_CODE_AUTO_COMPACT_WINDOW",
             "ENABLE_PROMPT_CACHING_1H",
+            "CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY",
             "CLAUDE_CODE_ENTRYPOINT",
             "CLAUDE_AGENT_SDK_VERSION",
             "CLAUDE_CODE_SDK_READS_SESSION_STATE",

@@ -27,9 +27,11 @@ provider runs them (`can` holds `search` and `fetch`), are the provider's
 server tools (`Request.server_tools`): they run on the provider's machines,
 never this one, so no address the model names is fetched from here.
 
-A reply's calls run as the SDK runs them: consecutive calls that only read
-(`ToolSpec.read_only`, `Skill`, `Read`) at once, consecutive `Agent` calls at
-once, anything else alone and in order, each of Moody's tools on a thread
+A reply's calls run as the SDK runs them: consecutive calls that may run
+beside each other (`ToolSpec.together`: a read, `Skill`, `Read`, or a call
+that depends on no other of its step, as a generation does) at once, up to
+`turn.CALLS_AT_ONCE` of them, consecutive `Agent` calls at once, anything
+else alone and in order, each of Moody's tools on a thread
 (`Host.run_tool`), since they block on Supabase and Modal. Their results go
 back in one message, in the order of the calls. Before a call runs, its input
 is checked against its tool's schema (`jsonschema`), and an input that fails,
@@ -138,6 +140,7 @@ from providers import (
 from turn import (
     AT_ONCE,
     BUILT_INS,
+    CALLS_AT_ONCE,
     RESULT_CHARACTERS,
     BaseTurn,
     Host,
@@ -992,15 +995,15 @@ class OwnTurn(BaseTurn):
     # A reply's calls
 
     def kind_of(self, call: ToolCallPart) -> str:
-        """How a call runs beside its neighbors: `read` with other reads, `agent` with other subagents, else `alone`."""
+        """How a call runs beside its neighbors: `together` with others that may (`ToolSpec.together`), `agent` with other subagents, else `alone`."""
         name = call["name"]
         spec = self.specs.get(name)
-        if name in (SKILL_TOOL, READ_TOOL) or (spec is not None and spec.read_only):
-            return "read"
+        if name in (SKILL_TOOL, READ_TOOL) or (spec is not None and spec.together):
+            return "together"
         return "agent" if name == SUBAGENT_TOOL else "alone"
 
     def groups(self, calls: list[ToolCallPart]) -> list[list[ToolCallPart]]:
-        """A reply's calls in the groups that run together, in order: consecutive reads, consecutive subagents, the rest one by one."""
+        """A reply's calls in the groups that run together, in order: consecutive calls that may, consecutive subagents, the rest one by one."""
         grouped: list[tuple[str, list[ToolCallPart]]] = []
         for call in calls:
             kind = self.kind_of(call)
@@ -1034,15 +1037,17 @@ class OwnTurn(BaseTurn):
             if self.kind_of(group[0]) == "agent":
                 await self.delegate_all(actor, group)
             else:
+                slots = anyio.Semaphore(CALLS_AT_ONCE)
                 async with anyio.create_task_group() as tasks:
                     for call in group:
-                        tasks.start_soon(self.settle, actor, call)
+                        tasks.start_soon(self.settle, actor, call, slots)
             ends = any(call["id"] in actor.ending for call in group)
         return ends
 
-    async def settle(self, actor: Actor, call: ToolCallPart) -> None:
-        """Run one call and keep its result."""
-        actor.answered[call["id"]] = await self.call(actor, call)
+    async def settle(self, actor: Actor, call: ToolCallPart, slots: anyio.Semaphore) -> None:
+        """Run one call once one of its group's slots is free, and keep its result under the call's own id."""
+        async with slots:
+            actor.answered[call["id"]] = await self.call(actor, call)
 
     def invalid(self, actor: Actor, call: ToolCallPart) -> str | None:
         """What is wrong with a call's input, as the model is told it, or nothing: it was not JSON, or fails its schema."""

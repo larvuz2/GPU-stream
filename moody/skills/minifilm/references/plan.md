@@ -80,9 +80,9 @@ and keep it current: every later step reads it.
   piece's ending, `"start"` starts it with the film.
 - **`mark`**, optional: a short line set small and spaced at the bottom of every frame, the
   person's own studio or app name only.
-- The whole film is 10 to 90 seconds: the length the person asked for, 35 to 65 where they
-  named none. `check` and `build` say so where the shot count is outside 5 to 16, and still
-  build it.
+- The whole film is 10 to 90 seconds: the length the person asked for, to within about a
+  second, or 35 to 65 where they named none; a time card adds 2 seconds. `check` and `build`
+  say so where the shot count is outside 5 to 16, and still build it.
 
 ## Bringing files in
 
@@ -119,8 +119,9 @@ workspace(command="cutroom minifilm build minifilm/slice", description="Make the
    in plain sentences, or the timeline (each shot, its seconds, its line), the running time, a
    warning where the shot count is outside the format, and the files still missing. Where it
    lengthens a shot to fit its line, write that length into the plan's `secs` before the shot's
-   clip is made. Where it says the film is mostly stills, make the clips it names; never answer
-   it by setting `asked_for_stills` on your own.
+   clip is made, and shorten shots without a line so the running time stays the length asked
+   for. Where it says the film is mostly stills, make the clips it names; never answer it by
+   setting `asked_for_stills` on your own.
 2. **`refs`**, once the sheet is chosen and in `refs/cast.png`: casting.md.
 3. **`stills`**, once every still is in `shots/`: it names each still with bands or borders at
    its edges, by shot id, and writes a contact sheet. Look at the sheet with `preview(...,

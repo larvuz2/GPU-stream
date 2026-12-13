@@ -347,16 +347,64 @@ def test_a_dissolve_makes_a_piece_of_its_own_from_both_clips_ends():
     )
 
 
-def test_a_clips_picture_is_framed_with_expressions_and_its_sound_keeps_pitch_below_half_speed():
+def test_a_clips_picture_is_framed_from_its_own_size_and_its_sound_keeps_pitch_below_half_speed():
     clip = made(("a.mp4", 0, 1))["clips"][0]
-    assert "min(1920/iw,1080/ih)*1" in edit.framing(1920, 1080, clip)[0]
+    assert "force_original_aspect_ratio=decrease" in edit.framing(1920, 1080, clip)[0]
     clip.update(frame="fill", zoom=2.0, x=0.25)
     framed = ",".join(edit.framing(1920, 1080, clip))
-    assert "max(1920/iw,1080/ih)*2" in framed and "x='(iw-ow)*0.25'" in framed
+    assert "scale=3840:2160:force_original_aspect_ratio=increase" in framed
+    assert "x='(iw-ow)*0.25'" in framed and "pad=" not in framed
     assert edit.tempo(0.25) == ["atempo=0.5", "atempo=0.5"]
     assert edit.tempo(0.3) == ["atempo=0.5", "atempo=0.6"]
     assert edit.tempo(3) == ["atempo=3"]
     assert edit.tempo(1) == []
+
+
+@renders
+@pytest.mark.parametrize(
+    ("source", "frame"),
+    [
+        ((604, 1284), (1920, 1080)),
+        ((611, 1284), (1242, 2208)),
+        ((716, 1284), (1242, 2208)),
+        ((717, 1285), (1080, 1920)),
+        ((1070, 2752), (1080, 1920)),
+    ],
+)
+def test_a_filled_picture_of_any_size_reaches_every_edge_of_the_frame(
+    source: tuple[int, int], frame: tuple[int, int]
+):
+    width, height = frame
+    clip = {**edit.CLIP, "frame": "fill"}
+    raw = subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi"]
+        + ["-i", f"color=c=0x808080:s={source[0]}x{source[1]},format=yuv420p"]
+        + [
+            "-frames:v",
+            "1",
+            "-vf",
+            ",".join([*edit.framing(width, height, clip), "format=gray"]),
+        ]
+        + ["-f", "rawvideo", "-"],
+        capture_output=True,
+        check=True,
+    ).stdout
+    assert len(raw) == width * height, "the picture is the frame's size"
+    rows = [raw[row * width : (row + 1) * width] for row in range(height)]
+    edges = {
+        "left": [row[0] for row in rows],
+        "right": [row[-1] for row in rows],
+        "top": rows[0],
+        "bottom": rows[-1],
+    }
+    dark = {
+        side: sum(line) / len(line)
+        for side, line in edges.items()
+        if sum(line) / len(line) < 100
+    }
+    assert not dark, (
+        f"a {source[0]}x{source[1]} picture leaves a dark band at {dark} of {width}x{height}"
+    )
 
 
 def test_a_clips_color_filters_are_those_of_what_was_set_none_as_shot_and_before_the_bars(

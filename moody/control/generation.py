@@ -798,6 +798,19 @@ def billed_units(said: str | None) -> float | None:
     return units if units is not None and math.isfinite(units) and units >= 0 else None
 
 
+def counted_cost(price: Price | None, units: dict[str, float]) -> float | None:
+    """A call's cost as its endpoint's price times the units of the price's kind it counts, or nothing where it counts none.
+
+    It asks fal nothing beyond the price, so it is what a call reserves
+    before it runs (`agent.Turn.reserve`) and the first estimate `Fal.cost`
+    gives. A price in a bare unit of cost (`Price.counts_dollars`) counts
+    nothing a call makes, so it gives none.
+    """
+    if price is None or price.unit not in units or price.counts_dollars():
+        return None
+    return round(price.usd * units[price.unit], 4)
+
+
 def call_cost(fal: Generator, endpoint: str, billed: float | None, units: dict[str, float]) -> float | None:
     """What a finished call of an endpoint cost Moody, in dollars: the one place a fal call's cost is settled.
 
@@ -1555,8 +1568,9 @@ class Fal:
         price = self.price(model)
         if price is None:
             return None
-        if price.unit in units and not price.counts_dollars():
-            return round(price.usd * units[price.unit], 4)
+        counted = counted_cost(price, units)
+        if counted is not None:
+            return counted
         try:
             response = self.http.post(
                 f"{PLATFORM_URL}/models/pricing/estimate",

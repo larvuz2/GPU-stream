@@ -96,6 +96,10 @@ if TYPE_CHECKING:
 
 # The largest result of a tool, in characters, that the conversation keeps whole; a longer one is cut, with a note
 RESULT_CHARACTERS = 400_000
+# The most calls of one step that run at once (`ToolSpec.together`), on either loop: the SDK's program is told it
+# (`loop.child_environment`), ten being its own default, so a step of six generations takes about as long as its
+# slowest while a step of many reads holds no more than ten of the worker's threads
+CALLS_AT_ONCE = 10
 # How often a block of the agent's reasoning is shown again while it is still being written
 SNAPSHOT_SECONDS = 1.0
 # How soon a block of the answer's words is first shown, by the words it has whole, and how often it is shown again
@@ -217,13 +221,26 @@ BUILT_IN_NAMES = {built_in.name: name for name, built_in in BUILT_INS.items()}
 
 @dataclass(frozen=True)
 class ToolSpec:
-    """One of Moody's tools as the loop is told of it."""
+    """One of Moody's tools as the loop is told of it.
+
+    `read_only` says the tool changes nothing; `alongside` that a call of it
+    depends on no other call of its step and none on it, though it may write
+    (a generation: its own provider request, its own charge, its own files).
+    Either lets a loop run the call beside the step's other such calls
+    (`together`).
+    """
 
     name: str
     description: str
     input_schema: dict[str, Any]
     activity: str
     read_only: bool
+    alongside: bool = False
+
+    @property
+    def together(self) -> bool:
+        """Whether a call of the tool runs beside the consecutive calls of its step that may, at most `CALLS_AT_ONCE` of them."""
+        return self.read_only or self.alongside
 
 
 @dataclass(frozen=True)
