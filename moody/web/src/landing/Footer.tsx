@@ -7,8 +7,8 @@
 /**
  * The end of every page: the last call to action, which sends the visitor back to a prompt box,
  * and the footer, which links the site and carries the notice that the product names on the page
- * are their owners' and that the art is illustrative, and Epic's credits for Unreal Engine, which
- * Moody runs (`lib/unreal.ts`).
+ * are their owners' and that the art is illustrative, Epic's credits for Unreal Engine, which
+ * Moody runs (`lib/unreal.ts`), and the credit of the style library (`styles/notice.ts`).
  *
  * The call to action is a panel lit from below by the brand's pastels (`.cta-panel`), where the
  * wordmark falls into place: its pixels drop in under gravity and
@@ -28,6 +28,7 @@ import { brand, catalog } from '../lib/catalog';
 import { ANIMATION, GRID_COLS, GRID_ROWS, RAW, type View } from '../lib/moody';
 import { clusterGroups, type PageLink } from '../site/data';
 import { LEGAL_LINKS } from '../site/legal';
+import { STYLE_LIBRARY_NOTICE } from '../styles/notice';
 import { unrealCopyright, unrealTrademark } from '../lib/unreal';
 import { pagePath, sectionHref, type SiteLinks } from '../site/links';
 
@@ -176,6 +177,7 @@ export function Footer({ links, directory, year }: FooterProps) {
             <br />
             {unrealCopyright(year)}
           </p>
+          <p>{STYLE_LIBRARY_NOTICE}</p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <p>
               © {year} {brand}

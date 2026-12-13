@@ -5,7 +5,8 @@
  */
 
 /**
- * Links into the studio that start a project: `/app/?discipline=<id>&format=<text>&prompt=<text>`.
+ * Links into the studio that start a project:
+ * `/app/?discipline=<id>&format=<text>&prompt=<text>&style=<id>`.
  *
  * The landing page links here with what a visitor picked and typed. A signed-in visitor gets a new
  * conversation with it (`Studio.tsx`): of the kind picked, where the link names one, with the
@@ -20,6 +21,12 @@
  * only on their device, and it is dropped once used or once it is an hour old. The sign-in's
  * return address carries the reply's key as well (`?guest=<id>.<secret>`, or `?guest=send` with
  * the prompt), so an email link opened on another device still finds it.
+ *
+ * A style chosen in the style library (`styles/catalog.ts`) travels beside the prompt as `style`,
+ * through the same address, the same kept draft, and the same return address, whichever way the
+ * sign-in goes, so the project is made in it. A link may carry a style and no prompt: the guest
+ * studio then asks what the video is about before anything is sent. Only text shaped like a
+ * style's identifier is kept (`styles/id.ts`).
  * @module
  */
 import { readPreference, writePreference } from './hooks';
@@ -27,6 +34,7 @@ import type { GuestReplyKey } from '../lib/api';
 import { guestKeyFromText, guestKeyText } from '../lib/guest';
 import { isNumber, isRecord, isString, type Guard } from '../lib/narrow';
 import { DASHBOARD_PATH } from '../lib/supabase';
+import { isStyleId } from '../styles/id';
 
 /** What a visitor who wrote before signing in carries on with: the reply to claim, or none, to send the prompt. */
 export type GuestStart = GuestReplyKey | typeof SEND_FIRST;
@@ -42,12 +50,14 @@ export interface ProjectDraft {
   format?: string;
   /** The first message, put in the message box. */
   prompt?: string;
+  /** The identifier of the style chosen in the style library. */
+  style?: string;
   /** Where it was written before a sign-in: the reply it was written, or that none was. */
   guest?: GuestStart;
 }
 
 /** The query parameters a link into the studio carries. */
-const PARAMETERS = ['discipline', 'format', 'prompt'] as const;
+const PARAMETERS = ['discipline', 'format', 'prompt', 'style'] as const;
 
 /** The query parameter that carries a draft's {@link GuestStart}. */
 const GUEST_PARAMETER = 'guest';
@@ -69,6 +79,8 @@ interface StashedDraft {
   format?: string;
   /** The first message. */
   prompt?: string;
+  /** The style's identifier. */
+  style?: string;
   /** The reply's key as `guestKeyText` writes it, or {@link SEND_FIRST}. */
   guest?: string;
   /** When it was kept, in milliseconds since the epoch. */
@@ -82,6 +94,7 @@ const isStashedDraft: Guard<StashedDraft> = (value): value is StashedDraft =>
   (value.discipline === undefined || isString(value.discipline)) &&
   (value.format === undefined || isString(value.format)) &&
   (value.prompt === undefined || isString(value.prompt)) &&
+  (value.style === undefined || isString(value.style)) &&
   (value.guest === undefined || isString(value.guest));
 
 /**
@@ -117,7 +130,7 @@ export function draftFromAddress(parameters: URLSearchParams): ProjectDraft | nu
   const draft: ProjectDraft = {};
   for (const name of PARAMETERS) {
     const value = parameters.get(name)?.trim();
-    if (value !== undefined && value !== '') {
+    if (value !== undefined && value !== '' && (name !== 'style' || isStyleId(value))) {
       draft[name] = name === 'prompt' ? value.slice(0, PROMPT_LIMIT) : value;
     }
   }
@@ -133,7 +146,7 @@ export function draftFromAddress(parameters: URLSearchParams): ProjectDraft | nu
  * link, which may be opened on another device than the one that kept the draft.
  *
  * @param draft The draft. Its reply's key is carried where it has one; else its prompt and kind,
- *   to be sent as the first message.
+ *   to be sent as the first message. Its style is carried either way.
  * @returns The studio's absolute address.
  */
 export function returnAddress(draft: ProjectDraft): string {
@@ -147,6 +160,8 @@ export function returnAddress(draft: ProjectDraft): string {
         address.searchParams.set(name, value);
       }
     }
+  } else if (draft.style !== undefined && draft.style !== '') {
+    address.searchParams.set('style', draft.style);
   }
   return address.href;
 }
@@ -177,6 +192,7 @@ export function takeKeptDraft(): ProjectDraft | null {
     discipline: kept.discipline,
     format: kept.format,
     prompt: kept.prompt,
+    ...(kept.style !== undefined && isStyleId(kept.style) ? { style: kept.style } : {}),
     ...(guest === undefined ? {} : { guest }),
   };
 }

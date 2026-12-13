@@ -60,7 +60,7 @@
  * has, that an account's acceptance of a license is kept once per version, of a license Moody asks for and a dated
  * version, which not even the service role changes or removes, while removing the account takes them with it, and
  * that the ready-made catalog is found by its words and their starts and listed by pack without them, its files in a
- * public bucket, and that the keys a browser holds reach no row and no function. The migrations also
+ * public bucket, that a guest reply and a project keep the video style chosen for them as a catalog id, and that the keys a browser holds reach no row and no function. The migrations also
  * apply to a database with no Storage at all, as the first did, moving to the
  * GitHub App drops the OAuth App's grants a database already held, and moving
  * to the agent's loop keeps a project's events while its replayed conversation
@@ -884,6 +884,15 @@ check("the upkeep deletes replies past their hour and admissions past their day"
   Number((await one("select moody_guest_purge() n")).n) >= 3 && (await one("select count(*)::int n from guest_replies")).n === 0
   && (await one("select count(*)::int n from guest_admissions where network = 'net-2'")).n === 0);
 
+// A video style chosen on the landing page: kept with a guest reply and by a project, in the catalog's id shape alone.
+const styled = await one("select * from moody_guest_admit($1,'h-styled','a storm','animation','Short',9,9,99,0,$2)", ["net-4", "cf-503"]);
+check("a guest reply keeps the video style it was asked with, and none where it was asked without",
+  styled.video_style === "cf-503" && (await one(admit, ["net-5", "unstyled", 9, 9, 99, 0])).video_style === null, styled);
+check("a video style is a catalog id, on a guest reply and on a project",
+  /check constraint/.test(await refused("select * from moody_guest_admit('net-6','h','p','','',9,9,99,0,'Not A Style')") ?? "")
+  && (await refused("update projects set video_style = 'mo-map' where id = $1", [pg.id])) === null
+  && /check constraint/.test(await refused("update projects set video_style = '../cf-1' where id = $1", [pg.id]) ?? ""));
+
 // The sign-up credits, decided once per person.
 const [G1, G2, G3, G4] = ["f1", "f2", "f3", "f4"].map((n) => `00000000-0000-0000-0000-0000000000${n}`);
 await db.exec(`insert into auth.users values ('${G1}','g1@x.test'),('${G2}','g2@x.test'),('${G3}','g3@x.test'),('${G4}','dee2@x.test')`);
@@ -1012,6 +1021,9 @@ for (const role of ["anon", "authenticated"]) {
     (await one("select count(*)::int n from catalog_assets")).n === 0
     && (await one("select count(*)::int n from catalog_packs")).n === 0
     && /permission denied/.test(await refused("select moody_catalog_search('tree', null, null, 10, 0)") ?? ""));
+  check(`${role} sees no video style and cannot search them`,
+    (await one("select count(*)::int n from video_styles")).n === 0
+    && /permission denied/.test(await refused("select moody_video_styles_search('rain')") ?? ""));
   check(`${role} cannot grant itself credits`, /permission denied/.test(await refused("select moody_add_credits($1,999,'grant',null)", [A]) ?? ""));
   check(`${role} cannot insert a profile`, /row-level security/.test(await refused(`insert into profiles (id) values ('${C}')`) ?? "") || /duplicate/.test(await refused(`insert into profiles (id) values ('${C}')`) ?? "x") === false);
   await db.exec("reset role");

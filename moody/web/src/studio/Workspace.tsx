@@ -194,6 +194,8 @@ interface WorkspaceProps {
   onFirstMessageTaken: () => void;
   /** Whether the project is the one a first reply written before the sign-in just became. */
   arrived?: boolean;
+  /** The style the project was started in, which its empty conversation asks about; `undefined` for none. */
+  styleId?: string;
   /** Opens Settings on Connections, where the accounts the agent's connectors stand on are managed. */
   onConnections: () => void;
   /** Opens Settings on the Agent tab, at the limit a turn reached, or `null` where there are none to set. */
@@ -631,6 +633,7 @@ export function Workspace(props: WorkspaceProps) {
           </header>
           <Conversation
             project={project}
+            styleId={props.styleId}
             data={data}
             items={items}
             reveal={ledTo}

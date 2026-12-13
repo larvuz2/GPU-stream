@@ -51,7 +51,9 @@
  * A visitor who wrote a first prompt before signing in arrives with it (`GuestStudio.tsx`): the reply
  * they were written becomes a new project's first two messages (`GuestHandover`), which opens with
  * the whole reply, the message box focused, and a polite word that they are signed in; where no
- * reply was written, or it is gone, the prompt is sent as a new project's first message.
+ * reply was written, or it is gone, the prompt is sent as a new project's first message. One who
+ * chose a style and wrote nothing yet arrives in a new project of that style, whose empty
+ * conversation asks the style's question as the guest studio does (`StyleQuestion.tsx`).
  *
  * It is written against the {@link ControlPlane} interface and renders the same whatever answers
  * it: the HTTP client, the demo's fixtures, or none at all (no API address in the build), which it
@@ -146,6 +148,21 @@ function linkedKind(draft: ProjectDraft): { discipline: Discipline; format: stri
 }
 
 /**
+ * The style a project was started in: the one the control plane returns on it, else the one the
+ * studio just made it with, before a control plane that returns none says so.
+ *
+ * @param project The project.
+ * @param made The project the studio last made in a style, and that style, or `null`.
+ * @returns The style's identifier, or `undefined` for none.
+ */
+function styleOf(project: Project, made: { project: string; style: string } | null): string | undefined {
+  if (project.style !== undefined && project.style !== '') {
+    return project.style;
+  }
+  return made !== null && made.project === project.id ? made.style : undefined;
+}
+
+/**
  * Reads the project the address names.
  *
  * @returns The project's identifier, or `null`.
@@ -196,6 +213,8 @@ export function Studio({
   );
   // The project such a reply became, which opens with its message box focused.
   const [arrived, setArrived] = useState<string | null>(null);
+  // The style a project was just made in, for as long as the control plane's project does not say it itself.
+  const [styled, setStyled] = useState<{ project: string; style: string } | null>(null);
   // Whether the link's draft has been started yet, which waits for the project list.
   const linkTaken = useRef(false);
   // What Settings is open on, or `null` while it is closed; a link that names a tab opens it there.
@@ -313,19 +332,29 @@ export function Studio({
    * starts: the card that asks the kind, for a discipline that asks it. So that a stray pick leaves
    * nothing behind, a project of that kind still waiting for its first word (unnamed, and with no
    * message of the person's) is opened again instead of a second one being made. What was typed
-   * waits in its message box.
+   * waits in its message box. A project started in a style of the style library is always made
+   * afresh, since one waiting was made without it.
    *
    * @param discipline The discipline.
    * @param format The format, or `undefined` for none.
    * @param text What was typed.
+   * @param style The style's identifier, or `undefined` for none.
    * @throws ApiError When the project could not be made, or the one waiting could not be read.
    */
-  const startKind = async (discipline: Discipline, format: string | undefined, text: string): Promise<void> => {
+  const startKind = async (
+    discipline: Discipline,
+    format: string | undefined,
+    text: string,
+    style?: string,
+  ): Promise<void> => {
     const plane = connected(client);
     const first: FirstMessage = { text, send: false, files: [] };
     const waiting = projects.list.filter(
       (project) =>
-        project.name === catalog.untitled && project.discipline === discipline.id && project.format === (format ?? ''),
+        style === undefined &&
+        project.name === catalog.untitled &&
+        project.discipline === discipline.id &&
+        project.format === (format ?? ''),
     );
     for (const candidate of waiting) {
       const { events } = await plane.listEvents(candidate.id, 0);
@@ -334,7 +363,14 @@ export function Studio({
         return;
       }
     }
-    const made = await projects.create({ discipline: discipline.id, ...(format === undefined ? {} : { format }) });
+    const made = await projects.create({
+      discipline: discipline.id,
+      ...(format === undefined ? {} : { format }),
+      ...(style === undefined ? {} : { style }),
+    });
+    if (style !== undefined) {
+      setStyled({ project: made.id, style });
+    }
     openMade(made.id, first);
   };
 
@@ -365,23 +401,32 @@ export function Studio({
 
   /**
    * Makes a project of what a visitor wrote before signing in, with no reply to claim, and sends
-   * it as the project's first message; in the kind the link named, where it named one.
+   * it as the project's first message; in the kind the link named, where it named one, and in the
+   * style it named.
    *
    * @param prompt What they wrote.
    * @param first The draft it came with.
    */
   const sendFirst = (prompt: string, first: ProjectDraft): void => {
+    const kind = linkedKind(first);
     if (prompt.trim() === '') {
+      if (kind !== null && first.style !== undefined) {
+        // A style chosen before signing in, with nothing written yet: its project, its box waiting.
+        startKind(kind.discipline, kind.format, '', first.style).catch(() => {
+          startNewChat();
+        });
+        return;
+      }
       startNewChat();
       return;
     }
-    const kind = linkedKind(first);
     projects
-      .create(
-        kind === null
+      .create({
+        ...(kind === null
           ? {}
-          : { discipline: kind.discipline.id, ...(kind.format === undefined ? {} : { format: kind.format }) },
-      )
+          : { discipline: kind.discipline.id, ...(kind.format === undefined ? {} : { format: kind.format }) }),
+        ...(first.style === undefined ? {} : { style: first.style }),
+      })
       .then((made) => {
         openMade(made.id, { text: prompt, send: true, files: [] });
       })
@@ -390,7 +435,12 @@ export function Studio({
       });
   };
 
-  const claimReply = useCallback((key: GuestReplyKey): Promise<Project> => projects.create({ guest: key }), [projects]);
+  const linkedStyle = draft?.style;
+  const claimReply = useCallback(
+    (key: GuestReplyKey): Promise<Project> =>
+      projects.create({ guest: key, ...(linkedStyle === undefined ? {} : { style: linkedStyle }) }),
+    [projects, linkedStyle],
+  );
   const replyClaimed = useCallback(
     (project: Project): void => {
       setHandover(null);
@@ -426,7 +476,7 @@ export function Studio({
     if (kind !== null) {
       // Started as a task of its own, so that this render is not changed under it; nothing cancels it.
       window.setTimeout(() => {
-        startKind(kind.discipline, kind.format, prompt).catch(() => {
+        startKind(kind.discipline, kind.format, prompt, draft.style).catch(() => {
           startNewChat(prompt);
         });
       }, 0);
@@ -550,6 +600,7 @@ export function Studio({
                 }}
                 firstMessage={firstMessage?.project === open.id ? firstMessage : null}
                 arrived={arrived === open.id}
+                styleId={styleOf(open, styled)}
                 onFirstMessageTaken={takeFirstMessage}
                 onConnections={() => {
                   setSettings({ tab: CONNECTIONS.id });

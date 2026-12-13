@@ -1,0 +1,606 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+"""Build Moody's catalog of video styles from its sources, by hand: the page's data, the agent's data, and the media.
+
+One catalog lists every video style Moody can make, each with an example
+film: the 630 code films of cpp-3d-styles (MIT, Copyright (c) 2026 petergpt
+and contributors), which the `code-film` skill makes, and Moody's own styles
+(`MOODY_STYLES`), each tagged by hand and named for the skill that makes it.
+Nothing here runs in the service; an operator runs it from the repository root
+against a checkout of the upstream repository and its release's films:
+
+    python3 moody/control/styles_build.py catalog --source <cpp-3d-styles checkout> [--media <out>]
+    python3 moody/control/styles_build.py media --source <checkout> --films <folder of N.mp4> --out <out>
+    python3 moody/control/styles_build.py samples --out <out>
+    python3 moody/control/styles_build.py sheets --out <out> --to <folder>
+    python3 moody/control/styles_build.py stage --source <checkout> --out <out> --staging <folder>
+
+**The filter groups** are upstream's own, read the way its viewer reads them
+(`viewer/matching.js`, `facet`): a style's visual style is its scene's `look`
+and its subjects are its scene's `subjects` (`viewer/data/scenes.json`, every
+one of them, as the viewer's counts take them), its mood is the recipe's
+`recipe.mood`, its color the recipe's `visual.colour`, and Simple the recipe's
+`simple`. Ids are lowercase slugs of upstream's labels, in American English
+under the key `color`. Each group's count is how many shown styles carry the
+value, so the page's counts are upstream's less the hidden styles.
+
+**Hidden styles** (`HIDDEN`) are left out of everything this writes for the
+page and the agent, each with the reason it is not ours to show: a real brand
+or logo, a recognizable real person, a known character, or a living artist's
+look by name. Brand and studio names are also taken out of the words a style
+is found by (`BRAND_WORDS`), so the agent never offers a style by a name that
+is not ours to use.
+
+**Outputs.** `catalog` writes the page's `moody/web/src/styles/catalog.json`
+(what the grid and a style's detail view need, and nothing the agent alone
+reads), its `NOTICE`, and the agent's `moody/control/video_styles.json` (the
+same styles with the recipe fields `styles.py` answers with and the words they
+are found by). `media` makes, from each film, a poster (`posters/<id>.webp`,
+480 wide, a lit frame: the recipe's poster frame, or the next candidate whose
+mean brightness clears `LIT`) and a clip (`clips/<id>.mp4`, `CLIP_ARGS`), and
+a `manifest.json` with each file's bytes and sha256. `samples` copies 24
+styles spread across every filter value into `moody/web/public/media/styles/`
+so the page works before an upload. `sheets` draws contact sheets of every
+poster for screening. `stage` lays out the bucket's staging folder (the media
+of every shown style, `index.json` of every row, and the MIT notice) that
+`styles.publish` reads.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Any
+
+HERE = Path(__file__).resolve().parent
+MOODY = HERE.parent
+WEB_CATALOG = MOODY / "web" / "src" / "styles" / "catalog.json"
+WEB_NOTICE = MOODY / "web" / "src" / "styles" / "NOTICE"
+AGENT_CATALOG = HERE / "video_styles.json"
+SAMPLES = MOODY / "web" / "public" / "media" / "styles"
+
+UPSTREAM = {
+    "name": "cpp-3d-styles",
+    "author": "petergpt and contributors",
+    "license": "MIT",
+    "url": "https://github.com/petergpt/cpp-3d-styles",
+    "commit": "839fc738a85513fc7bd14fb36076029e3d6ac89f",
+}
+CREDIT = "Code-film styles from cpp-3d-styles by petergpt and contributors, MIT License"
+LICENSE_TEXT = """MIT License
+
+Copyright (c) 2026 petergpt and contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+"""
+NOTICE_TEXT = (
+    "The code-film styles of this catalog (ids cf-<number>): their names, descriptions, recipes, and the\n"
+    "posters and clips made from their films, are taken from cpp-3d-styles\n"
+    f"({UPSTREAM['url']}, commit {UPSTREAM['commit']}),\n"
+    "under the MIT License below. Moody's own styles (mo-, mf-, as-) are Moody's.\n\n" + LICENSE_TEXT
+)
+
+# The page's groups, upstream's facets by our key, with the label the page shows
+GROUPS = {"visual": "Visual style", "subject": "Subject", "mood": "Mood", "color": "Color"}
+# The code films' skill, and what a person reads a style was made with
+CODE_FILM = "code-film"
+CODE_FILM_MADE = "3D drawn in code"
+# Every code film's clip as served (`CLIP_ARGS`) and its poster's width
+CLIP_SIZE = (640, 360)
+CLIP_SECONDS = 6
+POSTER_WIDTH = 480
+# The frame rate of upstream's films, by which a recipe's poster frame is a time
+FILM_RATE = 24
+# The mean brightness (0 to 255) a poster's frame must reach to count as lit
+LIT = 40.0
+# The frames tried after the recipe's own, in this order, when it is too dark
+POSTER_FRAMES = (72, 48, 96, 120, 24, 138, 8)
+CLIP_ARGS = [
+    "-vf", f"scale={CLIP_SIZE[0]}:{CLIP_SIZE[1]}:flags=lanczos",
+    "-c:v", "libx264", "-preset", "slow", "-crf", "30", "-maxrate", "640k", "-bufsize", "1280k",
+    "-profile:v", "high", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an",
+]
+SAMPLE_COUNT = 24
+
+# Moody's own styles, one per example film, tagged by hand into upstream's groups by what the film shows
+MOODY_STYLES: list[dict[str, Any]] = [
+    {"id": "mo-map", "name": "Map story", "skill": "motion", "style": "map", "film": "/media/motion/map-around-the-world",
+     "made_with": "Motion graphics drawn in code", "seconds": 17,
+     "line": "An engraved paper map follows the first voyage around the world as its route draws itself.",
+     "visual": ["drawing-print"], "subject": ["transport", "land-sky"], "mood": ["awe"], "color": ["gold"], "simple": False},
+    {"id": "mo-words", "name": "Bold words", "skill": "motion", "style": "words", "film": "/media/motion/words-half-of-you",
+     "made_with": "Motion graphics drawn in code", "seconds": 15,
+     "line": "Big type lands word by word on a dark field, the key words larger and in pink.",
+     "visual": ["graphic-design"], "subject": ["people"], "mood": ["kinetic"], "color": ["pink"], "simple": True},
+    {"id": "mo-board", "name": "Evidence board", "skill": "motion", "style": "board", "film": "/media/motion/board-mary-celeste",
+     "made_with": "Motion graphics drawn in code", "seconds": 17,
+     "line": "Clippings, notes, and red string on a corkboard lay out the mystery of a ship found empty.",
+     "visual": ["graphic-design"], "subject": ["objects", "transport"], "mood": ["tense"], "color": ["orange"], "simple": False},
+    {"id": "mo-sketch", "name": "Whiteboard sketch", "skill": "motion", "style": "sketch", "film": "/media/motion/sketch-blue-sky",
+     "made_with": "Motion graphics drawn in code", "seconds": 17,
+     "line": "A hand draws icons, arrows, and words on a whiteboard to explain why the sky is blue.",
+     "visual": ["drawing-print"], "subject": ["science-space"], "mood": ["playful"], "color": ["neutral"], "simple": True},
+    {"id": "mo-chart", "name": "Chart story", "skill": "motion", "style": "chart", "film": "/media/motion/chart-deadliest-animal",
+     "made_with": "Motion graphics drawn in code", "seconds": 15,
+     "line": "Bars and counting numbers build on the narrator's words to show which animal is the deadliest.",
+     "visual": ["graphic-design"], "subject": ["animals", "science-space"], "mood": ["kinetic"], "color": ["neutral"], "simple": True},
+    {"id": "mo-theater", "name": "Paper theater", "skill": "motion", "style": "theater", "film": "/media/motion/theater-cat-mayor",
+     "made_with": "Motion graphics drawn in code", "seconds": 16,
+     "line": "Jointed paper puppets on a layered cut-paper stage tell the story of a cat who was mayor.",
+     "visual": ["puppets-models", "handcrafted"], "subject": ["animals", "people"], "mood": ["playful"], "color": ["green"],
+     "simple": False},
+    {"id": "mo-shadow", "name": "Shadow play", "skill": "motion", "style": "shadow", "film": "/media/motion/shadow-hachiko",
+     "made_with": "Motion graphics drawn in code", "seconds": 18,
+     "line": "Silhouette puppets against a glowing evening sky tell of a dog who waited every day for his owner.",
+     "visual": ["puppets-models"], "subject": ["animals"], "mood": ["tender"], "color": ["blue"], "simple": False},
+    {"id": "mf-photoreal", "name": "Photoreal mini film", "skill": "minifilm", "style": "", "film": "/media/minifilm/the-brass-token",
+     "made_with": "Generated photoreal film", "seconds": 42,
+     "line": "A photoreal vertical short in one place, where a brass token turns the story in its last line.",
+     "visual": ["cinematic"], "subject": ["people", "objects"], "mood": ["quiet"], "color": ["gold"], "simple": False},
+    {"id": "as-xray", "name": "3D x-ray cutaway", "skill": "animated-short", "style": "cutaway", "film": "/media/animated-short/xray-shark",
+     "made_with": "Generated animation", "seconds": 6,
+     "line": "A shark swims through dark water as its skeleton, gills, and liver show through, each one labeled.",
+     "visual": ["scientific-imaging"], "subject": ["water-sea-life", "animals"], "mood": ["awe"], "color": ["teal"], "simple": False},
+]
+MOODY_FILM_SIZE = (720, 1280)
+
+# Code films left out of the page and the agent, by upstream number, each with why (screened on every poster and name)
+HIDDEN: dict[int, str] = {
+    264: "its name is a trademark (Technicolor), a real brand in the title",
+    363: "its name is a trademark (Play-Doh), a real brand in the title",
+    531: "a princess in a purple dress among floating lanterns that reads as a known studio's film character, "
+    "found upstream by that studio's name",
+}
+
+# Brand, studio, and product names taken out of the words a style is found by, compared lowercase
+BRAND_WORDS = ("pixar", "disney", "play-doh", "playstation", "matrix", "technicolor", "frutiger", "ps1", "lego")
+
+
+# British spellings of upstream's names and lines, and the American English the page shows instead
+AMERICAN = {
+    "analogue": "analog", "armour": "armor", "armoured": "armored", "centre": "center", "centring": "centering",
+    "chequerboard": "checkerboard", "colour": "color", "coloured": "colored", "colours": "colors", "colourway": "colorway",
+    "draught": "draft", "favourite": "favorite", "grey": "gray", "harbour": "harbor", "kerb": "curb", "metre": "meter",
+    "metres": "meters", "mould": "mold", "neighbour": "neighbor", "neighbours": "neighbors", "neighbouring": "neighboring",
+    "ploughs": "plows", "snowplough": "snowplow", "polariser": "polarizer", "polarisers": "polarizers",
+    "solarised": "solarized", "spectre": "specter", "storey": "story", "storeys": "stories", "theatre": "theater",
+    "theatres": "theaters", "travelling": "traveling", "tyre": "tire", "tyres": "tires", "watercolour": "watercolor",
+    "watercolours": "watercolors",
+}
+
+
+def american(text: str) -> str:
+    """Upstream's text with its British spellings (`AMERICAN`) in American English, keeping each word's capital."""
+
+    def swap(match: re.Match[str]) -> str:
+        word = match.group(0)
+        changed = AMERICAN.get(word.lower())
+        if changed is None:
+            return word
+        return changed[0].upper() + changed[1:] if word[0].isupper() else changed
+
+    return re.sub(r"[A-Za-z]+", swap, text)
+
+
+def slug(label: str) -> str:
+    """A filter value's id: its label in lowercase words joined by hyphens (`Puppets & models` is `puppets-models`)."""
+    return "-".join(re.findall(r"[a-z0-9]+", label.lower()))
+
+
+def sentence(text: str) -> str:
+    """The first sentence of a recipe's action, as one plain sentence ending in a period."""
+    text = " ".join(str(text).split())
+    first = re.split(r"(?<=[.!?])\s+(?=[A-Z])", text, maxsplit=1)[0]
+    return first if first.endswith((".", "!", "?")) else first + "."
+
+
+def unbranded(words: list[str]) -> list[str]:
+    """Words a style is found by, without those that name a brand, a studio, or a product (`BRAND_WORDS`)."""
+    return [word for word in words if not any(brand in word.lower() for brand in BRAND_WORDS)]
+
+
+def read_upstream(source: Path) -> tuple[list[dict[str, Any]], dict[str, Any], dict[str, Any]]:
+    """Upstream's recipes in library order, its scenes (look and subjects per style), and its viewer metadata (terms, language)."""
+    library = source / "skills" / "code-to-video-cpp" / "library"
+    recipes = sorted((json.loads(path.read_text()) for path in (library / "recipes").glob("*.json")), key=lambda r: r["number"])
+    scenes = json.loads((source / "viewer" / "data" / "scenes.json").read_text())
+    metadata = json.loads((source / "viewer" / "data" / "metadata.json").read_text())
+    return recipes, scenes, metadata
+
+
+def facets(recipe: dict[str, Any], scenes: dict[str, Any]) -> dict[str, list[str]]:
+    """A code film's upstream facet labels by our group key, as upstream's viewer reads them (`facet`, `facetValues`)."""
+    scene = scenes[recipe["id"]]
+    return {
+        "visual": [scene["look"]],
+        "subject": list(scene["subjects"]),
+        "mood": [recipe["recipe"]["mood"]],
+        "color": [recipe["visual"]["colour"]],
+    }
+
+
+def code_film(recipe: dict[str, Any], scenes: dict[str, Any], metadata: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """One code film as the page lists it and as the agent reads it."""
+    number = recipe["number"]
+    named = f"cf-{number}"
+    labels = facets(recipe, scenes)
+    shown = {
+        "id": named,
+        "name": american(recipe["style"].strip()),
+        "line": american(sentence(recipe["action"])),
+        "skill": CODE_FILM,
+        "made_with": CODE_FILM_MADE,
+        **{group: [slug(label) for label in values] for group, values in labels.items()},
+        "simple": bool(recipe.get("simple")),
+        "poster": f"posters/{named}.webp",
+        "clip": f"clips/{named}.mp4",
+        "width": CLIP_SIZE[0],
+        "height": CLIP_SIZE[1],
+        "seconds": CLIP_SECONDS,
+    }
+    r = recipe["recipe"]
+    extra = metadata.get(recipe["id"], {})
+    classic = recipe.get("classic") or {}
+    words = unbranded([
+        *([recipe["style"].strip()] if american(recipe["style"]) != recipe["style"] else []),
+        *(recipe.get("styleAliases") or []), *(classic.get("aliases") or []), *([classic["tradition"]] if classic.get("tradition") else []),
+        *(extra.get("terms") or []), *(extra.get("language") or []), *r.get("tags", []),
+    ])
+    entry = recipe.get("entry") or {}
+    agent = {
+        **shown,
+        "labels": labels,
+        "words": list(dict.fromkeys(words)),
+        "recipe": {
+            "number": number,
+            "upstream_id": recipe["id"],
+            "action": recipe["action"],
+            "mechanism": recipe.get("mechanism", ""),
+            "signature": r.get("signature", ""),
+            "form": r.get("form", ""),
+            "surface": r.get("surface", ""),
+            "optics": r.get("optics", ""),
+            "timing": r.get("timing", ""),
+            "check": r.get("check", ""),
+            "avoid": r.get("bypass", ""),
+            "entry": {"keep": entry.get("keep", ""), "change": entry.get("change", ""), "start": entry.get("start", "")},
+            "source": r.get("source", ""),
+            "family": r.get("family", ""),
+            "camera": r.get("camera", ""),
+            "movement": r.get("movement", ""),
+            "light": r.get("light", ""),
+            "scale": r.get("scale", ""),
+        },
+    }
+    return shown, agent
+
+
+def moody_style(style: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """One of Moody's own styles as the page lists it and as the agent reads it."""
+    shown = {
+        "id": style["id"],
+        "name": style["name"],
+        "line": style["line"],
+        "skill": style["skill"],
+        "made_with": style["made_with"],
+        **{group: list(style[group]) for group in GROUPS},
+        "simple": style["simple"],
+        "poster": f"{style['film']}-poster.webp",
+        "clip": f"{style['film']}.mp4",
+        "width": MOODY_FILM_SIZE[0],
+        "height": MOODY_FILM_SIZE[1],
+        "seconds": style["seconds"],
+    }
+    agent = {**shown, "words": [style["name"], style["style"]] if style["style"] else [style["name"]], "style": style["style"]}
+    return shown, agent
+
+
+def filters(styles: list[dict[str, Any]], order: dict[str, list[str]]) -> dict[str, list[dict[str, Any]]]:
+    """Each group's values with the count of shown styles carrying them, most first, ties in upstream's label order."""
+    made: dict[str, list[dict[str, Any]]] = {}
+    for group in GROUPS:
+        labels = {slug(label): label for label in order[group]}
+        counts = {key: sum(1 for style in styles if key in style[group]) for key in labels}
+        made[group] = [
+            {"id": key, "label": labels[key], "count": counts[key]}
+            for key in sorted(labels, key=lambda key: (-counts[key], labels[key]))
+            if counts[key]
+        ]
+    return made
+
+
+def build(source: Path, media: Path | None) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The page's catalog and the agent's, from upstream's checkout and, where given, the media folder's manifest."""
+    recipes, scenes, metadata = read_upstream(source)
+    pairs = [moody_style(style) for style in MOODY_STYLES]
+    pairs += [code_film(recipe, scenes, metadata) for recipe in recipes if recipe["number"] not in HIDDEN]
+    order = {group: [] for group in GROUPS}
+    for recipe in recipes:
+        for group, values in facets(recipe, scenes).items():
+            order[group] += [value for value in values if value not in order[group]]
+    for style in MOODY_STYLES:
+        for group in GROUPS:
+            missing = [key for key in style[group] if key not in {slug(label) for label in order[group]}]
+            if missing:
+                raise ValueError(f"{style['id']} names {group} {missing}, not one of upstream's")
+    sampled = {path.stem for path in (SAMPLES / "posters").glob("*.webp")} if (SAMPLES / "posters").is_dir() else set()
+    shown = [{**page, "sample": page["id"] in sampled} for page, _ in pairs]
+    if media is not None and (media / "manifest.json").is_file():
+        made = json.loads((media / "manifest.json").read_text())["files"]
+        absent = [style["id"] for style in shown if not style["poster"].startswith("/") and style["poster"] not in made]
+        if absent:
+            raise ValueError(f"the media folder lacks {len(absent)} styles' posters, such as {absent[:5]}")
+    page = {
+        "version": 1,
+        "credit": CREDIT,
+        "source": UPSTREAM,
+        "media_base": "/media/styles",
+        "bucket": "styles",
+        "filters": filters(shown, order),
+        "simple": {"label": "Simple", "count": sum(1 for style in shown if style["simple"])},
+        "styles": shown,
+    }
+    agent = {"version": 1, "credit": CREDIT, "source": UPSTREAM, "styles": [agent for _, agent in pairs]}
+    return page, agent
+
+
+def write_json(path: Path, data: Any) -> int:
+    """Write compact JSON (one style per line, so a diff reads) and return its bytes."""
+    if isinstance(data, dict) and isinstance(data.get("styles"), list):
+        head = {key: value for key, value in data.items() if key != "styles"}
+        lines = ",\n".join(json.dumps(style, ensure_ascii=False, separators=(",", ":")) for style in data["styles"])
+        text = json.dumps(head, ensure_ascii=False, separators=(",", ":"))[:-1] + ',"styles":[\n' + lines + "\n]}\n"
+    else:
+        text = json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+    return len(text.encode())
+
+
+def catalog(source: Path, media: Path | None) -> None:
+    """Write the page's catalog, its NOTICE, and the agent's catalog, and say their sizes and counts."""
+    page, agent = build(source, media)
+    page_bytes = write_json(WEB_CATALOG, page)
+    WEB_NOTICE.write_text(NOTICE_TEXT)
+    agent_bytes = write_json(AGENT_CATALOG, agent)
+    print(f"{WEB_CATALOG}: {len(page['styles'])} styles, {page_bytes} bytes")
+    print(f"{AGENT_CATALOG}: {agent_bytes} bytes")
+    for group, values in page["filters"].items():
+        print(f"{GROUPS[group]}: " + ", ".join(f"{value['label']} {value['count']}" for value in values))
+    print(f"Simple: {page['simple']['count']}; hidden: {len(HIDDEN)}")
+
+
+# Media
+
+
+def gray_mean(film: Path, second: float) -> float:
+    """The mean brightness, 0 to 255, of a film's frame at a time, read small."""
+    raw = subprocess.run(
+        ["ffmpeg", "-v", "error", "-ss", f"{second:.3f}", "-i", str(film), "-frames:v", "1", "-vf", "scale=96:54",
+         "-f", "rawvideo", "-pix_fmt", "gray", "-"],
+        capture_output=True, check=True,
+    ).stdout
+    return sum(raw) / max(1, len(raw))
+
+
+def poster_time(film: Path, frame: int) -> tuple[float, float]:
+    """The time of a film's first lit candidate frame (the recipe's, then `POSTER_FRAMES`) and its brightness; the brightest if none is lit."""
+    tried = []
+    for candidate in (frame, *POSTER_FRAMES):
+        second = min(candidate, CLIP_SECONDS * FILM_RATE - 2) / FILM_RATE
+        bright = gray_mean(film, second)
+        if bright >= LIT:
+            return second, bright
+        tried.append((bright, second))
+    bright, second = max(tried)
+    return second, bright
+
+
+def sha256(path: Path) -> str:
+    """A file's sha256, in hex."""
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def make_media(source: Path, films: Path, out: Path, jobs: int) -> None:
+    """Make every code film's poster and clip under `out` and write `manifest.json`; a file already made is kept."""
+    recipes, _, _ = read_upstream(source)
+    (out / "posters").mkdir(parents=True, exist_ok=True)
+    (out / "clips").mkdir(parents=True, exist_ok=True)
+
+    def one(recipe: dict[str, Any]) -> dict[str, Any]:
+        named = f"cf-{recipe['number']}"
+        film = films / f"{recipe['number']}.mp4"
+        poster, clip = out / "posters" / f"{named}.webp", out / "clips" / f"{named}.mp4"
+        second, bright = poster_time(film, int(recipe.get("poster") or 72))
+        if not poster.is_file():
+            subprocess.run(
+                ["ffmpeg", "-v", "error", "-y", "-ss", f"{second:.3f}", "-i", str(film), "-frames:v", "1",
+                 "-vf", f"scale={POSTER_WIDTH}:-2:flags=lanczos", "-c:v", "libwebp", "-quality", "80", str(poster)],
+                check=True,
+            )
+        if not clip.is_file():
+            partial = clip.with_suffix(".part.mp4")
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(film), *CLIP_ARGS, str(partial)], check=True)
+            partial.rename(clip)
+        return {"id": named, "poster_second": round(second, 3), "poster_brightness": round(bright, 1)}
+
+    with ThreadPoolExecutor(jobs) as pool:
+        made = list(pool.map(one, recipes))
+    files = {}
+    for path in sorted([*(out / "posters").glob("*.webp"), *(out / "clips").glob("*.mp4")]):
+        relative = path.relative_to(out).as_posix()
+        if ".part." not in relative:
+            files[relative] = {"bytes": path.stat().st_size, "sha256": sha256(path)}
+    manifest = {
+        "source": UPSTREAM,
+        "clip": {"width": CLIP_SIZE[0], "height": CLIP_SIZE[1], "seconds": CLIP_SECONDS, "ffmpeg": CLIP_ARGS},
+        "poster": {"width": POSTER_WIDTH, "lit": LIT},
+        "posters": made,
+        "files": files,
+        "bytes": {
+            "posters": sum(f["bytes"] for name, f in files.items() if name.startswith("posters/")),
+            "clips": sum(f["bytes"] for name, f in files.items() if name.startswith("clips/")),
+        },
+    }
+    write_json(out / "manifest.json", manifest)
+    (out / "LICENSE").write_text(NOTICE_TEXT)
+    print(f"{len(made)} styles; {manifest['bytes']}; darkest poster {min(made, key=lambda m: m['poster_brightness'])}")
+
+
+def pick_samples(styles: list[dict[str, Any]], sizes: dict[str, int], count: int) -> list[dict[str, Any]]:
+    """Code films that together carry every filter value, files nearest the median size first, then the least shown visual styles to fill `count`."""
+    middle = sorted(sizes.values())[len(sizes) // 2]
+    # Files nearest the median size: the smallest are mostly plain white or black frames, which show the page little
+    sizes = {named: abs(size - middle) for named, size in sizes.items()}
+    films = sorted((style for style in styles if style["skill"] == CODE_FILM), key=lambda style: sizes[style["id"]])
+    wanted = {(group, value) for style in films for group in GROUPS for value in style[group]}
+    chosen: list[dict[str, Any]] = []
+    while wanted and len(chosen) < count:
+        best = max(films, key=lambda style: (sum((g, v) in wanted for g in GROUPS for v in style[g]), -sizes[style["id"]]))
+        gained = {(g, v) for g in GROUPS for v in best[g]} & wanted
+        if not gained:
+            break
+        chosen.append(best)
+        films.remove(best)
+        wanted -= gained
+    if not any(style["simple"] for style in chosen):
+        simple = next(style for style in films if style["simple"])
+        chosen.append(simple)
+        films.remove(simple)
+    while len(chosen) < count and films:
+        shown = {value: sum(value in style["visual"] for style in chosen) for style in films for value in style["visual"]}
+        best = min(films, key=lambda style: (min(shown[value] for value in style["visual"]), sizes[style["id"]]))
+        chosen.append(best)
+        films.remove(best)
+    return chosen
+
+
+def samples(out: Path) -> None:
+    """Copy a spread of `SAMPLE_COUNT` styles' posters and clips into the page's public folder, replacing what was there."""
+    page = json.loads(WEB_CATALOG.read_text())
+    files = json.loads((out / "manifest.json").read_text())["files"]
+    sizes = {style["id"]: files[style["clip"]]["bytes"] + files[style["poster"]]["bytes"] for style in page["styles"] if style["clip"] in files}
+    chosen = pick_samples([style for style in page["styles"] if style["id"] in sizes], sizes, SAMPLE_COUNT)
+    if SAMPLES.exists():
+        shutil.rmtree(SAMPLES)
+    for style in chosen:
+        for field in ("poster", "clip"):
+            target = SAMPLES / style[field]
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(out / style[field], target)
+    (SAMPLES / "NOTICE").write_text(NOTICE_TEXT)
+    total = sum(sizes[style["id"]] for style in chosen)
+    print(f"{len(chosen)} samples, {total} bytes: {', '.join(style['id'] for style in chosen)}")
+
+
+def sheets(out: Path, to: Path, per_sheet: int = 100) -> None:
+    """Draw every poster, labeled with its id, onto contact sheets of `per_sheet` (10 across) for screening by eye."""
+    from PIL import Image, ImageDraw
+
+    posters = sorted((out / "posters").glob("*.webp"), key=lambda path: int(path.stem.split("-")[1]))
+    to.mkdir(parents=True, exist_ok=True)
+    width, height, across = 240, 135, 10
+    for start in range(0, len(posters), per_sheet):
+        chunk = posters[start : start + per_sheet]
+        rows = (len(chunk) + across - 1) // across
+        sheet = Image.new("RGB", (width * across, (height + 16) * rows), "white")
+        draw = ImageDraw.Draw(sheet)
+        for place, path in enumerate(chunk):
+            x, y = (place % across) * width, (place // across) * (height + 16)
+            sheet.paste(Image.open(path).convert("RGB").resize((width, height)), (x, y + 16))
+            draw.text((x + 4, y + 2), path.stem, fill="black")
+        target = to / f"posters-{start // per_sheet + 1:02d}.jpg"
+        sheet.save(target, quality=82)
+        print(target)
+
+
+def stage(source: Path, out: Path, staging: Path) -> None:
+    """Lay out the bucket's staging folder: every shown code film's poster and clip, `index.json` of every row, and the notice.
+
+    The index has a row per style, Moody's own included, and the hidden code
+    films with `hidden` set, whose files are not staged, so a publish marks
+    them hidden rather than leaving an older row shown. Moody's own styles
+    keep their site paths: their films ship with the page.
+    """
+    page, agent = build(source, out)
+    del page
+    recipes, scenes, metadata = read_upstream(source)
+    rows = []
+    for style in agent["styles"]:
+        rows.append(row(style, hidden=False))
+    for recipe in recipes:
+        if recipe["number"] in HIDDEN:
+            _, hidden = code_film(recipe, scenes, metadata)
+            rows.append(row(hidden, hidden=True))
+    staging.mkdir(parents=True, exist_ok=True)
+    for one in rows:
+        if one["hidden"] or one["poster"].startswith("/"):
+            continue
+        for field in ("poster", "clip"):
+            target = staging / one[field]
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(out / one[field], target)
+    (staging / "LICENSE").write_text(NOTICE_TEXT)
+    write_json(staging / "index.json", {"version": 1, "credit": CREDIT, "source": UPSTREAM, "styles": rows})
+    print(f"{staging}: {len(rows)} rows, {sum(1 for one in rows if one['hidden'])} hidden")
+
+
+def row(style: dict[str, Any], hidden: bool) -> dict[str, Any]:
+    """A style as the table `video_styles` holds it (`styles.publish`)."""
+    return {
+        "id": style["id"], "name": style["name"], "line": style["line"], "skill": style["skill"], "made_with": style["made_with"],
+        **{group: style[group] for group in GROUPS}, "simple": style["simple"], "poster": style["poster"], "clip": style["clip"],
+        "width": style["width"], "height": style["height"], "seconds": style["seconds"], "words": style.get("words", []),
+        "recipe": style.get("recipe"), "style": style.get("style", ""), "hidden": hidden,
+    }
+
+
+def main() -> None:
+    """Run one step, as the module's docblock lists them."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("step", choices=["catalog", "media", "samples", "sheets", "stage"])
+    parser.add_argument("--source", type=Path, default=Path("/dev/shm/styles-study/repo"), help="A checkout of cpp-3d-styles at UPSTREAM's commit.")
+    parser.add_argument("--films", type=Path, help="A folder of upstream's films as <number>.mp4, from its release.")
+    parser.add_argument("--out", type=Path, default=Path("/dev/shm/styles-media/out"), help="The media folder.")
+    parser.add_argument("--media", type=Path, help="The media folder whose manifest the catalog is checked against.")
+    parser.add_argument("--to", type=Path, help="Where contact sheets go.")
+    parser.add_argument("--staging", type=Path, help="The bucket's staging folder.")
+    parser.add_argument("--jobs", type=int, default=4)
+    given = parser.parse_args()
+    if given.step == "catalog":
+        catalog(given.source, given.media)
+    elif given.step == "media":
+        make_media(given.source, given.films, given.out, given.jobs)
+    elif given.step == "samples":
+        samples(given.out)
+    elif given.step == "sheets":
+        sheets(given.out, given.to)
+    else:
+        stage(given.source, given.out, given.staging)
+
+
+if __name__ == "__main__":
+    main()

@@ -417,7 +417,9 @@ import game
 import genui
 import reading
 import replying
+import shader_inputs
 import shaders
+import styles
 from looking import LOOK_BYTES, PICTURE_BYTES, RESULT_PICTURE_BYTES, NoPicture, look_arguments, picture_of
 from history import PROJECT_KEY, History, shaped
 from loop import PREFIX, Brief, Loop, Settings, TurnLoop, Workspace, sdk_loop
@@ -1195,6 +1197,60 @@ SAVE_TO = {
     ),
     "properties": {"tag": STRING, "section": STRING, "name": STRING, "description": STRING},
 }
+# What a shader is besides its image's source, as `shader_check` and `shader_render` take it (`shaders.check`)
+SHADER_CHANNEL = {
+    "type": "object",
+    "description": 'What one iChannel reads: {"pass": "A"} (that pass\'s latest result; a pass reading itself gets its '
+    'own last frame, which is feedback), {"pass": "A", "previous": true} (the result before its latest), {"tag": '
+    '"@photo"} (a library picture or video; a video plays with iTime, looping), or {"sound": true} (the sound\'s 512x2 '
+    'texture: spectrum on row 0, waveform on row 1). Each with filter (nearest, linear, or mipmap for a library file; '
+    "a pass defaults to nearest for f32, linear for f16) and wrap (clamp, repeat, or mirror).",
+    "properties": {
+        "pass": STRING,
+        "previous": {"type": "boolean"},
+        "tag": STRING,
+        "sound": {"type": "boolean"},
+        "filter": {"type": "string", "enum": list(shaders.FILTERS)},
+        "wrap": {"type": "string", "enum": list(shaders.WRAPS)},
+    },
+}
+SHADER_CHANNELS = {
+    "type": "object",
+    "description": "What the image's iChannel0 to iChannel3 read, each a channel, unbound left out.",
+    "properties": {name: SHADER_CHANNEL for name in shaders.CHANNELS},
+}
+SHADER_PIECES = {
+    "common": {"type": "string", "description": "Code put in every pass before its own, like Shadertoy's Common tab."},
+    "passes": {
+        "type": "array",
+        "maxItems": shaders.MOST_PASSES,
+        "description": "Buffer passes that run before the image, in order, each drawing into a floating-point target "
+        "with a mainImage of its own, like Shadertoy's Buffer A to D.",
+        "items": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string", "description": "A, B, or any name of letters, digits, and _ (not Image)."},
+                "source": STRING,
+                "channels": {**SHADER_CHANNELS, "description": "What this pass's iChannel0 to iChannel3 read."},
+                "format": {"type": "string", "enum": list(shaders.FORMATS), "description": "f32 (RGBA32F, the default) or f16 (RGBA16F)."},
+                "size": {"type": "array", "items": {"type": "integer"}, "description": "[width, height] of a fixed-size "
+                         f"target, {shaders.PASS_SIDE[0]} to {shaders.PASS_SIDE[1]} a side; left out, the frame's size."},
+                "run": {"type": "string", "enum": ["frame", "once"], "description": "frame (every frame, the default) or "
+                        "once (a bake when the shader starts, run steps times with iFrame 0, 1, ...)."},
+                "steps": {"type": "integer", "minimum": 1, "maximum": shaders.MOST_ITERATIONS, "description": "Runs a "
+                          f"frame (up to {shaders.MOST_STEPS}), or a bake's iterations (up to {shaders.MOST_ITERATIONS}); "
+                          "with step, the most runs one frame catches up."},
+                "step": {"type": "number", "minimum": 0, "maximum": 1, "description": "A fixed timestep in seconds, like "
+                         "0.008: the pass runs as often as its clock needs to keep up with iTime, its iTime its count "
+                         "times step, so a simulation is the same at any frame rate."},
+            },
+            "required": ["name", "source"],
+        },
+    },
+    "channels": SHADER_CHANNELS,
+    "sound": {"type": "string", "description": "A library sound's tag, like @rain: the page plays it, iBass, iMid, iTreble, "
+              "iLevel (0 to 1), and iBeat (1 on a beat, fading) follow it, and a clip carries it."},
+}
 LOOK = {
     "type": "boolean",
     "description": (
@@ -1742,6 +1798,33 @@ TOOLS = [
         activity="creating", main_only=True,
     ),
     tool(
+        "video_styles",
+        "Look up Moody's catalog of video styles, each with an example film: Moody's own motion styles, the photoreal "
+        "mini film, the 3D cutaway short, and 600+ films drawn in 3D by C++ code (the code-film skill). Returns up to "
+        "three matches, or one by its id, each with its name, its line, the skill that makes it, and for a code film "
+        "its recipe. Search in a few words of the look or the subject (\"rain at night\", \"map of a voyage\"), narrow "
+        "with filters, then open the skill it names.",
+        {
+            "query": {"type": "string", "description": "A few words of the look or the subject, like rain at night or glass."},
+            "filters": {
+                "type": "object",
+                "description": 'Keeps the styles carrying any value named in each group, by id or label: visual, subject, '
+                'mood, and color, each a list, and simple: true for the simple styles alone, like '
+                '{"visual": ["cinematic"], "mood": ["tense"]}.',
+                "properties": {
+                    "visual": STRINGS,
+                    "subject": STRINGS,
+                    "mood": STRINGS,
+                    "color": STRINGS,
+                    "simple": {"type": "boolean"},
+                },
+            },
+            "id": {"type": "string", "description": "A style's id, like cf-503 or mo-map, to read that style alone."},
+        },
+        [],
+        activity="searching", reads=True,
+    ),
+    tool(
         "game_script",
         "Write, replace, or remove a script of the Three.js game: what data cannot say, such as things to collect "
         "and a score, an enemy, a goal, a moving platform, or sound. Scripts run inside the game against its small "
@@ -2193,14 +2276,17 @@ TOOLS = [
         "shader_check",
         "Check a shader written as the shaders skill teaches (a Shadertoy-style mainImage that calls the skill's GLSL "
         "library by name), and with show, run it live for the person. It bundles the library functions the shader "
-        "calls, lints it, and compiles it as the person's browser will (GLSL ES 3.00). A shader that fails answers its "
-        "problems, each with the line of your source it is on: fix them and check again. One that compiles answers "
-        "the library functions it used, any warnings, and with show publishes it as an artifact the person watches "
-        "running beside the chat (a WebGL2 page that pauses off screen), with a picture of its first frame for you. "
-        "Free; it takes seconds.",
+        "calls, lints it, and compiles it as the person's browser will (GLSL ES 3.00). A shader may have buffer passes "
+        "that run before its image (passes: feedback, simulations, bakes), read library pictures or videos and a "
+        "library sound on its channels, and react to the sound through iBass, iMid, iTreble, iLevel, and iBeat. A "
+        "shader that fails answers its problems, each with the pass and line of your source it is on: fix them and "
+        "check again. One that compiles answers the library functions it used, any warnings, and with show publishes "
+        "it as an artifact the person watches running beside the chat (a WebGL2 page that pauses off screen, with a "
+        "button for its sound), with a picture of its first frame for you. Free; it takes seconds.",
         {
-            "source": {"type": "string", "description": f"The whole shader, with its mainImage, up to {shaders.SOURCE_BYTES // 1024} KB: "
+            "source": {"type": "string", "description": f"The image pass: the whole shader, with its mainImage, up to {shaders.SOURCE_BYTES // 1024} KB: "
                        "library functions called by name, never pasted."},
+            **SHADER_PIECES,
             "show": {"type": "boolean", "description": "true to publish it as a live page once it compiles."},
             "title": {"type": "string", "description": "With show: what it is, in a few words, like Glass jellyfish."},
             "name": {"type": "string", "description": "With show: a shown shader's name, to update that page in place. Left "
@@ -2213,28 +2299,58 @@ TOOLS = [
     ),
     tool(
         "shader_render",
-        "Render a shader to a PNG still or a looping MP4 kept in the library. Give a shown shader by its name (the one "
-        "shader_check published), or its source, which is checked first. A still is the frame at a time; a clip runs "
-        f"from that time for seconds at fps. It draws on the CPU, so it takes from a second to minutes: a clip that "
-        f"would take more than {shaders.RENDER_SECONDS // 60} minutes is refused at once, with how long a frame takes. "
-        "It answers how long a frame took and hands you a picture of it to check. Free.",
+        "Render a shader to a PNG still or an MP4 kept in the library. Give a shown shader by its name (the one "
+        "shader_check published), or its source and pieces, which are checked first; or scenes, several shaders "
+        "joined into one clip by crossfades or cuts. A still is the frame at a time; a clip runs from that time for "
+        "seconds at fps, and a shader with passes is simulated from its first frame, so it matches the live page. A "
+        "shader with a sound carries it as the clip's sound track, trimmed or looped to the clip's length, and its "
+        f"levels move the picture as they do live. It draws on CPUs, its frames split across renderers, so it takes "
+        f"from a second to minutes: a clip that would take more than {shaders.RENDER_SECONDS // 60} minutes is "
+        "refused at once, with how long a frame takes. It answers how long a frame took and hands you a picture of it "
+        "to check. Free.",
         {
             "name": {"type": "string", "description": "A shown shader's name, like glass-jellyfish."},
-            "source": {"type": "string", "description": "Instead of name: the shader's whole source."},
+            "source": {"type": "string", "description": "Instead of name: the image pass's whole source."},
+            **SHADER_PIECES,
+            "scenes": {
+                "type": "array",
+                "maxItems": shaders.MOST_SCENES,
+                "description": "Instead of name or source: a clip of several shaders in order, each {\"name\": "
+                '"glass-jellyfish", "seconds": 4} or {"source": ..., "passes": ..., "seconds": 4}, with at (where in '
+                'its own time it starts) and transition ("fade", the default, or "cut": how it follows the scene '
+                "before). seconds is the scenes' total. Scenes that react to a sound hear the clip's track; give each "
+                "the same sound as track.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "name": STRING,
+                        "source": STRING,
+                        **SHADER_PIECES,
+                        "at": {"type": "number", "minimum": 0},
+                        "seconds": {"type": "number", "exclusiveMinimum": 0},
+                        "transition": {"type": "string", "enum": ["fade", "cut"]},
+                    },
+                    "required": ["seconds"],
+                },
+            },
+            "transition_seconds": {"type": "number", "minimum": 0, "maximum": 2, "description": "How long a scene's "
+                                   f"crossfade is, {shaders.SCENE_FADE_SECONDS:g} s by default; it is at most half the shorter scene."},
+            "track": {"type": "string", "description": "A library sound's tag the clip carries as its sound, trimmed or "
+                      "looped to its length. By default a one-shader clip carries its shader's sound, and scenes none."},
             "kind": {"type": "string", "enum": ["still", "clip"], "description": "still (the default), or clip."},
             "at": {"type": "number", "minimum": 0, "description": "Seconds into the shader: the still's time, or where the "
                    "clip starts. 0 by default."},
             "seconds": {"type": "number", "minimum": shaders.CLIP_SECONDS[0], "maximum": shaders.CLIP_SECONDS[1],
-                        "description": f"A clip's length, {shaders.CLIP_DEFAULTS[0]:g} by default."},
+                        "description": f"A clip's length, {shaders.CLIP_DEFAULTS[0]:g} by default; with scenes, theirs."},
             "fps": {"type": "integer", "minimum": shaders.CLIP_RATES[0], "maximum": shaders.CLIP_RATES[1],
                     "description": f"A clip's frames a second, {shaders.CLIP_DEFAULTS[1]} by default."},
             "width": {"type": "integer", "minimum": shaders.SIDE_PIXELS[0], "maximum": shaders.SIDE_PIXELS[1],
                       "description": f"Pixels, {shaders.SIZE[0]} by default; 1080 with height 1920 for vertical."},
             "height": {"type": "integer", "minimum": shaders.SIDE_PIXELS[0], "maximum": shaders.SIDE_PIXELS[1],
                        "description": f"Pixels, {shaders.SIZE[1]} by default. At most {shaders.MOST_PIXELS:,} in all."},
-            "loop": {"type": "boolean", "description": "true for a clip that loops seamlessly: its last second is "
-                     "crossfaded into its opening. A shader whose motion repeats exactly over the clip's length loops "
-                     "without it."},
+            "loop": {"type": "boolean", "description": "true for a clip of one shader that loops seamlessly: its last "
+                     "second is crossfaded into its opening. A shader whose motion repeats exactly over the clip's length "
+                     "loops without it."},
             "save_to": {
                 **SAVE_TO,
                 "description": "The library entry the render is kept in, as its newest file: an existing entry by its tag, "
@@ -3947,10 +4063,12 @@ class Agent:
         template's id with the call it asks for. Where it attaches files, they are listed after that, and the pictures of the
         first few images follow before the state (`attached`). A session that
         begins now, in a project whose log already has turns, is first told
-        what was said in them (`recap`); a project's first turn is handed its
-        kind's opening card after the state (`opening`). `history` gives the session's
-        messages so far as the Messages API has them, whichever loop kept
-        them, and is asked only where the state depends on them.
+        what was said in them (`recap`); a project's first turn is handed,
+        after the state, the sentence of the video style it was started in
+        (`chosen_style`), or without one its kind's opening card (`opening`).
+        `history` gives the session's messages so far as the Messages API has
+        them, whichever loop kept them, and is asked only where the state
+        depends on them.
         """
         words = said.get("text", "")
         locked = said.get("ui")
@@ -3978,7 +4096,7 @@ class Agent:
                     f"{before}\n\n{state}"
                 )
             elif not earlier:
-                state = "\n\n".join(filter(None, (state, self.opening(turn))))
+                state = "\n\n".join(filter(None, (state, self.chosen_style(turn) or self.opening(turn))))
         return [*blocks, {"type": "text", "text": f"<project_state>\n{state}\n</project_state>"}]
 
     def opening(self, turn: Turn) -> str:
@@ -4008,6 +4126,27 @@ class Agent:
             "Your first reply is one line and this card, fitted to their words, unless their message already answers it:\n"
             f"{card}"
         )
+
+    @staticmethod
+    def chosen_style(turn: Turn) -> str:
+        """What a project's first turn is handed of the video style it was started in, or nothing where it has none.
+
+        The person chose the style on the landing page, and the studio asked
+        them what the video is about before their first message
+        (`StyleQuestion.tsx`), so the sentence (`styles.first_turn`) sends the
+        agent straight to work in that style with the skill that makes it. It
+        stands in for the kind's opening card (`opening`), whose questions the
+        chosen style already answers. Later turns keep the style's id in the
+        state (`style_state`).
+        """
+        chosen = styles.first_turn(turn.project.get("video_style"))
+        return chosen[1] if chosen is not None else ""
+
+    @staticmethod
+    def style_state(project: dict[str, Any]) -> list[str]:
+        """The state's line naming the video style the project was started in, or none for a project without one."""
+        style = styles.by_id(project.get("video_style") or "")
+        return [f"Video style: {style['id']} (video_styles with this id)"] if style is not None else []
 
     def recapped(self, turn: Turn, before: int | None = None) -> list[dict[str, Any]]:
         """The events of a project's log that a `recap` tells, oldest first: the newest of those before this turn.
@@ -4201,6 +4340,7 @@ class Agent:
                 "The project's state at the start of this turn:",
                 f"Name: {project['name']}",
                 f"Kind: {project['format'] or 'not chosen yet'}",
+                *self.style_state(project),
                 f"GitHub: {linked}",
                 self.socials_state(turn),
                 *self.ads_state(turn),
@@ -4798,6 +4938,8 @@ class Agent:
             "game_prop": f"Building {arguments.get('image') or 'a model'} in 3D for the game",
             "catalog_search": f"Looking on the shelf for {arguments.get('query') or 'ready-made pieces'}",
             "catalog_add": f"Adding {str(arguments.get('id') or 'a piece').rsplit('/', 1)[-1]} from the shelf",
+            "video_styles": f"Looking up the video style {arguments['id']}" if arguments.get("id")
+            else f"Looking up video styles for {arguments.get('query') or 'the filters'}",
             "game_script": f"{'Removing' if arguments.get('remove') else 'Writing'} the game's {arguments.get('name') or ''} script".replace("  ", " "),
             "treg_search": f"Searching the tools for {arguments.get('query', '')}",
             "treg_tool": f"Reading {arguments.get('tool', '')}",
@@ -6357,6 +6499,24 @@ class Agent:
         return Result(
             json.dumps({"said": said, "pieces": pieces, "packs": packs})[:OUTPUT_LIMIT], f"{found['total']} on the shelf{asked}"
         )
+
+    def tool_video_styles(
+        self, turn: Turn, query: str = "", filters: dict[str, Any] | None = None, id: str = ""
+    ) -> Result:
+        """Moody's catalog of video styles looked up (`styles.lookup`): one style by its id, or up to three by words and filters.
+
+        The lookup reads the catalog bundled beside this module, so it asks
+        nothing of the database and answers on any deployment.
+
+        Raises:
+            Refused: 400 for a filter that names a group or a value the catalog has not.
+        """
+        try:
+            found = styles.lookup(query, filters, id)
+        except ValueError as error:
+            raise Refused(400, str(error)) from None
+        names = ", ".join(style["name"] for style in found["styles"]) or "none"
+        return Result(json.dumps(found)[:OUTPUT_LIMIT], f"Video styles: {names}")
 
     def tool_catalog_add(self, turn: Turn, id: str, thing: dict[str, Any] | None = None) -> Result:
         """Add a piece of the catalog to the project's library and, in a Three.js game, put one thing of it in the world (`catalog.add`).
@@ -8044,41 +8204,94 @@ class Agent:
             raise Refused(413, too_large) from None
 
     @staticmethod
-    def checked_shader(source: str) -> shaders.Checked:
-        """A shader bundled, linted, and compiled (`shaders.check`), or why not, in the words the model fixes it by.
+    def checked_shader(source: str, common: str = "", passes: list[dict[str, Any]] | None = None,
+                       channels: dict[str, Any] | None = None, sound: str | None = None) -> shaders.Checked:
+        """A shader bundled, linted, and compiled with its passes (`shaders.check`), or why not, in the words the model fixes it by.
 
         Raises:
             Refused: 422 with each problem on a line of its own, 503 where this machine cannot compile now.
         """
         try:
-            return shaders.check(source)
+            return shaders.check(str(source), str(common or ""), passes, channels, str(sound or ""))
         except shaders.Broken as broken:
             raise Refused(422, "The shader did not compile. Fix these and check it again:\n" + "\n".join(f"- {one}" for one in broken.problems)) from None
         except shaders.Unavailable as reason:
             raise Refused(503, f"No shader can be checked on the machine this turn runs on now: {reason}.") from None
 
+    def shader_file(self, turn: Turn, tag: str, kinds: tuple[str, ...], said: str) -> tuple[str, bytes]:
+        """The newest file of one of `kinds` (`genui.stored_kind`) of the turn's own project's entry `tag`: its kind and bytes.
+
+        Raises:
+            Refused: 404 for a tag no entry of the project has; 409 for an entry with no such file; 413
+                for a file over `shader_inputs.INPUT_BYTES`.
+        """
+        catalog = genui.catalog()
+        (row,) = self.sessions.assets_by_tags(turn.project, [tag])
+        found = next(((kind, item) for kind, item in ((genui.stored_kind(catalog, item), item) for item in row["media"]) if kind in kinds), None)
+        if found is None:
+            raise Refused(409, f"{row['tag']} has no {said} yet. Generate or upload one first, or read another entry.")
+        try:
+            return found[0], self.store.download(LIBRARY_BUCKET, found[1]["path"], shader_inputs.INPUT_BYTES)
+        except ValueError:
+            raise Refused(413, f"{row['tag']}'s {said} is over the {shader_inputs.INPUT_BYTES // MEGABYTE} MB a shader reads.") from None
+
+    def shader_files(self, turn: Turn, checked: shaders.Checked) -> tuple[shaders.Inputs, list[dict[str, Any]]]:
+        """The library files a shader reads, in hand, and as a page names them: its inputs and the page's `media`.
+
+        Each tag a channel reads is its entry's newest picture or video, and
+        the sound its entry's newest sound (`shader_file`), the files
+        `published_page` then names the same way (`library_file`): the page
+        refers to them as `moody-media://input-<k>` and `moody-media://sound`.
+        Everything is read from the turn's own project, so a page names
+        nothing its owner could not already open.
+
+        Raises:
+            Refused: as `shader_file` does; 422 for a sound that is none.
+        """
+        media: dict[str, tuple[str, bytes]] = {}
+        listed: list[dict[str, Any]] = []
+        for number, tag in enumerate(checked.tags):
+            kind, data = self.shader_file(turn, tag, ("image", "video"), "picture or video")
+            media[tag] = ("video" if kind == "video" else "picture", data)
+            listed.append({"name": f"input-{number}", "tag": tag, "kind": kind})
+        sound = self.shader_file(turn, checked.sound, ("audio",), "sound")[1] if checked.sound else None
+        if checked.sound:
+            listed.append({"name": "sound", "tag": checked.sound, "kind": "audio"})
+        try:
+            return shaders.read_inputs(checked, media, sound), listed
+        except shaders.Broken as broken:
+            raise Refused(422, "\n".join(broken.problems)) from None
+        except shaders.Unavailable as reason:
+            raise Refused(503, f"No shader's files can be read on the machine this turn runs on now: {reason}.") from None
+
     def tool_shader_check(
-        self, turn: Turn, source: str, show: bool = False, title: str | None = None, name: str | None = None, bundled: bool = False
+        self, turn: Turn, source: str, show: bool = False, title: str | None = None, name: str | None = None, bundled: bool = False,
+        common: str = "", passes: list[dict[str, Any]] | None = None, channels: dict[str, Any] | None = None, sound: str | None = None,
     ) -> Result:
         """Check a shader, and where `show` asks, publish it as a page the person watches run (`shader_check`).
 
-        The check is `shaders.check`'s. A shader shown is the player page
-        filled with it (`shaders.player_page`), published as any artifact is
+        The check is `shaders.check`'s, of the image's source and its passes,
+        channels, and sound. A shader shown is the player page filled with it
+        (`shaders.player_page`), published as any artifact is
         (`published_page`), so it is kept in the library under Artifacts, and
-        `name` updates a page shown before. Its first frame is drawn here
-        (`shaders.poster`): the page shows it where a browser cannot run the
-        shader, and the model is handed it, so it sees what the person sees
-        before saying anything of it. A shader that compiles but that the
-        renderer refuses is not published; a machine that cannot draw it
-        publishes the page with no first frame, and says so. It spends
-        nothing.
+        `name` updates a page shown before. The files it reads are the
+        project's own (`shader_files`) and go on the page as its media, so the
+        studio's frame gives the page their addresses and nothing else. Its
+        first frame is drawn here with them (`shaders.poster`): the page shows
+        it where a browser cannot run the shader, and the model is handed it,
+        so it sees what the person sees before saying anything of it. A
+        shader that compiles but that the renderer refuses is not published;
+        a machine that cannot draw it publishes the page with no first frame,
+        and says so. It spends nothing.
 
         Raises:
-            Refused: as `checked_shader` and `published_page` do; 400 for show without a title, 422
-                for a shader the renderer refused.
+            Refused: as `checked_shader`, `shader_files`, and `published_page` do; 400 for show without a
+                title, 422 for a shader the renderer refused.
         """
-        checked = self.checked_shader(source)
+        checked = self.checked_shader(source, common, passes, channels, sound)
         answer: dict[str, Any] = {"compiled": True, "library": list(checked.functions), "lines": len(checked.bundled.splitlines())}
+        if checked.passes:
+            answer["passes"] = [one.name for one in checked.passes]
         if checked.warnings:
             answer["warnings"] = list(checked.warnings)
         if bundled:
@@ -8089,21 +8302,24 @@ class Agent:
             return Result(json.dumps(answer), compiled)
         if not (title or "").strip():
             raise Refused(400, "Give a title with show: what the shader is, in a few words, like Glass jellyfish.")
+        inputs, media = self.shader_files(turn, checked)
         try:
-            first: bytes | None = shaders.poster(checked)
+            first: bytes | None = shaders.poster(checked, inputs)
             drawn = "Its first frame, as drawn here:"
         except shaders.Broken as broken:
             raise Refused(422, "It compiles, but the renderer refused it, so it was not shown:\n" + "\n".join(f"- {one}" for one in broken.problems)) from None
         except shaders.Unavailable as reason:
             first, drawn = None, f"No first frame could be drawn on this machine now ({reason}), so look at nothing of it yet."
-        page = shaders.player_page(checked, " ".join(str(title).split()), first)
-        title, name, tag, created = self.published_page(turn, str(title), page, name, None)
+        addresses = {item["tag"]: (f"moody-media://{item['name']}", "sound" if item["kind"] == "audio" else "video" if item["kind"] == "video" else "picture")
+                     for item in media}
+        page = shaders.player_page(checked, " ".join(str(title).split()), first, addresses, inputs.analysis)
+        title, name, tag, created = self.published_page(turn, str(title), page, name, media)
         answer |= {
             "shown" if created else "updated": title,
             "name": name,
             "tag": tag,
             "note": "The person sees a card for it in the conversation, and it runs live beside the chat. Say in a line what "
-            "it is and what to watch for; do not paste its code. Offer a still or a looping clip of it (shader_render "
+            "it is and what to watch for; do not paste its code. Offer a still or a clip of it (shader_render "
             "with this name). To change it, check it again with show and this name.",
         }
         blocks: list[dict[str, Any]] = [{"type": "text", "text": drawn}]
@@ -8112,8 +8328,20 @@ class Agent:
         blocks.append({"type": "text", "text": json.dumps(answer)})
         return Result(blocks, f"{'Showing' if created else 'Updated'} {title}"[:200])
 
-    def shown_shader(self, turn: Turn, name: str) -> str:
-        """The bundled shader of a page `shader_check` showed, read back from the newest file of its artifact.
+    def shader_track(self, turn: Turn, track: str | None) -> tuple[bytes, shader_inputs.Analysis] | None:
+        """The sound a clip carries in place of its shader's own, read and analyzed, or nothing where none is given.
+
+        Raises:
+            Refused: as `shader_file` does.
+            ValueError: It is not a sound ffmpeg reads.
+        """
+        if not track:
+            return None
+        data = self.shader_file(turn, track, ("audio",), "sound")[1]
+        return data, shader_inputs.analyzed(data)
+
+    def shown_shader(self, turn: Turn, name: str) -> dict[str, Any]:
+        """The shader a page `shader_check` showed, as `shaders.check` takes it, read back from the newest file of its artifact.
 
         Raises:
             Refused: 404 for a name no entry has, 409 for an entry that is not a shown shader, 413 for a
@@ -8128,10 +8356,35 @@ class Agent:
             page = self.store.download(LIBRARY_BUCKET, pages[0]["path"], ARTIFACT_BYTES).decode(errors="replace")
         except ValueError:
             raise Refused(413, f"{row['tag']}'s page is larger than an artifact may be.") from None
-        source = shaders.published_shader(page)
-        if source is None:
+        piece = shaders.published_piece(page)
+        if piece is None:
             raise Refused(409, f"{row['tag']} is a page, not a shown shader. Give the shader's source, or show it with shader_check first.")
-        return source
+        return piece
+
+    def described_shader(self, turn: Turn, given: dict[str, Any], where: str) -> shaders.Checked:
+        """A shader given by a shown page's name or by its source and pieces, checked: what one render or one scene draws.
+
+        Raises:
+            Refused: 400 for both forms or neither, and as `shown_shader` and `checked_shader` do.
+        """
+        name, source = given.get("name"), given.get("source")
+        if bool(name) == bool(source):
+            raise Refused(400, f"Give {where} by name (one shader_check showed) or by its source, not both.")
+        if name:
+            return self.checked_shader(**self.shown_shader(turn, str(name)))
+        return self.checked_shader(str(source), str(given.get("common") or ""), given.get("passes"), given.get("channels"), given.get("sound"))
+
+    def shader_fan_out(self) -> tuple[shaders.FanOut | None, int]:
+        """Where a clip's segments are drawn: on containers of their own where the deployment offers them, else here.
+
+        The deployment's jobs offer `shader_segments` and `shader_lanes` where
+        it can start renderers (`app.ModalJobs`); without them, as in a local
+        run, the frames are drawn on this machine (`shaders.local_fan_out`).
+        """
+        jobs = getattr(self.sessions, "jobs", None)
+        drawn = getattr(jobs, "shader_segments", None)
+        lanes = getattr(jobs, "shader_lanes", 0)
+        return (drawn, int(lanes)) if callable(drawn) and lanes else (None, 0)
 
     def tool_shader_render(
         self,
@@ -8146,44 +8399,78 @@ class Agent:
         width: int = shaders.SIZE[0],
         height: int = shaders.SIZE[1],
         loop: bool = False,
+        common: str = "",
+        passes: list[dict[str, Any]] | None = None,
+        channels: dict[str, Any] | None = None,
+        sound: str | None = None,
+        scenes: list[dict[str, Any]] | None = None,
+        transition_seconds: float = shaders.SCENE_FADE_SECONDS,
+        track: str | None = None,
     ) -> Result:
-        """Render a shader to a PNG still or an MP4 clip, kept as the newest file of a library entry (`shader_render`).
+        """Render a shader, or a timeline of them, to a PNG still or an MP4 clip, kept as the newest file of a library entry (`shader_render`).
 
-        The shader is a shown one, read back from its page (`shown_shader`),
-        or a source, and either is checked again (`checked_shader`), so what
-        is drawn is what compiles now. The entry is held to being one before
-        anything is drawn (`keeping_in`), and the render is `shaders`'s, which
-        refuses bounds it does not meet and a clip too slow to draw before it
-        draws it. The file is stored as `video_frame` stores its frame, so a
-        clip's tile is drawn from its opening as every video's is; the model
-        is handed the small picture `look` hands it (the still, or four frames
+        A shader is a shown one, read back from its page (`shown_shader`), or
+        a source with its pieces, and either is checked again
+        (`checked_shader`), so what is drawn is what compiles now; its files
+        are read from the project's library (`shader_files`). `scenes` makes
+        a clip of several, each its own shader, time, and length, joined by
+        crossfades or cuts (`shaders.render_scenes`), with `track` under it.
+        The entry is held to being one before anything is drawn
+        (`keeping_in`), and the render is `shaders`'s, drawn across the
+        containers the deployment offers (`shader_fan_out`), which refuses
+        bounds it does not meet and a clip too slow to draw before it draws
+        it. The file is stored as `video_frame` stores its frame, so a clip's
+        tile is drawn from its opening as every video's is; the model is
+        handed the small picture `look` hands it (the still, or four frames
         of the clip), told how long a frame took, and told where the opening
         is black. It spends nothing.
 
         Raises:
-            Refused: 400 for both forms or neither; as `keeping_in`, `shown_shader`, and
-                `checked_shader` do; 422 for a render out of bounds, refused, or too slow, in
-                `shaders.Broken`'s words; 503 where this machine cannot render now.
+            Refused: 400 for both forms or neither; as `keeping_in`, `described_shader`,
+                `shader_files`, and `shader_track` do; 422 for a render out of bounds, refused,
+                or too slow, in `shaders.Broken`'s words; 503 where this machine cannot render now.
         """
-        if bool(name) == bool(source):
-            raise Refused(400, "Give the shader by name (one shader_check showed) or by its source, not both.")
+        if scenes and (name or source):
+            raise Refused(400, "Give scenes, or one shader by name or source, not both.")
+        clip = kind == "clip" or bool(scenes)
+        if scenes and not isinstance(scenes, list):
+            raise Refused(400, "scenes is a list of scenes, each a shader by name or source with its seconds.")
         entry = self.keeping_in(turn, save_to)
-        checked = self.checked_shader(self.shown_shader(turn, name) if name else str(source))
-        clip = kind == "clip"
+        fan_out, lanes = self.shader_fan_out()
         try:
-            if clip:
-                made = shaders.render_clip(checked, float(at), float(seconds), int(fps), int(width), int(height), bool(loop))
+            if scenes:
+                shots = []
+                for number, scene in enumerate(scenes, 1):
+                    if not isinstance(scene, dict):
+                        raise Refused(400, f"Scene {number} is not a scene: give its name or source, and its seconds.")
+                    checked = self.described_shader(turn, scene, f"scene {number}'s shader")
+                    inputs, _ = self.shader_files(turn, checked)
+                    shots.append(shaders.Shot(checked, inputs, float(scene.get("at") or 0.0), float(scene.get("seconds") or 0.0),
+                                              scene.get("transition") != "cut"))
+                heard = self.shader_track(turn, track)
+                made = shaders.render_scenes(shots, int(fps), int(width), int(height), False, float(transition_seconds), heard, fan_out, lanes)
             else:
-                made = shaders.render_still(checked, float(at), int(width), int(height))
+                checked = self.described_shader(turn, {"name": name, "source": source, "common": common, "passes": passes,
+                                                       "channels": channels, "sound": sound}, "the shader")
+                inputs, _ = self.shader_files(turn, checked)
+                if clip:
+                    heard = self.shader_track(turn, track)
+                    shot = shaders.Shot(checked, inputs, float(at), float(seconds))
+                    made = shaders.render_scenes([shot], int(fps), int(width), int(height), bool(loop), shaders.SCENE_FADE_SECONDS, heard,
+                                                 fan_out, lanes)
+                else:
+                    made = shaders.render_still(checked, float(at), int(width), int(height), inputs)
+        except ValueError as reason:
+            raise Refused(422, f"The track could not be read as a sound: {reason}.") from None
         except shaders.Broken as broken:
             raise Refused(422, "It was not rendered:\n" + "\n".join(f"- {one}" for one in broken.problems)) from None
         except shaders.Unavailable as reason:
             raise Refused(503, f"No shader can be rendered on the machine this turn runs on now: {reason}.") from None
-        stem = re.sub(r"[^a-z0-9]+", "-", str(name or "shader").lower()).strip("-")[:60] or "shader"
-        played = made.frames / fps
-        filename = f"{stem}-{played:g}s.mp4" if clip else f"{stem}-{at:g}s.png"
+        stem = re.sub(r"[^a-z0-9]+", "-", str(name or ("timeline" if scenes else "shader")).lower()).strip("-")[:60] or "shader"
+        played_seconds = made.frames / fps
+        filename = f"{stem}-{played_seconds:g}s.mp4" if clip else f"{stem}-{at:g}s.png"
         content_type = "video/mp4" if clip else "image/png"
-        facts = {"seconds": round(played, 2)} if clip else None
+        facts = {"seconds": round(played_seconds, 2)} if clip else None
         row = self.sessions.store_media(turn.project, entry or self.new_entry(turn, save_to), made.data, content_type, filename, facts)
         turn.event("library", {"asset": self.sessions.kept_asset(row)})
         answer: dict[str, Any] = {
@@ -8192,9 +8479,12 @@ class Agent:
             "kept": {"name": row["media"][0]["name"], "kind": "video" if clip else "image", "size": readable_size(len(made.data))},
             "seconds_per_frame": made.seconds_per_frame,
         }
+        if clip:
+            answer["renderers"] = made.segments
         if made.opens_black:
             answer["warning"] = "It opens black. Start it later (at) or light its opening, so its tile and first look are not black."
-        drawn = (f"{made.frames} frames at {fps} fps, {played:g} s{', looping' if loop else ''}, four of them" if clip
+        scenes_said = f" in {len(scenes)} scenes" if scenes else ""
+        drawn = (f"{made.frames} frames at {fps} fps, {played_seconds:g} s{scenes_said}{', looping' if loop else ''}, four of them" if clip
                  else f"The frame at {at:g} s")
         return Result(
             [{"type": "text", "text": f"{drawn}:"}, self.picture_block(made.look), {"type": "text", "text": json.dumps(answer)}],

@@ -45,7 +45,8 @@
  * starts an engine, `?demo=limit` that film further on, where a long job has stopped at the
  * spend the account allows a turn, `?demo=guest` a visitor's first prompt from the site, its reply
  * written before the sign-in and the sign-in completing into the conversation (`?demo=guest-refused`
- * where no reply is written, and `&prompt=` for a prompt of one's own), `?demo=no-plan` the film
+ * where no reply is written, `&prompt=` for a prompt of one's own, and `&style=` with no prompt for
+ * a style from the style library, which opens on the question of what the video is about), `?demo=no-plan` the film
  * with a step that waited on a plan, and `?demo=still-there` and `?demo=time-limit` the film's
  * machine about to stop unused or to restart at its limit, which the Screen says in a quiet line;
  * `?demo=web-live`, `?demo=web-updating`, `?demo=web-publishing`, and `?demo=web-failed` open the
@@ -242,14 +243,19 @@ async function settledSession(): Promise<{ session: AuthSession | null; waited: 
 }
 
 /**
- * Whether a draft was written by a visitor before signing in: a prompt to send, or the key of a
- * reply already written to one.
+ * Whether a draft was written by a visitor before signing in: a prompt to send, the key of a
+ * reply already written to one, or a style chosen in the style library and not yet sent, whose
+ * first question (what the video is about) the guest studio asks.
  *
  * @param draft The draft.
  * @returns `true` where the guest studio has something to show.
  */
 function wroteFirst(draft: ProjectDraft): boolean {
-  return (draft.prompt ?? '').trim() !== '' || (draft.guest !== undefined && draft.guest !== SEND_FIRST);
+  return (
+    (draft.prompt ?? '').trim() !== '' ||
+    (draft.guest !== undefined && draft.guest !== SEND_FIRST) ||
+    (draft.style !== undefined && draft.guest === undefined)
+  );
 }
 
 /** The demo's scenes that open on a visitor's first prompt, before the sign-in. */
@@ -294,10 +300,12 @@ async function boot(show: (page: ReactNode) => void): Promise<void> {
     );
     if (scene !== null && GUEST_SCENES.has(scene)) {
       // A visitor's first prompt from the site, and a sign-in that completes at once into the studio.
+      // A style with no prompt opens on the question of what the video is about, as a live link does.
       const draft: ProjectDraft = {
         discipline: linked?.discipline,
         format: linked?.format,
-        prompt: linked?.prompt ?? DEMO_GUEST_PROMPT,
+        prompt: linked?.prompt ?? (linked?.style === undefined ? DEMO_GUEST_PROMPT : undefined),
+        ...(linked?.style === undefined ? {} : { style: linked.style }),
       };
       show(
         <GuestStudio

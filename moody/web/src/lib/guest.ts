@@ -7,8 +7,9 @@
 /**
  * The control plane's two routes for a signed-out visitor's first prompt, which take no sign-in.
  *
- * `POST /v1/guest/replies` takes the prompt, the kind it was written in, and a Turnstile token
- * (`lib/turnstile.ts`), and answers with the reply as it is written: lines of JSON, the first
+ * `POST /v1/guest/replies` takes the prompt, the kind it was written in, the style chosen for it
+ * where one was (`style`), and a Turnstile token (`lib/turnstile.ts`), and answers with the reply
+ * as it is written: lines of JSON, the first
  * naming the reply's identifier and secret, then pieces of text to append, then `done` or
  * `failed`. The server writes the whole reply whether or not the page stays to read it, so a
  * visitor who leaves for Google's sign-in comes back to all of it. `GET /v1/guest/replies/{id}`,
@@ -45,6 +46,8 @@ export interface GuestPrompt {
   discipline: string;
   /** The format, or the empty string for none. */
   format: string;
+  /** The identifier of the style they chose in the style library, where they chose one. */
+  style?: string;
   /** The Turnstile token, used once. */
   captcha: string;
 }

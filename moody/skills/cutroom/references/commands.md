@@ -583,24 +583,28 @@ cutroom minifilm stills RUN
 cutroom minifilm build RUN [--preview]
 ```
 
-A mini film is a vertical short, 1080 by 1920 at 24 fps and 20 to 90 s long, cut from
-generated stills and clips with short spoken lines as subtitles. `RUN` is its folder:
-`plan.json`, `refs/cast.png`, `shots/sNN.png`, `clips/sNN.mp4` for every shot that is not a
-still, `vo/sNN.wav` for every shot with a line, and the score the plan names. Nothing here
+A mini film is a vertical short, 1080 by 1920 at 24 fps and 10 to 90 s long, cut from
+generated clips, each made from its still, with short spoken lines as subtitles. `RUN` is its
+folder: `plan.json`, `refs/cast.png`, `shots/sNN.png`, `clips/sNN.mp4` for every shot that is
+not a still, `vo/sNN.wav` for every shot with a line, and the score the plan names. Nothing here
 generates or spends; the `minifilm` skill makes the pictures, takes, and score first.
 
 | Subcommand | Meaning |
 |---|---|
-| `check` | the plan's problems, a sentence each, status 1; else the timeline, a row per card and shot with its start, its seconds, and its line, the length, each shot a line lengthened, and the files still missing |
+| `check` | the plan's problems, a sentence each, status 1; else the timeline, a row per card and shot with its start, its seconds, and its line, the length, each shot a line lengthened, a warning where the shot count is outside 5 to 16, and the files still missing |
 | `refs` | cuts `refs/cast.png` by the plan's `cast_sheet` (`cols` by `rows`, `order` row by row), each cell inset by 1.5%, into `refs/<person>.png`; the cells are found by the flat gutters between them, so a margin or a table round the grid is left out, else the sheet is divided evenly and it says so; prints which, then each path |
 | `stills` | a line per shot, `ok`, `no still`, or the flat black or white band along an edge to make again full-bleed; writes `out/stills.jpg`, the stills labeled with their ids. Status 1 on a band |
-| `build` | the film: refused with the problems, or the missing files, first. Writes `out/video.mp4` and `out/cover.jpg` |
+| `build` | the film: refused with the problems, or the missing files, first; prints the shot-count warning and builds. Writes `out/video.mp4` and `out/cover.jpg` |
 | `--preview` | with `build`: the same film at 540 by 960 from the quickest encoder, `out/preview.mp4`, no cover |
 
 The plan's rules: shot ids `s01`, `s02`, ... and unique; people's ids lowercase, at most four;
 each shot 1.5 to 8 s; a line's `who` one of the people; the `title` on the last shot only; no
-`card` on the first shot, since the film opens on a picture; the film 20 to 90 s with its cards
-(2 s of black each, before their shots). A line starts 0.2 s
+`card` on the first shot, since the film opens on a picture; the film 10 to 90 s with its cards
+(2 s of black each, before their shots); and every shot but at most one a clip, not
+`"still": true`, unless the plan sets `"asked_for_stills": true` because the person asked for a
+film of stills. A plan with more stills is refused with the shots to make clips of named:
+`3 of the 12 shots are stills, and a mini film moves: ... Make the clips of s04, s09 in one
+step, ...`. A line starts 0.2 s
 into its shot, and a shot plays at least its take plus 0.4 s: a longer take lengthens it, and
 `check` and `build` print `s02 plays 3.62 s, not 3, to hold its line's 3.19 s take.` A clip is
 slowed by up to 15% to fill its shot, then held on its last frame. `move` is `push`, `pull`,

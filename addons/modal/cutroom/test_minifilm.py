@@ -1,13 +1,13 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Tests of `cutroom minifilm`: the plan's problems, the timeline a line lengthens, the cast cut, the border check, the mix, and a build.
+"""Tests of `cutroom minifilm`: the plan's problems, the motion it is held to, the timeline a line lengthens, the cast cut, the border check, the mix, and a build.
 
 The plan and timeline tests run anywhere. The cast and border tests draw
-their pictures with Pillow. The mix, the cover, and the build make tiny
+their pictures with Pillow. The mix, the cover, and the build make
 stills, clips, takes, and a score with FFmpeg's own sources in a temporary
-run folder; the build renders a whole film from them at full size, the
-shortest a plan allows (20 s), which takes about a minute on four cores.
+run folder; the build renders a whole film of about 20 s from a still and
+clips at the sizes the models make, which takes about a minute on four cores.
 Those are skipped, saying so, where `ffmpeg` is not on the path. Run with
 `pytest addons/modal/cutroom`.
 """
@@ -40,7 +40,7 @@ PLAN: dict[str, Any] = {
     ],
     "cast_sheet": {"cols": 2, "rows": 1, "order": ["barber", "boy"]},
     "shots": [
-        {"id": "s01", "secs": 4.0, "still": True, "amb": "rain"},
+        {"id": "s01", "secs": 4.0, "amb": "rain"},
         {
             "id": "s02",
             "secs": 4.0,
@@ -51,7 +51,6 @@ PLAN: dict[str, Any] = {
         {
             "id": "s03",
             "secs": 4.0,
-            "still": True,
             "move": "drift",
             "amb": "room",
             "card": "one winter",
@@ -90,12 +89,67 @@ def test_each_problem_of_a_plan_is_named_with_its_shot():
     assert "'spin'" in found, "a move there is none of"
 
 
-def test_a_film_shorter_than_twenty_seconds_with_its_cards_is_named():
-    plan = planned(s01={"secs": 2.0}, s02={"secs": 2.0}, s03={"secs": 2.0})
+def test_a_film_shorter_than_ten_seconds_with_its_cards_is_named():
+    plan = planned(
+        **{name: {"secs": 1.5} for name in ("s01", "s02", "s03", "s04", "s05")}
+    )
+    del plan["shots"][2]["card"]
     assert any(
-        "a mini film is 20 to 90 s" in problem
+        "a mini film is 10 to 90 s" in problem
         for problem in minifilm.problems(plan, {})
     )
+
+
+def test_a_fifteen_second_film_of_five_moving_shots_is_sound_and_in_the_format():
+    plan = planned(
+        **{name: {"secs": 3.0} for name in ("s01", "s02", "s03", "s04", "s05")}
+    )
+    assert minifilm.problems(plan, {}) == []
+    assert minifilm.warnings(plan) == []
+    assert 10 <= minifilm.seconds(minifilm.timeline(plan, {}).frames) <= 20
+
+
+def test_a_plan_of_stills_is_refused_naming_every_shot_to_make_a_clip_of_but_the_last():
+    plan = planned(s01={"still": True}, s02={"still": True}, s04={"still": True})
+    found = minifilm.problems(plan, {})
+    assert len(found) == 1 and "a mini film moves" in found[0]
+    assert "s01, s02, s04" in found[0], "the shots to make clips of"
+    assert "s05" not in found[0], "the last picture may stay a still"
+    assert "asked_for_stills" in found[0], (
+        "how a film of stills the person asked for is planned"
+    )
+
+
+def test_one_still_besides_the_moving_shots_is_allowed_wherever_it_falls():
+    assert (
+        minifilm.problems(planned(s05={"still": False}, s02={"still": True}), {}) == []
+    )
+
+
+def test_a_film_of_stills_the_person_asked_for_is_built():
+    plan = planned(s01={"still": True}, s02={"still": True}, s04={"still": True})
+    assert minifilm.problems({**plan, "asked_for_stills": True}, {}) == []
+    assert any(
+        "asked_for_stills is true or false" in problem
+        for problem in minifilm.problems({**plan, "asked_for_stills": "yes"}, {})
+    )
+
+
+def test_a_shot_count_outside_the_format_is_a_warning_and_not_a_problem():
+    few = planned()
+    assert minifilm.problems(few, {}) == [] and minifilm.warnings(few) == []
+    many = copy.deepcopy(few)
+    many["shots"] = [
+        {"id": f"s{index:02d}", "secs": 2.0, "amb": "room"} for index in range(1, 19)
+    ]
+    assert minifilm.problems(many, {}) == []
+    assert any("18 shots" in warning for warning in minifilm.warnings(many))
+    four = copy.deepcopy(few)
+    four["shots"] = [
+        {"id": f"s{index:02d}", "secs": 3.0, "amb": "room"} for index in range(1, 5)
+    ]
+    assert minifilm.problems(four, {}) == []
+    assert any("4 shots" in warning for warning in minifilm.warnings(four))
 
 
 def test_a_card_on_the_first_shot_is_named_since_a_film_opens_on_a_picture():
@@ -328,6 +382,47 @@ def test_a_score_that_opens_on_a_click_enters_the_mix_without_it(tmp_path: Path)
     )
 
 
+def edge_chroma_gaps(video: Path, every: float) -> list[float]:
+    """The largest gap, in levels, between the mean U or V of a 1080x1920 film's last 8 columns and the 16 before.
+
+    One gap a frame, every `every` seconds, each mean taken down the whole
+    height of the 4:2:0 color planes, where the last 8 columns are 4.
+    """
+    width, height = 1080, 1920
+    raw = subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-i",
+            str(video),
+            "-vf",
+            f"fps=1/{every}",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "yuv420p",
+            "-",
+        ],
+        capture_output=True,
+        check=True,
+    ).stdout
+    luma, chroma = width * height, width * height // 4
+    gaps = []
+    for start in range(0, len(raw) - luma - 2 * chroma + 1, luma + 2 * chroma):
+        gap = 0.0
+        for plane in (start + luma, start + luma + chroma):
+            rows = [
+                raw[plane + row * width // 2 : plane + (row + 1) * width // 2]
+                for row in range(height // 2)
+            ]
+            edge = sum(sum(row[-4:]) for row in rows) / (4 * len(rows))
+            near = sum(sum(row[-12:-4]) for row in rows) / (8 * len(rows))
+            gap = max(gap, abs(edge - near))
+        gaps.append(gap)
+    return gaps
+
+
 @renders
 def test_a_build_makes_a_vertical_film_of_the_planned_length_with_sound_opening_on_a_lit_frame(
     tmp_path: Path,
@@ -335,22 +430,25 @@ def test_a_build_makes_a_vertical_film_of_the_planned_length_with_sound_opening_
     run = tmp_path / "run"
     for folder in ("shots", "clips", "vo", "music"):
         (run / folder).mkdir(parents=True)
-    for name in ("s01", "s03", "s05"):
+    # Sources at the sizes the image and video models make, gray all over, so any color at an edge is the edit's
+    gray = "format=gray,geq=lum='60+150*X/W*Y/H+20*sin((X+3*N)/37)'"
+    ffmpeg(
+        "-f",
+        "lavfi",
+        "-i",
+        f"color=gray:s=1536x2752,{gray}",
+        "-frames:v",
+        "1",
+        "-pix_fmt",
+        "rgb24",
+        str(run / "shots" / "s05.png"),
+    )
+    for name in ("s01", "s02", "s03", "s04"):
         ffmpeg(
             "-f",
             "lavfi",
             "-i",
-            "testsrc2=s=360x640",
-            "-frames:v",
-            "1",
-            str(run / "shots" / f"{name}.png"),
-        )
-    for name in ("s02", "s04"):
-        ffmpeg(
-            "-f",
-            "lavfi",
-            "-i",
-            "testsrc2=s=240x426:r=24:d=2",
+            f"color=gray:s=716x1284:r=24:d=2,{gray}",
             "-pix_fmt",
             "yuv420p",
             str(run / "clips" / f"{name}.mp4"),
@@ -376,3 +474,7 @@ def test_a_build_makes_a_vertical_film_of_the_planned_length_with_sound_opening_
     first = frame_brightness(run / "out" / "video.mp4", 0, tmp_path / "first.png")
     assert first > minifilm.DARK, "the film opens on its first picture, not on black"
     assert minifilm.brightness(run / "out" / "cover.jpg") > minifilm.DARK
+    gaps = edge_chroma_gaps(run / "out" / "video.mp4", 0.5)
+    assert len(gaps) > 30 and max(gaps) < 2.0, (
+        f"the right edge's color matches its neighbors', not a stripe {max(gaps):.1f} levels off"
+    )

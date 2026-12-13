@@ -27,8 +27,8 @@ media), and copy it over the old file in the run folder under the same name.
 ## A clip is made again when
 
 - **A mouth starts talking.** A gasp or a breath is fine; moving lips under a line are not. Make
-  it again; if it repeats, give the motion to the hands or the eyes, or make the shot a still.
-- **A face melts or changes** partway through. Make it again with a smaller motion, or a still.
+  it again; if it repeats, give the motion to the hands or the eyes.
+- **A face melts or changes** partway through. Make it again with a smaller motion.
 - **Writing appears**, or something the still did not have walks in. Make it again.
 - **Nothing moves, or too much does.** One motion with a start and an end inside the clip's
   seconds; "slowly" where it rushed.
@@ -36,8 +36,10 @@ media), and copy it over the old file in the run folder under the same name.
 - **Someone looks into the lens**, or winks at it. Say where the look goes ("she lifts her eyes
   to the window; she never looks into the camera").
 
-A clip that keeps failing becomes a still with a `move`: the edit's slow camera over it reads as
-a held moment, and the person does not lose the shot.
+A clip that keeps failing is made again with the least motion that is still motion: "only her
+breathing moves; the camera holds still", or the motion moved off the face to the rain, the
+steam, or the light. It never becomes a still: the film moves in every shot. Make every failed
+clip again in one message.
 
 ## A line is made again when
 
@@ -50,8 +52,8 @@ ear. The words of the line never change without their yes.
 - **Make the lines before the clips.** A shot with a line runs at least the take's length plus
   0.4 seconds, so a clip made first may run short and end held on its last frame.
 - **A clip is at least 4 seconds**, so two tiny moments are better as one shot than two.
-- **Stills of objects are free of motion problems**: an object, a photograph, an empty room, and
-  the last picture are better as stills from the start.
+- **An object, a photograph, or an empty room moves too**, through what is in it: rain, steam, a
+  flame, a curtain, dust in a beam, a page. Their clips are the easiest of the film to make.
 - **Keep the marks in every prompt.** They are what keeps the young and the old face one
   person, shot after shot.
 - **Night needs a light in it.** A still near black has no picture to stand for its clip, and

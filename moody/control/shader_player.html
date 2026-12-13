@@ -6,15 +6,34 @@
 
   The page a shader runs live in: one WebGL2 canvas that fills the frame, filled by `shaders.player_page`.
 
-  The shader arrives as data in the `moody-shader` script (the prelude that declares Shadertoy's uniforms,
-  the bundled shader, and the `main` that calls its `mainImage`), so the program the browser compiles is the
-  one `shader_check` compiled. The page asks nothing of the network: its policy lets in inline script and
-  style and `data:` pictures alone. Time runs only while the canvas is on screen and the tab is shown, so a
-  page scrolled away or hidden costs nothing and resumes where it stopped. A slow device draws at a lower
-  resolution rather than at a lower frame rate. Where the browser has no WebGL2, or its driver refuses the
-  shader, the first frame rendered when the page was made is shown still, with a line that says why.
+  The shader arrives as data in the `moody-shader` script: the prelude that declares Shadertoy's uniforms
+  and the sound's levels, each pass's bundled source, the image's, the `main` each is closed with, and the
+  layout a render draws by too (`shaders.layout`): the passes' targets, the library files and the sound's
+  texture the channels read, and the programs in the order they run. So the programs the browser compiles
+  are the ones `shader_check` compiled, and they run as the renderer (`shader_raster.py`) runs them.
 
-  A render draws the same program off the page, with the same uniforms (`shader_raster.py`).
+  A pass draws into one of two floating-point textures of its target and then calls it the latest, so a
+  pass reading itself reads its last step and `previous` reads the step before another pass's latest. On
+  the first frame each pass that runs `once` runs its iterations (`iFrame` 0, 1, ...); on every frame each
+  other pass runs its steps, `steps` of them, or, with a fixed `step` in seconds, as many as bring its count
+  to the clock's (at most `steps` a frame), its `iTime` its count times the step; then the image. A target
+  the size of the frame follows the canvas, and a new size starts the simulation again from its first
+  frame, as a render starts from it; a page with passes keeps its resolution rather than lowering it on a
+  slow device, which would start it again. A browser without floating-point render targets shows the first
+  frame still; one that cannot filter 32-bit textures reads them nearest.
+
+  A library file is named in the data as `moody-media://<name>`, which the studio writes as the file's own
+  address before the page runs, and is loaded as a picture or a video without credentials, so WebGL may
+  read it; until it has loaded, its channel reads black. A video plays muted, looping, held to the shader's
+  clock modulo its length. The sound's analysis travels in the data, so its texture (512 by 2: the spectrum
+  stretched over the first row, the waveform over the second) and its levels are the ones a render reads,
+  frame by frame at the shader's time modulo the sound's period; a button plays the sound itself, kept in
+  step with the shader's clock.
+
+  Time runs only while the canvas is on screen and the tab is shown, so a page scrolled away or hidden costs
+  nothing and resumes where it stopped. A slow device draws a shader of one pass at a lower resolution
+  rather than at a lower frame rate. Where the browser has no WebGL2, or its driver refuses the shader, the
+  first frame rendered when the page was made is shown still, with a line that says why.
 -->
 <html lang="en">
 <head>
@@ -29,28 +48,41 @@ canvas{touch-action:none}
 img{object-fit:cover}
 p{position:absolute;left:12px;right:12px;bottom:12px;margin:0;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.72);
 color:#fff;font:13px/1.4 system-ui,sans-serif;white-space:pre-wrap;max-height:40%;overflow:auto}
+button{position:absolute;left:12px;top:12px;padding:6px 12px;border:0;border-radius:999px;background:rgba(0,0,0,.66);color:#fff;
+font:13px/1.2 system-ui,sans-serif;cursor:pointer}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 [hidden]{display:none}
 </style>
 </head>
 <body>
 <canvas id="moody-view" role="img" aria-label="{{title}}"></canvas>
 <img id="moody-still" alt="{{title}}" hidden>
+<button id="moody-sound" type="button" aria-pressed="false" hidden>Play sound</button>
 <p id="moody-note" role="status" hidden></p>
 <script type="application/json" id="moody-shader">{{config}}</script>
 <script>
 (() => {
   'use strict';
   const config = JSON.parse(document.getElementById('moody-shader').textContent);
+  const layout = config.layout || {inputs: [], targets: [], programs: []};
   const canvas = document.getElementById('moody-view');
   const still = document.getElementById('moody-still');
   const note = document.getElementById('moody-note');
+  const soundButton = document.getElementById('moody-sound');
+  let stopped = false;
 
   function stop(reason) {
+    stopped = true;
     if (config.poster) {
       still.src = config.poster;
       still.hidden = false;
       canvas.hidden = true;
     }
+    soundButton.hidden = true;
+    say(reason);
+  }
+
+  function say(reason) {
     note.textContent = reason;
     note.hidden = false;
   }
@@ -63,6 +95,23 @@ color:#fff;font:13px/1.4 system-ui,sans-serif;white-space:pre-wrap;max-height:40
     stop('This browser cannot run the shader live, so its first frame is shown.');
     return;
   }
+  if (layout.targets.length && !gl.getExtension('EXT_color_buffer_float')) {
+    stop('This browser cannot draw into the floating-point buffers the shader\'s passes keep, so its first frame is shown.');
+    return;
+  }
+  const floatLinear = Boolean(gl.getExtension('OES_texture_float_linear'));
+  const FILTERS = {
+    nearest: [gl.NEAREST, gl.NEAREST], linear: [gl.LINEAR, gl.LINEAR], mipmap: [gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR],
+  };
+  const WRAPS = {clamp: gl.CLAMP_TO_EDGE, repeat: gl.REPEAT, mirror: gl.MIRRORED_REPEAT};
+  const FORMATS = {f32: gl.RGBA32F, f16: gl.RGBA16F};
+  const LEVELS = ['iBass', 'iMid', 'iTreble', 'iLevel', 'iBeat'];
+  const UNIFORMS = ['iResolution', 'iTime', 'iTimeDelta', 'iFrameRate', 'iFrame', 'iMouse', 'iDate',
+    'iChannelTime', 'iChannelResolution'].concat(LEVELS);
+  // One triangle that covers the frame, from the vertex index alone: no buffer to fill
+  const VERTEX = '#version 300 es\nvoid main() {\n'
+    + '  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));\n'
+    + '  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);\n}\n';
 
   function shader(kind, source) {
     const made = gl.createShader(kind);
@@ -74,71 +123,358 @@ color:#fff;font:13px/1.4 system-ui,sans-serif;white-space:pre-wrap;max-height:40
     return made;
   }
 
-  const program = gl.createProgram();
-  try {
-    // One triangle that covers the frame, from the vertex index alone: no buffer to fill
-    gl.attachShader(program, shader(gl.VERTEX_SHADER, '#version 300 es\nvoid main() {\n'
-      + '  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));\n'
-      + '  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);\n}\n'));
-    gl.attachShader(program, shader(gl.FRAGMENT_SHADER, config.prelude + config.source + config.main));
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      throw new Error(gl.getProgramInfoLog(program) || 'it did not link');
+  function linked(described, source) {
+    const made = gl.createProgram();
+    try {
+      gl.attachShader(made, shader(gl.VERTEX_SHADER, VERTEX));
+      gl.attachShader(made, shader(gl.FRAGMENT_SHADER, source));
+      gl.linkProgram(made);
+      if (!gl.getProgramParameter(made, gl.LINK_STATUS)) {
+        throw new Error(gl.getProgramInfoLog(made) || 'it did not link');
+      }
+    } catch (error) {
+      throw new Error(described.label + ': ' + error.message);
     }
+    gl.useProgram(made);
+    for (let unit = 0; unit < 4; unit += 1) {
+      const place = gl.getUniformLocation(made, 'iChannel' + unit);
+      if (place !== null) {
+        gl.uniform1i(place, unit);
+      }
+    }
+    const at = {};
+    for (const name of UNIFORMS) {
+      at[name] = gl.getUniformLocation(made, name);
+    }
+    return Object.assign({}, described, {id: made, at: at, done: 0});
+  }
+
+  const passes = config.passes || [];
+  let programs;
+  try {
+    programs = layout.programs.map((described, index) => linked(described, index < passes.length
+      ? config.prelude + passes[index].source + config.mainBuffer
+      : config.prelude + config.source + config.main));
   } catch (error) {
     stop('This browser refused the shader, so its first frame is shown.\n' + error.message);
     return;
   }
-  gl.useProgram(program);
   gl.bindVertexArray(gl.createVertexArray());
-  const at = (name) => gl.getUniformLocation(program, name);
-  const uniforms = {
-    resolution: at('iResolution'), time: at('iTime'), delta: at('iTimeDelta'), rate: at('iFrameRate'),
-    frame: at('iFrame'), mouse: at('iMouse'), date: at('iDate'),
-  };
-  const mouse = [0, 0, 0, 0];
 
-  function draw(time, delta, frame) {
+  // A pass's two textures of one size, each with a framebuffer: the latest result and the one before it
+  function target(described, width, height) {
+    const made = {width: width, height: height, format: described.format, textures: [], framebuffers: [], latest: 0};
+    for (let side = 0; side < 2; side += 1) {
+      const texture = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, FORMATS[described.format], width, height);
+      const framebuffer = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+        throw new Error('no ' + described.format + ' buffer of ' + width + 'x' + height);
+      }
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      made.textures.push(texture);
+      made.framebuffers.push(framebuffer);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return made;
+  }
+
+  let targets = [];
+
+  function release() {
+    for (const made of targets) {
+      made.textures.forEach((texture) => gl.deleteTexture(texture));
+      made.framebuffers.forEach((framebuffer) => gl.deleteFramebuffer(framebuffer));
+    }
+    targets = [];
+  }
+
+  const samplers = {};
+
+  function sampler(filter, wrap, format) {
+    const chosen = format === 'f32' && !floatLinear ? 'nearest' : filter;
+    const key = chosen + ' ' + wrap;
+    if (!samplers[key]) {
+      const made = gl.createSampler();
+      gl.samplerParameteri(made, gl.TEXTURE_MIN_FILTER, FILTERS[chosen][0]);
+      gl.samplerParameteri(made, gl.TEXTURE_MAG_FILTER, FILTERS[chosen][1]);
+      gl.samplerParameteri(made, gl.TEXTURE_WRAP_S, WRAPS[wrap]);
+      gl.samplerParameteri(made, gl.TEXTURE_WRAP_T, WRAPS[wrap]);
+      samplers[key] = made;
+    }
+    return samplers[key];
+  }
+
+  // Each input: a texture, its size, and the element that fills it (a picture, a video, or the sound's data)
+  const audio = config.audio || null;
+  const analysis = audio ? Uint8Array.from(atob(audio.data), (letter) => letter.charCodeAt(0)) : null;
+  const FRAME_BYTES = audio ? audio.bins + audio.wave + audio.levels.length : 0;
+  const levels = {};
+  LEVELS.forEach((name) => { levels[name] = 0; });
+
+  function blank(texture, internal, format, width, height) {
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, internal, width, height, 0, format, gl.UNSIGNED_BYTE, new Uint8Array(width * height * (format === gl.RED ? 1 : 4)));
+  }
+
+  function upload(item, element, width, height) {
+    gl.bindTexture(gl.TEXTURE_2D, item.texture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    try {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, element);
+      item.width = width;
+      item.height = height;
+      if (item.mipmap) {
+        gl.generateMipmap(gl.TEXTURE_2D);
+      }
+    } catch (error) {
+      item.failed = true;
+      say('A library file the shader reads could not be read by WebGL here, so its channel stays black.');
+    } finally {
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    }
+  }
+
+  const unreadable = () => say('A library file the shader reads did not load here, so its channel stays black.');
+  const inputs = layout.inputs.map((described) => {
+    const item = Object.assign({}, described, {texture: gl.createTexture(), width: 1, height: 1});
+    if (described.kind === 'sound') {
+      item.width = audio ? audio.width : 512;
+      item.height = 2;
+      blank(item.texture, gl.R8, gl.RED, item.width, 2);
+      return item;
+    }
+    blank(item.texture, gl.RGBA8, gl.RGBA, 1, 1);
+    const address = (config.media || {})[described.tag];
+    if (!address) {
+      return item;
+    }
+    if (described.kind === 'video') {
+      const video = document.createElement('video');
+      video.crossOrigin = 'anonymous';
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.preload = 'auto';
+      video.addEventListener('error', unreadable);
+      video.src = address;
+      item.video = video;
+    } else {
+      const picture = new Image();
+      picture.crossOrigin = 'anonymous';
+      picture.addEventListener('load', () => upload(item, picture, picture.naturalWidth, picture.naturalHeight));
+      picture.addEventListener('error', unreadable);
+      picture.src = address;
+    }
+    return item;
+  });
+  const soundInput = inputs.find((item) => item.kind === 'sound') || null;
+
+  // The analysis frame heard at a time of the shader, as `Analysis.index` finds it
+  function heard(seconds) {
+    const count = Math.floor(analysis.length / FRAME_BYTES);
+    const place = audio.period > 0 ? (Math.max(seconds, 0) % audio.period) : 0;
+    return Math.min(Math.floor(place * audio.rate), count - 1) * FRAME_BYTES;
+  }
+
+  // Levels drawn out to a width by linear interpolation, each rounded half up, as `shader_inputs.stretched` does
+  function stretch(start, count, width, out, offset) {
+    const last = count - 1;
+    for (let index = 0; index < width; index += 1) {
+      const place = index * last / (width - 1);
+      const low = Math.floor(place);
+      const high = Math.min(low + 1, last);
+      const value = analysis[start + low] + (analysis[start + high] - analysis[start + low]) * (place - low);
+      out[offset + index] = Math.floor(value + 0.5);
+    }
+  }
+
+  let heardAt = -1;
+
+  function listen(seconds) {
+    if (!analysis) {
+      return;
+    }
+    const start = heard(seconds);
+    if (start === heardAt) {
+      return;
+    }
+    heardAt = start;
+    LEVELS.forEach((name, offset) => { levels[name] = analysis[start + audio.bins + audio.wave + offset] / 255; });
+    if (soundInput) {
+      const rows = new Uint8Array(audio.width * 2);
+      stretch(start, audio.bins, audio.width, rows, 0);
+      stretch(start + audio.bins, audio.wave, audio.width, rows, audio.width);
+      gl.bindTexture(gl.TEXTURE_2D, soundInput.texture);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, audio.width, 2, gl.RED, gl.UNSIGNED_BYTE, rows);
+    }
+  }
+
+  // Each video held to the shader's clock modulo its length, its newest frame uploaded
+  function watch(seconds, running) {
+    for (const item of inputs) {
+      const video = item.video;
+      if (!video || item.failed) {
+        continue;
+      }
+      if (running && video.paused) {
+        video.play().catch(() => {});
+      } else if (!running && !video.paused) {
+        video.pause();
+      }
+      if (video.duration > 0) {
+        const wanted = seconds % video.duration;
+        if (Math.abs(video.currentTime - wanted) > 0.3 && Math.abs(video.currentTime - wanted) < video.duration - 0.3) {
+          video.currentTime = wanted;
+        }
+      }
+      if (video.readyState >= 2 && video.videoWidth > 0) {
+        upload(item, video, video.videoWidth, video.videoHeight);
+      }
+    }
+  }
+
+  const mouse = [0, 0, 0, 0];
+  const sizes = new Float32Array(12);
+  const times = new Float32Array(4);
+
+  function draw(number, seconds, delta, frame, rate) {
+    const program = programs[number];
+    const into = program.target >= 0 ? targets[program.target] : null;
+    const width = into ? into.width : canvas.width;
+    const height = into ? into.height : canvas.height;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, into ? into.framebuffers[into.latest ^ 1] : null);
+    gl.viewport(0, 0, width, height);
+    gl.useProgram(program.id);
+    sizes.fill(0);
+    times.fill(0);
+    program.channels.forEach((channel, unit) => {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      if (!channel) {
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.bindSampler(unit, null);
+        return;
+      }
+      let format = '';
+      if (channel.target !== undefined) {
+        const read = targets[channel.target];
+        gl.bindTexture(gl.TEXTURE_2D, read.textures[channel.previous ? read.latest ^ 1 : read.latest]);
+        sizes.set([read.width, read.height, 1], unit * 3);
+        times[unit] = seconds;
+        format = read.format;
+      } else {
+        const item = inputs[channel.input];
+        gl.bindTexture(gl.TEXTURE_2D, item.texture);
+        sizes.set([item.width, item.height, 1], unit * 3);
+        times[unit] = item.video ? item.video.currentTime : seconds;
+      }
+      gl.bindSampler(unit, sampler(channel.filter, channel.wrap, format));
+    });
+    gl.activeTexture(gl.TEXTURE0);
+    const at = program.at;
     const now = new Date();
-    const seconds = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds() + now.getMilliseconds() / 1000;
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.uniform3f(uniforms.resolution, canvas.width, canvas.height, 1);
-    gl.uniform1f(uniforms.time, time);
-    gl.uniform1f(uniforms.delta, delta);
-    gl.uniform1f(uniforms.rate, delta > 0 ? 1 / delta : 60);
-    gl.uniform1i(uniforms.frame, frame);
-    gl.uniform4f(uniforms.mouse, mouse[0], mouse[1], mouse[2], mouse[3]);
-    gl.uniform4f(uniforms.date, now.getFullYear(), now.getMonth(), now.getDate(), seconds);
+    const clock = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds() + now.getMilliseconds() / 1000;
+    const scaleX = width / canvas.width;
+    const scaleY = height / canvas.height;
+    gl.uniform3f(at.iResolution, width, height, 1);
+    gl.uniform1f(at.iTime, seconds);
+    gl.uniform1f(at.iTimeDelta, delta);
+    gl.uniform1f(at.iFrameRate, rate);
+    gl.uniform1i(at.iFrame, frame);
+    gl.uniform4f(at.iMouse, mouse[0] * scaleX, mouse[1] * scaleY, mouse[2] * scaleX, mouse[3] * scaleY);
+    gl.uniform4f(at.iDate, now.getFullYear(), now.getMonth(), now.getDate(), clock);
+    gl.uniform3fv(at.iChannelResolution, sizes);
+    gl.uniform1fv(at.iChannelTime, times);
+    LEVELS.forEach((name) => gl.uniform1f(at[name], levels[name]));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (into) {
+      into.latest ^= 1;
+    }
   }
 
   // The share of the device's pixels drawn: lowered while frames take longer than `SLOW` on average
   const SLOW = 1 / 30;
+  const adaptive = programs.length === 1;
   let scale = 1;
   let time = 0;
   let frame = 0;
+  let started = false;
   let last = 0;
   let spent = 0;
   let counted = 0;
   let onScreen = true;
   let pending = 0;
 
+  // The targets made again at the canvas's size, and the simulation started again from its first frame
+  function restart() {
+    release();
+    targets = layout.targets.map((described) => target(described, described.width || canvas.width, described.height || canvas.height));
+    programs.forEach((program) => { program.done = 0; });
+    started = false;
+    time = 0;
+    frame = 0;
+    heardAt = -1;
+    if (playing) {
+      audible.currentTime = 0;
+    }
+  }
+
   function fit() {
     const ratio = Math.min(window.devicePixelRatio || 1, 2) * scale;
     const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
     const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
-    if (canvas.width !== width || canvas.height !== height) {
+    if (canvas.width !== width || canvas.height !== height || (layout.targets.length && !targets.length)) {
       canvas.width = width;
       canvas.height = height;
+      if (layout.targets.length && (!targets.length || layout.targets.some((described) => !described.width))) {
+        restart();
+      }
     }
+  }
+
+  function step(delta, rate) {
+    const image = programs.length - 1;
+    if (!started) {
+      started = true;
+      for (let number = 0; number < image; number += 1) {
+        if (programs[number].once) {
+          for (let count = 0; count < programs[number].steps; count += 1) {
+            draw(number, time, delta, count, rate);
+          }
+        }
+      }
+    }
+    for (let number = 0; number < image; number += 1) {
+      const program = programs[number];
+      if (program.once) {
+        continue;
+      }
+      let due = program.steps;
+      if (program.step > 0) {
+        due = Math.min(due, Math.max(0, Math.floor(time / program.step + 1e-6) + 1 - program.done));
+      }
+      for (let count = 0; count < due; count += 1) {
+        draw(number, program.step > 0 ? program.done * program.step : time, program.step > 0 ? program.step : delta, program.done, rate);
+        program.done += 1;
+      }
+    }
+    draw(image, time, delta, frame, rate);
   }
 
   function tick(stamp) {
     pending = 0;
     const delta = last ? Math.min((stamp - last) / 1000, 0.1) : 0;
     last = stamp;
-    time += delta;
-    if (delta > 0) {
+    if (frame > 0) {
+      time += delta;
+    }
+    if (delta > 0 && adaptive) {
       spent += delta;
       counted += 1;
       if (counted === 30) {
@@ -149,8 +485,16 @@ color:#fff;font:13px/1.4 system-ui,sans-serif;white-space:pre-wrap;max-height:40
         counted = 0;
       }
     }
-    fit();
-    draw(time, delta, frame);
+    try {
+      fit();
+    } catch (error) {
+      stop('This browser could not make the shader\'s buffers, so its first frame is shown.\n' + error.message);
+      return;
+    }
+    follow();
+    listen(time);
+    watch(time, true);
+    step(frame > 0 ? delta : 0, delta > 0 ? 1 / delta : 60);
     frame += 1;
     if (mouse[3] > 0) {
       mouse[3] = -mouse[3];
@@ -159,12 +503,65 @@ color:#fff;font:13px/1.4 system-ui,sans-serif;white-space:pre-wrap;max-height:40
   }
 
   function schedule() {
+    if (stopped) {
+      return;
+    }
     if (onScreen && !document.hidden && !pending) {
       pending = requestAnimationFrame(tick);
     } else if ((!onScreen || document.hidden) && pending) {
       cancelAnimationFrame(pending);
       pending = 0;
       last = 0;
+      watch(time, false);
+      if (playing) {
+        audible.pause();
+      }
+    }
+  }
+
+  // The sound itself, played on a press and kept within a quarter second of the shader's clock
+  const address = audio ? (config.media || {})[config.sound] : null;
+  const audible = address ? new Audio() : null;
+  let playing = false;
+  if (audible) {
+    audible.crossOrigin = 'anonymous';
+    audible.preload = 'auto';
+    audible.loop = true;
+    audible.src = address;
+    soundButton.hidden = false;
+    soundButton.addEventListener('click', () => {
+      playing = !playing;
+      soundButton.textContent = playing ? 'Mute sound' : 'Play sound';
+      soundButton.setAttribute('aria-pressed', String(playing));
+      if (playing) {
+        audible.currentTime = audio.period > 0 ? time % audio.period : 0;
+        audible.play().catch(() => {
+          playing = false;
+          soundButton.textContent = 'Play sound';
+          soundButton.setAttribute('aria-pressed', 'false');
+          say('The sound did not play here.');
+        });
+      } else {
+        audible.pause();
+      }
+    });
+    audible.addEventListener('error', () => {
+      soundButton.hidden = true;
+      playing = false;
+    });
+  }
+
+  function follow() {
+    if (!playing || audio.period <= 0) {
+      return;
+    }
+    if (audible.paused) {
+      audible.play().catch(() => {});
+    }
+    const wanted = time % audio.period;
+    const drift = Math.abs(audible.currentTime - wanted);
+    if (drift > 0.25 && drift < audio.period - 0.25) {
+      audible.currentTime = wanted;
     }
   }
 
@@ -186,11 +583,11 @@ color:#fff;font:13px/1.4 system-ui,sans-serif;white-space:pre-wrap;max-height:40
       [mouse[0], mouse[1]] = place(event);
     }
   });
-  const release = () => {
+  const lift = () => {
     mouse[2] = -Math.abs(mouse[2]);
   };
-  canvas.addEventListener('pointerup', release);
-  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('pointerup', lift);
+  canvas.addEventListener('pointercancel', lift);
   canvas.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();
     stop('The browser stopped the shader, so its first frame is shown.');

@@ -12,9 +12,10 @@
  * does (`moody/skills/motion`): a typed idea becomes a narrated vertical video, drawn in one of
  * seven styles or in a look the visitor describes, with the script, the voice, and the plan shown
  * for a yes before anything is drawn. A prompt starts a new project in the Animation discipline
- * with the Motion graphics format, which is the project the skill opens in. The app takes no style
- * of its own in a project's address (`studio/deeplink.ts`), so a chosen style travels inside the
- * prompt, in words the visitor can read before sending ({@link composePrompt}).
+ * with the Motion graphics format, which is the project the skill opens in. One of the seven styles
+ * chosen in the prompt box travels inside the prompt, in words the visitor can read before sending
+ * ({@link composePrompt}); a style of the style library (`StyleExplorer.tsx`) travels beside it, as
+ * the address's `style` (`studio/deeplink.ts`).
  *
  * Every fact here is the product's: the starting credits and plan prices are the catalog's, the
  * lengths are the files', and the examples' topics and their sources are listed where the videos
