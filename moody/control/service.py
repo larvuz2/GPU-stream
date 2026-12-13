@@ -386,6 +386,9 @@ TURN_STALE_SECONDS = 120
 # stays up for minutes after it is started (`app.TURN_IDLE_SECONDS`), so a page that says it again sooner starts none
 WARM_SECONDS = 60
 LIBRARY_BUCKET = "library"
+# How many locks a process makes its changes of the library under (`Sessions.library_lock`): enough that the calls of
+# one step, at most `turn.CALLS_AT_ONCE`, rarely share one
+LIBRARY_LOCKS = 64
 SIGNED_URL_SECONDS = 3600
 MEGABYTE = 1024 * 1024
 MEDIA_LIMIT_BYTES = 200 * MEGABYTE
@@ -1893,6 +1896,8 @@ class Sessions:
         self._served = SharedLinks(self.play_lookups)
         # When each person's page last had a turn's worker started ahead of their message (`warm_agent`)
         self._warmed: dict[str, float] = {}
+        # The locks a change of the library is made under in this process (`library_lock`)
+        self._library_locks = tuple(threading.Lock() for _ in range(LIBRARY_LOCKS))
 
     # Who is asking
 
@@ -5325,6 +5330,18 @@ class Sessions:
             raise Refused(413, f"A library file can be up to {MEDIA_LIMIT_BYTES // (1024 * 1024)} MB.")
         return self.shown_assets([self.store_media(project, row, data, content_type, filename)])[0]
 
+    def library_lock(self, key: str) -> threading.Lock:
+        """The lock under which this process reads and writes one part of the library: an entry by its id, a project's by its own.
+
+        A change of an entry's media is read, then written whole, and an
+        entry made by its name is looked for, then made; two calls of a
+        turn that run at once may do either to the same entry. A key always
+        takes the same one of `LIBRARY_LOCKS` locks, so the count stays fixed
+        however many entries a process touches, and two keys that share one
+        only wait on each other for the moment of their write.
+        """
+        return self._library_locks[hash(key) % LIBRARY_LOCKS]
+
     def store_media(
         self,
         project: dict[str, Any],
@@ -5338,7 +5355,9 @@ class Sessions:
 
         The entry keeps the file's size, and `facts` beside it where given:
         what is cheap to know of the file while it is in hand
-        (`reading.facts`), and the picture made of it (`thumbnailed`).
+        (`reading.facts`), and the picture made of it (`thumbnailed`). The
+        entry's media are read and written under its lock (`library_lock`),
+        so files stored at once into one entry are all kept.
         """
         path = f"{project['user_id']}/{project['id']}/{row['id']}/{uuid.uuid4().hex[:12]}-{safe_name(filename)}"
         self.store.upload(LIBRARY_BUCKET, path, data, content_type)
@@ -5351,10 +5370,11 @@ class Sessions:
             **(facts or {}),
         }
         item = self.thumbnailed(item, data)
-        # Read again after the picture, which takes up to seconds, so a job's marks written meanwhile are kept
-        current = self.store.rows("assets", id=f"eq.{row['id']}")
-        media = (current[0] if current else row)["media"]
-        changed = self.store.update("assets", {"media": [item, *media], "updated_at": now()}, id=f"eq.{row['id']}")
+        with self.library_lock(f"entry:{row['id']}"):
+            # Read again after the picture, which takes up to seconds, so a job's marks written meanwhile are kept
+            current = self.store.rows("assets", id=f"eq.{row['id']}")
+            media = (current[0] if current else row)["media"]
+            changed = self.store.update("assets", {"media": [item, *media], "updated_at": now()}, id=f"eq.{row['id']}")
         self.touch(project["id"])
         return changed[0]
 

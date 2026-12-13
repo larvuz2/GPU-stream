@@ -23,7 +23,13 @@ runs the same turns through it, against a scripted API):
   fetch as a canned answer.
 - A call of the subagent tool runs that subagent's own script, with the
   task messages, the hooks, and the forwarded blocks a subagent's work comes
-  with. The calls of one reply are started together and then run in order.
+  with. The calls of one reply are started together, and then the agent's
+  own run as the program runs them: consecutive calls of Moody's tools
+  served with `readOnlyHint` (the program's concurrency-safe calls) at once,
+  as many as `CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY` in the options'
+  environment allows (ten where it says nothing), their
+  results in the calls' order; every other call alone, in order. A
+  subagent's calls run in order.
 - A hook after a tool may end the turn, and the hook at the turn's end may
   send the model on once more.
 - The conversation is written to the options' session store as it grows, in
@@ -55,6 +61,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, AsyncIterator, Callable
 
+import anyio
 from claude_agent_sdk import (
     AssistantMessage,
     ClaudeAgentOptions,
@@ -359,9 +366,15 @@ class ScriptedClient:
             tasks = {call["id"]: uuid.uuid4().hex[:17] for call in started}
             for call in started:
                 yield self.task_started(call, tasks[call["id"]])
-            for call in self.calls(reply):
+            for batch in self.batches(self.calls(reply)):
                 if self.interrupted or ended or self.at_once():
                     break
+                if len(batch) > 1:
+                    for outcome in await self.together(batch):
+                        results.append(outcome.result)
+                        ended = ended or outcome.stops
+                    continue
+                call = batch[0]
                 async for item in self.run(call, None, None, tasks.get(call["id"])):
                     if isinstance(item, Outcome):
                         results.append(item.result)
@@ -416,6 +429,38 @@ class ScriptedClient:
             user_message_uuid=self.taken[-1] if self.taken else None,
             user_message_uuids=list(self.taken) if self.taken else None,
         )
+
+    def concurrent(self, call: dict[str, Any]) -> bool:
+        """Whether the program runs a call beside its neighbors: one of the served tools marked `readOnlyHint`."""
+        listed = self.tools.get(call["name"])
+        return bool(listed and (listed.get("annotations") or {}).get("readOnlyHint"))
+
+    def batches(self, calls: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
+        """A reply's calls as the program runs them: consecutive concurrent ones together, every other alone."""
+        grouped: list[list[dict[str, Any]]] = []
+        for call in calls:
+            if grouped and self.concurrent(call) and self.concurrent(grouped[-1][-1]):
+                grouped[-1].append(call)
+            else:
+                grouped.append([call])
+        return grouped
+
+    async def together(self, batch: list[dict[str, Any]]) -> list[Outcome]:
+        """Run a batch of concurrent calls at once, at most the program's bound in flight, and give their outcomes in the calls' order."""
+        bound = int((self.options.env or {}).get("CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY") or 10)
+        slots = anyio.Semaphore(bound)
+        done: dict[str, Outcome] = {}
+
+        async def one(call: dict[str, Any]) -> None:
+            async with slots:
+                async for item in self.run(call, None, None, None):
+                    if isinstance(item, Outcome):
+                        done[call["id"]] = item
+
+        async with anyio.create_task_group() as running:
+            for call in batch:
+                running.start_soon(one, call)
+        return [done[call["id"]] for call in batch]
 
     def offered(self, agent: str | None) -> list[str]:
         """The tools a request offers: the loop's own that are on, and the served ones, or a subagent's own list."""

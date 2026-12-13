@@ -119,7 +119,7 @@ from common import (
 from sheet import check_frames
 
 EDITS = Path("edits")
-PIECES = 2
+PIECES = 3
 STANDARD_RATES = (24, 25, 30, 50, 60)
 RATE = 48000
 FONT = "Inter SemiBold"
@@ -1300,24 +1300,48 @@ def tempo(speed: float) -> list[str]:
 def framing(
     width: int, height: int, clip: dict[str, Any], matrix: str = "auto"
 ) -> list[str]:
-    """The filters that fit or fill a clip's picture into the frame: scaled, zoomed and cropped around the point `x, y`, graded, and padded centered.
+    """The filters that fit or fill a clip's picture into the frame: scaled, zoomed and cropped around the point `x, y`, graded, and a fitted one padded centered.
 
-    The sizes are FFmpeg expressions of the input's own size, so a phone
-    video FFmpeg turns upright on reading is framed as it plays. The scale
-    also brings every source to one form, 8-bit 4:2:0 in Rec. 709 at limited
-    range, reading it by `matrix` (`Source`): pieces that kept their
-    sources' forms would change color tags mid-file once joined by copy, and
-    a picture's RGB would be converted by a matrix its player does not use.
-    The grade comes before the pad, so the bars beside a fitted picture stay
-    black whatever its brightness.
+    The picture is scaled to a box, the frame times the zoom, keeping its
+    shape: inside the box to fit (`decrease`), over all of it to fill
+    (`increase`). The scale works the size out from the input's own when
+    the graph is set up, so a phone video FFmpeg turns upright on reading
+    is framed as it plays, and in whole numbers, each side rounded to an
+    even count of pixels away from the box: down to fit, up to fill. A
+    filled picture is therefore never narrower or shorter than the frame
+    whatever its size, and is cropped to the frame exactly, with nothing
+    padded. Worked out in floating point, the size lands a hair under the
+    frame for many sources (a 604 by 1284 clip would fill 1918 of 1920),
+    and a pad making up the frame would put its odd pixel on the right,
+    since 4:2:0 color cannot start at an odd column: a dark band down one
+    edge.
+
+    The scale also brings every source to one form, 8-bit 4:2:0 in Rec. 709
+    at limited range, reading it by `matrix` (`Source`): pieces that kept
+    their sources' forms would change color tags mid-file once joined by
+    copy, and a picture's RGB would be converted by a matrix its player does
+    not use. The grade comes before the pad, so the bars beside a fitted
+    picture stay black whatever its brightness.
     """
-    pick_ = "min" if clip["frame"] == "fit" else "max"
-    factor = f"{pick_}({width}/iw,{height}/ih)*{clip['zoom']:g}"
-    return [
-        f"scale=w='max(2,trunc(iw*{factor}/2)*2)':h='max(2,trunc(ih*{factor}/2)*2)'"
-        f":in_color_matrix={matrix}:{REC709}",
+    fill = clip["frame"] == "fill"
+    rounded = math.ceil if fill else math.floor
+    box = [max(2, rounded(side * clip["zoom"] / 2) * 2) for side in (width, height)]
+    place = f"{clip['x']:g}", f"{clip['y']:g}"
+    steps = [
+        f"scale={box[0]}:{box[1]}:force_original_aspect_ratio={'increase' if fill else 'decrease'}"
+        f":force_divisible_by=2:in_color_matrix={matrix}:{REC709}",
         "format=yuv420p",
-        f"crop=w='min(iw,{width})':h='min(ih,{height})':x='(iw-ow)*{clip['x']:g}':y='(ih-oh)*{clip['y']:g}'",
+    ]
+    if fill:
+        return [
+            *steps,
+            f"crop={width}:{height}:x='(iw-ow)*{place[0]}':y='(ih-oh)*{place[1]}'",
+            *graded(clip),
+            "setsar=1",
+        ]
+    return [
+        *steps,
+        f"crop=w='min(iw,{width})':h='min(ih,{height})':x='(iw-ow)*{place[0]}':y='(ih-oh)*{place[1]}'",
         *graded(clip),
         f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2",
         "setsar=1",
@@ -1332,7 +1356,9 @@ def graded(clip: dict[str, Any]) -> list[str]:
     taken there and back by the Rec. 709 matrix, said outright: left to
     FFmpeg, each conversion is chosen by rules that differ between its
     versions, and FFmpeg 6 goes there by the matrix the source named and
-    comes back by Rec. 601.
+    comes back by Rec. 601. The RGB is packed (`rgb24`): FFmpeg 8's
+    conversion to planar `gbrp` leaves the columns past the last multiple
+    of 16 unwritten, a dark band at the right edge of a 1080-wide frame.
     """
     steps = []
     if any(clip[key] != CLIP[key] for key in ("brightness", "contrast", "saturation")):
@@ -1343,7 +1369,7 @@ def graded(clip: dict[str, Any]) -> list[str]:
         kelvin = NEUTRAL_KELVIN - WARMTH_KELVIN * clip["warmth"]
         steps += [
             "scale=in_color_matrix=bt709",
-            "format=gbrp",
+            "format=rgb24",
             f"colortemperature=temperature={kelvin:g}",
             f"scale={REC709}",
             "format=yuv420p",

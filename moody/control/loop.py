@@ -18,8 +18,17 @@ What the loop is given:
 - Moody's tools, served in process (`create_sdk_mcp_server`). A call runs the
   agent's own implementation on a thread (`TurnLoop.handle`), since the tools
   block on Supabase and Modal and the SDK calls them from its event loop. A
-  tool's definition says whether it only reads, which the loop takes as leave
-  to run several at once.
+  tool whose calls may run beside the other calls of their step
+  (`ToolSpec.together`: it only reads, or depends on no other call of the
+  step, as a generation does) is served with MCP's `readOnlyHint`, which is
+  the one mark the program takes as leave to run consecutive calls at once,
+  up to `turn.CALLS_AT_ONCE` (its `CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY`).
+  The program reads the same mark as "changes nothing" too, but only where
+  this turn never goes: plan mode and auto mode, which the permission mode
+  `default` and the absent plan tool keep off, its telemetry, and its count
+  of a session's writes. What the person approves is decided by Moody
+  (`TurnLoop.permit`, from the tool's own `approval`), what spends by the
+  agent (`agent.SPENDING_TOOLS`), neither by the mark.
 - None of the loop's file and shell tools. What stays on of its own tools is
   `turn.BUILT_INS` and the subagent tool: web search, web fetch, the skill
   tool, and the file reader, which a skill's text sends the agent to its
@@ -185,6 +194,7 @@ from models import CLAUDE_SDK
 from turn import (
     BUILT_IN_NAMES,
     BUILT_INS,
+    CALLS_AT_ONCE,
     RESULT_CHARACTERS,
     WATCH_SECONDS,
     BaseTurn,
@@ -347,6 +357,7 @@ def child_environment(settings: Settings, workspace: Workspace) -> dict[str, str
         "ENABLE_TOOL_SEARCH": "false",
         "CLAUDE_CODE_AUTO_COMPACT_WINDOW": str(settings.context_tokens),
         "ENABLE_PROMPT_CACHING_1H": "1",
+        "CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY": str(CALLS_AT_ONCE),
         TURN_VARIABLE: workspace.token,
     }
     if settings.base_url and not settings.own_key:
@@ -581,7 +592,7 @@ class TurnLoop(BaseTurn):
         )
 
     def served(self, spec: ToolSpec) -> SdkMcpTool[Any]:
-        """One of Moody's tools as the in-process server offers it."""
+        """One of Moody's tools as the in-process server offers it, marked to run beside its step's others where it may (the module's docblock)."""
 
         async def handler(arguments: dict[str, Any]) -> dict[str, Any]:
             return await self.handle(spec.name, arguments)
@@ -592,7 +603,7 @@ class TurnLoop(BaseTurn):
             input_schema=spec.input_schema,
             handler=handler,
             annotations=ToolAnnotations(
-                readOnlyHint=spec.read_only, maxResultSizeChars=RESULT_CHARACTERS
+                readOnlyHint=spec.together, maxResultSizeChars=RESULT_CHARACTERS
             ),
         )
 
@@ -898,9 +909,13 @@ class TurnLoop(BaseTurn):
 
         The call is the one the loop announced for this tool and input
         (`before`), which names it and the subagent making it, and whose
-        `tool_start` is written by then. A call the loop cancels (the turn
-        stopped) still runs to its end here: the tools see the stop
-        themselves between their own steps.
+        `tool_start` is written by then. The SDK's server hands a handler the
+        call's input alone, not which of the program's calls it is, so calls
+        of a step that run at once are told apart by their tool and input, in
+        the order announced: only two calls of one step with the same tool and
+        the same input can trade places, and those show the same title on the
+        page. A call the loop cancels (the turn stopped) still runs to its end
+        here: the tools see the stop themselves between their own steps.
         """
         waiting = self.announced.get((name, json.dumps(arguments, sort_keys=True)))
         call = waiting.popleft() if waiting else Call(f"call_{uuid.uuid4().hex[:24]}")

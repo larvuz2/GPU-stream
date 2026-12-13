@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -614,6 +615,21 @@ def test_scene_cuts_black_and_volume_are_read_from_what_ffmpeg_prints():
     assert sheet.black_spans(log) == [(4.5, 5.25)]
     assert sheet.volume(EBUR128) == {"mean_db": -16.5, "max_db": -0.6}
     assert sheet.stack_layout(6, 4) == "0_0|w0_0|w0+w0_0|w0+w0+w0_0|0_h0|w0_h0"
+
+
+def test_a_failed_ffmpeg_is_told_in_one_line_with_its_cause_and_the_signal_that_ended_it():
+    said = (
+        "[out#0/null @ 0x1] Output file does not contain any stream\n"
+        "Error opening output file -.\n"
+        "Error opening output files: Invalid argument\n"
+    )
+    told = sheet.failure(
+        "cutroom sheet: s03.mp4", subprocess.CompletedProcess([], 1, "", said)
+    )
+    assert "\n" not in told and "does not contain any stream" not in told
+    assert told.startswith("cutroom sheet: s03.mp4: ") and "Invalid argument" in told
+    aborted = sheet.failure("the sheet", subprocess.CompletedProcess([], -6, "", ""))
+    assert "SIGABRT" in aborted and "\n" not in aborted
 
 
 def test_the_bit_rate_that_fits_a_size_is_what_the_sound_and_the_container_leave():

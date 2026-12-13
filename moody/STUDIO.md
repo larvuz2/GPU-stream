@@ -1077,8 +1077,13 @@ every step re-reads the whole session; the next turn resumes from the summary.
   skills the project is offered and no other path, both checked before the
   call runs. A tool's definition says what it looks like while it runs
   (`activity`, one of `catalog.json`'s `activities`), whether it only reads
-  (so the loop may run several at once), and whether the person approves it
-  first (`approval`).
+  or depends on no other call of its step (`alongside`: the generations), so
+  the loop may run several at once, and whether the person approves it first
+  (`approval`). Calls of a step that may run at once do, up to ten, on both
+  loops: six clips take about as long as the slowest. A spending call
+  reserves fal's estimate against the balance before it is submitted, so
+  calls started together are refused where they would have been one after
+  another, and files kept at once into one library entry are all kept.
 - **Looking.** The agent is told what a tool made, not shown it: a file's
   facts cost nothing on the turns that follow, and its pixels would. Where it
   has to judge a result itself it asks to look, and is handed one small
@@ -1690,7 +1695,8 @@ calls differs.
   formats). A turn is a cycle: ask, run the calls, give the results back in
   one message in the calls' order, ask again, until the model answers with
   no call, a call's result ends the turn (a question), or a limit is
-  reached. Read-only calls of one reply run together. Each call's input is
+  reached. Calls of one reply that only read or depend on no other (the
+  generations) run together, up to ten at once. Each call's input is
   checked against its tool's schema before it runs, and a tool the person
   approves asks them exactly as on the SDK's loop. `Skill`, `Read`, and
   `Agent` are the loop's own tools under the SDK's names, since the prompt

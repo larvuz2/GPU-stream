@@ -22,6 +22,9 @@ An agent cannot watch a video, so this turns one into what it can read.
 - **Level.** The sound's mean and peak volume and its integrated loudness.
   A recording with no voice reads low and flat, and a speech model invents
   words on silence, so the level is read before a transcript is believed.
+  A video with no sound at all, as every generated clip is, has `sound`
+  null and is not read for one: FFmpeg refuses a pass that has no stream
+  to read.
 
 Everything measured is printed as one JSON object and kept as
 `footage.json` beside the sheets. The sheets are for `preview` with `look`,
@@ -30,6 +33,11 @@ which hands their pictures to the agent.
 The filters are the ones the workflow this engine comes from ran by hand:
 `fps`, `scale`, `drawtext`, and `tile` for a sheet, `select='gt(scene,0.3)'`
 with `showinfo` for the cuts.
+
+Where a sheet cannot be made, the command ends with status 1 and one line
+naming the file, the pass that failed, and FFmpeg's own last words, or the
+signal that ended it (`failure`): never a dump of FFmpeg's log, and never a
+status with nothing said.
 """
 
 from __future__ import annotations
@@ -38,13 +46,14 @@ import argparse
 import json
 import math
 import re
+import signal
 import subprocess
 import sys
 from pathlib import Path
 from typing import Any, Sequence
 
 from check import integrated_lufs
-from common import duration, font_file, save_json, tool
+from common import font_file, run, save_json, tool
 
 
 def parse_tile(value: str) -> tuple[int, int]:
@@ -101,15 +110,74 @@ def volume(log: str) -> dict[str, float]:
     return out
 
 
-def ffmpeg_log(arguments: list[str]) -> str:
-    """What FFmpeg prints while running a pass that writes nothing; the script ends where FFmpeg fails."""
-    cmd = [tool("ffmpeg"), "-hide_banner", "-nostats", *arguments, "-f", "null", "-"]
+def failure(what: str, done: subprocess.CompletedProcess[str]) -> str:
+    """One line saying why a run of FFmpeg or ffprobe failed: `what` it was doing, then its last two lines, or the signal that ended it.
+
+    FFmpeg closes a failure with a summary such as "Error opening output
+    files", so the line before it, which names the cause, is kept too. A
+    run ended by a signal (an assertion's SIGABRT, the kernel's SIGKILL)
+    says so by name, since what it printed is then cut short.
+    """
+    said = [line.strip() for line in (done.stderr or "").splitlines() if line.strip()]
+    words = "; ".join(said[-2:]) or "it printed nothing"
+    if done.returncode < 0:
+        number = -done.returncode
+        name = {each.value: each.name for each in signal.Signals}.get(
+            number, f"signal {number}"
+        )
+        words = f"ended by {name} ({words})"
+    return f"{what}: {words[-300:]}"
+
+
+def ffmpeg(arguments: list[str], what: str) -> str:
+    """Run FFmpeg quietly and return what it printed; the script ends with one line (`failure`) where it fails."""
     done = subprocess.run(
-        cmd, capture_output=True, text=True, errors="replace", check=False
+        [tool("ffmpeg"), *arguments],
+        capture_output=True,
+        text=True,
+        errors="replace",
+        check=False,
     )
     if done.returncode != 0:
-        sys.exit(f"ffmpeg failed: {done.stderr.strip()[-800:]}")
+        sys.exit(failure(what, done))
     return done.stderr
+
+
+def footage(video: str) -> tuple[float, bool]:
+    """A video's length in seconds and whether it has sound; the script ends with one line where it is no video to read."""
+    if not Path(video).is_file():
+        sys.exit(f"cutroom sheet: {video} is not there.")
+    done = run(
+        [
+            tool("ffprobe"),
+            "-v",
+            "error",
+            "-show_entries",
+            "format=duration:stream=codec_type",
+            "-of",
+            "json",
+            video,
+        ],
+        check=False,
+        capture=True,
+    )
+    if done.returncode != 0:
+        sys.exit(failure(f"cutroom sheet: {video} cannot be read", done))
+    info = json.loads(done.stdout or "{}")
+    kinds = {stream.get("codec_type") for stream in info.get("streams", [])}
+    length = float(info.get("format", {}).get("duration") or 0)
+    if "video" not in kinds:
+        sys.exit(f"cutroom sheet: {video} has no picture to make a sheet of.")
+    if length <= 0:
+        sys.exit(
+            f"cutroom sheet: {video} is one picture, not a video; look at it as it is."
+        )
+    return length, "audio" in kinds
+
+
+def ffmpeg_log(arguments: list[str], what: str) -> str:
+    """What FFmpeg prints while running a pass that writes nothing; the script ends with one line where FFmpeg fails."""
+    return ffmpeg(["-hide_banner", "-nostats", *arguments, "-f", "null", "-"], what)
 
 
 def window(start: float, end: float | None) -> list[str]:
@@ -140,15 +208,11 @@ def contact_sheets(
         old.unlink()
     label = labeled(time_label(start, every), max(14, width // 11))
     chain = f"fps=1/{every:g},scale={width}:-2,{label},tile={columns}x{rows}"
-    cmd = [tool("ffmpeg"), "-y", "-v", "error", *window(start, end), "-i", video]
-    done = subprocess.run(
-        [*cmd, "-vf", chain, "-q:v", "3", str(out / "sheet_%02d.jpg")],
-        capture_output=True,
-        text=True,
-        check=False,
+    ffmpeg(
+        ["-y", "-v", "error", *window(start, end), "-i", video]
+        + ["-vf", chain, "-q:v", "3", str(out / "sheet_%02d.jpg")],
+        f"cutroom sheet: the contact sheet of {video} failed",
     )
-    if done.returncode != 0:
-        sys.exit(f"ffmpeg failed: {done.stderr.strip()[-800:]}")
     return sorted(str(path) for path in out.glob("sheet_*.jpg"))
 
 
@@ -207,23 +271,11 @@ def labeled_grid(
     grid = "[f0]null[v]"
     if len(frames) > 1:
         grid = f"{pads}xstack=inputs={len(frames)}:layout={stack_layout(len(frames), columns)}:fill=black[v]"
-    cmd = [
-        tool("ffmpeg"),
-        "-y",
-        "-v",
-        "error",
-        *inputs,
-        "-filter_complex",
-        ";".join([*chains, grid]),
-    ]
-    done = subprocess.run(
-        [*cmd, "-map", "[v]", "-frames:v", "1", "-q:v", "3", str(target)],
-        capture_output=True,
-        text=True,
-        check=False,
+    ffmpeg(
+        ["-y", "-v", "error", *inputs, "-filter_complex", ";".join([*chains, grid])]
+        + ["-map", "[v]", "-frames:v", "1", "-q:v", "3", str(target)],
+        f"the sheet {target} failed",
     )
-    if done.returncode != 0:
-        sys.exit(f"ffmpeg failed: {done.stderr.strip()[-800:]}")
     return f"{target} ({columns}x{rows})"
 
 
@@ -274,7 +326,7 @@ def main() -> None:
         seconds = [float(x) for x in a.at.split(",") if x.strip()]
         print(check_frames(a.video, out, seconds, a.width or 480))
         return
-    length = duration(a.video)
+    length, has_sound = footage(a.video)
     end = min(a.end, length) if a.end is not None else length
     found: dict[str, Any] = {
         "video": a.video,
@@ -288,21 +340,32 @@ def main() -> None:
     found["every"] = a.every
     span = window(a.start, a.end)
     picture = ffmpeg_log(
-        [*span, "-i", a.video, "-an", "-vf", f"select='gt(scene,{a.scene:g})',showinfo"]
+        [
+            *span,
+            "-i",
+            a.video,
+            "-an",
+            "-vf",
+            f"select='gt(scene,{a.scene:g})',showinfo",
+        ],
+        f"cutroom sheet: finding the scene cuts of {a.video} failed",
     )
     found["scene_cuts"] = [round(t + a.start, 3) for t in scene_times(picture)]
     black = ffmpeg_log(
-        [*span, "-i", a.video, "-an", "-vf", "blackdetect=d=0.2:pix_th=0.10"]
+        [*span, "-i", a.video, "-an", "-vf", "blackdetect=d=0.2:pix_th=0.10"],
+        f"cutroom sheet: finding the black of {a.video} failed",
     )
     found["black"] = [
         (round(x + a.start, 2), round(y + a.start, 2)) for x, y in black_spans(black)
     ]
-    sound = ffmpeg_log([*span, "-i", a.video, "-vn", "-af", "volumedetect,ebur128"])
-    found["sound"] = (
-        {**volume(sound), "lufs": integrated_lufs(sound)}
-        if "mean_volume" in sound
-        else None
-    )
+    found["sound"] = None
+    if has_sound:
+        sound = ffmpeg_log(
+            [*span, "-i", a.video, "-vn", "-af", "volumedetect,ebur128"],
+            f"cutroom sheet: reading the level of {a.video} failed",
+        )
+        if "mean_volume" in sound:
+            found["sound"] = {**volume(sound), "lufs": integrated_lufs(sound)}
     save_json(out / "footage.json", found)
     print(json.dumps(found, indent=1))
 
