@@ -5,22 +5,9 @@
  */
 
 /**
- * The hero's moving light: a hand-written WebGL fragment shader that drifts soft pools of the
- * brand's colors over near-black, on a canvas laid over the hero's CSS gradient.
- *
- * The CSS gradient (`.hero-sky` in `landing.css`) is the picture before any script runs and where
- * WebGL is missing, and it stays the picture after: the canvas draws only light on black and is
- * screened over the gradient, so the shader adds moving light to the same colors rather than
- * replacing them, and a slow or software renderer never darkens the hero. It fades in only after
- * its first frame, so the two never flash. The light is blurry
- * by nature, so it is drawn small and scaled up by the browser: at most a quarter of the CSS pixels
- * on a wide screen and a ninth on a phone, never at the device's pixel ratio, at no more than 30
- * frames a second, and not at all while the hero is off screen or the tab is hidden. The context
- * asks for low power and no antialiasing, depth, or alpha it does not use.
- *
- * The shader warps a few octaves of value noise twice over (domain warping) and maps the result to
- * an aurora of lime, teal, violet, rose, and amber, pooled around the orbit as the CSS gradient
- * is, and kept faint under the text so that every line over it keeps 4.5:1. A pointer over the hero nudges the field a little (`--px`, `--py` are set by the hero).
+ * A veil of drifting mist and motes over the landscape. Each layer moves at its own speed
+ * and responds to the pointer at its own depth. The canvas adds light only, so the same
+ * landscape is visible before hydration, with reduced motion, and without WebGL.
  * @module
  */
 import { useEffect, useRef } from 'react';
@@ -33,17 +20,13 @@ void main() {
 }
 `;
 
-/**
- * The fragment shader: domain-warped noise mapped to an aurora of the brand's colors, pooled
- * around `focus` (the orbit's center, in the canvas's pixels) and faint everywhere else.
- */
+/** The fog sits low in the valley, with two layers of airborne particles above it. */
 const FRAGMENT = `
 precision mediump float;
 uniform vec2 resolution;
 uniform float time;
 uniform vec2 pointer;
-uniform vec2 focus;
-uniform float reach;
+
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -69,31 +52,28 @@ float fbm(vec2 p) {
   return value;
 }
 
-void main() {
-  float unit = min(resolution.x, resolution.y);
-  vec2 p = (gl_FragCoord.xy - 0.5 * resolution.xy) / unit;
-  p += pointer * 0.06;
-  float t = time * 0.045;
-  vec2 q = vec2(fbm(p * 1.4 + t), fbm(p * 1.4 - t + 5.2));
-  vec2 r = vec2(fbm(p * 1.2 + 2.0 * q + vec2(1.7, 9.2) + t * 1.3), fbm(p * 1.2 + 2.0 * q + vec2(8.3, 2.8) - t));
-  float f = fbm(p * 1.1 + 2.4 * r);
-
-  vec3 lime = vec3(0.839, 0.980, 0.447);
-  vec3 teal = vec3(0.176, 0.831, 0.749);
-  vec3 violet = vec3(0.588, 0.471, 0.980);
-  vec3 rose = vec3(0.957, 0.447, 0.714);
-  vec3 amber = vec3(0.984, 0.690, 0.251);
-
-  vec3 color = mix(teal, violet, smoothstep(0.25, 0.75, q.x));
-  color = mix(color, rose, smoothstep(0.5, 0.9, r.y) * 0.8);
-  color = mix(color, lime, smoothstep(0.55, 0.9, q.y) * 0.75);
-  color = mix(color, amber, smoothstep(0.62, 0.92, r.x) * 0.5);
-
-  float d = length((gl_FragCoord.xy - focus) / unit) / reach;
-  float pool = exp(-d * d * 2.2);
-  float light = smoothstep(0.3, 0.85, f) * (0.42 * pool + 0.03);
-  gl_FragColor = vec4(color * light, 1.0);
+float motes(vec2 p, float t) {
+  vec2 cell = floor(p);
+  float seed = hash(cell);
+  vec2 center = vec2(0.5) + 0.35 * sin(vec2(4.0, 7.0) * seed + t);
+  float radius = length(fract(p) - center);
+  float light = 1.0 - smoothstep(0.0, 0.045, radius);
+  return light * step(0.72, seed) * (0.6 + 0.4 * sin(35.0 * seed + t));
 }
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / resolution;
+  vec2 p = gl_FragCoord.xy / resolution.y;
+  float t = time * 0.25;
+  vec2 drift = vec2(0.15, -0.22) * t;
+  float dust = motes(p * 13.0 + drift + pointer * 0.4, t)
+             + motes(p * 22.0 + drift * 0.65 + pointer * 0.16, t * 0.7);
+  float fog = fbm(p * vec2(3.0, 8.0) + vec2(t * 0.25, 0.0) + pointer * 0.12);
+  float valley = 1.0 - smoothstep(0.0, 0.24, abs(uv.y - 0.28));
+  vec3 mist = vec3(0.15, 0.21, 0.22) * valley * smoothstep(0.42, 0.85, fog);
+  gl_FragColor = vec4(mist + vec3(1.0, 0.94, 0.7) * dust, 1.0);
+}
+
 `;
 
 /** The longest wait between two frames, in milliseconds: 30 frames a second. */
@@ -129,10 +109,6 @@ interface Uniforms {
   time: WebGLUniformLocation | null;
   /** The pointer's offset from the hero's center, each axis from -1 to 1. */
   pointer: WebGLUniformLocation | null;
-  /** The center of the light's pool, in the canvas's pixels from its lower left. */
-  focus: WebGLUniformLocation | null;
-  /** The pool's radius, as a share of the canvas's shorter side. */
-  reach: WebGLUniformLocation | null;
 }
 
 /**
@@ -165,8 +141,6 @@ function setUp(gl: WebGLRenderingContext): Uniforms | null {
     resolution: gl.getUniformLocation(program, 'resolution'),
     time: gl.getUniformLocation(program, 'time'),
     pointer: gl.getUniformLocation(program, 'pointer'),
-    focus: gl.getUniformLocation(program, 'focus'),
-    reach: gl.getUniformLocation(program, 'reach'),
   };
 }
 
@@ -180,27 +154,6 @@ function setUp(gl: WebGLRenderingContext): Uniforms | null {
 function readNumber(element: HTMLElement, name: string): number {
   const value = Number.parseFloat(element.style.getPropertyValue(name));
   return Number.isFinite(value) ? value : 0;
-}
-
-/**
- * Finds where the light pools: the orbit's center, in the canvas's own pixels from its lower left,
- * and how far the pool reaches, as a share of the canvas's shorter side.
- *
- * @param canvas The canvas, already sized.
- * @param orbit The orbit, or `null` when it is missing, which pools the light to the right.
- * @returns The center's two coordinates and the reach.
- */
-function focusOf(canvas: HTMLCanvasElement, orbit: Element | null): [number, number, number] {
-  const box = canvas.getBoundingClientRect();
-  const scale = box.width === 0 ? 0 : canvas.width / box.width;
-  if (orbit === null || scale === 0) {
-    return [canvas.width * 0.75, canvas.height * 0.5, 0.6];
-  }
-  const target = orbit.getBoundingClientRect();
-  const x = (target.left + target.width / 2 - box.left) * scale;
-  const y = (box.bottom - (target.top + target.height / 2)) * scale;
-  const shorter = Math.min(canvas.width, canvas.height);
-  return [x, y, shorter === 0 ? 0.6 : (target.width * scale * 0.62) / shorter];
 }
 
 /**
@@ -233,14 +186,13 @@ export function HeroShader() {
     }
     const host = canvas.parentElement ?? canvas;
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const narrow = window.matchMedia('(max-width: 767px)');
     const start = performance.now() - 40_000;
     let frame = 0;
     let last = 0;
     let visible = false;
 
     const resize = (): void => {
-      const scale = narrow.matches ? 1 / 3 : 1 / 2;
+      const scale = Math.min(1, 960 / canvas.clientWidth);
       const width = Math.max(1, Math.round(canvas.clientWidth * scale));
       const height = Math.max(1, Math.round(canvas.clientHeight * scale));
       if (canvas.width !== width || canvas.height !== height) {
@@ -255,9 +207,6 @@ export function HeroShader() {
       gl.uniform2f(uniforms.resolution, canvas.width, canvas.height);
       gl.uniform1f(uniforms.time, (now - start) / 1000);
       gl.uniform2f(uniforms.pointer, readNumber(host, '--px'), -readNumber(host, '--py'));
-      const [x, y, reach] = focusOf(canvas, host.querySelector('.orbit'));
-      gl.uniform2f(uniforms.focus, x, y);
-      gl.uniform1f(uniforms.reach, reach);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       canvas.dataset.ready = 'true';
     };
@@ -279,7 +228,7 @@ export function HeroShader() {
         return;
       }
       if (still.matches) {
-        draw(performance.now());
+        delete canvas.dataset.ready;
         return;
       }
       if (frame === 0 && visible && !document.hidden) {
@@ -287,7 +236,7 @@ export function HeroShader() {
       }
     };
 
-    // A context the driver takes back leaves an opaque blank canvas, so the gradient under it shows instead.
+    // A context the driver takes back leaves an opaque blank canvas, so the landscape under it shows instead.
     const lost = (event: Event): void => {
       event.preventDefault();
       cancelAnimationFrame(frame);
@@ -304,7 +253,6 @@ export function HeroShader() {
     observer.observe(canvas);
     document.addEventListener('visibilitychange', wake);
     still.addEventListener('change', wake);
-    draw(performance.now());
 
     return () => {
       cancelAnimationFrame(frame);

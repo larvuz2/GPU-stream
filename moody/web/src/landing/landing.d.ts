@@ -13,8 +13,6 @@ import 'react';
 
 declare module 'react' {
   interface CSSProperties {
-    /** Where a chip starts on its orbit, in degrees. */
-    '--angle'?: string;
     /** A chip's or a card's pastel. */
     '--tint'?: string;
     /** The file a model's mark is drawn by, as a CSS `url()`. */

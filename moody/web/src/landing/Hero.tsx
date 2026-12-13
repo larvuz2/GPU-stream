@@ -5,88 +5,173 @@
  */
 
 /**
- * The landing page's hero: what Moody is in one line, what it runs on in another, the prompt box
- * that starts a project, and the orbit of studios around Moody's mark, over moving light.
- *
- * On a phone the orbit comes first, small, as a band above the headline, so the first screen
- * shows the mark, the headline, and the top of the prompt box together; from a laptop up it sits
- * beside the text. The box is compact here (`PromptBox`'s `compact`): one question, one row of
- * disciplines, and one button, for a visitor who arrives from an ad.
- *
- * The light is a shader over a CSS gradient (`HeroShader.tsx`), and the orbit is CSS
- * (`Orbit.tsx`), so the prerendered page is the finished hero before any script runs and the
- * prompt box is never waiting on a download. A mouse over the hero tilts the picture a few pixels
- * toward it: the hero keeps the pointer's offset from its center in two custom properties (`--px`,
- * `--py`, each from -1 to 1), which the orbit's layers and the shader read, written at most once a
- * frame and only for a mouse, never for touch, and left at rest under reduced motion.
+ * One scene can be the starting point for several kinds of work. Its pins load a brief into
+ * the same composer as a visitor's own idea, leaving the final wording and submission to them.
+ * The first landscape and form are included in the prerendered page.
  * @module
  */
-import { useRef, type PointerEvent } from 'react';
-import { brand, catalog } from '../lib/catalog';
+import { useRef, useState, type PointerEvent } from 'react';
+import { Box, Clapperboard, Gamepad2, Image, Music2, PenTool, type LucideIcon } from 'lucide-react';
+import { catalog } from '../lib/catalog';
 import { creditCount } from '../lib/format';
 import { HeroShader } from './HeroShader';
-import { Orbit } from './Orbit';
-import { PromptBox } from './PromptBox';
+import { WORLDS, type PictureFile } from './media';
+import { Picture } from './Picture';
+import { PromptBox, type PromptHandle } from './PromptBox';
 
-/**
- * Renders the hero section.
- *
- * @returns The section.
- */
+/** A project suggested by one detail in a scene. */
+interface Idea {
+  label: string;
+  icon: LucideIcon;
+  discipline: string;
+  format: string;
+  prompt: string;
+}
+
+/** The scene's main project and two other ways to use its subjects. */
+interface World {
+  name: string;
+  image: PictureFile;
+  ideas: [Idea, Idea, Idea];
+}
+
+const FRONTIER: World = {
+  name: 'Sci-fi film',
+  image: WORLDS.frontier,
+  ideas: [
+    {
+      label: 'Film', icon: Clapperboard, discipline: 'media', format: 'Film & TV',
+      prompt: 'Make a sci-fi short about an astronaut who arrives at an empty outpost and hears her own voice on the radio.',
+    },
+    {
+      label: '3D model', icon: Box, discipline: 'art', format: '3D object',
+      prompt: 'Model a weathered cargo ship in Blender with twin amber thrusters and a patchwork metal hull.',
+    },
+    {
+      label: 'Game world', icon: Gamepad2, discipline: 'games', format: 'World',
+      prompt: 'Build an explorable mountain research station above a waterfall. Hide a secret entrance behind the falls.',
+    },
+  ],
+};
+
+const SCENES: World[] = [
+  FRONTIER,
+  {
+    name: '3D game',
+    image: WORLDS.islands,
+    ideas: [
+      {
+        label: 'Game', icon: Gamepad2, discipline: 'games', format: 'Three.js game',
+        prompt: 'Build a 3D platformer where a fox jumps between floating islands to catch the last balloon home.',
+      },
+      {
+        label: 'Concept art', icon: Image, discipline: 'art', format: 'Concept art',
+        prompt: 'Paint a tiny village of windmills on floating islands at dusk, with warm windows and candy-colored clouds.',
+      },
+      {
+        label: 'Soundtrack', icon: Music2, discipline: 'music', format: 'Score',
+        prompt: 'Compose a playful looping game theme for a fox exploring a sky village, with pizzicato strings and soft bells.',
+      },
+    ],
+  },
+  {
+    name: 'Animation',
+    image: WORLDS.reef,
+    ideas: [
+      {
+        label: 'Animation', icon: Clapperboard, discipline: 'animation', format: 'Short',
+        prompt: 'Animate a tiny diver meeting a glowing whale in a deep blue ocean, in a hand-painted anime style.',
+      },
+      {
+        label: 'Illustration', icon: PenTool, discipline: 'art', format: 'Illustration',
+        prompt: 'Illustrate a giant humpback whale with constellations of blue light along its back above a coral garden.',
+      },
+      {
+        label: 'Soundtrack', icon: Music2, discipline: 'music', format: 'Score',
+        prompt: 'Create an underwater score that builds from muffled heartbeats to a soaring cello melody as a whale appears.',
+      },
+    ],
+  },
+];
+
+/** Renders the interactive scene, its project composer, and the scene selector. */
 export function Hero() {
-  const pending = useRef(0);
+  const [scene, setScene] = useState(FRONTIER);
+  const composer = useRef<PromptHandle>(null);
+  const nextIdea = useRef(0);
 
-  const onPointerMove = (event: PointerEvent<HTMLElement>): void => {
-    if (event.pointerType !== 'mouse' || pending.current !== 0) {
+  const move = (event: PointerEvent<HTMLElement>): void => {
+    if (event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       return;
     }
     const hero = event.currentTarget;
-    const { clientX, clientY } = event;
-    pending.current = requestAnimationFrame(() => {
-      pending.current = 0;
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        return;
-      }
-      const box = hero.getBoundingClientRect();
-      const x = ((clientX - box.left) / box.width) * 2 - 1;
-      const y = ((clientY - box.top) / box.height) * 2 - 1;
-      hero.style.setProperty('--px', x.toFixed(3));
-      hero.style.setProperty('--py', y.toFixed(3));
-    });
+    const box = hero.getBoundingClientRect();
+    hero.style.setProperty('--px', String(2 * (event.clientX - box.left) / box.width - 1));
+    hero.style.setProperty('--py', String(2 * (event.clientY - box.top) / box.height - 1));
+  };
+
+  const inspire = (): void => {
+    const idea = scene.ideas[nextIdea.current];
+    if (idea !== undefined) {
+      composer.current?.fill(idea);
+    }
+    nextIdea.current = (nextIdea.current + 1) % scene.ideas.length;
   };
 
   return (
-    <section className="hero-v2" aria-labelledby="hero-title" onPointerMove={onPointerMove}>
-      <div className="hero-sky" aria-hidden="true" />
-      <HeroShader />
-      <div className="hero-fade" aria-hidden="true" />
-      <div className="shell relative grid grid-cols-[minmax(0,1fr)] items-center gap-x-12 gap-y-5 lg:gap-y-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <div className="min-w-0">
-          <p className="eyebrow animate-rise text-fg">
-            <span className="dot dot-live" aria-hidden="true" />
-            The creative agent
-          </p>
-          <h1
-            id="hero-title"
-            className="display mt-5 animate-rise text-[2.6rem] [animation-delay:60ms] sm:text-6xl lg:text-[3.25rem] xl:text-[3.9rem]"
-          >
-            <span className="block">Type what you want.</span>
-            <span className="hero-gradient-text block">{brand} makes it.</span>
-          </h1>
-          <p className="lede mt-5 max-w-xl animate-rise text-[1.0625rem] text-soft [animation-delay:120ms] sm:text-lg">
-            Films, images, music, 3D, and games. Limitless compute, and ready-made studios for Blender, Unreal
-            Engine, AI video, and more. Nothing to install.
-          </p>
-          <div className="mt-8 animate-rise [animation-delay:180ms]">
-            <PromptBox compact />
-            <p className="mt-3 text-sm text-muted">
-              Start free with {creditCount(catalog.signup_credits)} credits. No card needed.
-            </p>
+    <section
+      className="world-hero"
+      aria-labelledby="hero-title"
+      onPointerMove={move}
+      onPointerLeave={({ currentTarget }) => {
+        currentTarget.style.removeProperty('--px');
+        currentTarget.style.removeProperty('--py');
+      }}
+    >
+      <div className="world-stage" aria-hidden="true">
+        {SCENES.map((world) => (
+          <div key={world.name} className="world-image" data-active={scene === world}>
+            <Picture file={world.image} alt="" priority={world === FRONTIER} />
           </div>
-        </div>
-        <div className="orbit-stage order-first animate-rise [animation-delay:220ms] lg:order-none">
-          <Orbit />
-        </div>
+        ))}
+      </div>
+      <HeroShader />
+      <div className="world-copy">
+        <h1 id="hero-title">Your creative <em>agent</em></h1>
+        <p className="world-lede">Describe a film, game, song, or 3D world. Moody builds it with you.</p>
+        <PromptBox ref={composer} onInspire={inspire} />
+        <p className="world-credits">Start free with {creditCount(catalog.signup_credits)} credits. No card needed.</p>
+      </div>
+      <div className="world-pins" role="group" aria-label="Try a prompt from this scene">
+        {scene.ideas.map((idea) => (
+          <button
+            key={idea.label}
+            type="button"
+            className="world-pin"
+            aria-label={`Try a prompt for ${idea.label.toLowerCase()}`}
+            onClick={() => composer.current?.fill(idea)}
+          >
+            <span className="world-point" />
+            <span className="world-caption"><idea.icon size={15} aria-hidden="true" />{idea.label}</span>
+          </button>
+        ))}
+      </div>
+      <div className="world-switch" role="group" aria-label="Change the scene">
+        {SCENES.map((world) => (
+          <button
+            key={world.name}
+            type="button"
+            aria-pressed={scene === world}
+            onClick={() => {
+              setScene(world);
+              composer.current?.suggestFormat(world.ideas[0]);
+              nextIdea.current = 0;
+            }}
+          >
+            <Picture file={world.image} alt="" />
+            {world.name}
+          </button>
+        ))}
       </div>
     </section>
   );
