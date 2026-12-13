@@ -703,6 +703,7 @@ measured, a Sandbox having no render node for it to draw through:
 | A dimensioned plan, its A3 sheet, a part drawing, and 12 exports | 129 requests, 38 s |
 | CADCraft idle | 1.3 % of a core, 486 MB |
 | `cadcraft-cli perf`, 200,000 objects | display list 83 ms, DXF write 0.9 s, read 1.5 s |
+
 ## VectorCraft
 
 `--app vectorcraft` starts a session for
