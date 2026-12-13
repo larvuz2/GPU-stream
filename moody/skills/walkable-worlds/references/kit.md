@@ -1245,7 +1245,12 @@ python3 worlds/NAME/check.py worlds/NAME/dist/index.html previews/NAME
 
 The page goes into an `<iframe sandbox="allow-scripts">` by `srcdoc`, inside an outer document served
 from a made-up origin under the artifact frame's content security policy; nothing else is served, and
-any other request, page error, console error, or policy violation fails the check. The plan is read
+any other request, page error, console error, or policy violation fails the check. The outer document
+carries the viewport tag Moody's own pages do: without it a phone lays the frame out 980 px wide and
+zooms out, and the narrow layout is never drawn. The phone pass emulates a screen scale of 1: the frame
+is a process of its own that an emulated scale never reaches (its `devicePixelRatio` stays 1), and after
+a screenshot Chrome divides the touches sent into it by that scale, so at 2 a tap lands at half its
+coordinates, beside its button. The plan is read
 from the world's `plan.mjs` with Node. A view "changed" when more than 3% of a downscaled screenshot
 moved by more than 20 levels, and is "the same" under 1%; the browser decodes the screenshots.
 """
@@ -1274,8 +1279,10 @@ FRAME_POLICY = (
 CHROME = os.environ.get("CHROME", "/opt/hyperframes/chrome/chrome")
 FLAGS = ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
 OUTER = "https://frame.test/"
+VIEWPORT = "width=device-width, initial-scale=1"
 OUTER_PAGE = (
-    "<!doctype html><html><head><meta charset='utf-8'><style>html,body{margin:0;height:100%;background:#000}"
+    f"<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='{VIEWPORT}'>"
+    "<style>html,body{margin:0;height:100%;background:#000}"
     "iframe{display:block;width:100%;height:100%;border:0}</style></head>"
     "<body><iframe sandbox='allow-scripts' title='page'></iframe></body></html>"
 )
@@ -1488,9 +1495,14 @@ def landscape(browser, html: str, plan: dict, out: Path, report: list, diff) -> 
 
 def portrait(browser, html: str, plan: dict, out: Path, report: list, diff) -> list:
     report.append("portrait 390x844, touch")
-    run = Run(browser, html, out, report, viewport={"width": 390, "height": 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
-    step(run, "opening", lambda: run.shot("91-portrait-opening.png") and "91-portrait-opening.png")
+    run = Run(browser, html, out, report, viewport={"width": 390, "height": 844}, device_scale_factor=1, has_touch=True, is_mobile=True)
     shots = {}
+
+    def opening():
+        wide = run.frame.evaluate("() => innerWidth")
+        assert wide == 390, f"the page is laid out {wide} px wide, not the phone's 390"
+        run.shot("91-portrait-opening.png")
+        return "91-portrait-opening.png"
 
     def enter():
         run.frame.tap("#go")
@@ -1530,6 +1542,7 @@ def portrait(browser, html: str, plan: dict, out: Path, report: list, diff) -> l
         assert off < SAME, f"after Restart {off:.1%} of the view differs from the spawn's"
         return f"{off:.1%} of the view differs from the spawn's"
 
+    step(run, "opening", opening)
     step(run, "tapping Enter starts", enter)
     step(run, "the stick walks", walk)
     step(run, "the pause button pauses", pause)

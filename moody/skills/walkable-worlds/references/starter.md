@@ -105,7 +105,7 @@ one that holds `worlds/`. The build's packages, `three` and `esbuild`, are on th
    python3 worlds/NAME/check.py worlds/NAME/dist/index.html previews/NAME
    ```
 
-   It takes 30 to 75 seconds for the example and about two minutes for a richer scene, reads the plan from the `plan.mjs` beside `dist/` with Node, and
+   It takes 25 to 60 seconds for the example and about two minutes for a richer scene, reads the plan from the `plan.mjs` beside `dist/` with Node, and
    drives Chrome at `/opt/hyperframes/chrome/chrome` (`CHROME` names another). It empties
    `previews/NAME/` of screenshots, writes new ones, and prints, for the example:
 
@@ -120,19 +120,19 @@ one that holds `worlds/`. The build's packages, `three` and `esbuild`, are on th
      ok    waypoint through-the-door  04-through-the-door.png
      ok    waypoint tower-side  05-tower-side.png
      ok    waypoint looking-back  06-looking-back.png
-     ok    holding W walks  20% of the view changed
+     ok    holding W walks  21% of the view changed
      ok    dragging the view turns it  72% of the view changed, without pointer lock
-     ok    use brake from its stance, and undo it  6% of the view changed; 07-brake-before.png, 07-brake-after.png
+     ok    use brake from its stance, and undo it  7% of the view changed; 07-brake-before.png, 07-brake-after.png
      ok    brake is refused facing away
      ok    Esc pauses, Enter resumes
      ok    Restart returns to the spawn  0.0% of the view differs from the spawn's
    portrait 390x844, touch
      ok    opening  91-portrait-opening.png
      ok    tapping Enter starts
-     ok    the stick walks  34% of the view changed
+     ok    the stick walks  38% of the view changed
      ok    the pause button pauses
      ok    Restart returns to the spawn  0.0% of the view differs from the spawn's
-   14 screenshots in previews/mill/ in 75 s
+   14 screenshots in previews/mill/ in 61 s
    check ok
    ```
 

@@ -46,9 +46,10 @@ How it measures, which a scene has to meet:
   change visible within its first half second, and let the rest unfold after.
 - **The spawn's view holds still enough.** Restart must come back under 1% different from the first
   look from the spawn, so what always moves (steam, water, leaves) stays a small part of that view.
-- **A busy workspace can fail a tap.** A step that times out on an unchanged build
-  (`Timeout 30000ms exceeded`) is the machine, not the page: run the check again before changing
-  anything.
+- **The phone pass is a phone's layout.** The page is 390 px wide there, so its narrow styles apply,
+  and each tap is a real touch at the middle of its button. A tap that times out
+  (`Timeout 30000ms exceeded`) is the page: something covers the button, or it is off the screen.
+  Look at the portrait pictures (`91-` on).
 
 Show the person work in progress with `preview` too: a draft view with `step: true`, a finished
 build's poses with a `version` label, and before and after of one pose with `compare: true`.

@@ -12,7 +12,9 @@ and only those, comes out of `kit.md`, and `starter.md` holds prose alone; the
 route test passes on the example world as written and fails on a plan whose
 waypoint is walled off (where Node is installed); the browser check frames the
 page under the artifact frame's own policy (`genui.artifact_frame_policy`),
-without the `frame-ancestors` directive only the outer page needs; the build
+without the `frame-ancestors` directive only the outer page needs, in an outer
+page with the viewport tag the studio's own page has, so its phone pass is laid
+out as a phone lays the studio out; the build
 refuses a page over the size the `artifact` tool takes (`agent.ARTIFACT_BYTES`)
 and says what the starter says when its packages are missing; the check is
 valid Python; and the folder and package versions the prose names are the ones
@@ -40,6 +42,7 @@ REFERENCES = Path(__file__).resolve().parent.parent / "skills" / "walkable-world
 KIT_PAGE = REFERENCES / "kit.md"
 STARTER = REFERENCES / "starter.md"
 MODAL = Path(__file__).resolve().parents[2] / "addons" / "modal"
+STUDIO_PAGE = Path(__file__).resolve().parent.parent / "web" / "app" / "index.html"
 EXTRACTOR = MODAL / "skills" / "world_kit.py"
 spec = importlib.util.spec_from_file_location("world_kit", EXTRACTOR)
 world_kit = importlib.util.module_from_spec(spec)
@@ -126,16 +129,29 @@ def test_a_waypoint_walled_off_from_the_spawn_fails_the_route_test_with_its_name
     assert f"waypoint '{last}'" in done.stderr and "cannot be reached from the spawn" in done.stderr, done.stderr
 
 
-def test_the_browser_check_frames_the_page_under_the_artifact_frames_own_policy():
-    tree = ast.parse(kit_files()["check.py"])
-    policy = next(
+def check_constant(name: str) -> str:
+    """The string the browser check assigns to `name` at its top level, read without running it."""
+    found = [
         ast.literal_eval(node.value)
-        for node in tree.body
-        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "FRAME_POLICY" for t in node.targets)
-    )
+        for node in ast.parse(kit_files()["check.py"]).body
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in node.targets)
+    ]
+    assert found, f"check.py assigns {name} at its top level"
+    return found[0]
+
+
+def test_the_browser_check_frames_the_page_under_the_artifact_frames_own_policy():
+    policy = check_constant("FRAME_POLICY")
     served = genui.artifact_frame_policy("", genui.catalog())
     assert policy == re.sub(r"; frame-ancestors [^;]*$", "", served)
     assert "frame-ancestors" not in policy
+
+
+def test_the_browser_checks_outer_page_has_the_viewport_tag_the_studios_page_has():
+    studio = re.search(r'<meta name="viewport" content="([^"]*)"', STUDIO_PAGE.read_text())
+    assert studio, f"{STUDIO_PAGE} states its viewport as a meta tag"
+    assert check_constant("VIEWPORT") == studio.group(1)
+    assert "<meta name='viewport' content='{VIEWPORT}'>" in kit_files()["check.py"]
 
 
 def test_the_build_refuses_a_page_over_what_the_artifact_tool_takes():

@@ -158,7 +158,7 @@ digits, and hyphens, and is also the artifact's `name`.
 ## Time
 
 The workspace starts when first used, which can take a minute. A route test runs in under a
-second, and a build in under a second. A check takes 30 to 75 seconds for its 19 steps and 14
+second, and a build in under a second. A check takes 25 to 60 seconds for its 19 steps and 14
 screenshots. The kit's example page is about 520 KB of the 1 MiB an artifact may be, most of it
 Three.js, so the world's own code, sound, and any embedded picture share roughly half a megabyte.
 A round of change, build, check, and look takes a minute or two. There is no engine to stop: the
