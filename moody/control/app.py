@@ -126,6 +126,7 @@ MODULES = (
     "provider_openrouter.py",
     "models.py",
     "naming.py",
+    "replying.py",
     "guest.py",
     "transcript.py",
     "definitions.py",

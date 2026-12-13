@@ -402,6 +402,7 @@ import frames
 import game
 import genui
 import reading
+import replying
 import shaders
 from looking import LOOK_BYTES, PICTURE_BYTES, RESULT_PICTURE_BYTES, NoPicture, look_arguments, picture_of
 from history import PROJECT_KEY, History, shaped
@@ -998,6 +999,8 @@ These hold over everything above.
 
 - A question put to you (how, what, why, did you) gets its plain answer first, in a sentence or two and their
   terms, never a card in its place; answer what they are unsure of.
+- A message sent while you work was only acknowledged: answer it before your next call, then add what it
+  asks or change course.
 - Use exactly what the person names: a model, a tool, a setting, a value. Where it cannot be done, say so first,
   in one sentence, with the closest thing that can, then do as much of it as you can; never answer with a
   question or a card of other options.
@@ -1882,10 +1885,14 @@ TOOLS = [
             "app": {"type": "string", "description": "The engine's id, such as filmcraft or blender."},
             "tier": {
                 "type": "string",
-                "description": f"The machine tier's id, such as cpu, or {browser.TIER} for the person's own browser tab.",
+                "description": "The machine tier's id. Leave it out to start on the machine the app starts on unless "
+                "one is named: the cheapest it runs on, and for Unreal the Builder, which has no GPU and is where "
+                "Unreal work is done. Name a GPU tier only for work that needs the GPU itself, which for Unreal is the "
+                "editor's own picture (the person watching the viewport, a turntable, an animation sheet), never to "
+                f"read a repository or run a command; or {browser.TIER} for the person's own browser tab.",
             },
         },
-        ["app", "tier"],
+        ["app"],
         activity="processing",
     ),
     tool(
@@ -2936,7 +2943,10 @@ def editor_note(editor: dict[str, Any]) -> str:
     editor that is gone nor restarts one that is working. An editor running
     one long script writes nothing to its log, so one that is not answering
     may be the agent's own long call: that is let finish before the person
-    is asked about a dialog or the editor is restarted.
+    is asked about a dialog or the editor is restarted. A start the machine
+    reports as `overdue` (`readiness.py`'s `overdue_said`) is said as late,
+    in the machine's sentence, with what to tell the person, rather than as
+    one the tools may wait on.
     """
     project = editor.get("project") or "the project"
     state, phase, detail = editor.get("editor"), editor.get("phase") or "", editor.get("detail") or ""
@@ -2959,6 +2969,12 @@ def editor_note(editor: dict[str, Any]) -> str:
     if state in ("opening", "reopening"):
         verb = "reopening, as the last session left it," if state == "reopening" else "opening"
         left = editor.get("ready_in_seconds")
+        if state == "opening" and editor.get("overdue"):
+            return (
+                f"{detail} Tell the person now that the start is slow and why, in a line, and do not wait on it in "
+                "silence: a call that needs the editor would only time out. If the work needs a few assets rather than "
+                "the whole project, a small project that holds only those opens in seconds."
+            )
         when = f" It usually answers in about {left} s." if left else ""
         return (
             f"The Unreal Editor is {verb} {project} ({phase}).{when} unreal_mcp calls and Moody's Unreal tools wait "
@@ -3351,11 +3367,17 @@ class Turn:
             self.actor.agent_id = None
 
     def event(self, kind: str, data: dict[str, Any]) -> None:
-        """Append an event of this turn to the project's log, as the subagent's whose tool writes it."""
+        """Append an event of this turn to the project's log, as the subagent's whose tool writes it.
+
+        What the agent itself has shown the person is noted from it (`shown`,
+        `wrote`): never a subagent's event, and never the line written in the
+        agent's name for a message sent while it works (`reply_to`).
+        """
         agent_id = getattr(self.actor, "agent_id", None)
         if agent_id and "agent_id" not in data:
             data = {**data, "agent_id": agent_id}
-        if kind in SHOWING and "agent_id" not in data and (kind != "text" or str(data.get("text", "")).strip()):
+        own = "agent_id" not in data and "reply_to" not in data
+        if kind in SHOWING and own and (kind != "text" or str(data.get("text", "")).strip()):
             self.shown = True
             self.wrote = self.wrote or kind == "text"
         self.sessions.add_event(self.project_id, self.turn_id, kind, data)
@@ -3849,31 +3871,53 @@ class Agent:
             f"{card}"
         )
 
-    def recapped(self, turn: Turn) -> list[dict[str, Any]]:
-        """The events of a project's log before this turn that a `recap` tells, oldest first: the newest `RECAP_EVENTS` of them.
+    def recapped(self, turn: Turn, before: int | None = None) -> list[dict[str, Any]]:
+        """The events of a project's log that a `recap` tells, oldest first: the newest of those before this turn.
 
         The database picks them, newest first by the log's index, so the read
         weighs what the recap carries rather than the whole log: a long
         project's log runs to tens of megabytes of streamed snapshots and tool
         results, more than one statement of the Data API serializes within its
         timeout. The filter is `recap`'s own, which each event it keeps
-        becomes one line of.
+        becomes one line of. With `before`, an event's index, they are instead
+        the newest `replying.CONVERSATION_EVENTS` before that event, this
+        turn's among them: what a reply at once is written from (`quick_reply`).
         """
+        earlier = (
+            # `neq` alone would leave out events without a turn, which SQL compares as unknown
+            {"or": f"(turn_id.is.null,turn_id.neq.{turn.turn_id})"}
+            if before is None
+            else {"id": f"lt.{int(before)}"}
+        )
         rows = self.store.rows(
             "project_events",
             project_id=f"eq.{turn.project_id}",
             kind="in.(user_message,text,ask)",
-            **{
-                "data->>agent_id": "is.null",
-                "data->>partial": "is.null",
-                "data->>messages": "is.null",
-                # `neq` alone would leave out events without a turn, which SQL compares as unknown
-                "or": f"(turn_id.is.null,turn_id.neq.{turn.turn_id})",
-            },
+            **{"data->>agent_id": "is.null", "data->>partial": "is.null", "data->>messages": "is.null", **earlier},
             order="id.desc",
-            limit=str(RECAP_EVENTS),
+            limit=str(RECAP_EVENTS if before is None else replying.CONVERSATION_EVENTS),
         )
         return rows[::-1]
+
+    def quick_reply(self, turn: Turn, words: str, before: int, running: list[str]) -> str | None:
+        """A line telling the person a message they sent while the turn works arrived, from the light model, or nothing.
+
+        The model is the deployment's default one's `light` tier, on Moody's
+        key whoever's key the turn runs on, and nothing is charged for it
+        (`replying.py`). It reads the conversation up to the message, this
+        turn's part of it included. Nothing where the deployment has no model
+        to ask.
+
+        Raises:
+            ProviderError: The provider did not answer.
+        """
+        default = self.sessions.models.default()
+        if self.providers is None or default is None:
+            return None
+        model = self.sessions.models.tier(default, replying.REPLY_TIER)
+        said = recap(self.recapped(turn, before))
+        brand = self.sessions.catalog.data["brand"]
+        return anyio.run(replying.reply, self.providers(model, None), model, brand, said, running, words) or None
 
     def message_blocks(self, turn: Turn, words: str, attachments: list[str]) -> list[dict[str, Any]]:
         """The person's words as the model reads them, with the files they attach (`attached`), as blocks.
@@ -6809,7 +6853,14 @@ class Agent:
                 time.sleep(ENGINE_POLL_SECONDS)
         return engine
 
-    def tool_engine_start(self, turn: Turn, app: str, tier: str) -> Result:
+    def tool_engine_start(self, turn: Turn, app: str, tier: str | None = None) -> Result:
+        if tier is None:
+            # The machine the app starts on unless one is named (`Catalog.app_tiers`): the agent chooses a dearer one
+            # only by naming it
+            fitting = self.sessions.catalog.app_tiers(app, self.sessions.config.tiers)
+            if not fitting:
+                raise Refused(409, f"No machine here runs {self.app_name(app)}.")
+            tier = fitting[0]
         engine = self.started_engine(turn, app, tier)
         name = self.app_name(app)
         notes = {
