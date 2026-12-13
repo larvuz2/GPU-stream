@@ -14,7 +14,7 @@
  * runs through it (0.5rem for small controls, 1rem for cards and frames, 1.25rem for the large
  * windows, full for pills), and every surface is the same ink with a hairline edge.
  *
- * Motion moves `transform` and `opacity` alone. What follows the scroll is a CSS scroll-driven
+ * The hero animates on canvas. What follows the scroll is a CSS scroll-driven
  * animation, applied only where the browser has them and the visitor has not asked for reduced
  * motion; everything else rests in its finished state, which is also the state the prerendered page
  * paints before any script or animation runs.
@@ -73,7 +73,7 @@
 
 .world-stage,
 .world-image,
-.hero-shader,
+.world-motion,
 .world-pins,
 .world-hero::after {
   position: absolute;
@@ -98,22 +98,31 @@
   transform: scale(1);
 }
 
-.world-image img {
+.world-image :is(img, canvas) {
   height: 100%;
   object-fit: cover;
 }
 
-.hero-shader {
-  z-index: -2;
+.world-motion {
   width: 100%;
-  height: 100%;
-  mix-blend-mode: screen;
-  opacity: 0;
-  transition: opacity 1s;
 }
 
-.hero-shader[data-ready='true'] {
-  opacity: 1;
+.world-playback {
+  position: absolute;
+  bottom: 2rem;
+  right: 3%;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid rgb(255 255 255 / 0.32);
+  border-radius: 50%;
+  background: rgb(7 17 24 / 0.58);
+}
+
+.world-playback:hover {
+  color: var(--color-lime);
+  border-color: currentColor;
 }
 
 .world-hero::after {
@@ -381,7 +390,7 @@
     left: 7%;
   }
 
-  .world-image img {
+  .world-image :is(img, canvas) {
     object-fit: fill;
   }
 }
@@ -426,7 +435,7 @@
   }
 
   .world-pin:nth-child(2) {
-    top: 16%;
+    top: 22%;
     left: 6%;
   }
 
@@ -531,11 +540,15 @@
 
   .world-pin:nth-child(2) {
     left: 5%;
-    top: 10%;
+    top: 21%;
   }
 
   .world-pin:last-child {
     top: 52%;
+  }
+
+  .world-playback {
+    bottom: 2.5rem;
   }
 
   .world-switch img {
@@ -545,6 +558,14 @@
 }
 
 @media (max-width: 370px) {
+  .world-switch {
+    gap: 0.55rem;
+  }
+
+  .world-switch img {
+    width: 3.9rem;
+  }
+
   .world-actions .btn svg,
   .world-format > svg:first-child {
     display: none;
@@ -1456,6 +1477,11 @@
 /* ---------------------------------------------------------------- Reduced motion */
 
 @media (prefers-reduced-motion: reduce) {
+  .world-motion,
+  .world-playback {
+    display: none;
+  }
+
   .agents *,
   .world-stage,
   .world-pins,

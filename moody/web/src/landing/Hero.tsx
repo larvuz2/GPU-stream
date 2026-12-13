@@ -11,11 +11,11 @@
  * @module
  */
 import { useRef, useState, type PointerEvent } from 'react';
-import { Box, Clapperboard, Gamepad2, Image, Music2, PenTool, type LucideIcon } from 'lucide-react';
+import { Box, Clapperboard, Gamepad2, Image, Music2, Pause, PenTool, Play, type LucideIcon } from 'lucide-react';
 import { catalog } from '../lib/catalog';
 import { creditCount } from '../lib/format';
-import { HeroShader } from './HeroShader';
-import { WORLDS, type PictureFile } from './media';
+import { WorldMotion } from './WorldMotion';
+import { WORLDS } from './media';
 import { Picture } from './Picture';
 import { PromptBox, type PromptHandle } from './PromptBox';
 
@@ -31,13 +31,13 @@ interface Idea {
 /** The scene's main project and two other ways to use its subjects. */
 interface World {
   name: string;
-  image: PictureFile;
+  key: keyof typeof WORLDS;
   ideas: [Idea, Idea, Idea];
 }
 
 const FRONTIER: World = {
   name: 'Sci-fi film',
-  image: WORLDS.frontier,
+  key: 'frontier',
   ideas: [
     {
       label: 'Film', icon: Clapperboard, discipline: 'media', format: 'Film & TV',
@@ -58,7 +58,7 @@ const SCENES: World[] = [
   FRONTIER,
   {
     name: '3D game',
-    image: WORLDS.islands,
+    key: 'islands',
     ideas: [
       {
         label: 'Game', icon: Gamepad2, discipline: 'games', format: 'Three.js game',
@@ -76,7 +76,7 @@ const SCENES: World[] = [
   },
   {
     name: 'Animation',
-    image: WORLDS.reef,
+    key: 'reef',
     ideas: [
       {
         label: 'Animation', icon: Clapperboard, discipline: 'animation', format: 'Short',
@@ -97,11 +97,12 @@ const SCENES: World[] = [
 /** Renders the interactive scene, its project composer, and the scene selector. */
 export function Hero() {
   const [scene, setScene] = useState(FRONTIER);
+  const [paused, setPaused] = useState(false);
   const composer = useRef<PromptHandle>(null);
   const nextIdea = useRef(0);
 
   const move = (event: PointerEvent<HTMLElement>): void => {
-    if (event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (paused || event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       return;
     }
     const hero = event.currentTarget;
@@ -131,11 +132,11 @@ export function Hero() {
       <div className="world-stage" aria-hidden="true">
         {SCENES.map((world) => (
           <div key={world.name} className="world-image" data-active={scene === world}>
-            <Picture file={world.image} alt="" priority={world === FRONTIER} />
+            <Picture file={WORLDS[world.key]} alt="" priority={world === FRONTIER} />
+            <WorldMotion world={world.key} active={scene === world} paused={paused} />
           </div>
         ))}
       </div>
-      <HeroShader />
       <div className="world-copy">
         <h1 id="hero-title">Your creative <em>agent</em></h1>
         <p className="world-lede">Describe a film, game, song, or 3D world. Moody builds it with you.</p>
@@ -168,11 +169,19 @@ export function Hero() {
               nextIdea.current = 0;
             }}
           >
-            <Picture file={world.image} alt="" />
+            <Picture file={WORLDS[world.key]} alt="" />
             {world.name}
           </button>
         ))}
       </div>
+      <button
+        type="button"
+        className="world-playback"
+        aria-label={paused ? 'Play scene' : 'Pause scene'}
+        onClick={() => { setPaused(!paused); }}
+      >
+        {paused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
+      </button>
     </section>
   );
 }
