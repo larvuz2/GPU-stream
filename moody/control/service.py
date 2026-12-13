@@ -218,6 +218,7 @@ import genui
 import reading
 import relay
 import socials
+import styles
 import thumbs
 from guest import inbox_key, network_key, secret_hash
 from generation import MADE_GROUPS, CatalogUnreachable, Fal, Generator, Price, billed_units, is_endpoint, top_models
@@ -1591,6 +1592,20 @@ def ended_reason(status: int) -> tuple[str, bool]:
 def hash_key(secret: str) -> str:
     """The form an API key is stored and looked up in."""
     return hashlib.sha256(secret.encode()).hexdigest()
+
+
+def style_of(style: str) -> str | None:
+    """The catalog's id of the video style a request names (`styles.by_id`), or nothing where it names none.
+
+    Raises:
+        Refused: 400 for a style the catalog does not have.
+    """
+    if not style.strip():
+        return None
+    found = styles.by_id(style)
+    if found is None:
+        raise Refused(400, "Unknown video style.")
+    return found["id"]
 
 
 def is_id(value: str) -> bool:
@@ -3281,9 +3296,15 @@ class Sessions:
         """A project as the API shows it, without its turn's bookkeeping, and with the branch its agent works on.
 
         The branch is named from the project's id (`agent_branch`), so the page shows it before the agent
-        has made it.
+        has made it. `style` is the video style it was started in (`projects.video_style`), under the name
+        the page creates it with, or the empty string for none: the studio asks what a project with a style
+        and no messages is about before anything is sent (`StyleQuestion.tsx`).
         """
-        return {**{name: row.get(name) for name in PROJECT_FIELDS}, "agent_branch": agent_branch(row["id"])}
+        return {
+            **{name: row.get(name) for name in PROJECT_FIELDS},
+            "style": row.get("video_style") or "",
+            "agent_branch": agent_branch(row["id"]),
+        }
 
     def projects(self, user: User) -> list[dict[str, Any]]:
         """The user's projects, most recently updated first."""
@@ -3310,6 +3331,7 @@ class Sessions:
         github_repo: str | None = None,
         github_branch: str | None = None,
         guest: tuple[str, str] | None = None,
+        style: str = "",
     ) -> dict[str, Any]:
         """Make a project of one of the catalog's disciplines, in one of its formats, with that format's first sections.
 
@@ -3326,6 +3348,10 @@ class Sessions:
         given), which is checked as `link_repo` checks it before anything is made: what the studio's
         "Import from GitHub" makes.
 
+        With `style`, the id of a video style the person chose on the landing page, the project keeps
+        that style (`projects.video_style`, `style_of`), which its first turn's state names
+        (`agent.Agent.chosen_style`).
+
         With `guest`, a guest reply's id and secret (`guest.py`), the project
         starts from the first reply the person was given before they signed
         in: it is checked before anything is made, the project takes the
@@ -3335,16 +3361,20 @@ class Sessions:
         project is then named from the words as a first message names one
         (`name_soon`), and its first real turn continues from the two events
         (`agent.recap`). A claim that loses a race to another leaves no
-        project behind.
+        project behind. The project keeps the style the reply was asked with
+        where none is given here.
 
         Raises:
-            Refused: 400 for a discipline the catalog does not have, or a format its discipline does not;
-                for a repository, what `link_repo` refuses; for a guest reply, 404 where it is unknown, its
+            Refused: 400 for a discipline the catalog does not have, a format its discipline does not, or a
+                video style the catalog does not have; for a repository, what `link_repo` refuses; for a guest reply, 404 where it is unknown, its
                 secret wrong, or it expired, failed, or was claimed, and 409 while it is still being written.
         """
+        video_style = style_of(style)
         claimed = self.guest_reply(guest) if guest is not None else None
         if claimed is not None and not discipline:
             discipline, project_format = claimed["discipline"], claimed["format"]
+        if claimed is not None and video_style is None:
+            video_style = claimed.get("video_style") or None
         offered = self.catalog.disciplines.get(discipline) if discipline else {"name": "A project", "formats": []}
         if offered is None:
             raise Refused(400, "Unknown discipline.")
@@ -3363,6 +3393,7 @@ class Sessions:
                 "github_repo": linked[0],
                 "github_repos": [linked[0]] if linked[0] else [],
                 "github_branch": linked[1],
+                "video_style": video_style,
             },
         )
         if guest is not None and claimed is not None:
@@ -3398,7 +3429,7 @@ class Sessions:
                 id=f"eq.{reply_id}",
                 secret_hash=f"eq.{secret_hash(secret)}",
                 expires_at=f"gte.{now()}",
-                select="prompt,discipline,format,status",
+                select="prompt,discipline,format,video_style,status",
             )
             if is_id(reply_id) and secret
             else []

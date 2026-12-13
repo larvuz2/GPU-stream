@@ -8,7 +8,11 @@ Its functions share one image. `api` serves the web API and the MCP endpoint
 work a request hands off (a Sandbox's start and stop, and the small pictures of a
 project's library files that have none, `Sessions.make_thumbnails`), each in a
 container of its own so a request never holds one, and `TurnWorker` runs one
-turn of a project's agent (`agent.py`), which can take minutes. `publish_job`
+turn of a project's agent (`agent.py`), which can take minutes. `shader_segment`
+draws one run of a shader clip's frames (`shaders.draw_segment`) on a container
+of its own, so a long clip is drawn by `SHADER_LANES` of them at once; it is
+given no Secret and no network, since what it runs is a shader a model wrote,
+and holds no key the shader could reach. `publish_job`
 publishes an Unreal project to the web from its running machine
 (`Sessions.publish_web`), which takes minutes the first time; `handover_job`
 moves an Unreal project between its machine without a picture and its machine
@@ -19,9 +23,12 @@ the API learns as it learns its own (`own_address`), and which also answers at
 a custom domain where the deploy names one (`PLAY_DOMAIN`). `reconcile`
 runs once a minute and is the service's upkeep (`Sessions.reconcile`). `check`
 is for an operator: it starts and stops one session the way the service does,
-and so is `publish_catalog`, which publishes the ready-made catalog from a
+and so are `publish_catalog`, which publishes the ready-made catalog from a
 staging folder of the workspace Volume, mounted read-only as `play` and
-`publish_job` mount it (`catalog.publish`).
+`publish_job` mount it (`catalog.publish`), and `publish_styles`, which
+publishes the catalog of video styles the same way (`styles.publish`). Both
+are called on the deployed app, never through `modal run` of this file, whose
+ephemeral app would take the deployed endpoints' labels.
 
 `api` keeps its container for `API_IDLE_SECONDS` after its last request. A new
 container's first answer takes 7.5 to 9.6 seconds against a quarter to half a
@@ -135,11 +142,13 @@ MODULES = (
     "thumbs.py",
     "frames.py",
     "shaders.py",
+    "shader_inputs.py",
     "reading.py",
     "edits.py",
     "browser.py",
     "game.py",
     "catalog.py",
+    "styles.py",
     "genui.py",
     "launcher.py",
     # The check of the vendored skills, which the launcher runs on the agent's workspace image as it builds it
@@ -152,6 +161,8 @@ MODULES = (
     "playsite.py",
     # Data the tools read beside the code: every tool of the Unreal Editor's MCP (`agent.unreal_mcp_catalog`)
     "unreal_mcp_catalog.json",
+    # Moody's catalog of video styles as the agent's `video_styles` looks it up (`styles.py`)
+    "video_styles.json",
     # The page a shader runs live in, and the program that renders one, run as a child (`shaders.py`)
     "shader_player.html",
     "shader_raster.py",
@@ -174,6 +185,13 @@ PLAY_ROOT = "/workspace"
 # How long an Unreal project's hand-over between machines may run: every bound of its steps together
 # (`service.HANDOVER_SECONDS`), past which a hand-over still marked under way is taken as lost
 HANDOVER_JOB_SECONDS = 1200
+# What one shader renderer is given, and how many of them draw one clip at once (`shader_segment`): llvmpipe draws
+# with every core it has, so a renderer is wider than a turn's worker, and a clip's frames are split across several
+SHADER_SEGMENT_CPUS = 8.0
+SHADER_SEGMENT_MEMORY_MB = 4096
+SHADER_LANES = 8
+# How long one renderer may run: past the bound of a render (`shaders.RENDER_SECONDS`) and its encoding's
+SHADER_SEGMENT_SECONDS = 480
 # The custom domain the play site answers at besides Modal's own address (`play.moody.tools`), read from the shell
 # that deploys: Modal attaches a domain to a web function when the app is deployed, so the Secret, which reaches only
 # the running containers, cannot name it. Empty, the play site has Modal's address alone
@@ -376,6 +394,13 @@ class ModalJobs:
     def handover(self, project_id: str, started: str) -> None:
         handover_job.spawn(project_id, started)
 
+    # How many renderers `shader_segments` draws a clip's segments on at once (`Agent.shader_fan_out`)
+    shader_lanes = SHADER_LANES
+
+    def shader_segments(self, segments: list[Any]) -> list[Any]:
+        """Draw a shader clip's segments, each on a renderer's container (`shader_segment`), in order."""
+        return list(shader_segment.map(segments, order_outputs=True))
+
 
 def sessions(sees_build: Callable[[str], bool] | None = None, reads_volume: Callable[[str], bytes | None] | None = None) -> Any:
     """The service, or nothing while no Supabase project is configured; `sees_build` and `reads_volume` where the function mounts the Volume."""
@@ -402,6 +427,14 @@ def start_job(session_id: str) -> None:
 def stop_job(session_id: str, reason: str) -> None:
     """Stop one session's Sandbox (`Sessions.run_stop`)."""
     sessions().run_stop(session_id, reason)
+
+
+@app.function(image=image, cpu=SHADER_SEGMENT_CPUS, memory=SHADER_SEGMENT_MEMORY_MB, timeout=SHADER_SEGMENT_SECONDS, block_network=True)
+def shader_segment(segment: Any) -> Any:
+    """Draw one segment of a shader clip (`shaders.draw_segment`): with no Secret and no network, since the shader is code a model wrote."""
+    import shaders
+
+    return shaders.draw_segment(segment)
 
 
 @app.function(image=image, secrets=[secret], timeout=600)
@@ -541,9 +574,11 @@ def publish_catalog(folder: str) -> dict[str, int]:
     """Publish the ready-made catalog from a staging folder of the workspace Volume (`catalog.publish`).
 
     For an operator: put the staging folder on the Volume (`modal volume put
-    <workspace volume> <staging folder> catalog/<date>`), then `modal run
-    moody/control/app.py::publish_catalog --folder catalog/<date>`. The Volume
-    is mounted read-only, and the folder must lie outside `users/`
+    <workspace volume> <staging folder> catalog/<date>`), then call the
+    deployed function, `modal.Function.from_name("moody-control",
+    "publish_catalog").remote("catalog/<date>")`; a `modal run` of this file
+    would start an ephemeral app that takes the deployed endpoints' labels. The
+    Volume is mounted read-only, and the folder must lie outside `users/`
     (`staging_folder`).
     The whole index is checked before anything is uploaded, and a run again
     with the same folder changes nothing.
@@ -554,6 +589,34 @@ def publish_catalog(folder: str) -> dict[str, int]:
     settings = config()
     if not settings.supabase:
         raise RuntimeError("publish_catalog needs SUPABASE_URL and SUPABASE_SECRET_KEY in the Secret moody")
+    return publish(Store(settings.supabase_url, settings.supabase_key), staging_folder(folder))
+
+
+@app.function(
+    image=image, secrets=[secret], timeout=CATALOG_PUBLISH_SECONDS,
+    volumes={PLAY_ROOT: workspace.with_mount_options(read_only=True)},
+)
+def publish_styles(folder: str) -> dict[str, int]:
+    """Publish the catalog of video styles from a staging folder of the workspace Volume (`styles.publish`).
+
+    For an operator: lay the folder out (`styles_build.py stage`), put it on
+    the Volume (`modal volume put <workspace volume> <staging folder>
+    styles/<date>`), then call the deployed function,
+    `modal.Function.from_name("moody-control", "publish_styles").remote("styles/<date>")`;
+    a `modal run` of this file would start an ephemeral app that takes the
+    deployed endpoints' labels. The Volume is mounted read-only, the folder
+    must lie outside `users/` (`staging_folder`), the whole index is checked
+    before anything is uploaded, and a run again with the same folder changes
+    nothing. The agent's lookup reads the copy bundled with the image
+    (`video_styles.json`), so a publish changes what the site and other
+    readers of the database find, not what the agent answers.
+    """
+    from service import Store
+    from styles import publish
+
+    settings = config()
+    if not settings.supabase:
+        raise RuntimeError("publish_styles needs SUPABASE_URL and SUPABASE_SECRET_KEY in the Secret moody")
     return publish(Store(settings.supabase_url, settings.supabase_key), staging_folder(folder))
 
 

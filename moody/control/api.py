@@ -167,7 +167,9 @@ class NewProject(BaseModel):
     Every field may be left out: a project made with no name and no
     discipline is named, and given its discipline and kind, from its first
     message (`Sessions.create_project`). With `guest`, it starts from the
-    first reply the person was given before they signed in.
+    first reply the person was given before they signed in. `style` is the id
+    of the video style chosen on the landing page (`styles.py`), kept as the
+    project's `video_style`; with `guest` and no `style`, the reply's own.
     """
 
     name: str = ""
@@ -176,14 +178,16 @@ class NewProject(BaseModel):
     github_repo: str | None = None
     github_branch: str | None = None
     guest: GuestClaim | None = None
+    style: str = ""
 
 
 class GuestPrompt(BaseModel):
-    """What `POST /v1/guest/replies` takes: the visitor's prompt, the discipline and kind they started from, and Turnstile's token."""
+    """What `POST /v1/guest/replies` takes: the visitor's prompt, the discipline, kind, and video style they started from, and Turnstile's token."""
 
     prompt: str
     discipline: str = ""
     format: str = ""
+    style: str = ""
     captcha: str
 
 
@@ -642,7 +646,7 @@ def create_app(
         stored by a browser or a cache.
         """
         replies = guest_replies()
-        admitted = replies.admit(body.prompt, body.discipline, body.format, body.captcha, address(request))
+        admitted = replies.admit(body.prompt, body.discipline, body.format, body.captcha, address(request), body.style)
         return StreamingResponse(
             replies.stream(admitted),
             media_type="application/x-ndjson",
@@ -869,7 +873,7 @@ def create_app(
     def create_project(body: NewProject, who: Who) -> dict[str, Any]:
         guest = (body.guest.id, body.guest.secret) if body.guest is not None else None
         project = service().create_project(
-            who, body.name, body.discipline, body.format, body.github_repo, body.github_branch, guest
+            who, body.name, body.discipline, body.format, body.github_repo, body.github_branch, guest, body.style
         )
         return {"project": project}
 

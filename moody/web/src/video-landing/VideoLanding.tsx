@@ -7,7 +7,8 @@
 /**
  * The AI video maker page (`/ai-video-maker/`), where ads about making short videos land: what the
  * visitor gets and the one action that gets it, above the fold, then the seven examples, the
- * styles, the steps, the uses, who powers it, the questions, and the action again.
+ * styles, the style library (`StyleExplorer.tsx`), the steps, the uses, who powers it, the
+ * questions, and the action again.
  *
  * The page holds one idea and one style for its two prompt boxes (`Composer.tsx`). A chip in the
  * hero, a look under the styles, or a card's "Make one like this" changes them, then brings the
@@ -44,6 +45,7 @@ import {
   type CustomLook,
 } from './page';
 import { ExampleCard, HeroPhone } from './Reel';
+import { StyleExplorer } from './StyleExplorer';
 
 /** The id of the hero's prompt box, which every "Start creating" link points at. */
 const HERO_FORM = CREATE_HASH.slice(1);
@@ -283,6 +285,8 @@ export function VideoLanding({ site }: VideoLandingProps) {
             </div>
           </div>
         </section>
+
+        <StyleExplorer />
 
         <section className="vl-section" aria-labelledby="vl-steps-title">
           <div className="shell">

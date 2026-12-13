@@ -92,6 +92,10 @@
  * its start, once, and left where the person then scrolls it, since a card is read from its top;
  * while any of that card is in view the person is at the present, and no way back is offered.
  *
+ * A project with no messages opens on a welcome, or, where it was started in a style of the style
+ * library, on that style's question of what the video is about (`StyleQuestion.tsx`), written by
+ * the page: nothing is sent until the person answers, and the question stays above their answer.
+ *
  * Another part of the page can lead to an entry (`reveal`, from a file under the library's
  * Process tab): the entry is unfolded where it was folded away, scrolled to, and lit for a moment.
  * The scroll to it outranks following the end until it arrives or the person scrolls themselves,
@@ -130,9 +134,11 @@ import { PlanCard, PlanLine } from './PlanCard';
 import { PreviewCard } from './PreviewCard';
 import { Prose } from './Prose';
 import { useReveal } from './reveal';
+import { StyleOpening } from './StyleQuestion';
 import { ThinkingNote } from './ThinkingNote';
 import { StretchRow, ToolCard } from './ToolCard';
 import { useUnrealGate } from './unrealGate';
+import { useChosenStyle } from './useChosenStyle';
 import type { UploadFile } from './ui/context';
 import { UiCard } from './ui/UiCard';
 import {
@@ -377,6 +383,11 @@ function questionLast(
 interface ConversationProps {
   /** The open project. */
   project: Project;
+  /**
+   * The style the project was started in from the style library, or `undefined` for none: a
+   * project of a style with no messages yet opens on the style's question (`StyleQuestion.tsx`).
+   */
+  styleId?: string;
   /** Its live data. */
   data: ProjectData;
   /** The conversation, folded from the project's events. */
@@ -626,6 +637,18 @@ export function Conversation(props: ConversationProps) {
   }
 
   const empty = items.length === 0 && data.pending === null;
+  // The style's question, once asked in this empty conversation, stays above what the person answers it with.
+  const [askedStyle, setAskedStyle] = useState(false);
+  if (!askedStyle && empty && props.styleId !== undefined && data.eventsStatus === 'ready') {
+    setAskedStyle(true);
+  }
+  const chosenStyle = useChosenStyle(askedStyle ? props.styleId : undefined);
+  const styleQuestion =
+    chosenStyle === undefined ? null : (
+      <AgentRow first>
+        <StyleOpening style={chosenStyle} />
+      </AgentRow>
+    );
   const view = (
     <div className="relative min-h-0 flex-1">
       <div
@@ -647,10 +670,11 @@ export function Conversation(props: ConversationProps) {
                 the library, and GitHub appear as their parts arrive.
               </Notice>
             </div>
-          ) : empty ? (
+          ) : empty && !askedStyle ? (
             <Welcome project={project} canSend={canSend} onSuggest={props.onSuggest} onPlay={props.onPlay} />
           ) : (
             <ol className="grid grid-cols-1 gap-y-3" aria-label="Conversation">
+              {styleQuestion}
               {ordered.map((item) => {
                 if (item.type === 'stretch') {
                   const newest = item.steps.at(-1);

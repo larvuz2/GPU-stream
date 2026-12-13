@@ -19,5 +19,13 @@ declare module 'react' {
     '--vl-ry'?: string;
     /** The color an example's frame glows with, drawn from its picture. */
     '--vl-tint'?: string;
+    /** The first color a style's frame is painted with before its poster (`styles/catalog.ts`, `styleTint`). */
+    '--sx-a'?: string;
+    /** The second color of a style's frame. */
+    '--sx-b'?: string;
+    /** A style's width over its height, which sizes its frame in the detail. */
+    '--sx-ratio'?: string;
+    /** A tall style's poster as a CSS image, which its frame's blurred backdrop is painted from. */
+    '--sx-poster'?: string;
   }
 }

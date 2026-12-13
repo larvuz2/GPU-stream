@@ -160,9 +160,9 @@ float foliagePackVelocity(vec2 vel, float maxSpeed) {
 
 /// Unpack a 2D velocity encoded by foliagePackVelocity.
 /// @use reading previous velocity in a toroidal contact field simulation pass
-vec2 foliageUnpackVelocity(float packed, float maxSpeed) {
+vec2 foliageUnpackVelocity(float packedVel, float maxSpeed) {
     float s = max(maxSpeed, 1e-4);
-    float shifted = clamp(floor(packed + 0.5) + 2096127.0, 0.0, 4192254.0);
+    float shifted = clamp(floor(packedVel + 0.5) + 2096127.0, 0.0, 4192254.0);
     float qx = floor(shifted / 2048.0);
     float qy = shifted - qx * 2048.0;
     vec2 n = vec2(qx, qy) / 2046.0;

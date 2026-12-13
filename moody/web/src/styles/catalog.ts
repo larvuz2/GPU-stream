@@ -1,0 +1,313 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/**
+ * Every video style Moody can start from, as the generated catalog lists it (`catalog.json`,
+ * written by the control plane's build of the styles and committed), and what the pages work out
+ * from it: where a style's poster and clip are served, which styles a choice of filters leaves,
+ * how many each filter would leave, and the kind of project a style starts.
+ *
+ * Filters combine as a shop's do: a style must match every group that has a choice (AND across
+ * groups) and any one of the choices within a group (OR within it), and the Simple switch keeps
+ * only the styles marked simple. A filter's count is how many styles would show with it added to
+ * the current choice ({@link facetCounts}), so a count never promises styles that a click would
+ * not show, and a filter that would show none says so.
+ *
+ * A media path that starts with `/` is a site path, used as it is (Moody's own films). Any other is
+ * a file of the styles' storage bucket ({@link mediaUrl}): served from the bucket's public address
+ * on a build that names the Supabase project (`VITE_SUPABASE_URL`, read in `lib/env.ts`), and from
+ * the catalog's `media_base` on one that does not (a local build, the demo), where only the few
+ * sample styles have files. A style whose files are missing still has its frame painted from its
+ * color ({@link styleTint}), never an empty or broken picture.
+ * @module
+ */
+import { supabaseUrl } from '../lib/env';
+import raw from './catalog.json';
+
+/** One choice of a filter group, as the catalog names and counts it. */
+export interface StyleFilter {
+  /** Its identifier, as styles list it. */
+  id: string;
+  /** Its name on the page. */
+  label: string;
+  /** How many styles of the whole catalog have it. */
+  count: number;
+}
+
+/** The filter groups a style is tagged in. */
+export type FilterKey = 'visual' | 'subject' | 'mood' | 'color';
+
+/** One style of the catalog. */
+export interface StyleEntry {
+  /** Its identifier, such as `cf-503` ({@link isStyleId} in `id.ts`). */
+  id: string;
+  /** Its name. */
+  name: string;
+  /** One plain sentence on what its example shows. */
+  line: string;
+  /** The skill that makes it, such as `code-film`. */
+  skill: string;
+  /** What it is made with, in a few words. */
+  made_with: string;
+  /** Its visual styles' identifiers. */
+  visual: readonly string[];
+  /** Its subjects' identifiers. */
+  subject: readonly string[];
+  /** Its moods' identifiers. */
+  mood: readonly string[];
+  /** Its colors' identifiers. */
+  color: readonly string[];
+  /** Whether it is one of the simple styles, which the Simple switch keeps. */
+  simple: boolean;
+  /** Its poster, a lit frame of its clip: a site path, or a path in the bucket ({@link mediaUrl}). */
+  poster: string;
+  /** Its example clip, addressed as its poster is. */
+  clip: string;
+  /** The poster's and the clip's width in pixels. */
+  width: number;
+  /** Their height in pixels. */
+  height: number;
+  /** The clip's length in seconds. */
+  seconds: number;
+  /** Whether its files are among the few kept with the site for development (`public/media/styles`). */
+  sample?: boolean;
+}
+
+/** The catalog file. */
+export interface StyleCatalog {
+  /** The site path the bucket's files are served under where no Supabase project is named. */
+  media_base: string;
+  /** The Supabase storage bucket the files live in. */
+  bucket: string;
+  /** Each group's choices, in the order the page shows them. */
+  filters: Readonly<Record<FilterKey, readonly StyleFilter[]>>;
+  /** Every style, in the order the page shows them. */
+  styles: readonly StyleEntry[];
+}
+
+/** The catalog. */
+export const STYLE_CATALOG: StyleCatalog = raw;
+
+/** A filter group as the page shows it. */
+export interface FilterGroup {
+  /** The key styles are tagged under. */
+  key: FilterKey;
+  /** Its name on the page. */
+  label: string;
+}
+
+/** The filter groups, in the order the page shows them. */
+export const FILTER_GROUPS: readonly FilterGroup[] = [
+  { key: 'visual', label: 'Visual style' },
+  { key: 'subject', label: 'Subject' },
+  { key: 'mood', label: 'Mood' },
+  { key: 'color', label: 'Color' },
+];
+
+/** What the visitor chose: the identifiers picked in each group, and whether only simple styles show. */
+export interface StyleSelection {
+  /** The identifiers picked in each group; an empty group lets every style through. */
+  groups: Readonly<Record<FilterKey, ReadonlySet<string>>>;
+  /** Whether only simple styles show. */
+  simple: boolean;
+}
+
+/** The selection with nothing chosen, which shows every style. */
+export const NO_SELECTION: StyleSelection = {
+  groups: { visual: new Set(), subject: new Set(), mood: new Set(), color: new Set() },
+  simple: false,
+};
+
+/**
+ * Whether anything is chosen.
+ *
+ * @param selection The selection.
+ * @returns `true` where a filter or the Simple switch is on.
+ */
+export function isFiltered(selection: StyleSelection): boolean {
+  return selection.simple || FILTER_GROUPS.some((group) => selection.groups[group.key].size > 0);
+}
+
+/**
+ * Whether a style passes a selection.
+ *
+ * @param entry The style.
+ * @param selection The selection.
+ * @param skip A group to leave out of the test, for the counts of that group's own choices.
+ * @param simple Whether the Simple switch is tested.
+ * @returns `true` where the style matches every group with a choice, and the switch where it is on.
+ */
+function passes(entry: StyleEntry, selection: StyleSelection, skip: FilterKey | null, simple: boolean): boolean {
+  if (simple && selection.simple && !entry.simple) {
+    return false;
+  }
+  return FILTER_GROUPS.every(({ key }) => {
+    const chosen = selection.groups[key];
+    return key === skip || chosen.size === 0 || entry[key].some((id) => chosen.has(id));
+  });
+}
+
+/**
+ * The styles a selection shows, in catalog order.
+ *
+ * @param styles The styles.
+ * @param selection The selection.
+ * @returns The styles that pass it.
+ */
+export function filterStyles(styles: readonly StyleEntry[], selection: StyleSelection): StyleEntry[] {
+  return styles.filter((entry) => passes(entry, selection, null, true));
+}
+
+/** How many styles each choice would show, and the Simple switch. */
+export interface FacetCounts {
+  /** For each group, a choice's identifier to the count. */
+  groups: Readonly<Record<FilterKey, ReadonlyMap<string, number>>>;
+  /** How many styles would show with the Simple switch on. */
+  simple: number;
+}
+
+/**
+ * How many styles each choice would show with the current selection.
+ *
+ * A choice's count holds the other groups and the switch as they are and adds the choice to its
+ * own group: since a group's choices are joined by OR, that is the styles which pass every other
+ * group and have the choice.
+ *
+ * @param styles The styles.
+ * @param selection The selection.
+ * @returns The counts.
+ */
+export function facetCounts(styles: readonly StyleEntry[], selection: StyleSelection): FacetCounts {
+  const tally = (key: FilterKey): Map<string, number> => {
+    const counts = new Map<string, number>();
+    for (const entry of styles) {
+      if (passes(entry, selection, key, true)) {
+        for (const id of entry[key]) {
+          counts.set(id, (counts.get(id) ?? 0) + 1);
+        }
+      }
+    }
+    return counts;
+  };
+  const simple = styles.filter((entry) => entry.simple && passes(entry, selection, null, false)).length;
+  return {
+    groups: { visual: tally('visual'), subject: tally('subject'), mood: tally('mood'), color: tally('color') },
+    simple,
+  };
+}
+
+/**
+ * Finds a style by its identifier.
+ *
+ * @param id The identifier.
+ * @returns The style, or `undefined` for one the catalog does not list.
+ */
+export function findStyleEntry(id: string): StyleEntry | undefined {
+  return STYLE_CATALOG.styles.find((entry) => entry.id === id);
+}
+
+/**
+ * The address of one of a style's files: the one place a catalog path becomes an address.
+ *
+ * @param path The file's path as the catalog writes it: a site path starting with `/`, or a path in the bucket.
+ * @returns A site path as it is; a bucket path under the bucket's public address where the build
+ *   names a Supabase project, else under `media_base`.
+ */
+export function mediaUrl(path: string): string {
+  if (path.startsWith('/')) {
+    return path;
+  }
+  const base =
+    supabaseUrl === null
+      ? STYLE_CATALOG.media_base.replace(/\/+$/, '')
+      : `${supabaseUrl}/storage/v1/object/public/${STYLE_CATALOG.bucket}`;
+  return `${base}/${path}`;
+}
+
+/**
+ * One of a style's files as a CSS image, for a backdrop painted from the same picture as the
+ * element in front of it, so it costs no request of its own.
+ *
+ * @param path The file's path as the catalog writes it.
+ * @returns A `url()` holding {@link mediaUrl}'s address as a quoted string.
+ */
+export function mediaImage(path: string): string {
+  return `url(${JSON.stringify(mediaUrl(path))})`;
+}
+
+/**
+ * The names of a style's choices in one group, in the order the group lists them.
+ *
+ * @param entry The style.
+ * @param key The group.
+ * @returns The choices' names; an identifier the group does not list is left out.
+ */
+export function labelsOf(entry: StyleEntry, key: FilterKey): string[] {
+  return STYLE_CATALOG.filters[key].filter((filter) => entry[key].includes(filter.id)).map((filter) => filter.label);
+}
+
+/** The kind of project a style starts: a discipline of the product catalog and one of its formats. */
+export interface StyleKind {
+  /** The discipline's identifier. */
+  discipline: string;
+  /** The format. */
+  format: string;
+}
+
+/** The kind each skill's styles start, by the skill's name. */
+const SKILL_KINDS: Readonly<Record<string, StyleKind>> = {
+  'code-film': { discipline: 'animation', format: 'Short' },
+  'animated-short': { discipline: 'animation', format: 'Short' },
+  motion: { discipline: 'animation', format: 'Motion graphics' },
+  minifilm: { discipline: 'media', format: 'Film & TV' },
+};
+
+/** The kind of a style whose skill {@link SKILL_KINDS} does not name. */
+const DEFAULT_KIND: StyleKind = { discipline: 'animation', format: 'Short' };
+
+/**
+ * The kind of project a style starts.
+ *
+ * @param entry The style.
+ * @returns Its skill's kind, or an animated short for a skill not named here.
+ */
+export function styleKind(entry: StyleEntry): StyleKind {
+  return SKILL_KINDS[entry.skill] ?? DEFAULT_KIND;
+}
+
+/** The two colors a frame is painted with for each color choice, before or without its picture. */
+const COLOR_TINTS: Readonly<Record<string, readonly [string, string]>> = {
+  orange: ['#e8954f', '#7a3a1c'],
+  blue: ['#3d7be0', '#1f2b5c'],
+  red: ['#d9503c', '#5c1c1c'],
+  teal: ['#2bb6a8', '#134a4a'],
+  gold: ['#e8c04f', '#6a4a14'],
+  neutral: ['#a8a295', '#3a3833'],
+  green: ['#2bb673', '#1f4a32'],
+  pink: ['#ff6f9c', '#6a2440'],
+  violet: ['#9a86e8', '#33265c'],
+};
+
+/**
+ * The two colors a style's frame is painted with, which show where its poster has not loaded or
+ * is missing.
+ *
+ * @param entry The style.
+ * @returns Its first color choice's pair, or a pair drawn from its identifier for a choice not named here.
+ */
+export function styleTint(entry: StyleEntry): readonly [string, string] {
+  for (const id of entry.color) {
+    const tint = COLOR_TINTS[id];
+    if (tint !== undefined) {
+      return tint;
+    }
+  }
+  let hash = 0;
+  for (const character of entry.id) {
+    hash = (hash * 31 + (character.codePointAt(0) ?? 0)) % 360;
+  }
+  return [`hsl(${hash} 55% 55%)`, `hsl(${(hash + 40) % 360} 45% 28%)`];
+}

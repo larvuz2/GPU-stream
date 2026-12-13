@@ -11,6 +11,7 @@
 #     install.sh fonts INTER_VERSION INTER_SHA256 ARCHIVO_COMMIT ARCHIVO_SHA256 ARCHIVO_LICENSE_SHA256
 #     install.sh whisper NAME REVISION FILE=SHA256...
 #     install.sh yunet REVISION SHA256 LICENSE_SHA256
+#     install.sh codefilm VERSION SHA256 COMMIT LICENSE_SHA256
 #     install.sh verify
 #
 # Every version and checksum is the launcher's (the `CUTROOM_` constants of
@@ -18,8 +19,10 @@
 #
 # - `packages`, through `selkies-privileged-files run` as every package layer
 #   on the base image is: Python's venv module, xprintidle for the idle timeout
-#   (session.sh), and xterm, in which the session shows its log (autostart).
-#   FFmpeg is the base image's own, which is pinned by the base's digest.
+#   (session.sh), xterm, in which the session shows its log (autostart), and
+#   clang, the C++20 compiler `cutroom codefilm` builds a style's program with
+#   (its sources and build scripts name clang++). FFmpeg is the base image's
+#   own, which is pinned by the base's digest.
 # - `python`: a virtual environment at /opt/cutroom/venv with exactly the
 #   wheels LOCK names, each checked against its hash (`--require-hashes`) and
 #   none built from source.
@@ -37,9 +40,17 @@
 # - `yunet`: the face detector the webcam finder runs, from
 #   huggingface.co/opencv/face_detection_yunet at REVISION, and its license,
 #   each checked against its SHA-256.
+# - `codefilm`: the C++ 3D Styles library (github.com/petergpt/cpp-3d-styles,
+#   MIT), its skill archive from release VERSION, checked against SHA256, into
+#   /opt/cutroom/code-film, where `cutroom codefilm` reads it: the lookup
+#   script, the index, and each style's recipe, C++ source, and still. Its
+#   SKILL.md, agents/, and references/ are left out (Moody's code-film skill
+#   is the agent's text), and the repository's LICENSE at COMMIT, checked
+#   against LICENSE_SHA256, goes beside it. It fails unless one style
+#   extracts, builds, and draws a frame of the size asked.
 # - `verify`: fails the build unless FFmpeg has every filter and encoder the
-#   scripts call, fontconfig finds both families, the packages import, and a
-#   speech model loads from the image.
+#   scripts call, fontconfig finds both families, the packages import, a
+#   speech model loads from the image, and clang++ builds and runs C++20.
 #
 # What was installed is listed in /opt/cutroom/provenance.txt, one line per
 # part with its source and checksum.
@@ -50,6 +61,7 @@ MODELS="${HOME_DIR}/models"
 PROVENANCE="${HOME_DIR}/provenance.txt"
 INTER_FONTS="/usr/share/fonts/opentype/inter"
 ARCHIVO_FONTS="/usr/share/fonts/truetype/archivo-black"
+CODE_FILM="${HOME_DIR}/code-film"
 
 # Downloads $1 to $2 and fails unless its SHA-256 is $3.
 fetch() {
@@ -68,7 +80,7 @@ record() {
 case "${1-}" in
   packages)
     apt-get update
-    apt-get install --no-install-recommends -y python3-venv xprintidle xterm
+    apt-get install --no-install-recommends -y python3-venv xprintidle xterm clang
     apt-get clean
     rm -rf /var/lib/apt/lists/*
     ;;
@@ -130,6 +142,44 @@ PY
     fetch "${url}/LICENSE" "${MODELS}/face_detection_yunet.LICENSE" "${license_sha256}"
     record "face detector YuNet (MIT): ${url}/face_detection_yunet_2023mar.onnx sha256 ${sha256}, in ${MODELS}"
     ;;
+  codefilm)
+    version="$2"
+    sha256="$3"
+    commit="$4"
+    license_sha256="$5"
+    download="$(mktemp -d)"
+    url="https://github.com/petergpt/cpp-3d-styles/releases/download/v${version}/code-to-video-cpp.zip"
+    fetch "${url}" "${download}/library.zip" "${sha256}"
+    rm -rf "${CODE_FILM}"
+    mkdir -p "${CODE_FILM}"
+    python3 - "${download}/library.zip" "${CODE_FILM}" << 'PY'
+import sys
+import zipfile
+from pathlib import Path, PurePosixPath
+
+archive, target = zipfile.ZipFile(sys.argv[1]), Path(sys.argv[2])
+for entry in archive.infolist():
+    parts = PurePosixPath(entry.filename).parts
+    if parts[0] != "code-to-video-cpp" or ".." in parts or entry.is_dir():
+        continue
+    if parts[1] in ("SKILL.md", "agents", "references"):
+        continue
+    path = target.joinpath(*parts[1:])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(archive.read(entry))
+PY
+    fetch "https://raw.githubusercontent.com/petergpt/cpp-3d-styles/${commit}/LICENSE" "${CODE_FILM}/LICENSE" "${license_sha256}"
+    chmod -R a+rX,go-w "${CODE_FILM}"
+    proof="${download}/proof"
+    python3 "${CODE_FILM}/scripts/styles.py" extract 286 "${proof}" > /dev/null
+    (cd "${proof}/src/43" && bash build.sh > /dev/null && ./render b 256 144 72 1 > "${download}/frame.rgb")
+    [ "$(wc -c < "${download}/frame.rgb")" -eq $((256 * 144 * 3)) ] || {
+      echo "cutroom: a style of the C++ 3D Styles library did not draw a 256x144 frame" >&2
+      exit 1
+    }
+    rm -rf "${download}"
+    record "C++ 3D Styles ${version} (MIT, LICENSE at ${commit}): ${url} sha256 ${sha256}, in ${CODE_FILM}"
+    ;;
   verify)
     filters="$(ffmpeg -hide_banner -filters 2> /dev/null)"
     for filter in subtitles rubberband loudnorm ebur128 sidechaincompress acompressor alimiter deesser afftdn \
@@ -170,7 +220,17 @@ packages = ("faster-whisper", "numpy", "opencv-python-headless", "pillow", "peda
             "deep-translator", "edge-tts")
 print("cutroom:", ", ".join(f"{name} {version(name)}" for name in packages))
 PY
+    compiled="$(mktemp -d)"
+    printf '%s\n' '#include <bit>' '#include <cstdio>' '#include <numbers>' \
+      'int main(){std::printf("%d\n",std::popcount(255u)+int(std::numbers::pi));}' > "${compiled}/check.cpp"
+    clang++ -std=c++20 -O3 -ffast-math "${compiled}/check.cpp" -o "${compiled}/check"
+    [ "$("${compiled}/check")" = 11 ] || {
+      echo "cutroom: clang++ does not build and run C++20" >&2
+      exit 1
+    }
+    rm -rf "${compiled}"
     record "ffmpeg: $(ffmpeg -hide_banner -version | head -n 1), the base image's"
+    record "compiler: $(clang++ --version | head -n 1), the distribution's"
     ;;
   *)
     sed -n '/^#     install.sh/s/^#     //p' "$0" >&2

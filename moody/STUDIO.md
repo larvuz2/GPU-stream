@@ -564,8 +564,11 @@ GET    /v1/play/{share}                    {name, game: GameManifest | null, web
                                            no-referrer`. "Contract: a Three.js game" has its rules
 GET    /v1/projects                        {projects: [Project]}, most recently updated first
 POST   /v1/projects                        {name?, discipline?, format?, github_repo?, github_branch?, guest?: {id,
-                                           secret}} -> {project}; with `guest`, the project starts from that
-                                           first reply (404 gone, 409 still being written, no project made)
+                                           secret}, style?} -> {project}; with `guest`, the project starts from that
+                                           first reply (404 gone, 409 still being written, no project made);
+                                           `style` is a video style's id (`styles.py`), 400 "Unknown video
+                                           style." for one the catalog has not, and with `guest` and no
+                                           `style` the reply's own
 GET    /v1/projects/{pid}                  {project}
 PATCH  /v1/projects/{pid}                  {name?, pinned?, library_sections?} -> {project}
 DELETE /v1/projects/{pid}                  204
@@ -809,7 +812,9 @@ Project  {id, name, discipline, format, pinned, created_at, updated_at,
           is `input`. The sidebar shows it as a dot (amber, or the name's color) on every row but the
           open one, and re-reads the list every 20 s while the tab is in view and when a turn ends,
           unreal_handover: UnrealHandover | null: the Unreal project's last switch of machines
-          (20261220000000_unreal_handover.sql), null on a database before that migration
+          (20261220000000_unreal_handover.sql), null on a database before that migration,
+          style: string, the id of the video style it was started in (`projects.video_style`,
+          20261221000000_video_styles.sql), or "" for none
 UnrealHandover  {state: "saving" | "stopping" | "starting" | "opening" | "done" | "failed",
           to: "stream" | "board", from_engine_id, engine_id: string | null, tier, started,
           ended: string | null, error: string | null}: `to` is the picture the switch is toward,
@@ -2361,6 +2366,15 @@ names such an app; no kind's name is written in the page's code.
   is the page's check and picture, as `game_world`'s is, and says the piece
   is ready-made. Neither charges anything. The `games` skill looks on the
   shelf before it builds a model with `game_prop`.
+- **`video_styles {query?, filters?, id?}`** looks up Moody's catalog of video
+  styles (`styles.lookup`) in the copy carried on the image: up to three
+  matches by words and filters (`visual`, `subject`, `mood`, `color`,
+  `simple`), or one by its id, each with its name, line, the skill that makes
+  it, and a code film's recipe. A filter that names nothing is a 400. It only
+  reads. A project started from a style (`style` on `POST /v1/projects`, or
+  the guest reply it claims) has the style's sentence on its first turn in
+  place of the kind's opening card (`styles.first_turn`), and every turn's
+  state names the style's id.
 - **`game_script {name, code?, files?, remove?}`** writes, replaces, or
   removes a script (`scripts.limits` bound its count and size). The code is
   kept in the bucket at `<user>/<project>/game/<sha256 prefix>-<name>.js`,
@@ -2734,11 +2748,13 @@ the one thing Moody does for someone it does not know, so it is narrow
   could name its own address, and the captcha and the dollar cap are what hold.
 
 ```text
-POST   /v1/guest/replies                   {prompt, discipline?, format?, captcha} -> 200 application/x-ndjson,
+POST   /v1/guest/replies                   {prompt, discipline?, format?, style?, captcha} -> 200 application/x-ndjson,
                                            no-store: {"type":"start","id","secret","expires_at"}, then
                                            {"type":"text","delta"} lines, then {"type":"done"} or
                                            {"type":"failed"}. No credential. 422 for no captcha, an empty
-                                           prompt, or one over 2,000 characters; 403 where Turnstile refuses
+                                           prompt, or one over 2,000 characters; 400 for a `style` the catalog
+                                           of video styles has not, kept with the reply otherwise and told to
+                                           the model as a first turn is; 403 where Turnstile refuses
                                            the token; 429 at a cap; 503 where the deployment has no Turnstile
                                            secret and site key, no `MOODY_SECRET_KEY`, or no model
 GET    /v1/guest/replies/{id}              X-Moody-Guest: <secret> -> {reply, done, failed}, no-store; 404 for an

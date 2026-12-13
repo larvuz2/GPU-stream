@@ -12,9 +12,11 @@
  * Nothing here repeats a value of the catalog. A discipline is live while one of its engines is
  * available to anyone; every other discipline says its engines are on the way, whatever its own
  * list holds. Every way into the product from the page is one address, the app's
- * (`/app/?discipline=<id>&format=<format>&prompt=<text>`): the app opens a new project of that
- * kind, and for a signed-out visitor shows the prompt sent and answers it before asking them to
- * sign up (`studio/GuestStudio.tsx`), so the page needs no account state to send someone on.
+ * (`/app/?discipline=<id>&format=<format>&prompt=<text>&style=<id>`): the app opens a new project
+ * of that kind, and for a signed-out visitor shows the prompt sent and answers it before asking
+ * them to sign up (`studio/GuestStudio.tsx`), so the page needs no account state to send someone
+ * on. A style chosen in the style library (`styles/catalog.ts`) rides the same address; with no
+ * prompt, the studio asks what the video is about first.
  * @module
  */
 import {
@@ -127,16 +129,19 @@ export interface ProjectStart {
   format?: string;
   /** What the person wants to make, in their words. */
   prompt?: string;
+  /** The identifier of the style chosen in the style library, such as `cf-503`. */
+  style?: string;
 }
 
 /**
  * The address that opens a new project in the app, prefilled.
  *
- * @param start What the project starts from. A format or a prompt left empty is left out of the
- *   address: the app's card asks the kind where the discipline asks one, and the message box waits.
+ * @param start What the project starts from. A format, a prompt, or a style left empty is left out
+ *   of the address: the app's card asks the kind where the discipline asks one, and the message
+ *   box waits.
  * @returns The app's address with the project's parameters.
  */
-export function newProjectUrl({ discipline, format, prompt }: ProjectStart): string {
+export function newProjectUrl({ discipline, format, prompt, style }: ProjectStart): string {
   const parameters = new URLSearchParams({ discipline });
   if (format !== undefined && format !== '') {
     parameters.set('format', format);
@@ -144,6 +149,9 @@ export function newProjectUrl({ discipline, format, prompt }: ProjectStart): str
   const text = prompt?.trim() ?? '';
   if (text !== '') {
     parameters.set('prompt', text);
+  }
+  if (style !== undefined && style !== '') {
+    parameters.set('style', style);
   }
   return `${DASHBOARD_PATH}?${parameters.toString()}`;
 }

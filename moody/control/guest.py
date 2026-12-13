@@ -7,7 +7,8 @@ The site answers the first prompt a visitor types before they have signed
 in: the studio opens on their message and Moody's reply to it, and the
 sign-in dialog opens over the reply. This is the one thing Moody does for
 someone it does not know, so it is narrow. `POST /v1/guest/replies` takes the
-prompt and a Cloudflare Turnstile token and makes **one** streamed request of
+prompt (with the discipline, kind, and video style the visitor started from,
+where they picked them) and a Cloudflare Turnstile token and makes **one** streamed request of
 the deployment's default model with no tools, no web search, no thinking, and
 at most `REPLY_TOKENS` of output, under a short system prompt of its own
 (`guest_prompt`) that opens the work in Moody's voice and never talks about
@@ -76,6 +77,7 @@ import httpx
 
 from models import Model
 from providers import Ended, Grew, Message, Opened, Provider, Request, priced
+import styles
 
 if TYPE_CHECKING:
     from service import Catalog, Sessions
@@ -193,11 +195,14 @@ class Turnstile:
             return False
 
 
-def guest_prompt(catalog: Catalog, discipline: str, kind: str) -> str:
+def guest_prompt(catalog: Catalog, discipline: str, kind: str, style: str = "") -> str:
     """The guest reply's system prompt: Moody's voice opening the work, and what a first reply never says.
 
     The discipline and its kinds are told where the visitor picked one from a
     page of the site; otherwise the reply reads what the work is from the words.
+    A video style they chose on the landing page is told in the sentence a
+    signed-in project's first turn is given (`styles.first_turn`), so the reply
+    opens the work in that style and the project that claims it goes on in it.
     """
     brand = catalog.data["brand"]
     chosen = catalog.disciplines.get(discipline)
@@ -206,6 +211,9 @@ def guest_prompt(catalog: Catalog, discipline: str, kind: str) -> str:
         picked = f"\n\nThey started from {chosen['name']}: {chosen.get('blurb', '')}"
         if kind in chosen.get("formats", []):
             picked += f" The kind of work: {kind}."
+    styled = styles.first_turn(style) if style else None
+    if styled is not None:
+        picked += f"\n\n{styled[1]}"
     return f"""You are {brand}, a person's creative partner in {brand} Studio, where they plan, write, generate images and
 video, and work in creative engines with you. This is your first reply to the message they wrote to start a new
 project.{picked}
@@ -261,25 +269,28 @@ class Guests:
             and self.sessions.models.default() is not None
         )
 
-    def admit(self, prompt: str, discipline: str, kind: str, captcha: str, address: str) -> Admitted:
+    def admit(self, prompt: str, discipline: str, kind: str, captcha: str, address: str, style: str = "") -> Admitted:
         """Admit one guest reply for a visitor, under the captcha and every cap, or refuse it.
 
         A discipline the catalog does not have, or a kind its discipline does
         not, is dropped rather than refused: the reply reads the work from the
-        words instead.
+        words instead. A video style is checked as a project's is
+        (`service.style_of`) and kept with the reply, so the project that
+        claims it keeps the style too.
 
         Raises:
             Refused: 503 where guest replies are not configured, 422 for an empty or too long prompt or no
-                captcha, 403 where Turnstile does not accept the token, 429 at a cap (the database's
-                `guest_*` refusals, `Store.REFUSALS`).
+                captcha, 400 for a video style the catalog does not have, 403 where Turnstile does not accept
+                the token, 429 at a cap (the database's `guest_*` refusals, `Store.REFUSALS`).
         """
-        from service import Refused
+        from service import Refused, style_of
 
         if not self.open():
             raise Refused(503, "Sign in to start.")
         words = prompt.strip()
         if not words or len(words) > PROMPT_CHARACTERS or not captcha:
             raise Refused(422, "Sign in to start.")
+        video_style = style_of(style)
         if not self.verify(captcha, address):
             raise Refused(403, "Sign in to start.")
         catalog = self.sessions.catalog
@@ -289,7 +300,7 @@ class Guests:
         model = self.sessions.models.default()
         if model is None:
             raise Refused(503, "Sign in to start.")
-        system = guest_prompt(catalog, discipline, kind)
+        system = guest_prompt(catalog, discipline, kind, video_style or "")
         message: Message = {"id": "guest", "role": "user", "parts": [{"type": "text", "text": words}]}
         request = Request(
             model=model, system=system, messages=[message], effort="medium", thinking=False, max_tokens=REPLY_TOKENS
@@ -303,6 +314,7 @@ class Guests:
             p_prompt=words,
             p_discipline=discipline,
             p_format=kind,
+            p_video_style=video_style,
             p_hour_cap=config.guest_hour_cap,
             p_day_cap=config.guest_day_cap,
             p_day_usd=config.guest_day_usd,
