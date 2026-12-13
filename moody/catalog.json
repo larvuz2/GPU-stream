@@ -1411,6 +1411,10 @@
     { "id": "threads", "name": "Threads", "status": "soon" },
     { "id": "bluesky", "name": "Bluesky", "status": "soon" }
   ],
+  "ads": [
+    { "id": "meta", "name": "Meta Ads", "status": "available" },
+    { "id": "google", "name": "Google Ads", "status": "available" }
+  ],
   "icons": {
     "film": [
       "110110110110",

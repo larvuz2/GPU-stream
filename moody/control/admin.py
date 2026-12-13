@@ -137,6 +137,7 @@ CONNECTORS: dict[str, str] = {
     **{name: "treg" for name in ("treg_search", "treg_tool", "treg_call")},
     **{name: "connectors" for name in ("connectors", "connector_call")},
     "social_post": "socials",
+    "ads": "ads",
     **{
         name: ENGINES
         for name in (
@@ -161,7 +162,7 @@ CONNECTORS: dict[str, str] = {
 }
 # How each connector that is not an engine's app is named on the page
 CONNECTOR_NAMES = {
-    "fal": "fal", "github": "GitHub", "web": "The web", "treg": "treg", "connectors": "Connected services", ENGINES: "Engines",
+    "fal": "fal", "github": "GitHub", "web": "The web", "treg": "treg", "connectors": "Connected services", "ads": "Ads", ENGINES: "Engines",
 }
 # The statuses of a plan that has a subscriber: paid, on trial, or with a payment being retried
 SUBSCRIBED = ("active", "trialing", "past_due")

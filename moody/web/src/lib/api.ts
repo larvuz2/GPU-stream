@@ -367,6 +367,13 @@ export interface Health {
    * credential, and from one that does not report it, which has no socials either.
    */
   socials: Readonly<Record<string, readonly SocialWay[]>>;
+  /**
+   * The ways each ad platform can be connected here, by the catalog's platform identifier, such as
+   * `{ meta: ['pipeboard'], google: ['pipeboard'] }`; a platform with no ways, or none named, is not
+   * offered here. It is empty where the control plane has no ads service configured, and from one
+   * that does not report it, which has no ad accounts either.
+   */
+  ads: Readonly<Record<string, readonly AdWay[]>>;
   /** Whether a signed-out visitor's first prompt gets a reply before they sign in, or `null` where it is not reported. */
   guest: GuestOffer | null;
   /**
@@ -1383,6 +1390,8 @@ export interface ApprovalData {
   title: string;
   /** What that costs or changes, in a sentence or two. */
   detail: string;
+  /** False for a tool that asks every time, whose card offers no lasting answer; absent for every other. */
+  always?: boolean;
 }
 
 /** What a person answers an approval with: this once, for good in this project, or not now. */
@@ -1716,6 +1725,64 @@ export const MAX_SOCIALS = 20;
 
 /** The longest name a social takes, in characters. */
 export const SOCIAL_NAME_LIMIT = 80;
+
+/**
+ * The ad platforms a project's agent can read and manage campaigns on, by the catalog's identifier
+ * (`ads` in `catalog.json`). Each is connected through the hosted page of the ads service the
+ * control plane uses (Pipeboard, {@link AdWay}), which comes back to the address the person left
+ * from with `?ads=returned&platform=`, after which the page asks the control plane to read what
+ * they connected ({@link ControlPlane.syncAds}).
+ */
+export const AD_PLATFORMS = ['meta', 'google'] as const;
+
+/** One ad platform. */
+export type AdPlatform = (typeof AD_PLATFORMS)[number];
+
+/**
+ * Checks a value into an {@link AdPlatform}.
+ *
+ * @param value The value, such as an ad account's platform or a return's `platform` parameter.
+ * @returns Whether it names one of {@link AD_PLATFORMS}.
+ */
+export function isAdPlatform(value: unknown): value is AdPlatform {
+  return oneOf(AD_PLATFORMS)(value);
+}
+
+/** The ways an ad platform can be connected: through Pipeboard's hosted sign-in page. */
+const AD_WAYS = ['pipeboard'] as const;
+
+/** One way an ad platform can be connected. */
+export type AdWay = (typeof AD_WAYS)[number];
+
+/**
+ * An ad account a project's agent reads and manages campaigns on, such as one Meta ad account or
+ * one Google Ads customer.
+ *
+ * It belongs to the one project it was connected in, apart from that project's socials: the agent
+ * never posts to it, and its sign-in never leaves the ads service. Spend on it is billed by the
+ * platform to the person's own account there.
+ */
+export interface AdAccount {
+  /** Its identifier. */
+  id: string;
+  /** Its platform. */
+  platform: AdPlatform;
+  /** The account's identifier on its platform, such as `act_1234` on Meta or a Google Ads customer id. */
+  external_id: string;
+  /** Its name on the platform, or the empty string where the platform names none. */
+  name: string;
+  /** The currency its figures are in, as an ISO 4217 code, or the empty string where it is not known. */
+  currency: string;
+  /** How it was connected. */
+  via: AdWay;
+  /** Whether the platform no longer lets the ads service reach it until the person signs in again. */
+  needs_reconnect: boolean;
+  /** When it was connected, as an ISO 8601 timestamp. */
+  connected_at: string;
+}
+
+/** The most ad accounts a project connects. */
+export const MAX_AD_ACCOUNTS = 20;
 
 /** What a connector is for. */
 const CONNECTOR_KINDS = ['generation', 'repository', 'search', 'tools', 'license', 'mcp'] as const;
@@ -2077,6 +2144,26 @@ export interface ControlPlane {
    * for it. Rejects with 404 for a social of another project.
    */
   disconnectSocial(projectId: string, id: string): Promise<void>;
+  /**
+   * Lists a project's ad accounts, oldest first. Every route of a project's ad accounts rejects
+   * with 404 for a project not the person's.
+   */
+  ads(projectId: string): Promise<AdAccount[]>;
+  /**
+   * Returns the ads service's hosted page that connects in a project the person's accounts on an
+   * {@link AdPlatform}, which comes back to `returnTo` with `?ads=returned&platform=` and the
+   * platform, whatever the person did there. Rejects with 409 where the project has
+   * {@link MAX_AD_ACCOUNTS}, and 503 where the ads service is not configured.
+   */
+  connectAd(projectId: string, platform: AdPlatform, returnTo: string): Promise<string>;
+  /**
+   * Reads again from the ads service the ad accounts connected in a project, adding those signed in
+   * to since, dropping those gone, and marking those that need signing in again, and answers the
+   * project's ad accounts, oldest first, as {@link ControlPlane.ads} does.
+   */
+  syncAds(projectId: string): Promise<AdAccount[]>;
+  /** Forgets one of a project's ad accounts. Rejects with 404 for an ad account of another project. */
+  disconnectAd(projectId: string, id: string): Promise<void>;
   /** Tells the control plane, and through it the agent, what became of an app in the person's tab. */
   browserState(projectId: string, app: string, state: BrowserState, error?: string): Promise<void>;
   /**
@@ -2584,6 +2671,8 @@ interface HealthReport {
   rates?: Record<string, number> | null;
   /** The ways each social network can be connected, by network, ways this page does not know among them. */
   socials?: Record<string, unknown[]> | null;
+  /** The ways each ad platform can be connected, by platform, ways this page does not know among them. */
+  ads?: Record<string, unknown[]> | null;
   /** What a signed-out visitor's first prompt is offered. */
   guest?: GuestOffer | null;
   /** What Moody's own connector does, groups of a shape this page does not know among them. */
@@ -2606,7 +2695,7 @@ const isMoodyGroup: Guard<MoodyGroup> = (value): value is MoodyGroup =>
 const isGuestOffer: Guard<GuestOffer> = (value): value is GuestOffer =>
   isRecord(value) && isBoolean(value.open) && isString(value.turnstile_site_key) && isNumber(value.prompt_characters);
 
-/** Checks a value into the ways each social network can be connected, each a list of anything yet. */
+/** Checks a value into the ways each social network or ad platform can be connected, each a list of anything yet. */
 const isSocialOffer: Guard<Record<string, unknown[]>> = (value): value is Record<string, unknown[]> =>
   isRecord(value) && Object.values(value).every((ways) => Array.isArray(ways));
 
@@ -2623,15 +2712,16 @@ export const isHealthReport: Guard<HealthReport> = (value): value is HealthRepor
   optional(nullable(isRates))(value.rates) &&
   optional(isNullableNumber)(value.media_limit_bytes) &&
   optional(nullable(isSocialOffer))(value.socials) &&
+  optional(nullable(isSocialOffer))(value.ads) &&
   optional(nullable(isGuestOffer))(value.guest) &&
   optional(nullable(isList))(value.moody);
 
 /**
- * Reads a health report, a field it does not report as unknown, and a social network's ways as
- * none where it reports none.
+ * Reads a health report, a field it does not report as unknown, and a social network's or an ad
+ * platform's ways as none where it reports none.
  *
- * A way of connecting a network this page does not know is left out, so a newer control plane adds
- * one without the page offering what it cannot do.
+ * A way of connecting a network or a platform this page does not know is left out, so a newer
+ * control plane adds one without the page offering what it cannot do.
  *
  * @param report The report.
  * @returns The control plane's health.
@@ -2649,6 +2739,9 @@ export function toHealth(report: HealthReport): Health {
     media_limit_bytes: report.media_limit_bytes ?? null,
     socials: Object.fromEntries(
       Object.entries(report.socials ?? {}).map(([network, ways]) => [network, ways.filter(oneOf(SOCIAL_WAYS))]),
+    ),
+    ads: Object.fromEntries(
+      Object.entries(report.ads ?? {}).map(([platform, ways]) => [platform, ways.filter(oneOf(AD_WAYS))]),
     ),
     guest: report.guest ?? null,
     moody: (report.moody ?? []).filter(isMoodyGroup),
@@ -2953,7 +3046,8 @@ const isApproval: Guard<ApprovalData> = (value): value is ApprovalData =>
   isString(value.approval_id) &&
   isString(value.tool) &&
   isString(value.title) &&
-  isString(value.detail);
+  isString(value.detail) &&
+  optional(isBoolean)(value.always);
 
 /** Checks a value into an {@link ApprovalResultData}. */
 const isApprovalResult: Guard<ApprovalResultData> = (value): value is ApprovalResultData =>
@@ -3232,6 +3326,35 @@ function parseSocials(body: unknown): Social[] {
     throw new ApiError(502, 'The control plane sent a response this page does not understand.');
   }
   return body.socials.filter(isSocial);
+}
+
+/** Checks a value into an {@link AdAccount}. */
+const isAdAccount: Guard<AdAccount> = (value): value is AdAccount =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isAdPlatform(value.platform) &&
+  isString(value.external_id) &&
+  isString(value.name) &&
+  isString(value.currency) &&
+  oneOf(AD_WAYS)(value.via) &&
+  isBoolean(value.needs_reconnect) &&
+  isString(value.connected_at);
+
+/**
+ * Reads a project's ad accounts.
+ *
+ * An account on a platform, or connected a way, this page does not know is left out, so a newer
+ * control plane adds one without emptying the group of an older page.
+ *
+ * @param body The response body.
+ * @returns The ad accounts, oldest first.
+ * @throws ApiError With status 502 when the body is not a list of ad accounts.
+ */
+function parseAds(body: unknown): AdAccount[] {
+  if (!isRecord(body) || !Array.isArray(body.ads)) {
+    throw new ApiError(502, 'The control plane sent a response this page does not understand.');
+  }
+  return body.ads.filter(isAdAccount);
 }
 
 /** Checks a value into a {@link Connector}. */
@@ -3595,6 +3718,15 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
   const socialPath = (projectId: string, id: string, rest = ''): string =>
     socialsPath(projectId, `/${encodeURIComponent(id)}${rest}`);
 
+  /**
+   * Builds the path of a route of a project's ad accounts.
+   *
+   * @param projectId The project.
+   * @param rest What follows the project's ad accounts' path, with its leading slash.
+   * @returns The path.
+   */
+  const adsPath = (projectId: string, rest = ''): string => projectPath(projectId, `/ads${rest}`);
+
   return {
     health: async () => toHealth(expect(await request('GET', '/v1/health', undefined, false), isHealthReport)),
     me: async () => expect(await request('GET', '/v1/me'), isMe),
@@ -3800,6 +3932,13 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
     },
     disconnectSocial: async (projectId, id) => {
       await request('DELETE', socialPath(projectId, id));
+    },
+    ads: async (projectId) => parseAds(await request('GET', adsPath(projectId))),
+    connectAd: async (projectId, platform, returnTo) =>
+      field(await request('POST', adsPath(projectId, `/${platform}/connect`), { return_to: returnTo }), 'url', isWebUrl),
+    syncAds: async (projectId) => parseAds(await request('POST', adsPath(projectId, '/sync'))),
+    disconnectAd: async (projectId, id) => {
+      await request('DELETE', adsPath(projectId, `/${encodeURIComponent(id)}`));
     },
     browserState: async (projectId, app, state, error) => {
       await request(

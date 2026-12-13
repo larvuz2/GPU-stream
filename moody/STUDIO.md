@@ -489,6 +489,33 @@ not confirm is reported as possibly out, to be checked on X before posting
 again, and is never sent again on its own. The panel's test post is Discord's
 alone, since a post on these is public.
 
+### Ads
+
+The Socials panel has an Ads group for the project's Meta Ads and Google Ads
+accounts, whose agent reads their performance and manages their campaigns. They
+are reached through Pipeboard's Partner API (`pipeboard.co`) and its MCP
+servers (`meta-ads.mcp.pipeboard.co`, `google-ads.mcp.pipeboard.co`), where the
+deployment has its partner key (`PIPEBOARD_PARTNER_KEY`); without it the
+health's `ads` is `{}`, the panel shows the platforms as coming soon, and the
+agent has no `ads` tool. The key never leaves the control plane. Each project
+is one Pipeboard user, made under the external id `moody-<project id>` the
+first time the project connects an ad account, whose id the control plane keeps
+(`ad_profiles`) and sends on every request for the project, never taking one
+from the page or the model. A person picks a platform, the control plane asks
+Pipeboard for its sign-in link (`POST .../ads/{platform}/connect`), and the page
+it returns them to (`return_to?ads=returned&platform=<platform>`) reads the
+connected accounts again (`POST .../ads/sync`) through each platform's own
+listing tool. An account newly listed is kept, one kept takes its name and
+currency again, and one no longer listed is forgotten; a platform whose listing
+fails keeps its accounts, marked as needing reconnecting. A project keeps at
+most 20 ad accounts. Disconnecting one forgets Moody's row alone, and deleting
+a project forgets its accounts and its Pipeboard user's id: Pipeboard offers no
+call that disconnects an account or deletes a user, so the sign-in stays there
+until the person revokes it on the platform. Ad accounts are their own table,
+so `social_post` and the socials the agent's state lists never see one. What
+Pipeboard answers is assumed until its partner guide is read, and every such
+assumption is in one place (`moody/control/pipeboard.py`).
+
 ## Contract: the control plane's API
 
 Every route takes the Supabase access token (`Authorization: Bearer`), as the
@@ -500,12 +527,14 @@ guest routes ("Contract: a signed-out visitor's first reply"). Refusals are
 the status that says why.
 
 ```text
-GET    /v1/health                          {ok, agent, github, epic, generation, socials, media_limit_bytes, rates}:
+GET    /v1/health                          {ok, agent, github, epic, generation, socials, ads, media_limit_bytes, rates}:
                                            which integrations are configured, the ways each social network can
                                            be connected here, a network missing where it cannot be (`{"discord":
                                            ["webhook", "oauth"], "instagram": ["upload-post"], "tiktok":
                                            ["upload-post"], "youtube": ["upload-post"], "x": ["upload-post"]}`
-                                           at most, `{}` for none),
+                                           at most, `{}` for none), the ways each ad platform can be connected
+                                           (`{"meta": ["pipeboard"], "google": ["pipeboard"]}` where
+                                           PIPEBOARD_PARTNER_KEY is set, else `{}`),
                                            the largest file the library takes, and each machine tier's price in
                                            credits an hour, by tier; `guest: {open, turnstile_site_key,
                                            prompt_characters}`, whether a signed-out visitor's first prompt is
@@ -741,6 +770,25 @@ POST   /v1/projects/{id}/socials/{social}/test
 DELETE /v1/projects/{id}/socials/{social}  -> 204; forgets it, deletes a webhook Moody made on Discord, and
                                            disconnects an Instagram, TikTok, YouTube, or X account from the
                                            project's Upload-Post profile (best effort); 404 as above
+GET    /v1/projects/{id}/ads               {ads: [AdAccount]}: the project's ad accounts, oldest first, read from
+                                           Moody's database alone; every route of a project's ad accounts is 404
+                                           for a project that is not the person's
+POST   /v1/projects/{id}/ads/{platform}/connect
+                                           for platform meta | google: {return_to} -> {url}: Pipeboard's link on
+                                           which the person signs in to the platform for the project, returning
+                                           them to return_to?ads=returned&platform=<platform>, which then calls
+                                           sync. The project's Pipeboard user is made here the first time. 400
+                                           for a platform not offered or a return_to off the site, 503 where ads
+                                           are off (no PIPEBOARD_PARTNER_KEY), 409 where the project has
+                                           MAX_AD_ACCOUNTS (20) and none of the platform, 502 where Pipeboard
+                                           refused or did not answer
+POST   /v1/projects/{id}/ads/sync          -> {ads: [AdAccount]}: reads each platform's connected accounts through
+                                           Pipeboard and adds, updates, and forgets the project's ad accounts to
+                                           match; a platform whose listing fails marks its accounts
+                                           needs_reconnect; only lists where ads are off or nothing was ever
+                                           connected. 502 where Pipeboard refused or did not answer
+DELETE /v1/projects/{id}/ads/{ad}          -> 204; forgets the ad account (Pipeboard has no disconnect call);
+                                           404 as above
 GET    /v1/secrets                         {secrets: [{name, updated_at}]}: the account's secrets, by name; no
                                            route answers a value (Account secrets)
 PUT    /v1/secrets/{name}                  {value} -> {secret: {name, updated_at}}: keeps it, in place of any of
@@ -1274,8 +1322,12 @@ every step re-reads the whole session; the next turn resumes from the summary.
 - **Approvals.** A tool whose definition says `approval: ask` is one whose
   call other people see done in the person's name (`github_pr`,
   `github_merge`, `social_post`, and an `http_request` that is not a read),
+  or that changes their ad accounts (an `ads` call that is not a read),
   and it waits for the person, unless the project's
-  permissions say `always` for it: the call's `tool_start` is followed by an
+  permissions say `always` for it. `ads` asks every time: its `approval`
+  event carries `always: false`, so the page offers no "always", its
+  permission is never read, and an "always" answered all the same runs that
+  call alone. The call's `tool_start` is followed by an
   `approval` event, and the turn goes on once an `approval_result` is
   recorded. `once` and `always` run the call; `deny` and `expired` end it
   with a `tool_end` that is not ok, and the model is told which. "Always" is
@@ -1459,6 +1511,12 @@ Social       {id, network: "discord" | "instagram" | "tiktok" | "youtube" | "x",
               (instagram.com/<handle>, tiktok.com/@<handle>, x.com/<handle>, and youtube.com/@<handle> where Upload-Post
               gave a YouTube handle with its `@`), `null` otherwise; `needs_reconnect` is true where Upload-Post asks for the account to be signed in to
               again, which the same connect route does. The credential is never in it
+AdAccount    {id, platform: "meta" | "google", external_id, name, currency, via: "pipeboard",
+              needs_reconnect: boolean, connected_at}: an ad account one project's agent reads and manages,
+              listed by that project alone. `external_id` is the platform's own id (Meta's `act_...`, a Google
+              Ads customer id), `name` and `currency` are as the platform listed them (empty where it did not),
+              and `needs_reconnect` is true where the platform's listing failed at the last sync, which the
+              same connect route mends. The credential is never in it
 Connector    {id, name, kind: "generation" | "tools" | "repository" | "search" | "license" | "mcp",
               state: "connected" | "available" | "off", detail}: a service the project's agent can
               use, or could once the person connects it. The ids are `moody` (named for the brand),
@@ -1545,8 +1603,9 @@ agent            {agent_id, group, name, title, task, state: "working" | "comple
                                             `activity` is `thinking` until it runs a tool, then that
                                             tool's, `confused` after a call that failed or when it
                                             ends any way but completed, `satisfied` once completed
-approval         {approval_id, tool, title, detail}   the agent waits for the person; `detail` is what
-                                            the call does and where others will see it
+approval         {approval_id, tool, title, detail, always?}   the agent waits for the person; `detail` is what
+                                            the call does and where others will see it; `always: false`
+                                            where "always" is not offered (an `ads` change)
 approval_result  {approval_id, decision: "once" | "always" | "deny" | "expired"}
 ui               {ui_id, title, kind: "components" | "html", spec?, html?, height?, submit: string | null,
                  waits, instant?, media: [{name, kind, url, thumb_url?}], decide_seconds?}

@@ -135,6 +135,15 @@
  * address names then finds the club's account on that network connected there (or, for one that
  * needed a reconnect, taking posts again), as the control plane's sync would after a sign-in.
  *
+ * Ad accounts are off, as on a server without the ads service, in every scene but those whose name
+ * starts with `ads`, where the server connects Meta Ads and Google Ads through Pipeboard: `ads` is
+ * the film with the club's Meta Ads account and a Google Ads account that needs a new sign-in, and
+ * `ads-connect` the film with none, its connect dialog open on Meta Ads' step as the page opens
+ * (`main.tsx`). The ads service's page is not the demo's to show either, so connecting a platform
+ * comes straight back with `?ads=returned&platform=`, and the first sync of the project the address
+ * names finds the club's account on that platform (or, for one that needed a reconnect, reachable
+ * again). A project's ad accounts are its own and go with it, as its socials do.
+ *
  * A running engine's clock is the control plane's: it stops {@link MACHINE_IDLE} after its last
  * use, which `keepEngine` makes now, and restarts at {@link MACHINE_LIMIT}. Reading the clock is
  * not use, as on the control plane; the demo's machines are used last as the page opens, so a
@@ -181,6 +190,9 @@ import {
   MAX_SOCIALS,
   NETWORK_ERROR,
   SOCIAL_NAME_LIMIT,
+  MAX_AD_ACCOUNTS,
+  type AdAccount,
+  type AdPlatform,
   type AgentData,
   type AgentModel,
   type AgentModels,
@@ -2562,6 +2574,25 @@ function hostedAccount(network: HostedNetwork, id: string, connectedAt: string):
   };
 }
 
+/** The club's ad account on each platform in the demo: its id there, its name, and its currency. */
+const AD_ACCOUNTS: Readonly<Record<AdPlatform, { external_id: string; name: string; currency: string }>> = {
+  meta: { external_id: 'act_120208815530491', name: 'Short Film Club', currency: 'USD' },
+  google: { external_id: '482-915-3076', name: 'Short Film Club · Search', currency: 'USD' },
+};
+
+/**
+ * The club's ad account on a platform, as the control plane's sync lists it once the person signed
+ * in to it on the ads service's page.
+ *
+ * @param platform The platform.
+ * @param id The ad account's identifier.
+ * @param connectedAt When it was connected, as an ISO 8601 timestamp.
+ * @returns The ad account.
+ */
+function clubAdAccount(platform: AdPlatform, id: string, connectedAt: string): AdAccount {
+  return { id, platform, ...AD_ACCOUNTS[platform], via: 'pipeboard', needs_reconnect: false, connected_at: connectedAt };
+}
+
 /** How long after a first message the demo's naming arrives, about as long as the naming model takes. */
 const NAMING_MS = 1800;
 
@@ -2781,6 +2812,21 @@ export function createDemoControlPlane(
     discordReturn?.outcome === 'returned' && discordProject !== null && scene !== 'sign-in-unfinished'
       ? { project: discordProject, network: discordReturn.network }
       : null;
+  /** Whether the demo's server connects the ad platforms: only in the scenes about them. */
+  const adsOn = !offline && !legacy && (scene?.startsWith('ads') ?? false);
+  /** Each project's ad accounts, oldest first, by the project's identifier. */
+  const adAccounts = new Map<string, AdAccount[]>();
+  /** The ad platform the person signed in to as the page left, and the project it was for, until a sync of that project finds it. */
+  let adSignedIn: { project: string; platform: AdPlatform } | null =
+    discordReturn?.outcome === 'ads' && discordProject !== null && adsOn
+      ? { project: discordProject, platform: discordReturn.platform }
+      : null;
+  if (scene === 'ads') {
+    adAccounts.set('demo-film', [
+      clubAdAccount('meta', 'demo-ad-meta-0', new Date(opened - 12 * DAY).toISOString()),
+      { ...clubAdAccount('google', 'demo-ad-google-0', new Date(opened - 5 * DAY).toISOString()), needs_reconnect: true },
+    ]);
+  }
   if (scene === 'reconnect') {
     socials.set('demo-film', [
       {
@@ -2929,6 +2975,7 @@ export function createDemoControlPlane(
       discordWays.length === 0
         ? {}
         : { discord: discordWays, ...Object.fromEntries(HOSTED_NETWORKS.map((network) => [network, ['upload-post'] as const])) },
+    ads: adsOn ? { meta: ['pipeboard'], google: ['pipeboard'] } : {},
   };
 
   /**
@@ -3836,6 +3883,7 @@ export function createDemoControlPlane(
           webhooks.delete(social.id);
         }
         socials.delete(id);
+        adAccounts.delete(id);
       }),
     listEngines: (projectId) =>
       legacy
@@ -4328,6 +4376,58 @@ export function createDemoControlPlane(
         socials.set(
           projectId,
           socialsOf(projectId).filter((social) => social.id !== id),
+        );
+      }),
+    ads: (projectId) => (legacy ? missing() : soon(() => adAccounts.get(projectId) ?? [], 300)),
+    connectAd: (projectId, platform, returnTo) =>
+      legacy
+        ? missing()
+        : soon(() => {
+            if (!adsOn) {
+              throw new ApiError(NOT_CONFIGURED, 'Ad accounts are not switched on for this server.');
+            }
+            if ((adAccounts.get(projectId) ?? []).length >= MAX_AD_ACCOUNTS) {
+              throw new ApiError(409, `A project connects up to ${String(MAX_AD_ACCOUNTS)} ad accounts. Disconnect one first.`);
+            }
+            // The ads service's page is not the demo's to show: the person comes straight back as it sends them.
+            const back = new URL(returnTo);
+            back.searchParams.set('ads', 'returned');
+            back.searchParams.set('platform', platform);
+            return back.href;
+          }),
+    syncAds: (projectId) =>
+      legacy
+        ? missing()
+        : soon(() => {
+            const list = adAccounts.get(projectId) ?? [];
+            if (adSignedIn?.project !== projectId) {
+              return list;
+            }
+            const { platform } = adSignedIn;
+            adSignedIn = null;
+            if (list.some((account) => account.platform === platform)) {
+              adAccounts.set(
+                projectId,
+                list.map((account) => (account.platform === platform ? { ...account, needs_reconnect: false } : account)),
+              );
+            } else if (list.length < MAX_AD_ACCOUNTS) {
+              counter += 1;
+              adAccounts.set(projectId, [
+                ...list,
+                clubAdAccount(platform, `demo-ad-${platform}-${String(counter)}`, new Date().toISOString()),
+              ]);
+            }
+            return adAccounts.get(projectId) ?? [];
+          }, 600),
+    disconnectAd: (projectId, id) =>
+      soon(() => {
+        const list = adAccounts.get(projectId) ?? [];
+        if (!list.some((account) => account.id === id)) {
+          throw new ApiError(404, 'No such ad account.');
+        }
+        adAccounts.set(
+          projectId,
+          list.filter((account) => account.id !== id),
         );
       }),
     // An app in the person's tab is the real one in the demo too: only what it stores with the

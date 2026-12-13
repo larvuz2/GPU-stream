@@ -612,6 +612,8 @@ def create_app(
             "generation": config.generation,
             # The ways each social network can be connected here, by network; none where socials are off
             "socials": config.social_ways,
+            # The ways each ad platform can be connected here, by platform; none where ads are off
+            "ads": config.ad_ways,
             "outside_tools": config.outside_tools,
             # What Moody's own connector does here, in groups, with each kind's top models; none where it is not listed
             "moody": moody_capabilities(config.generation, config.outside_tools),
@@ -1195,6 +1197,26 @@ def create_app(
     @app.delete("/v1/projects/{project_id}/socials/{social_id}", status_code=204)
     def disconnect_social(project_id: str, social_id: str, who: Who) -> Response:
         service().disconnect_social(who, project_id, social_id)
+        return Response(status_code=204)
+
+    # Ads: a project's Meta Ads and Google Ads accounts, connected through Pipeboard (`pipeboard.py`), whose page
+    # returns the person to the page they left, which then syncs
+
+    @app.get("/v1/projects/{project_id}/ads")
+    def list_ads(project_id: str, who: Who) -> dict[str, Any]:
+        return {"ads": service().ads(who, project_id)}
+
+    @app.post("/v1/projects/{project_id}/ads/sync")
+    def sync_ads(project_id: str, who: Who) -> dict[str, Any]:
+        return {"ads": service().sync_ads(who, project_id)}
+
+    @app.post("/v1/projects/{project_id}/ads/{platform}/connect")
+    def ads_connect(project_id: str, platform: str, body: Connect, who: Who) -> dict[str, str]:
+        return {"url": service().ads_connect(who, project_id, platform, body.return_to)}
+
+    @app.delete("/v1/projects/{project_id}/ads/{ad_id}", status_code=204)
+    def disconnect_ad(project_id: str, ad_id: str, who: Who) -> Response:
+        service().disconnect_ad(who, project_id, ad_id)
         return Response(status_code=204)
 
     # The operator's admin page, only where the deployment sets its password (`admin.py`)

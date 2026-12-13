@@ -22,6 +22,15 @@
  * (`connectHosted`), which comes back to the studio; the Socials panel finishes that return. The
  * same step reconnects an account its network stopped taking posts from.
  *
+ * Under the networks is the Ads group: the catalog's ad platforms (`ads` in `catalog.json`; none
+ * where it lists none), Meta Ads and Google Ads, each a tile that can be chosen where the server
+ * connects it through the ads service (`Health.ads` naming `pipeboard`) and says "Soon" otherwise.
+ * A platform's step is the same hosted step (`HostedWay`), saying in plain words what the person
+ * is agreeing to: they sign in with Facebook or Google on a secure page Pipeboard runs, Moody never
+ * sees their password, the agent asks before it changes a campaign or spends money, and the spend is
+ * billed by Meta or Google to their own ad account. Its button leaves for that page
+ * (`connectAd` in `useAds.ts`); the Socials panel finishes the return.
+ *
  * Discord's step offers what the server can do (`Health.socials`). Where it has a Discord
  * application (`oauth`), one button sends the person to Discord's own page, where they pick a server
  * and a channel and Moody gets to post there and nowhere else; a quiet "Paste a webhook instead"
@@ -43,13 +52,15 @@
  * right column is doing: folded away, or behind the conversation on a narrow screen.
  * @module
  */
-import { useEffect, useId, useRef, useState, type RefObject, type SubmitEvent } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject, type SubmitEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Check, ChevronDown, Send } from 'lucide-react';
 import { Dialog } from '../components/Dialog';
 import {
   ApiError,
+  isAdPlatform,
   isHostedNetwork,
+  type AdPlatform,
   SOCIAL_NAME_LIMIT,
   type Health,
   type HostedNetwork,
@@ -57,10 +68,19 @@ import {
   type SocialTest,
   type SocialWay,
 } from '../lib/api';
-import { brand, catalog, findSocialNetwork, type SocialNetwork } from '../lib/catalog';
+import {
+  adPlatforms,
+  brand,
+  catalog,
+  findAdPlatform,
+  findSocialNetwork,
+  type AdPlatformEntry,
+  type SocialNetwork,
+} from '../lib/catalog';
 import { cx } from '../lib/cx';
 import { ErrorNotice, Notice } from './Notice';
 import { SocialMark } from './SocialMarks';
+import type { Ads } from './useAds';
 import { postsAs, type Socials } from './useSocials';
 
 /** The network with a step of its own. */
@@ -68,6 +88,18 @@ const DISCORD = 'discord';
 
 /** The way the networks of the hosted sign-in page are connected. */
 const HOSTED_WAY = 'upload-post';
+
+/** The ads service whose hosted page connects an ad platform, as the person is told its name. */
+const ADS_SERVICE = 'Pipeboard';
+
+/** The way the ads service connects an ad platform, as `Health.ads` names it. */
+const ADS_WAY = 'pipeboard';
+
+/** For each ad platform, what the person signs in with on the ads service's page, and who bills the spend. */
+const AD_SIGN_IN: Readonly<Record<AdPlatform, { with: string; biller: string }>> = {
+  meta: { with: 'Facebook', biller: 'Meta' },
+  google: { with: 'Google', biller: 'Google' },
+};
 
 /** What stops people connecting a hosted network, said before they leave for it, where something does. */
 const HOSTED_REQUIREMENT: Readonly<Partial<Record<HostedNetwork, string>>> = {
@@ -82,6 +114,8 @@ export type ConnectStart =
   | { step: 'discord'; failed: boolean }
   /** A hosted network's way in, to connect an account or to sign in to one again. */
   | { step: 'hosted'; network: HostedNetwork; reconnect: boolean }
+  /** An ad platform's way in, to connect its accounts or to sign in to them again. */
+  | { step: 'ad'; platform: AdPlatform; reconnect: boolean }
   /** A social connected, by its identifier. */
   | { step: 'connected'; id: string };
 
@@ -93,6 +127,8 @@ interface ConnectSocialDialogProps {
   onClose: () => void;
   /** The project's socials, which a step connects to and reads. */
   socials: Socials;
+  /** The project's ad accounts, which a platform's step connects. */
+  ads: Ads;
   /** What the control plane can do, or `null` until it answers, when only the manual steps are offered. */
   health: Health | null;
 }
@@ -103,12 +139,12 @@ interface ConnectSocialDialogProps {
  * @param props The component's props.
  * @returns The dialog, in a portal.
  */
-export function ConnectSocialDialog({ start, onClose, socials, health }: ConnectSocialDialogProps) {
+export function ConnectSocialDialog({ start, onClose, socials, ads, health }: ConnectSocialDialogProps) {
   const titleId = useId();
   return createPortal(
     <Dialog open={start !== null} onClose={onClose} labelledBy={titleId}>
       {start === null ? null : (
-        <Steps titleId={titleId} start={start} socials={socials} health={health} onDone={onClose} />
+        <Steps titleId={titleId} start={start} socials={socials} ads={ads} health={health} onDone={onClose} />
       )}
     </Dialog>,
     document.body,
@@ -159,6 +195,8 @@ interface StepsProps {
   start: ConnectStart;
   /** The project's socials. */
   socials: Socials;
+  /** The project's ad accounts. */
+  ads: Ads;
   /** What the control plane can do. */
   health: Health | null;
   /** Closes the dialog. */
@@ -171,7 +209,7 @@ interface StepsProps {
  * @param props The component's props.
  * @returns The step.
  */
-function Steps({ titleId, start, socials, health, onDone }: StepsProps) {
+function Steps({ titleId, start, socials, ads, health, onDone }: StepsProps) {
   const [step, setStep] = useState<ConnectStart>(start);
   if (step.step === 'networks') {
     return (
@@ -181,6 +219,26 @@ function Steps({ titleId, start, socials, health, onDone }: StepsProps) {
         onPick={(network) => {
           setStep(isHostedNetwork(network) ? { step: 'hosted', network, reconnect: false } : { step: 'discord', failed: false });
         }}
+        onPickAd={(platform) => {
+          setStep({ step: 'ad', platform, reconnect: false });
+        }}
+      />
+    );
+  }
+  if (step.step === 'ad') {
+    return (
+      <AdStep
+        titleId={titleId}
+        platform={step.platform}
+        reconnect={step.reconnect}
+        ads={ads}
+        onBack={
+          step.reconnect
+            ? undefined
+            : () => {
+                setStep({ step: 'networks' });
+              }
+        }
       />
     );
   }
@@ -255,18 +313,43 @@ interface NetworksProps {
   health: Health | null;
   /** Goes on to the step of the network chosen, by its identifier. */
   onPick: (network: string) => void;
+  /** Goes on to the step of the ad platform chosen. */
+  onPickAd: (platform: AdPlatform) => void;
 }
 
 /**
- * Renders the networks as a grid of tiles.
+ * Whether an ad platform can be chosen here: one this page connects, that the server connects
+ * through the ads service, or, while its health is unknown, that the catalog offers.
+ *
+ * @param platform The catalog's platform.
+ * @param health What the control plane can do.
+ * @returns The platform, where its tile can be chosen, else `null`.
+ */
+function adConnectable(platform: AdPlatformEntry, health: Health | null): AdPlatform | null {
+  const id = platform.id;
+  if (!isAdPlatform(id)) {
+    return null;
+  }
+  if (health === null) {
+    return platform.status === 'available' ? id : null;
+  }
+  const ways = Object.hasOwn(health.ads, id) ? health.ads[id] : undefined;
+  return ways?.includes(ADS_WAY) === true ? id : null;
+}
+
+/**
+ * Renders the networks as a grid of tiles, and the ad platforms under them.
  *
  * @param props The component's props.
  * @returns The step.
  */
-function Networks({ titleId, health, onPick }: NetworksProps) {
+function Networks({ titleId, health, onPick, onPickAd }: NetworksProps) {
   const first = useRef<HTMLButtonElement>(null);
+  const adsTitleId = useId();
   useFirstFocus(first);
-  const firstHere = catalog.socials.find((network) => connectable(network, health))?.id;
+  const firstHere =
+    catalog.socials.find((network) => connectable(network, health))?.id ??
+    adPlatforms.find((platform) => adConnectable(platform, health) !== null)?.id;
   return (
     <div>
       <h2 id={titleId} className="display pr-10 text-[1.6rem]">
@@ -304,6 +387,137 @@ function Networks({ titleId, health, onPick }: NetworksProps) {
           );
         })}
       </ul>
+      {adPlatforms.length === 0 ? null : (
+        <section aria-labelledby={adsTitleId} className="mt-6">
+          <h3 id={adsTitleId} className="text-sm font-semibold">
+            Ads
+          </h3>
+          <p className="mt-0.5 text-xs text-faint">Where this project&rsquo;s agent reads and runs your campaigns.</p>
+          <ul className="mt-3 grid auto-rows-fr grid-cols-3 gap-2">
+            {adPlatforms.map((platform) => {
+              const here = adConnectable(platform, health);
+              return (
+                <li key={platform.id}>
+                  <button
+                    ref={platform.id === firstHere ? first : undefined}
+                    type="button"
+                    className="discipline-card h-full w-full items-center justify-center px-2 py-3 text-center"
+                    data-featured={here !== null}
+                    disabled={here === null}
+                    onClick={() => {
+                      if (here !== null) {
+                        onPickAd(here);
+                      }
+                    }}
+                  >
+                    <SocialMark
+                      network={platform.id}
+                      name={platform.name}
+                      className={cx('size-6', here === null ? 'text-muted' : 'text-fg')}
+                    />
+                    <span className="text-[0.8125rem] font-semibold tracking-tight">{platform.name}</span>
+                    {here === null ? <span className="text-[0.6875rem] text-faint">Soon</span> : null}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** Props of {@link HostedWay}. */
+interface HostedWayProps {
+  /** The `id` the heading takes. */
+  titleId: string;
+  /** The mark's identifier: a network's, or an ad platform's. */
+  mark: string;
+  /** What is connected, by name, such as "Instagram" or "Meta Ads". */
+  name: string;
+  /** Whether it signs in again to an account that stopped being reachable. */
+  reconnect: boolean;
+  /** What happens, in a sentence under the heading. */
+  lede: ReactNode;
+  /** The lines under it that the person should know before leaving, none where nothing needs saying. */
+  notes: readonly string[];
+  /** Where the button goes, such as "Continue to Instagram". */
+  onward: string;
+  /** Leaves for the hosted page. Rejects with an `ApiError` where the page cannot be had. */
+  onGo: () => Promise<void>;
+  /** Where the back button goes, as it names it, and the step it goes back to; none where the dialog opened here. */
+  back?: { label: string; onBack: () => void };
+}
+
+/**
+ * Renders a way in through a hosted page, a social network's or an ad platform's: the mark, what
+ * happens, what to know before leaving, and one button that leaves for the page, which comes back
+ * to the studio; it stays here with the refusal where the page cannot be had.
+ *
+ * @param props The component's props.
+ * @returns The step.
+ */
+function HostedWay({ titleId, mark, name, reconnect, lede, notes, onward, onGo, back }: HostedWayProps) {
+  const [going, setGoing] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const onwardButton = useRef<HTMLButtonElement>(null);
+  useFirstFocus(onwardButton);
+
+  /** Leaves for the hosted page; stays here with the refusal where it cannot. */
+  async function go(): Promise<void> {
+    setGoing(true);
+    setError(null);
+    try {
+      await onGo();
+    } catch (failure) {
+      setError(failure);
+      setGoing(false);
+    }
+  }
+
+  return (
+    <div>
+      {back === undefined ? null : (
+        <button type="button" className="btn btn-quiet btn-sm -ml-3 h-8 px-3 text-muted" onClick={back.onBack}>
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          {back.label}
+        </button>
+      )}
+      <h2 id={titleId} className={cx('display flex items-center gap-2.5 pr-10 text-[1.6rem]', back !== undefined && 'mt-2')}>
+        <span className="icon-tile size-9 rounded-xl">
+          <SocialMark network={mark} name={name} className="size-5" />
+        </span>
+        {reconnect ? `Reconnect ${name}` : `Connect ${name}`}
+      </h2>
+      <p className="lede mt-2 text-sm">{lede}</p>
+      {notes.length === 0 ? null : (
+        <ul className="mt-3 space-y-1.5 text-xs leading-relaxed text-faint">
+          {notes.map((note) => (
+            <li key={note} className="flex gap-2">
+              <Check className="mt-0.5 size-3.5 flex-none text-muted" aria-hidden="true" />
+              <span>{note}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <button
+        ref={onwardButton}
+        type="button"
+        className="btn btn-primary mt-5 w-full"
+        disabled={going}
+        onClick={() => {
+          void go();
+        }}
+      >
+        {going ? <span className="spinner" aria-hidden="true" /> : <SocialMark network={mark} name={name} className="size-5" />}
+        {onward}
+      </button>
+      {error === null ? null : (
+        <div className="mt-3">
+          <ErrorNotice error={error} />
+        </div>
+      )}
     </div>
   );
 }
@@ -330,65 +544,69 @@ interface HostedStepProps {
  * @returns The step.
  */
 function HostedStep({ titleId, network, reconnect, socials, onBack }: HostedStepProps) {
-  const [going, setGoing] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  const onward = useRef<HTMLButtonElement>(null);
-  useFirstFocus(onward);
   const name = findSocialNetwork(network)?.name ?? network;
   const requirement = HOSTED_REQUIREMENT[network];
-
-  /** Leaves for the network's sign-in page, which comes back to the studio; stays here with the refusal where it cannot. */
-  async function go(): Promise<void> {
-    setGoing(true);
-    setError(null);
-    try {
-      await socials.connectHosted(network);
-    } catch (failure) {
-      setError(failure);
-      setGoing(false);
-    }
-  }
-
   return (
-    <div>
-      {onBack === undefined ? null : (
-        <button type="button" className="btn btn-quiet btn-sm -ml-3 h-8 px-3 text-muted" onClick={onBack}>
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          All networks
-        </button>
-      )}
-      <h2 id={titleId} className={cx('display flex items-center gap-2.5 pr-10 text-[1.6rem]', onBack !== undefined && 'mt-2')}>
-        <span className="icon-tile size-9 rounded-xl">
-          <SocialMark network={network} name={name} className="size-5" />
-        </span>
-        {reconnect ? `Reconnect ${name}` : `Connect ${name}`}
-      </h2>
-      <p className="lede mt-2 text-sm">
-        You&rsquo;ll sign in to {name} on a secure page, then come right back.
-      </p>
-      {requirement === undefined ? null : <p className="mt-2 text-xs leading-relaxed text-faint">{requirement}</p>}
-      <button
-        ref={onward}
-        type="button"
-        className="btn btn-primary mt-5 w-full"
-        disabled={going}
-        onClick={() => {
-          void go();
-        }}
-      >
-        {going ? (
-          <span className="spinner" aria-hidden="true" />
-        ) : (
-          <SocialMark network={network} name={name} className="size-5" />
-        )}
-        Continue to {name}
-      </button>
-      {error === null ? null : (
-        <div className="mt-3">
-          <ErrorNotice error={error} />
-        </div>
-      )}
-    </div>
+    <HostedWay
+      titleId={titleId}
+      mark={network}
+      name={name}
+      reconnect={reconnect}
+      lede={<>You&rsquo;ll sign in to {name} on a secure page, then come right back.</>}
+      notes={requirement === undefined ? [] : [requirement]}
+      onward={`Continue to ${name}`}
+      onGo={() => socials.connectHosted(network)}
+      back={onBack === undefined ? undefined : { label: 'All networks', onBack }}
+    />
+  );
+}
+
+/** Props of {@link AdStep}. */
+interface AdStepProps {
+  /** The `id` the heading takes. */
+  titleId: string;
+  /** The platform. */
+  platform: AdPlatform;
+  /** Whether it signs in again to accounts the ads service can no longer reach. */
+  reconnect: boolean;
+  /** The project's ad accounts. */
+  ads: Ads;
+  /** Goes back to the networks, where the dialog came from there. */
+  onBack?: () => void;
+}
+
+/**
+ * Renders an ad platform's way in: what happens on the ads service's page, what the person keeps
+ * (their password, the say over each change and each spend, the bill on their own account), and one
+ * button that leaves for that page.
+ *
+ * @param props The component's props.
+ * @returns The step.
+ */
+function AdStep({ titleId, platform, reconnect, ads, onBack }: AdStepProps) {
+  const name = findAdPlatform(platform)?.name ?? platform;
+  const { with: signInWith, biller } = AD_SIGN_IN[platform];
+  return (
+    <HostedWay
+      titleId={titleId}
+      mark={platform}
+      name={name}
+      reconnect={reconnect}
+      lede={
+        <>
+          You&rsquo;ll sign in with {signInWith} on a secure page run by {ADS_SERVICE}, pick the ad accounts to share,
+          then come right back.
+        </>
+      }
+      notes={[
+        `${brand} never sees your ${signInWith} password.`,
+        `This project’s agent reads how your campaigns do, and asks you before it changes a campaign or spends money.`,
+        `Ad spend is billed by ${biller} to your own ad account, not by ${brand}.`,
+      ]}
+      onward={`Continue to ${ADS_SERVICE}`}
+      onGo={() => ads.connect(platform)}
+      back={onBack === undefined ? undefined : { label: 'All networks', onBack }}
+    />
   );
 }
 
