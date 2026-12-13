@@ -295,6 +295,25 @@ class Provider(Protocol):
         """Let go of the connections the provider holds."""
 
 
+async def answer(provider: Provider, request: Request) -> str:
+    """The words a model answers one request with, the provider let go of after.
+
+    For a question asked beside a turn rather than in one, which keeps no
+    conversation and runs no tool: a project's name (`naming.py`), a line for
+    a message sent while the agent works (`replying.py`).
+
+    Raises:
+        ProviderError: The provider did not answer.
+    """
+    try:
+        async for step in provider.stream(request):
+            if isinstance(step, Ended):
+                return "".join(part["text"] for part in step.message["parts"] if part["type"] == "text")
+    finally:
+        await provider.aclose()
+    return ""
+
+
 def priced(model: Model, usage: Usage) -> float:
     """What a request cost in dollars: the provider's own figure, else its tokens at the model's prices and its fees (`Usage.fees_usd`)."""
     if usage.cost_usd is not None:

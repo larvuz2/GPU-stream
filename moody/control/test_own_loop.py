@@ -43,7 +43,7 @@ from own_loop import CUT_OFF, NO_PICTURES, READ_REFUSED, SUMMARY_SYSTEM, located
 from providers import Ended, Request, ToolResultPart, Usage
 from provider_anthropic import FIRST_PARTY_HOST
 from scripted_loop import REQUEST_COST, Reply, ScriptedLoop
-from scripted_provider import ScriptedProvider, failing
+from scripted_provider import REPLY_MARK, ScriptedProvider, failing
 from scripted_provider import reply as scripted
 from service import Sessions
 from test_api import (
@@ -87,7 +87,18 @@ from generation import Fal
 from scripted_fal import ScriptedFal
 from transcript import Transcript
 import turn as turn_module
-from turn import API_FAILURES, CREDITS_STOPPED, OWN_KEY_REFUSED, PICTURE_NOTE, PICTURE_REMINDERS, QUIET_NOTE, QUIET_REMINDERS, QUIET_STEPS, engines_note
+from turn import (
+    ANSWER_FIRST,
+    API_FAILURES,
+    CREDITS_STOPPED,
+    OWN_KEY_REFUSED,
+    PICTURE_NOTE,
+    PICTURE_REMINDERS,
+    QUIET_NOTE,
+    QUIET_REMINDERS,
+    QUIET_STEPS,
+    engines_note,
+)
 
 # Pieces of the system prompts a request is known by: the agent's, a subagent's, and a summary's
 AGENT_PROMPT, RESEARCH, SUMMARY = "You are the Moody agent", "RESEARCH-PROMPT", SUMMARY_SYSTEM[:40]
@@ -451,6 +462,63 @@ def test_a_message_sent_during_a_call_is_read_after_its_results_in_the_same_turn
     assert [part["type"] for part in back] == ["tool_result", "text"] and back[0]["id"] == upsert["id"]
     assert back[1]["text"] == "Make her older", "after the results, in the message that carries them"
     assert transcript(moody, moody.films[MOODY]["id"])[-2]["parts"] == back, "and kept so, as the request sent it"
+
+
+def test_a_model_that_goes_back_to_work_after_reading_a_message_is_held_to_answering_it_first_on_both_loops(moody):
+    client = moody.client
+    upsert = use("library_upsert", section="Characters", name="Mara")
+    unanswered, answered_first = (use("library_upsert", section="Characters", name="Nora") for _ in range(2))
+
+    def scenario(loop: str, model: Loop, film: dict[str, Any]) -> None:
+        until = given_to(moody.model, "Why is it slow?") if loop == CLAUDE_SDK else None
+        queue_on(moody, film["id"], "library", "Why is it slow?", until=until)
+        model.script(
+            reply(say("Saving Mara."), upsert),
+            reply(unanswered),
+            reply(say("The first save is the slow one."), answered_first),
+            reply(say("Both are saved.")),
+        )
+        message(client, film["id"], "Make a film about Mara")
+
+    logs = played(moody, scenario)
+    assert kinds_of(logs[MOODY]) == kinds_of(logs[CLAUDE_SDK]) == [
+        "user_message", "text", "tool_start", "library", "user_message", "tool_end", "message_read",
+        "text", "tool_start", "library", "tool_end", "text", "usage", "turn_end",
+    ], "the call made with no word to the person did not run; it ran once they were answered"
+    for log in logs.values():
+        assert [e["data"]["text"] for e in log if e["kind"] == "text"][1] == "The first save is the slow one."
+    held = moody.provider.requests[2].messages[-1]["parts"][0]
+    assert held["id"] == unanswered["id"] and held["is_error"] and held["content"] == [{"type": "text", "text": ANSWER_FIRST}]
+
+
+def test_the_person_is_told_at_once_that_a_message_sent_during_a_call_arrived_on_both_loops(moody):
+    client = moody.client
+    upsert = use("library_upsert", section="Characters", name="Mara")
+    line = "Got it. I am saving Mara and will look at that right after."
+
+    def scenario(loop: str, model: Loop, film: dict[str, Any]) -> None:
+        moody.provider.script_agent(REPLY_MARK, reply(say(line)))
+        # The call is held until the line is on the log, as a call of minutes would still be running
+        told = lambda: any("reply_to" in row["data"] for row in moody.store.tables["project_events"].values()  # noqa: E731
+                           if row["project_id"] == film["id"])
+        queue_on(moody, film["id"], "library", "Make her older", until=told)
+        model.script(reply(say("Saving Mara."), upsert), reply(say("Older it is.")))
+        message(client, film["id"], "Make a film about Mara")
+
+    logs = played(moody, scenario)
+    assert kinds_of(logs[MOODY]) == kinds_of(logs[CLAUDE_SDK]) == [
+        "user_message", "text", "tool_start", "library", "user_message", "text", "tool_end", "message_read",
+        "text", "usage", "turn_end",
+    ], "the line is written while the call still runs, before the agent reads the message"
+    for log in logs.values():
+        assert log[5]["data"] == {"text": line, "reply_to": log[4]["id"]} and log[8]["data"]["text"] == "Older it is."
+    asked = moody.provider.asked(REPLY_MARK)
+    assert len(asked) == 2 and all(
+        request.model.id == moody.sessions.models.tier(moody.sessions.models.default(), "light").id for request in asked)
+    read = asked[-1].messages[0]["parts"][0]["text"]
+    assert "The person: Make a film about Mara\nYou: Saving Mara." in read and "<message>\nMake her older\n</message>" in read
+    assert "(running for " in read.split("<running>")[1].split("</running>")[0], "it is told what is in flight"
+    assert line not in json.dumps(moody.provider.requests[-1].messages), "the line is no part of the agent's conversation"
 
 
 def test_a_message_to_be_read_at_once_keeps_the_calls_not_begun_from_running_on_both_loops(moody):

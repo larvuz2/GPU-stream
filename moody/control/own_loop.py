@@ -647,7 +647,10 @@ class OwnTurn(BaseTurn):
         the cycle ends, however it ends, are answered with the results they
         have and a note for the rest. The messages the person queued go into
         the agent's next request (`read_queue`), and a reply cut short for one
-        is kept as far as it was written, a step of the turn's.
+        is kept as far as it was written, a step of the turn's. The calls of
+        the agent's first reply after it read one, where that reply says
+        nothing to the person, are answered with why they did not run
+        (`BaseTurn.hold`) rather than run.
         """
         try:
             while True:
@@ -679,9 +682,10 @@ class OwnTurn(BaseTurn):
                 notes = [text_part(CUT_OFF)] if ended.stop == "max_tokens" else []
                 calls = calls_of(reply)
                 if calls:
+                    owed = self.hold(actor.requests) if actor.agent_id is None else None
                     actor.waiting, actor.answered = calls, {}
-                    ends = await self.answer(actor, reply, calls)
-                    answer = results(calls, actor.answered, NOT_RUN_STOPPED)
+                    ends = False if owed else await self.answer(actor, reply, calls)
+                    answer = results(calls, actor.answered, owed or NOT_RUN_STOPPED)
                     answer["parts"] += notes
                     if not ends:
                         answer["parts"] += await self.read_queue(actor)
