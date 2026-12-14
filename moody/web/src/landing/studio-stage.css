@@ -1,0 +1,404 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/* Only the opt-in studio preview loads these styles. */
+.world-hero.studio-hero {
+  min-height: clamp(43rem, 53vw, 67rem);
+  padding: 10rem 1rem;
+  background:
+    radial-gradient(ellipse 32% 58% at 9% 42%, #30234b, transparent),
+    radial-gradient(ellipse 29% 55% at 93% 55%, #183a40, transparent),
+    radial-gradient(ellipse 48% 85% at 50% 55%, #13151d, transparent), #08090d;
+}
+
+.studio-hero::after {
+  background: linear-gradient(transparent 88%, var(--color-ink-950));
+}
+
+.studio-hero .world-copy {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.studio-hero .world-copy > * {
+  width: fit-content;
+  margin-inline: auto;
+  pointer-events: auto;
+}
+
+.studio-hero .world-playback {
+  z-index: 3;
+  bottom: 1.5rem;
+  backdrop-filter: blur(18px);
+}
+
+.studio-stage, .studio-space, .studio-lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.studio-lines {
+  z-index: -3;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  mask-image: radial-gradient(ellipse 40% 65%, transparent 53%, black 76%);
+}
+
+.studio-sparks {
+  animation: studio-drift 9s ease-in-out infinite alternate;
+}
+
+@keyframes studio-drift {
+  from { transform: translate(-18px, 16px); opacity: 0.8; }
+  to { transform: translate(18px, -26px); opacity: 0.35; }
+}
+
+.studio-signal {
+  stroke-dasharray: 1.6 98.4;
+  stroke-linecap: round;
+  stroke-width: 2;
+  filter: drop-shadow(0 0 5px currentColor);
+  animation: studio-send 3.8s linear infinite;
+}
+
+@keyframes studio-send {
+  to { stroke-dashoffset: -100; }
+}
+
+.studio-space {
+  z-index: -2;
+  transform: translate(calc(var(--px) * -11px), calc(var(--py) * -9px));
+  transition: transform 1.25s ease-out;
+}
+
+.studio-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse 36% 45% at 50% 50%, #0d1017 42%, transparent 88%),
+    linear-gradient(#08090d99, transparent 17%, transparent 88%, var(--color-ink-950)),
+    linear-gradient(90deg, #08090d55, transparent 9% 91%, #08090d55);
+}
+
+/* Local vanishing points keep each moving surface in its own lane. */
+.studio-panel {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  translate: -50% -50%;
+  transform: perspective(58vw) rotateY(var(--turn)) rotateZ(var(--tilt));
+  border-radius: clamp(0.45rem, 0.92vw, 1.5rem);
+  background: #10121b;
+  overflow: hidden;
+  box-shadow: 0 1.5vw 3.2vw -0.65vw #03040ae6, 0 0 0 1px #ffffff26;
+  animation: studio-pass var(--dur) var(--delay) ease-in-out infinite;
+}
+
+.studio-panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid #ffffff36;
+  border-radius: inherit;
+  background: linear-gradient(135deg, #ffffff16, transparent 40%);
+}
+
+.studio-panel canvas, .studio-panel img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.studio-panel canvas {
+  background: url('/media/landing/studio-reels.webp') no-repeat;
+  background-size: 600% 400%;
+}
+
+.studio-reel {
+  --near: 1.09;
+  --far: 0.61;
+  --dim: 0.32;
+}
+
+.studio-window {
+  --near: 1.05;
+  --far: 0.84;
+  --dim: 0.56;
+  border-radius: clamp(0.4rem, 0.74vw, 1rem);
+}
+
+@keyframes studio-pass {
+  0%, 100% {
+    z-index: var(--back-layer, 1);
+    opacity: var(--dim);
+    transform: perspective(58vw) translate3d(-4%, 14%, -7vw) rotateY(calc(var(--turn) * 1.4)) rotateZ(var(--tilt)) scale(var(--far));
+  }
+  30% {
+    z-index: 6;
+    opacity: 1;
+    transform: perspective(58vw) translate3d(3%, -2%, 2vw) rotateY(var(--turn)) rotateZ(var(--tilt)) scale(var(--near));
+  }
+  48% {
+    z-index: 7;
+    opacity: 1;
+    transform: perspective(58vw) translate3d(-3%, -6%, 2vw) rotateY(calc(var(--turn) * 0.8)) rotateZ(calc(var(--tilt) * 0.6)) scale(var(--near));
+  }
+  77% {
+    z-index: var(--back-layer, 2);
+    opacity: calc(var(--dim) + 0.11);
+    transform: perspective(58vw) translate3d(7%, -13%, -4vw) rotateY(calc(var(--turn) * 1.2)) rotateZ(var(--tilt)) scale(var(--far));
+  }
+}
+
+.studio-window video {
+  position: absolute;
+  width: 35.5%;
+  left: 36.1%;
+  top: 9.6%;
+  height: 32%;
+  object-fit: cover;
+}
+
+.studio-playhead {
+  position: absolute;
+  left: 14%;
+  top: 14%;
+  height: 78%;
+  width: 1px;
+  background: #ebffd5;
+  box-shadow: 0 0 5px 1px #cdf8868c;
+  animation: studio-scrub 8s linear infinite;
+}
+
+.studio-playhead::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  border: 2.5px solid transparent;
+  border-top-color: #fff;
+}
+
+.studio-panel:is([data-tool='edit'], [data-tool='timeline']) .studio-playhead {
+  top: 67%;
+  left: 44%;
+  height: 28%;
+  animation-duration: 5s;
+}
+
+@keyframes studio-scrub {
+  to { transform: translateX(8vw); }
+}
+
+.studio-track {
+  position: absolute;
+  left: min(4%, max(1%, 23vw - 15rem));
+  top: 67%;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem;
+  border-radius: 1rem;
+  border: 1px solid #ffffff38;
+  background: #161622dd;
+  box-shadow: 0 1.2rem 2.2rem #0008;
+  backdrop-filter: blur(18px);
+  pointer-events: auto;
+  transform: perspective(50rem) rotateY(13deg) rotateZ(3deg);
+  transition: border-color 0.3s, background 0.3s;
+}
+
+.studio-track:is(:hover, :focus-within) {
+  border-color: #ffffff85;
+  background: #20202df2;
+}
+
+.studio-track button {
+  display: grid;
+  place-items: center;
+  height: 2.8rem;
+  min-width: 1.75rem;
+  position: relative;
+}
+
+.studio-track img {
+  width: 2.8rem;
+  height: 2.8rem;
+  object-fit: cover;
+  border-radius: 0.5rem;
+  filter: brightness(0.66);
+}
+
+.studio-track button:hover {
+  color: var(--color-lime);
+}
+
+.studio-track svg {
+  position: absolute;
+  filter: drop-shadow(0 1px 4px black);
+}
+
+.studio-song {
+  width: clamp(7.5rem, 9vw, 10rem);
+  font-size: 0.8rem;
+  font-weight: 560;
+}
+
+.studio-wave {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  height: 1.18rem;
+  margin-top: 0.2rem;
+}
+
+.studio-wave i {
+  flex: 1;
+  border-radius: 2px;
+  background: #b19aff;
+  animation: studio-meter 1.2s ease-in-out infinite alternate;
+}
+
+.studio-track[data-playing='true'] i {
+  background: var(--color-lime);
+  animation-duration: 0.48s;
+}
+
+@keyframes studio-meter {
+  from { transform: scaleY(0.35); }
+  to { transform: scaleY(1.13); }
+}
+
+.studio-stage[data-paused='true'] * {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-stage * {
+    animation: none;
+    transition: none;
+  }
+}
+
+@media (min-width: 961px) and (max-width: 1140px) {
+  .studio-track {
+    top: 71%;
+    gap: 0.28rem;
+    padding: 0.42rem;
+  }
+}
+
+@media (min-width: 1980px) {
+  .studio-panel {
+    max-width: calc(var(--w) * 0.8);
+  }
+}
+
+/* On narrow screens, arrange the films into two shallow arcs above and below the form. */
+@media (max-width: 960px) {
+  .world-hero.studio-hero {
+    --band: clamp(10.25rem, 33vw, 14rem);
+    padding-block: var(--band) calc(var(--band) + 2.4rem);
+    min-height: 0;
+    background: radial-gradient(ellipse 75% 44% at 35% 0%, #322a46, transparent),
+      radial-gradient(ellipse 85% 42% at 72% 100%, #164044, transparent), #0d1017;
+  }
+
+  .studio-stage::after {
+    background: linear-gradient(#08090d44, transparent 9%, #0d1017 var(--band),
+      #0d1017 calc(100% - var(--band) - 2.4rem), transparent 86%, var(--color-ink-950));
+  }
+
+  .studio-lines {
+    display: none;
+  }
+
+  .studio-space {
+    transform: none;
+  }
+
+  .studio-panel {
+    --unit: min(1vw, 6px);
+    --near: 1;
+    --far: 0.76;
+    --turn: 12deg;
+    top: calc(var(--band) * var(--level));
+    width: calc(var(--unit) * var(--size));
+    left: calc(var(--pos) * 1%);
+  }
+
+  .studio-panel:nth-child(even) {
+    --turn: -12deg;
+  }
+
+  .studio-reel:nth-child(even),
+  .studio-panel:is([data-tool='paint'], [data-tool='audio'], [data-tool='timeline']) {
+    top: calc(100% - var(--band) * var(--level));
+  }
+
+  .studio-panel[data-tool='audio'], .studio-panel[data-tool='edit'] {
+    --far: 0.93;
+    --dim: 0.79;
+    --back-layer: 6;
+  }
+
+  .studio-panel[data-tile='0'] { --pos: 15; --level: 0.45; --size: 19; }
+  .studio-panel[data-tile='1'] { --pos: 9; --level: 0.74; --size: 18; }
+  .studio-panel[data-tile='2'] { --pos: 41; --level: 0.18; --size: 13; }
+  .studio-panel[data-tile='3'] { --pos: 57; --level: 0.42; --size: 13; }
+  .studio-panel[data-tile='4'] { --pos: 2; --level: 0.3; --size: 13; }
+  .studio-panel[data-tile='5'] { --pos: 30; --level: 0.69; --size: 12; }
+  .studio-panel[data-tile='6'] { --pos: 61; --level: 0.12; --size: 13; }
+  .studio-panel[data-tile='7'] { --pos: 86; --level: 0.77; --size: 17; }
+  .studio-panel[data-tile='8'] { --pos: 83; --level: 0.39; --size: 17; }
+  .studio-panel[data-tile='9'] { --pos: 72; --level: 0.8; --size: 15; }
+  .studio-panel[data-tile='10'] { --pos: 96; --level: 0.47; --size: 16; }
+  .studio-panel[data-tile='11'] { --pos: 99; --level: 0.5; --size: 17; }
+  .studio-panel[data-tile='12'] { --pos: 50; --level: 0.09; --size: 12; }
+  .studio-panel[data-tile='13'] { --pos: 46; --level: 0.75; --size: 13; }
+  .studio-panel[data-tile='14'] { --pos: 27; --level: 0.21; --size: 12; }
+  .studio-panel[data-tile='15'] { --pos: 4; --level: 0.25; --size: 14; }
+  .studio-panel[data-tile='16'] { --pos: 76; --level: 0.16; --size: 13; }
+  .studio-panel[data-tile='17'] { --pos: 18; --level: 0.81; --size: 15; }
+  .studio-panel[data-tile='18'] { --pos: 1; --level: 0.73; --size: 19; }
+  .studio-panel[data-tile='19'] { --pos: 72; --level: 0.44; --size: 14; }
+  .studio-panel[data-tile='20'] { --pos: 55; --level: 0.4; --size: 12; }
+  .studio-panel[data-tile='21'] { --pos: 35; --level: 0.25; --size: 12; }
+  .studio-panel[data-tile='22'] { --pos: 66; --level: 0.35; --size: 15; }
+  .studio-panel[data-tile='23'] { --pos: 47; --level: 0.32; --size: 13; }
+  .studio-panel[data-tool='edit'] { --pos: 33; --level: 0.51; --size: 36; }
+  .studio-panel[data-tool='audio'] { --pos: 33; --level: 0.7; --size: 40; }
+  .studio-panel[data-tool='paint'] { --pos: 85; --level: 0.57; --size: 34; }
+  .studio-panel[data-tool='model'] { --pos: 69; --level: 0.54; --size: 33; }
+  .studio-panel[data-tool='anime'] { --pos: 87; --level: 0.58; --size: 20; }
+  .studio-panel[data-tool='cinema'] { --pos: 12; --level: 0.49; --size: 19; }
+  .studio-panel[data-tool='project'] { --pos: 32; --level: 0.12; --size: 23; }
+  .studio-panel[data-tool='timeline'] { --pos: 59; --level: 0.92; --size: 22; }
+
+  .studio-track {
+    left: 50%;
+    top: auto;
+    bottom: 2rem;
+    transform: translateX(-50%);
+  }
+
+  .studio-hero .world-playback {
+    bottom: 2.75rem;
+  }
+}
+
+@media (max-width: 365px) {
+  .studio-track {
+    left: 43%;
+    gap: 0.38rem;
+  }
+}
