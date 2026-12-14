@@ -120,7 +120,7 @@ TURN_KINDS = ("tool_start", "tool_end", "agent", "error", "turn_end", "engine")
 GENERATORS = ("generate_image", "generate_video", "generate_audio", "fal_run")
 # The tools that spend: the generators, and a treg call or a call to a connected service, whose result reports what
 # the service charged where it says
-SPENDERS = (*GENERATORS, "treg_call", "connector_call")
+SPENDERS = (*GENERATORS, "treg_call", "brand_kit", "connector_call")
 # The estimate a generation's summary ended with before its `tool_end` carried `cost_usd`, or a treg call's charge
 GENERATION_COST = re.compile(r"(?<!under )\$(\d+(?:\.\d+)?)")
 # The connector of the tools that drive an engine without naming its app
@@ -134,7 +134,7 @@ CONNECTORS: dict[str, str] = {
     "unreal_assets": "github",
     "web_search": "web",
     "web_fetch": "web",
-    **{name: "treg" for name in ("treg_search", "treg_tool", "treg_call")},
+    **{name: "treg" for name in ("treg_search", "treg_tool", "treg_call", "brand_kit")},
     **{name: "connectors" for name in ("connectors", "connector_call")},
     "social_post": "socials",
     "ads": "ads",

@@ -563,27 +563,37 @@ class Treg:
             return self.answered(self.http.get(f"/call/{how['fetch']}", params={fetching.get("name") or "id": value}, headers=headers))
         return dig(settled, str(how.get("path") or "output"))
 
-    def download(self, url: str, limit_bytes: int, sent: list[str]) -> tuple[bytes, str]:
+    def download(
+        self, url: str, limit_bytes: int, sent: list[str], hosts: frozenset[str] | None = None
+    ) -> tuple[bytes, str]:
         """A result's file and its content type, fetched as the module docblock says: a plain address over HTTPS first.
+
+        `hosts`, where given, are the only hosts the file and every redirect
+        of it may be fetched from, over HTTPS alone (a brand's files, from
+        their provider's media host: `brand.MEDIA_HOSTS`).
 
         Raises:
             TooLarge: the file is larger than `limit_bytes`; nothing of it is kept.
-            NotFetched: an address that is not a web address, not public, or one the call sent; a redirect too many;
-                or a host that did not hand the file over either way.
+            NotFetched: an address that is not a web address, not public, one the call sent, or off `hosts`; a
+                redirect too many; or a host that did not hand the file over either way.
         """
-        if url.startswith("http://") and url not in sent:
+        if url.startswith("http://") and url not in sent and hosts is None:
             try:
                 return self.fetched("https://" + url[len("http://") :], limit_bytes, sent)
             except NotFetched:
                 pass
-        return self.fetched(url, limit_bytes, sent)
+        return self.fetched(url, limit_bytes, sent, hosts)
 
-    def fetched(self, url: str, limit_bytes: int, sent: list[str]) -> tuple[bytes, str]:
+    def fetched(
+        self, url: str, limit_bytes: int, sent: list[str], hosts: frozenset[str] | None = None
+    ) -> tuple[bytes, str]:
         """A file at one address, following its redirects, each held to the rules `download` names."""
         for _ in range(REDIRECTS_MOST + 1):
             parts = urlsplit(url)
             if parts.scheme not in ("https", "http") or not parts.hostname or url in sent or not public(parts.hostname, self.resolve):
                 raise NotFetched(f"{parts.hostname or 'an address'} is not a public address a result is fetched from")
+            if hosts is not None and (parts.scheme != "https" or parts.hostname.lower() not in hosts):
+                raise NotFetched(f"{parts.hostname} is not a host these files are fetched from")
             name = parts.path.rsplit("/", 1)[-1] or "a file"
             try:
                 with self.files.stream("GET", url) as response:

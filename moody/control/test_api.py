@@ -3331,7 +3331,7 @@ def test_the_agent_works_through_its_tools_and_its_conversation_is_one_session_i
     assert "Kind: Film & TV" in said(requests[0])[1], "which kind the project is, is its state: it can be chosen after the project is made"
     assert "SKILL-TEXT" not in prompt, "no skill's text is in the prompt: the loop loads one when the work calls for it"
     assert all(r["system"] == requests[0]["system"] for r in requests)
-    assert requests[0]["tools"] == ["Agent", "WebSearch", "WebFetch", "Skill", "Read", *(f"{PREFIX}{name}" for name in TOOL_NAMES if name != "ads")]
+    assert requests[0]["tools"] == ["Agent", "WebSearch", "WebFetch", "Skill", "Read", *(f"{PREFIX}{name}" for name in TOOL_NAMES if name not in ("ads", "brand_kit"))]
     words, state = said(requests[0])
     assert words == "Make a film about Mara" and "Library sections: Characters, Environments, Props" in state
     assert "What was said in this project before" not in state, "a project's first turn has nothing before it"
@@ -5972,7 +5972,7 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
         "unreal_assets", "unreal_projects", "fal_models", "fal_model", "catalog_search", "video_styles", "treg_search", "treg_tool",
         "connectors"}
     assert [name for name, definition in SPECS.items() if definition["main_only"]] == [
-        "ask_user", "game_character", "game_set", "game_world", "game_prop", "catalog_add", "game_script", "show_ui", "artifact", "shader_check",
+        "ask_user", "game_character", "game_set", "game_world", "game_prop", "catalog_add", "game_script", "brand_kit", "show_ui", "artifact", "shader_check",
         "github_pr", "github_merge", "social_post", "ads", "unreal_templates"]
     fewer = tmp_path / "catalog.json"
     fewer.write_text(json.dumps({**CATALOG.data, "activities": [a for a in CATALOG.data["activities"] if a["id"] != "creating"]}))
@@ -5984,7 +5984,7 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
     model.script(reply(say("Hello.")))
     message(client, film["id"], "Hi")
     served = model.clients[0].tools
-    assert list(served) == [f"{PREFIX}{name}" for name in TOOL_NAMES if name != "ads"], "ads only where Pipeboard's key is set"
+    assert list(served) == [f"{PREFIX}{name}" for name in TOOL_NAMES if name not in ("ads", "brand_kit")], "ads only where Pipeboard's key is set, brand_kit only where treg is"
     listing, stopping = served[f"{PREFIX}library_list"], served[f"{PREFIX}engine_stop"]
     assert listing["inputSchema"] == SPECS["library_list"]["input_schema"] and listing["description"] == SPECS["library_list"]["description"]
     assert listing["annotations"]["readOnlyHint"] is True and stopping["annotations"]["readOnlyHint"] is False

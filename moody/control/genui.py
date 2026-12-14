@@ -890,14 +890,17 @@ class MediaRequest:
     path: str | None = None
     # Which of an entry's files, or what the engine's file is, where the name's ending does not say
     kind: str | None = None
+    # One of an entry's files by its name in the entry (`logo-light.svg`), in place of its newest of a kind
+    file: str | None = None
 
 
 def media_requests(catalog: UiCatalog, items: Any) -> list[MediaRequest]:
     """What a card's `media` asks for, each file under the name its components use.
 
-    A file is a library entry by its `tag`, or an engine's file by
-    `engine_id` and `path`. Its name is given, or is the tag without its `@`,
-    or the file's name without its ending.
+    A file is a library entry by its `tag`, one of its files by its `file`
+    name where given, or an engine's file by `engine_id` and `path`. Its
+    name is given, or is the entry's file's name or the engine's file's name
+    without its ending, or the tag without its `@`.
 
     Raises:
         Invalid: for an item that is neither, more files than a card may carry, or two under one name.
@@ -925,8 +928,8 @@ def media_requests(catalog: UiCatalog, items: Any) -> list[MediaRequest]:
                 f'{where} should be an object: {{"tag": "@mara"}} for a library entry, or {{"engine_id": "...", "path": "..."}} for an engine\'s file.'
             )
             continue
-        tag, engine_id, path, kind = (
-            item.get(field) for field in ("tag", "engine_id", "path", "kind")
+        tag, engine_id, path, kind, file = (
+            item.get(field) for field in ("tag", "engine_id", "path", "kind", "file")
         )
         from_library = isinstance(tag, str) and bool(tag.strip("@ "))
         from_engine = (
@@ -940,7 +943,10 @@ def media_requests(catalog: UiCatalog, items: Any) -> list[MediaRequest]:
                 f'{where} should name one file: a library entry by "tag", or an engine\'s file by "engine_id" and "path".'
             )
             continue
-        stem = tag.strip("@ ") if from_library else PurePosixPath(path).stem
+        if file is not None and not (from_library and isinstance(file, str) and file.strip()):
+            problems.append(f'{where}.file names one of a library entry\'s files by its name, beside its "tag".')
+            continue
+        stem = (PurePosixPath(file).stem if file else tag.strip("@ ")) if from_library else PurePosixPath(path).stem
         name = item.get(
             "name", re.sub(r"[^a-z0-9_-]+", "-", stem.lower()).strip("-")[:48]
         )
@@ -964,6 +970,7 @@ def media_requests(catalog: UiCatalog, items: Any) -> list[MediaRequest]:
                     engine_id if from_engine else None,
                     path if from_engine else None,
                     kind,
+                    file,
                 )
             )
     if problems:
@@ -1189,8 +1196,9 @@ def properties(catalog: UiCatalog) -> dict[str, Any]:
             "type": "array",
             "description": f"The files the card shows, up to {limits['media']}, which components name by `name` and an html "
             'card reads from `moody.media`: {"tag": "@mara"} for a library entry\'s picture (its `kind` picks another of its '
-            'files), or {"engine_id": "...", "path": "previews/frame.png"} for a file an engine wrote in the project\'s '
-            "folder. `name` is the tag without its @, or the file's name without its ending, unless given.",
+            'files, and `file` one by its name, like {"tag": "@brand", "file": "logo-light.svg"}), or {"engine_id": "...", '
+            '"path": "previews/frame.png"} for a file an engine wrote in the project\'s folder. `name` is the tag without '
+            "its @, or the file's name without its ending, unless given.",
             "items": {
                 "type": "object",
                 "properties": {
@@ -1198,6 +1206,7 @@ def properties(catalog: UiCatalog) -> dict[str, Any]:
                     "tag": {"type": "string"},
                     "engine_id": {"type": "string"},
                     "path": {"type": "string"},
+                    "file": {"type": "string"},
                     "kind": {
                         "type": "string",
                         "enum": [*catalog.data["media_kinds"], "file"],

@@ -40,12 +40,18 @@ them, nothing more.
 
 ## Right after: show the kit, ask if it is theirs
 
-The tool answers with `{domain, title, colors, fonts, mode, logos, backdrops, fetched_at}`, and
-keeps the logos and backdrops as one library entry, `@brand`. Look at the logos yourself first
-(`library_look` with `each` up to the number of files), so you know which is the full logo,
-which the mark alone, and which reads on light or dark. To show or place one logo, bring the
-entry to your workspace with `engine_import` (`tags: ["@brand"]`), which copies each file to
-`library/brand/NN-<name>` and answers with the paths; find each logo there by its `file`.
+The tool answers with the kit under `kit`: `{domain, title, colors, fonts, mode, tag, logos,
+backdrops, fetched_at}`. It keeps the logos and backdrops as one library entry, named by the
+kit's `tag` (`@brand`, or `@brand-2` where that tag was taken: use the tag the kit gives). Each
+logo carries its `file` (a name such as `logo-light.svg` or `icon-dark.png`), its `kind` (logo or
+icon), its `mode`, and `imported_as`. Look at the logos yourself first (`library_look` with `each`
+up to the number of files), so you know which is the full logo, which the mark alone, and which
+reads on light or dark. A card shows one of them straight from the library as
+`{"tag": "@brand", "file": "logo-light.svg"}`. To place one in a piece of work, bring the entry
+to your workspace with `engine_import` (`tags: ["@brand"]`), which copies each file to the path
+its `imported_as` gives; use that path, do not build one. A logo may be an SVG: where a tool
+takes only a raster picture as a reference, use a PNG logo of the kit, or make a PNG of the SVG
+on a machine first.
 
 Then one card, before any concept: the palette as `swatches` with each color's name and its
 role where the kit gives one (accent, background, text), the logos to pick from, the fonts named
@@ -71,9 +77,9 @@ brand? Anything to correct?"
      "placeholder": "The yellow is only for sale banners"}]},
   "submit": "Use this brand",
   "waits": true,
-  "media": [{"name": "logo_full", "engine_id": "workspace", "path": "library/brand/01-logo-full.png"},
-            {"name": "logo_white", "engine_id": "workspace", "path": "library/brand/02-logo-white.png"},
-            {"name": "mark", "engine_id": "workspace", "path": "library/brand/03-mark.png"}]
+  "media": [{"name": "logo_full", "tag": "@brand", "file": "logo-light.svg"},
+            {"name": "logo_white", "tag": "@brand", "file": "logo-dark.svg"},
+            {"name": "mark", "tag": "@brand", "file": "icon-dark.png"}]
 }
 ```
 
