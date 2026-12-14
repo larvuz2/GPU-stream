@@ -240,4 +240,36 @@ check('a card that delivers a video is the newest version, ahead of the rough cu
   expect(tuned.length === 1, 'a card with an input is no delivery');
 });
 
+/**
+ * A library entry as a `library` event carries it.
+ *
+ * @param id Its identifier.
+ * @param media Its newest file.
+ * @param metadata Its details.
+ * @returns The entry.
+ */
+function entry(id: string, media: Record<string, unknown>, metadata: Record<string, unknown> | null = null): Record<string, unknown> {
+  const at = new Date(0).toISOString();
+  return { id, section: 'Exports', name: id, tag: `@${id}`, description: null, metadata, created_at: at, updated_at: at, media: [media], thumbnail_url: null };
+}
+
+check('a file kept to take away is the answer after the reply, and a picture or a page stays a line', () => {
+  const zip = { kind: 'file', url: '/media/boards.zip', name: 'boards.zip', size: 12_400_000 };
+  const items = buildTranscript(
+    logOf([
+      { kind: 'user_message', data: { text: 'Zip the boards for me.' } },
+      { kind: 'library', data: { asset: entry('boards', zip) } },
+      { kind: 'library', data: { asset: entry('still', { kind: 'image', url: '/media/still.webp', name: 'still.webp' }) } },
+      { kind: 'library', data: { asset: entry('tally', { kind: 'file', url: '/media/tally.html', name: 'tally.html' }, { artifact: true }) } },
+      { kind: 'library', data: { asset: entry('boards', { ...zip, size: 12_500_000 }) } },
+      { kind: 'text', data: { text: 'boards.zip holds the twelve boards.' } },
+      { kind: 'turn_end', data: {} },
+    ]),
+  );
+  const kinds = items.map((item) => item.type);
+  expect(kinds.join(' ') === 'user library library agent files end', `the order is ${kinds.join(' ')}`);
+  const files = items.find((item) => item.type === 'files');
+  expect(files?.assets.length === 1 && files.assets[0]?.media[0]?.size === 12_500_000, 'the file is there once, as it last changed');
+});
+
 console.log(`${String(passed.length)} checks passed:\n${passed.map((name) => `  ${name}`).join('\n')}`);

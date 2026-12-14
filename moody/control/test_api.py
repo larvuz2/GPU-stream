@@ -11417,6 +11417,31 @@ def test_a_short_video_delivered_offers_its_changes_in_a_line_and_its_preview_po
     assert [event["kind"] for event in events(client, film["id"])["events"]].count("ask") == 2, "held back once in a project"
 
 
+def test_a_file_kept_to_take_away_ends_its_turn_on_a_line_not_on_the_next_steps(studio):
+    client, model, launcher = studio.client, studio.model, studio.launcher
+    film = new_project(client)
+    eid = start_engine(studio, film["id"])["id"]
+    launcher.answers += [("stat -c %s ./exports/theme.wav", (0, "9\n")), ("stat -c %s ./exports/boards.zip", (0, "9\n"))]
+    sound = use("library_keep", engine_id=eid, path="exports/theme.wav", save_to={"section": "Sound", "name": "Theme", "tag": "@theme"})
+    after_sound = use("ask_user", question="What next?", options=["A longer theme", "Another instrument"])
+    model.script(reply(sound), reply(after_sound))
+    message(client, film["id"], "Bounce the theme")
+    assert [event["kind"] for event in events(client, film["id"])["events"]].count("ask") == 1, "a sound plays in the chat, so nothing is held"
+
+    archive = use("library_keep", engine_id=eid, path="exports/boards.zip", save_to={"section": "Exports", "name": "Boards", "tag": "@boards"})
+    next_steps = use("ask_user", question="What next?", options=["Another export", "Back to the cut"])
+    model.script(reply(archive), reply(next_steps), reply(say("boards.zip holds the twelve boards as PNG files.")))
+    message(client, film["id"], "Zip the boards for me")
+    assert [event["kind"] for event in events(client, film["id"])["events"]].count("ask") == 1, "the file is the answer"
+    assert not tool_results(model.requests[-2])[archive["id"]].get("is_error")
+    refused = tool_results(model.requests[-1])[next_steps["id"]]
+    assert refused.get("is_error") and refused["content"] == agent_module.FILE_IN_A_LINE
+
+    model.script(reply(archive), reply(next_steps))
+    message(client, film["id"], "Zip them again")
+    assert [event["kind"] for event in events(client, film["id"])["events"]].count("ask") == 2, "held back once in a project"
+
+
 def test_the_agents_prompt_names_each_tier_by_what_it_is_for_and_never_by_its_price(studio):
     client, model = studio.client, studio.model
     film = new_project(client)

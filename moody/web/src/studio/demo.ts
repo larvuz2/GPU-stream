@@ -89,7 +89,8 @@
  * there, as the control plane writes one: a snapshot a few words in, then four a second
  * (`streamedTurn`); `x-post` is that film with an answer that links to the post it put on X, on a
  * line of its own, and, to every message sent there, one that links to it inside a sentence
- * ({@link X_POST_ID}). `decide` is the film
+ * ({@link X_POST_ID}). `export`, `exports`, and `exports-many` are the film with a last turn that
+ * kept files to take away, one, three, and six of them (`demoExport.ts`). `decide` is the film
  * with a third turn under way too: a teaser whose video's usual length is known, three subagents at
  * work beside it, and a question at its end that goes ahead on its recommendation after a minute
  * unless the person acts first, then a card that does the same, playing the teaser as cut above its
@@ -283,6 +284,7 @@ import { demoBilling, demoRate, demoRates, demoTurnCredits } from './demoBilling
 import { demoSecrets } from './demoSecrets';
 import { DEMO_MADE_WITH_IDS, demoMadeWith } from './demoMadeWith';
 import { OWN_VOICE_PROJECT, ownVoiceOpening, ownVoiceProject, ownVoiceTurn } from './demoOwnVoice';
+import { EXPORT_SCENES, exportedAssets, exportTurn } from './demoExport';
 import {
   STYLE_START_PROJECT,
   styleStartOpening,
@@ -2734,7 +2736,8 @@ export function createDemoControlPlane(
         ...(shelf ? [shelfProject(opened)] : []),
         ...demoProjects(opened),
       ];
-  const libraries = new Map<string, Asset[]>([['demo-film', filmLibrary(opened)]]);
+  const exported = exportedAssets(scene === null ? 0 : (EXPORT_SCENES[scene] ?? 0), opened - 2 * MINUTE);
+  const libraries = new Map<string, Asset[]>([['demo-film', [...filmLibrary(opened), ...exported]]]);
   const filmSimulation: Simulation = {
     id: 'demo-engine-1',
     project: 'demo-film',
@@ -2862,6 +2865,9 @@ export function createDemoControlPlane(
   }
   if (scene === 'decide') {
     logs.get('demo-film')?.push(...filmDeciding(opened));
+  }
+  if (exported.length > 0) {
+    logs.get('demo-film')?.push(...exportTurn(exported, opened - 3 * MINUTE));
   }
   if (scene === 'sessions') {
     logs.set('demo-film', [...earlierTurns(opened - 3 * DAY), ...log('demo-film')]);

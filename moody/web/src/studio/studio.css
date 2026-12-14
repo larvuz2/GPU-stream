@@ -4577,6 +4577,58 @@
     white-space: nowrap;
   }
 
+  /*
+   * A file the agent kept for the person to take away (`FileCard.tsx`): a card like a published
+   * page's, whose body opens the entry and whose Download is always in view at its end. Many files
+   * are one card, a row each.
+   */
+  .file-card {
+    display: flex;
+    width: min(100%, 26rem);
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.5rem 0.45rem 0.45rem;
+    border: 1px solid var(--studio-line);
+    border-radius: 0.9rem;
+    background: var(--color-ink-900);
+  }
+
+  .file-card-list {
+    display: block;
+    width: min(100%, 30rem);
+    padding: 0.35rem;
+  }
+
+  .file-card-open {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.2rem;
+    border-radius: 0.6rem;
+    text-align: left;
+    transition: background-color 0.15s ease;
+  }
+
+  .file-card-open:is(:hover, :focus-visible) {
+    background: var(--color-ink-800);
+  }
+
+  .file-card-name {
+    display: block;
+    overflow: hidden;
+    color: var(--color-fg);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .file-card-list .file-card-name {
+    font-weight: 500;
+  }
+
   .artifact-view {
     grid-area: 1 / 3 / 3 / 4;
     z-index: 7;

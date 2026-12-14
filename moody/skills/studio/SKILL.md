@@ -430,6 +430,9 @@ parameter and its value), never a machine, a path, a command, or a tool's name.
   over three minutes, a game, a series) closes on its next steps as `ask_user` options with no
   `recommended`, so nothing more is made until they pick one. A revision, a fix, or an answer is not a delivery: it ends on its result,
   with no question.
+- **A file asked for is the answer.** When the person asks for a file (an export, an archive, a
+  document), keep it with `library_keep`: the chat shows it with its download. End on one short
+  line saying what the file is and what is in it, with no card and no question.
 - **Nothing is claimed that was not seen.** A check that fails (a command that exits with an
   error, a sheet that is not made) is run once more after its error is read, with the cause
   changed where the error names one; if it fails again, look another way (the frames themselves
@@ -452,6 +455,7 @@ a reference writes out whole, as a kind's opening card, is shown as written.
 | A value easier to see than to describe: a look, a crop, a color, a tempo | A card: the thing itself with controls on it |
 | Results the person will explore: versions side by side, a 3D model to turn, a table | A card |
 | A delivery, with what was made for it | A card with nothing to choose, then a short paragraph and the changes in a line (the next steps as `ask_user` after long work) |
+| A file they asked for: an export, an archive, a document | `library_keep`, then one line on what is in it, never a question |
 | A question they asked you | Plain text: the answer first, never a card |
 | A decision of theirs among a few options that words say fully | `ask_user` |
 | Work in progress from an engine, never the finished piece | `preview` |

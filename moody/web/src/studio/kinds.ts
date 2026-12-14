@@ -21,6 +21,12 @@
  * image, and otherwise by the kind of its newest file, which the control plane lists first. An
  * entry with no file yet is a picture still to come, which is what a library entry is first made
  * for: a character, a place, or a product waiting for its reference.
+ *
+ * An entry whose newest file is of the control plane's fourth kind is a file to take away
+ * ({@link takeAway}): the conversation plays or shows no such file where it stands, so a turn that
+ * keeps one answers with it and its download. The control plane reads the same kind to end such a
+ * turn on a line rather than a question (`Agent.delivered` in `moody/control/agent.py`). A page the
+ * agent published is kept as such a file too, but its own card opens it, so it is none.
  * @module
  */
 import type { Asset, Media } from '../lib/api';
@@ -193,4 +199,34 @@ export function entrySound(asset: Asset): Media | undefined {
 export function entryKind(asset: Asset): FileKind {
   const [newest] = asset.media;
   return entryPicture(asset) !== null || newest === undefined ? 'image' : fileKind(newest);
+}
+
+/**
+ * The mark in an entry's details that the control plane gives the entry of a page the agent
+ * published (`ARTIFACT_MARK` in `moody/control/agent.py`).
+ */
+const ARTIFACT_MARK = 'artifact';
+
+/**
+ * The file an entry hands the person to take away: its newest, where that is of the control
+ * plane's `file` kind, one the conversation neither plays nor shows.
+ *
+ * @param asset The entry.
+ * @returns That file, or `undefined` for an entry whose newest file is a picture, a video, or a
+ *   sound, one with no file, and a published page's.
+ */
+export function takeAway(asset: Asset): Media | undefined {
+  const [newest] = asset.media;
+  return newest?.kind === 'file' && asset.metadata?.[ARTIFACT_MARK] !== true ? newest : undefined;
+}
+
+/**
+ * What type of file it is, in the words a file manager uses: its extension in capitals.
+ *
+ * @param media The file.
+ * @returns Text such as `ZIP`, or `null` for a file with no extension.
+ */
+export function typeText(media: Media): string | null {
+  const extension = extensionOf(media);
+  return extension === '' ? null : extension.toUpperCase();
 }

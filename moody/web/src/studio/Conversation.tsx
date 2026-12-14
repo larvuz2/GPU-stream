@@ -25,7 +25,10 @@
  * a card for the newest turn, with the step under way under it while the turn runs, and a folded line
  * for an earlier one. A change the agent made to the library or an engine reads as a line that
  * leads to it; an entry it added to the library reads as one quiet line with the square
- * that stands for the entry (`AssetThumb.tsx`), which opens it. A message just sent shows at once,
+ * that stands for the entry (`AssetThumb.tsx`), which opens it, and the icon that downloads its
+ * newest file. A file a turn kept for the person to take away (an archive, a document) is no such
+ * line but the turn's answer, a card with its download beside the reply (`FileCard.tsx`). A
+ * message just sent shows at once,
  * dimmed until the log has it. One sent while the agent works stands where it was sent, between
  * the agent's entries, dimmed and marked Queued until the agent reads it; then it reads as any
  * other message. One its turn ended without reading, which a turn the person stopped leaves, says
@@ -125,6 +128,8 @@ import { GitHubMark } from './Menu';
 import { foldStretches } from './calls';
 import { CatchingUp, ConnectionNotice } from './Connection';
 import { Countdown, type DecideClock } from './Countdown';
+import { FileCards } from './FileCard';
+import { SaveLink } from './FileLink';
 import { ErrorNotice, Notice } from './Notice';
 import { Placeholder } from './Placeholder';
 import { DisciplineIcon } from '../components/DisciplineIcon';
@@ -1273,6 +1278,12 @@ function Entry({
       );
     case 'library':
       return <LibraryLine asset={item.asset} onOpenAsset={onOpenAsset} />;
+    case 'files':
+      return (
+        <AgentRow first={item.first} entry={item.key}>
+          <FileCards assets={item.assets} onOpenAsset={onOpenAsset} />
+        </AgentRow>
+      );
     case 'engine':
       return <EngineLine engine={item.engine} onShowEngine={onShowEngine} />;
     case 'linked':
@@ -1578,17 +1589,19 @@ interface LibraryLineProps {
 /**
  * Renders the line that says the agent put an asset in the library: a quiet button, set as the
  * agent's reasoning and its calls are, that opens the entry, beside the square that stands for it,
- * its picture or the icon of what it is.
+ * its picture or the icon of what it is, and ended by the icon that downloads its newest file
+ * where it has one.
  *
  * @param props The component's props.
  * @returns The list item.
  */
 function LibraryLine({ asset, onOpenAsset }: LibraryLineProps) {
+  const [newest] = asset.media;
   return (
-    <li className="pl-10">
+    <li className="flex items-center gap-1 pl-10">
       <button
         type="button"
-        className="library-line"
+        className="library-line min-w-0"
         onClick={() => {
           onOpenAsset(asset.id);
         }}
@@ -1602,6 +1615,7 @@ function LibraryLine({ asset, onOpenAsset }: LibraryLineProps) {
           to {asset.section}
         </span>
       </button>
+      {newest === undefined ? null : <SaveLink media={newest} />}
     </li>
   );
 }

@@ -3035,6 +3035,12 @@ CHANGES_IN_A_LINE = (
     "another look, a line, a shot, another length or frame), never a question. Write that line and end your turn."
 )
 CHANGES_HELD = "Changes offered in a line"
+# The same for the next steps asked after a file to take away (an archive, a document, an export) was kept or shown
+FILE_IN_A_LINE = (
+    "This question was not shown: a file the person asked for is the answer. The chat shows it with its download; end "
+    "on one short line saying what the file is and what is in it, never a question. Write that line and end your turn."
+)
+FILE_HELD = "File handed over in a line"
 # What the agent is told, once in a project, before it voices words or makes a story film the person has not been shown,
 # or narrates a video whose look nobody settled (`Agent.words_first`), and the summary the refusal leaves in the log
 WORDS_UNSHOWN = "the exact words this voices"
@@ -3949,10 +3955,11 @@ class Turn:
         self.heard: tuple[int, list[str]] | None = None
         self.story_shown = False
         self.look_open: bool | None = None
-        # Whether the project takes the `cinematic` road, once a check found it does (`Agent.cinematic`), and whether
-        # this turn delivered a video of at most `SHORT_VIDEO_SECONDS` (`Agent.delivered`)
+        # Whether the project takes the `cinematic` road, once a check found it does (`Agent.cinematic`), and what
+        # this turn delivered that ends on a line rather than on the next steps (`Agent.delivered`): the refusal those
+        # steps get and the summary it leaves, for a short video or a file to take away, else `None`
         self.cinematic = False
-        self.delivered_short = False
+        self.delivery: tuple[str, str] | None = None
         # The engines this turn asked to stop, which the end of the turn does not raise as open again
         self.stopping: set[str] = set()
         # The limits a refused call has shown the page this turn (`Agent.limited`), each once, under their own lock, as
@@ -5539,15 +5546,17 @@ class Agent:
         of its own this turn (`Turn.wrote`). A request worded as a question
         ("can you make it warmer?") costs it only a line written first.
 
-        A short video's delivery offers its changes in a line, and asks
-        nothing: the next steps as a question are for long work, where the
-        project goes on. So a question with no recommendation, the shape of
-        the next steps that close a delivery, is sent back
-        (`CHANGES_IN_A_LINE`) in a turn that delivered a video of at most
-        `SHORT_VIDEO_SECONDS` (`Turn.delivered_short`, `delivered`), once in
-        a project (`told_before`). It cannot tell those next steps from
-        another open question asked after such a delivery, which is why it
-        holds one back only once.
+        A short video's delivery offers its changes in a line, and a file
+        the person asked for is the answer, said in a line: neither asks
+        anything, since the next steps as a question are for long work, where
+        the project goes on. So a question with no recommendation, the shape
+        of the next steps that close a delivery, is sent back in a turn that
+        delivered a video of at most `SHORT_VIDEO_SECONDS`
+        (`CHANGES_IN_A_LINE`) or a file to take away (`FILE_IN_A_LINE`)
+        (`Turn.delivery`, `delivered`), once in a project for each
+        (`told_before`). It cannot tell those next steps from another open
+        question asked after such a delivery, which is why it holds one back
+        only once.
 
         Raises:
             Refused: 409 for a second question in one turn, one put before the person's own question
@@ -5574,8 +5583,8 @@ class Agent:
                 "An option's text is only the option: take the words that say it is recommended out of it, and name "
                 "that option in recommended. Ask again.",
             )
-        if recommended is None and turn.delivered_short and not self.told_before(turn, CHANGES_HELD):
-            raise Refused(409, CHANGES_IN_A_LINE, CHANGES_HELD)
+        if recommended is None and turn.delivery is not None and not self.told_before(turn, turn.delivery[1]):
+            raise Refused(409, *turn.delivery)
         turn.asked = True
         asked: dict[str, Any] = {"question": question, "options": options}
         if chosen is not None:
@@ -5599,9 +5608,17 @@ class Agent:
         )
 
     def delivered(self, turn: Turn, kind: str, seconds: Any) -> None:
-        """Note a finished piece the turn put on the person's screen: a video of at most `SHORT_VIDEO_SECONDS` is a short one's delivery."""
+        """Note a finished piece the turn put on the person's screen, by the library's kind of its file (`service.media_kind`).
+
+        A video of at most `SHORT_VIDEO_SECONDS` is a short one's delivery,
+        and a `file` (anything the conversation does not play or show, such
+        as an archive or a document) is one to take away, which the page
+        shows with its download.
+        """
         if kind == "video" and isinstance(seconds, (int, float)) and seconds <= SHORT_VIDEO_SECONDS:
-            turn.delivered_short = True
+            turn.delivery = (CHANGES_IN_A_LINE, CHANGES_HELD)
+        elif kind == "file":
+            turn.delivery = (FILE_IN_A_LINE, FILE_HELD)
 
     # Words shown before they are made
 
@@ -9946,7 +9963,8 @@ class Agent:
         (`service.media_kind`). `entry` is what `keeping_in` found; where it
         is none, the entry `save_to` describes is made now. The `library`
         event puts the entry, as changed, on the person's page, as
-        `library_upsert`'s does.
+        `library_upsert`'s does; a file the page does not play or show is
+        drawn there with its download, as the turn's answer (`delivered`).
 
         Raises:
             Refused: 400 for an empty file, which an export that has not finished leaves.
@@ -9958,14 +9976,16 @@ class Agent:
         row = self.sessions.store_media(turn.project, entry or self.new_entry(turn, save_to), data, content_type, name)
         turn.event("library", {"asset": self.sessions.kept_asset(row)})
         item = row["media"][0]
+        self.delivered(turn, item["kind"], None)
         size = readable_size(len(data))
         answer = {
             "tag": row["tag"],
             "section": row["section"],
             "name": row["name"],
             "kept": {"name": item["name"], "kind": item["kind"], "size": size},
-            "note": "It is the entry's newest media now, and the person sees it in the library. engine_import brings it "
-            "into any app by the entry's tag, one in the person's browser included.",
+            "note": "It is the entry's newest media now, and the person sees it in the library"
+            + (", and in the chat with its download" if item["kind"] == "file" else "")
+            + ". engine_import brings it into any app by the entry's tag, one in the person's browser included.",
         }
         return Result(json.dumps(answer), f"Kept {item['name']} in {row['tag']} ({row['section']}), {size}"[:200])
 

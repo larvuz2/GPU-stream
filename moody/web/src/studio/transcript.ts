@@ -51,6 +51,12 @@
  *   newest few of a turn and folds the ones before them behind one line. A preview that is a
  *   `step` (a look at the work under way, such as a screenshot) is drawn small and never folds,
  *   so it neither counts nor is counted.
+ * - A `library` event whose entry is a file to take away (`takeAway` in `kinds.ts`: an archive, a
+ *   document, any file the conversation does not play or show) is no line of its own: the files a
+ *   turn keeps are one `files` entry, the turn's answer, each entry once as it last changed. It
+ *   stands after the turn's last words written once the first was kept, so it reads with the reply
+ *   that says what is in it, or where the first was kept where no words followed; the steps that
+ *   made it fold above it ({@link withFiles}).
  * - A `turn_end` is an entry of its own (`end`): when the turn ended, how long it took, and its
  *   `usage`, which the control plane writes just before it.
  * - A turn's `plan` events are one entry, however many times the turn wrote the plan, holding the
@@ -89,7 +95,7 @@ import type {
   VersionEdit,
 } from '../lib/api';
 import { cardMedia } from '../lib/api';
-import { fileKind, mediaName } from './kinds';
+import { fileKind, mediaName, takeAway } from './kinds';
 import { retakenShot } from './movie';
 import { CATALOG } from './ui/catalog';
 import { idOf, instantOf, readTree, walk } from './ui/tree';
@@ -231,6 +237,8 @@ export type TranscriptItem =
       first: boolean;
     }
   | { type: 'library'; key: string; asset: Asset }
+  /** The files a turn kept for the person to take away, in the order it kept them; never empty. */
+  | { type: 'files'; key: string; assets: Asset[]; first: boolean }
   | { type: 'engine'; key: string; engine: Session }
   /** A repository linked to the project, whose turn the agent spends saying what it is. */
   | { type: 'linked'; key: string; repo: string }
@@ -293,6 +301,7 @@ const AGENT_TYPES: ReadonlySet<TranscriptItem['type']> = new Set([
   'artifact',
   'preview',
   'plan',
+  'files',
 ]);
 
 /** The kinds of a subagent's events that go in its card. */
@@ -432,6 +441,8 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
   const turnOf: (TurnId | null)[] = [];
   /** Each turn's plan, as it last wrote it, under the key of its first `plan` event. */
   const plans = new Map<TurnId | null, { key: string; items: PlanItem[] }>();
+  /** The files each turn kept to take away, and where the first was kept. */
+  const files = new Map<TurnId | null, TurnFiles>();
   const ended = new Set<TurnId | null>();
   let newestTurn: TurnId | null = null;
 
@@ -719,7 +730,15 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
       case 'library':
         // The sections the agent set show in the library itself; an asset also gets a line here.
         if ('asset' in event.data) {
-          items.push({ type: 'library', key, asset: event.data.asset });
+          const { asset } = event.data;
+          const held = files.get(event.turn_id);
+          if (takeAway(asset) === undefined) {
+            items.push({ type: 'library', key, asset });
+          } else if (held === undefined) {
+            files.set(event.turn_id, { key: `files:${key}`, at: items.length, assets: [asset] });
+          } else {
+            held.assets = [...held.assets.filter((kept) => kept.id !== asset.id), asset];
+          }
         }
         break;
       case 'engine':
@@ -791,7 +810,8 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
     turnOf.fill(event.turn_id, added);
   }
 
-  const placed = withPlans(items, turnOf, plans, newestTurn, ended).filter(
+  const [filed, filedTurns] = withFiles(items, turnOf, files);
+  const placed = withPlans(filed, filedTurns, plans, newestTurn, ended).filter(
     // Prose every block of which came to nothing has nothing to show.
     (item) => !((item.type === 'agent' || item.type === 'thinking') && item.text === '' && !item.streaming),
   );
@@ -806,6 +826,47 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
     }
     return { ...item, first };
   });
+}
+
+/** The files a turn kept to take away, as the fold gathers them. */
+interface TurnFiles {
+  /** The key of the entry they make. */
+  key: string;
+  /** Where the first was kept: how many entries came before it. */
+  at: number;
+  /** The entries, each as it last changed, in the order they were first kept. */
+  assets: Asset[];
+}
+
+/**
+ * Puts each turn's files to take away among the conversation's entries: after the last words the
+ * turn wrote once the first was kept, or where the first was kept where it wrote none after.
+ *
+ * @param items The entries, without the files.
+ * @param turnOf The turn of each entry, by where it is.
+ * @param files Each turn's files.
+ * @returns The entries with each turn's files in their place, and the turn of each.
+ */
+function withFiles(
+  items: readonly TranscriptItem[],
+  turnOf: readonly (TurnId | null)[],
+  files: ReadonlyMap<TurnId | null, TurnFiles>,
+): [TranscriptItem[], (TurnId | null)[]] {
+  /** The files to put before each place, by that place; `items.length` is the end. */
+  const before = new Map<number, [TranscriptItem, TurnId | null]>();
+  for (const [turn, kept] of files) {
+    const said = items.findLastIndex((item, index) => index >= kept.at && turnOf[index] === turn && item.type === 'agent');
+    before.set(said === -1 ? kept.at : said + 1, [{ type: 'files', key: kept.key, assets: kept.assets, first: false }, turn]);
+  }
+  if (before.size === 0) {
+    return [[...items], [...turnOf]];
+  }
+  const placed = [...items, null].flatMap((item, index): [TranscriptItem, TurnId | null][] => {
+    const entry = before.get(index);
+    const own: [TranscriptItem, TurnId | null][] = item === null ? [] : [[item, turnOf[index] ?? null]];
+    return entry === undefined ? own : [entry, ...own];
+  });
+  return [placed.map(([item]) => item), placed.map(([, turn]) => turn)];
 }
 
 /** The entries a turn can end on that its plan stands above: what waits for the person, and its end. */
