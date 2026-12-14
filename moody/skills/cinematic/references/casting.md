@@ -30,29 +30,30 @@ tag sends the entry's newest media, so a variant is always an entry of its own.
 - **Short shots**: every tag starts with the film's short name, its slug, which also names the
   run folder `minifilm/<slug>` (shots.md): `@slice-cook`, `@slice-s03`, `@slice-s03-clip`. Its
   entries go in a `Mini film` section.
-- **Long takes**: set the sections once the story is settled, then tag by this scheme, which
-  holds across many pieces and sessions:
+- **A movie**: set the sections once the story is settled, then tag by this scheme, which
+  holds across sessions:
 
 ```text
-set_library_sections(sections=["Cast", "Voices", "Props", "Locations", "Storyboards", "Takes", "Finals", "Frames", "Archive"])
+set_library_sections(sections=["Cast", "Voices", "Props", "Locations", "Key frames", "Chunks", "Music", "Frames", "Archive"])
 ```
 
 | Entry | Section | Tag |
 |---|---|---|
 | A character's sheet, first costume | Cast | `@mara` |
 | A costume, age, or state of them | Cast | `@mara-wet`, `@mara-age8` |
-| Their face, for close shots | Cast | `@mara-face` |
+| Their portrait, the face for close shots | Cast | `@mara-face` |
 | A candidate look or voice | Archive | `@mara-look-b`, `@mara-voice-b` |
 | A voice | Voices | `@mara-voice` |
 | A prop | Props | `@locket` |
 | A location plate | Locations | `@kitchen-night` |
-| A chunk's storyboard, one panel of it | Storyboards | `@p1-c03-board`, `@p1-c03-board-4` |
-| A take at 480p | Takes | `@p1-c03-b` |
-| The chosen take made again | Finals | `@p1-c03-final` |
-| The last frame of a final | Frames | `@p1-c03-end` |
+| A chunk's key frame | Key frames | `@p1-c03-key` |
+| A chunk's storyboard, one panel of it, where it has one | Key frames | `@p1-c03-board`, `@p1-c03-board-4` |
+| A chunk | Chunks | `@p1-c03` |
+| The score | Music | `@p1-score` |
+| The last frame of a chunk another continues | Frames | `@p1-c03-end` |
 
-`p1` is the piece (an episode, or a part of a long sequence) and `c03` the chunk, in order. A
-chunk inserted later takes the next free number; tags are never renumbered.
+`p1` is the movie and `c03` the chunk, in order. A chunk inserted later takes the next free
+number; tags are never renumbered.
 
 ## Short shots: one cast sheet
 
@@ -107,24 +108,26 @@ library_keep(engine_id="workspace", path="minifilm/slice/refs/cook.png",
   "description": "a broad man of 55 with olive skin, a shaved head, heavy brows, a gray apron over a white T-shirt; a pale burn scar across the back of his left wrist, a chipped front tooth"})
 ```
 
-## Long takes: a sheet a character
+## A movie: a portrait and a sheet a character
 
-The movie skill's library reference has the long form; here it is in short.
+The movie skill's library reference has the long form; here it is in short. Every portrait,
+plate, prop, and voice clip goes out in one message; every sheet in the next, with the key
+frames.
 
 1. **Describe** in one sentence and make the entry: `library_upsert(section="Cast", name="Mara",
    tag="@mara", description="Mara, 34, close-cropped black hair, a small scar through the left
    eyebrow, a red knee-length raincoat", metadata={"approved": false})`.
-2. **The look.** Under a minute, one photographic portrait at `aspect_ratio: "3:4"` (realistic,
-   plain gray ground), looked at by you. In longer work, three that differ within the sentence,
-   saved to Archive as `@mara-look-a`, `-b`, `-c`, and picked on a card (below).
-3. **The sheet**: with the look as the only reference, a turnaround of front, three-quarter,
+2. **The look.** One photographic portrait, head and shoulders, at `aspect_ratio: "3:4"`
+   (realistic, plain gray ground), saved as `@mara-face` with `look: true`: it is her face in
+   every close shot. Where the person asks to choose, three that differ within the sentence,
+   saved to Archive as `@mara-look-a`, `-b`, `-c`, and picked on a card (below); the pick's tag
+   then stands wherever these recipes say `@mara-face`.
+3. **The sheet**: with the portrait as the only reference, a turnaround of front, three-quarter,
    profile, and back, full body, same clothes in every view, plain mid-gray, even light, 16:9,
    saved into `@mara` with `look: true` to check every view is there.
-4. **The face**: a 1:1 close-up from `@mara`, saved as `@mara-face`.
-5. **Approval**: in longer work, ask "Is this Mara?"; under a minute, your own look. Then
-   `metadata: {"approved": true, "picked_from": "@mara-look-b"}` on both, `status: "rejected"`
-   on the other candidates.
-6. **Each other age or costume** the story uses: from `@mara`, change one thing and say what
+4. **Approval**: your own look, or the person's pick where they asked to choose. Then
+   `metadata: {"approved": true}` on both, `status: "rejected"` on any other candidates.
+5. **Each other age or costume** the story uses: from `@mara`, change one thing and say what
    stays ("the same woman, same face and hair, now in a black evening gown"), as its own entry.
 
 The pick card, with a line before it saying which you recommend and why; the notes say what
@@ -179,10 +182,10 @@ generate_audio(kind="speech", prompt="Kitchen made too much.",
   save_to={"section": "Mini film", "name": "The Extra Slice, line s03", "tag": "@slice-s03-line"})
 ```
 
-**Long takes** need a voice reference the take speaks with: a clip of 6 to 12 seconds of the
+**A movie** needs a voice clip each take speaks with: a clip of 6 to 12 seconds of the
 character in their range, on a line they might say that is not in the script, so the take does
-not repeat it. All voices of one call are at most 45 seconds together. Under a minute, make one
-in the voice you chose, straight into its entry:
+not repeat it. All voices of one call are at most 45 seconds together. Make one in the voice you
+chose, straight into its entry, with the portraits:
 
 ```text
 generate_audio(kind="speech", prompt="I told you I'd wait. I didn't say I'd wait forever. So, are you coming in, or not?",
@@ -191,7 +194,7 @@ generate_audio(kind="speech", prompt="I told you I'd wait. I didn't say I'd wait
   "description": "Kore; a woman in her thirties, low and unhurried, a slight rasp"})
 ```
 
-In longer work, three candidates in Archive (`@mara-voice-a`, `-b`, `-c`), the same words and
+Where the person asks to choose, three candidates in Archive (`@mara-voice-a`, `-b`, `-c`), the same words and
 style in three voices, picked by ear on a card whose files say `"kind": "audio"`; then the same
 call with the picked voice saved as `@mara-voice`, and the candidates marked `rejected`:
 
@@ -221,15 +224,16 @@ became; its tag is the character's voice from then on.
 
 ## The cast list
 
-`cast.md` in the project's folder is the long-take project's memory across sessions. Write it
-with `workspace` after every approval, and read it before every storyboard and every prompt.
+`cast.md` in the project's folder is the movie's memory across sessions. Write it with
+`workspace` when the plan is made and after every change, and read it before every key frame
+and every prompt.
 With a repository linked, `github_save` it too.
 
 ```markdown
 # The Key - cast list
 
 Premise: a woman waits all night for the brother who left; he comes back for the one thing she kept.
-Shape: vertical, 9:16. Pieces: P1 (episode 1).
+Frame: vertical, 9:16, 720p. Movie: P1, edit `key`, 1:30.
 
 ## Cast
 | Tag | What it is | Take this, ignore that | Voice | Side |
@@ -247,10 +251,10 @@ Shape: vertical, 9:16. Pieces: P1 (episode 1).
 | @kitchen-night | Kitchen, night | Environment, layout, and light only. Never copy its framing. Window frame right, back door frame left. |
 
 ## Chunks
-| Chunk | Seconds | What happens | Board | Final | End frame |
-|---|---|---|---|---|---|
-| P1 C01 | 45 | Mara waits; the knock; she does not open | @p1-c01-board | @p1-c01-final | @p1-c01-end |
-| P1 C02 | 38 | Jonas in the doorway; he asks for the locket | @p1-c02-board | | |
+| Chunk | Seconds | Shot starts | What happens | Key frame | Chunk | Continues |
+|---|---|---|---|---|---|---|
+| P1 C01 | 45 | 0,5,12,20,28,36 | Mara waits; the knock; she does not open | @p1-c01-key | @p1-c01 | |
+| P1 C02 | 45 | 0,4,10,17,24,31,38 | Jonas in the doorway; he asks for the locket | @p1-c02-key | @p1-c02 | |
 ```
 
 The "take this, ignore that" line of each tag is written once here and copied word for word into

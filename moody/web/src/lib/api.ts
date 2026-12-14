@@ -1307,6 +1307,105 @@ export interface PreviewItem extends Media {
   height?: number;
   /** The edit it is the render of, for the file of a version whose history holds one. */
   edit?: VersionEdit;
+  /** The movie it is the render of, shot by shot, for the render of a movie's edit ({@link readTimeline}). */
+  timeline?: MovieTimeline;
+}
+
+/** One take of a shot: the shot as first made, or as made again. */
+export interface MovieTake {
+  /** Its number among the shot's takes, from 0 for the first. */
+  k: number;
+  /** What was asked for it, such as "redo: she smiles"; empty for none. */
+  note: string;
+}
+
+/** One shot of a movie, at its place in the movie's frames. */
+export interface MovieShot {
+  /** Its identifier, which a message names it by. */
+  id: string;
+  /** Its number in the movie, from 1. */
+  n: number;
+  /** Its short name, such as `s07`; empty for none. */
+  label: string;
+  /** The generated chunk it was cut from, or `null` where none is named. */
+  chunk: string | null;
+  /** Its first frame in the movie. */
+  start: number;
+  /** How many frames it runs; more than 0. */
+  frames: number;
+  /** How many frames it dissolves in from the shot before; 0 for a cut. */
+  dissolve: number;
+  /** The words over it; empty for none. */
+  text: string;
+  /** A note on it; empty for none. */
+  note: string;
+  /** Its takes, the first made first. */
+  takes: MovieTake[];
+  /** The take in the movie, by its `k`. */
+  active: number;
+}
+
+/** A stretch of sound on one of a movie's lanes. */
+export interface MovieSound {
+  /** The lane it is on, such as `dialogue`, `effects`, or `music`. */
+  lane: string;
+  /** Its first frame in the movie. */
+  start: number;
+  /** How many frames it runs. */
+  frames: number;
+  /** The shot it belongs to, or `null` for a sound under the whole movie or many shots. */
+  shot: string | null;
+  /** Its level, 1 as recorded. */
+  volume: number;
+}
+
+/** How a lane of a movie's sound is mixed. */
+export interface MovieMix {
+  /** Its level, 1 as recorded. */
+  volume: number;
+  /** Whether it is silenced. */
+  muted: boolean;
+}
+
+/**
+ * A movie's edit as the render it comes with was made from it: its shots in order on the
+ * movie's frames, the sound under them by lane, and how each lane is mixed. The page draws it on
+ * the Screen as the movie's timeline (`MovieScreen.tsx`).
+ */
+export interface MovieTimeline {
+  /** The edit's name, which a message points into it by. */
+  edit: string;
+  /** How many frames the movie shows a second; more than 0. */
+  fps: number;
+  /** Its width over its height, or `null` where neither its shape nor its size is given. */
+  aspect: number | null;
+  /** How long it runs, in seconds; more than 0. */
+  seconds: number;
+  /** How many frames it runs. */
+  frames: number;
+  /** Whether the render is of the edit as it stands, rather than of one before its latest change. */
+  current: boolean;
+  /** Its shots, in the order they play. */
+  shots: MovieShot[];
+  /** Its sound, lane by lane. */
+  audio: MovieSound[];
+  /** How each lane of sound is mixed, by lane. */
+  lanes: Readonly<Record<string, MovieMix>>;
+  /** The bars of the file's sound, from 0 to 100, as a version's `edit.sound`; `null` where none were sent. */
+  sound: number[] | null;
+}
+
+/**
+ * Where in a movie on the Screen the person is as they send a message, for the agent to read
+ * "this shot" and "here" by: the edit, the time of the playhead, and the shot under it or chosen.
+ */
+export interface ScreenPointer {
+  /** The edit's name ({@link MovieTimeline.edit}). */
+  timeline: string;
+  /** The playhead's time, in seconds, to a tenth. */
+  at: number;
+  /** The shot's identifier, or `null` where no shot is there. */
+  shot: string | null;
 }
 
 /** The agent showed work in progress: files an engine wrote, or its screen. */
@@ -1999,7 +2098,8 @@ export interface ControlPlane {
    * Sends the person's message, which starts a turn, or, while one runs, is queued under it to be
    * read as `priority` says. With `ui`, the message locks in an interactive card with its state,
    * which is refused with 409 while a turn runs; with `attachments`, it attaches those entries of
-   * the library, which {@link ControlPlane.attach} made of the person's files, queued or not.
+   * the library, which {@link ControlPlane.attach} made of the person's files, queued or not; with
+   * `screen`, it says where in the movie on the Screen the person is as they send it.
    */
   sendMessage(
     projectId: string,
@@ -2007,6 +2107,7 @@ export interface ControlPlane {
     ui?: UiLock,
     priority?: MessagePriority,
     attachments?: readonly string[],
+    screen?: ScreenPointer,
   ): Promise<SentMessage>;
   /**
    * Keeps a file the person attaches to a message as a library entry of its own, under Attachments.
@@ -2887,8 +2988,164 @@ const isVersionEdit: Guard<VersionEdit> = (value): value is VersionEdit =>
   optional(isString)(value.saved_at) &&
   optional(arrayOf(isNumber))(value.sound);
 
-/** Checks a value into a {@link PreviewItem}. */
-const isPreviewItem: Guard<PreviewItem> = (value): value is PreviewItem =>
+/**
+ * Reads a movie's frames a second as the control plane writes them: a number, or text such as
+ * `24`, `23.976`, or `24000/1001`.
+ *
+ * @param value The value sent.
+ * @returns The frames a second, or `null` for anything that is not more than 0.
+ */
+function readFps(value: unknown): number | null {
+  let fps = isNumber(value) ? value : NaN;
+  if (isString(value)) {
+    const [over, under = '1'] = value.split('/');
+    fps = Number(over) / Number(under);
+  }
+  return Number.isFinite(fps) && fps > 0 ? fps : null;
+}
+
+/**
+ * Reads a movie's shape: its `aspect` as text such as `9:16`, else its `size` in pixels.
+ *
+ * @param aspect The `aspect` sent.
+ * @param size The `size` sent.
+ * @returns Its width over its height, or `null` where neither reads as one.
+ */
+function readAspect(aspect: unknown, size: unknown): number | null {
+  const sides: readonly unknown[] = isString(aspect) ? aspect.split(':').map(Number) : Array.isArray(size) ? size : [];
+  const [width, height] = sides;
+  return isNumber(width) && isNumber(height) && width > 0 && height > 0 ? width / height : null;
+}
+
+/**
+ * Reads one take of a shot.
+ *
+ * @param value The take sent.
+ * @returns The take, or `null` for one without its number.
+ */
+function readTake(value: unknown): MovieTake | null {
+  return isRecord(value) && isNumber(value.k) ? { k: value.k, note: isString(value.note) ? value.note : '' } : null;
+}
+
+/**
+ * Reads one shot of a movie.
+ *
+ * @param value The shot sent.
+ * @param index Its place in the movie, which numbers it where it carries no number.
+ * @returns The shot, or `null` for one without its identifier, its first frame, or a length.
+ */
+function readShot(value: unknown, index: number): MovieShot | null {
+  if (!isRecord(value) || !isString(value.id) || !isNumber(value.start) || !isNumber(value.frames) || value.frames <= 0) {
+    return null;
+  }
+  return {
+    id: value.id,
+    n: isNumber(value.n) ? value.n : index + 1,
+    label: isString(value.label) ? value.label : '',
+    chunk: isString(value.chunk) ? value.chunk : null,
+    start: value.start,
+    frames: value.frames,
+    dissolve: isNumber(value.dissolve) && value.dissolve > 0 ? value.dissolve : 0,
+    text: isString(value.text) ? value.text : '',
+    note: isString(value.note) ? value.note : '',
+    takes: Array.isArray(value.takes)
+      ? value.takes.map(readTake).filter((take): take is MovieTake => take !== null)
+      : [],
+    active: isNumber(value.active) ? value.active : 0,
+  };
+}
+
+/**
+ * Reads one stretch of a movie's sound.
+ *
+ * @param value The stretch sent.
+ * @returns The stretch, or `null` for one without its lane, its first frame, or a length.
+ */
+function readSound(value: unknown): MovieSound | null {
+  if (!isRecord(value) || !isString(value.lane) || !isNumber(value.start) || !isNumber(value.frames) || value.frames <= 0) {
+    return null;
+  }
+  return {
+    lane: value.lane,
+    start: value.start,
+    frames: value.frames,
+    shot: isString(value.shot) ? value.shot : null,
+    volume: isNumber(value.volume) ? value.volume : 1,
+  };
+}
+
+/**
+ * Reads how each lane of a movie's sound is mixed, leaving out a lane sent in a shape it does not know.
+ *
+ * @param value The lanes sent.
+ * @returns The mix of each lane, by lane.
+ */
+function readMix(value: unknown): Record<string, MovieMix> {
+  const mix: Record<string, MovieMix> = {};
+  if (isRecord(value)) {
+    for (const [lane, one] of Object.entries(value)) {
+      if (isRecord(one)) {
+        mix[lane] = { volume: isNumber(one.volume) ? one.volume : 1, muted: one.muted === true };
+      }
+    }
+  }
+  return mix;
+}
+
+/**
+ * Reads the timeline a movie's render carries (`timeline` on its file), leniently.
+ *
+ * The timeline is drawn on the Screen and never needed to show the render itself, so a field it
+ * does not know is passed over, a stretch of sound it cannot read is left out, and anything that
+ * would misplace the movie's shots (a shot it cannot read, frames a second that are none, a schema
+ * other than the first) makes it no timeline at all: the render still plays as any file does,
+ * with nothing drawn under it.
+ *
+ * @param value The timeline sent.
+ * @returns The timeline, or `null` where there is none to draw.
+ */
+export function readTimeline(value: unknown): MovieTimeline | null {
+  if (!isRecord(value) || (value.schema !== undefined && value.schema !== 1) || !isString(value.edit)) {
+    return null;
+  }
+  const fps = readFps(value.fps);
+  if (fps === null || !Array.isArray(value.shots)) {
+    return null;
+  }
+  const shots = value.shots.map(readShot);
+  if (!shots.every((shot): shot is MovieShot => shot !== null)) {
+    return null;
+  }
+  const end = Math.max(0, ...shots.map((shot) => shot.start + shot.frames));
+  const frames = isNumber(value.frames) && value.frames > 0 ? value.frames : end;
+  const seconds = isNumber(value.seconds) && value.seconds > 0 ? value.seconds : frames / fps;
+  if (seconds <= 0) {
+    return null;
+  }
+  return {
+    edit: value.edit,
+    fps,
+    aspect: readAspect(value.aspect, value.size),
+    seconds,
+    frames,
+    current: value.current !== false,
+    shots: [...shots].sort((a, b) => a.start - b.start),
+    audio: Array.isArray(value.audio)
+      ? value.audio.map(readSound).filter((sound): sound is MovieSound => sound !== null)
+      : [],
+    lanes: readMix(value.lanes),
+    sound: arrayOf(isNumber)(value.sound) ? value.sound : null,
+  };
+}
+
+/** A {@link PreviewItem} as it is sent, before its timeline is read. */
+type PreviewItemReport = Omit<PreviewItem, 'timeline'> & { timeline?: unknown };
+
+/** A {@link PreviewData} as it is sent, before its files' timelines are read. */
+type PreviewReport = Omit<PreviewData, 'items'> & { items: PreviewItemReport[] };
+
+/** Checks a value into a {@link PreviewItemReport}; its timeline is read apart, by {@link readTimeline}. */
+const isPreviewItem: Guard<PreviewItemReport> = (value): value is PreviewItemReport =>
   isRecord(value) &&
   oneOf(MEDIA_KINDS)(value.kind) &&
   isWebUrl(value.url) &&
@@ -2898,8 +3155,8 @@ const isPreviewItem: Guard<PreviewItem> = (value): value is PreviewItem =>
   optional(isNumber)(value.height) &&
   optional(isVersionEdit)(value.edit);
 
-/** Checks a value into a {@link PreviewData}. */
-const isPreview: Guard<PreviewData> = (value): value is PreviewData =>
+/** Checks a value into a {@link PreviewReport}. */
+const isPreview: Guard<PreviewReport> = (value): value is PreviewReport =>
   isRecord(value) &&
   isString(value.engine_id) &&
   isString(value.caption) &&
@@ -2908,6 +3165,22 @@ const isPreview: Guard<PreviewData> = (value): value is PreviewData =>
   optional(isString)(value.version) &&
   optional(isBoolean)(value.step) &&
   optional(oneOf(BOARD_PICTURES))(value.board);
+
+/**
+ * Reads a preview as it is sent: each file's timeline read, and left out where it is none.
+ *
+ * @param report The preview as sent.
+ * @returns The preview.
+ */
+function toPreview(report: PreviewReport): PreviewData {
+  return {
+    ...report,
+    items: report.items.map(({ timeline, ...item }) => {
+      const read = timeline === undefined ? null : readTimeline(timeline);
+      return read === null ? item : { ...item, timeline: read };
+    }),
+  };
+}
 
 /** Checks a value into an {@link Asset}. */
 const isAsset: Guard<Asset> = (value): value is Asset =>
@@ -3201,7 +3474,7 @@ export function parseEvent(value: unknown): StudioEvent | null {
     case 'screen':
       return isScreen(data) ? { ...envelope, kind: 'screen', data } : null;
     case 'preview':
-      return isPreview(data) ? { ...envelope, kind: 'preview', data } : null;
+      return isPreview(data) ? { ...envelope, kind: 'preview', data: toPreview(data) } : null;
     case 'unreal_handover':
       return isUnrealHandover(data) ? { ...envelope, kind: 'unreal_handover', data } : null;
     case 'browser_request':
@@ -3823,13 +4096,14 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
       parseEventPage(
         await request('GET', projectPath(projectId, before === null ? '/events?tail=true' : `/events?before=${before}`)),
       ),
-    sendMessage: async (projectId, text, ui, priority, attachments) =>
+    sendMessage: async (projectId, text, ui, priority, attachments, screen) =>
       expect(
         await request('POST', projectPath(projectId, '/messages'), {
           text,
           ...(ui === undefined ? {} : { ui }),
           ...(priority === undefined ? {} : { priority }),
           ...(attachments === undefined || attachments.length === 0 ? {} : { attachments }),
+          ...(screen === undefined ? {} : { screen }),
         }),
         isSentMessage,
       ),

@@ -1757,6 +1757,207 @@
     background: color-mix(in srgb, var(--color-lavender) 22%, var(--color-ink-800));
   }
 
+  /*
+   * A movie on the Screen (`MovieScreen.tsx`): the player and what is said of it, the time in a
+   * line that stays in view as the Screen scrolls, and the timeline. Upright, the player stands
+   * beside what is said of it, so the lanes keep the column's width; wide, it plays over it.
+   */
+  .movie-top {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .movie-screen[data-upright='true'] .movie-top {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .movie-view {
+    display: flex;
+    flex: none;
+    width: 100%;
+    overflow: hidden;
+    aspect-ratio: var(--movie-shape, 16 / 9);
+    border: 1px solid var(--color-line);
+    border-radius: 0.85rem;
+    background: #050505;
+  }
+
+  .movie-screen[data-upright='true'] .movie-view {
+    width: auto;
+    height: clamp(10rem, 34dvh, 17rem);
+  }
+
+  @media (max-width: 1023.98px) {
+    .studio-stage .movie-screen {
+      max-height: 72dvh;
+    }
+
+    .movie-screen[data-upright='true'] .movie-view {
+      height: clamp(9rem, 26dvh, 13rem);
+    }
+  }
+
+  .studio[data-focus='true'] .movie-screen[data-upright='true'] .movie-view {
+    height: clamp(12rem, 52dvh, 34rem);
+  }
+
+  .studio[data-focus='true'] .movie-screen[data-upright='false'] .movie-view {
+    width: min(100%, calc(52dvh * var(--movie-shape, 16 / 9)));
+    align-self: center;
+  }
+
+  .movie-view video {
+    background: var(--color-ink-800);
+  }
+
+  .movie-about {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .movie-shot {
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+
+  /* The time the person reads to point at a moment: always in view, in figures that keep their width. */
+  .movie-time {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    flex: none;
+    align-items: baseline;
+    gap: 0.35rem;
+    margin-bottom: -0.35rem;
+    padding: 0.2rem 0;
+    background: var(--color-ink-900);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .movie-now {
+    color: var(--color-fg);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .movie-tracks {
+    --tracks-name: 3.6rem;
+  }
+
+  .movie-tracks .tracks-lane {
+    height: 1.5rem;
+  }
+
+  .movie-tracks .tracks-block {
+    min-width: 2px;
+    border-radius: 0.2rem;
+  }
+
+  /* Shots sit edge to edge; a hairline of the lane between two tells them apart. */
+  .movie-shot-block {
+    border-color: transparent;
+    box-shadow: inset -1px 0 0 var(--color-ink-900);
+  }
+
+  .movie-shot-block[data-marked='true'] {
+    z-index: 1;
+    border-color: color-mix(in srgb, var(--color-lavender) 70%, transparent);
+    background: color-mix(in srgb, var(--color-lavender) 26%, var(--color-ink-800));
+    color: var(--color-fg);
+  }
+
+  .movie-shot-block:focus-visible {
+    outline: 2px solid var(--color-lime);
+    outline-offset: 1px;
+  }
+
+  .movie-number {
+    display: block;
+    font-size: 0.625rem;
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    text-overflow: clip;
+  }
+
+  /* A shot made more than once: a small dot in its corner. */
+  .movie-takes {
+    position: absolute;
+    top: 0.15rem;
+    right: 0.15rem;
+    width: 0.3rem;
+    height: 0.3rem;
+    border-radius: 999px;
+    background: var(--color-lavender);
+  }
+
+  /* A dissolve in from the shot before: a shade that clears across the dissolve's length. */
+  .movie-dissolve {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    background: linear-gradient(to right, rgb(255 255 255 / 0.22), transparent);
+    pointer-events: none;
+  }
+
+  .movie-sound-block {
+    border-color: transparent;
+    background: rgb(255 255 255 / 0.07);
+    color: var(--color-soft);
+  }
+
+  .tracks-lane[data-muted='true'],
+  .tracks-name[data-muted='true'] {
+    opacity: 0.45;
+  }
+
+  /* The place on the movie a message carries, in the message box. */
+  .screen-chip {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.3rem;
+    height: 1.75rem;
+    padding: 0 0.15rem 0 0.55rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 999px;
+    color: var(--color-soft);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .screen-chip > button {
+    display: grid;
+    width: 1.4rem;
+    height: 1.4rem;
+    place-items: center;
+    border-radius: 999px;
+    color: var(--color-faint);
+  }
+
+  .screen-chip > button:hover,
+  .screen-chip > button:focus-visible {
+    background: rgb(255 255 255 / 0.08);
+    color: var(--color-fg);
+    outline: none;
+  }
+
+  .screen-chip-off {
+    color: var(--color-faint);
+    font-size: 0.75rem;
+  }
+
   /* A section that folds inside a panel: a small plain title, a hairline from the section above. */
   .fold-section + .fold-section {
     padding-top: 1rem;

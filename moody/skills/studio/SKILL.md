@@ -96,7 +96,10 @@ Every skill that makes video holds to these, whatever its own steps say.
   offer a choice. No permission is asked to assemble it and none to render it: the finished
   video is delivered, and the changes (another voice, another score, a line, a shot) are
   offered then. A skill's checkpoints (faces picked, voices by ear, a glimpse before the full
-  render) are for longer work, or for a person who asks to choose.
+  render) are for longer work, or for a person who asks to choose. A generated, acted movie of
+  up to three minutes (the `cinematic` skill) is made the same way, with at most one pause, on
+  its story and cast, where the person did not say to just make it; its changes come after
+  delivery, at the time on the timeline they point to.
 
 ## Doing what the person asks
 

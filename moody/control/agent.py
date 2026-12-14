@@ -417,11 +417,13 @@ import edits
 import frames
 import game
 import genui
+import movie
 import reading
 import replying
 import shader_inputs
 import shaders
 import styles
+import timeline
 from looking import LOOK_BYTES, PICTURE_BYTES, RESULT_PICTURE_BYTES, NoPicture, look_arguments, picture_of
 from history import PROJECT_KEY, History, shaped
 from loop import PREFIX, Brief, Loop, Settings, TurnLoop, Workspace, sdk_loop
@@ -646,10 +648,12 @@ ADS_ARGUMENTS_SHOWN = 600
 TREG_DEFAULT_USD = 0.2
 # The tools that spend the person's credits on a provider of Moody's, each refused before it reaches the provider at a
 # balance of nothing (`Turn.spent_out`); `connector_call` is refused where the relay counts it (`Sessions.connector_admit`)
-SPENDING_TOOLS = frozenset({"generate_image", "generate_video", "generate_audio", "fal_run", "game_character", "game_prop", "treg_call"})
+SPENDING_TOOLS = frozenset(
+    {"generate_image", "generate_video", "generate_audio", "fal_run", "audio_stems", "shot_redo", "game_character", "game_prop", "treg_call"}
+)
 # The tools that need a plan whatever they are asked for (`Sessions.has_plan`); `fal_run` and `treg_call` need one for a
 # video model alone, and `engine_start` and `workspace` for a cloud machine, which each refuses where it knows
-PLAN_TOOLS = frozenset({"generate_video"})
+PLAN_TOOLS = frozenset({"generate_video", "shot_redo"})
 # The margin item a generation tool's work is charged under, by what it makes
 MADE_ITEMS = {"image": "images", "video": "videos", "audio": "sound"}
 TREG_MOST_USD = 25.0
@@ -680,6 +684,13 @@ NOT_A_FILE = 45
 SEND_SECONDS = 1800
 # Where an engine keeps the copies it encodes for a preview until they are read: outside the project's folder
 PREVIEW_SCRATCH = "/tmp/moody-preview"
+# Where a movie tool keeps a sound taken out and the files fetched for it until they are used: outside the project's folder
+MOVIE_SCRATCH = "/tmp/moody-movie"
+# The folder of the project's storage that files of a machine go through to reach fal, for one call (`Agent.sent_to_fal`)
+SENT = "sent"
+# The shots of an edit being made again in this process, by project, edit, and shot (`Agent.tool_shot_redo`)
+REDOING: set[tuple[str, str, str]] = set()
+REDOING_LOCK = threading.Lock()
 # The line a probe prints in place of ffprobe's answer where the engine has no ffmpeg
 NO_FFMPEG = "NO-FFMPEG"
 # What ffprobe is asked of a file: enough to say what it is, how long, and how large
@@ -834,6 +845,17 @@ def file_free(answer: Any, sent: Collection[str]) -> Any:
     if isinstance(answer, list):
         return [file_free(value, sent) for value in answer]
     return "<reference>" if isinstance(answer, str) and answer in sent else answer
+
+
+def added(one: float | None, other: float | None) -> float | None:
+    """Two charges in credits added up, where either is known; nothing where neither is."""
+    return None if one is None and other is None else (one or 0.0) + (other or 0.0)
+
+
+def fal_file(given: Any) -> str | None:
+    """The URL of a file in a fal answer (`{"url": ...}`), where it is on fal's own hosts (`fal_url`); nothing otherwise."""
+    url = given.get("url") if isinstance(given, dict) else None
+    return url if isinstance(url, str) and fal_url(url) else None
 
 
 def project_folder(project_id: str) -> str:
@@ -1615,8 +1637,8 @@ TOOLS = [
                 "type": "integer",
                 "minimum": 2,
                 "maximum": 45,
-                "description": f"standard and draft: {VIDEO_SHORTEST} to {VIDEO_LONGEST['standard']}; fast: "
-                f"{VIDEO_SHORTEST} to {VIDEO_LONGEST['fast']}; cinematic: 2 to 45, 5 when left out. Left out on "
+                "description": f"standard, fast, and draft: {VIDEO_SHORTEST} to {VIDEO_LONGEST['standard']}; "
+                "cinematic: 2 to 45, 5 when left out. Left out on "
                 "another: chosen by the model.",
             },
             "aspect_ratio": {
@@ -1720,6 +1742,55 @@ TOOLS = [
         },
         ["endpoint", "input"],
         activity="creating",
+    ),
+    tool(
+        "audio_stems",
+        "Separate the sound of a video or a sound into dialogue and effects, and music only when asked, as wav files "
+        "in the project's folder: stems/<name>-dialogue.wav, stems/<name>-effects.wav, stems/<name>-music.wav. Only "
+        "the sound is sent. Returns the files written, the lanes nothing was found for, and what it cost in credits.",
+        {
+            "path": {"type": "string", "description": "A video or sound in the project's folder, like chunks/c02.mp4."},
+            "tag": {"type": "string", "description": "Instead of path: a library entry's newest video or sound, like @c02."},
+            "music": {"type": "boolean", "description": "Also a music stem; without it any music stays with the effects."},
+            "engine_id": {**ENGINE_OR_WORKSPACE, "description": f"Where path is and the stems are written; \"{WORKSPACE_ID}\" when left out."},
+        },
+        [],
+        activity="creating", alongside=True,
+    ),
+    tool(
+        "shot_redo",
+        "Make one shot of a Cut Room edit again and swap it in, keeping the old take: found by a time on the edit or "
+        "by its id, made on Happy Wan from the shot's own clip and frames, cut to the shot's length (extend adds "
+        "seconds), given dialogue and effects stems, and swapped in with `cutroom edit NAME replace`. Then the "
+        "edit's glimpse is shown with its timeline. Nothing in the edit changes before the swap. Returns the shot's "
+        "timeline entry, the take, its file and stems, and what it cost in credits.",
+        {
+            "edit": {"type": "string", "description": "The edit's name, as cutroom edit names it."},
+            "at": {"type": "number", "minimum": 0, "description": "A time on the edit in seconds; where the person's Screen line names a shot, give shot, the shot at that time."},
+            "shot": {"type": "string", "description": "Instead of at: the shot's id on the timeline, like c7."},
+            "how": {
+                "type": "string",
+                "enum": list(movie.HOWS),
+                "description": "change: edit the shot itself, keeping the rest. new: make it again from the prompt, "
+                "its first frame, and its neighbors' frames. extend: add seconds after it. between: make it run from "
+                "the shot before's last frame to the shot after's first.",
+            },
+            "prompt": {"type": "string", "description": "What to change, or the shot as it should be; reference tags by name."},
+            "seconds": {
+                "type": "integer",
+                "minimum": movie.TAKE_SECONDS[0],
+                "maximum": movie.TAKE_SECONDS[1],
+                "description": "extend only: how many seconds to add.",
+            },
+            "references": {**STRINGS, "description": "change and new only: library tags of the cast's pictures and voices."},
+            "keep_dialogue": {
+                "type": "boolean",
+                "description": "Keep the shot's dialogue stem; the new take brings only its effects.",
+            },
+            "engine_id": {**ENGINE_OR_WORKSPACE, "description": f"Where the edit is; \"{WORKSPACE_ID}\" when left out."},
+        },
+        ["edit", "how", "prompt"],
+        activity="creating", alongside=True,
     ),
     tool(
         "game_character",
@@ -3335,6 +3406,16 @@ def frame_place(at: Any) -> str | float:
     return seconds
 
 
+def redo_title(arguments: dict[str, Any]) -> str:
+    """The shot a `shot_redo` call makes again, as its title says it: "shot c7", "the shot at 0:43.2"."""
+    at = arguments.get("at")
+    if arguments.get("shot"):
+        return f"shot {arguments['shot']}"
+    if isinstance(at, (int, float)) and not isinstance(at, bool) and 0 <= at < 10**6:
+        return f"the shot at {timeline.clock(at)}"
+    return "a shot"
+
+
 def frame_title(at: Any) -> str:
     """The frame a `video_frame` call takes, as its title says it: "the last frame", "the frame at 12.5 s"."""
     try:
@@ -3743,15 +3824,24 @@ class Turn:
             finally:
                 self.reserved.pop(reference, None)
         if call_id is not None:
-            self.noted(cost_usd, credits)
+            self.noted(cost_usd, credits, reference != self.call_reference())
         return credits
 
     def call_reference(self) -> str:
         """What a charge of the call running on this thread is made once under: `tool:<turn id>:<call id>`."""
         return f"tool:{self.turn_id}:{getattr(self.actor, 'call_id', None)}"
 
-    def noted(self, cost_usd: float, credits: float) -> None:
-        """Note what the call running on this thread was charged, for its `tool_end` (`Agent.run_tool`)."""
+    def noted(self, cost_usd: float, credits: float, more: bool = False) -> None:
+        """Note what the call running on this thread was charged, for its `tool_end` (`Agent.run_tool`).
+
+        `more` adds it to what the call was charged before: a call that runs
+        several provider calls charges each under a reference of its own
+        (`Agent.fal_charged`), as soon as each has answered, and its `tool_end`
+        carries the sum.
+        """
+        before = self.actor.charge if more else None
+        if before:
+            cost_usd, credits = cost_usd + before["cost_usd"], credits + before["credits"]
         self.actor.charge = {"cost_usd": round(cost_usd, 6), "credits": credits}
 
     def refunded(self) -> None:
@@ -4170,7 +4260,9 @@ class Agent:
         """The turn's message as the model reads it: the person's words, then the project's state as Moody's own block.
 
         Where the message locks in an interactive card, a line after the
-        person's words says which card and with which values; a pick on the
+        person's words says which card and with which values, and where it
+        says where on an edit's timeline they were looking, a line says that
+        (`timeline.screen_line`); a pick on the
         card of Unreal templates (`tool_unreal_templates`) is said as the
         template's id with the call it asks for, and the answer of a style
         picker as the style picked or the person's own (`picked_style_line`).
@@ -4201,6 +4293,7 @@ class Agent:
             else:
                 line = f"[The person locked in the card {title} (ui_id {locked['ui_id']}) with these values: {json.dumps(locked.get('value'))}]"
             words = "\n\n".join(filter(None, (words, line)))
+        words = "\n\n".join(filter(None, (words, timeline.screen_line(said.get("screen")))))
         blocks = self.message_blocks(turn, words, said.get("attachments") or [])
         state = self.state(turn, history if resume else list)
         if not resume:
@@ -5057,6 +5150,8 @@ class Agent:
             "generate_video": f"Generating a video{on}",
             "generate_audio": f"Generating {count} {sound}{'s' if count != 1 else ''}{on}",
             "fal_run": f"Running {arguments.get('endpoint', '')}",
+            "audio_stems": f"Separating the sound of {arguments.get('tag') or PurePosixPath(str(arguments.get('path') or '')).name or 'a file'}",
+            "shot_redo": f"Making {redo_title(arguments)} of {arguments.get('edit') or 'the edit'} again",
             "game_character": f"Building {arguments.get('name') or arguments.get('image', 'the character')} in 3D",
             "game_set": "Tuning the game",
             "game_world": "Changing the game's world",
@@ -5807,7 +5902,7 @@ class Agent:
             resolution = "480p"
         if duration_seconds and duration_seconds > VIDEO_LONGEST[model]:
             raise Refused(
-                400, f"The {model} model makes clips of at most {VIDEO_LONGEST[model]} seconds; use fast for up to 30, or cinematic for up to 45."
+                400, f"The {model} model makes clips of at most {VIDEO_LONGEST[model]} seconds; cinematic makes them up to 45."
             )
         if duration_seconds and duration_seconds < VIDEO_SHORTEST:
             raise Refused(400, f"The {model} model makes clips of at least {VIDEO_SHORTEST} seconds; cinematic makes them from 2.")
@@ -6079,6 +6174,536 @@ class Agent:
         text = f"Ran {found.id}: {made}. {kept} The person sees the files in the conversation.\n{json.dumps(facts)}"
         summary = f"{made} from {found.id}" + (f" saved to {target['tag'] or target['name']}" if target else "")
         return Result(text[:OUTPUT_LIMIT], self.costed(summary, credits), media=media)
+
+    # A movie: a sound's stems, and one shot made again (`movie.py`)
+
+    def sent_to_fal(self, turn: Turn, sandbox: str, path: str, sent: list[str]) -> str:
+        """A file of a machine where fal can fetch it: read whole, stored under the project's `sent/` folder, and signed.
+
+        fal reads its inputs by URL and a machine has none to give, so the file
+        goes through the library bucket under the project (deleting the project
+        takes it), for as long as the call needs it: its stored path is added to
+        `sent`, which the caller removes once fal has answered (`sent_away`).
+        It is held to `Config.library_file_limit_bytes`, as a file kept is.
+
+        Raises:
+            Refused: 413 for a file over the limit.
+        """
+        limit = self.sessions.config.library_file_limit_bytes
+        name = PurePosixPath(path).name
+        try:
+            data = self.sessions.launcher.read_file(sandbox, path, limit)
+        except ValueError:
+            raise Refused(413, f"{name} is larger than the {readable_size(limit)} a model may be sent.") from None
+        stored = f"{turn.project['user_id']}/{turn.project_id}/{SENT}/{uuid.uuid4().hex[:12]}-{safe_name(name)}"
+        self.store.upload(LIBRARY_BUCKET, stored, data, mimetypes.guess_type(name)[0] or "application/octet-stream")
+        sent.append(stored)
+        return self.store.sign(LIBRARY_BUCKET, [stored], SIGNED_URL_SECONDS)[stored]
+
+    def sent_away(self, sent: list[str]) -> None:
+        """Remove the files `sent_to_fal` stored for calls that have answered; a failure is logged and left to the project's deletion."""
+        if not sent:
+            return
+        try:
+            self.store.remove(LIBRARY_BUCKET, sent)
+        except Exception:
+            log.warning("files sent to fal could not be removed: %s", ", ".join(sent), exc_info=True)
+        sent.clear()
+
+    def fal_settled(self, endpoint: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        """A movie tool's input for one of its endpoints, held to the endpoint's schema, of an endpoint fal runs and prices.
+
+        Raises:
+            Refused: 400 for an endpoint fal does not run or an input that does not fit it, 503 where fal's
+                catalog cannot be read or gives no price.
+        """
+        generator = self.require_generator()
+        with fal_refusals():
+            _, schema = runnable(generator, endpoint)
+            settled = checked(schema, arguments)
+        priced_first(generator, endpoint)
+        return settled
+
+    def fal_charged(
+        self, turn: Turn, endpoint: str, made: str, arguments: dict[str, Any], units: dict[str, float], wait: float, part: str | None = None
+    ) -> tuple[dict[str, Any], float | None]:
+        """Run one call of a movie tool on fal and charge it at once: fal's answer, and what it cost in credits.
+
+        The call reserves its estimate first (`reserve`), runs on fal's queue
+        for `wait` seconds at most, canceled with the turn, and is charged what
+        fal billed for it (`call_cost`), else `units`, the moment it answers
+        and before anything of it is fetched, so a later step that fails
+        cannot leave it unpaid. A tool that runs several calls charges its
+        first under the call's own reference and each later one under `part`
+        beside it, so each is charged once and the call's `tool_end` carries
+        their sum (`Turn.noted`).
+
+        Raises:
+            Refused: 402 as `reserve` does.
+            GenerationStopped: The turn was stopped; fal's request was canceled and nothing was charged.
+            RuntimeError: as `Fal.run` does; nothing was charged.
+        """
+        generator = self.require_generator()
+        self.reserve(turn, endpoint, made, units)
+        output, billed = generator.run(endpoint, arguments, turn.alive, wait)
+        reference = None if part is None else f"{turn.call_reference()}:{part}"
+        credits = turn.charged(MADE_ITEMS[made], call_cost(generator, endpoint, billed, units), reference)
+        return output, credits
+
+    def separated(
+        self, turn: Turn, url: str, seconds: float, size: int, music: bool, part: str | None
+    ) -> tuple[dict[str, list[str]], str, str | None, float | None]:
+        """A sound's stems on fal, by lane, as fal's URLs: from Seed Audio, else SAM Audio (`movie` module docblock).
+
+        Seed Audio is passed over for a sound outside its length or size, an
+        answer of the catalog's against it (not there, no price, an input it
+        refuses), a run that fails, or an answer with no stems; SAM Audio is
+        then asked, and why is returned. A run stopped with the turn stops
+        this. Only files on fal's own hosts are taken (`fal_url`).
+
+        Returns:
+            The URLs by lane, the endpoint that separated it, why Seed Audio did not where it did not, and the
+            credits all of it cost.
+
+        Raises:
+            Refused: as `fal_settled` and `fal_charged` do, for SAM Audio.
+            RuntimeError: SAM Audio failed too.
+        """
+        units = {"second": seconds, "minute": seconds / 60}
+        why = None
+        if not movie.STEMS_SECONDS[0] <= seconds <= movie.STEMS_SECONDS[1]:
+            why = f"Seed Audio separates {movie.STEMS_SECONDS[0]:g} to {movie.STEMS_SECONDS[1]:g} seconds, and this is {seconds:.1f}"
+        elif size > movie.STEMS_BYTES:
+            why = f"Seed Audio takes at most {readable_size(movie.STEMS_BYTES)}, and this is {readable_size(size)}"
+        credits: float | None = None
+        if why is None:
+            asked = {"audio_url": url, "prompt": movie.STEMS_PROMPTS[music], "output_format": "wav", "sample_rate": movie.SAMPLE_RATE}
+            try:
+                arguments = self.fal_settled(movie.STEMS_ENDPOINT, asked)
+                output, credits = self.fal_charged(turn, movie.STEMS_ENDPOINT, "audio", arguments, units, RUN_SECONDS, part)
+            except Refused as refused:
+                if refused.status == 402:
+                    raise
+                why = refused.message
+            except RuntimeError as error:
+                why = f"Seed Audio failed: {str(error)[:200]}"
+            else:
+                lanes = {lane: [one for one in urls if fal_url(one)] for lane, urls in movie.seed_stems(output, music).items()}
+                if any(lanes.values()):
+                    return lanes, movie.STEMS_ENDPOINT, None, credits
+                why = "Seed Audio answered no stems"
+        lanes, spent = self.sam_separated(turn, url, units, music, part)
+        return lanes, movie.STEMS_FALLBACK, why, added(credits, spent)
+
+    def sam_separated(
+        self, turn: Turn, url: str, units: dict[str, float], music: bool, part: str | None
+    ) -> tuple[dict[str, list[str]], float | None]:
+        """A sound's stems from SAM Audio: speech taken out as the dialogue, then music out of the rest where asked for.
+
+        A second call that fails leaves the music with the effects, as it is
+        where music was not asked for, since the dialogue and the effects it
+        has are whole.
+
+        Raises:
+            Refused: as `fal_settled` and `fal_charged` do.
+            RuntimeError: the first call failed.
+        """
+        lanes: dict[str, list[str]] = {}
+        spent: float | None = None
+        source = url
+        for lane, prompt in movie.FALLBACK_PROMPTS.items():
+            if lane == "music" and not music:
+                break
+            arguments = self.fal_settled(movie.STEMS_FALLBACK, {"audio_url": source, "prompt": prompt, "output_format": "wav"})
+            try:
+                output, credits = self.fal_charged(
+                    turn, movie.STEMS_FALLBACK, "audio", arguments, units, RUN_SECONDS, "-".join(filter(None, (part, lane)))
+                )
+            except RuntimeError:
+                if lane == "dialogue":
+                    raise
+                log.warning("SAM Audio could not take the music out of a sound", exc_info=True)
+                break
+            spent = added(spent, credits)
+            target, residual = fal_file(output.get("target")), fal_file(output.get("residual"))
+            lanes[lane] = [target] if target else []
+            lanes["effects"] = [residual] if residual else []
+            if residual is None:
+                break
+            source = residual
+        return lanes, spent
+
+    def stems_of(
+        self, turn: Turn, sandbox: str, folder: str, source: str, base: str, music: bool, part: str | None, link: str | None = None
+    ) -> dict[str, Any]:
+        """Separate the sound of a file into stems written in the project's folder (`movie.stem_paths`).
+
+        `source` is the file's path from the folder; with `link`, the file is
+        first fetched from there to the machine, and `source` only names it.
+        Its sound is taken out on the machine (`movie.extract_lines`) and only
+        that is sent (`sent_to_fal`), separated (`separated`), and written back
+        by the machine from fal's hosts (`movie.save_command`). The scratch
+        files and what was sent are removed whatever happened.
+
+        Returns:
+            The stems written by lane, the lanes the model found nothing for, the sound's length, the model,
+            why the fallback ran where it did, and the credits.
+
+        Raises:
+            Refused: 422 for a file with no sound; and as `sent_to_fal` and `separated` do.
+            RuntimeError: the machine could not take the sound out or write the stems.
+        """
+        launcher = self.sessions.launcher
+        scratch = f"{MOVIE_SCRATCH}/{uuid.uuid4().hex[:12]}"
+        sound = f"{scratch}/sound.wav"
+        sent: list[str] = []
+        try:
+            lines = [f"cd {shlex.quote(folder)}"]
+            given = f"./{source}"
+            if link is not None:
+                given = f"{scratch}/source{PurePosixPath(source).suffix[:8]}"
+                lines += movie.fetch_lines(link, given)
+            status, output = launcher.exec(sandbox, "\n".join(lines + movie.extract_lines(given, sound)), EXEC_SECONDS)
+            if status == movie.NO_SOUND:
+                raise Refused(422, f"{source} has no sound to separate.")
+            if status != 0:
+                raise RuntimeError(f"the sound of {source} could not be taken out (status {status}): {output.strip()[-300:]}")
+            seconds, size = movie.measured(output)
+            url = self.sent_to_fal(turn, sandbox, sound, sent)
+            lanes, model, why, credits = self.separated(turn, url, seconds, size, music, part)
+            paths = movie.stem_paths(base, music)
+            status, output = launcher.exec(sandbox, movie.save_command(folder, scratch, lanes, paths), EXEC_SECONDS)
+            if status != 0:
+                raise RuntimeError(f"the stems could not be written (status {status}): {output.strip()[-300:]}")
+        finally:
+            self.sent_away(sent)
+            launcher.exec(sandbox, f"rm -rf {shlex.quote(scratch)}", EXEC_SECONDS)
+        written = {lane: path for lane, path in paths.items() if lanes.get(lane)}
+        found: dict[str, Any] = {
+            "stems": written,
+            "missing": [lane for lane in paths if lane not in written],
+            "seconds": round(seconds, 3),
+            "model": model,
+            "credits": credits,
+        }
+        if why:
+            found["fell_back"] = why
+        return found
+
+    def tool_audio_stems(
+        self, turn: Turn, path: str | None = None, tag: str | None = None, music: bool = False, engine_id: str = WORKSPACE_ID
+    ) -> Result:
+        """Separate a video's or a sound's sound into dialogue and effects, and music where asked, as wav files in the project's folder (`stems_of`).
+
+        The file is a path of the project's folder on the machine, held to
+        being a file there before anything is spent (`file_on_engine`), or a
+        library entry's newest video or sound, which the machine fetches by a
+        signed link, as `engine_import` does. It runs on the workspace unless
+        an engine is named, so it needs no engine of the person's.
+
+        Raises:
+            Refused: 400 for neither or both of `path` and `tag`, 409 for an entry with no video or sound; and as
+                `engine_sandbox`, `file_on_engine`, `assets_by_tags`, and `stems_of` do.
+        """
+        self.require_generator()
+        if (path is None) == (tag is None):
+            raise Refused(400, "Give path, a video or sound in the project's folder, or tag, a library entry: one of them.")
+        _, sandbox = self.engine_sandbox(turn, engine_id)
+        folder = project_folder(turn.project_id)
+        link = None
+        if path is not None:
+            source = folder_path(path, folder)
+            self.file_on_engine(sandbox, folder, source, [], "name a video or sound in it")
+            base = movie.stem_base(source)
+        else:
+            (row,) = self.sessions.assets_by_tags(turn.project, [tag or ""])
+            item = next((one for one in row["media"] if one["kind"] in ("video", "audio")), None)
+            if item is None:
+                raise Refused(409, f"{row['tag']} has no video or sound to separate.")
+            link = self.store.sign(LIBRARY_BUCKET, [item["path"]], SIGNED_URL_SECONDS)[item["path"]]
+            source, base = item["name"], movie.stem_base(row["tag"])
+        found = self.stems_of(turn, sandbox, folder, source, base, music, None, link)
+        lanes = " ".join(f"--{lane} {stem}" for lane, stem in found["stems"].items())
+        found["next"] = f"cutroom edit NAME stems --chunk LABEL {lanes}"
+        written = ", ".join(found["stems"]) or "no stems"
+        text = f"Separated the sound of {source} into {written}, written in the project's folder.\n{json.dumps(found)}"
+        return Result(text, self.costed(f"{written} of {PurePosixPath(source).name}", found["credits"]))
+
+    def edit_shown(self, sandbox: str, folder: str, name: str) -> dict[str, Any]:
+        """An edit's timeline as the editor prints it (`movie.show_command`), which changes nothing.
+
+        Raises:
+            Refused: 404 for an edit the editor refuses to show, with its sentence.
+            RuntimeError: it printed no timeline.
+        """
+        status, output = self.sessions.launcher.exec(sandbox, movie.show_command(folder, name), EXEC_SECONDS)
+        if status == 1:
+            raise Refused(404, f"Reading {name} failed: {movie.refusal(output)}")
+        found = movie.printed(output) if status == 0 else None
+        if found is None or not isinstance(found.get("shots"), list):
+            raise RuntimeError(f"the editor printed no timeline of {name} (status {status}): {output.strip()[-300:]}")
+        return found
+
+    @staticmethod
+    def shot_on(cut: dict[str, Any], shot: str) -> dict[str, Any] | None:
+        """The entry of shot `shot` on an edit's timeline, where it has a place to act on, or nothing."""
+        entry = next((one for one in cut["shots"] if isinstance(one, dict) and one.get("id") == shot), None)
+        n = entry.get("n") if entry else None
+        return entry if isinstance(n, int) and not isinstance(n, bool) and n > 0 else None
+
+    def tool_shot_redo(
+        self,
+        turn: Turn,
+        edit: str,
+        how: str,
+        prompt: str,
+        at: float | None = None,
+        shot: str | None = None,
+        seconds: int | None = None,
+        references: list[str] | None = None,
+        keep_dialogue: bool = False,
+        engine_id: str = WORKSPACE_ID,
+    ) -> Result:
+        """Make one shot of a Cut Room edit again on fal and swap it in, keeping the old take (`movie` module docblock).
+
+        Everything that can be refused is, before anything is spent: the
+        arguments, the edit, the shot (by the editor's `at` for a time, else by
+        its id on the timeline), and whether it has what `how` and
+        `keep_dialogue` need. Two calls of one step may redo different shots
+        of one edit: each changing verb of the editor holds the edit for its
+        own run (`held` in edit.py), and the shot is found again by its id
+        just before the swap, so a swap beside it cannot move it under this
+        one. The same shot twice at once is refused here (`REDOING`), within
+        this process, since the later swap would put the earlier take aside
+        unseen. The work is `redone`.
+
+        Raises:
+            Refused: 400 for arguments that do not fit `how`, 404 for an edit or a shot there is not, 409 for a
+                shot made again already or one missing what `how` needs; and as `redone` does.
+        """
+        self.require_generator()
+        try:
+            name = movie.edit_name(edit)
+        except ValueError as wrong:
+            raise Refused(400, str(wrong)) from None
+        if how not in movie.HOWS:
+            raise Refused(400, f"how is {', '.join(movie.HOWS[:-1])}, or {movie.HOWS[-1]}.")
+        if (at is None) == (shot is None):
+            raise Refused(400, "Name the shot by at, a time on the edit in seconds, or by shot, its id: one of them.")
+        if at is not None and (isinstance(at, bool) or not math.isfinite(at) or at < 0):
+            raise Refused(400, "at is a time on the edit in seconds, from 0.")
+        if shot is not None and not timeline.SHOT_ID.fullmatch(shot):
+            raise Refused(400, f"{shot!r} is no shot's id; the timeline names each shot's, like c7.")
+        if how == "extend" and (seconds is None or not movie.TAKE_SECONDS[0] <= seconds <= movie.TAKE_SECONDS[1]):
+            raise Refused(400, f"extend adds seconds: {movie.TAKE_SECONDS[0]} to {movie.TAKE_SECONDS[1]}.")
+        if how != "extend" and seconds is not None:
+            raise Refused(400, "seconds is for extend; every other way keeps the shot's length.")
+        if references and how not in movie.REFERENCED:
+            raise Refused(400, f"references are for {' and '.join(movie.REFERENCED)}; {how} works from the shot's own frames.")
+        if not prompt.strip():
+            raise Refused(400, "Say in prompt what to change, or what the shot should be.")
+        _, sandbox = self.engine_sandbox(turn, engine_id)
+        folder = project_folder(turn.project_id)
+        cut = self.edit_shown(sandbox, folder, name)
+        if at is not None:
+            status, output = self.sessions.launcher.exec(sandbox, movie.at_command(folder, name, at), EXEC_SECONDS)
+            found = movie.printed(output) if status == 0 else None
+            if found is None or not isinstance(found.get("shot"), dict):
+                raise Refused(400 if status == 1 else 502, f"Finding the shot at {timeline.clock(at)} failed: {movie.refusal(output)}")
+            shot = str(found["shot"].get("id"))
+        entry = self.shot_on(cut, shot or "")
+        if entry is None or not timeline.SHOT_ID.fullmatch(shot or ""):
+            raise Refused(404, f"{name} has no shot {shot}; its timeline names the shots it has.")
+        if keep_dialogue and not (entry.get("stems") or {}).get("dialogue"):
+            raise Refused(409, f"Shot {shot} has no dialogue stem to keep; leave keep_dialogue out and the new take brings its own.")
+        if how == "between" and not 1 < entry["n"] < len(cut["shots"]):
+            raise Refused(409, f"between runs from the shot before {shot} to the one after it, and it is at an end of {name}; use new.")
+        held = (turn.project_id, name, shot)
+        with REDOING_LOCK:
+            if held in REDOING:
+                raise Refused(409, f"Shot {shot} of {name} is being made again by another call; wait for it, then look.")
+            REDOING.add(held)
+        try:
+            return self.redone(turn, engine_id, sandbox, folder, name, cut, entry, how, prompt, seconds, references or [], keep_dialogue)
+        finally:
+            with REDOING_LOCK:
+                REDOING.discard(held)
+
+    def redone(
+        self,
+        turn: Turn,
+        engine_id: str,
+        sandbox: str,
+        folder: str,
+        name: str,
+        cut: dict[str, Any],
+        entry: dict[str, Any],
+        how: str,
+        prompt: str,
+        seconds: int | None,
+        references: list[str],
+        keep_dialogue: bool,
+    ) -> Result:
+        """Make the shot again and swap it in: cut out, made, fetched, separated, swapped, and glimpsed, in that order.
+
+        No step before the swap changes the edit, so a failure there leaves it
+        as it was, and each is told in one sentence naming the step and what to
+        do; one after the model was paid names the take on the machine and
+        the editor's line that swaps it in by hand. The take is asked for at
+        the tier of the shot's own source, so it is as sharp as the shots beside
+        it, and the edit's shape (`movie.tier`, `movie.shape`), waited for as
+        a cinematic take is (`CatalogPreset.wait_seconds`), and charged as fal
+        bills it: where fal does not say, the seconds it makes and, for
+        `change` and `extend`, the seconds of the clip it was sent, which
+        Happy Wan bills too (`CatalogPreset.billed_seconds`). The take's
+        stems are separated even with `keep_dialogue`, since a take with stems
+        is heard only through them: its effects come with it. The glimpse is
+        then shown as a preview, which carries the timeline (`edit_timeline`).
+
+        Raises:
+            Refused: 409 or 502 for a step that failed, as told; and as `references`, `sent_to_fal`,
+                `fal_settled`, `fal_charged`, and `stems_of` do.
+        """
+        generator, launcher = self.require_generator(), self.sessions.launcher
+        shot, endpoint = entry["id"], movie.REDO_ENDPOINTS[how]
+        scratch = f"{MOVIE_SCRATCH}/{uuid.uuid4().hex[:12]}"
+        sent: list[str] = []
+        try:
+            status, output = launcher.exec(
+                sandbox, movie.shot_command(folder, name, entry["n"], movie.CHANGE_PAD if how == "change" else 0.0), EXEC_SECONDS
+            )
+            cutout = movie.printed(output) if status == 0 else None
+            if cutout is None or cutout.get("shot") != shot:
+                raise Refused(409 if status == 1 else 502, f"Cutting shot {shot} out of {name} failed: {movie.refusal(output)}. The edit is unchanged.")
+            there = f"{folder}/{timeline.EDITS}/{name}/shots/{shot}"
+            slot, starts_at = float(cutout["source_seconds"]), float(cutout.get("starts_at") or 0.0)
+            sent_seconds = slot + sum(float(one) for one in cutout.get("pad") or ())
+            resolution, aspect = movie.tier(cutout.get("size") or cut.get("size")), movie.shape(cut.get("aspect"))
+            chosen = self.references(turn, references, movie.REFERENCE_KINDS)
+            text, urls = self.labeled(prompt, chosen, names_for(endpoint))
+            given: dict[str, Any] = {"prompt": text, "resolution": resolution}
+            if how in ("change", "extend"):
+                given["video_url"] = self.sent_to_fal(turn, sandbox, f"{there}/clip.mp4", sent)
+            if how == "change":
+                made = sent_seconds
+            elif how == "extend":
+                made = float(seconds or 0)
+                given["duration"] = seconds
+            elif how == "between":
+                if not (cutout.get("previous") and cutout.get("next")):
+                    raise Refused(409, f"Shot {shot} has no picture on one side of it to run from or to; use new. The edit is unchanged.")
+                made = float(movie.made_seconds(how, slot))
+                given.update(
+                    start_image_url=self.sent_to_fal(turn, sandbox, f"{there}/previous.png", sent),
+                    end_image_url=self.sent_to_fal(turn, sandbox, f"{there}/next.png", sent),
+                    duration=int(made),
+                    aspect_ratio=aspect,
+                )
+            else:
+                made = float(movie.made_seconds(how, slot))
+                frames = [("first", "the shot's first frame as it was")]
+                frames += [(side, f"the {'last' if side == 'previous' else 'first'} frame of the shot {'before' if side == 'previous' else 'after'} it") for side in ("previous", "next") if cutout.get(side)]
+                names = names_for(endpoint)
+                for picture, said in frames:
+                    urls["image"].append(self.sent_to_fal(turn, sandbox, f"{there}/{picture}.png", sent))
+                    text += f" {reference_name(names, 'image', len(urls['image']))} is {said}."
+                given.update(prompt=text, duration=int(made), aspect_ratio=aspect)
+            if how in movie.REFERENCED:
+                given.update({f"reference_{kind}_urls": urls[kind] for kind in movie.REFERENCE_KINDS if urls[kind]})
+            arguments = self.fal_settled(endpoint, given)
+            preset = VIDEO_PRESETS["cinematic"]
+            billed = preset.billed_seconds(made, sent_seconds if how in ("change", "extend") else 0.0, resolution, generator.price(endpoint))
+            wait = preset.wait_seconds(made, resolution, VIDEO_SECONDS, VIDEO_WAIT_CEILING)
+            try:
+                output, credits = self.fal_charged(turn, endpoint, "video", arguments, {"video": 1.0, "second": billed}, wait)
+            except RuntimeError as error:
+                raise Refused(502, f"Making the shot on {endpoint} failed: {str(error)[:300]}. The edit is unchanged; try again.") from None
+            finally:
+                self.sent_away(sent)
+            video = output.get("video") if isinstance(output, dict) else None
+            url = video.get("url") if isinstance(video, dict) else None
+            if not isinstance(url, str) or not fal_url(url):
+                raise Refused(502, f"{endpoint} answered no video from fal's hosts, so nothing was kept. The edit is unchanged; try again.")
+            mark = uuid.uuid4().hex[:6]
+            take = f"{timeline.EDITS}/{name}/shots/{shot}/take-{mark}.mp4"
+            if how == "extend":
+                script = movie.extended_command(
+                    folder, url, f"{scratch}/segment.mp4", f"{timeline.EDITS}/{name}/shots/{shot}/clip.mp4", take, cutout["size"], str(cutout["fps"])
+                )
+            else:
+                script = movie.take_command(folder, url, take)
+            status, output = launcher.exec(sandbox, script, EXEC_SECONDS)
+            try:
+                length = movie.length_of(output) if status == 0 else None
+            except ValueError:
+                length = None
+            if length is None:
+                raise Refused(
+                    502,
+                    f"Bringing the new take onto the machine failed: {movie.refusal(output)}. The edit is unchanged; make it "
+                    "again, since the take that was paid for could not be kept.",
+                )
+            span = (0.0, round(length, 3)) if how == "extend" else movie.trimmed(how, length, slot, starts_at)
+            by_hand = movie.replace_line(name, entry["n"], take, span)
+            try:
+                stems = self.stems_of(turn, sandbox, folder, take, f"{name}-{shot}-{mark}", False, "stems")
+            except Refused as refused:
+                if refused.status != 422:
+                    raise Refused(refused.status, f"Separating the new take's sound failed: {refused.message} The edit is unchanged; the take is {take}, swapped in by `{by_hand}`.") from None
+                stems = {"stems": {}, "missing": [], "credits": None}
+            except RuntimeError as error:
+                raise Refused(502, f"Separating the new take's sound failed: {str(error)[:300]}. The edit is unchanged; the take is {take}, swapped in by `{by_hand}`.") from None
+            lanes = {lane: path for lane, path in stems["stems"].items() if not (keep_dialogue and lane == "dialogue")}
+            now = self.shot_on(self.edit_shown(sandbox, folder, name), shot)
+            if now is None:
+                raise Refused(409, f"Shot {shot} is no longer in {name}, so the new take was not swapped in; it is {take}.")
+            status, output = launcher.exec(
+                sandbox, movie.replace_command(folder, name, now["n"], take, span, movie.redo_note(how, prompt), keep_dialogue, lanes), EXEC_SECONDS
+            )
+            if status != 0:
+                raise Refused(
+                    409 if status == 1 else 502,
+                    f"Swapping in the new take failed: {movie.refusal(output)}. The edit is unchanged; the take is {take}, "
+                    f"swapped in by `{movie.replace_line(name, now['n'], take, span)}`.",
+                )
+            said = next((line.strip() for line in output.splitlines() if line.strip()), "")
+        finally:
+            self.sent_away(sent)
+            launcher.exec(sandbox, f"rm -rf {shlex.quote(scratch)}", EXEC_SECONDS)
+        answer: dict[str, Any] = {"edit": name, "how": how}
+        glimpse = f"{timeline.EDITS}/{name}{timeline.GLIMPSE}.mp4"
+        status, output = launcher.exec(sandbox, movie.glimpse_command(folder, name), EXEC_SECONDS)
+        shown = None
+        if status != 0:
+            shown = f"Making the glimpse failed: {movie.refusal(output)}"
+        else:
+            try:
+                self.tool_preview(turn, engine_id, f"{name}: shot {shot} made again ({how})", path=glimpse)
+            except (Refused, RuntimeError) as error:
+                shown = f"Showing the glimpse failed: {getattr(error, 'message', None) or error}"
+        try:
+            after = self.edit_shown(sandbox, folder, name)
+            placed = self.shot_on(after, shot) or now
+            answer["shot"] = timeline.shot_of(placed, timeline.whole(after.get("frames"), 0, 2**31))
+        except (Refused, RuntimeError, timeline.Malformed):
+            # The swap is done; a timeline that cannot be read now leaves the answer the shot's place alone
+            answer["shot"] = {"id": shot, "n": now["n"]}
+        total = added(credits, stems.get("credits"))
+        answer.update(
+            take=answer["shot"].get("active"),
+            file=take,
+            stems=lanes,
+            kept_dialogue=keep_dialogue,
+            model=endpoint,
+            credits=None if total is None else round(total, 2),
+            said=said[:300],
+        )
+        if shown is None:
+            answer["glimpse"] = glimpse
+        else:
+            answer["glimpse_not_shown"] = shown
+        text = f"Made shot {shot} of {name} again ({how}) and swapped it in; the old take is kept.\n{json.dumps(answer)}"
+        return Result(text[:OUTPUT_LIMIT], self.costed(f"Shot {shot} of {name} made again ({how})", total))
 
     def playing(self, turn: Turn) -> str:
         """The game app the turn's project plays (`Catalog.game_app`).
@@ -7623,13 +8248,45 @@ class Agent:
         shown = files[chosen.index(render)]
         if shown.item["kind"] not in ("audio", "video"):
             return None
-        if shown.facts.get("seconds") and shown.facts.get("sample_rate"):
-            _, heard = launcher.exec(sandbox, edits.bars_command(folder, render, shown.facts["seconds"]), EXEC_SECONDS)
-            bars = edits.sound_bars(heard)
-            if bars:
-                edit["sound"] = bars
+        bars = self.sound_of(sandbox, folder, render, shown)
+        if bars:
+            edit["sound"] = bars
         shown.item["edit"] = edit
         return len(edit["changes"])
+
+    def sound_of(self, sandbox: str, folder: str, inside: str, shown: Shown) -> list[int]:
+        """The bars of a shown file's sound (`edits.sound_bars`), measured on the engine; none for a file with no sound."""
+        if not (shown.facts.get("seconds") and shown.facts.get("sample_rate")):
+            return []
+        _, heard = self.sessions.launcher.exec(sandbox, edits.bars_command(folder, inside, shown.facts["seconds"]), EXEC_SECONDS)
+        return edits.sound_bars(heard)
+
+    def edit_timeline(self, sandbox: str, folder: str, chosen: list[str], files: list[Shown]) -> list[str]:
+        """Put on each shown file that is a Cut Room edit's render or glimpse that edit's timeline (`timeline`), with its sound's bars.
+
+        The engine is asked only for a path `timeline.shown_edit` names, so
+        every other preview costs it nothing more, and the timeline is kept
+        only where it names that very file (`timeline.timeline_of`); a
+        timeline that is missing or malformed leaves the file as it is.
+
+        Returns:
+            The names of the edits whose timelines the preview carries.
+        """
+        carried = []
+        for inside, shown in zip(chosen, files):
+            name = timeline.shown_edit(inside)
+            if name is None or shown.item["kind"] != "video":
+                continue
+            status, text = self.sessions.launcher.exec(sandbox, timeline.timeline_command(folder, name), EXEC_SECONDS)
+            drawn = timeline.timeline_of(text, inside) if status == 0 else None
+            if drawn is None:
+                continue
+            bars = self.sound_of(sandbox, folder, inside, shown)
+            if bars:
+                drawn["sound"] = bars
+            shown.item["timeline"] = drawn
+            carried.append(name)
+        return carried
 
     def tool_preview(
         self,
@@ -7664,7 +8321,8 @@ class Agent:
             self.sessions.launcher.exec(sandbox, f"rm -rf {shlex.quote(scratch)}", EXEC_SECONDS)
         self.check_pair(files, compare)
         tracks = self.version_edit(sandbox, folder, version, chosen, files)
-        return self.previewed(turn, engine_id, caption, files, compare, look, version, tracks, step)
+        drawn = self.edit_timeline(sandbox, folder, chosen, files)
+        return self.previewed(turn, engine_id, caption, files, compare, look, version, tracks, step, timelines=drawn)
 
     def check_preview(self, chosen: list[str], compare: bool, where: str) -> None:
         """Hold the files a preview names to what one may show, before any is read.
@@ -7700,11 +8358,13 @@ class Agent:
         tracks: int | None,
         step: bool = False,
         board: str | None = None,
+        timelines: list[str] | None = None,
     ) -> Result:
         """Put a preview's files in the conversation as its card, and tell the model what was shown.
 
         The files are ready to store, from whichever kind of engine holds them. `tracks` is how
-        many changes a v2 version's edit holds, where the preview shows one (`version_edit`). `step`
+        many changes a v2 version's edit holds, where the preview shows one (`version_edit`), and
+        `timelines` the Cut Room edits whose timelines it carries (`edit_timeline`). `step`
         draws it small, as a look at the work on its way, and `board` shows it in an Unreal engine's
         Game view too (`show_preview`).
         """
@@ -7724,6 +8384,11 @@ class Agent:
             answer["screen"] = (
                 f"The person's Screen in the app now plays this version with its tracks, drawn from v2's record of it "
                 f"({tracks} change{'s' if tracks != 1 else ''}), and keeps showing it with no engine running."
+            )
+        if timelines:
+            answer["timeline"] = (
+                f"The person's Screen draws the timeline of {', '.join(timelines)} under it: its shots, takes, and sound "
+                "lanes, with a playhead. Their next message may say where they were looking."
             )
         pictures = [self.picture_block(shown.picture) for shown in files if shown.picture is not None]
         kinds = [shown.item["kind"] for shown in files]

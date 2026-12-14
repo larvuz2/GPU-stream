@@ -24,7 +24,8 @@
  * - While it plays there is only a small speaker in the bottom right corner that mutes and
  *   unmutes it, drawn small with a larger hit area around it for a thumb.
  * - A mouse moving over the picture brings up a slim bar along the bottom: play and pause, the
- *   time played and the length, a scrubber, and full screen, with the speaker at its end. The
+ *   time played and the length (left out where the caller shows the time itself, `timed`), a
+ *   scrubber, and full screen, with the speaker at its end. The
  *   bar goes when the pointer leaves the video, or 2.5 seconds after it last moved, and stays
  *   while the pointer is on the bar and while the scrubber is held. A click on the picture plays
  *   or pauses.
@@ -99,6 +100,8 @@ interface VideoPlayerProps {
   pictureStyle?: CSSProperties;
   /** Whether it starts over when it ends. */
   loop?: boolean;
+  /** Whether the bar shows the time played and the length; off where the caller shows the time itself. */
+  timed?: boolean;
   /** Is handed the video element, and `null` when it goes, for a caller that follows its clock. */
   onPlayer?: (player: HTMLVideoElement | null) => void;
   /** Is told when the file fails to load. */
@@ -123,6 +126,7 @@ export function VideoPlayer({
   pictureClassName,
   pictureStyle,
   loop = false,
+  timed = true,
   onPlayer,
   onError,
   badge,
@@ -366,9 +370,11 @@ export function VideoPlayer({
             >
               {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
             </button>
-            <span className="video-player-time">
-              {clock(time * 1000)} / {clock(length * 1000)}
-            </span>
+            {timed ? (
+              <span className="video-player-time">
+                {clock(time * 1000)} / {clock(length * 1000)}
+              </span>
+            ) : null}
             <input
               type="range"
               className="video-player-seek"

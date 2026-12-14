@@ -6,17 +6,18 @@
 
 # Film & TV
 
-A story told in scenes. Under about a minute it is made whole on its own road: a mini film or a
-short drama by the `cinematic` skill, an animated story by the `animated-short` skill. Longer
-work (a short film of minutes, a pilot or an episode, a trailer, a proof of concept) is
+A story told in scenes. A short one is made whole on its own road: a mini film, or a short
+drama or trailer of up to three minutes, by the `cinematic` skill; an animated story by the
+`animated-short` skill. Longer work (a film over three minutes, a pilot or an episode, a
+proof of concept from a production's library) is
 generated shot by shot from a library of characters and places by the `movie` skill, unchanged,
 and cut in the Cut Room; this file is how it opens and what you learn before that skill takes
 over.
 
 ## The opening card
 
-A short story, under about a minute, is made on its road with no card: a mini film or a short
-drama is the `cinematic` skill's (the look is photoreal), an animated story the
+A short story is made on its road with no card: a mini film, or a short drama or trailer of up
+to three minutes, is the `cinematic` skill's (the look is photoreal), an animated story the
 `animated-short` skill's.
 
 Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
@@ -26,12 +27,12 @@ you are making and start, with the words shown. Otherwise one line and the `styl
 their subject; that is the one question. Length, frame, platform, and audience are decided from
 the ask and said, never asked.
 
-A longer film (a short film of minutes, a pilot, an episode, a trailer) goes to the `movie`
-skill after the style: its first question is where the story comes from, below.
+A longer film (over three minutes, a pilot, an episode) goes to the `movie` skill after the
+style: its first question is where the story comes from, below.
 
 ## Longer work: where the story comes from
 
-A film of more than about a minute asks this first, where their words do not already say it,
+A film of more than three minutes asks this first, where their words do not already say it,
 with one line ("Let's make it. First, where does the story come from?"):
 
 ```json

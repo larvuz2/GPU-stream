@@ -1,6 +1,6 @@
 ---
 name: video
-description: Start and steer any video project. Open it in a Media project as the work begins, and in an Animation project that makes a video or a Parable, to choose the road from what the person asks (drawn in code in a look from the style catalog, generated and acted by the cinematic skill, an animated short, their own footage edited by code, or longer work by the movie skill), to open with at most one question (the style, on the style picker card), to show the script, and to make the video; for the reference of each kind (Film & TV, Social Media, Vertical Shows, Commercials, Music Videos, Education, Other) and of the Parable, an ad that teaches before it sells; for which engine edits by code; and before you choose topics or moments from what is rising on a platform.
+description: Start and steer any video project. Open it in a Media project as the work begins, and in an Animation project that makes a video or a Parable, to choose the road from what the person asks (drawn in code in a look from the style catalog, a generated, acted film of up to three minutes by the cinematic skill, an animated short, their own footage edited by code, or by the movie skill work over three minutes, episodes and series, and work from a production's own library), to open with at most one question (the style, on the style picker card), to show the script, and to make the video; for the reference of each kind (Film & TV, Social Media, Vertical Shows, Commercials, Music Videos, Education, Other) and of the Parable, an ad that teaches before it sells; for which engine edits by code; and before you choose topics or moments from what is rising on a platform.
 disciplines: media, animation
 ---
 
@@ -28,12 +28,12 @@ and never ask it. Nothing about the kind is a question.
 |---|---|---|
 | "Explain X", how something works, a lesson, a tip, facts or numbers, a map, a quote; any short video with no people acting | Drawn in code in a look from the style catalog. Motion graphics where words, maps, charts, a whiteboard, or paper puppets carry it; a 3D film drawn in code in one of 630 looks where a subject is shown | `motion`; `code-film` |
 | A mini film, a photoreal short with a twist, a short film for their app or product | Generated photoreal, short shots with subtitles | `cinematic` |
-| A short drama, a mini episode, an acted scene with dialogue | Generated photoreal, long acted takes | `cinematic` |
+| A short drama, a trailer, an acted scene with dialogue: a generated, acted movie of up to three minutes | Generated photoreal, long acted takes, vertical unless asked | `cinematic` |
 | An animated short for a feed: a painted story, a 3D character, a cutaway or x-ray, one take through places | Generated animation | `animated-short` |
 | Footage, a recording, or photos they attach or say they have | Their material edited by code | the engine's skill ([A video edited by code](#a-video-edited-by-code)) |
-| Longer work: over about a minute, an episode or a series, a commercial with a brand library, a music video | Generated shot by shot from a library, with the person as director | `movie` |
+| Longer work: over three minutes, an episode or a series, a commercial with a brand library, a music video | Generated shot by shot from a library, with the person as director | `movie` |
 
-A short video never goes to `movie`. An explainer defaults to the drawn road. Open the road's
+A short video never goes to `movie`. Nor does an acted film of up to three minutes. An explainer defaults to the drawn road. Open the road's
 skill and follow it: the `motion` or `code-film` skill, the `cinematic` skill, or the
 `animated-short` skill. A style the person chose names its skill (`video_styles` with its id says which): that is the road. An ad
 that teaches one idea before it sells (a lesson and then the product) is the Parable,
@@ -63,7 +63,7 @@ the picker, and you choose the style from the answer.
 **The words are shown in the message that starts the work**: the narration, or the story in a
 few numbered lines with every line of dialogue, or the script table. Showing does not mean
 waiting. Then make the video: one voice, one score, chosen by you; no "assemble?" and no
-"render?" for a video under a minute. Deliver the finished video, and offer the changes then
+"render?" for a video under a minute or a `cinematic` movie. Deliver the finished video, and offer the changes then
 (another voice, another look, a line, a shot, another length or frame).
 
 ## The kinds
@@ -73,7 +73,7 @@ the work goes past the opening.
 
 | Kind | What it is | Its short road | Its longer work | Reference |
 |---|---|---|---|---|
-| Film & TV | A story told in scenes | `cinematic`, or `animated-short` | A short film, a pilot, an episode, a trailer: `movie` | [references/film-tv.md](references/film-tv.md) |
+| Film & TV | A story told in scenes | `cinematic` up to three minutes, or `animated-short` | A film over three minutes, a pilot, an episode: `movie` | [references/film-tv.md](references/film-tv.md) |
 | Social Media | Posts made to stop a scroll | Drawn, `cinematic`, `animated-short`, or their footage cut by code | A page that posts every week | [references/social-media.md](references/social-media.md) |
 | Vertical Shows | A serial drama in vertical episodes | One episode as long takes: `cinematic` | A season: `movie`, or `cinematic` where it is acted in long takes | [references/vertical-shows.md](references/vertical-shows.md) |
 | Commercials | An ad for a product, a brand, or an event, its length to the second | The road its look takes; a Parable ([references/parable.md](references/parable.md)) | A campaign with a brand library: `movie` | [references/commercials.md](references/commercials.md) |

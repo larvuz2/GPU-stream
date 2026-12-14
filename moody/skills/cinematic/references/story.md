@@ -7,14 +7,14 @@
 # The story
 
 How a film's story is found and written down: as shots and lines for short shots, as a premise
-and chunks for long takes. The `storytelling` skill's rules hold in both (the question opened
+and chunks for a movie. The `storytelling` skill's rules hold in both (the question opened
 at once and answered at the end, setups paid off), and a story the person brings stays theirs:
 what happens and their lines stay as they wrote them, sharpened only where they left a gap.
 
 Write one film, not a menu: from their ask, find a few stories in your head that differ in place
 and feeling, and write the strongest one out. The person sees the film itself, shown in the
 message that starts the work, and changes it, or asks for another story, after it is made (or,
-in longer work, at the story's checkpoint).
+for a movie, at its one pause).
 
 ## Short shots
 
@@ -113,21 +113,21 @@ brand.
 Short and quiet, a phrase from inside the film: THE EXTRA SLICE, THE SPARE COAT, STILL OPEN.
 It goes in the post's words, and `"title": true` on the last shot sets it on screen.
 
-## Long takes
+## A movie
 
-1. **The shape**, decided from the ask and said in a line: vertical (a short drama for a phone,
-   9:16) or horizontal (a cinematic sequence, 16:9, or 21:9 for a wide scope look). Vertical
-   for a drama meant for a feed. Only in longer work is it a `pick` card with `instant`.
+1. **The frame**, decided from the ask and said in a line, never asked: vertical, 9:16, unless
+   they ask for horizontal or the ask implies it (a trailer for a screen, "widescreen", "like a
+   cinema film"): 16:9, or 21:9 for a wide scope look.
 2. **The premise in a line.** Their idea, written back sharper, or one of your own. A vertical
-   drama's premise names the hook (what the first three seconds show) and the last image. In
-   longer work, their idea with two sharper variations, or three premises, on one `pick` card.
-3. **The chunks.** Break the story into chunks, each with a beginning, a turn, and an end that
-   pulls into the next one. Write the list plainly, one line a chunk: where, who, what changes,
-   how many seconds, and its lines of dialogue. Give each chunk the length its beat needs: never
-   pad one toward 45 seconds, never squeeze a beat to fit. Where a scene holds, one long chunk
-   usually beats several short ones stitched. prompt.md ("Timing a chunk") has the timing.
-4. **Show it.** Under a minute, the chunk list and every line go in the message that starts the
-   cast. In longer work it is the first checkpoint: `ask_user` "Go with this plan", "Make it
-   shorter", "Change the story".
+   drama's premise names the hook (what the first three seconds show) and the last image.
+3. **The cast**, two to four people, a line each: a name, an age, how they look, what they want.
+4. **The chunks.** Break the story into chunks of up to 45 seconds, each with a beginning, a
+   turn, and an end that pulls into the next one, and the seconds adding up to the length asked
+   (at most 180). Write the list plainly, one line a chunk: where, who, what changes, how many
+   seconds, its lines of dialogue, and its shots numbered with their starts in seconds. Give
+   each chunk the length its beat needs: never pad one toward 45 seconds, never squeeze a beat
+   to fit. prompt.md ("Timing a chunk") has the timing.
+5. **Show it** in the message that starts the pictures, every line in full; the pause, where
+   it applies, is the skill's "The opening".
 
-Start `cast.md` (casting.md, "The cast list") with the premise, the shape, and the chunk list.
+Start `cast.md` (casting.md, "The cast list") with the premise, the frame, and the chunk list.

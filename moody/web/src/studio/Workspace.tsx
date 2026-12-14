@@ -105,10 +105,12 @@ import { DisciplineIcon } from '../components/DisciplineIcon';
 import { disciplineName, normalizeTag } from './present';
 import { describeAnswer } from './ui/answer';
 import type { Uploaded } from './ui/context';
+import { pointerStore } from './pointing';
 import { Stage, type StreamStandIn } from './Stage';
 import {
   buildTranscript,
   newestArtifacts,
+  newestMovie,
   openQuestion,
   processMedia,
   versions,
@@ -336,6 +338,10 @@ export function Workspace(props: WorkspaceProps) {
   const shown = useMemo(() => versions(items), [items]);
   // What the Screen's player takes: a document is a version of the work, though nothing plays it.
   const played = useMemo(() => shown.filter((version) => version.media.kind !== 'file'), [shown]);
+  // The newest render of a movie with its timeline, which takes the versions' place on the Screen.
+  const movie = useMemo(() => newestMovie(items), [items]);
+  // Where the person is on that movie, from the Screen to the message box.
+  const [pointer] = useState(pointerStore);
   const environmentRef = useRef<HTMLDivElement>(null);
   const socialsRef = useRef<HTMLDivElement>(null);
   const libraryRef = useRef<HTMLDivElement>(null);
@@ -350,11 +356,11 @@ export function Workspace(props: WorkspaceProps) {
   const screen = pickScreen(engines, screenId, screenAt, agentShown?.engineId ?? null, now, game?.session.id ?? null);
   // The versions take the screen where an edit of one is known: while no engine is at work on it,
   // and over the one engine the person chose them over, so another engine put on screen shows itself.
-  const tracked = useMemo(() => shown.some((version) => version.edit !== null), [shown]);
+  const tracked = useMemo(() => movie !== null || shown.some((version) => version.edit !== null), [movie, shown]);
   const [versionsOver, setVersionsOver] = useState<string | null>(null);
   const versionsShown = tracked && (screen === null || !isActive(screen) || versionsOver === screen.id);
   // Where the Screen plays the versions, the Latest module would play the same files under it.
-  const versionsOnScreen = versionsShown && (unfolded('screen') || focus);
+  const versionsOnScreen = versionsShown && movie === null && (unfolded('screen') || focus);
   const screenEngineId = screen?.id ?? null;
   const shownPicture =
     [picked, agentShown].find((choice) => choice !== null && choice.engineId === screenEngineId)?.stream ?? null;
@@ -706,7 +712,8 @@ export function Workspace(props: WorkspaceProps) {
             running={data.running}
             blocked={blocked}
             agree={openQuestion(items)?.recommended ?? null}
-            onSend={(text, attachments, priority) => data.send(text, undefined, priority, attachments)}
+            onSend={(text, attachments, priority, screen) => data.send(text, undefined, priority, attachments, screen)}
+            pointer={pointer}
             onStop={data.stop}
             attachments={attaching}
             subagents={working.length}
@@ -763,6 +770,8 @@ export function Workspace(props: WorkspaceProps) {
             setVersionsOver(over ? (screen?.id ?? null) : null);
           }}
           onShowVersion={showInConversation}
+          movie={movie}
+          pointer={pointer}
           game={game}
           webLink={webLink}
           away={props.paneCollapsed && !focus}

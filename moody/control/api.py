@@ -254,13 +254,16 @@ class Message(BaseModel):
     `priority` is how soon a message sent while a turn runs is read
     (`turn.PRIORITIES`). `attachments` are the IDs of the library entries the
     message attaches, each one made of a file by
-    `POST /v1/projects/{pid}/attachments`.
+    `POST /v1/projects/{pid}/attachments`. `screen` is where on a Cut Room
+    edit's timeline the person was looking as they wrote, `{timeline, at,
+    shot}` (`timeline.screen_of`).
     """
 
     text: str = ""
     ui: dict[str, Any] | None = None
     priority: str = PRIORITIES[0]
     attachments: list[str] | None = None
+    screen: dict[str, Any] | None = None
 
 
 class Approval(BaseModel):
@@ -932,7 +935,7 @@ def create_app(
 
     @app.post("/v1/projects/{project_id}/messages", status_code=202)
     def send_message(project_id: str, body: Message, who: Who) -> dict[str, Any]:
-        return service().send_message(who, project_id, body.text, body.ui, body.priority, body.attachments)
+        return service().send_message(who, project_id, body.text, body.ui, body.priority, body.attachments, body.screen)
 
     @app.post("/v1/projects/{project_id}/warm", status_code=202)
     def warm_agent(project_id: str, who: Who) -> dict[str, bool]:

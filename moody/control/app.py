@@ -145,6 +145,8 @@ MODULES = (
     "shader_inputs.py",
     "reading.py",
     "edits.py",
+    "timeline.py",
+    "movie.py",
     "browser.py",
     "game.py",
     "catalog.py",

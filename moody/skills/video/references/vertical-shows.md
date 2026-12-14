@@ -13,7 +13,7 @@ own is a short drama, the `cinematic` skill's.
 
 ## The opening card
 
-One episode or a short drama of about a minute is the `cinematic` skill's long takes, with no
+One episode or a short drama of up to three minutes is the `cinematic` skill's movie, with no
 card: the look is photoreal, the story is shown as its chunks and lines, and the episode is made
 whole.
 

@@ -621,12 +621,14 @@ GET    /v1/projects/{pid}/events?before=N  {events, running}: up to 500 events b
                                            fills in behind the end with, toward the start; empty at the start
 POST   /v1/projects/{pid}/seen             {project}: clears `attention`, as the page does while the person looks
                                            at the session (open, tab in view); leaves `updated_at` as it was
-POST   /v1/projects/{pid}/messages         {text, priority?, attachments?: [asset id]} -> 202 {turn_id, queued}:
-                                           starts a turn, or, while one runs, is queued in it (`queued: true`,
-                                           the running turn's id). `attachments` are entries of this project's
-                                           library, each once, at most 20; 404 for one that is not (another
-                                           project's, another person's), 413 for more. `text` may be empty with
-                                           attachments
+POST   /v1/projects/{pid}/messages         {text, priority?, attachments?: [asset id], screen?} -> 202 {turn_id,
+                                           queued}: starts a turn, or, while one runs, is queued in it (`queued:
+                                           true`, the running turn's id). `attachments` are entries of this
+                                           project's library, each once, at most 20; 404 for one that is not
+                                           (another project's, another person's), 413 for more. `text` may be
+                                           empty with attachments. `screen` is where on an edit's timeline the
+                                           person was looking as they wrote (a movie on the Cut Room, below);
+                                           400 for one that is not one
 POST   /v1/projects/{pid}/warm             202 {warming}: a message is coming (the session is opened, the person
                                            starts to type), so a worker for the agent's turn starts now and the
                                            message waits on no machine's start. `warming` is whether one was
@@ -853,8 +855,9 @@ Asset    {id, section, name, tag, description, metadata, created_at, updated_at,
           first page; absent where none was made. `thumbnail_url` is the `thumb_url` of the
           first file that has one, else the first image's `url`, else null
 Event    {id, turn_id, kind, data, created_at}, kind one of
-           user_message  {text, queued?, priority?, messages?, attachments?: [asset id]}  `attachments` are the
-                                              entries the message attaches, in order
+           user_message  {text, queued?, priority?, messages?, attachments?: [asset id], screen?}  `attachments`
+                                              are the entries the message attaches, in order;
+                                              `screen` is the message's, as it was sent
            message_read  {event_id}     the agent was handed a queued message
            text          {text, reply_to?}  a piece of the agent's reply, in order; with `reply_to`, the
                                               line that tells the person the queued message of that event
@@ -885,6 +888,9 @@ Event    {id, turn_id, kind, data, created_at}, kind one of
                                               drawn small, never a version.
                                               `board: "asset" | "overview"` marks a picture
                                               `unreal_preview` made, which the Game view shows.
+                                              A video item that is a Cut Room edit's render or
+                                              glimpse carries its `timeline` (a movie on the
+                                              Cut Room, below).
                                               Each `url` is signed for the reading of the log
                                               that returned it, and an item whose file is gone
                                               is left out
@@ -1448,10 +1454,13 @@ every step re-reads the whole session; the next turn resumes from the summary.
   `agent` when it ends, once, under the reference `turn:<turn id>` with its
   project, and its `usage` carries the `credits` charged. Each call that
   spends (`generate_image`, `generate_video`, `generate_audio`, `fal_run`,
-  `treg_call`, `connector_call`) is charged as it answers, under what it made
-  (images, videos, or sound, else connectors) and the reference
-  `tool:<turn id>:<call id>`, and its `tool_end` carries its `cost_usd` and
-  `credits`; a treg task that fails is given back what it was charged. At no
+  `audio_stems`, `shot_redo`, `treg_call`, `connector_call`) is charged as it
+  answers, under what it made (images, videos, or sound, else connectors) and
+  the reference `tool:<turn id>:<call id>`, and its `tool_end` carries its
+  `cost_usd` and `credits`; a call that runs several fal calls charges each as
+  it answers, the first under that reference and each later one under it with
+  a part of its own after a colon (`:stems`), and its `tool_end` carries the
+  sum; a treg task that fails is given back what it was charged. At no
   credits a message on Moody's key is refused (402, "You are out of credits.
   Choose a plan to keep going.", or "Top up to keep going." with a plan), and
   a call that spends reaches no provider and tells the model why. A charge
@@ -2265,6 +2274,73 @@ app's /files/ table>, asset: <the library entry's id>}]}`. It is what
 `engine_send` reads to carry the project to a machine, and it is read as a
 stranger's file: a name that is not a plain file name is dropped, and an
 entry whose `asset` the library no longer has is reported as not brought.
+
+## Contract: a movie on the Cut Room
+
+A movie of up to three minutes is made in chunks of up to 45 seconds, each
+several shots with dialogue and effects, cut in the Cut Room's editor (`cutroom
+edit`, `addons/modal/cutroom/scripts/edit.py`) on the agent's workspace or an
+engine, and its shots are made again one at a time where the person points.
+The editor writes `edits/NAME/timeline.json` beside each edit after every verb.
+
+- **The timeline reaches the page.** A `preview` item that is an edit's render
+  (`edits/NAME.mp4`) or glimpse (`edits/NAME-glimpse.mp4`) carries the edit's
+  timeline, read from the machine at preview time (at most 1 MiB), checked, and
+  bounded (`timeline.py`): a timeline that is missing, malformed, or names
+  another file gives the item none, and the preview shows all the same. No
+  path of the machine (a shot's or a take's `source`) reaches the page.
+
+  ```text
+  timeline  {schema: 1, edit, shown: "render" | "glimpse", current, fps, size: [w, h], aspect, seconds,
+            frames, fade: [in, out], shots: [Shot] (500 at most), audio: [Audio] (2000 at most),
+            lanes: {footage | dialogue | effects | music: {volume, muted}}, history, sound?: [bar]}
+  Shot      {id, n, label, chunk, start, frames, in, out, handles: [head | null, tail | null], dissolve,
+            text, note, takes: [{k, note, when?}] (50 at most), active, stems: {dialogue, effects, music}}
+  Audio     {lane, start, frames, shot | null, volume, sound?}
+  ```
+
+  `start`, `frames`, and `dissolve` are frames of the shown file; `in`, `out`,
+  and `handles` seconds of the shot's source; `current` whether the shown file
+  was made from the edit as it stands; `sound` the bars of its sound, as a
+  version's render has them.
+- **Where the person looked.** A message may carry `screen: {timeline, at,
+  shot}`: the edit's name (lowercase letters, digits, and dashes, at most 64),
+  the playhead in seconds (0 to 86400), and the shot under it (letters,
+  digits, `_` and `-`, at most 32) or null; no other key, else 400. It is kept
+  on the `user_message` (migration `20261221000000_screen.sql`, which adds
+  `p_screen` to `moody_send_message` and carries the newest waiting message's
+  to the turn that opens with it) and given to the agent after the person's
+  words as one line: `[On the Screen as they wrote: the movie "movie",
+  playhead 0:43.2, shot c7]`.
+- **`audio_stems {path | tag, music?, engine_id?}`** separates the sound of a
+  file of the project's folder, or of a library entry's newest video or sound,
+  into `stems/<name>-dialogue.wav`, `stems/<name>-effects.wav`, and with
+  `music`, `stems/<name>-music.wav`, on the workspace unless an engine is
+  named. The machine takes the sound out (48 kHz stereo PCM), only that goes
+  to fal, through the project's `sent/` folder of the library bucket for the
+  length of the call, and the machine fetches the stems from fal's hosts.
+  Seed Audio's stem separation does it; SAM Audio's separation where Seed
+  Audio is not in the catalog, refuses the sound's length or size, or fails.
+  It answers the files written, the lanes nothing was found for, the model,
+  why it fell back, and the credits.
+- **`shot_redo {edit, at | shot, how, prompt, seconds?, references?,
+  keep_dialogue?, engine_id?}`** makes one shot again on Happy Wan and swaps
+  it in with the editor's `replace`, keeping the old take: `change` edits the
+  shot's clip, `new` makes it from the prompt with the cast's references and
+  the shot's and its neighbors' frames, `extend` adds `seconds` after it, and
+  `between` runs from the shot before's last frame to the shot after's first.
+  A take is made at the resolution tier of the shot's own source and the
+  edit's shape, at least as long as
+  its slot, and cut to it exactly (only `extend` changes a shot's length);
+  its stems are separated as `audio_stems` does, and with `keep_dialogue` the
+  old dialogue stays and the take brings its effects. Nothing in the edit
+  changes before the swap, and a step that fails says which and what to do;
+  one that fails after fal was paid names the take on the machine and the
+  editor's line that swaps it in. Then the glimpse is made and shown as a
+  `preview`, which carries the timeline. The answer is the shot's timeline
+  entry, the take, its file and stems, the model, and the credits. Each fal
+  call is charged as it answers (above). Two calls may redo different shots
+  of one edit at once; the same shot twice at once is refused.
 
 ## Contract: a Three.js game
 

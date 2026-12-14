@@ -222,6 +222,7 @@ import relay
 import socials
 import styles
 import thumbs
+import timeline
 from guest import inbox_key, network_key, secret_hash
 from generation import MADE_GROUPS, CatalogUnreachable, Fal, Generator, Price, billed_units, is_endpoint, top_models
 from github_client import EPIC_FLOW, EPIC_SCOPE, GitHub, GitHubError, Grant, agent_branch, read_state, seal, sign_state, unseal
@@ -5743,6 +5744,7 @@ class Sessions:
         ui: dict[str, Any] | None = None,
         priority: str = PRIORITIES[0],
         attachments: list[str] | None = None,
+        screen: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Give the agent of the user's project this message, and return `{turn_id, queued}`.
 
@@ -5764,13 +5766,16 @@ class Sessions:
         entries of the project's library the message attaches (`attach` makes
         one of a file), kept on its event in the order given, whether it starts
         a turn or is queued; a message of attachments alone may have no words
-        either.
+        either. `screen` is where on a Cut Room edit's timeline the person was
+        looking as they wrote (`timeline.screen_of`), kept on the event the same
+        way, which the agent reads as one line beside their words
+        (`timeline.screen_line`).
 
         Raises:
             Refused: 503 while no agent is configured or its job cannot be started, 400 for an empty
                 message, a `ui` that is not a card and its state, a style the catalog does not have, or a priority that is none of
                 `turn.PRIORITIES`, 404 for a card the project never showed or an attachment that is
-                no entry of the project's library, 413 for a message over `MESSAGE_LIMIT`, a state over
+                no entry of the project's library or a `screen` that is not one, 413 for a message over `MESSAGE_LIMIT`, a state over
                 `UI_VALUE_LIMIT_BYTES`, or more attachments than `ATTACHMENTS_PER_MESSAGE`, 409 for a
                 card locked in while another turn runs, and 402 at a balance of nothing for a turn that would run
                 on Moody's key (`out_of_credits`); a turn on the person's own key (`runs_on_own_key`) runs at any
@@ -5785,6 +5790,10 @@ class Sessions:
             raise Refused(413, "That message is too long.")
         if priority not in PRIORITIES:
             raise Refused(400, f"A message is read {' or '.join(PRIORITIES)}.")
+        try:
+            looking = timeline.screen_of(screen) if screen is not None else None
+        except ValueError as wrong:
+            raise Refused(400, str(wrong)) from None
         project = self.owned_project(user, project_id)
         profile = self.profile(user)
         if float(profile["credits"]) <= 0 and not self.runs_on_own_key(profile):
@@ -5802,6 +5811,8 @@ class Sessions:
             p_ui=locked,
             p_priority=priority,
             p_attachments=attached or None,
+            # Left out where none was given, so a message without one is sent on a database before `p_screen` too
+            **({} if looking is None else {"p_screen": looking}),
         )
         if sent["queued"]:
             self.name_soon(project, text)

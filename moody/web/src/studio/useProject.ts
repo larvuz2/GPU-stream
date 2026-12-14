@@ -119,6 +119,7 @@ import {
   type StudioEvent,
   type TurnId,
   type ReadyMadeAdded,
+  type ScreenPointer,
   type UiLock,
   type UnrealProject,
 } from '../lib/api';
@@ -345,10 +346,16 @@ export interface ProjectData {
   /**
    * Sends a message, starting a turn, or, while one runs, queued under it to be read as `priority`
    * says; with `ui`, the message locks in an interactive card, and with `attachments` it attaches
-   * those entries of the library, queued or not. Rejects with an `ApiError`, 409 for a card locked
-   * in while a turn runs.
+   * those entries of the library, queued or not; with `screen`, it says where in the movie on the
+   * Screen the person is. Rejects with an `ApiError`, 409 for a card locked in while a turn runs.
    */
-  send: (text: string, ui?: UiLock, priority?: MessagePriority, attachments?: readonly string[]) => Promise<void>;
+  send: (
+    text: string,
+    ui?: UiLock,
+    priority?: MessagePriority,
+    attachments?: readonly string[],
+    screen?: ScreenPointer,
+  ) => Promise<void>;
   /**
    * Keeps a file the person attaches to a message as an entry of the library, which the library
    * shows at once. Rejects with an `ApiError`, 413 for a file over the library's limit.
@@ -1020,7 +1027,13 @@ export function useProject(client: ControlPlane | null, project: Project, callba
   }, [client, projectId]);
 
   const deliver = useCallback(
-    async (text: string, ui?: UiLock, priority?: MessagePriority, attachments?: readonly string[]): Promise<void> => {
+    async (
+      text: string,
+      ui?: UiLock,
+      priority?: MessagePriority,
+      attachments?: readonly string[],
+      screen?: ScreenPointer,
+    ): Promise<void> => {
       const sending: PendingMessage = {
         turn: null,
         queued: runningRef.current,
@@ -1034,7 +1047,7 @@ export function useProject(client: ControlPlane | null, project: Project, callba
       heard.current = performance.now();
       let sent: SentMessage;
       try {
-        sent = await connected(client).sendMessage(projectId, text, ui, priority, attachments);
+        sent = await connected(client).sendMessage(projectId, text, ui, priority, attachments, screen);
       } catch (failure) {
         // One that got no answer stays on screen while it is held (`hold`), and leaves with it.
         if (pendingRef.current === sending && !unreachable(failure)) {

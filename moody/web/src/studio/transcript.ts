@@ -77,6 +77,7 @@ import type {
   ApprovalOutcome,
   Asset,
   Media,
+  MovieTimeline,
   PlanItem,
   PreviewItem,
   Session,
@@ -1132,6 +1133,54 @@ export function versions(items: readonly TranscriptItem[]): Version[] {
           aspect: null,
         },
       ];
+}
+
+/** The newest render of a movie the session showed, with the timeline it was made from. */
+export interface MovieShown {
+  /** A key of its own: the preview's, and the file's place in it. */
+  key: string;
+  /** The render. */
+  media: PreviewItem;
+  /** Its timeline. */
+  timeline: MovieTimeline;
+  /** What the agent called it, where it named it a version; else `null`. */
+  label: string | null;
+  /** What showed it, in the agent's words. */
+  caption: string;
+  /** The key of the conversation's entry it appeared in. */
+  itemKey: string;
+  /** The bars of its sound, from 0 to 100, where its timeline or its edit carries them; else `null`. */
+  sound: readonly number[] | null;
+}
+
+/**
+ * The newest render of a movie the session showed: the last file of a preview that carries a
+ * timeline (`timeline`, read leniently where the event is read).
+ *
+ * @param items The conversation.
+ * @returns The movie, or `null` while no preview has carried a timeline.
+ */
+export function newestMovie(items: readonly TranscriptItem[]): MovieShown | null {
+  for (let index = items.length - 1; index >= 0; index -= 1) {
+    const item = items[index];
+    if (item?.type !== 'preview') {
+      continue;
+    }
+    const place = item.files.findLastIndex((file) => file.timeline !== undefined);
+    const media = item.files[place];
+    if (media?.timeline !== undefined) {
+      return {
+        key: `${item.key}:${String(place)}`,
+        media,
+        timeline: media.timeline,
+        label: item.version,
+        caption: item.caption,
+        itemKey: item.key,
+        sound: media.timeline.sound ?? media.edit?.sound ?? null,
+      };
+    }
+  }
+  return null;
 }
 
 /** One version of a page the agent published: the event that published it, and the page. */

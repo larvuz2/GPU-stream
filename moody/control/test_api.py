@@ -594,7 +594,7 @@ class FakeStore:
 
     def moody_send_message(
         self, p_project: str, p_user: str, p_text: str, p_stale_seconds: int, p_ui: dict[str, Any] | None = None,
-        p_priority: str = "next", p_attachments: list[str] | None = None,
+        p_priority: str = "next", p_attachments: list[str] | None = None, p_screen: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         project = self.tables["projects"].get(p_project)
         if project is None or project["user_id"] != p_user:
@@ -604,9 +604,15 @@ class FakeStore:
             said = {"text": p_text, "queued": True, "priority": p_priority, **({"after_stop": True} if project["stop_requested"] else {})}
             if p_attachments:
                 said["attachments"] = list(p_attachments)
+            if p_screen is not None:
+                said["screen"] = p_screen
             self.insert("project_events", {"project_id": p_project, "turn_id": project["turn_id"], "kind": "user_message", "data": said})
             return {"turn_id": project["turn_id"], "queued": True}
-        return {"turn_id": self.moody_begin_turn(p_project, p_user, p_text, p_stale_seconds, p_ui, p_attachments), "queued": False}
+        turn = self.moody_begin_turn(p_project, p_user, p_text, p_stale_seconds, p_ui, p_attachments)
+        if p_screen is not None:
+            (opening,) = [row for row in self.tables["project_events"].values() if row["turn_id"] == turn and row["kind"] == "user_message"]
+            opening["data"] = {**opening["data"], "screen": p_screen}
+        return {"turn_id": turn, "queued": False}
 
     def moody_next_turn(self, p_project: str, p_turn: str) -> str | None:
         project = self.tables["projects"].get(p_project)
@@ -628,6 +634,9 @@ class FakeStore:
         attached = list(dict.fromkeys(entry for e in waiting for entry in e["data"].get("attachments", [])))
         if attached:
             opening["attachments"] = attached
+        looked = [e["data"]["screen"] for e in waiting if e["data"].get("screen") is not None]
+        if looked:
+            opening["screen"] = looked[-1]
         self.insert("project_events", {"project_id": p_project, "turn_id": turn, "kind": "user_message", "data": opening})
         return turn
 
@@ -3225,13 +3234,13 @@ def test_a_clip_longer_than_its_model_makes_is_refused_before_fal_is_asked(studi
     client, fal, model = studio.client, studio.fal, studio.model
     film = new_project(client)
     model.script(
-        reply(use("generate_video", prompt="A wide coast at dusk.", duration_seconds=20, resolution="720p")),
+        reply(use("generate_video", prompt="A wide coast at dusk.", duration_seconds=40, resolution="720p")),
         reply(use("generate_video", prompt="A wide coast at dusk.", duration_seconds=20, resolution="720p", model="fast")),
         reply(say("Done.")),
     )
     assert message(client, film["id"], "Make the long shot").status_code == 202
     ends = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_end"]
-    assert not ends[0]["ok"] and "at most 14 seconds" in ends[0]["summary"], "the standard model stops at 14 s"
+    assert not ends[0]["ok"] and "at most 30 seconds" in ends[0]["summary"], "the standard model stops at 30 s"
     assert ends[1]["ok"], "the fast model makes 30 s"
     assert [called for called, _ in fal.calls] == ["bytedance/seedance-2.5/flash/reference-to-video"]
 
@@ -8321,11 +8330,13 @@ def test_the_cinematic_skill_is_read_where_video_is_made_links_every_reference_a
     references = sorted((cinematic.directory / "references").glob("*.md"))
     assert linked and {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
     text = "\n".join([cinematic.body, *(path.read_text() for path in references)])
-    named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal|fal)_[a-z_]+|ask_user|update_plan|show_ui|preview|workspace)[`(]", text))
+    named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal|fal)_[a-z_]+|ask_user|update_plan|show_ui|preview|workspace|audio_stems|shot_redo)[`(]", text))
     assert {"generate_video", "generate_image", "generate_audio", "library_keep", "engine_import", "workspace", "update_plan"} <= named
+    assert {"audio_stems", "shot_redo"} <= named, "a movie's sound is separated and its shots made again by the movie tools"
     assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
     assert 'model="cinematic"' in text and 'model="storyboard"' in text, "its takes and its grids are made on the presets the tools hold"
     assert "cutroom minifilm build" in text, "its short shots are cut by the Cut Room's command"
+    assert all(part in text for part in ("--shots", "--expect", "9:16", "16:9", "21:9")), "a movie is cut into its planned shots, in any of its three frames"
     assert not {"minifilm", "parable"} & {skill.name for skill in skills}, "one skill for a generated film; a Parable is a script form"
     routed = {name: next(skill for skill in skills if skill.name == name) for name in ("video", "movie", "animated-short")}
     assert all("`cinematic` skill" in skill.body for skill in routed.values()), "each sends a photoreal or acted film here"
@@ -8398,6 +8409,8 @@ def test_the_cinematic_skill_makes_every_shot_move_asks_nothing_of_a_short_film_
     assert "A named length is kept to about a second." in text, "a shorter ask makes a shorter film"
     assert "About 15 seconds | 5 or 6" in text, "and has fewer shots"
     assert "A failed check is run again, never reported as seen." in text and "Nothing is claimed that was not seen" in text
+    assert "no chunk is approved, no take is picked" in text, "a movie pauses at most once, and never per chunk"
+    assert not re.search(r"which performance\?|Use this performance|before its chunk's takes|a checkpoint", text), "no chunk waits on a card"
     assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
 
 
@@ -8419,6 +8432,8 @@ def test_a_short_video_is_made_whole_from_its_ask_and_its_words_are_shown_first_
     assert "A short video never goes to `movie`." in video and "An explainer defaults to the drawn road." in video
     movie = " ".join(skills["movie"].description.split())
     assert "longer work" in movie and "never this skill's" in movie, "the movie skill says a short video is not its"
+    assert "over three minutes" in movie and "up to three minutes" in " ".join(skills["video"].description.split()), \
+        "an acted film of up to three minutes is the cinematic skill's, and the movie skill's line is three minutes"
 
 
 def test_the_animated_short_skill_is_read_where_video_is_made_links_every_reference_and_never_talks_spending():
@@ -10975,7 +10990,7 @@ def test_a_cinematic_take_past_its_endpoints_limits_is_refused_in_a_sentence_bef
          f"{HAPPY_WAN} takes at most 10 video references, and 11 were given: leave some out."),
         (use("generate_video", prompt="p", duration_seconds=46, model="cinematic"), "46 is greater than the maximum of 45"),
         (use("generate_video", prompt="p", duration_seconds=2), "The standard model makes clips of at least 4 seconds; cinematic makes them from 2."),
-        (use("generate_video", prompt="p", duration_seconds=40, model="fast"), "use fast for up to 30, or cinematic for up to 45."),
+        (use("generate_video", prompt="p", duration_seconds=40, model="fast"), "at most 30 seconds; cinematic makes them up to 45."),
     ]
     model.script(*(reply(call) for call, _ in refusals), reply(say("Nothing ran.")))
     message(client, film["id"], "Try them all")

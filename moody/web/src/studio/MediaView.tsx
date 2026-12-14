@@ -38,6 +38,8 @@ interface MediaViewProps {
   cover?: boolean;
   /** Is handed the element that plays a video or a sound, and `null` when it goes, for a caller that follows its clock. */
   onPlayer?: (player: HTMLMediaElement | null) => void;
+  /** Whether a video's controls show its time; off where the caller shows the time itself. */
+  timed?: boolean;
   /** A control for the end of the row a sound or a document is drawn as. */
   aside?: ReactNode;
   /** Is told when the file fails to load and the placeholder takes its place. */
@@ -50,7 +52,7 @@ interface MediaViewProps {
  * @param props The component's props.
  * @returns The file's view.
  */
-export function MediaView({ media, label, className, cover = false, onPlayer, aside, onFail }: MediaViewProps) {
+export function MediaView({ media, label, className, cover = false, onPlayer, timed = true, aside, onFail }: MediaViewProps) {
   const [failed, setFailed] = useState(false);
   const name = media.name ?? label ?? media.kind;
   const fail = (): void => {
@@ -86,6 +88,7 @@ export function MediaView({ media, label, className, cover = false, onPlayer, as
           label={name}
           className={className}
           pictureClassName={cx('w-full', cover ? 'object-cover' : 'object-contain')}
+          timed={timed}
           onPlayer={onPlayer}
           onError={fail}
         />

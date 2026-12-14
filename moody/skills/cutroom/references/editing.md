@@ -221,7 +221,8 @@ same but she looks up" are yours to carry out and cut in.
    ```
 
    `replace` keeps the clip's place, its length, its dissolve, its text, its note, its volume,
-   and the sounds laid on it, and starts the new picture from its beginning unless `--in` says.
+   the sounds laid on it, and the take it had (`take N K` brings it back), and starts the new
+   picture from its beginning unless `--in` says.
    What was done to the old picture (speed, direction, flip, reframing, color, holds) is dropped,
    and the sentence it prints names what was dropped: put back with `set` only what the new
    picture needs. A take written over the old one under the same file name needs no `replace`:
@@ -231,6 +232,47 @@ same but she looks up" are yours to carry out and cut in.
 4. **A shot that continues another** is generated from a frame of the cut: `still 3 --last`
    writes the last frame of clip 3 as it plays, `library_keep` makes it a library entry, and that
    entry is the new shot's reference.
+
+## A movie from chunks
+
+A movie of up to three minutes (the `cinematic` skill's) is generated in chunks of up to 45
+seconds, each one video with several shots cut inside it. Each chunk is added as its shots, with
+the shot starts it was planned with, and given its separated sound:
+
+```text
+cutroom edit movie add library/p1-c01/01-p1-c01.mp4 --shots --expect 0,4,9.5,15 --chunk c01
+cutroom edit movie stems --chunk c01 --dialogue stems/p1-c01-dialogue.wav --effects stems/p1-c01-effects.wav
+```
+
+- **The cuts.** The JSON line `add --shots` prints last says, for each planned start, whether a
+  cut was found near it (`confirmed`, within 0.4 s); one with none is kept at its planned time.
+  Look at the unconfirmed ones in the `sheet`: a model that blends two shots leaves no cut to
+  find. `unplanned` lists cuts the plan did not have, and `flashes` moments that looked like a
+  cut but were a flash inside one shot. A cut that changes only color, not brightness, is not
+  found; plan it.
+- **The sound.** Stems replace a shot's own sound, travel with it through `trim`, `split`,
+  `move`, and `replace`, and spend none of the 26 letters of `sound`. A music stem the separator
+  returns is usually left off: the score is laid once, `sound FILE --as music`. Each lane is
+  leveled for the whole movie: `lane music --volume 0.6`, `lane effects --mute`.
+- **The size**: `size 9:16` (1080x1920), `16:9` (1920x1080), or `21:9` (1920x822).
+- **The timeline.** Every verb writes `edits/movie/timeline.json`, which the page draws as the
+  timeline on the Screen when the glimpse or the render is shown with `preview`; `current:
+  false` means the movie file is older than the edit.
+
+"Replace the scene at 0:43", by hand (the `shot_redo` tool does all of it in one call, and the
+`cinematic` skill says when to use which):
+
+1. `at 0:43` prints the shot that plays there: its number, label, `seconds`, handles, takes,
+   and stems, and its neighbors' ids. A time on a cut belongs to the later shot.
+2. `shot N --pad 1` writes `edits/movie/shots/<id>/`: the shot's clip with a second either side
+   where the source has it, its first and last frames, its neighbors' frames at the cuts, and
+   `dialogue.wav` where it has a dialogue stem. Generate the new take from those, a second or
+   two longer than the shot.
+3. `replace N library/…/02-redo.mp4 --in 0.5 --note "redo: she smiles" --keep-dialogue` keeps
+   the old take and the line; `--dialogue` and `--effects` give the new take's own stems
+   instead. Only that shot, and a dissolve into it, is rendered again. A redo shorter than its
+   slot makes the clip shorter and says so; `set N --hold-tail S` holds the slot.
+4. "Go back to the first one": `take N 0`.
 
 ## Sound
 

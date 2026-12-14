@@ -117,6 +117,10 @@
  * agent offers its six templates on one card, a press from a game to play (`demoOpenings.ts`), and
  * `style-picker` on a new short video whose agent offers six of the style library's sample styles on
  * a `style_picker` card, with the whole library and a style of the person's own a press away.
+ * `timeline` opens on a movie of thirty shots stitched from four chunks, upright, with its
+ * timeline on the Screen and the place on it carried by every message (`demoTimeline.ts`);
+ * `timeline-16x9` and `timeline-21x9` are the same movie wide; `versions` opens on that short
+ * video with two versions of its first clip on the Screen over their tracks.
  * `catalog` opens on a new Three.js game with an empty library and a ready-made shelf of two dozen
  * pieces in three packs, drawn in code (`demoShelf.ts`); every other scene's shelf is empty, so it
  * offers none. A piece added there goes to the library alone: the demo's game has no world to place it in.
@@ -253,6 +257,7 @@ import {
 } from '../lib/catalog';
 import { creditCount, tagText, usd } from '../lib/format';
 import { appImage } from '../lib/media';
+import { TIMELINE_PROJECT, TIMELINE_SCENES, timelineOpening, timelineProject, timelineReply } from './demoTimeline';
 import {
   asset,
   DAY,
@@ -273,6 +278,7 @@ import { demoSecrets } from './demoSecrets';
 import {
   STYLE_START_PROJECT,
   styleStartOpening,
+  versionsOpening,
   styleStartProject,
   UNREAL_START_PROJECT,
   asksWorld,
@@ -2649,11 +2655,14 @@ export function createDemoControlPlane(
   const filmRunning = scene === 'time-limit' ? opened - MACHINE_LIMIT + 9 * MINUTE + 30 * SECOND : opened - 11 * MINUTE;
   const fresh = scene === 'empty' || scene === 'guest' || scene === 'guest-refused';
   const unrealStart = scene === 'unreal-templates';
-  const styleStart = scene === 'style-picker';
+  const styleStart = scene === 'style-picker' || scene === 'versions';
   const shelf = scene === 'catalog';
+  // The shape of the movie a timeline scene opens on, or `null` in any other scene.
+  const timelineShape = scene === null ? null : (TIMELINE_SCENES[scene] ?? null);
   let projects = fresh
     ? []
     : [
+        ...(timelineShape === null ? [] : [timelineProject(opened)]),
         ...(movie ? [movieProject(opened)] : []),
         ...(unrealStart ? [unrealStartProject(opened)] : []),
         ...(styleStart ? [styleStartProject(opened)] : []),
@@ -3406,6 +3415,9 @@ export function createDemoControlPlane(
     };
   }
 
+  if (timelineShape !== null) {
+    play(TIMELINE_PROJECT, timelineOpening(opened, timelineShape));
+  }
   if (movie) {
     play(MOVIE_PROJECT, atLimit ? movieSoFar(opened, limits()) : movieOpening(opened));
   }
@@ -3413,7 +3425,7 @@ export function createDemoControlPlane(
     play(UNREAL_START_PROJECT, unrealStartOpening(opened));
   }
   if (styleStart) {
-    play(STYLE_START_PROJECT, styleStartOpening(opened));
+    play(STYLE_START_PROJECT, scene === 'versions' ? versionsOpening(opened) : styleStartOpening(opened));
   }
 
   /**
@@ -3985,7 +3997,7 @@ export function createDemoControlPlane(
         return page(projectId, events.slice(Math.max(0, Math.min(start, events.length - 200))));
       }, 120);
     },
-    sendMessage: (projectId, text, ui, priority, attachments) =>
+    sendMessage: (projectId, text, ui, priority, attachments, screen) =>
       soon((): SentMessage => {
         find(projectId);
         const entries = log(projectId);
@@ -4024,6 +4036,7 @@ export function createDemoControlPlane(
         const project = kind === null ? find(projectId) : takeKind(projectId, kind);
         const answer =
           openingTurn(project, answered, ui?.value, text, turn, now) ??
+          (projectId === TIMELINE_PROJECT ? timelineReply(turn, now, screen, timelineShape ?? '9:16') : null) ??
           (scene === 'streaming' ? { events: streamedTurn(turn, now) } : null) ??
           (scene === 'x-post' ? { events: streamedTurn(turn, now, undefined, X_POST_REPLY) } : null) ??
           reply(project, text, turn, now, epicLinked, entries, limits());

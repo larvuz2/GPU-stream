@@ -331,6 +331,28 @@
   one clip): they are given no Secret and no Volume, and receive only the checked shader, its files' bytes and the
   sound's analysis, and return the encoded parts through Modal's own call, with their network blocked, so code a model wrote runs there
   with nothing to reach.
+- Moody's movie tools and the timeline on the page (`moody/control/movie.py`, `timeline.py`; `Agent.tool_audio_stems`,
+  `Agent.tool_shot_redo`, `Agent.edit_timeline`; the `screen` of `POST /v1/projects/{id}/messages`; the migration
+  `20261221000000_screen.sql`). The timeline a preview carries is a file of a machine anyone with the project can run
+  commands on: it is read by `head -c` (1 MiB) from `edits/<name>/timeline.json` of the project's folder, `<name>`
+  being one `timeline.shown_edit` took from the previewed path (lowercase letters, digits, and dashes, never a path
+  part), and only where it names that very file as its render or glimpse; every field is held to its type and range
+  (500 shots, 50 takes each, 2000 stretches of sound, texts of 300 characters, ids of `[A-Za-z0-9_-]`), sources and
+  other paths are dropped, and anything malformed gives no timeline, never a failed preview; the page draws it as
+  text. A message's `screen` is held to `{timeline, at, shot}` of those shapes (else 400) before it is kept, and the
+  agent reads it as one line of fixed words around those values, so it carries nothing the person's text could not.
+  The tools run only on the turn's own project's workspace or engine (`engine_sandbox`), in its folder: a path is
+  held to it (`folder_path`), an edit's name to the editor's slug, a shot id to the pattern above before it is a path
+  part, and every command line is built with `shlex` in one module (`movie.py`). A file of the machine reaches fal
+  only by being read whole (up to the library's file limit), stored under `<user>/<project>/sent/` of the library
+  bucket, signed for an hour, and removed once fal answered (deleting the project removes any left); only the
+  sound is sent for stems, and only the shot's cut-out clip and frames for a shot. What fal answers is fetched by
+  the machine itself with `curl` from a URL `fal_url` holds to fal's own hosts, into the project's folder; the
+  control plane never downloads it. Each fal call is priced first (no price, no call), reserved against the
+  balance, and charged once as it answers, the later calls of one tool under references of their own, so a tool's
+  calls cannot be charged twice or left unpaid. `shot_redo` needs a plan, as video does. Every step before the
+  editor's `replace` leaves the edit as it was; the editor's own per-edit lock serializes its changing verbs, and the
+  same shot made again twice at once is refused within a worker.
 - Moody's project naming (`moody/control/naming.py`, `Sessions.name_soon`, the Modal function `name_job`):
   `POST /v1/projects` takes an empty body, and a project made so carries the catalog's placeholder name and no
   discipline until its first message. That message's text (its first 4000 characters) then goes, beside the first

@@ -559,6 +559,28 @@ export function styleStartOpening(now: number): Script {
 }
 
 /**
+ * The `versions` scene as it opens: the same short video further on, with two versions of its
+ * first clip shown with their edits, so the Screen opens on the versions over their tracks.
+ *
+ * @param now The time the demo opens at.
+ * @returns The turn, already played.
+ */
+export function versionsOpening(now: number): Script {
+  const turn = 'video-versions';
+  const answer = play(styleStartProject(now), AFTER.brief?.(undefined) ?? { says: '' }, turn, now - 20 * SECOND);
+  return {
+    ...answer,
+    events: [
+      {
+        at: now - 20 * SECOND,
+        event: { turn_id: turn, kind: 'user_message', data: { text: 'Cut the best moment of my stream into a clip.' } },
+      },
+      ...answer.events,
+    ],
+  };
+}
+
+/**
  * What the demo's agent says to a style picked on its card, as the control plane's agent is told
  * it: a style of the library by its name, or one of the person's own.
  *

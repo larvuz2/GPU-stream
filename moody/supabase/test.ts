@@ -593,6 +593,33 @@ check("the turn unread messages start keeps their files, each once, in the order
 await read(t10, (await messageIds(t10))[0]);
 check("and ends with none after it once read", (await one("select moody_next_turn($1,$2) t", [pa.id, t10])).t === null);
 
+// Where on an edit's timeline the person was looking: kept on the message, and carried by the turn it starts.
+/**
+ * Sends the person's message to the first project with where its Screen's playhead stood.
+ * @param text The message.
+ * @param screen The edit, the playhead in seconds, and the shot under it.
+ * @returns What the function answered: the turn, and whether the message was queued under it.
+ */
+const sendLooking = async (text: string, screen: Row): Promise<Row> =>
+  (await one("select moody_send_message($1,$2,$3,120,null,'next',null,$4) s", [pa.id, A, text, screen])).s as Row;
+// In the order jsonb keeps an object's keys (shortest first), so a screen read back compares as written
+const at43 = { at: 43.2, shot: "c7", timeline: "movie" }, at50 = { at: 50, shot: null, timeline: "movie" };
+const t11 = (await sendLooking("replace this one", at43)).turn_id;
+check("a message that starts a turn keeps where the person was looking",
+  JSON.stringify(((await turnEvents(t11))[0] ?? {}).data) === JSON.stringify({ text: "replace this one", screen: at43 }),
+  ((await turnEvents(t11))[0] ?? {}).data);
+await sendLooking("and this", at43);
+await sendLooking("no, here", at50);
+await send("words alone");
+const queuedScreens = (await turnEvents(t11)).slice(1).map((e) => (e.data as Row).screen ?? null);
+check("a queued message keeps it too, and one without keeps none",
+  JSON.stringify(queuedScreens) === JSON.stringify([at43, at50, null]), queuedScreens);
+const t12 = (await one("select moody_next_turn($1,$2) t", [pa.id, t11])).t;
+const looked = ((await turnEvents(t12))[0] ?? {}).data as Row;
+check("the turn unread messages start keeps where the person was looking last", JSON.stringify(looked.screen) === JSON.stringify(at50), looked);
+await read(t12, (await messageIds(t12))[0]);
+await one("select moody_next_turn($1,$2) t", [pa.id, t12]);
+
 // The agent's transcript: entries in the order written, a batch sent twice kept once.
 /**
  * A transcript's entries, in order.
