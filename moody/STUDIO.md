@@ -1172,10 +1172,9 @@ every step re-reads the whole session; the next turn resumes from the summary.
 - **Generation on fal, any model.** `generate_image`, `generate_video`, and
   `generate_audio` take a preset (`best`, `cheap`, and the like, each mapped
   to one endpoint) or any endpoint id of fal's catalog in `model`.
-  `fal_models` searches that catalog live by job or name, with each
-  endpoint's price, and `fal_model` reads one endpoint's inputs, their limits,
-  and fal's estimate of one call, from its OpenAPI schema; both are cached for
-  an hour. The prompt, references (first first), size, count, duration, and
+  `fal_models` searches that catalog live by job or name, and `fal_model`
+  reads one endpoint's inputs and their limits from its OpenAPI schema; both
+  are cached for an hour, and neither names a price. The prompt, references (first first), size, count, duration, and
   voice go to the fields an endpoint has; references given to one with no
   field for them run on its edit or image-to sibling; `input` carries any
   other field; and the whole input is checked against the schema before
@@ -1184,7 +1183,8 @@ every step re-reads the whole session; the next turn resumes from the summary.
   `{field: [tags]}`, every file it makes kept in the library. Only fal's own
   hosts are reached and the key leaves no answer. Video and `fal_run` ask the
   person first, naming the endpoint and fal's estimate; an image or a sound
-  runs at once, its cost in its result. That cost is fal's price of the
+  runs at once, its cost on its step's line on the page and never in what the
+  agent is told (below). That cost is fal's price of the
   endpoint times the units fal says it billed the call (`generation.call_cost`),
   so a call is not run until fal has given its price. A price of $1 a unit is
   a bare unit of cost, the units billed being the call's dollars (Nano Banana
@@ -1255,8 +1255,9 @@ every step re-reads the whole session; the next turn resumes from the summary.
   sent, and kept in the library like fal's; one still running comes back
   pending with the free check to make later. Refusals about the deployment's
   own treg account (its balance, a cap) reach the model only as "treg cannot
-  pay for this call now". What each call cost is in its result, and the admin
-  routes count it into a turn's spend. `studio/references/outside-tools.md`
+  pay for this call now". What each call cost is on its step's line on the
+  page, and the admin routes count it into a turn's spend; the agent reads
+  treg's price in dollars only as the ceiling it sets `max_usd` from. `studio/references/outside-tools.md`
   says when the agent uses treg rather than the web or fal. The environment
   lists treg and fal as one connector, Moody's own tools (`moody`), whose
   groups `GET /v1/health` gives (`moody`) beside `outside_tools`; the page
@@ -1476,7 +1477,16 @@ every step re-reads the whole session; the next turn resumes from the summary.
   first told what was said before.
 - **Spending.** The loop enforces the person's two limits. A turn that
   reaches one ends with an `error` event that names it (`limit`), and the
-  calls of the answer that reached the budget still run. Every turn ends with
+  calls of the answer that reached the budget still run. The SDK's loop is
+  handed no dollar cap, since the program would tell the model the budget
+  every step: in the hooks the program waits on (after each call, whether
+  it ran or failed, at each refusal, and as each of its turns ends) the
+  loop asks the program what the turn has cost so far (its `get_usage`,
+  subagents and side requests included) and ends the turn at the cap. A
+  message handed to the program that it has not begun reading is taken back
+  and starts the next turn. The cap is overshot by the requests in flight
+  when it is reached: at most one of the agent's and one of each subagent
+  working at once. Every turn ends with
   a `usage` event. `cost_usd` is the loop's own pricing of the turn's model
   calls, subagents' included; generation and engines are not in it. The
   budget is what the turn may cost the person: on Moody's key the model may
@@ -1499,8 +1509,9 @@ every step re-reads the whole session; the next turn resumes from the summary.
   credits a message on Moody's key is refused (402, "You are out of credits.
   Choose a plan to keep going.", or "Top up to keep going." with a plan), and
   a call that spends reaches no provider and tells the model why. A charge
-  that fails is logged and the turn goes on. The agent and the person see
-  credits; what Moody paid is the admin's alone.
+  that fails is logged and the turn goes on. The person sees credits; the
+  agent reads them only when the person asks (`credits`); what Moody paid is
+  the admin's alone.
 - **Stopping.** `POST /v1/projects/{pid}/stop` interrupts the loop: a call
   still running ends with a `tool_end` that is not ok, a subagent's card ends
   `stopped`, and what was written of the answer stays as its last snapshot.
@@ -1939,7 +1950,11 @@ project's `Game`) is shown and named as it is, and only plays no game.
   name that is not one of this account's voices is refused. `voice_delete`
   ("delete my voice") deletes the voice at Fish, its entry with the clips, and
   its record, and names the person's own recordings, which stay until they are
-  removed. Deleting a project keeps the account's voices; deleting the
+  removed. Deleting the voice's entry from the library deletes the voice the
+  same way, with no turn and so at any balance, and keeps the entry where Fish
+  does not answer. A voice is made only on the person's own word: `voice_clone`
+  refuses after an answer the page's countdown could have sent. Deleting a
+  project keeps the account's voices; deleting the
   account deletes them at Fish (a database trigger lists them in
   `connector_orphans`, which `reconcile` drains, and until then they are no
   account's to use). Where Fish or treg does not
@@ -2034,7 +2049,12 @@ project's `Game`) is shown and named as it is, and only plays no game.
   is shown the limit once a turn as an `error` event that does not end the
   turn, `{message, limit: "plan"}` or `{message, limit: "credits"}`, which
   renders as the way on. A turn's state says whether machines and video are
-  open, so the agent plans around them.
+  open, so the agent plans around them, and names no balance; no tool result
+  names a charge, a price in credits, or a balance, since a model told them
+  sizes the work to them. The page line of each step still says what it cost.
+  Only `credits`, which the agent calls when the person asks about their
+  credits or what something cost, reads the balance and the project's latest
+  charges.
 
 - **Settings are the person's, and one place holds them.** The account menu
   opens Settings: Profile (name, email), Billing (credits, the plan, top-ups),
@@ -2394,7 +2414,7 @@ The editor writes `edits/NAME/timeline.json` beside each edit after every verb.
   Seed Audio's stem separation does it; SAM Audio's separation where Seed
   Audio is not in the catalog, refuses the sound's length or size, or fails.
   It answers the files written, the lanes nothing was found for, the model,
-  why it fell back, and the credits.
+  and why it fell back; the credits are on its line on the page.
 - **`shot_redo {edit, at | shot, how, prompt, seconds?, references?,
   keep_dialogue?, engine_id?}`** makes one shot again on Happy Wan and swaps
   it in with the editor's `replace`, keeping the old take: `change` edits the
@@ -2410,7 +2430,8 @@ The editor writes `edits/NAME/timeline.json` beside each edit after every verb.
   one that fails after fal was paid names the take on the machine and the
   editor's line that swaps it in. Then the glimpse is made and shown as a
   `preview`, which carries the timeline. The answer is the shot's timeline
-  entry, the take, its file and stems, the model, and the credits. Each fal
+  entry, the take, its file and stems, and the model; the credits are on its
+  line on the page. Each fal
   call is charged as it answers (above). Two calls may redo different shots
   of one edit at once; the same shot twice at once is refused.
 

@@ -300,15 +300,20 @@
   kept only in that table (row-level security, no policy): no answer to the model, library entry, event, page, shared
   viewer, published page, or log line carries it, and a voice is named to the agent by its tag or its name. The
   recordings and the cleaned clips are library entries of the project, private as every entry is; a shared viewer
-  sees neither, nor the voice. Only the account's own agent uses or deletes a voice; `voice_delete` deletes it at Fish
-  at any balance; deleting a project keeps it; deleting the account lists it in `connector_orphans` before the rows
-  go, and the control plane deletes it at Fish. Recordings are fetched on the account's own workspace (files of its
+  sees neither, nor the voice. Only the account itself uses or deletes a voice: its agent, and the owner of the
+  project deleting the voice's library entry (`DELETE /v1/projects/{pid}/library/{aid}`, `Sessions.forget_held`,
+  which reads only that user's records naming that entry). Both delete it at Fish at any balance, and keep the entry
+  and its record where it could not be deleted there; deleting a project keeps it; deleting the account lists it in
+  `connector_orphans` before the rows go, and the control plane deletes it at Fish. Recordings are fetched on the account's own workspace (files of its
   folder, its library entries signed for it, or an https link through the workspace's own downloader) and decoded
   there by FFmpeg, at most five minutes of each and every FFmpeg run bounded, never on the control plane. The tool's
   description holds the agent to the person's own voice: a recording that is not Moody's script needs the person's
   word (`confirmed`), and so does one passed with the script that does not read it where the workspace can
-  transcribe; never another person's or a public figure's. Whether the person's word is true is a rule the model is
-  given, not one the code can check.
+  transcribe; never another person's or a public figure's. A voice is made only on the person's own word:
+  `voice_clone` refuses in a turn the page could have started by itself, one answering a question with a recommended
+  answer and a countdown, or a counting card locked in as it stood (`Agent.made_on_default`), so no voice is made or
+  made again by a default the person never chose. Whether the person's word is true is a rule the model is given,
+  not one the code can check.
 - Moody's approvals and credits (`moody/control/agent.py`, `Agent.approved` and `Agent.run_tool`): the person
   approves only what other people see done in their name, a pull request opened or merged (`github_pr`,
   `github_merge`), a post to a social (`social_post`), and an `http_request` that is not a read, and a change to

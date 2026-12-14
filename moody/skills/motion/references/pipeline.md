@@ -307,14 +307,15 @@ engine_exec(engine_id, "cutroom check motion/NAME/NAME.mp4 --size 1080x1920 --an
 its voice; a long one's check runs as a job. Fix the cause of a FAIL and check again.
 
 ```text
-preview(engine_id, path="motion/NAME/NAME.mp4", caption="Lisbon, 1497: the whole story, 0:48", version="v1")
+show_ui(title="Lisbon, 1497", components={"type": "video", "src": "film", "caption": "The whole story, 0:48"}, media=[{"name": "film", "engine_id": ENGINE, "path": "motion/NAME/NAME.mp4"}])
 preview(engine_id, path="sheets/NAME/sheet_01.jpg", caption="The video, a frame every two seconds", step=true)
+library_keep(engine_id, path="motion/NAME/NAME.mp4", save_to={"section": "Videos", "name": "NAME", "tag": "@NAME"})
 ```
 
-Say what to watch and listen for: a word that lands late, a label that is hard to read, the
-sound under the voice. On their notes, change the scene, glimpse, render, and show `v2`. Once
-they approve a version, keep it in the library:
-`library_keep(engine_id, path="motion/NAME/NAME.mp4", save_to={"section": "Videos", "name": "NAME", "tag": "@NAME"})`.
+The finished video is delivered on a card with nothing to choose, never as a `preview`, which
+reads as work in progress, and kept in the library. Offer the changes in one line: a word that
+lands late, a label that is hard to read, the sound under the voice. On their notes, change the
+scene, glimpse, render, and deliver the new version the same way.
 
 ## Music and sound
 

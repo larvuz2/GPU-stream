@@ -73,7 +73,8 @@ import {
 import { Dialog } from '../components/Dialog';
 import type { Asset, Media, NewAsset, ReadyMadeAdded } from '../lib/api';
 import { cx } from '../lib/cx';
-import { clock, shortDateTime, tagText } from '../lib/format';
+import { isRecord } from '../lib/narrow';
+import { clock, detailRows, shortDateTime, tagText } from '../lib/format';
 import { AssetThumb, MediaThumb } from './AssetThumb';
 import { FileLink } from './FileLink';
 import { MadeWithButton } from './MadeWith';
@@ -1201,29 +1202,15 @@ interface AssetDetailProps {
 }
 
 /**
- * Writes a metadata value for the detail's table.
- *
- * @param value The value as recorded.
- * @returns Text for it.
- */
-function metadataText(value: unknown): string {
-  if (typeof value === 'string') {
-    return value;
-  }
-  if (typeof value === 'number' || typeof value === 'boolean') {
-    return String(value);
-  }
-  if (Array.isArray(value) && value.every((item) => typeof item === 'string')) {
-    return value.join(', ');
-  }
-  return JSON.stringify(value);
-}
-
-/**
  * Renders an asset's detail: its media, description, and metadata.
  *
  * An asset opened from far down the grid would open scrolled past its top, so the detail brings
  * its first line into view as it opens, and leaves the column where it is when that line shows.
+ * An entry that holds the person's own voice keeps its record under `voice` in its metadata
+ * (`voices.py` in the control plane), and deleting the entry deletes that voice at its service, so
+ * the confirmation says so. A character's `voice`, a line of words describing it, is no such record.
+ * Where the voice cannot be deleted yet the control plane refuses with a reason and keeps the entry,
+ * which the notice shows while the entry stays.
  *
  * @param props The component's props.
  * @returns The detail.
@@ -1240,7 +1227,8 @@ function AssetDetail({ asset, onBack, onUpload, onDelete, onStale }: AssetDetail
   useEffect(() => {
     top.current?.scrollIntoView({ block: 'nearest' });
   }, [asset.id]);
-  const metadata = Object.entries(asset.metadata ?? {});
+  const metadata = detailRows(asset.metadata);
+  const holdsVoice = isRecord(asset.metadata?.voice);
 
   /**
    * Uploads the files chosen, one after another.
@@ -1341,8 +1329,8 @@ function AssetDetail({ asset, onBack, onUpload, onDelete, onStale }: AssetDetail
         <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-xs">
           {metadata.map(([key, value]) => (
             <div key={key} className="contents">
-              <dt className="text-faint">{key.replaceAll('_', ' ')}</dt>
-              <dd className="break-words text-muted">{metadataText(value)}</dd>
+              <dt className="text-faint">{key}</dt>
+              <dd className="break-words text-muted">{value}</dd>
             </div>
           ))}
         </dl>
@@ -1419,6 +1407,7 @@ function AssetDetail({ asset, onBack, onUpload, onDelete, onStale }: AssetDetail
           )}
         </span>
       </div>
+      {confirming && holdsVoice ? <p className="mt-2 text-right text-xs text-muted">This also deletes your voice.</p> : null}
     </div>
   );
 }

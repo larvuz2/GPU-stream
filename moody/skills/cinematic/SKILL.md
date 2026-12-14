@@ -266,7 +266,8 @@ label, in plain words rather than the prompt, then the cast it uses and the usua
 - **Before each step**, one line: what you are about to make and how long it takes. **After
   each step**, one line of what was made, and on to the next.
 - **The finished film is a delivery** (the `studio` skill, "A delivery ends the same way every
-  time"): a card of it with nothing to choose; two or three lines of what it is, and where it is
-  kept; then the next steps as `ask_user` with no `recommended`. A movie's delivery says its
+  time"): a card of it with nothing to choose, the render straight from the engine and kept with
+  `library_keep`, never a `preview`; two or three lines of what it is, and where it is kept; then
+  the changes offered in one line, never a question. A movie's delivery says its
   length and frame in one line ("2:58, vertical 9:16, 720p") and, in one more, that they can
   stop on any moment of the timeline and say what to change there.

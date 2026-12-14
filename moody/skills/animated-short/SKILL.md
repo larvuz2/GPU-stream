@@ -223,6 +223,7 @@ one step, so they run together.
   see them too. Look at every still and every take before you show it, and redo what is wrong
   before the person has to say it.
 - A file finished on your workspace (a final with callouts) is kept with `library_keep` and
-  shown with `preview`, with `version` for each version of the piece.
+  shown on a delivery card with nothing to choose, straight from the workspace; a `preview` reads
+  as work in progress.
 - A finished piece is a delivery (the `studio` skill's "A delivery ends the same way every
   time").

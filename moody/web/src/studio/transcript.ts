@@ -19,7 +19,7 @@
  *   event of that block where it stands, which is how an answer grows while it is written, and an
  *   entry is `streaming` while one of its blocks is `partial`.
  * - A `tool_start` opens a card and the `tool_end` naming its `call_id` closes it with its outcome
- *   and media.
+ *   and media; a call the person's Stop ended is stopped, never failed.
  * - An `agent` event is a subagent's whole card. The subagents of one `group` are one block, where
  *   the first of them arrived, and the latest event for an `agent_id` is its card. A subagent's own
  *   `tool_start`, `tool_end`, `text`, and `thinking` events (those carrying its `agent_id`) are
@@ -89,7 +89,9 @@ import type {
   VersionEdit,
 } from '../lib/api';
 import { cardMedia } from '../lib/api';
-import { fileKind } from './kinds';
+import { fileKind, mediaName } from './kinds';
+import { CATALOG } from './ui/catalog';
+import { idOf, instantOf, readTree, walk } from './ui/tree';
 
 /** A tool call's state. */
 export type ToolState = 'running' | 'ok' | 'failed' | 'stopped';
@@ -297,6 +299,30 @@ const CARD_KINDS: ReadonlySet<StudioEvent['kind']> = new Set(['tool_start', 'too
 
 /** The catalog activity of a tool whose event names none: it is running something. */
 const TOOL_ACTIVITY = 'processing';
+
+/**
+ * The summary of a call the person's Stop ended (`STOPPED` in `moody/control/turn.py`), which the
+ * control plane writes, with `ok` false, for every call in flight when the person stops the turn.
+ */
+export const STOPPED_SUMMARY = 'Stopped';
+
+/**
+ * The state a `tool_end` closes its call with: done, stopped where the person's Stop ended it,
+ * else failed.
+ *
+ * The log marks a call the person stopped only by its summary, the same that the control plane's
+ * admin page reads it by (`moody/control/admin.py`), so work the person canceled is never drawn as
+ * a failure.
+ *
+ * @param data The event's data.
+ * @returns The call's state.
+ */
+function endedState(data: { ok: boolean; summary: string | null }): ToolState {
+  if (data.ok) {
+    return 'ok';
+  }
+  return data.summary === STOPPED_SUMMARY ? 'stopped' : 'failed';
+}
 
 /** The catalog activity of the agent between two steps, and while it reasons. */
 const THINKING_ACTIVITY = 'thinking';
@@ -561,7 +587,7 @@ function fold(events: readonly StudioEvent[], entriesOf: (agentId: string) => Su
       case 'tool_end': {
         const index = tools.get(event.data.call_id);
         const card = index === undefined ? undefined : items[index];
-        const state: ToolState = event.data.ok ? 'ok' : 'failed';
+        const state = endedState(event.data);
         const ended = { state, summary: event.data.summary, media: event.data.media ?? [] };
         if (index !== undefined && card?.type === 'tool') {
           items[index] = { ...card, ...ended };
@@ -1076,8 +1102,42 @@ export interface Version {
   aspect: number | null;
 }
 
+/**
+ * The name a version goes by, whatever kind of file plays it.
+ *
+ * What the agent called it, else its file's own name ({@link mediaName}), and only where neither
+ * is known the words that showed it: a stand-in that a tool returned carries its call's title as
+ * its caption ("Generating 1 instrumental"), which names the step, not the file.
+ *
+ * @param version The version.
+ * @returns Its name.
+ */
+export function versionName(version: Version): string {
+  return version.label ?? mediaName(version.media) ?? version.caption;
+}
+
 /** The kinds of file a version is played by, the first a preview holds winning. */
 const PLAYED_BY: readonly Media['kind'][] = ['video', 'audio', 'image'];
+
+/**
+ * The video a card delivers, where the card is a delivery: one with nothing to send back (no
+ * lock-in label, not instant) and no input, which the control plane counts as delivering the
+ * files it shows (`Agent.tool_show_ui`, the `delivered` call).
+ *
+ * @param ui The card.
+ * @returns Its first video, or `null` for a card that asks something or shows no video.
+ */
+function deliveredVideo(ui: UiData): Media | null {
+  if (ui.submit !== null || instantOf(ui) || ui.kind !== 'components') {
+    return null;
+  }
+  const root = readTree(ui.spec);
+  const asks = root !== null && walk(root).some((node) => idOf(node) !== null && CATALOG.components[node.type]?.input !== undefined);
+  if (asks) {
+    return null;
+  }
+  return ui.media.flatMap((file) => cardMedia(file) ?? []).find((media) => media.kind === 'video') ?? null;
+}
 
 /**
  * The versions of the piece the session has shown, the newest first.
@@ -1085,7 +1145,9 @@ const PLAYED_BY: readonly Media['kind'][] = ['video', 'audio', 'image'];
  * A version is a preview the agent called one (`version`), played by the file that carries the
  * version's edit, failing that its first video, failing that its first sound, failing that its
  * first picture, failing that its first document (a PDF, a script, a brief: `fileKind`), so a
- * document the person asked for is a version only where the agent named it one. Where no preview
+ * document the person asked for is a version only where the agent named it one. A card that
+ * delivers a video ({@link deliveredVideo}) is a version too, in its place among the previews,
+ * so the finished piece is the newest once it is delivered; it is named by its file. Where nothing
  * names a version, the newest video or sound the session showed stands in as the only one, so
  * there is something to play as soon as anything that plays has been shown.
  *
@@ -1095,6 +1157,22 @@ const PLAYED_BY: readonly Media['kind'][] = ['video', 'audio', 'image'];
 export function versions(items: readonly TranscriptItem[]): Version[] {
   const named: Version[] = [];
   for (const item of items) {
+    if (item.type === 'ui') {
+      const delivered = deliveredVideo(item.ui);
+      if (delivered !== null) {
+        named.push({
+          key: item.key,
+          media: delivered,
+          label: null,
+          caption: item.ui.title,
+          itemKey: item.key,
+          edit: null,
+          seconds: null,
+          aspect: null,
+        });
+      }
+      continue;
+    }
     if (item.type !== 'preview' || item.version === null) {
       continue;
     }

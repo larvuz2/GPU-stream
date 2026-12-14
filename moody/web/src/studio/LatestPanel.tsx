@@ -45,7 +45,7 @@ import { MadeWithButton } from './MadeWith';
 import { MediaView } from './MediaView';
 import { Menu } from './Menu';
 import { Prose } from './Prose';
-import type { Version } from './transcript';
+import { versionName, type Version } from './transcript';
 
 /** The icon that says what kind of file a version is. */
 const KIND_ICONS: Readonly<Record<Media['kind'], LucideIcon>> = {
@@ -64,16 +64,6 @@ const TEXT_FORMATS: ReadonlyMap<string, 'markdown' | 'text'> = new Map([
 
 /** The most of a text document's opening that its preview reads, in characters. */
 const OPENING = 4000;
-
-/**
- * The name a version goes by.
- *
- * @param version The version.
- * @returns What the agent called it, else its file's name, else what showed it.
- */
-function nameOf(version: Version): string {
-  return version.label ?? version.media.name ?? version.caption;
-}
 
 /** Props of {@link LatestBody}. */
 interface LatestBodyProps {
@@ -99,7 +89,7 @@ export function LatestBody({ versions, onShow }: LatestBodyProps) {
   }
   const playing =
     (picked?.newest === newest.key ? versions.find((version) => version.key === picked.key) : undefined) ?? newest;
-  const name = nameOf(playing);
+  const name = versionName(playing);
 
   return (
     <div className="grid grid-cols-1 gap-2">
@@ -148,7 +138,7 @@ export function LatestBody({ versions, onShow }: LatestBodyProps) {
                         }}
                       >
                         <Icon aria-hidden="true" />
-                        <span className="min-w-0 flex-1 truncate">{nameOf(version)}</span>
+                        <span className="min-w-0 flex-1 truncate">{versionName(version)}</span>
                         {version === newest ? <span className="text-xs text-faint">Latest</span> : null}
                         {version === playing ? (
                           <>

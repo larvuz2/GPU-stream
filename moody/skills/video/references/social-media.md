@@ -117,7 +117,7 @@ from them, and replace any of them with the rule your person gives.
 | 5. Voice | The lines written and generated before the cut, because the voice sets the clip's length and the footage is fitted to it | You write and choose the voice; `sound` generates | Nothing |
 | 6. Cut | 1080 by 1920: the kept parts joined with jump cuts and fitted to the voice, the hook on screen, captions word by word, voice over the bed | The operator | Nothing |
 | 7. Check | The engine's check, then your own look at frame 1 and a sheet of frames | The operator, then you | Nothing |
-| 8. Show | `preview` with a `version`, the words to post beside it, and what they have to judge by ear | You | Whether it posts, and what to change |
+| 8. Show | A delivery card with nothing to choose, kept with `library_keep`, the words to post beside it, and what they have to judge by ear | You | Whether it posts, and what to change |
 | 9. Post | The person posts it. You record it | The person | When and where |
 | 10. Learn | Their numbers, read back at set times | You | What to test next |
 

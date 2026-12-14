@@ -226,6 +226,10 @@ export function Studio({
   const [panelsShown, setPanelsShown] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [firstMessage, setFirstMessage] = useState<(FirstMessage & { project: string }) | null>(null);
+  // How many starts of a kind are making or finding their project, while the open one still shows.
+  const [starting, setStarting] = useState(0);
+  // What was sent from the open project while a start ran, for the box of the project it opens.
+  const heldText = useRef('');
   const [sideCollapsed, setSideCollapsed] = usePreference(SIDE_COLLAPSED, false, isBoolean);
   const [paneCollapsed, setPaneCollapsed] = usePreference('pane-collapsed', false, isBoolean);
   const [paneWidth, setPaneWidth] = usePreference('pane-width', PANE_DEFAULT, isNumber);
@@ -309,13 +313,26 @@ export function Studio({
   }, []);
 
   /**
-   * Opens a project just made, or found waiting, with what the new conversation held.
+   * Keeps what was sent from the open project while a start of a kind ran, for the new project.
+   *
+   * @param text The words.
+   */
+  const holdText = useCallback((text: string): void => {
+    heldText.current = heldText.current === '' ? text : `${heldText.current}\n\n${text}`;
+  }, []);
+
+  /**
+   * Opens a project just made, or found waiting, with what the new conversation held, and what was
+   * sent from the project it replaces while it was being made.
    *
    * @param id The project.
-   * @param first What its conversation starts with.
+   * @param given What its conversation starts with.
    */
   const openMade = useCallback(
-    (id: string, first: FirstMessage): void => {
+    (id: string, given: FirstMessage): void => {
+      const held = heldText.current;
+      heldText.current = '';
+      const first = held === '' ? given : { ...given, text: given.text === '' ? held : `${given.text}\n\n${held}` };
       if (first.text !== '' || first.files.length > 0) {
         setFirstMessage({ ...first, project: id });
       }
@@ -333,7 +350,9 @@ export function Studio({
    * nothing behind, a project of that kind still waiting for its first word (unnamed, and with no
    * message of the person's) is opened again instead of a second one being made. What was typed
    * waits in its message box. A project started in a style of the style library is always made
-   * afresh, since one waiting was made without it.
+   * afresh, since one waiting was made without it. Until the new project opens, the project still
+   * on screen sends nothing: its choices wait, and what is sent from its message box is kept for
+   * the new project's box (`onHeld`), so nothing typed in that moment lands in the project being left.
    *
    * @param discipline The discipline.
    * @param format The format, or `undefined` for none.
@@ -349,6 +368,33 @@ export function Studio({
   ): Promise<void> => {
     const plane = connected(client);
     const first: FirstMessage = { text, send: false, files: [] };
+    setStarting((count) => count + 1);
+    try {
+      await openKind(plane, discipline, format, first, style);
+    } finally {
+      // Kept words a start that failed did not open a project with are not carried to a later one.
+      heldText.current = '';
+      setStarting((count) => count - 1);
+    }
+  };
+
+  /**
+   * Opens the project a start of a kind goes to: one of that kind still waiting, else one made.
+   *
+   * @param plane The control plane.
+   * @param discipline The discipline.
+   * @param format The format, or `undefined` for none.
+   * @param first What its conversation starts with.
+   * @param style The style's identifier, or `undefined` for none.
+   * @throws ApiError When the project could not be made, or the one waiting could not be read.
+   */
+  const openKind = async (
+    plane: ControlPlane,
+    discipline: Discipline,
+    format: string | undefined,
+    first: FirstMessage,
+    style: string | undefined,
+  ): Promise<void> => {
     const waiting = projects.list.filter(
       (project) =>
         style === undefined &&
@@ -598,6 +644,7 @@ export function Studio({
                     setPaneCollapsed(collapsed);
                   }
                 }}
+                onHeld={starting > 0 ? holdText : null}
                 firstMessage={firstMessage?.project === open.id ? firstMessage : null}
                 arrived={arrived === open.id}
                 styleId={styleOf(open, styled)}

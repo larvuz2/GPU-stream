@@ -132,13 +132,42 @@ the program's own, and so does one of `now`, after the turn it interrupted:
 the person's turn goes on through those (`TurnLoop.goes_on`), so their
 message is answered in it, under the same limits. The program counts its
 steps afresh in each of its turns, so the person's turn counts them across
-all of them and interrupts the one that would take more than its limit; the
-spending limit the program already counts across its turns. Once a turn's
-last result arrives nothing more is handed over, and what is left starts the
-next turn (`agent.Agent.run`).
+all of them and interrupts the one that would take more than its limit.
+Once a turn's last result arrives nothing more is handed over, and what is
+left starts the next turn (`agent.Agent.run`).
 
-`LoopClient` is the part of the SDK's client a turn uses, which is where a
-test stands in for the SDK and its child process.
+What a turn may spend on the model (`Settings.budget_usd`) is held here, not
+by the program: given a dollar cap (`max_budget_usd`), the program writes
+what is spent and what is left into the model's context on every step, and a
+model told its money shrinks the work to it, where the person's rule is that
+the agent makes what the work needs. So the program is given no cap, and the
+turn asks it what it has spent (`ProgramClient.spent`: the program's own
+count, the figure the turn is charged, its subagents' requests and its
+requests beside the steps, a web search's or a fetched page's, included)
+in the hooks the program waits on before it asks the model again: after a
+call, whether it succeeded (`TurnLoop.after`) or failed
+(`TurnLoop.after_failure`), as a call is refused (`TurnLoop.before`,
+`TurnLoop.permit`), and as the program is about to end one of its turns
+(`TurnLoop.stopping`). At the cap a step of the agent's own ends the turn
+there, as a question does, so the calls of the step that reached it run and
+no request follows; a subagent's interrupts the turn, since nothing ends a
+subagent's work alone, and so does a failed call, whose hook the program
+does not end its turn on. Messages the person sent that the program has not
+begun reading are taken back from it then (`TurnLoop.take_back`), so it
+starts no turn of its own for them, and they start the person's next turn.
+A step no hook saw the end of (a call of a tool there is none of) is weighed
+as its results arrive (`TurnLoop.weighed`), beside the reading of the
+program's messages rather than in it: the SDK routes the answer to a control
+request through the same reader that fills the client's buffer of messages,
+so a request awaited while that buffer is full is never answered. Either way
+the turn ends with the words of the limit it reached
+(`turn.BaseTurn.budget_reached`). The cap is overshot by the requests in
+flight when it is reached, at most one of the agent's and one of each
+subagent working at once, since a request is counted only once it is
+answered.
+
+`LoopClient` is the part of the SDK's client a turn uses (`ProgramClient`),
+which is where a test stands in for the SDK and its child process.
 """
 
 from __future__ import annotations
@@ -159,12 +188,14 @@ from typing import Any, AsyncIterator, Callable, Protocol
 
 import anyio
 import claude_agent_sdk
+from anyio.abc import TaskGroup
 from claude_agent_sdk import (
     TERMINAL_TASK_STATUSES,
     AgentDefinition,
     AssistantMessage,
     CanUseToolShadowedWarning,
     ClaudeAgentOptions,
+    CLIConnectionError,
     ClaudeSDKClient,
     HookMatcher,
     PermissionResultAllow,
@@ -237,6 +268,12 @@ FOLLOW_UP_SECONDS = 30.0
 # The longest line of the program's output the SDK reads (`ClaudeAgentOptions.max_buffer_size`), see the module's
 # docblock
 MESSAGE_BYTES = 3 * RESULT_PICTURE_BYTES
+# How long the program has to answer a control request of the turn's (`ProgramClient.ask`) before the turn takes it
+# as unanswered; the program answers one in milliseconds
+ASK_SECONDS = 10.0
+# What a hook that ends the turn at its cap gives the program as the reason (`TurnLoop.at_cap`), which the model
+# reads in the next turn's conversation: it names no money
+CAP_REACHED = "The turn ends here, at the limit it runs under."
 
 
 @dataclass
@@ -294,11 +331,72 @@ class LoopClient(Protocol):
     async def interrupt(self) -> None:
         """Stop what the loop is doing."""
 
+    async def spent(self) -> float:
+        """What the loop's process has spent on the model so far, in dollars, as it counts it."""
+
+    async def withdraw(self, sent: str) -> bool:
+        """Take back a message handed to the loop, by its `uuid`; whether it was taken back before the loop read it."""
+
     async def disconnect(self) -> None:
         """End the loop's process."""
 
 
 Loop = Callable[[ClaudeAgentOptions], LoopClient]
+
+
+class ProgramClient(ClaudeSDKClient):
+    """The SDK's client, which also asks the program what the turn has spent (`spent`) and takes messages back (`withdraw`).
+
+    The Python client has no method for either control request, so each is
+    sent on the client's own control channel (`ask`).
+    """
+
+    async def ask(self, request: dict[str, Any]) -> dict[str, Any]:
+        """Send the program a control request and return its answer, waiting no longer than `ASK_SECONDS`.
+
+        Raises:
+            CLIConnectionError: The client is not connected.
+            Exception: The program answered with an error, or not in time (the SDK's own control-request errors).
+        """
+        if self._query is None:
+            raise CLIConnectionError("Not connected. Call connect() first.")
+        return await self._query._send_control_request(request, timeout=ASK_SECONDS)
+
+    async def spent(self) -> float:
+        """What the program's process has spent on the model, in dollars, as the program counts it.
+
+        It is the program's answer to the control request `get_usage`: the
+        sum its result reports as `total_cost_usd` when the turn ends, which
+        is what the turn is charged, so the cap and the charge are one
+        figure. It counts every request of the process, its subagents' and
+        the ones its own tools make beside the steps (a web search, a fetched
+        page's summary, a compaction), none of which the stream reports the
+        usage of whole: a subagent's reply is forwarded with the usage its
+        request began with. A resumed session's figure starts again at
+        nothing in each process, as its charge does, so the cap is the
+        turn's. `skip_behaviors` spares the program the scan of its local
+        transcripts that the answer's `behaviors` section takes.
+
+        Raises:
+            CLIConnectionError: The client is not connected.
+            Exception: The program did not say (`ask`).
+        """
+        answer = await self.ask({"subtype": "get_usage", "skip_behaviors": True})
+        return float(answer["session"]["total_cost_usd"])
+
+    async def withdraw(self, sent: str) -> bool:
+        """Take back a message handed to the program, by its `uuid`: whether it was dropped before any turn read it.
+
+        It is the control request `cancel_async_message`, which drops the
+        message from the program's queue where it waits there; the answer
+        names the message only where no turn can have read it.
+
+        Raises:
+            CLIConnectionError: The client is not connected.
+            Exception: The program did not say (`ask`).
+        """
+        answer = await self.ask({"subtype": "cancel_async_message", "message_uuid": sent})
+        return answer.get("cancelled") is True and answer.get("message_uuid") == sent
 
 
 def loop_name(tool: str) -> str:
@@ -522,6 +620,13 @@ class TurnLoop(BaseTurn):
         # The agent's own requests across the program's turns, and whether one went past the person's limit
         self.steps = 0
         self.over = False
+        # Whether the turn has spent what it may (`reached_cap`), and whether the program could not say what it spent
+        self.overspent = False
+        self.uncounted = False
+        # The calls whose end or refusal a hook weighed the cap at, so their results are not weighed again (`weighed`)
+        self.hooked: set[str] = set()
+        # The tasks of the running turn, beside the reading of the program's messages
+        self.tasks: TaskGroup | None = None
 
     # What the loop is given
 
@@ -551,6 +656,7 @@ class TurnLoop(BaseTurn):
             hooks={
                 "PreToolUse": [HookMatcher(hooks=[self.before], on_failure="block")],
                 "PostToolUse": [HookMatcher(hooks=[self.after])],
+                "PostToolUseFailure": [HookMatcher(hooks=[self.after_failure])],
                 "Stop": [HookMatcher(hooks=[self.stopping])],
             },
             agents={
@@ -579,7 +685,6 @@ class TurnLoop(BaseTurn):
             if settings.thinking
             else {"type": "disabled"},
             max_turns=settings.turn_limit,
-            max_budget_usd=settings.budget_usd,
             max_buffer_size=MESSAGE_BYTES,
             include_partial_messages=True,
             forward_subagent_text=True,
@@ -621,6 +726,7 @@ class TurnLoop(BaseTurn):
             await client.connect()
             await client.query(self.message())
             async with anyio.create_task_group() as tasks:
+                self.tasks = tasks
                 tasks.start_soon(self.watch)
                 deadline = math.inf
                 while True:
@@ -703,7 +809,9 @@ class TurnLoop(BaseTurn):
 
         The program starts a turn of its own for those, so the person's turn
         reads on into it, unless the person stopped it, it ended on an error
-        or a limit, or it has taken the steps the person allows. A program
+        or a limit, or it has taken the steps the person allows or spent what
+        it may (which the hook at the end of each of the program's turns
+        asks, `stopping`). A program
         that does not list the messages it took in is not read past, since
         nothing would tell when they were.
         """
@@ -714,6 +822,7 @@ class TurnLoop(BaseTurn):
             and not self.turn.stopped.is_set()
             and not self.interrupted
             and self.steps < self.turn_limit
+            and not self.overspent
         )
         self.answering = going
         return going
@@ -751,11 +860,11 @@ class TurnLoop(BaseTurn):
         much, and names it in `limit`, so the page can offer the setting
         beside the message.
         """
-        if result is None:
+        if result is None or self.uncounted:
             return self.broken()
         if result.subtype == "error_max_turns" or self.over:
             return self.steps_reached()
-        if result.subtype == "error_max_budget_usd":
+        if self.overspent:
             return self.budget_reached()
         if result.stop_reason == "refusal":
             return self.declined()
@@ -798,6 +907,7 @@ class TurnLoop(BaseTurn):
             await self.said(message)
         elif isinstance(message, UserMessage):
             await self.answered(message)
+            await self.weighed(message)
         elif isinstance(message, TaskStartedMessage):
             await self.cards.start(
                 message.tool_use_id or message.task_id,
@@ -818,16 +928,81 @@ class TurnLoop(BaseTurn):
             self.result = message
 
     async def stepped(self) -> None:
-        """Count a request of the agent's own, and interrupt the program at one past the person's limit.
+        """Count a request of the agent's own, and interrupt the program at one the turn may not make.
 
-        The program stops a turn of its own at the limit by itself; this is
-        for the turns it starts for the person's messages, each of which it
-        counts from nothing.
+        That is one past the person's limit of steps, or one after the turn
+        spent what it may, which a request the hooks could not keep from
+        starting is (`weighed`). The program stops a turn of its own at the
+        limit of steps by itself; this is for the turns it starts for the
+        person's messages, each of which it counts from nothing.
         """
         self.steps += 1
         self.quiet += 1
         if self.steps > self.turn_limit:
             self.over = True
+        if self.over or self.overspent or self.uncounted:
+            await self.interrupt()
+
+    async def reached_cap(self) -> bool:
+        """Whether the turn has spent what its model may cost, as the program counts it (`ProgramClient.spent`).
+
+        Once it has, the program is not asked again, and the messages handed
+        to it that it has not begun reading are taken back (`take_back`). A
+        program that cannot say what it spent cannot be let spend on: the
+        turn stops as one that broke on Moody's side (`uncounted`), and the
+        operator's log says why.
+        """
+        if self.overspent or self.uncounted or self.client is None:
+            return self.overspent or self.uncounted
+        try:
+            spent = await self.client.spent()
+        except Exception as error:  # whatever kept the count from the turn, it does not spend unchecked
+            print(f"loop: the program did not say what the turn has spent, so the turn stops: {error!r}")
+            self.uncounted = True
+        else:
+            if spent < self.budget_usd:
+                return False
+            self.overspent = True
+        await self.take_back()
+        return True
+
+    async def take_back(self) -> None:
+        """Take back from the program every message handed to it that it has not begun reading, and hand it no more.
+
+        Left with the program, such a message starts a turn of the program's
+        own once this one ends, a request past the cap; taken back, it is
+        unread, so it starts the person's next turn (`agent.Agent.run`). One
+        the program had begun reading is left to it, and the turn does not
+        read on into what it starts (`goes_on`).
+        """
+        self.answering = False
+        for sent in list(self.handed):
+            try:
+                withdrawn = self.client is not None and await self.client.withdraw(sent)
+            except Exception as error:  # a message not taken back is one the program may answer; the turn still ends
+                print(f"loop: a message handed to the program could not be taken back: {error!r}")
+                continue
+            if withdrawn:
+                self.handed.pop(sent, None)
+
+    async def weighed(self, message: UserMessage) -> None:
+        """Weigh what the turn has spent once a step's results are in, for a step no hook weighed.
+
+        A hook weighs every call that ran or was refused (`hooked`), before
+        the program goes on; a call no hook saw (one of a tool there is none
+        of) leaves its step to be weighed here, beside the reading of the
+        program's messages (the module's docblock), and past the cap the
+        turn is interrupted at once.
+        """
+        if isinstance(message.content, str) or self.tasks is None:
+            return
+        calls = {block.tool_use_id for block in message.content if isinstance(block, ToolResultBlock)}
+        if calls and not calls <= self.hooked:
+            self.tasks.start_soon(self.interrupted_at_cap)
+
+    async def interrupted_at_cap(self) -> None:
+        """Interrupt the turn where it has spent what it may."""
+        if await self.reached_cap():
             await self.interrupt()
 
     async def said(self, message: AssistantMessage) -> None:
@@ -959,7 +1134,20 @@ class TurnLoop(BaseTurn):
     # The loop's hooks
 
     async def before(self, given: Any, call_id: str | None, _: Any) -> dict[str, Any]:
-        """Before any tool runs: refuse what the agent may not do, and write the call's `tool_start`.
+        """Before any tool runs: refuse what the agent may not do (`admitted`), ending the work where a refused call's turn spent what it may.
+
+        A refused call runs no hook after it, so its refusal is where the
+        cap is weighed (`at_cap`), before the program asks again.
+        """
+        answer = await self.admitted(given, call_id)
+        if not answer:
+            return answer
+        if call_id is not None:
+            self.hooked.add(call_id)
+        return {**answer, **await self.at_cap(given.get("agent_id"))}
+
+    async def admitted(self, given: Any, call_id: str | None) -> dict[str, Any]:
+        """Refuse what the agent may not do, and write the call's `tool_start`: nothing for a call that runs.
 
         A read is of a skill's file or it is refused, and a fetch is of a
         public address. The start is written once the block that makes the
@@ -1029,27 +1217,71 @@ class TurnLoop(BaseTurn):
             }
         }
 
-    async def after(self, given: Any, call_id: str | None, _: Any) -> dict[str, Any]:
-        """After a tool ran: end the turn where the result of one of the agent's own calls says so, or remind it to speak.
+    async def at_cap(self, agent_id: str | None) -> dict[str, Any]:
+        """What a hook the program waits on adds where the turn has spent what it may, or nothing.
 
+        The agent's own step ends the turn there, as a question does, so no
+        request follows it; a subagent's interrupts the turn, which the
+        program reads before it asks the subagent's model again, since
+        nothing ends a subagent's work alone.
+        """
+        if not await self.reached_cap():
+            return {}
+        if agent_id:
+            await self.interrupt()
+            return {}
+        return {"continue_": False, "stopReason": CAP_REACHED}
+
+    async def after(self, given: Any, call_id: str | None, _: Any) -> dict[str, Any]:
+        """After a tool ran: end the turn where the result of one of the agent's own calls says so or the turn spent what it may, or remind it to speak.
+
+        A turn past its cap ends here, before its next request (`at_cap`).
         Of a step's several calls, the first to end carries the reminder,
         which resets the count, so a step is reminded once.
         """
-        if given.get("agent_id"):
-            return {}
+        if call_id is not None:
+            self.hooked.add(call_id)
+        agent_id = given.get("agent_id")
+        if agent_id:
+            return await self.at_cap(agent_id)
         if call_id in self.ending:
             return {
                 "continue_": False,
                 "stopReason": "The turn ends here: the person answers next, and their answer starts the next turn.",
             }
+        capped = await self.at_cap(None)
+        if capped:
+            return capped
         note = self.reminder()
         if note is None:
             return {}
         return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": note}}
 
+    async def after_failure(self, given: Any, call_id: str | None, _: Any) -> dict[str, Any]:
+        """After a call failed: interrupt the turn where it has spent what it may, before the program asks again.
+
+        The program does not end its turn on this hook's `continue`, as it
+        does on the hook after a call that ran, so the agent's own step is
+        interrupted here as a subagent's is.
+        """
+        if call_id is not None:
+            self.hooked.add(call_id)
+        if await self.reached_cap():
+            await self.interrupt()
+        return {}
+
     async def stopping(self, given: Any, _: str | None, __: Any) -> dict[str, Any]:
-        """As the loop is about to end the turn: say once which engines are still open, so it stops them or says why not."""
-        if self.nudged or given.get("stop_hook_active") or self.turn.stopped.is_set():
+        """As the loop is about to end one of its turns: weigh the cap, then say once which engines are still open, so it stops them or says why not.
+
+        The cap is weighed at the end of each of the program's turns, before
+        the program starts one of its own for a message handed to it, which
+        a turn at its cap takes back (`reached_cap`). A turn that spent what
+        it may is not sent on: the request the note would start is one past
+        its cap.
+        """
+        if self.turn.stopped.is_set() or await self.reached_cap():
+            return {}
+        if self.nudged or given.get("stop_hook_active"):
             return {}
         self.nudged = True
         engines = await anyio.to_thread.run_sync(self.host.open_engines, self.turn)
@@ -1060,7 +1292,12 @@ class TurnLoop(BaseTurn):
     async def permit(
         self, name: str, arguments: dict[str, Any], context: ToolPermissionContext
     ) -> PermissionResultAllow | PermissionResultDeny:
-        """Decide a call the loop may not make unasked: one of the tools the person approves, or nothing the agent has."""
+        """Decide a call the loop may not make unasked: one of the tools the person approves, or nothing the agent has.
+
+        A call refused here runs no hook after it, so a refusal interrupts the
+        turn where it has spent what it may (`reached_cap`), as it does where
+        the person stopped it.
+        """
         tool = name[len(PREFIX) :] if name.startswith(PREFIX) else None
         if tool is None:
             return PermissionResultDeny(
@@ -1072,7 +1309,9 @@ class TurnLoop(BaseTurn):
         if allowed:
             return PermissionResultAllow(updated_input=arguments)
         await self.end_call(context.tool_use_id or "", False, "Not approved")
-        return PermissionResultDeny(message=told, interrupt=self.turn.stopped.is_set())
+        if context.tool_use_id:
+            self.hooked.add(context.tool_use_id)
+        return PermissionResultDeny(message=told, interrupt=self.turn.stopped.is_set() or await self.reached_cap())
 
 
 def measured(usage: dict[str, Any] | None) -> tuple[float | None, int | None]:
@@ -1084,4 +1323,4 @@ def measured(usage: dict[str, Any] | None) -> tuple[float | None, int | None]:
 
 def sdk_loop(options: ClaudeAgentOptions) -> LoopClient:
     """The loop itself: the SDK's client, which starts the `claude` program as a child of this process."""
-    return ClaudeSDKClient(options)
+    return ProgramClient(options)

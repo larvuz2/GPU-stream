@@ -96,6 +96,31 @@ function extensionOf(media: Media): string {
 }
 
 /**
+ * The name a file goes by: the one it was given, else the last segment of its address's path,
+ * which a file the control plane stored ends in. The log carries no name for a generated file, so
+ * its address is the only place its name is.
+ *
+ * @param media The file.
+ * @returns Its name, or `null` for an address with no path to read one from (a `data:` address).
+ */
+export function mediaName(media: Media): string | null {
+  if (media.name !== undefined) {
+    return media.name;
+  }
+  const address = new URL(media.url, 'https://moody.invalid/');
+  const segment = address.protocol === 'data:' ? undefined : address.pathname.split('/').findLast((part) => part !== '');
+  if (segment === undefined) {
+    return null;
+  }
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    // A segment with a stray `%` is not encoded, so it is its own name.
+    return segment;
+  }
+}
+
+/**
  * What a file is, as its square draws it.
  *
  * @param media The file.

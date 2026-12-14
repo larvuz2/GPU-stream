@@ -31,7 +31,10 @@ agent counts on.
 - The pictures a tool hands over reach the model as pictures, a result of
   several megabytes of them included, and the turn goes on.
 - A turn stops at its person's own limit of steps or of spending, and says
-  which.
+  which. The program is told no money: the turn holds the cap itself, and
+  past it asks the model nothing more, whether the step's calls ran, failed,
+  or were refused, a message sent in that step starting the next turn; a
+  resumed turn's cap counts only what it spends itself.
 - A project that was asked its kind begins its first turn knowing it.
 - A message the person sends while the turn works reaches the model in the
   same turn: after the results of the call in flight, or at once, cutting
@@ -63,6 +66,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import anyio
 import pytest
 from fastapi.testclient import TestClient
 
@@ -79,7 +83,7 @@ from loop import PREFIX, LoopClient, bundled_cli, sdk_loop
 from scripted_api import ScriptedAPI, system_text
 from scripted_loop import Reply
 from service import Sessions
-from turn import ANSWER_FIRST, CALLS_AT_ONCE, QUIET_NOTE, QUIET_STEPS
+from turn import ANSWER_FIRST, CALLS_AT_ONCE, CREDITS_STOPPED, QUIET_NOTE, QUIET_STEPS
 from test_api import (
     ALICE,
     CATALOG,
@@ -1066,6 +1070,12 @@ class Watched:
     async def interrupt(self) -> None:
         await self.client.interrupt()
 
+    async def spent(self) -> float:
+        return await self.client.spent()
+
+    async def withdraw(self, sent: str) -> bool:
+        return await self.client.withdraw(sent)
+
     async def disconnect(self) -> None:
         await self.client.disconnect()
 
@@ -1362,6 +1372,128 @@ def test_a_turn_stops_at_its_persons_own_limits_and_says_which(studio):
     assert log[-2]["data"]["cost_usd"] > 0.0001
 
 
+def test_the_program_is_never_told_the_turns_money_and_a_turn_past_its_cap_still_stops_in_the_limits_words(studio):
+    client, model, store = studio.client, studio.model, studio.store
+    handed: list[Any] = []
+    studio.agent.loop = lambda options: handed.append(options) or sdk_loop(options)
+    film = new_project(client)
+    wrong = lambda: [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "error"]
+
+    assert client.patch("/v1/me", headers=auth("alice-token"), json={"turn_budget_usd": 0.0001}).status_code == 200
+    model.script(AGENT, reply(say("Listing."), use("library_list")))
+    message(client, film["id"], "Spend")
+    assert wrong()[-1]["limit"] == "budget" and len(model.asked(AGENT)) == 1, (
+        "the step that reached the cap ran its call, and no request followed"
+    )
+
+    store.profiles[ALICE.id]["credits"] = 0.15
+    assert client.patch("/v1/me", headers=auth("alice-token"), json={"turn_budget_usd": None}).status_code == 200
+    model.script(AGENT, reply(say("Listing."), use("library_list")))
+    message(client, film["id"], "Spend what is left")
+    assert wrong()[-1] == CREDITS_STOPPED and len(model.asked(AGENT)) == 2
+
+    store.profiles[ALICE.id]["credits"] = 0.6
+    survey = use("Agent", subagent_type="research", description="Survey the library", prompt="List what the library holds.")
+    model.script(AGENT, reply(say("One job out."), survey))
+    # A subagent's step that reads a long conversation is what takes the turn past its cap
+    long = {"input_tokens": 100_000, "output_tokens": 20, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0}
+    model.script(RESEARCH, Reply([say("Reading."), use("library_list")], usage=long))
+    message(client, film["id"], "Research")
+    assert wrong()[-1] == CREDITS_STOPPED and len(model.asked(RESEARCH)) == 1, (
+        "a subagent's step past the cap is its last"
+    )
+    assert len(model.asked(AGENT)) == 3 and events(client, film["id"])["running"] is False
+
+    assert handed and all(options.max_budget_usd is None for options in handed), "the program is handed no cap"
+    assert not any("USD budget" in json.dumps(body) for body in model.requests), "so it tells the model nothing of money"
+
+
+def test_a_resumed_turn_is_held_to_its_cap_by_what_it_spends_itself_as_it_is_charged(studio):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    usages = lambda: [e["data"]["cost_usd"] for e in events(client, film["id"])["events"] if e["kind"] == "usage"]
+    long = {"input_tokens": 100_000, "output_tokens": 20, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0}
+    model.script(AGENT, Reply([say("Reading."), use("library_list")], usage=long), reply(say("Read.")))
+    message(client, film["id"], "Read the library")
+    assert client.patch("/v1/me", headers=auth("alice-token"), json={"turn_budget_usd": 0.2}).status_code == 200
+    model.script(AGENT, reply(say("Listing."), use("library_list")), reply(say("Again."), use("library_list")), reply(say("Done.")))
+    message(client, film["id"], "List it twice")
+    first, then = usages()
+    assert first > 0.2 > then > 0, "the session spent past the second turn's cap before it, and the turn itself did not"
+    assert not [e for e in events(client, film["id"])["events"] if e["kind"] == "error"] and len(model.asked(AGENT)) == 5
+
+
+@pytest.mark.parametrize("shape", ["call", "answer"])
+def test_a_message_handed_over_in_the_step_that_reaches_the_cap_starts_the_next_turn_with_no_request_past_the_cap(studio, shape):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    sent = watched(studio)
+    assert client.patch("/v1/me", headers=auth("alice-token"), json={"turn_budget_usd": 0.0001}).status_code == 200
+    step = reply(say("Saving Mara."), use("library_upsert", section="Characters", name="Mara")) if shape == "call" else reply(say("Mara it is."))
+    queue_on(studio, film["id"], "library" if shape == "call" else "text", "Make her older",
+             until=lambda: any("Make her older" in json.dumps(given) for given in sent))
+    model.script(AGENT, step, reply(say("Older it is.")), reply(say("Never asked.")))
+    message(client, film["id"], "Make a film about Mara")
+    log = events(client, film["id"])["events"]
+    asked = model.asked(AGENT)
+    assert len(asked) == 2 and "<project_state>" in json.dumps(asked[1]["messages"][-2:]), (
+        "the capped turn asked once; the message was asked of the model only in the turn it started"
+    )
+    turns = list(dict.fromkeys(e["turn_id"] for e in log))
+    assert len(turns) == 2 and [e["data"]["limit"] for e in log if e["kind"] == "error" and e["turn_id"] == turns[0]] == ["budget"]
+    assert not [e for e in log if e["kind"] == "message_read" and e["turn_id"] == turns[0]]
+
+
+@pytest.mark.parametrize("failing", ["invalid", "refused"])
+def test_a_step_whose_call_failed_or_was_refused_at_the_cap_is_the_last_one_asked(studio, failing):
+    client, model = studio.client, studio.model
+    film = new_project(client)
+    assert client.patch("/v1/me", headers=auth("alice-token"), json={"turn_budget_usd": 0.0001}).status_code == 200
+    call = use("library_upsert") if failing == "invalid" else use("web_fetch", url="http://127.0.0.1/x", prompt="Read it.")
+    model.script(AGENT, reply(say("Trying."), call), reply(say("Never asked.")))
+    message(client, film["id"], "Go")
+    errors = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "error"]
+    assert errors and errors[-1]["limit"] == "budget" and len(model.asked(AGENT)) == 1
+
+
+class Behind(Watched):
+    """The SDK's client, answering a control request only once the turn has read on past the message it is reading.
+
+    The SDK routes a control request's answer through the reader that fills
+    the client's buffer of messages, so while that buffer is full the answer
+    waits for the turn to read on; this makes the buffer full whenever the
+    turn is reading a message.
+    """
+
+    def __init__(self, client: LoopClient) -> None:
+        super().__init__(client, [])
+        self.reading = False
+
+    async def receive_response(self) -> Any:
+        async for item in self.client.receive_response():
+            self.reading = True
+            yield item
+            self.reading = False
+
+    async def spent(self) -> float:
+        with anyio.fail_after(5):
+            while self.reading:
+                await anyio.sleep(0.01)
+        return await self.client.spent()
+
+
+def test_a_step_no_hook_saw_end_is_weighed_beside_the_reading_of_the_programs_messages_so_a_full_buffer_does_not_stop_it(studio):
+    client, model = studio.client, studio.model
+    studio.agent.loop = lambda options: Behind(sdk_loop(options))
+    film = new_project(client)
+    assert client.patch("/v1/me", headers=auth("alice-token"), json={"turn_budget_usd": 0.0001}).status_code == 200
+    # A call of a tool there is none of runs no hook, so only its result tells the turn the step ended
+    model.script(AGENT, reply(say("Trying."), use("no_such_tool")), reply(say("Cut short.")))
+    message(client, film["id"], "Go")
+    errors = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "error"]
+    assert errors and errors[-1]["limit"] == "budget", "the turn ends in the limit's words, not as one whose count was lost"
+
+
 def test_a_long_session_is_summarized_by_the_program_at_the_configured_bound_and_the_next_turn_goes_on_from_the_summary(
     studio,
 ):
@@ -1478,3 +1610,4 @@ if __name__ == "__main__":
             )
         )
     )
+

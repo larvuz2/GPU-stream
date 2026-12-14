@@ -923,6 +923,8 @@ function LockLine({ text, attachments, assets, onOpen, pending = false }: LockLi
 interface UiEntryProps {
   /** The card. */
   ui: UiData;
+  /** What the card's changes not yet sent are kept under in this browser: the project and the card. */
+  remember: string;
   /** What the person locked in, as the log or a message just sent has it, or `null`. */
   locked: Locked | null;
   /** Whether the card can be answered now. */
@@ -943,12 +945,13 @@ interface UiEntryProps {
  * @param props The component's props.
  * @returns The card.
  */
-function UiEntry({ ui, locked, live, onLock, onUpload, attachments, decide }: UiEntryProps) {
+function UiEntry({ ui, remember, locked, live, onLock, onUpload, attachments, decide }: UiEntryProps) {
   const [error, setError] = useState<unknown>(null);
   return (
     <>
       <UiCard
         ui={ui}
+        remember={remember}
         locked={locked}
         live={live}
         onSubmit={(value, attached) => {
@@ -1117,6 +1120,7 @@ interface EntryProps extends Omit<ConversationProps, 'items' | 'onStale'> {
  */
 function Entry({
   item,
+  project,
   open,
   deciding,
   typed,
@@ -1188,6 +1192,7 @@ function Entry({
         <AgentRow first={item.first} entry={item.key} card>
           <UiEntry
             ui={item.ui}
+            remember={`${project.id}:${item.ui.ui_id}`}
             locked={locked}
             live={live}
             onLock={onLock}
@@ -1461,7 +1466,8 @@ interface AskCardProps {
  * is open.
  *
  * A question that carries `decide_seconds` and is the newest thing asked counts down to its
- * recommendation, in a line directly above the recommended option (`Countdown.tsx`), and at zero
+ * recommendation, in a line under the options beside the one that names the recommendation
+ * (`Countdown.tsx`), never between two options, where it would read as the next one's, and at zero
  * sends that option as a click on it would. A pointer down, a key, or the focus moving anywhere in
  * the question stops it for good, and so does typing in the composer.
  *
@@ -1505,15 +1511,6 @@ function AskCard({ question, options, recommended, answer, live, onChoose, decid
           const chosen = answered && sameAnswer(option, answer);
           return (
             <li key={option}>
-              {option === recommended ? (
-                <Countdown
-                  seconds={decideSeconds}
-                  clock={{ ...clock, armed: clock.armed && !answered && sending === null, touches: clock.touches + touches }}
-                  onDecide={() => {
-                    void choose(option);
-                  }}
-                />
-              ) : null}
               <button
                 type="button"
                 className="ask-option"
@@ -1537,6 +1534,15 @@ function AskCard({ question, options, recommended, answer, live, onChoose, decid
           );
         })}
       </ul>
+      {recommended === null ? null : (
+        <Countdown
+          seconds={decideSeconds}
+          clock={{ ...clock, armed: clock.armed && !answered && sending === null, touches: clock.touches + touches }}
+          onDecide={() => {
+            void choose(recommended);
+          }}
+        />
+      )}
       {answered || !live ? null : (
         <p className="ask-hint">
           {recommended === null

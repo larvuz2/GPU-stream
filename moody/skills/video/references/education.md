@@ -108,7 +108,7 @@ with the `motion` skill keeps that skill's rules instead: vertical, and as long 
 | 4. Script and voice | The narration written, generated, and mastered before the cut, because the voice sets the video's length and the footage is fitted to it | You write and choose the voice; `sound` generates; the operator masters | Nothing |
 | 5. Cut | The parts at their speeds under the voice; a subtitle a sentence, clear of anything the recording shows at the bottom; the headline thrown on screen word by word as it is said; quiet music | The operator | Nothing |
 | 6. Check | Every sentence is on screen with the picture it names; text can be read; no swear word is heard or shown; the levels | The operator, then you with `preview` and `look: true` | Nothing |
-| 7. Show | `preview` with a `version`, the words to post beside it, and what to judge by ear | You | What to change |
+| 7. Show | A delivery card with nothing to choose, kept with `library_keep`, the words to post beside it, and what to judge by ear | You | What to change |
 | 8. Vertical | The approved cut reframed to 9:16 | The operator | Approval |
 
 The engine's own skill (`cutroom` or `hyperframes`, whichever the state names) has the commands

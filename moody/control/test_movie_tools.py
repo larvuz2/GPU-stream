@@ -233,7 +233,7 @@ def test_a_shot_named_by_the_playhead_is_changed_trimmed_to_its_slot_given_stems
     (end,) = ended(client, film["id"])
     rows = ledger(studio)
     assert [(row["reason"], row["reference"].count(":")) for row in rows] == [("videos", 2), ("sound", 3)], "each fal call once"
-    assert end["credits"] == -sum(row["delta"] for row in rows) and answer["credits"] == round(end["credits"], 2)
+    assert end["credits"] == -sum(row["delta"] for row in rows) and "credits" not in answer, "the page line says the charge, the agent is told none"
     assert rows[0]["cost_usd"] == call_cost(fal, movie.REDO_ENDPOINTS["change"], None, {"second": (5.0 + 5.0) * 4}), (
         "the clip sent and the take made, at 1080p's four times the price fal quotes"
     )

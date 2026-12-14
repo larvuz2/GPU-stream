@@ -118,7 +118,8 @@ This is the loop for every edit, and it is why the edit costs little to change.
    engine_exec(engine_id, "selkies-modal-job wait render-teaser")
    ```
 
-   Then `preview(engine_id, path="edits/teaser.mp4", caption=…, version="v1")`. A note after the
+   Then deliver `edits/teaser.mp4` on a card with nothing to choose, straight from the engine,
+   and keep it with `library_keep`; a `preview` reads as work in progress. A note after the
    full render goes round the same loop: the next full render makes only what the note changed.
 
 A glimpse of part of a long edit is `glimpse --clips 4-6`: the person watches the cut they asked

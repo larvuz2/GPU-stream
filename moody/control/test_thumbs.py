@@ -320,7 +320,7 @@ def test_generations_and_previews_carry_their_pictures_into_the_log(studio, medi
     message(client, film["id"], "Make Mara and the sea")
     log = events(client, film["id"])["events"]
     results = [e["data"]["media"] for e in log if e["kind"] == "tool_end" and e["data"].get("media")]
-    assert [[sorted(item) for item in media] for media in results] == [[["kind", "made_with", "thumb_url", "url"]]] * 2
+    assert [[sorted(item) for item in media] for media in results] == [[["kind", "made_with", "name", "thumb_url", "url"]]] * 2
     (entry,) = [e["data"]["asset"] for e in log if e["kind"] == "library" and e["data"]["asset"]["media"]]
     assert entry["thumbnail_url"] == entry["media"][0]["thumb_url"] == results[0][0]["thumb_url"]
 

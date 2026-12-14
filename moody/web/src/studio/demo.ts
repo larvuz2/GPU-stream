@@ -309,6 +309,7 @@ import {
 import { claimDemoGuestReply } from './demoGuest';
 import { demoShelfItem, demoShelfPage, EMPTY_SHELF, shelfProject } from './demoShelf';
 import { normalizeTag } from './present';
+import { STOPPED_SUMMARY } from './transcript';
 
 /** The address the demo's account is shown under. */
 export const DEMO_EMAIL = 'you@example.com';
@@ -2655,6 +2656,39 @@ function cannedNaming(text: string): { name: string; discipline: string; format:
   return { name, discipline: (named ?? catalog.disciplines[0])?.id ?? '', format: '' };
 }
 
+/**
+ * The ends a Stop writes for a turn's calls still in flight, as the control plane closes them
+ * (`Turn.close` in `moody/control/turn.py`): each failed with the stop's own summary, the agent's
+ * and its subagents' alike.
+ *
+ * @param entries The project's log as written so far.
+ * @param turn The turn the person stopped.
+ * @param at When the Stop landed, in milliseconds since the epoch.
+ * @returns A `tool_end` for each of the turn's calls that has none.
+ */
+function stoppedCalls(entries: readonly Scheduled[], turn: TurnId | null, at: number): Scheduled[] {
+  const open = new Map<string, string | undefined>();
+  for (const { event } of entries) {
+    if (event.turn_id !== turn) {
+      continue;
+    }
+    if (event.kind === 'tool_start') {
+      open.set(event.data.call_id, event.agent_id);
+    } else if (event.kind === 'tool_end') {
+      open.delete(event.data.call_id);
+    }
+  }
+  return [...open].map(([callId, agentId]) => ({
+    at,
+    event: {
+      turn_id: turn,
+      kind: 'tool_end',
+      data: { call_id: callId, ok: false, summary: STOPPED_SUMMARY },
+      ...(agentId === undefined ? {} : { agent_id: agentId }),
+    },
+  }));
+}
+
 /** Epic's license as the demo's control plane reports it: the version and the page the control plane names. */
 const DEMO_UNREAL_LICENSE = { version: '2026-12-10', url: 'https://www.unrealengine.com/eula/unreal' } as const;
 
@@ -4111,7 +4145,9 @@ export function createDemoControlPlane(
         }
         pauses.delete(projectId);
         if (last !== undefined && last.event.kind !== 'turn_end') {
-          entries.push({ at: now, event: { turn_id: last.event.turn_id, kind: 'turn_end', data: {} } });
+          const turn = last.event.turn_id;
+          entries.push(...stoppedCalls(entries, turn, now));
+          entries.push({ at: now, event: { turn_id: turn, kind: 'turn_end', data: {} } });
         }
         logs.set(projectId, entries);
       }),

@@ -26,7 +26,9 @@
  *   Two pages open on the same session both reach zero at once; the fresh read keeps a page from
  *   answering a question another page answered seconds before.
  * - The time left is said to assistive technology twice, as the count starts and again at
- *   {@link SAY_AGAIN_SECONDS}, never every second.
+ *   {@link SAY_AGAIN_SECONDS}, never every second, and each saying stays only
+ *   {@link SPOKEN_SECONDS}: a sentence left standing would be a second, stale count on the page
+ *   beside the one on screen.
  * @module
  */
 
@@ -35,6 +37,9 @@ export const LATE_SECONDS = 10;
 
 /** The time left, in seconds, at which it is said again to assistive technology. */
 export const SAY_AGAIN_SECONDS = 10;
+
+/** How long, in seconds, a sentence said to assistive technology stays before it is cleared. */
+export const SPOKEN_SECONDS = 3;
 
 /** What stands in the count's place once the person stopped it. */
 export const WAITING_TEXT = 'Waiting for you';
@@ -87,12 +92,15 @@ export function countdownText(left: number): string {
 
 /**
  * What assistive technology is told: the time as the count starts, and then once more at
- * {@link SAY_AGAIN_SECONDS}, so a polite live region changes twice rather than every second.
+ * {@link SAY_AGAIN_SECONDS}, so a polite live region changes twice rather than every second. Each
+ * sentence stands for {@link SPOKEN_SECONDS} and the region is then emptied, which says nothing,
+ * so the page never holds a count other than the one on screen.
  *
  * @param left The seconds left now.
  * @param first The seconds left when the count started on this page.
- * @returns The sentence the live region holds.
+ * @returns The sentence the live region holds, or the empty string between sayings.
  */
 export function spokenText(left: number, first: number): string {
-  return countdownText(left <= SAY_AGAIN_SECONDS && first > SAY_AGAIN_SECONDS ? SAY_AGAIN_SECONDS : first);
+  const said = left <= SAY_AGAIN_SECONDS && first > SAY_AGAIN_SECONDS ? SAY_AGAIN_SECONDS : first;
+  return said - left < SPOKEN_SECONDS ? countdownText(said) : '';
 }

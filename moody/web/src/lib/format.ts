@@ -6,9 +6,10 @@
 
 /**
  * How the pages write money, credits, tokens, durations, dates, a catalog name inside a sentence,
- * and a library tag.
+ * a library tag, and a library entry's details.
  * @module
  */
+import { isRecord } from './narrow';
 
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const wholeDollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
@@ -263,4 +264,39 @@ export function spanText(milliseconds: number): string {
 export function dayText(iso: string): string {
   const at = Date.parse(iso);
   return Number.isNaN(at) ? '—' : monthDay.format(at);
+}
+
+/**
+ * Writes one of a library entry's details.
+ *
+ * @param value The value as recorded: a string, a number, a flag, or a list of them.
+ * @returns Text for it.
+ */
+function detailText(value: unknown): string {
+  if (typeof value === 'string') {
+    return value;
+  }
+  if (typeof value === 'number' || typeof value === 'boolean') {
+    return String(value);
+  }
+  if (Array.isArray(value) && value.every((item) => typeof item === 'string')) {
+    return value.join(', ');
+  }
+  return JSON.stringify(value);
+}
+
+/**
+ * The rows a library entry's details are shown as, each its key in words and its value as text.
+ *
+ * A value that is a record, or a list holding one, is a record the control plane or a tool keeps
+ * for itself, such as the account's own voice (`voices.py`): written out it would be raw JSON, so
+ * it is no row at all. Strings, numbers, flags, and lists of them are shown as they are.
+ *
+ * @param metadata The entry's metadata, or `null` for none.
+ * @returns The rows, in the metadata's order.
+ */
+export function detailRows(metadata: Readonly<Record<string, unknown>> | null): [string, string][] {
+  return Object.entries(metadata ?? {})
+    .filter(([, value]) => !isRecord(value) && !(Array.isArray(value) && value.some(isRecord)))
+    .map(([key, value]) => [key.replaceAll('_', ' '), detailText(value)]);
 }

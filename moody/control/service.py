@@ -403,6 +403,9 @@ MEDIA_LIMIT_BYTES = 200 * MEGABYTE
 # How many things of deleted accounts one round of upkeep deletes at their service, and the most one such call spends
 ORPHANS_A_ROUND = 50
 FORGET_USD = 0.01
+# What the person is told where a library entry holding their own voice could not be deleted, its voice not deleted at
+# its service (`Sessions.forget_held`)
+VOICE_NOT_DELETED = "Your voice could not be deleted right now. Try again in a while."
 # The folder of a project's files in the bucket that holds the agent's previews, which are not library entries
 PREVIEWS = "previews"
 # The events that carry files, by kind, and the field of each that lists them by their paths in the bucket
@@ -569,12 +572,18 @@ ACCOUNTS_REMEMBERED = 10_000
 
 
 class Refused(Exception):
-    """A request the service will not carry out, with the HTTP status that says why."""
+    """A request the service will not carry out, with the HTTP status that says why.
 
-    def __init__(self, status: int, message: str) -> None:
+    `summary` is the line the page shows of an agent's call refused so, where
+    it says more than the agent is told: what a failed call was charged, which
+    the agent is never told (`Agent.generated`). It is `message` unless given.
+    """
+
+    def __init__(self, status: int, message: str, summary: str | None = None) -> None:
         super().__init__(message)
         self.status = status
         self.message = message
+        self.summary = message if summary is None else summary
 
 
 class PlanNeeded(Refused):
@@ -1771,6 +1780,11 @@ def thumb_link(item: dict[str, Any], links: dict[str, str]) -> dict[str, str]:
 def made_with_of(item: dict[str, Any]) -> dict[str, str]:
     """The `made_with` a media item is shown with: the id of the record of what was sent to fal for it, or nothing where it has none."""
     return {"made_with": item["made_with"]} if isinstance(item.get("made_with"), str) else {}
+
+
+def stored_name(path: str) -> str:
+    """A stored file's name as the library would call it: the last part of its path, without the `<12 hex>-` its upload put before it."""
+    return re.sub(r"^[0-9a-f]{12}-", "", PurePosixPath(path).name)
 
 
 def wants_picture(item: dict[str, Any]) -> bool:
@@ -5377,9 +5391,18 @@ class Sessions:
         The picture of every file that may have one is removed whether or not
         its item says it has one, since a write that raced its making may have
         lost the mark, and removing a path with nothing at it does nothing.
+        An entry that holds a voice of the account's own deletes that voice
+        first, at its service and from the account's records (`forget_held`),
+        so removing it from the library is a way to delete the voice that
+        needs no turn and so works at any balance.
+
+        Raises:
+            Refused: 404 for a project or an entry that is not the user's; 503 (`VOICE_NOT_DELETED`) where
+                the entry's voice could not be deleted at its service, and the entry then stays.
         """
         project = self.owned_project(user, project_id)
         row = self.owned_asset(project, asset_id)
+        self.forget_held(user, row)
         paths = [item["path"] for item in row["media"]]
         paths += [thumbs.path_of(path) for path, item in zip(paths, row["media"]) if thumbs.source_of(item)]
         if paths:
@@ -5676,7 +5699,10 @@ class Sessions:
         nothing) is shown as it is. An artifact's page is signed with its
         files, as its `url` beside the `path` it is kept at. A game's
         character keeps each of its files as `{name, url}` in place of its
-        path, and one that is gone as nothing (`shown_character`). Every
+        path, and one that is gone as nothing (`shown_character`). A call's
+        result is named as the library names it, by the name it was kept
+        under (`Agent.keep`), or, kept before it had one, by its file's name
+        without the prefix its upload gave it (`stored_name`). Every
         `game` event but each project's newest is served slim (`slim_games`);
         a caller that holds the newest already (`game_read`) passes `slim`
         false, so a newer event landing meanwhile cannot slim it.
@@ -5701,7 +5727,9 @@ class Sessions:
                     event["data"]["url"] = links[data["path"]]
             elif row["kind"] == "tool_end" and "media" in data:
                 media = [
-                    {"kind": item["kind"], "url": links[item["path"]]} | made_with_of(item) | thumb_link(item, links)
+                    {"kind": item["kind"], "name": item.get("name") or stored_name(item["path"]), "url": links[item["path"]]}
+                    | made_with_of(item)
+                    | thumb_link(item, links)
                     for item in data["media"]
                     if item["path"] in links
                 ]
@@ -8080,6 +8108,42 @@ class Sessions:
             self.store.delete("connector_orphans", connector=f"eq.{row['connector']}", resource_id=f"eq.{row['resource_id']}")
             forgotten += 1
         return forgotten
+
+    def forget_held(self, user: User, row: dict[str, Any]) -> None:
+        """Delete what the user made at a connector's service that a library entry holds, then the record of it.
+
+        That is a voice of their own (`voices.py`), whose record names the
+        entry it was kept in. Only the user's own records are read, as
+        `voice_delete` reads them, and the service is asked first and at any
+        balance (`forget_made`), so a voice is never left there with no
+        record of whose it is.
+
+        Raises:
+            Refused: 503 (`VOICE_NOT_DELETED`) where the service is out of reach or refuses.
+        """
+        for made in self.store.rows("connector_resources", user_id=f"eq.{user.id}", asset_id=f"eq.{row['id']}"):
+            if not self.forget_made(made["connector"], made["kind"], made["resource_id"]):
+                raise Refused(503, VOICE_NOT_DELETED)
+            self.store.delete(
+                "connector_resources", connector=f"eq.{made['connector']}", resource_id=f"eq.{made['resource_id']}",
+                user_id=f"eq.{user.id}",
+            )
+
+    def forget_made(self, connector: str, kind: str, resource_id: str) -> bool:
+        """Delete one made thing at its service with Moody's credential; whether it is gone there (deleted, or no longer there).
+
+        A connector this deployment holds no key for, a kind it has no way of
+        deleting, or a service that does not answer leaves it there.
+        """
+        target = self.relay_connectors().get(connector)
+        owned = next((one for one in target.owned if one.kind == kind), None) if target else None
+        if target is None or owned is None:
+            return False
+        try:
+            status = self.connector_forget(target, owned, resource_id)
+        except httpx.HTTPError:
+            return False
+        return status < 300 or status == 404
 
     def connector_forget(self, target: relay.Connector, owned: relay.Owned, resource_id: str) -> int:
         """Delete one made thing at its service with Moody's credential, and return the status the service answered.

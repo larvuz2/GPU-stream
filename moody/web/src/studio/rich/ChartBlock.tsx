@@ -45,6 +45,7 @@ const STILL_CARD: Card = {
   hold: () => undefined,
   sounds: new Set(),
   words: () => '',
+  names: new Map(),
   uid: 'prose-chart',
 };
 
