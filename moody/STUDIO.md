@@ -1379,9 +1379,13 @@ every step re-reads the whole session; the next turn resumes from the summary.
   points at nothing needs nothing before it.
 - **Artifacts are pages the agent publishes for the project.** Where the
   person asks for an artifact, a page, a website, a mockup, or something to
-  open and use beside the chat, `artifact(title, html, name?, media?)`
+  open and use beside the chat, `artifact(title, html?, path?, name?, media?)`
   publishes it, and the person opens it from its card in a viewer beside the
-  chat. An artifact is a library entry of the section Artifacts tagged `@` and
+  chat. The page is given one way: its text in `html`, or in `path` a file a
+  build wrote in the project's folder on the workspace, bounded to that folder
+  and to the size limit before it is read and published as it is, so a bundle
+  is never typed out again and is changed by changing the file
+  (`Agent.page_on_workspace`). An artifact is a library entry of the section Artifacts tagged `@` and
   its name (lowercase letters, digits, and hyphens; made from the title when
   none is given, with `-2`, `-3`, and so on added where an entry has that
   tag, so leaving the name out always publishes a new artifact), marked `artifact` in its metadata, whose newest file is the

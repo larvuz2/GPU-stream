@@ -703,6 +703,7 @@ measured, a Sandbox having no render node for it to draw through:
 | A dimensioned plan, its A3 sheet, a part drawing, and 12 exports | 129 requests, 38 s |
 | CADCraft idle | 1.3 % of a core, 486 MB |
 | `cadcraft-cli perf`, 200,000 objects | display list 83 ms, DXF write 0.9 s, read 1.5 s |
+
 ## VectorCraft
 
 `--app vectorcraft` starts a session for
@@ -1713,8 +1714,9 @@ over the motion assets (`with_skills`, `skills/install.sh`):
   second one is added.
 - **Node.js packages**, at `/opt/moody-skills-node`, on `NODE_PATH`, exactly
   as `skills/package-lock.json` pins them: pptxgenjs, docx, react, react-dom,
-  react-icons, sharp, pdf-lib, and pnpm (linked into `/usr/local/bin`), on
-  HyperFrames' Node.js. MIT, but sharp (Apache-2.0, with libvips under
+  react-icons, sharp, pdf-lib, pnpm (linked into `/usr/local/bin`), and the
+  walkable-worlds kit's three and esbuild (with esbuild's binary for the
+  platform), on HyperFrames' Node.js. MIT, but sharp (Apache-2.0, with libvips under
   LGPL-3.0-or-later as a shared library) and JSZip (MIT or GPL-3.0-or-later,
   taken as MIT). web-artifacts-builder's scripts fetch a project's own
   packages from npm as they run, through the machine's proxy.
@@ -1730,10 +1732,21 @@ over the motion assets (`with_skills`, `skills/install.sh`):
 
 The layer adds about 1 GB to the image, most of it LibreOffice (about
 490 MB with what it needs beyond the base image) and the Node.js packages
-(221 MB, 85 MB of it react-icons). Its last step converts a document with the
+(264 MB, 85 MB of it react-icons). Its last step converts a document with the
 docx skill's own LibreOffice wrapper as the session's user, draws the PDF with
 `pdftoppm`, and loads every Node.js package from outside its folder; each
 part's version is listed by `cutroom versions`.
+
+Moody's own walkable-worlds skill has a kit of ten files a world starts as a
+copy of, and the image holds them at `/opt/moody-worlds/kit`, read-only, in a
+layer above the shader renderer's proof (`with_world_kit`). Their one source is
+the skill's reference page `kit.md`: the build writes the files out of it with
+`skills/world_kit.py`, the extractor the control plane's tests read it with,
+then copies the kit into a scratch project as the session's user, runs its
+route test, builds its page with three and esbuild from `NODE_PATH`, and plays
+the page with the kit's browser check in the image's Chrome for Testing, and
+fails unless every step passes (`skills/install.sh kit` and `walk`). A change
+to `kit.md` rebuilds those layers alone.
 
 A sync of upstream changes this layer, so it is built again like any change
 here: `addons/modal/selkies-modal modal deploy moody/control/app.py`, which

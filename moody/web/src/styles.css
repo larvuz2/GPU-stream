@@ -723,18 +723,6 @@
     }
   }
 
-  /* A row that stays one row at every width and scrolls sideways, fading out at its far end. */
-  @media (min-width: 640px) {
-    .chip-row-single {
-      flex-wrap: nowrap;
-      margin-inline: -0.25rem;
-      padding: 0.25rem;
-      overflow-x: auto;
-      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
-      mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
-    }
-  }
-
   /* Code and terminal blocks */
   .terminal {
     overflow: hidden;

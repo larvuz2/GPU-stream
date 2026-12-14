@@ -38,6 +38,13 @@ function landing(name: string, width: number, height: number): PictureFile {
   return { src: `/media/landing/${name}.webp`, width, height };
 }
 
+/** Panoramas shared by the hero and its scene switcher. */
+export const WORLDS = {
+  frontier: landing('world-frontier', 1837, 856),
+  islands: landing('world-islands', 1836, 856),
+  reef: landing('world-reef', 1836, 856),
+};
+
 /** The width of the smaller copy each art-style portrait has beside its full size. */
 const ART_SMALL_WIDTH = 480;
 

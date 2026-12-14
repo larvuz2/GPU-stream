@@ -9,18 +9,18 @@
  * buttons, the prompt box, and every piece other pages share stay in `styles.css`.
  *
  * The page keeps the brand's near-black and its one lime action, and brings in color through light
- * rather than paint: the hero's shader and gradient, the glow behind each screenshot, the pastels
+ * rather than paint: the hero's landscapes, the glow behind each screenshot, the pastels
  * of the studios and the agents, and the artwork itself, shown in its own colors. One radius scale
  * runs through it (0.5rem for small controls, 1rem for cards and frames, 1.25rem for the large
  * windows, full for pills), and every surface is the same ink with a hairline edge.
  *
- * Motion moves `transform` and `opacity` alone. What follows the scroll is a CSS scroll-driven
+ * The hero animates on canvas. What follows the scroll is a CSS scroll-driven
  * animation, applied only where the browser has them and the visitor has not asked for reduced
  * motion; everything else rests in its finished state, which is also the state the prerendered page
  * paints before any script or animation runs.
  */
 
-/* Pastels shared by the orbit, the studios, and the agents. */
+/* Pastels shared by the studios, and the agents. */
 .landing {
   --pastel-lavender: #c6c0f5;
   --pastel-sky: #88c2f8;
@@ -31,290 +31,553 @@
 
 /* ---------------------------------------------------------------- Hero */
 
-.hero-v2 {
+.landing > header {
+  border-color: rgb(255 255 255 / 0.12);
+  background: rgb(5 14 18 / 0.82);
+  backdrop-filter: blur(20px);
+}
+
+.landing > header nav {
+  max-width: 94rem;
+  height: 4.5rem;
+}
+
+.landing > header .btn-quiet {
+  color: #e4eaeb;
+}
+
+.landing > header .btn-ghost {
+  border-radius: 2rem;
+  background: rgb(255 255 255 / 0.08);
+  border-color: rgb(255 255 255 / 0.32);
+}
+
+.landing > header .btn-ghost:hover {
+  background: rgb(255 255 255 / 0.2);
+}
+
+.world-hero {
   --px: 0;
   --py: 0;
   position: relative;
   isolation: isolate;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  min-height: clamp(39rem, 49vw, 58rem);
+  padding: 5rem 1rem 9rem;
   overflow: clip;
-  padding-block: 1.25rem 3.5rem;
+  background: #081e29;
+  color: white;
 }
 
-@media (min-width: 1024px) {
-  .hero-v2 {
-    padding-block: 4.5rem 5rem;
-  }
-}
-
-/*
- * The light before the shader, and in its place where there is none: an aurora of the brand's
- * lime, teal, violet, and a warm rose and amber, pooled behind the orbit (`--sky-x`, `--sky-y`:
- * above the headline on a phone, to the right from a laptop up) and bleeding faintly under the
- * text, where it stays dark enough for the muted lines to keep 4.5:1.
- */
-.hero-sky {
-  --sky-x: 50%;
-  --sky-y: 9.25rem;
-  --sky: 1;
+.world-stage,
+.world-image,
+.world-motion,
+.world-pins,
+.world-hero::after {
   position: absolute;
   inset: 0;
-  z-index: -3;
-  background:
-    radial-gradient(calc(var(--sky) * 11rem) calc(var(--sky) * 9rem) at calc(var(--sky-x) - var(--sky) * 4rem) calc(var(--sky-y) - var(--sky) * 2.5rem), rgb(214 250 114 / 0.3), transparent 70%),
-    radial-gradient(calc(var(--sky) * 13rem) calc(var(--sky) * 10rem) at calc(var(--sky-x) + var(--sky) * 4.5rem) calc(var(--sky-y) - var(--sky) * 0.5rem), rgb(150 120 250 / 0.42), transparent 70%),
-    radial-gradient(calc(var(--sky) * 11rem) calc(var(--sky) * 9rem) at calc(var(--sky-x) - var(--sky) * 4.5rem) calc(var(--sky-y) + var(--sky) * 3.5rem), rgb(45 212 191 / 0.32), transparent 70%),
-    radial-gradient(calc(var(--sky) * 10rem) calc(var(--sky) * 8rem) at calc(var(--sky-x) + var(--sky) * 3.5rem) calc(var(--sky-y) + var(--sky) * 4.5rem), rgb(244 114 182 / 0.3), transparent 70%),
-    radial-gradient(calc(var(--sky) * 8rem) calc(var(--sky) * 7rem) at calc(var(--sky-x) + var(--sky) * 7rem) calc(var(--sky-y) - var(--sky) * 5rem), rgb(251 176 64 / 0.2), transparent 70%),
-    radial-gradient(60% 45% at 26% 30%, rgb(45 212 191 / 0.11), transparent 75%),
-    radial-gradient(45% 35% at 6% 12%, rgb(150 120 250 / 0.12), transparent 75%),
-    radial-gradient(40% 30% at 40% 52%, rgb(214 250 114 / 0.05), transparent 75%),
-    var(--color-ink-950);
-}
-
-@media (min-width: 1024px) {
-  .hero-sky {
-    --sky-x: 76%;
-    --sky-y: 52%;
-    --sky: 2.1;
-  }
-}
-
-.hero-shader {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  mix-blend-mode: screen;
-  transition: opacity 1.4s ease;
-}
-
-.hero-shader[data-ready='true'] {
-  opacity: 1;
-}
-
-/* The pixel grid of the brand over the light, and the fade into the page below. */
-.hero-fade {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
   pointer-events: none;
-  background: linear-gradient(to bottom, transparent 62%, var(--color-ink-950));
 }
 
-.hero-fade::before {
-  content: '';
+.world-stage {
+  z-index: -3;
+  transform: translate(calc(var(--px) * -7px), calc(var(--py) * -5px)) scale(1.025);
+  transition: transform 1s ease-out;
+}
+
+.world-image {
+  opacity: 0;
+  transition: opacity 0.7s ease, transform 1.2s ease-out;
+  transform: scale(1.05);
+}
+
+.world-image[data-active='true'] {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.world-image :is(img, canvas) {
+  height: 100%;
+  object-fit: cover;
+}
+
+.world-motion {
+  width: 100%;
+}
+
+.world-playback {
   position: absolute;
-  inset: 0;
-  opacity: 0.07;
-  background-image: var(--pixel-grid);
-  background-size: 12px 12px;
-  -webkit-mask-image: radial-gradient(60% 70% at 70% 45%, #000, transparent);
-  mask-image: radial-gradient(60% 70% at 70% 45%, #000, transparent);
-}
-
-.hero-gradient-text {
-  background: linear-gradient(95deg, var(--color-lime) 0%, var(--pastel-mint) 35%, var(--pastel-lavender) 70%, var(--pastel-rose) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-/* ---------------------------------------------------------------- Orbit */
-
-.orbit-stage {
+  bottom: 2rem;
+  right: 3%;
   display: grid;
   place-items: center;
-  transform: translate3d(calc(var(--px) * -10px), calc(var(--py) * -8px), 0);
-  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.orbit {
-  --spin-inner: 80s;
-  --spin-outer: 130s;
-  position: relative;
-  width: min(100%, 16rem);
-  aspect-ratio: 1;
-  container-type: inline-size;
-}
-
-@media (min-width: 640px) {
-  .orbit {
-    width: min(100%, 22rem);
-  }
-}
-
-@media (min-width: 1024px) {
-  .orbit {
-    width: min(100%, 32rem);
-  }
-}
-
-.orbit-glow {
-  position: absolute;
-  inset: 18%;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid rgb(255 255 255 / 0.32);
   border-radius: 50%;
-  background:
-    radial-gradient(closest-side at 42% 40%, rgb(214 250 114 / 0.32), transparent),
-    radial-gradient(closest-side at 60% 46%, rgb(150 120 250 / 0.45), transparent),
-    radial-gradient(closest-side at 48% 64%, rgb(45 212 191 / 0.3), transparent);
-  animation: orbit-breathe 7s ease-in-out infinite;
+  background: rgb(7 17 24 / 0.58);
 }
 
-.orbit-ring {
-  --turn: 1;
-  position: absolute;
-  inset: calc(50cqw - var(--r) * 1cqw);
-  border-radius: 50%;
-  animation: orbit-spin var(--spin) linear infinite;
+.world-playback:hover {
+  color: var(--color-lime);
+  border-color: currentColor;
 }
 
-/* The ring's own stroke, a faint gradient of the aurora's colors that catches its light. */
-.orbit-ring::after {
+.world-hero::after {
   content: '';
+  z-index: -1;
+  background:
+    linear-gradient(transparent 68%, rgb(8 8 8 / 0.35) 82%, var(--color-ink-950)),
+    radial-gradient(ellipse 39% 57% at 50% 46%, rgb(4 13 19 / 0.5), transparent);
+}
+
+.world-copy {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  text-shadow: 0 2px 16px rgb(0 0 0 / 0.45);
+}
+
+.world-copy h1 {
+  font-size: clamp(4rem, 6.45vw, 8rem);
+  font-weight: 560;
+  letter-spacing: -0.07em;
+  line-height: 1.06;
+}
+
+.world-copy h1 em {
+  color: var(--color-lime);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.13em;
+  font-weight: 400;
+  letter-spacing: -0.065em;
+}
+
+.world-lede {
+  margin: 1.1rem auto 2rem;
+  font-size: clamp(1rem, 1.32vw, 1.35rem);
+  line-height: 1.5;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  color: #edf2f3;
+}
+
+.world-copy #create {
+  width: min(100%, 49vw, 46rem);
+  margin-inline: auto;
+  text-align: left;
+  text-shadow: none;
+}
+
+.world-copy .prompt-box {
+  border-radius: 1.375rem;
+  background: rgb(11 20 25 / 0.81);
+  border: 1px solid rgb(223 246 255 / 0.38);
+  box-shadow: 0 16px 56px -14px rgb(0 0 0 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.09);
+  backdrop-filter: blur(24px);
+}
+
+.world-copy .prompt-box:focus-within {
+  border-color: var(--color-lime);
+  box-shadow: 0 0 0 3px rgb(214 250 114 / 0.12);
+}
+
+.world-copy .prompt-field {
+  padding: 1.25rem 1.4rem 0.75rem;
+  min-height: 5.1rem;
+  max-height: 10rem;
+  font-size: 1.1rem;
+  color: white;
+}
+
+.world-copy .prompt-field::placeholder {
+  color: #bdc6ca;
+}
+
+.world-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.875rem 0.875rem;
+}
+
+.world-actions .btn {
+  margin-left: auto;
+  border-radius: 2rem;
+}
+
+.world-format,
+.world-inspire,
+.world-undo {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 2.5rem;
+  padding-inline: 0.75rem;
+  border-radius: 2rem;
+  font-weight: 500;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  color: #e6ebee;
+}
+
+.world-format {
+  position: relative;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  background: rgb(255 255 255 / 0.06);
+}
+
+.world-format span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.world-format svg,
+.world-inspire,
+.world-undo {
+  flex: none;
+}
+
+.world-format select {
   position: absolute;
   inset: 0;
-  border-radius: 50%;
-  background: conic-gradient(from 210deg, rgb(214 250 114 / 0.4), rgb(45 212 191 / 0.32), rgb(150 120 250 / 0.42), rgb(244 114 182 / 0.34), rgb(251 176 64 / 0.26), rgb(214 250 114 / 0.4));
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 1px), #000 calc(100% - 0.5px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 1px), #000 calc(100% - 0.5px));
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
 }
 
-/* A light that runs round the ring as it turns. */
-.orbit-ring::before {
-  content: '';
+.world-format:focus-within {
+  outline: 2px solid var(--color-lime);
+}
+
+.world-inspire:hover,
+.world-undo:hover,
+.world-format:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+
+.world-credits {
+  margin-top: 1.1rem;
+  font-size: 0.875rem;
+  color: #e0e7e9;
+}
+
+.world-pins {
+  transition: transform 0.75s ease-out;
+  transform: translate(calc(var(--px) * -13px), calc(var(--py) * -9px));
+}
+
+.world-pin {
   position: absolute;
-  inset: -1px;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  height: 2.75rem;
+  border-radius: 2rem;
+  pointer-events: auto;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.world-pin:first-child {
+  right: 13%;
+  top: 61%;
+  flex-direction: row-reverse;
+}
+
+.world-pin:nth-child(2) {
+  left: 6%;
+  top: 22%;
+  flex-direction: row-reverse;
+}
+
+.world-pin:last-child {
+  left: 10%;
+  top: 56%;
+}
+
+.world-point {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
   border-radius: 50%;
-  background: conic-gradient(from 20deg, transparent 0deg, rgb(198 192 245 / 0.8) 50deg, transparent 110deg, transparent 200deg, rgb(214 250 114 / 0.6) 250deg, transparent 300deg);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1px));
+  border: 1px solid rgb(255 255 255 / 0.78);
+  background: rgb(10 15 20 / 0.45);
+  box-shadow: 0 0 0 5px rgb(255 255 255 / 0.12);
 }
 
-.orbit-ring-0 {
-  --r: 22;
-  --spin: var(--spin-inner);
+.world-point::after {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 12px white;
 }
 
-.orbit-ring-1 {
-  --r: 40;
-  --turn: -1;
-  --spin: var(--spin-outer);
+.world-caption {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid rgb(255 255 255 / 0.32);
+  border-radius: 2rem;
+  background: rgb(7 17 24 / 0.58);
+  backdrop-filter: blur(12px);
+  transition: background 0.2s, color 0.2s;
 }
 
-@media (min-width: 640px) {
-  .orbit-ring-1 {
-    --r: 48;
+.world-pin:is(:hover, :focus-visible) .world-caption,
+.world-pin:is(:hover, :focus-visible) .world-point::after {
+  background: var(--color-lime);
+  color: var(--color-ink-950);
+}
+
+.world-switch {
+  position: absolute;
+  bottom: 2rem;
+  display: flex;
+  gap: 0.8rem;
+}
+
+.world-switch button {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #d4d9dc;
+  text-shadow: 0 1px 4px #000;
+}
+
+.world-switch img {
+  width: 5rem;
+  height: 2.8rem;
+  object-fit: cover;
+  border-radius: 0.55rem;
+  border: 1px solid rgb(255 255 255 / 0.45);
+  transition: transform 0.25s ease;
+}
+
+.world-switch button:hover img {
+  transform: translateY(-3px);
+}
+
+.world-switch button[aria-pressed='true'] {
+  color: var(--color-lime);
+}
+
+.world-switch button[aria-pressed='true'] img {
+  outline: 2px solid var(--color-lime);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1200px) {
+  .world-hero {
+    min-height: 36rem;
+  }
+
+  .world-pin:first-child {
+    right: 6%;
+  }
+
+  .world-pin:last-child {
+    left: 7%;
+  }
+
+  .world-image :is(img, canvas) {
+    object-fit: fill;
   }
 }
 
-/* On a phone the inner ring's chips are their icons alone. */
-@media (max-width: 639px) {
-  .orbit-ring-0 .orbit-chip {
-    padding: 0.2rem;
+@media (max-width: 960px) {
+  .world-hero {
+    min-height: auto;
+    padding: 3.25rem 1rem clamp(18rem, 45vw, 25rem);
+    background: linear-gradient(#08161e, #0a2735);
   }
 
-  .orbit-ring-0 .orbit-chip-label {
+  .world-stage,
+  .world-pins {
+    top: auto;
+    height: clamp(18rem, 49vw, 28rem);
+  }
+
+  .world-stage {
+    mask-image: linear-gradient(transparent, black 30%);
+  }
+
+  .world-copy h1 {
+    font-size: clamp(3.2rem, 8.6vw, 5rem);
+  }
+
+  .world-copy #create {
+    width: min(100%, 39rem);
+  }
+
+  .world-lede {
+    max-width: 34rem;
+    margin-block: 1rem 1.5rem;
+  }
+
+  .world-switch {
+    bottom: 1rem;
+  }
+
+  .world-pin:first-child {
+    top: 47%;
+    right: 10%;
+  }
+
+  .world-pin:nth-child(2) {
+    top: 22%;
+    left: 6%;
+  }
+
+  .world-pin:last-child {
+    top: 47%;
+    left: 11%;
+  }
+
+}
+
+@media (max-width: 560px), (min-width: 961px) and (max-width: 1150px) {
+  .world-inspire span {
     display: none;
   }
 }
 
-.orbit-slot {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 0;
-  height: 0;
-  transform: rotate(var(--angle)) translateX(calc(var(--r) * 1cqw)) rotate(calc(var(--angle) * -1));
-}
+@media (max-width: 600px) {
+  .landing > header nav {
+    height: 4rem;
+    padding-inline: 1rem;
+    gap: 0.5rem;
+  }
 
-.orbit-chip {
-  position: absolute;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  height: 2.1rem;
-  padding: 0 0.75rem 0 0.3rem;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background:
-    linear-gradient(rgb(14 14 14 / 0.86), rgb(14 14 14 / 0.86)) padding-box,
-    linear-gradient(150deg, color-mix(in oklab, var(--tint) 75%, transparent), rgb(255 255 255 / 0.08) 55%, color-mix(in oklab, var(--tint) 35%, transparent)) border-box;
-  box-shadow:
-    0 8px 24px -8px rgb(0 0 0 / 0.7),
-    0 0 22px -4px color-mix(in oklab, var(--tint) 55%, transparent);
-  color: var(--color-fg);
-  font-size: 0.75rem;
-  font-weight: 600;
-  white-space: nowrap;
-  transform: translate(-50%, -50%);
-  animation: orbit-counter var(--spin) linear infinite;
-}
+  .world-hero {
+    padding: 2.125rem 1rem calc(58vw + 4.25rem);
+    background: linear-gradient(#08161e, #0a2735 55%, var(--color-ink-950) 96%);
+  }
 
-@media (min-width: 640px) {
-  .orbit-chip {
-    height: 2.4rem;
+  .world-stage,
+  .world-pins {
+    height: 59vw;
+    bottom: 3.4rem;
+  }
+
+  .world-stage {
+    mask-image: linear-gradient(transparent, black 19%, black 80%, transparent);
+  }
+
+  .world-hero::after {
+    background: linear-gradient(transparent 82%, var(--color-ink-950));
+  }
+
+  .world-copy h1 {
+    font-size: clamp(2.8rem, 13.5vw, 4.75rem);
+  }
+
+  .world-copy h1 em {
+    display: block;
+    line-height: 0.97;
+  }
+
+  .world-lede {
+    max-width: 23rem;
+    font-size: 0.97rem;
+  }
+
+  .world-actions {
+    padding: 0.2rem 0.6rem 0.6rem;
+    gap: 0.2rem;
+  }
+
+  .world-format,
+  .world-actions .btn {
     font-size: 0.8125rem;
+    gap: 0.35rem;
+    padding-inline: 0.7rem;
+  }
+
+  .world-inspire,
+  .world-undo {
+    width: 2rem;
+    padding: 0;
+  }
+
+  .world-copy .prompt-field {
+    padding: 1rem;
+    font-size: 1rem;
+  }
+
+  .world-credits {
+    margin-top: 0.875rem;
+    font-size: 0.8rem;
+  }
+
+  .world-pin {
+    gap: 0.35rem;
+    font-size: 0.7rem;
+  }
+
+  .world-caption {
+    padding: 0.3rem 0.5rem;
+  }
+
+  .world-pin:last-child {
+    left: 5%;
+  }
+
+  .world-pin:first-child {
+    right: 14%;
+    top: 33%;
+  }
+
+  .world-pin:nth-child(2) {
+    left: 5%;
+    top: 21%;
+  }
+
+  .world-pin:last-child {
+    top: 52%;
+  }
+
+  .world-playback {
+    bottom: 2.5rem;
+  }
+
+  .world-switch img {
+    width: 4.5rem;
+    height: 2.5rem;
   }
 }
 
-.orbit-chip-icon {
-  display: grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--tint) 22%, transparent);
-  color: var(--tint);
-}
-
-@media (min-width: 640px) {
-  .orbit-chip-icon {
-    width: 1.75rem;
-    height: 1.75rem;
-  }
-}
-
-.orbit-core {
-  position: absolute;
-  inset: 38%;
-  display: grid;
-  place-items: center;
-  border: 1px solid transparent;
-  border-radius: 28%;
-  background:
-    linear-gradient(160deg, #1c1c1c, var(--color-ink-950) 70%) padding-box,
-    linear-gradient(140deg, rgb(214 250 114 / 0.7), rgb(45 212 191 / 0.35) 35%, rgb(150 120 250 / 0.55) 70%, rgb(244 114 182 / 0.6)) border-box;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.12),
-    0 24px 60px -16px rgb(0 0 0 / 0.9),
-    0 0 60px -4px rgb(150 120 250 / 0.55),
-    0 14px 70px -10px rgb(214 250 114 / 0.35);
-  transform: translate3d(calc(var(--px) * 6px), calc(var(--py) * 5px), 0);
-  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-@keyframes orbit-spin {
-  to {
-    transform: rotate(calc(var(--turn) * 360deg));
-  }
-}
-
-@keyframes orbit-counter {
-  from {
-    transform: translate(-50%, -50%) rotate(0deg);
+@media (max-width: 370px) {
+  .world-switch {
+    gap: 0.55rem;
   }
 
-  to {
-    transform: translate(-50%, -50%) rotate(calc(var(--turn) * -360deg));
+  .world-switch img {
+    width: 3.9rem;
   }
-}
 
-@keyframes orbit-breathe {
-  50% {
-    opacity: 0.6;
-    transform: scale(0.94);
+  .world-actions .btn svg,
+  .world-format > svg:first-child {
+    display: none;
+  }
+
+  .world-format, .world-actions .btn {
+    font-size: 0.75rem;
+    padding-inline: 0.5rem;
+  }
+
+  .world-caption svg {
+    display: none;
   }
 }
 
@@ -1214,20 +1477,17 @@
 /* ---------------------------------------------------------------- Reduced motion */
 
 @media (prefers-reduced-motion: reduce) {
-  .orbit *,
+  .world-motion,
+  .world-playback {
+    display: none;
+  }
+
   .agents *,
-  .orbit-stage,
-  .orbit-core {
+  .world-stage,
+  .world-pins,
+  .world-image {
     animation: none !important;
     transition: none !important;
-  }
-
-  .orbit-stage,
-  .orbit-core {
     transform: none;
-  }
-
-  .orbit-chip {
-    transform: translate(-50%, -50%);
   }
 }

@@ -465,7 +465,9 @@ on those values after a minute untouched, as a question with a recommendation do
 `artifact` publishes a page the person opens beside the chat, when they ask for an artifact, a
 page, a website, a mockup, or something to open and use there; a short answer is not one. To
 change a page already published, read it back with `library_read` by its tag and publish it
-again with its `name`, which updates it in place; with no `name`, a new page is published. Then say in a line what it is: the person already sees its
+again with its `name`, which updates it in place; with no `name`, a new page is published. A page
+a build wrote on your workspace is published by its `path` and changed in its file, never typed
+out as `html`. Then say in a line what it is: the person already sees its
 card, so never paste the page's code into the reply.
 
 ## Picking the engine
