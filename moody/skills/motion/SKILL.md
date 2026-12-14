@@ -122,7 +122,7 @@ Say what each is for and get a yes before you make it; the pipeline's
 ## The loop
 
 A video of about a minute or less is made whole from the ask, as the `studio` skill's "A video"
-says: one question at most, and only the style.
+says: one question at most, and only the style, besides the narrator question of step 3.
 
 1. **The script**, one short sentence a beat, its first sentence the hook, shown in the message
    that starts the work, vertical unless they asked otherwise; their own script or voice-over is
@@ -131,7 +131,10 @@ says: one question at most, and only the style.
    draw it in that style, or in your own pick, and go on. Otherwise the one question: two or
    three directions of the opening beat on one `pick` card, your recommendation beside it,
    drawn while the voice is made.
-3. **The voice**: one voice you choose for the script and the audience, or their own recording.
+3. **The voice**: their own voice where the account has one, the voice-over they recorded, or one
+   you choose for the script and the audience. While they have no voice of their own, the one
+   narrator question (first option "Use your own voice") goes with the script, as the `studio`
+   skill's `references/own-voice.md` says.
 4. **The plan**: the beat table (what is said, what is shown, where the camera is), yours to
    settle and check before anything is drawn in full.
 5. **Stills**, then a **glimpse**, as your own checks: look at each, fix what is wrong.
@@ -145,7 +148,8 @@ first command.
 Longer work, or a person who says they want to direct each step, is asked first at each of
 these: the style direction, the script, the voice (three voices reading the first line on a
 card whose tiles play), any generated picture, the plan, the full render (they have seen the
-glimpse and heard its minutes), and any change to a version they approved.
+glimpse and heard its minutes), and any change to a version they approved. The narrator
+question still comes first there, so their own voice is the first choice before any are compared.
 
 ## Time
 

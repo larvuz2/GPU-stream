@@ -1858,6 +1858,104 @@
     line-height: 1.5;
   }
 
+  /*
+   * A slot's Record button (`Recorder.tsx`): the largest thing in the slot, a fingertip tall
+   * anywhere; while it records it is lime, the person's own action under way, with the running
+   * time and the microphone's level beside it.
+   */
+  .ui-record {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+
+  .ui-record-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-width: 8.5rem;
+    min-height: 2.75rem;
+    padding: 0 1.1rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 9999px;
+    background: var(--color-ink-700);
+    color: var(--color-fg);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .ui-record-button:hover {
+    border-color: var(--color-muted);
+  }
+
+  .ui-record-button > svg {
+    color: var(--color-lime);
+  }
+
+  .ui-record[data-state='recording'] .ui-record-button {
+    border-color: var(--color-lime);
+    background: var(--color-lime);
+    color: var(--color-ink-950);
+  }
+
+  .ui-record[data-state='recording'] .ui-record-button > svg {
+    color: inherit;
+    fill: currentColor;
+  }
+
+  .ui-record-time {
+    min-width: 2.6rem;
+    color: var(--color-fg);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ui-record-meter {
+    overflow: hidden;
+    width: 4rem;
+    height: 0.3rem;
+    border-radius: 9999px;
+    background: var(--color-line-strong);
+  }
+
+  .ui-record-meter > span {
+    display: block;
+    height: 100%;
+    background: var(--color-lime);
+    transform-origin: left;
+  }
+
+  .ui-record-note {
+    flex-basis: 100%;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    line-height: 1.5;
+    text-align: center;
+  }
+
+  /* On a phone the slot is the card's main control: the button spans it, with Attach a file under it. */
+  @media (max-width: 40rem) {
+    .ui-drop:has(.ui-record) {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .ui-drop:has(.ui-record) .ui-record-button {
+      flex: 1;
+      min-height: 3.25rem;
+    }
+
+    .ui-drop[data-filled='true']:has(.ui-record) .ui-record-button {
+      min-height: 2.75rem;
+    }
+  }
+
   /* A bar that moves without a measure: the page is told when the file is in, not how far along it is. */
   .ui-progress {
     position: relative;

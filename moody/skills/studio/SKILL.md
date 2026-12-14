@@ -1,6 +1,6 @@
 ---
 name: studio
-description: Run any project the way a studio does: keeping it moving, doing what the person asks, keeping their rules, what needs no engine and what does, your workspace for your own commands, briefing subagents, keeping the person informed, and passing work between engines as files. Read it as a project's work begins, after your first words to the person, and before you start or stop an engine, choose a fal model or make a picture from a render (references/generation.md), call treg's outside tools or a connected service (references/outside-tools.md), hand a job to a subagent, answer with a card, publish an artifact, or show a table, diagram, chart, page, document, or deck in a reply (references/replies.md); a .pptx, .docx, .xlsx, or .pdf file to deliver is that format's skill's.
+description: Run any project the way a studio does: keeping it moving, doing what the person asks, keeping their rules, what needs no engine and what does, your workspace for your own commands, briefing subagents, keeping the person informed, and passing work between engines as files. Read it as a project's work begins, after your first words to the person, and before you start or stop an engine, choose a fal model or make a picture from a render (references/generation.md), call treg's outside tools or a connected service (references/outside-tools.md), choose who narrates a video or make the person's own voice (references/own-voice.md), hand a job to a subagent, answer with a card, publish an artifact, or show a table, diagram, chart, page, document, or deck in a reply (references/replies.md); a .pptx, .docx, .xlsx, or .pdf file to deliver is that format's skill's.
 disciplines: all
 ---
 
@@ -93,7 +93,9 @@ Every skill that makes video holds to these, whatever its own steps say.
   go (in a Media project the `video` skill's style picker; elsewhere the skill's directions on
   one card). Length, frame, and audience are decided from the ask and stated in a line, not
   asked. One voice and one score, chosen by you and said in a line: no candidates made only to
-  offer a choice. No permission is asked to assemble it and none to render it: the finished
+  offer a choice. The one exception is the narrator of a designed video, while the account has
+  no voice of its own: one question whose first option is "Use your own voice"
+  ([own-voice.md](references/own-voice.md) has when it is asked and the whole flow). No permission is asked to assemble it and none to render it: the finished
   video is delivered, and the changes (another voice, another score, a line, a shot) are
   offered then. A skill's checkpoints (faces picked, voices by ear, a glimpse before the full
   render) are for longer work, or for a person who asks to choose. A generated, acted movie of

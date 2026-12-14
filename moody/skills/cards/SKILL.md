@@ -238,6 +238,12 @@ one stops the other, so the person hears them back to back and picks. Keep the l
 }
 ```
 
+### A voice, read aloud
+
+The card that records the person reading three paragraphs, so their own voice can narrate, is an
+`upload` with `record: true` under each paragraph. It and the flow around it are in the `studio`
+skill's `references/own-voice.md`, the one place they are written.
+
 ### A delivery, to look at and play
 
 When the work is delivered (a video, a set of pictures, a document), a card may show it beside

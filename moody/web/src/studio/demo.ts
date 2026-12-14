@@ -15,7 +15,9 @@
  *
  * The sample is a short animated film part way through the film workflow (`moody/STUDIO.md`): a
  * script written, a bible of characters, environments, and props with reference images, FilmCraft
- * open, and the agent asking how the film should open. On the way it generated a sound for Cog and
+ * open, and the agent asking how the film should open. On the way it generated a sound for Cog, two
+ * test shots, and a larger ember peaks painting, and the files of those calls and of the props open
+ * the settings they were made with behind their pencil (`demoMadeWith.ts`), and it
  * kept the animatic in the library, so the library holds pictures, sounds, and a video, and it
  * published a page, the shot tally, which a message asking for the page updates as it happens; it cut
  * that animatic in a dozen FilmCraft commands between two notes of its reasoning, one of them
@@ -115,6 +117,9 @@
  * sign-in page, so a return from one connects nothing, and `reconnect` the film with an Instagram
  * account its network stopped taking posts from. `unreal-templates` opens on a new Unreal game whose
  * agent offers its six templates on one card, a press from a game to play (`demoOpenings.ts`), and
+ * `own-voice` opens on a narrated explainer whose agent asks who narrates it, "Use your own voice"
+ * first, which leads to a card of three paragraphs to read aloud, each slot recording on the
+ * microphone or taking a file (`demoOwnVoice.ts`).
  * `style-picker` on a new short video whose agent offers six of the style library's sample styles on
  * a `style_picker` card, with the whole library and a style of the person's own a press away.
  * `timeline` opens on a movie of thirty shots stitched from four chunks, upright, with its
@@ -275,6 +280,8 @@ import {
 } from './demoKit';
 import { demoBilling, demoRate, demoRates, demoTurnCredits } from './demoBilling';
 import { demoSecrets } from './demoSecrets';
+import { DEMO_MADE_WITH_IDS, demoMadeWith } from './demoMadeWith';
+import { OWN_VOICE_PROJECT, ownVoiceOpening, ownVoiceProject, ownVoiceTurn } from './demoOwnVoice';
 import {
   STYLE_START_PROJECT,
   styleStartOpening,
@@ -439,12 +446,17 @@ const PIP = still('character-theo.webp', 'pip-reference.webp');
 const MARA = still('character-mara.webp', 'mara-reference.webp');
 const GLASSHOUSE = still('discipline-architecture.webp', 'glasshouse.webp');
 const SPIRE = still('discipline-media.webp', 'spire-city.webp');
-const PEAKS = still('discipline-experiences.webp', 'ember-peaks-concept.webp');
-const BEACON = still('discipline-art.webp', 'beacon.webp');
-const RUNNERS = still('discipline-fashion.webp', 'runners.webp');
+const PEAKS: Media = { ...still('discipline-experiences.webp', 'ember-peaks-concept.webp'), made_with: DEMO_MADE_WITH_IDS.upscale };
+const BEACON: Media = { ...still('discipline-art.webp', 'beacon.webp'), made_with: DEMO_MADE_WITH_IDS.props };
+const RUNNERS: Media = { ...still('discipline-fashion.webp', 'runners.webp'), made_with: DEMO_MADE_WITH_IDS.props };
 
 /** Cog's voice, a sound the film's agent generated: the card gallery's bell. */
-const CHIME: Media = { kind: 'audio', url: '/media/card-sfx-bell.m4a', name: 'cog-chime.m4a' };
+const CHIME: Media = {
+  kind: 'audio',
+  url: '/media/card-sfx-bell.m4a',
+  name: 'cog-chime.m4a',
+  made_with: DEMO_MADE_WITH_IDS.chime,
+};
 
 /**
  * The small picture of each of the demo's clips, by its path: each one's opening frame, drawn with
@@ -952,7 +964,7 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
         ok: true,
         summary: '1 sound saved to @cog-chime, about $0.02',
         // A generated file carries no name of its own, as the control plane's do not.
-        media: [{ kind: 'audio', url: CHIME.url }],
+        media: [{ kind: 'audio', url: CHIME.url, made_with: DEMO_MADE_WITH_IDS.chime }],
       },
     },
     15 * SECOND,
@@ -960,6 +972,23 @@ function filmEvents(now: number, library: Asset[], engine: Session): Scheduled[]
   for (const entry of byTag('@cog-chime')) {
     add({ turn_id: t1, kind: 'library', data: { asset: entry } }, SECOND);
   }
+  const madeWith = (call: string, tool: string, title: string, summary: string, media: Media): void => {
+    add({ turn_id: t1, kind: 'tool_start', data: { call_id: call, tool, title } });
+    add({ turn_id: t1, kind: 'tool_end', data: { call_id: call, ok: true, summary, media: [media] } }, 30 * SECOND);
+  };
+  madeWith('c5c', 'generate_video', 'Test shot: @mara at the door', 'test-shot.mp4 · 15 s · 720 × 1280', {
+    ...ANIMATIC,
+    name: 'test-shot.mp4',
+    made_with: DEMO_MADE_WITH_IDS.testShot,
+  });
+  madeWith('c5d', 'fal_run', 'Spire City: the lights fail', 'lights-fail.mp4 · 5 s · 1920 × 1080', {
+    kind: 'video',
+    url: '/media/preview-boards.mp4',
+    thumb_url: '/media/preview-boards-poster.webp',
+    name: 'lights-fail.mp4',
+    made_with: DEMO_MADE_WITH_IDS.lightsFail,
+  });
+  madeWith('c5e', 'fal_run', 'Upscaling @ember-peaks', 'Twice the size, kept in @ember-peaks', PEAKS);
   add({ turn_id: t1, kind: 'plan', data: { items: filmPlan('opening') } });
   add({
     turn_id: t1,
@@ -2344,10 +2373,9 @@ function demoRepos(now: number): GitHubRepo[] {
  * @returns The event with that reading's addresses.
  */
 function readAs(event: EventBody, read: number): EventBody {
-  const sign = <File extends { url: string }>(file: File): File => ({
-    ...file,
-    url: `${file.url}${file.url.includes('?') ? '&' : '?'}read=${read}`,
-  });
+  // A file the page made in memory (`blob:`, a recording or an upload) has no address to sign, and takes no query.
+  const sign = <File extends { url: string }>(file: File): File =>
+    file.url.startsWith('blob:') ? file : { ...file, url: `${file.url}${file.url.includes('?') ? '&' : '?'}read=${read}` };
   switch (event.kind) {
     case 'tool_end':
       return event.data.media === undefined ? event : { ...event, data: { ...event.data, media: event.data.media.map(sign) } };
@@ -2656,6 +2684,7 @@ export function createDemoControlPlane(
   const fresh = scene === 'empty' || scene === 'guest' || scene === 'guest-refused';
   const unrealStart = scene === 'unreal-templates';
   const styleStart = scene === 'style-picker' || scene === 'versions';
+  const ownVoice = scene === 'own-voice';
   const shelf = scene === 'catalog';
   // The shape of the movie a timeline scene opens on, or `null` in any other scene.
   const timelineShape = scene === null ? null : (TIMELINE_SCENES[scene] ?? null);
@@ -2666,6 +2695,7 @@ export function createDemoControlPlane(
         ...(movie ? [movieProject(opened)] : []),
         ...(unrealStart ? [unrealStartProject(opened)] : []),
         ...(styleStart ? [styleStartProject(opened)] : []),
+        ...(ownVoice ? [ownVoiceProject(opened)] : []),
         ...(shelf ? [shelfProject(opened)] : []),
         ...demoProjects(opened),
       ];
@@ -3427,6 +3457,9 @@ export function createDemoControlPlane(
   if (styleStart) {
     play(STYLE_START_PROJECT, scene === 'versions' ? versionsOpening(opened) : styleStartOpening(opened));
   }
+  if (ownVoice) {
+    play(OWN_VOICE_PROJECT, ownVoiceOpening(opened));
+  }
 
   /**
    * A media file's kind, by its type, as the control plane tells an upload's (`media_kind` in
@@ -3461,6 +3494,19 @@ export function createDemoControlPlane(
       throw new ApiError(404, 'No such asset.');
     }
     return found;
+  }
+
+  /**
+   * The sound of a library entry, by its tag, as a sent card names the entry.
+   *
+   * @param projectId The project.
+   * @param tag The entry's tag, with or without its `@`.
+   * @returns Its last sound, or `null` for no such entry or one with no sound.
+   */
+  function soundOf(projectId: string, tag: string): Media | null {
+    const bare = tag.replace(/^@/, '');
+    const entry = (libraries.get(projectId) ?? []).find((candidate) => candidate.tag?.replace(/^@/, '') === bare);
+    return entry?.media.findLast((media) => media.kind === 'audio') ?? null;
   }
 
   /**
@@ -4035,6 +4081,7 @@ export function createDemoControlPlane(
         const kind = answered === null ? null : chosenKind(answered, ui?.value);
         const project = kind === null ? find(projectId) : takeKind(projectId, kind);
         const answer =
+          ownVoiceTurn(projectId, answered, ui?.value, text, turn, now, (tag) => soundOf(projectId, tag)) ??
           openingTurn(project, answered, ui?.value, text, turn, now) ??
           (projectId === TIMELINE_PROJECT ? timelineReply(turn, now, screen, timelineShape ?? '9:16') : null) ??
           (scene === 'streaming' ? { events: streamedTurn(turn, now) } : null) ??
@@ -4100,6 +4147,7 @@ export function createDemoControlPlane(
           }),
     // A demo address never expires, so the one held is as fresh as any.
     freshLink: (_projectId, url) => Promise.resolve(url),
+    madeWith: (_projectId, id) => demoMadeWith(id),
     // A clip whose event carries no picture is found by its address, as the control plane finds the picture beside its file.
     pictureLink: (_projectId, url) => Promise.resolve(DEMO_POSTERS[new URL(url, window.location.href).pathname] ?? null),
     createAsset: (projectId, fields) =>

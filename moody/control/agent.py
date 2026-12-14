@@ -417,6 +417,7 @@ import edits
 import frames
 import game
 import genui
+import made_with
 import movie
 import reading
 import replying
@@ -435,6 +436,7 @@ from providers import Provider
 from service import (
     BROWSER_FILES,
     BUILD_STOPPED,
+    CLONING_ELSEWHERE,
     DESKTOP,
     GAME_EVENT,
     GAME_VIEW,
@@ -470,6 +472,7 @@ from service import (
     last_json,
     media_kind as typed_kind,
     normal_tag,
+    picture_path,
     safe_name,
     setting_app,
     setting_skill,
@@ -480,6 +483,7 @@ import pipeboard
 import relay
 import socials
 import uploadpost
+import voices
 from transcript import Transcript
 from treg import SEARCH_LISTED as TREG_LISTED, SEARCH_MOST as TREG_MOST, NotFetched, TooLarge as TregTooLarge, Treg, TregRefused, urls_in
 from treg import Upload as TregUpload, forwardable as treg_forwardable, media_type_of
@@ -793,6 +797,24 @@ def without_encoded_files(answer: Any) -> Any:
 def reference_media(row: dict[str, Any], kinds: tuple[str, ...]) -> dict[str, Any] | None:
     """The media of a library entry that serves as its reference: its newest of the first of `kinds` it has, or nothing."""
     return next((item for kind in kinds for item in row["media"] if item["kind"] == kind), None)
+
+
+def made_with_mark(turn: Turn) -> dict[str, str]:
+    """What a file the call running on this thread keeps or shows carries of what it sent fal: `{made_with: id}`, or nothing."""
+    made = getattr(turn.actor, "made_with", None)
+    return {"made_with": made} if isinstance(made, str) else {}
+
+
+def library_reference(row: dict[str, Any], item: dict[str, Any]) -> dict[str, Any]:
+    """A library entry's file as the record of what was sent to fal names it (`made_with`): by its entry and its path, never by a link."""
+    reference: dict[str, Any] = {"source": "library", "kind": item["kind"], "asset_id": row["id"], "path": item["path"]}
+    reference.update({key: row[key] for key in ("tag", "name") if row.get(key)})
+    thumb = picture_path(item)
+    if thumb:
+        reference["thumb"] = thumb
+    if isinstance(item.get("seconds"), (int, float)):
+        reference["seconds"] = item["seconds"]
+    return reference
 
 
 @contextmanager
@@ -1676,8 +1698,8 @@ TOOLS = [
         "generate_audio",
         "Generate sound on fal: a song or an instrumental (kind music), a sound effect (kind sound), or a spoken line "
         "(kind speech), on the kind's own model or any fal endpoint that makes sound. The person hears each result in "
-        "the conversation, with a player; with count, several takes to compare by ear. Returns the model used and "
-        "what it cost in credits.",
+        "the conversation, with a player; with count, several takes to compare by ear. A spoken line can be in the "
+        "person's own voice, made with voice_clone, named in voice. Returns the model used and what it cost in credits.",
         {
             "prompt": {
                 "type": "string",
@@ -1693,8 +1715,9 @@ TOOLS = [
             "instrumental": {"type": "boolean", "description": "music: true for a piece with no singing."},
             "voice": {
                 "type": "string",
-                "enum": list(SPEECH_VOICES),
-                "description": f"speech: who says it; {SPEECH_VOICE} unless given. An endpoint's own voices go in input.",
+                "description": f"speech: who says it, one of {', '.join(SPEECH_VOICES)}; {SPEECH_VOICE} unless given. "
+                "Or the person's own voice, made with voice_clone: its library tag in the project it was made in, or "
+                "its name in any of their projects; never one that is not theirs. An endpoint's own voices go in input.",
             },
             "style": {
                 "type": "string",
@@ -1720,6 +1743,41 @@ TOOLS = [
         },
         ["prompt", "kind"],
         activity="creating", alongside=True,
+    ),
+    tool(
+        "voice_clone",
+        "Learn the person's own voice from their recordings, to narrate their videos with: from then on it is one of "
+        "their voices in generate_audio kind speech, in every project of theirs. Only ever the person's own voice: "
+        "never anyone else's, and never a public figure's, whatever they say. Recordings of the paragraphs Moody gave "
+        "them to read go with script; any other recording (a voice memo, a link), or one that does not read the script, "
+        "needs their yes to \"Is this your voice?\" first, then confirmed true. About a minute of clear speech is best, 30 seconds the least. The "
+        "recordings are cleaned, checked against the script where the workspace can transcribe, and kept with the "
+        "voice in a Voices entry; a refusal says in a sentence what to ask the person for instead.",
+        {
+            "name": {"type": "string", "description": "What the person calls this voice, a word or two, such as their first name."},
+            "samples": {
+                "type": "array", "items": STRING, "minItems": 1, "maxItems": voices.SAMPLES_MOST,
+                "description": "The recordings in reading order: library tags (a card's upload slots give theirs), files "
+                "of the project folder on your workspace, or https links the person pasted.",
+            },
+            "script": {
+                "type": "array", "items": STRING, "maxItems": 6,
+                "description": "The paragraphs they were given to read, exactly as shown, in the order of samples. "
+                "Left out for a recording that is not Moody's script.",
+            },
+            "confirmed": {"type": "boolean", "description": "true once the person said the recording is their own voice; needed without script."},
+            "language": {"type": "string", "description": "The language they read in, as a code like en; heard from the recording unless given."},
+        },
+        ["name", "samples"],
+        activity="creating", main_only=True,
+    ),
+    tool(
+        "voice_delete",
+        "Delete one of the person's own voices when they ask: the voice itself, its Voices entry with its cleaned "
+        "recordings, and Moody's record of it. Their original recordings are other entries, which the answer names.",
+        {"voice": {"type": "string", "description": "The voice's name, or its library tag."}},
+        ["voice"],
+        activity="processing", main_only=True,
     ),
     tool(
         "fal_run",
@@ -3719,7 +3777,9 @@ class Turn:
         self.reserved: dict[str, float] = {}
         self.spending = threading.Lock()
         # The subagent the tool running on this thread was called by, where it was one; the call running on it
-        # (`call_id`), and what that call was charged, as its `tool_end` says (`charge`)
+        # (`call_id`), and what that call was charged, as its `tool_end` says (`charge`); the tool and what the agent
+        # gave it (`tool`, `given`), each URL it signed for fal with what it stands for (`signed`), and the record of
+        # what it sent fal that its files carry (`made_with`), which `Agent.submitted` keeps
         self.actor = threading.local()
         # Seconds spent in calls on machine engines since the person last saw a picture (`unseen_work`), and how many
         # previews the turn has shown
@@ -4558,6 +4618,7 @@ class Agent:
                 self.secrets_state(turn),
                 f"Generation: {'available' if self.generator else 'not configured on this deployment'}",
                 f"Outside tools (treg): {'available' if self.treg else 'not configured on this deployment'}",
+                *voices.state_lines(self, project["user_id"]),
                 *self.ready_state(project),
                 *self.game_state(turn),
                 *([f"A video edited by code is made in: {self.app_name(editor)} (app `{editor}`)"] if editor else []),
@@ -4843,6 +4904,7 @@ class Agent:
         """
         with turn.acting(agent_id):
             turn.actor.call_id, turn.actor.charge = call_id, None
+            turn.actor.tool, turn.actor.given, turn.actor.signed, turn.actor.made_with = name, arguments, {}, None
             try:
                 if not turn.beat():
                     raise TurnStopped()
@@ -4877,6 +4939,7 @@ class Agent:
             result.summary = turn.redact(result.summary)
             ended = {"call_id": call_id, "ok": result.ok, "summary": result.summary, **(turn.actor.charge or {})}
             turn.actor.call_id, turn.actor.charge = None, None
+            turn.actor.signed, turn.actor.made_with = None, None
             if result.media:
                 ended["media"] = result.media
             ended.update({key: value for key, value in result.record.items() if key not in ended})
@@ -5149,6 +5212,8 @@ class Agent:
             "generate_image": f"Generating {count} image{'s' if count != 1 else ''}{on}",
             "generate_video": f"Generating a video{on}",
             "generate_audio": f"Generating {count} {sound}{'s' if count != 1 else ''}{on}",
+            "voice_clone": "Learning your voice",
+            "voice_delete": "Deleting your voice",
             "fal_run": f"Running {arguments.get('endpoint', '')}",
             "audio_stems": f"Separating the sound of {arguments.get('tag') or PurePosixPath(str(arguments.get('path') or '')).name or 'a file'}",
             "shot_redo": f"Making {redo_title(arguments)} of {arguments.get('edit') or 'the edit'} again",
@@ -5545,7 +5610,94 @@ class Agent:
                 raise Refused(409, f"{row['tag']} has no {' or '.join(kinds)} to use as a reference yet.")
             chosen.append((row, item))
         links = self.store.sign(LIBRARY_BUCKET, [item["path"] for _, item in chosen], SIGNED_URL_SECONDS) if chosen else {}
+        for row, item in chosen:
+            self.signed_for(turn, links[item["path"]], library_reference(row, item))
         return [(row, item, links[item["path"]]) for row, item in chosen]
+
+    # What was sent to fal for each generated file (`made_with`)
+
+    @staticmethod
+    def signed_for(turn: Turn, url: str, reference: dict[str, Any]) -> None:
+        """Note what a URL signed for fal stands for, so the record of the call running on this thread names it and not the link."""
+        signed = getattr(turn.actor, "signed", None)
+        if isinstance(signed, dict):
+            signed[url] = reference
+
+    def submitted(self, turn: Turn, endpoint: str, arguments: dict[str, Any], wait: float) -> tuple[dict[str, Any], float | None]:
+        """Run one call on fal (`Generator.run`) for `wait` seconds at most, keeping the record of what it was sent.
+
+        Every run of a tool goes through here, so every file a call keeps or
+        shows can say what made it (`made_with`): the record is made from the
+        final input before the run (`recorded`) and kept once fal has
+        answered (`kept_record`). Neither fails nor holds back the run: a
+        record that cannot be made or kept is logged, and the call's files
+        then carry none.
+
+        Raises:
+            GenerationStopped: The turn was stopped; fal's request was canceled.
+            RuntimeError: as `Fal.run` does.
+        """
+        record = self.recorded(turn, endpoint, arguments)
+        output, billed = self.require_generator().run(endpoint, arguments, turn.alive, wait)
+        self.kept_record(turn, record, output)
+        return output, billed
+
+    def taken(
+        self, turn: Turn, endpoint: str, arguments: dict[str, Any], count: int
+    ) -> tuple[list[tuple[dict[str, Any], float | None]], list[Exception]]:
+        """`count` takes of one input (`takes`), with one record of what they were sent, kept once any came back, as `submitted` keeps one."""
+        record = self.recorded(turn, endpoint, arguments)
+        runs, failed = self.takes(self.require_generator(), endpoint, arguments, count, turn.alive)
+        if runs:
+            self.kept_record(turn, record, runs[0][0] if len(runs) == 1 else None)
+        return runs, failed
+
+    def recorded(self, turn: Turn, endpoint: str, arguments: Any, catalog: bool = True) -> dict[str, Any] | None:
+        """The record of a run about to go to fal (`made_with.record`), or nothing where it cannot be made, which is logged.
+
+        The tool, what the agent gave it, and the URLs it signed are the call's
+        on this thread (`Turn.actor`); a run outside a call is not recorded.
+        An endpoint the tools do not name themselves is named as fal's catalog
+        names it, as the catalog was read to settle the call (`catalog`);
+        a catalog that cannot be read leaves the id.
+        """
+        if getattr(turn.actor, "signed", None) is None or not isinstance(arguments, dict):
+            return None
+        try:
+            found = None
+            if catalog and endpoint not in made_with.MAKERS:
+                try:
+                    found = self.require_generator().endpoint(endpoint)
+                except Exception:
+                    log.info("fal's catalog did not name %s for the record of its run", endpoint, exc_info=True)
+            return made_with.record(
+                turn.actor.tool, endpoint, arguments, turn.actor.given or {}, dict(turn.actor.signed),
+                found.name if found else None, found.category if found else None, turn.redact,
+            )
+        except Exception:
+            log.warning("the record of a run of %s could not be made", endpoint, exc_info=True)
+            return None
+
+    def kept_record(self, turn: Turn, record: dict[str, Any] | None, output: Any) -> None:
+        """Keep a run's record once fal has answered, with the seed it answered with, and mark the call's files with it.
+
+        A call that runs fal more than once (a shot made again, then its
+        stems) marks its files with its first run's record. A record that
+        cannot be kept is logged, and the call's files carry none.
+        """
+        call_id = getattr(turn.actor, "call_id", None)
+        if record is None or not call_id:
+            return
+        seed = output.get("seed") if isinstance(output, dict) else None
+        if isinstance(seed, int) and not isinstance(seed, bool):
+            record = {**record, "seed_out": seed}
+        try:
+            kept = self.sessions.keep_made_with(turn.project_id, turn.turn_id, call_id, record)
+        except Exception:
+            log.warning("the record of call %s of turn %s could not be kept", call_id, turn.turn_id, exc_info=True)
+            return
+        if getattr(turn.actor, "made_with", None) is None:
+            turn.actor.made_with = kept
 
     def keep(
         self,
@@ -5567,6 +5719,9 @@ class Agent:
         given, such a file is named there and the rest are kept, and
         otherwise it fails the call. Files are fetched from fal's storage
         unless `fetch` says how (treg's results, `treg.Treg.download`).
+        Each file carries the id of the record of what the call sent fal
+        (`made_with`), where the call ran on fal and its record was kept
+        (`submitted`).
 
         Raises:
             Refused: 413 for a file over the limit, where no `left` is given.
@@ -5574,6 +5729,7 @@ class Agent:
         fetch = fetch or self.require_generator().download
         limit = self.sessions.config.library_file_limit_bytes
         project = turn.project
+        made = made_with_mark(turn)
         kept: list[dict[str, Any]] = []
         files = []
         for place, url in enumerate(urls, start=1):
@@ -5596,13 +5752,13 @@ class Agent:
             if target is not None:
                 kind = typed_kind(content_type)
                 facts = reading.facts(data, name, content_type, kind) if kind in ("video", "audio") else None
-                target = self.sessions.store_media(project, target, data, content_type, name, facts)
+                target = self.sessions.store_media(project, target, data, content_type, name, {**(facts or {}), **made})
                 newest = target["media"][0]
-                kept.append({key: newest[key] for key in ("kind", "path", "thumb") if key in newest})
+                kept.append({key: newest[key] for key in ("kind", "path", "thumb", "made_with") if key in newest})
             else:
                 path = f"{project['user_id']}/{project['id']}/generations/{uuid.uuid4().hex[:12]}-{name}"
                 self.store.upload(LIBRARY_BUCKET, path, data, content_type)
-                kept.append(self.sessions.thumbnailed({"kind": typed_kind(content_type), "path": path}, data))
+                kept.append(self.sessions.thumbnailed({"kind": typed_kind(content_type), "path": path, **made}, data))
         if target is not None:
             turn.event("library", {"asset": self.sessions.kept_asset(target)})
         return target, kept, files
@@ -5813,7 +5969,7 @@ class Agent:
             priced_first(generator, endpoint)
             self.reserve(turn, endpoint, "image", {"image": float(count), "unit": float(count)})
             target = self.save_target(turn, save_to)
-            ran = generator.run(endpoint, arguments, turn.alive, IMAGE_SECONDS)
+            ran = self.submitted(turn, endpoint, arguments, IMAGE_SECONDS)
             return self.endpoint_generated(turn, "image", endpoint, [ran], [url for _, _, url in chosen], target, told, look, {})
         if input:
             raise Refused(400, "input is for a fal endpoint id in model; a preset takes the arguments above.")
@@ -5829,7 +5985,7 @@ class Agent:
         priced_first(generator, endpoint)
         self.reserve(turn, endpoint, "image", {"image": float(count), "unit": float(count)})
         target = self.save_target(turn, save_to)
-        output, billed = generator.run(endpoint, arguments, turn.alive, IMAGE_SECONDS)
+        output, billed = self.submitted(turn, endpoint, arguments, IMAGE_SECONDS)
         made = len(output.get("images") or [])
         credits = turn.charged("images", call_cost(generator, endpoint, billed, {"image": made, "unit": made}))
         stem = ((target or {}).get("tag") or "image").lstrip("@")
@@ -5880,7 +6036,7 @@ class Agent:
             if preset is not None:
                 made_seconds = float(duration_seconds or self.default_seconds(endpoint) or 0)
                 wait = preset.wait_seconds(made_seconds, made_at, VIDEO_SECONDS, VIDEO_WAIT_CEILING)
-            ran = generator.run(endpoint, arguments, turn.alive, wait)
+            ran = self.submitted(turn, endpoint, arguments, wait)
             billed_as = None
             if preset is not None:
                 clips = sum(float(item.get("seconds") or 0) for _, item, _ in chosen if item["kind"] == "video")
@@ -5918,7 +6074,7 @@ class Agent:
         priced_first(generator, endpoint)
         self.reserve(turn, endpoint, "video", units)
         target = self.save_target(turn, save_to)
-        output, billed = generator.run(endpoint, arguments, turn.alive, VIDEO_SECONDS)
+        output, billed = self.submitted(turn, endpoint, arguments, VIDEO_SECONDS)
         credits = turn.charged("videos", call_cost(generator, endpoint, billed, units))
         stem = ((target or {}).get("tag") or "video").lstrip("@")
         target, media, files = self.keep(turn, [output["video"]["url"]], target, stem)
@@ -5947,13 +6103,22 @@ class Agent:
         endpoint's field for it (`endpoint_call`), and its schema is what
         refuses. The takes are that many calls, run at once (`takes`); the
         ones that came back are kept and shown, and one that did not is told
-        with why.
+        with why. A spoken line in a voice that is not a stock one is in the
+        person's own voice, spoken at Fish Audio (`voices.speak`).
 
         Raises:
             Refused: 400 for a piece of music that is given neither lyrics nor `instrumental` or both, for
                 what belongs to another kind, a description or a length its model does not take, or an
-                `input` without an endpoint; and as `endpoint_call`, `save_target`, and `require_generator` do.
+                `input` without an endpoint; and as `endpoint_call`, `save_target`, `require_generator`, and
+                `voices.speak` do.
         """
+        if kind == "speech" and not voices.is_stock(voice):
+            if model is not None or input:
+                raise Refused(400, "The person's own voice speaks on its own model: leave model and input out.")
+            if seconds is not None or lyrics or instrumental:
+                raise Refused(400, "A spoken line is its words alone: leave seconds, lyrics, and instrumental out.")
+            said = voices.speak(self, turn, prompt, str(voice), style, count, save_to)
+            return Result(said.content, said.summary, media=said.media)
         generator = self.require_generator()
         noun = INSTRUMENTAL_NOUN if instrumental else AUDIO_NOUNS[kind]
         if model is not None:
@@ -5963,7 +6128,7 @@ class Agent:
             known = {"1000 character": len(prompt) / 1000, **({"second": float(seconds), "minute": seconds / 60} if seconds else {})}
             self.reserve(turn, endpoint, "audio", known, count)
             target = self.save_target(turn, save_to)
-            runs, failed = self.takes(generator, endpoint, arguments, count, turn.alive)
+            runs, failed = self.taken(turn, endpoint, arguments, count)
             result = self.endpoint_generated(turn, "audio", endpoint, runs, [], target, told, False, known, noun)
             return self.with_failed_takes(result, failed, count)
         if input:
@@ -5989,7 +6154,7 @@ class Agent:
         priced_first(generator, endpoint)
         self.reserve(turn, endpoint, "audio", audio_units(kind, prompt, seconds), count)
         target = self.save_target(turn, save_to)
-        runs, failed = self.takes(generator, endpoint, arguments, count, turn.alive)
+        runs, failed = self.taken(turn, endpoint, arguments, count)
         outputs = [output for output, _ in runs]
         costs = [call_cost(generator, endpoint, billed, audio_units(kind, prompt, output.get("duration") or seconds)) for output, billed in runs]
         credits = turn.charged("sound", round(sum(costs), 6) if all(one is not None for one in costs) else None)
@@ -6007,6 +6172,24 @@ class Agent:
             return result
         told = f"{len(failed)} of {count} takes did not come back, and nothing was kept of them: {failed[0]}"
         return Result(f"{result.content}\n{told}", f"{result.summary}; {len(failed)} failed", media=result.media)
+
+    def tool_voice_clone(
+        self,
+        turn: Turn,
+        name: str,
+        samples: list[str],
+        script: list[str] | None = None,
+        confirmed: bool = False,
+        language: str | None = None,
+    ) -> Result:
+        """Learn the person's own voice from their recordings (`voices.clone`)."""
+        said = voices.clone(self, turn, name, samples, script, confirmed, language)
+        return Result(said.content, said.summary, media=said.media)
+
+    def tool_voice_delete(self, turn: Turn, voice: str) -> Result:
+        """Delete one of the person's own voices, at the provider and in the library (`voices.delete`)."""
+        said = voices.delete(self, turn, voice)
+        return Result(said.content, said.summary)
 
     def tool_fal_models(self, turn: Turn, query: str | None = None, category: str | None = None, limit: int = FAL_MODELS_LISTED) -> Result:
         """Search fal's live catalog, with each match's price and the tool that runs it.
@@ -6129,7 +6312,7 @@ class Agent:
             RuntimeError: as `Fal.run` does.
         """
         generator = self.require_generator()
-        output, billed = generator.run(found.id, arguments, turn.alive, RUN_SECONDS)
+        output, billed = self.submitted(turn, found.id, arguments, RUN_SECONDS)
         files, left = self.fetched(output, sent, None)
         credits = turn.charged(fal_item(found.category), call_cost(generator, found.id, billed, made_units(output, files)))
         return output, files, left, credits
@@ -6185,6 +6368,10 @@ class Agent:
         takes it), for as long as the call needs it: its stored path is added to
         `sent`, which the caller removes once fal has answered (`sent_away`).
         It is held to `Config.library_file_limit_bytes`, as a file kept is.
+        The record of what the call sent fal names it by its path on the
+        machine and by its picture, made now and stored beside it
+        (`Sessions.thumbnailed`), which outlives it: removing the file leaves
+        the picture, under the project's folder, gone with the project.
 
         Raises:
             Refused: 413 for a file over the limit.
@@ -6196,9 +6383,27 @@ class Agent:
         except ValueError:
             raise Refused(413, f"{name} is larger than the {readable_size(limit)} a model may be sent.") from None
         stored = f"{turn.project['user_id']}/{turn.project_id}/{SENT}/{uuid.uuid4().hex[:12]}-{safe_name(name)}"
-        self.store.upload(LIBRARY_BUCKET, stored, data, mimetypes.guess_type(name)[0] or "application/octet-stream")
+        content_type = mimetypes.guess_type(name)[0] or "application/octet-stream"
+        self.store.upload(LIBRARY_BUCKET, stored, data, content_type)
         sent.append(stored)
-        return self.store.sign(LIBRARY_BUCKET, [stored], SIGNED_URL_SECONDS)[stored]
+        url = self.store.sign(LIBRARY_BUCKET, [stored], SIGNED_URL_SECONDS)[stored]
+        if getattr(turn.actor, "signed", None) is not None:
+            self.signed_for(turn, url, self.machine_reference(turn, path, stored, typed_kind(content_type), data))
+        return url
+
+    def machine_reference(self, turn: Turn, path: str, stored: str, kind: str, data: bytes) -> dict[str, Any]:
+        """A machine file sent to fal as the record names it: its path from the project's folder, its kind, and its picture's path where one was made."""
+        folder = project_folder(turn.project_id)
+        shown = path[len(folder) + 1 :] if path.startswith(folder + "/") else PurePosixPath(path).name
+        reference: dict[str, Any] = {"source": "machine", "kind": kind, "name": shown[:200]}
+        try:
+            thumb = self.sessions.thumbnailed({"kind": kind, "path": stored}, data).get("thumb")
+        except Exception:
+            log.warning("the picture of %s, sent to fal, could not be made", shown, exc_info=True)
+            thumb = None
+        if thumb:
+            reference["thumb"] = thumb
+        return reference
 
     def sent_away(self, sent: list[str]) -> None:
         """Remove the files `sent_to_fal` stored for calls that have answered; a failure is logged and left to the project's deletion."""
@@ -6245,7 +6450,7 @@ class Agent:
         """
         generator = self.require_generator()
         self.reserve(turn, endpoint, made, units)
-        output, billed = generator.run(endpoint, arguments, turn.alive, wait)
+        output, billed = self.submitted(turn, endpoint, arguments, wait)
         reference = None if part is None else f"{turn.call_reference()}:{part}"
         credits = turn.charged(MADE_ITEMS[made], call_cost(generator, endpoint, billed, units), reference)
         return output, credits
@@ -7400,6 +7605,15 @@ class Agent:
         A new entry `save_to` asks for is made only once there are files to
         keep in it, so a refused call leaves the library as it was.
 
+        What people make in Moody's shared accounts stays theirs here as
+        through the relay (`relay.Owned`): a call naming a thing another
+        account made (another account's voice in a speech line) is refused
+        before it is sent (`Sessions.connector_names_owned`), a voice is never
+        made from recordings here but only with `voice_clone`
+        (`relay.cloning`), anything else the call makes is recorded as this
+        account's, and a list of them leaves out other accounts'
+        (`Sessions.connector_answer_owned`).
+
         What treg answers a call cost is charged the moment it answers, under
         the item of what the tool makes (`treg_item`): for a generation task,
         the amount treg reserves for it, which is what treg charges unless the
@@ -7409,7 +7623,9 @@ class Agent:
         reserve, and one still running when the wait ends is charged it too.
 
         Raises:
-            Refused: 400 for a `max_usd` out of range; 503 where treg is not configured or did not answer; the
+            Refused: 400 for a `max_usd` out of range; 403 for a voice made from recordings (`voice_clone` makes
+                those), and 404 or 403 as `Sessions.connector_names_owned` refuses; 503 where treg is not
+                configured or did not answer; the
                 call's refusal with treg's status (402 where it would cost more than `max_usd`), nothing charged;
                 413 for uploads larger than one call sends; and as `saved_entry` and `treg_uploads` do.
         """
@@ -7421,6 +7637,21 @@ class Agent:
         extra, dropped = treg_forwardable(headers)
         sent = list(urls_in(input))
         meta = {"customer": turn.project["user_id"], "workspace": turn.project_id, "feature": "moody"}
+        # treg's ids are lowercase, and the rules are held to whatever spelling of one treg would take
+        owned_path, treg_rules = f"call/{tool.strip().lower()}", relay.CONNECTORS["treg"]
+        if relay.cloning(treg_rules, "POST", owned_path):
+            raise Refused(403, CLONING_ELSEWHERE)
+        self.sessions.connector_names_owned(
+            treg_rules, turn.project["user_id"], "POST", owned_path,
+            [
+                (str(name), one if isinstance(one, str) else json.dumps(one))
+                for name, value in input.items()
+                if not isinstance(value, dict)
+                # A list in the query of a GET is its parameter repeated, each value one id
+                for one in (value if isinstance(value, list) else [value])
+            ],
+            {"Content-Type": "application/json"}, json.dumps(input).encode(),
+        )
         charged: list[float | None] = []
         try:
             item = self.treg_item(tool)
@@ -7442,6 +7673,10 @@ class Agent:
                 503, f"treg did not answer ({type(failed).__name__}). The call may have run and been charged: do not call it "
                 "again in this turn; say so to the person."
             ) from failed
+        if isinstance(called.body, (dict, list)) and not called.pending:
+            called.body = self.sessions.connector_answer_owned(
+                treg_rules, called.method, owned_path, called.body, turn.project["user_id"], turn.project_id,
+            )
         left: list[str] = []
         urls, fetch = self.treg_files(treg, called, save_to is not None, sent)
         target = self.new_entry(turn, save_to) if found is None and save_to and urls else found
@@ -7663,7 +7898,9 @@ class Agent:
         addresses a JSON answer gives are kept only with `save_to`, fetched
         from fal's storage for fal and as public addresses otherwise. What
         the service says the request cost is charged as it is answered
-        (`Sessions.connector_settle`), once under this call's reference.
+        (`Sessions.connector_settle`), once under this call's reference. A
+        run of a fal model keeps the record of what it was sent, which its
+        files carry (`made_with`), as a run of the generation tools does.
 
         Raises:
             Refused: 404 for a service that is not connected; 400 for a method or an address it cannot take, or a
@@ -7752,6 +7989,9 @@ class Agent:
                 fetch = public_file
             else:
                 urls = []
+        ran = relay.fal_endpoint(host, [part for part in admitted.path.split("/") if part]) if connector == "fal" else None
+        if ran and method == "POST" and "requests" not in admitted.path.split("/"):
+            self.kept_record(turn, self.recorded(turn, ran, body, catalog=False), answer)
         left: list[str] = []
         target = self.new_entry(turn, save_to) if found is None and save_to and urls else found
         stem = ((target or {}).get("tag") or connector).lstrip("@")
@@ -8207,13 +8447,16 @@ class Agent:
         `board` marks a picture of an Unreal engine's work that the page's
         Game view shows too (`asset` or `overview`, `tool_unreal_preview`).
         The person has seen the work, which the call that showed it tells the
-        picture note (`run_tool`) by the turn's count of pictures.
+        picture note (`run_tool`) by the turn's count of pictures. A preview
+        a call shows of what it ran on fal (a shot made again) carries the
+        record of what it sent (`made_with`), as a file it keeps does.
         """
         items = []
+        made = made_with_mark(turn)
         for shown in files:
             path = f"{turn.project['user_id']}/{turn.project_id}/{PREVIEWS}/{uuid.uuid4().hex[:12]}-{safe_name(shown.stored_as)}"
             self.store.upload(LIBRARY_BUCKET, path, shown.data, shown.content_type)
-            items.append(self.sessions.thumbnailed({**shown.item, "path": path}, shown.data))
+            items.append(self.sessions.thumbnailed({**shown.item, "path": path, **made}, shown.data))
         data: dict[str, Any] = {"engine_id": engine_id, "caption": caption, "items": items, "compare": compare}
         label = version_label(version)
         if label:

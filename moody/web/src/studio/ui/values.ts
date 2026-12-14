@@ -18,7 +18,7 @@
  * @module
  */
 import { isBoolean, isNumber, isRecord, isString } from '../../lib/narrow';
-import { flag, isScalar, items, number, options, show, text, type Scalar, type UiNode } from './tree';
+import { flag, idOf, isScalar, items, number, options, show, text, type Scalar, type UiNode } from './tree';
 
 /** Where a 3D model is seen from. */
 export interface ModelView {
@@ -136,6 +136,35 @@ export function isLayersValue(value: unknown): value is LayersValue {
  */
 export function isUploadedFile(value: unknown): value is UploadedFile {
   return isRecord(value) && isString(value.tag) && isString(value.name) && isString(value.kind);
+}
+
+/**
+ * A file's name as plain words, for telling a recording by its name: no ending, no case, and
+ * hyphens, underscores, and spaces alike.
+ *
+ * @param name The name.
+ * @returns The words, such as `para 1` for `para-1.m4a`.
+ */
+function plainWords(name: string): string {
+  return name
+    .replace(/\.[a-z0-9]+$/i, '')
+    .toLowerCase()
+    .split(/[\s_-]+/)
+    .filter((word) => word !== '')
+    .join(' ');
+}
+
+/**
+ * Whether the file an `upload` input holds is the recording it made: a recording is named after
+ * its input (`Recorder.tsx`), where an attached file keeps its own name.
+ *
+ * @param node The input.
+ * @param file The file it holds.
+ * @returns `true` for an input that records, holding a file named after it.
+ */
+export function isRecordingOf(node: UiNode, file: UploadedFile): boolean {
+  const id = idOf(node);
+  return flag(node, 'record') && id !== null && plainWords(file.name) === plainWords(id);
 }
 
 /**
@@ -374,7 +403,9 @@ export const WORDS = {
     const tab = node.children[index];
     return tab === undefined ? show(value) : (text(tab, 'label') ?? show(value));
   },
-  upload: (_node: UiNode, value: unknown): string => (isUploadedFile(value) ? value.name : show(value)),
+  // A recording is named after its input, so its name would only repeat the input's.
+  upload: (node: UiNode, value: unknown): string =>
+    isUploadedFile(value) ? (isRecordingOf(node, value) ? 'recorded' : value.name) : show(value),
   style_picker: (_node: UiNode, value: unknown): string => styleWords(value),
   model: (_node: UiNode, value: unknown): string =>
     isModelView(value)

@@ -196,13 +196,15 @@ class Called:
     `None` where treg sent none (a tool served on a key of the team's own);
     `reserved` says it is the amount held for a task that has not settled.
     `pending` is a task still running when the wait ended, with `task`, how to
-    ask after it: the status tool and its input.
+    ask after it: the status tool and its input. `method` is the one the call
+    went with, the catalog's for the tool.
     """
 
     body: Any
     cost_usd: float | None
     call_id: str
     served_by: str
+    method: str = "POST"
     data: bytes | None = None
     content_type: str = ""
     reserved: bool = False
@@ -422,6 +424,7 @@ class Treg:
         for name in extra_headers or {}:
             headers.pop(name, None)
         called = self.answered(response)
+        called.method = method
         if answered is not None:
             answered(called)
         descriptor = self.descriptor(response, endpoint)

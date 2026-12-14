@@ -28,7 +28,8 @@ renderers cannot drift apart:
   `when`) has to name one that exists. The rules that span properties are
   written against the properties, never against a component's name (a
   starting value lies between `min` and `max`, a chosen option is one of
-  `options`, a row has a cell per column), so a new component is an entry in
+  `options`, a row has a cell per column, a property whose `with` names
+  other properties' values is given only alongside them), so a new component is an entry in
   the catalog and nothing here.
 - `limits` bounds a card: its nodes and depth, the size of its tree and of an
   `html` document, the files it carries. A limit is catalog data, changed
@@ -803,6 +804,9 @@ class Check:
             )
         if step is not None and step <= 0:
             self.problem(f"{here}: step should be above 0; it is {step}.")
+        for prop, spec in properties.items():
+            if value.get(prop) not in (None, False) and "with" in spec:
+                self.alongside(prop, spec["with"], properties, value, here)
         allowed: list[Any] | None = None
         if isinstance(value.get("options"), list):
             options = [
@@ -859,6 +863,29 @@ class Check:
                 f"{here}.children",
                 "tab values",
             )
+
+    def alongside(
+        self,
+        prop: str,
+        needs: dict[str, Any],
+        properties: dict[str, dict[str, Any]],
+        value: dict[str, Any],
+        here: str,
+    ) -> None:
+        """Refuse a property given without the values of others it only works with (its `with`), each read with its default.
+
+        An enumerated value that is none of its values was refused already,
+        and the one mistake is not reported twice.
+        """
+        for other, wanted in needs.items():
+            spec = properties.get(other, {})
+            given = value.get(other, spec.get("default"))
+            if spec.get("kind") == "enum" and given not in self.catalog.values(spec):
+                continue
+            if given != wanted:
+                self.problem(
+                    f"{here}.{prop} works only with {other} {json.dumps(wanted)}; add that, or leave {prop} out."
+                )
 
     def distinct(self, values: list[Any], where: str, what: str) -> None:
         """Refuse values that repeat where each has to tell one choice from another."""

@@ -59,7 +59,9 @@ say so in a line, name the setting, and do what was asked with this engine.
    and a `version`.
 
 Checkpoints, always asked first: any generated voice, music, or picture, replacing a version
-the person approved, and anything that leaves the studio.
+the person approved, and anything that leaves the studio. A narrator is asked as the `studio`
+skill's `references/own-voice.md` says, "Use your own voice" first; once the account has a voice
+of its own, it narrates without asking.
 
 ## The engine
 

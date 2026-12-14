@@ -36,6 +36,7 @@ import { clock, spanText } from '../lib/format';
 import { callOutcome, stretchLabel, type Call, type Step, type Stretch } from './calls';
 import { SaveLink } from './FileLink';
 import { useNow } from './hooks';
+import { MadeWithButton } from './MadeWith';
 import { MediaView } from './MediaView';
 import { PictureDialog } from './PictureDialog';
 import { StepPictures } from './PreviewCard';
@@ -297,7 +298,16 @@ function MediaTile({ media, single }: MediaTileProps) {
   if (media.kind === 'audio' || media.kind === 'file') {
     return (
       <div className={cx(frame, width)}>
-        <MediaView media={media} className="w-full" aside={<SaveLink media={media} />} />
+        <MediaView
+          media={media}
+          className="w-full"
+          aside={
+            <>
+              <MadeWithButton media={media} quiet />
+              <SaveLink media={media} />
+            </>
+          }
+        />
       </div>
     );
   }
@@ -336,6 +346,7 @@ function MediaTile({ media, single }: MediaTileProps) {
       )}
       {gone ? null : (
         <div className="mt-2 flex justify-end">
+          <MadeWithButton media={media} quiet />
           <SaveLink media={media} />
         </div>
       )}

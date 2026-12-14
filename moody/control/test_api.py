@@ -121,7 +121,7 @@ from scripted_fal import (
     TEXT_TO_IMAGE, TRAINER, VIDEO, ScriptedFal,
 )
 from scripted_stripe import KEY as STRIPE_KEY, WEBHOOK_SECRET, ScriptedStripe
-from scripted_treg import CLONE, PICTURE, PROFILE, READER, SPEAK, SPEECH_BYTES, STATUS, VOICE, ScriptedTreg
+from scripted_treg import CLONE, PICTURE, PROFILE, READER, SPEAK, SPEECH_BYTES, STATUS, TRANSCRIBE, VOICE, ScriptedTreg
 import treg as treg_module
 from treg import Treg
 import agent as agent_module
@@ -227,6 +227,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "license_acceptances": {},
     "catalog_packs": {"theme": "", "source_url": "", "author": "", "fetched": None},
     "catalog_assets": {"tags": [], "triangles": None, "size": None},
+    "generation_inputs": {"turn_id": None},
 }
 
 
@@ -298,7 +299,7 @@ class FakeStore:
                 for table in (
                     "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections",
                     "credit_ledger", "margins", "fal_prices", "social_accounts", "ad_profiles", "ad_accounts", "account_secrets", "guest_replies",
-                    "license_acceptances", "catalog_packs", "catalog_assets",
+                    "license_acceptances", "catalog_packs", "catalog_assets", "generation_inputs",
                 )
             },
         }
@@ -515,6 +516,10 @@ class FakeStore:
         return [
             {"resource_id": one, "user_id": self.connector_resources[(p_connector, one)]["user_id"]}
             for one in p_resources if (p_connector, one) in self.connector_resources
+        ] + [
+            # A thing of a deleted account, waiting to be deleted at its service, is the nil id's: no account's
+            {"resource_id": one, "user_id": "00000000-0000-0000-0000-000000000000"}
+            for one in p_resources if (p_connector, one) in self.tables.get("connector_orphans", {})
         ]
 
     def moody_end_session(self, p_session: str, p_reason: str, p_failed: bool) -> dict[str, Any]:
@@ -873,7 +878,7 @@ class FakeStore:
             key = next(key for key, stored in self.tables[table].items() if stored is row)
             del self.tables[table][key]
             if table == "projects":
-                for owned in ("assets", "project_events", "agent_transcripts"):
+                for owned in ("assets", "project_events", "agent_transcripts", "generation_inputs"):
                     self.tables[owned] = {k: r for k, r in self.tables[owned].items() if r["project_id"] != row["id"]}
                 for session in self.sessions.values():
                     if session.get("project_id") == row["id"]:
@@ -2112,7 +2117,7 @@ def test_sessions_past_capacity_queue_and_start_when_there_is_room(world):
     queued = client.post("/v1/sessions", headers=auth("bob-token"), json={"app": "blender", "tier": "cpu"}).json()["session"]
     assert queued["status"] == "queued" and queued["queue_position"] == 1 and len(launcher.started) == 1
     launcher.exits["sb-1"] = 0
-    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 0, "started": 1, "restarted": 0, "guest_purged": 0}
+    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 0, "started": 1, "restarted": 0, "guest_purged": 0, "orphans_forgotten": 0}
     statuses = {s["id"]: s["status"] for u in ("alice-token", "bob-token") for s in client.get("/v1/sessions", headers=auth(u)).json()["sessions"]}
     assert statuses == {first["id"]: "ended", queued["id"]: "running"}
 
@@ -2122,7 +2127,7 @@ def test_the_reconciler_names_how_a_sandbox_ended(world):
     client.post("/v1/sessions", headers=auth("alice-token"), json={"app": "blender", "tier": "cpu"})
     client.post("/v1/sessions", headers=auth("bob-token"), json={"app": "blender", "tier": "cpu"})
     launcher.exits.update({"sb-1": 143, "sb-2": 137})
-    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 1, "started": 0, "restarted": 0, "guest_purged": 0}
+    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 1, "started": 0, "restarted": 0, "guest_purged": 0, "orphans_forgotten": 0}
     reasons = sorted(s["end_reason"] for s in store.sessions.values())
     assert reasons == ["crashed (exit 137)", "stopped"]
 
@@ -2195,7 +2200,7 @@ def test_an_engine_at_its_time_limit_ends_as_such_and_starts_again_in_its_projec
     client, sessions, store, launcher = world
     project, engine = project_engine(client, app="blender", tier="t4")
     launcher.exits["sb-1"] = status
-    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 0, "started": 0, "restarted": 1, "guest_purged": 0}
+    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 0, "started": 0, "restarted": 1, "guest_purged": 0, "orphans_forgotten": 0}
     assert store.sessions[engine["id"]]["status"] == "ended" and store.sessions[engine["id"]]["end_reason"] == "time limit"
     engines = client.get(f"/v1/projects/{project['id']}/engines", headers=auth("alice-token")).json()["engines"]
     successor = next(listed for listed in engines if listed["id"] != engine["id"])
@@ -3287,10 +3292,10 @@ def test_the_agent_works_through_its_tools_and_its_conversation_is_one_session_i
 
     # Every file the conversation shows is kept by where it is and signed for each reading of the log
     signed = "https://storage.example.test/"
-    assert all(set(item) == {"kind", "url"} and item["url"].startswith(signed) for end in ends[2:5] for item in end["media"])
+    assert all(set(item) == {"kind", "url", "made_with"} and item["url"].startswith(signed) for end in ends[2:5] for item in end["media"])
     entries = [e["data"]["asset"] for e in log["events"] if e["kind"] == "library" and "asset" in e["data"]]
     assert [len(entry["media"]) for entry in entries] == [0, 2, 1], "an entry as each event left it"
-    assert all(set(item) == {"kind", "url", "name", "size"} and item["url"].startswith(signed) for entry in entries for item in entry["media"])
+    assert all(set(item) == {"kind", "url", "name", "size", "made_with"} and item["url"].startswith(signed) for entry in entries for item in entry["media"])
     assert entries[1]["thumbnail_url"] == entries[1]["media"][0]["url"] and entries[0]["thumbnail_url"] is None
     kept = [row["data"] for row in store.tables["project_events"].values() if row["kind"] in ("tool_end", "library")]
     files = [item for data in kept for item in [*data.get("media", []), *data.get("asset", {}).get("media", [])]]
@@ -5982,8 +5987,8 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
         "unreal_assets", "unreal_projects", "fal_models", "fal_model", "catalog_search", "video_styles", "treg_search", "treg_tool",
         "connectors"}
     assert [name for name, definition in SPECS.items() if definition["main_only"]] == [
-        "ask_user", "game_character", "game_set", "game_world", "game_prop", "catalog_add", "game_script", "show_ui", "artifact", "shader_check",
-        "github_pr", "github_merge", "social_post", "ads", "unreal_templates"]
+        "ask_user", "voice_clone", "voice_delete", "game_character", "game_set", "game_world", "game_prop", "catalog_add", "game_script",
+        "show_ui", "artifact", "shader_check", "github_pr", "github_merge", "social_post", "ads", "unreal_templates"]
     fewer = tmp_path / "catalog.json"
     fewer.write_text(json.dumps({**CATALOG.data, "activities": [a for a in CATALOG.data["activities"] if a["id"] != "creating"]}))
     with pytest.raises(ValueError, match="generate_image"):
@@ -8436,6 +8441,74 @@ def test_a_short_video_is_made_whole_from_its_ask_and_its_words_are_shown_first_
         "an acted film of up to three minutes is the cinematic skill's, and the movie skill's line is three minutes"
 
 
+OWN_VOICE = "references/own-voice.md"
+
+
+def own_voice_reference() -> str:
+    """The studio skill's reference that holds the narrator question and the own-voice flow, whitespace folded."""
+    studio_skill = next(skill for skill in read_skills(skills_directory()) if skill.name == "studio")
+    return " ".join((studio_skill.directory / OWN_VOICE).read_text().split())
+
+
+def test_the_own_voice_flow_is_written_once_every_designed_video_skill_points_to_it_and_no_acted_film_offers_it():
+    """Who narrates a designed video is one question, written in one reference of the skill every project reads.
+
+    The skills that narrate (and the video and studio rules they share) point to it rather than telling the agent to
+    choose the voice itself without asking; the films with actors cast their own voices and never offer it.
+    """
+    skills = {skill.name: skill for skill in read_skills(skills_directory())}
+    studio_skill = skills["studio"]
+    assert f"]({OWN_VOICE})" in studio_skill.body and "own-voice.md" in studio_skill.description, "the studio skill links it"
+    assert "studio" in {skill.name for skill in skills_for(list(skills.values()), CATALOG, "media")}
+    pointing = {
+        "video": skills["video"].body,
+        "motion": skills["motion"].body + (skills["motion"].directory / "references" / "pipeline.md").read_text(),
+        "code-film": skills["code-film"].body,
+        "hyperframes": skills["hyperframes"].body,
+        "shaders": skills["shaders"].body,
+    }
+    for name, text in pointing.items():
+        flat = " ".join(text.split())
+        assert "`studio` skill's `references/own-voice.md`" in flat, f"{name} points to the one reference"
+        assert '"Use your own voice"' in flat, f"{name} says what the question's first option is"
+    assert "One voice and one score" in " ".join(studio_skill.body.split()) and "The one exception is the narrator" in " ".join(studio_skill.body.split())
+    assert "The one exception is the narrator" in " ".join(skills["video"].body.split()), "the opening's no-questions rule names its exception"
+    for name in ("cinematic", "movie", "animated-short"):
+        skill = skills[name]
+        text = "\n".join([skill.body, *(path.read_text() for path in sorted((skill.directory / "references").glob("*.md")))])
+        assert "own-voice" not in text and "Use your own voice" not in text and "voice_clone" not in text, name
+
+
+def test_the_own_voice_reference_asks_first_never_recommends_it_and_names_only_tools_fields_and_a_card_that_exist():
+    """The flow's key lines are there, and every tool, argument, and card it writes out is one the agent really has."""
+    text = own_voice_reference()
+    named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|fal|treg|voice)_[a-z_]+|ask_user|show_ui)[`(]", text))
+    assert {"ask_user", "show_ui", "voice_clone", "voice_delete", "generate_audio"} <= named
+    assert named <= set(TOOL_NAMES), f"the reference names tools the agent does not have: {named - set(TOOL_NAMES)}"
+    for call in re.findall(r"\b(voice_clone|voice_delete|generate_audio|ask_user)\(([^`]*?)\)\s*(?:`|$)", text):
+        given = set(re.findall(r"\b([a-z_]+)=", call[1]))
+        assert given <= set(SPECS[call[0]]["input_schema"]["properties"]), (call[0], given)
+    asked = re.search(r"ask_user\(question=\"Who should narrate it\?\", options=\[(.*?)\], recommended=\"(.*?)\"\)", text)
+    assert asked, "the narrator question is written out"
+    options = re.findall(r'"([^"]+)"', asked.group(1))
+    assert options[0] == "Use your own voice" and 3 <= len(options) <= 4, "their own voice first, then two or three stock voices"
+    assert asked.group(2) in options[1:], "a stock voice is recommended, never their own"
+    assert 'ask_user(question="Is this your voice?", options=["Yes, it\'s me", "No"])' in text, "a recording that is not the script asks, and waits"
+    for line in ("Your voice is ready.", "Narrated in your voice.", "Delete my voice", "Never another provider", "Never a public figure's"):
+        assert line in text, line
+    card = json.loads(re.search(r"show_ui\((\{.*?\})\)\s*```", text).group(1))
+    spec, inputs = genui.card(genui.catalog(), "reading", card["title"], card["components"], None, card["submit"], card["waits"], None, {})
+    uploads = [node for node in genui.nodes_of(card["components"]) if node["type"] == "upload"]
+    assert len(uploads) == 3 and all(node["record"] and node["accept"] == "audio" for node in uploads), "each paragraph has a slot that records"
+    assert not genui.sendable_as_shown(genui.catalog(), spec), "the card never counts down: its slots open empty"
+    raw = (skills_directory() / "studio" / OWN_VOICE).read_text()
+    quoted = re.findall(r"(?:^> .*\n)+", raw, re.M)
+    paragraphs = [" ".join(line[2:] for line in block.splitlines()) for block in quoted]
+    assert len(paragraphs) == 3 and all(55 <= len(paragraph.split()) <= 75 for paragraph in paragraphs), \
+        [len(paragraph.split()) for paragraph in paragraphs]
+    assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
+
+
 def test_the_animated_short_skill_is_read_where_video_is_made_links_every_reference_and_never_talks_spending():
     """An animated short is read where video is made, makes its takes on tools and presets the agent has, and says no price.
 
@@ -9772,8 +9845,9 @@ def test_treg_refusals_reach_the_model_as_failed_calls_and_a_deployment_without_
     assert "Outside tools (treg): not configured on this deployment" in said(model.requests[-2])[1]
 
 
-def test_a_voice_is_cloned_on_treg_from_recordings_in_the_library_and_on_an_engine_and_its_line_needs_the_header_it_was_given(studio, treg_catalog):
+def test_a_treg_call_sends_files_from_the_library_and_an_engine_a_line_needs_the_header_it_was_given_and_a_clone_waits_for_voice_clone(studio, treg_catalog):
     client, model, launcher = studio.client, studio.model, studio.launcher
+    studio.store.moody_connector_own("treg", "voice-bob", ALICE.id, None, "voice")
     film = new_project(client, name="Capy MKT")
     engine = start_engine(studio, film["id"], app="cutroom")
     folder = f"/home/ubuntu/workspace/projects/{film['id']}"
@@ -9785,12 +9859,13 @@ def test_a_voice_is_cloned_on_treg_from_recordings_in_the_library_and_on_an_engi
             save_to={"section": "Voices", "name": f"Bob ref 0{n}", "tag": f"@bob-ref-0{n}"})
         for n in (1, 2)
     ]
-    clone = use(
-        "treg_call", tool=CLONE,
-        input={"type": "tts", "title": "Bob - Capyverse dev diary", "train_mode": "fast", "visibility": "private",
-               "texts": ["Hey everyone.", "Okay, but this part is my favorite!", "Now, here's a question for you."]},
-        files=[{"field": "voices", "tag": "@bob-ref-01"}, {"field": "voices", "tag": "@bob-ref-02", "name": "ref_02.wav"},
-               {"field": "voices", "engine_id": engine["id"], "path": f"{folder}/voice_bob/ref_03.wav"}],
+    clone = use("treg_call", tool=CLONE, input={"type": "tts", "title": "Bob - Capyverse dev diary"},
+                files=[{"field": "voices", "tag": "@bob-ref-01"}])
+    heard = use(
+        "treg_call", tool=TRANSCRIBE,
+        input={"hints": ["Hey everyone.", "Okay, but this part is my favorite!", "Now, here's a question for you."]},
+        files=[{"field": "audio", "tag": "@bob-ref-01"}, {"field": "audio", "tag": "@bob-ref-02", "name": "ref_02.wav"},
+               {"field": "audio", "engine_id": engine["id"], "path": f"{folder}/voice_bob/ref_03.wav"}],
     )
     line = use(
         "treg_call", tool=SPEAK, input={"text": "(excited) Hey! This is Bob!", "reference_id": "voice-bob", "format": "wav"},
@@ -9798,18 +9873,22 @@ def test_a_voice_is_cloned_on_treg_from_recordings_in_the_library_and_on_an_engi
         save_to={"section": "Voices", "name": "Bob test line", "tag": "@bob-test"},
     )
     unheaded = use("treg_call", tool=SPEAK, input={"text": "Hey!", "reference_id": "voice-bob"})
-    model.script(reply(*keeps), reply(clone), reply(line), reply(unheaded), reply(say("Bob's voice is voice-bob.")))
+    model.script(reply(*keeps), reply(clone, heard), reply(line), reply(unheaded), reply(say("Bob's voice is voice-bob.")))
     message(client, film["id"], "Clone Bob's voice on treg from the three recordings, then test it")
 
-    made = json.loads(tool_results(model.requests[2])[clone["id"]]["content"])
-    assert made["answer"] == {"_id": "voice-bob", "state": "trained"}
-    assert made["sent_files"] == [{"field": "voices", "name": f"ref_0{n}.wav", "size": "1 KB"} for n in (1, 2, 3)]
-    _, request = next(call for call in treg_catalog.calls if call[0] == CLONE)
+    results = tool_results(model.requests[2])
+    refused = results[clone["id"]]
+    assert refused["is_error"] and "voice_clone" in refused["content"], "a voice is cloned only by voice_clone"
+    assert not any(tool == CLONE for tool, _ in treg_catalog.calls), "and the clone never reached treg"
+    sent_up = json.loads(results[heard["id"]]["content"])
+    assert sent_up["answer"] == {"text": "Hey everyone."}
+    assert sent_up["sent_files"] == [{"field": "audio", "name": f"ref_0{n}.wav", "size": "1 KB"} for n in (1, 2, 3)]
+    _, request = next(call for call in treg_catalog.calls if call[0] == TRANSCRIBE)
     assert request.headers["content-type"].startswith("multipart/form-data")
     for n in (1, 2, 3):
-        assert f'name="voices"; filename="ref_0{n}.wav"'.encode() in request.content
+        assert f'name="audio"; filename="ref_0{n}.wav"'.encode() in request.content
         assert f"RIFF Bob reading part {n}".encode() in request.content, "the library's copies and the engine's file, byte for byte"
-    assert request.content.count(b'name="texts"') == 3, "one transcript part per recording, in order"
+    assert request.content.count(b'name="hints"') == 3, "one part per item of a list, in order"
 
     spoken = json.loads(tool_results(model.requests[3])[line["id"]]["content"])
     assert spoken["kept"] == ["audio"] and spoken["saved_to"] == "@bob-test"
@@ -10825,19 +10904,19 @@ def test_workspace_resolves_in_library_keep_preview_and_treg_call_files(studio, 
     made = use("workspace", command="ffmpeg -i in.m4a voice/ref.wav", description="Converting the recording")
     keep = use("library_keep", engine_id="workspace", path="voice/ref.wav", save_to={"section": "Voices", "name": "Bob", "tag": "@bob"})
     shown = use("preview", engine_id="workspace", path="previews/frame.png", caption="The frame")
-    clone = use("treg_call", tool=CLONE, input={"type": "tts", "title": "Bob"}, files=[{"field": "voices", "engine_id": "workspace", "path": "voice/ref.wav"}])
+    heard = use("treg_call", tool=TRANSCRIBE, input={}, files=[{"field": "audio", "engine_id": "workspace", "path": "voice/ref.wav"}])
     sent = use("engine_send", from_engine_id="workspace", path="voice/ref.wav", to_engine_id=engine["id"])
-    model.script(reply(made), reply(keep, shown), reply(clone), reply(sent), reply(say("Done.")))
-    message(client, film["id"], "Make Bob's voice from the recording")
+    model.script(reply(made), reply(keep, shown), reply(heard), reply(sent), reply(say("Done.")))
+    message(client, film["id"], "Write down what Bob says in the recording")
 
-    for step, call in ((2, keep), (2, shown), (3, clone), (4, sent)):
+    for step, call in ((2, keep), (2, shown), (3, heard), (4, sent)):
         result = tool_results(model.requests[step])[call["id"]]
         assert not result.get("is_error"), result
     (machine,) = workspace_rows(store)
     workspace_sandbox = machine["sandbox_id"]
     read = [path for sandbox, path in launcher.reads if sandbox == workspace_sandbox]
     assert sorted(read) == [f"{folder}/previews/frame.png", f"{folder}/voice/ref.wav", f"{folder}/voice/ref.wav"]
-    _, request = next(call for call in treg_catalog.calls if call[0] == CLONE)
+    _, request = next(call for call in treg_catalog.calls if call[0] == TRANSCRIBE)
     assert b"RIFF a line of Bob" in request.content, "treg is sent the workspace's file"
     assert launcher.sent == [(workspace_sandbox, f"{folder}/voice/ref.wav", engine_sandbox(store, engine), f"{folder}/voice/ref.wav")]
     preview = previews(client, film["id"])[0]

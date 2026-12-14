@@ -38,6 +38,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { Download, MessageSquare } from 'lucide-react';
 import type { MovieShot } from '../lib/api';
 import { FileLink } from './FileLink';
+import { MadeWithButton } from './MadeWith';
 import { MediaView } from './MediaView';
 import { pictureBlocks, pointerAt, shotStart, soundLanes, stepShot, type ShotBlock, type SoundLane } from './movie';
 import { stamp, timecode, usePlayerClock } from './playerClock';
@@ -211,6 +212,7 @@ export function MovieScreen({ movie, pointer, onShow }: MovieScreenProps) {
             >
               <MessageSquare aria-hidden="true" />
             </button>
+            <MadeWithButton media={movie.media} />
             <FileLink download={movie.media} className="icon-btn icon-btn-sm" aria-label="Download" title="Download">
               <Download aria-hidden="true" />
             </FileLink>

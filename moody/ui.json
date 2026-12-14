@@ -392,12 +392,13 @@
     },
     "upload": {
       "group": "input",
-      "doc": "A file the person drops or picks from their device. It goes into the project's library, and the card shows it once it is in.",
+      "doc": "A file the person drops or picks from their device, or with record a sound they record right there. It goes into the project's library, and the card shows it once it is in.",
       "input": "{tag, name, kind}: the library entry the file became, or null while there is none",
       "props": {
         "id": { "kind": "id", "required": true },
         "label": { "kind": "string" },
         "accept": { "kind": "enum", "values": ["any", "audio", "image", "video"], "default": "any", "doc": "The kind of file it takes." },
+        "record": { "kind": "boolean", "default": false, "with": { "accept": "audio" }, "doc": "A Record button beside the file picker, for a sound recorded on the device's microphone; needs accept audio. Where there is no microphone, a file is still taken." },
         "section": { "kind": "string", "doc": "The library section the file goes into; the library's own choice where left out." },
         "required": { "kind": "boolean", "default": false }
       }

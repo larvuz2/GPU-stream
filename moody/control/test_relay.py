@@ -311,7 +311,11 @@ def test_a_voice_one_account_made_is_kept_from_every_other_account_and_changed_o
     assert through_proxy(relayed, "alice", "DELETE", "api.elevenlabs.io", "v1/voices/voice-alice").status_code == 200
     bob_treg = {"X-Treg-Token": relayed.bob.env["TREG_TOKEN"]}
     alice_treg = {"X-Treg-Token": relayed.alice.env["TREG_TOKEN"]}
-    assert relayed.client.post("/v1/relay/treg/call/fishaudio.voices.create", headers=alice_treg, json={}).status_code == 200
+    before = len(relayed.reached)
+    cloned = relayed.client.post("/v1/relay/treg/call/fishaudio.voices.create", headers=alice_treg, json={})
+    assert cloned.status_code == 403 and "voice_clone" in cloned.json()["detail"], "a Fish voice is cloned only by voice_clone"
+    assert len(relayed.reached) == before, "and the clone never reached Fish"
+    relayed.store.moody_connector_own("treg", "fish-voice-1", relayed.alice.session["user_id"], None, "voice")
     spoken = relayed.client.post("/v1/relay/treg/call/fishaudio.tts.s2-1-pro", headers=bob_treg,
                                  json={"text": "hi", "reference_id": "fish-voice-1"})
     assert spoken.status_code == 404, "Fish voices made through treg are their maker's too"

@@ -55,7 +55,8 @@ the look, as options; free text allowed). When they already said the subject, as
 what you will make and make it.
 
 Everything else is yours: which style if they named none, what to keep and change, the staging,
-the camera, the timing, the length. Say each choice in a line as you make it. Never ask in film or
+the camera, the timing, the length. A film that will be narrated adds the narrator question
+([Sound](#sound)). Say each choice in a line as you make it. Never ask in film or
 code words, and say nothing of what it takes to make it.
 
 ## The loop
@@ -120,7 +121,9 @@ workspace(command="cutroom edit NAME add codefilm/DIR/out/FILM.mp4 && cutroom ed
                                                                              -> edits/NAME.mp4
 ```
 
-Lay a voice with `--as voice` (the music then ducks under it), and a sound effect on its moment
+The voice is the person's own where the account has one; while it has none, who narrates is the
+one question asked with the script, its first option "Use your own voice", as the `studio`
+skill's `references/own-voice.md` says. Lay a voice with `--as voice` (the music then ducks under it), and a sound effect on its moment
 with `--as sfx --offset S`. Say the music's mood in the prompt from the film's (the recipe's `mood`
 and light), never a named artist. `cutroom check edits/NAME.mp4 --size 1024x576 --fps 24
 --any-length` confirms the sound and the loudness. The `cutroom` skill's

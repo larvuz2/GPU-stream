@@ -91,6 +91,7 @@ import { AgentEnvironment } from './EnvironmentAgent';
 import { EngineSection, GitHubSection, type EpicReturn, type GitHubReturn } from './EnvironmentPanel';
 import { GitHubMark } from './Menu';
 import { FileLinks } from './FileLink';
+import { MadeWithViews } from './MadeWith';
 import { FoldsContext, useFolds } from './folds';
 import { useNow } from './hooks';
 import { LatestBody } from './LatestPanel';
@@ -552,378 +553,380 @@ export function Workspace(props: WorkspaceProps) {
   return (
     <FoldsContext value={folds}>
       <FileLinks client={client} projectId={project.id}>
-        <main
-          className="studio-center"
-          aria-label={project.name}
-          inert={filled}
-          onDragEnter={(event) => {
-            setDropping(takesFiles(event));
-          }}
-          onDragOver={(event) => {
-            setDropping(takesFiles(event));
-          }}
-          onDragLeave={(event) => {
-            if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) {
+        <MadeWithViews client={client} projectId={project.id}>
+          <main
+            className="studio-center"
+            aria-label={project.name}
+            inert={filled}
+            onDragEnter={(event) => {
+              setDropping(takesFiles(event));
+            }}
+            onDragOver={(event) => {
+              setDropping(takesFiles(event));
+            }}
+            onDragLeave={(event) => {
+              if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) {
+                setDropping(false);
+              }
+            }}
+            onDrop={(event) => {
+              if (takesFiles(event)) {
+                attaching.add(Array.from(event.dataTransfer.files));
+              }
               setDropping(false);
-            }
-          }}
-          onDrop={(event) => {
-            if (takesFiles(event)) {
-              attaching.add(Array.from(event.dataTransfer.files));
-            }
-            setDropping(false);
-          }}
-        >
-          {dropping ? (
-            <div className="drop-files" aria-hidden="true">
-              <p>Drop to attach to your message</p>
-            </div>
-          ) : null}
-          <header
-            className="studio-head flex min-h-14 flex-none items-center gap-3 border-b border-[var(--studio-line)] px-4 py-2 sm:px-5"
+            }}
           >
-            {narrow ? <SidebarButton onOpen={props.onOpenSidebar} /> : null}
-            <span className="icon-tile size-8 rounded-lg">
-              <DisciplineIcon id={project.discipline} className="size-6" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <h1 className="truncate text-[0.9375rem] leading-tight font-semibold tracking-tight">{project.name}</h1>
-              <p className="truncate text-xs text-muted">
-                {disciplineName(project.discipline)}
-                {project.format === '' ? null : (
-                  <>
-                    {' '}
-                    <span className="text-faint">·</span> {project.format}
-                  </>
-                )}
-              </p>
-            </div>
-            {data.running ? (
-              <span className="hidden items-center gap-2 text-xs text-fg sm:flex">
-                <span className="dot dot-busy dot-live" aria-hidden="true" />
-                Agent working
-              </span>
-            ) : blocked === null ? (
-              <span className="hidden items-center gap-2 text-xs text-muted sm:flex">
-                <span className="dot dot-live" aria-hidden="true" />
-                Agent online
-              </span>
-            ) : null}
-            {project.github_repo === null || covered ? null : (
-              <a
-                className="pill hidden h-7 gap-1.5 text-muted transition-colors hover:text-fg md:inline-flex"
-                href={`https://github.com/${project.github_repo}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={`${project.github_repos.join(', ')} on GitHub`}
-              >
-                <GitHubMark className="size-3.5" />
-                <span className="max-w-40 truncate">{project.github_repo}</span>
-                {project.github_repos.length > 1 ? (
-                  <span className="text-faint">+{project.github_repos.length - 1}</span>
-                ) : null}
-              </a>
-            )}
-            <button
-              type="button"
-              className="icon-btn flex-none"
-              aria-label={props.paneCollapsed ? 'Show the panels' : 'Hide the panels'}
-              title={props.paneCollapsed ? 'Show the panels' : 'Hide the panels'}
-              aria-pressed={!props.paneCollapsed}
-              onClick={() => {
-                props.onPaneCollapsed(!props.paneCollapsed);
-              }}
-            >
-              {props.paneCollapsed ? <PanelRightOpen aria-hidden="true" /> : <PanelRightClose aria-hidden="true" />}
-            </button>
-          </header>
-          <Conversation
-            project={project}
-            styleId={props.styleId}
-            data={data}
-            items={items}
-            reveal={ledTo}
-            onStale={data.refreshLinks}
-            tags={tags}
-            canSend={blocked === null}
-            onTag={(tag) => {
-              const asset = data.library?.assets.find(
-                (candidate) => candidate.tag !== null && normalizeTag(candidate.tag) === normalizeTag(tag),
-              );
-              if (asset !== undefined) {
-                openAsset(asset.id);
-              }
-            }}
-            onOpenAsset={openAsset}
-            onShowEngine={showEngine}
-            onOpenArtifact={(name) => {
-              setViewing({ name, takeFocus: true, leaving: false });
-            }}
-            onChoose={data.send}
-            onApprove={data.approve}
-            onLimits={props.onLimits}
-            onLock={async (ui, value, attached) => {
-              // An answer that carries the files being attached sends those in the library, as the composer does.
-              const carried = attached === true ? attaching.items.filter((item) => item.asset !== null) : [];
-              await data.send(
-                describeAnswer(ui, value),
-                { ui_id: ui.ui_id, value },
-                undefined,
-                carried.flatMap((item) => (item.asset === null ? [] : [item.asset.id])),
-              );
-              attaching.clear(carried.map((item) => item.key));
-              if (ui.sets !== undefined) {
-                // The answer changed the project itself (its kind), which the header and the sidebar show.
-                client
-                  ?.getProject(project.id)
-                  .then(projects.accept)
-                  .catch(() => {
-                    // The project is read again with the next change to it.
-                  });
-              }
-            }}
-            onUpload={upload}
-            attachments={attaching}
-            onSuggest={setDraft}
-            onPlay={
-              game === null
-                ? null
-                : () => {
-                    setVersionsOver(null);
-                    showEngine(game.engine.id);
-                    if (!narrow) {
-                      onFocus(true);
-                      game.engine.focus();
-                    }
-                  }
-            }
-            agent={props.agent}
-            typed={typed}
-          />
-          <Composer
-            value={draft}
-            onChange={(value) => {
-              setDraft(value);
-              if (value !== '') {
-                setTyped((count) => count + 1);
-                data.warm();
-              }
-            }}
-            running={data.running}
-            blocked={blocked}
-            agree={openQuestion(items)?.recommended ?? null}
-            onSend={(text, attachments, priority, screen) => data.send(text, undefined, priority, attachments, screen)}
-            pointer={pointer}
-            onStop={data.stop}
-            attachments={attaching}
-            subagents={working.length}
-            onSubagents={() => {
-              reveal('working', workingRef);
-            }}
-            autoFocus={props.arrived === true}
-          />
-          {props.arrived === true ? (
-            <p className="sr-only" role="status">
-              Signed in. {brand}&rsquo;s reply is above the message box.
-            </p>
-          ) : null}
-        </main>
-
-        <Stage
-          covered={covered && (!focus || filled)}
-          engines={engines}
-          engine={screen}
-          onSelect={pickEngine}
-          stream={shownPicture}
-          onStream={chooseStream}
-          focus={focus}
-          onFocus={onFocus}
-          open={unfolded('screen')}
-          onToggle={toggle('screen')}
-          link={async (id, stream) => {
-            const local = locals.find((one) => one.engine.id === id);
-            if (local === undefined) {
-              return data.link(id, stream);
-            }
-            // In a new tab the app runs in the studio there, on this project, and ends here; what is
-            // unsaved goes to the project first, since the new tab opens what the project holds.
-            await local.engine.saveNow();
-            const address = new URL(window.location.href);
-            address.searchParams.set(ENGINE_PARAMETER, local.engine.app.id);
-            return address.href;
-          }}
-          locals={locals}
-          readClock={data.engineClock}
-          keepEngine={data.keepEngine}
-          onEngineGone={() => {
-            void data.refreshEngines();
-          }}
-          onStartEngine={() => {
-            folds.unfold('environment.engines');
-            reveal('environment', environmentRef);
-          }}
-          narrow={narrow}
-          standIn={props.standIn}
-          versions={tracked ? played : NO_VERSIONS}
-          versionsShown={versionsShown}
-          onVersions={(over) => {
-            setVersionsOver(over ? (screen?.id ?? null) : null);
-          }}
-          onShowVersion={showInConversation}
-          movie={movie}
-          pointer={pointer}
-          game={game}
-          webLink={webLink}
-          away={props.paneCollapsed && !focus}
-          board={board}
-          handover={handover}
-          rates={account.health?.rates ?? null}
-          openTiers={account.health?.tiers ?? null}
-        />
-
-        <aside className="studio-pane thin-scroll" aria-label="Project panels" inert={covered}>
-          <div ref={environmentRef}>
-            <Panel
-              title="Environment"
-              open={unfolded('environment')}
-              onToggle={toggle('environment')}
-              badge={countRunning(machines)}
-            >
-              <div className="grid grid-cols-1 gap-5">
-                <EngineSection
-                  project={project}
-                  engines={machines}
-                  enginesStatus={data.enginesStatus}
-                  screenId={screen?.id ?? null}
-                  health={account.health}
-                  me={account.me}
-                  epic={props.epic}
-                  epicReturned={props.epicReturned}
-                  onStart={async (app, tier) => {
-                    const local = tier === BROWSER_TIER ? locals.find((one) => one.engine.app.id === app) : undefined;
-                    if (local !== undefined) {
-                      local.engine.start();
-                      setVersionsOver(null);
-                      showEngine(local.engine.id);
-                      return;
-                    }
-                    const engine = await data.startEngine({ app, tier, region: AUTO_REGION });
-                    showEngine(engine.id, false);
-                  }}
-                  onStop={async (id) => {
-                    const local = locals.find((one) => one.engine.id === id);
-                    await (local === undefined ? data.stopEngine(id) : local.engine.stop());
-                  }}
-                  onShow={showEngine}
-                  onShowPicture={showPicture}
-                  unrealProjects={data.unrealProjects}
-                  agentRunning={data.running}
-                  canAsk={blocked === null}
-                  onAsk={data.send}
-                  elsewhere={locals.filter((one) => one.snapshot.phase === 'elsewhere')}
-                  onTakeOver={(one) => {
-                    one.engine.takeOver();
-                    setVersionsOver(null);
-                    showEngine(one.engine.id);
-                  }}
-                />
-                <GitHubSection
-                  project={project}
-                  github={github}
-                  health={account.health}
-                  returned={props.githubReturned}
-                  onLink={async (link) => {
-                    projects.accept(await connected(client).linkRepo(project.id, link));
-                    data.readNow();
-                  }}
-                  onUnlink={async (repo) => {
-                    projects.accept(await connected(client).unlinkRepo(project.id, repo));
-                  }}
-                />
-                <AgentEnvironment
-                  environment={data.environment}
-                  status={data.environmentStatus}
-                  onConnections={props.onConnections}
-                />
+            {dropping ? (
+              <div className="drop-files" aria-hidden="true">
+                <p>Drop to attach to your message</p>
               </div>
-            </Panel>
-          </div>
-          <div ref={socialsRef}>
-            <SocialsPanel
-              socials={socials}
-              ads={ads}
-              health={account.health}
-              open={unfolded('socials')}
-              onToggle={toggle('socials')}
-              returned={props.socialReturned}
-              onReturnTaken={props.onSocialReturnTaken}
-              onReveal={() => {
-                reveal('socials', socialsRef);
-              }}
-            />
-          </div>
-          {working.length === 0 ? null : (
-            <div ref={workingRef}>
-              <Panel
-                title="Subagents"
-                open={unfolded('working')}
-                onToggle={toggle('working')}
-                badge={String(working.length)}
+            ) : null}
+            <header
+              className="studio-head flex min-h-14 flex-none items-center gap-3 border-b border-[var(--studio-line)] px-4 py-2 sm:px-5"
+            >
+              {narrow ? <SidebarButton onOpen={props.onOpenSidebar} /> : null}
+              <span className="icon-tile size-8 rounded-lg">
+                <DisciplineIcon id={project.discipline} className="size-6" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h1 className="truncate text-[0.9375rem] leading-tight font-semibold tracking-tight">{project.name}</h1>
+                <p className="truncate text-xs text-muted">
+                  {disciplineName(project.discipline)}
+                  {project.format === '' ? null : (
+                    <>
+                      {' '}
+                      <span className="text-faint">·</span> {project.format}
+                    </>
+                  )}
+                </p>
+              </div>
+              {data.running ? (
+                <span className="hidden items-center gap-2 text-xs text-fg sm:flex">
+                  <span className="dot dot-busy dot-live" aria-hidden="true" />
+                  Agent working
+                </span>
+              ) : blocked === null ? (
+                <span className="hidden items-center gap-2 text-xs text-muted sm:flex">
+                  <span className="dot dot-live" aria-hidden="true" />
+                  Agent online
+                </span>
+              ) : null}
+              {project.github_repo === null || covered ? null : (
+                <a
+                  className="pill hidden h-7 gap-1.5 text-muted transition-colors hover:text-fg md:inline-flex"
+                  href={`https://github.com/${project.github_repo}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={`${project.github_repos.join(', ')} on GitHub`}
+                >
+                  <GitHubMark className="size-3.5" />
+                  <span className="max-w-40 truncate">{project.github_repo}</span>
+                  {project.github_repos.length > 1 ? (
+                    <span className="text-faint">+{project.github_repos.length - 1}</span>
+                  ) : null}
+                </a>
+              )}
+              <button
+                type="button"
+                className="icon-btn flex-none"
+                aria-label={props.paneCollapsed ? 'Show the panels' : 'Hide the panels'}
+                title={props.paneCollapsed ? 'Show the panels' : 'Hide the panels'}
+                aria-pressed={!props.paneCollapsed}
+                onClick={() => {
+                  props.onPaneCollapsed(!props.paneCollapsed);
+                }}
               >
-                <WorkingBody working={working} />
+                {props.paneCollapsed ? <PanelRightOpen aria-hidden="true" /> : <PanelRightClose aria-hidden="true" />}
+              </button>
+            </header>
+            <Conversation
+              project={project}
+              styleId={props.styleId}
+              data={data}
+              items={items}
+              reveal={ledTo}
+              onStale={data.refreshLinks}
+              tags={tags}
+              canSend={blocked === null}
+              onTag={(tag) => {
+                const asset = data.library?.assets.find(
+                  (candidate) => candidate.tag !== null && normalizeTag(candidate.tag) === normalizeTag(tag),
+                );
+                if (asset !== undefined) {
+                  openAsset(asset.id);
+                }
+              }}
+              onOpenAsset={openAsset}
+              onShowEngine={showEngine}
+              onOpenArtifact={(name) => {
+                setViewing({ name, takeFocus: true, leaving: false });
+              }}
+              onChoose={data.send}
+              onApprove={data.approve}
+              onLimits={props.onLimits}
+              onLock={async (ui, value, attached) => {
+                // An answer that carries the files being attached sends those in the library, as the composer does.
+                const carried = attached === true ? attaching.items.filter((item) => item.asset !== null) : [];
+                await data.send(
+                  describeAnswer(ui, value),
+                  { ui_id: ui.ui_id, value },
+                  undefined,
+                  carried.flatMap((item) => (item.asset === null ? [] : [item.asset.id])),
+                );
+                attaching.clear(carried.map((item) => item.key));
+                if (ui.sets !== undefined) {
+                  // The answer changed the project itself (its kind), which the header and the sidebar show.
+                  client
+                    ?.getProject(project.id)
+                    .then(projects.accept)
+                    .catch(() => {
+                      // The project is read again with the next change to it.
+                    });
+                }
+              }}
+              onUpload={upload}
+              attachments={attaching}
+              onSuggest={setDraft}
+              onPlay={
+                game === null
+                  ? null
+                  : () => {
+                      setVersionsOver(null);
+                      showEngine(game.engine.id);
+                      if (!narrow) {
+                        onFocus(true);
+                        game.engine.focus();
+                      }
+                    }
+              }
+              agent={props.agent}
+              typed={typed}
+            />
+            <Composer
+              value={draft}
+              onChange={(value) => {
+                setDraft(value);
+                if (value !== '') {
+                  setTyped((count) => count + 1);
+                  data.warm();
+                }
+              }}
+              running={data.running}
+              blocked={blocked}
+              agree={openQuestion(items)?.recommended ?? null}
+              onSend={(text, attachments, priority, screen) => data.send(text, undefined, priority, attachments, screen)}
+              pointer={pointer}
+              onStop={data.stop}
+              attachments={attaching}
+              subagents={working.length}
+              onSubagents={() => {
+                reveal('working', workingRef);
+              }}
+              autoFocus={props.arrived === true}
+            />
+            {props.arrived === true ? (
+              <p className="sr-only" role="status">
+                Signed in. {brand}&rsquo;s reply is above the message box.
+              </p>
+            ) : null}
+          </main>
+
+          <Stage
+            covered={covered && (!focus || filled)}
+            engines={engines}
+            engine={screen}
+            onSelect={pickEngine}
+            stream={shownPicture}
+            onStream={chooseStream}
+            focus={focus}
+            onFocus={onFocus}
+            open={unfolded('screen')}
+            onToggle={toggle('screen')}
+            link={async (id, stream) => {
+              const local = locals.find((one) => one.engine.id === id);
+              if (local === undefined) {
+                return data.link(id, stream);
+              }
+              // In a new tab the app runs in the studio there, on this project, and ends here; what is
+              // unsaved goes to the project first, since the new tab opens what the project holds.
+              await local.engine.saveNow();
+              const address = new URL(window.location.href);
+              address.searchParams.set(ENGINE_PARAMETER, local.engine.app.id);
+              return address.href;
+            }}
+            locals={locals}
+            readClock={data.engineClock}
+            keepEngine={data.keepEngine}
+            onEngineGone={() => {
+              void data.refreshEngines();
+            }}
+            onStartEngine={() => {
+              folds.unfold('environment.engines');
+              reveal('environment', environmentRef);
+            }}
+            narrow={narrow}
+            standIn={props.standIn}
+            versions={tracked ? played : NO_VERSIONS}
+            versionsShown={versionsShown}
+            onVersions={(over) => {
+              setVersionsOver(over ? (screen?.id ?? null) : null);
+            }}
+            onShowVersion={showInConversation}
+            movie={movie}
+            pointer={pointer}
+            game={game}
+            webLink={webLink}
+            away={props.paneCollapsed && !focus}
+            board={board}
+            handover={handover}
+            rates={account.health?.rates ?? null}
+            openTiers={account.health?.tiers ?? null}
+          />
+
+          <aside className="studio-pane thin-scroll" aria-label="Project panels" inert={covered}>
+            <div ref={environmentRef}>
+              <Panel
+                title="Environment"
+                open={unfolded('environment')}
+                onToggle={toggle('environment')}
+                badge={countRunning(machines)}
+              >
+                <div className="grid grid-cols-1 gap-5">
+                  <EngineSection
+                    project={project}
+                    engines={machines}
+                    enginesStatus={data.enginesStatus}
+                    screenId={screen?.id ?? null}
+                    health={account.health}
+                    me={account.me}
+                    epic={props.epic}
+                    epicReturned={props.epicReturned}
+                    onStart={async (app, tier) => {
+                      const local = tier === BROWSER_TIER ? locals.find((one) => one.engine.app.id === app) : undefined;
+                      if (local !== undefined) {
+                        local.engine.start();
+                        setVersionsOver(null);
+                        showEngine(local.engine.id);
+                        return;
+                      }
+                      const engine = await data.startEngine({ app, tier, region: AUTO_REGION });
+                      showEngine(engine.id, false);
+                    }}
+                    onStop={async (id) => {
+                      const local = locals.find((one) => one.engine.id === id);
+                      await (local === undefined ? data.stopEngine(id) : local.engine.stop());
+                    }}
+                    onShow={showEngine}
+                    onShowPicture={showPicture}
+                    unrealProjects={data.unrealProjects}
+                    agentRunning={data.running}
+                    canAsk={blocked === null}
+                    onAsk={data.send}
+                    elsewhere={locals.filter((one) => one.snapshot.phase === 'elsewhere')}
+                    onTakeOver={(one) => {
+                      one.engine.takeOver();
+                      setVersionsOver(null);
+                      showEngine(one.engine.id);
+                    }}
+                  />
+                  <GitHubSection
+                    project={project}
+                    github={github}
+                    health={account.health}
+                    returned={props.githubReturned}
+                    onLink={async (link) => {
+                      projects.accept(await connected(client).linkRepo(project.id, link));
+                      data.readNow();
+                    }}
+                    onUnlink={async (repo) => {
+                      projects.accept(await connected(client).unlinkRepo(project.id, repo));
+                    }}
+                  />
+                  <AgentEnvironment
+                    environment={data.environment}
+                    status={data.environmentStatus}
+                    onConnections={props.onConnections}
+                  />
+                </div>
               </Panel>
             </div>
-          )}
-          {shown.length === 0 || versionsOnScreen ? null : (
-            <Panel
-              title="Latest"
-              open={unfolded('latest')}
-              onToggle={toggle('latest')}
-              // Unfolded, the panel names what it shows itself, under the player.
-              badge={unfolded('latest') ? undefined : (shown[0]?.label ?? undefined)}
-            >
-              <LatestBody versions={shown} onShow={showInConversation} />
-            </Panel>
-          )}
-          <div ref={libraryRef}>
-            <Panel
-              title="Library"
-              open={unfolded('library')}
-              onToggle={toggle('library')}
-              badge={data.library === null ? undefined : String(data.library.assets.length)}
-            >
-              <LibraryBody
-                data={data}
-                openAssetId={openAssetId}
-                onOpenAsset={setOpenAssetId}
-                adding={adding}
-                onAdding={setAdding}
-                generation={account.health?.generation ?? null}
-                process={process}
-                leads={leads}
-                onShowInConversation={showInConversation}
-                shelf={shelf}
-                inGame={projectGame(project) !== undefined}
+            <div ref={socialsRef}>
+              <SocialsPanel
+                socials={socials}
+                ads={ads}
+                health={account.health}
+                open={unfolded('socials')}
+                onToggle={toggle('socials')}
+                returned={props.socialReturned}
+                onReturnTaken={props.onSocialReturnTaken}
+                onReveal={() => {
+                  reveal('socials', socialsRef);
+                }}
               />
-            </Panel>
-          </div>
-        </aside>
-        {viewed === undefined || viewing === null ? null : (
-          <ArtifactViewer
-            version={viewed}
-            expanded={expanded}
-            onExpand={setExpanded}
-            takeFocus={viewing.takeFocus}
-            leaving={viewing.leaving}
-            onLeave={() => {
-              setViewing((open) => (open === null ? null : { ...open, leaving: true }));
-            }}
-            onClose={() => {
-              setViewing(null);
-              setExpanded(false);
-            }}
-          />
-        )}
+            </div>
+            {working.length === 0 ? null : (
+              <div ref={workingRef}>
+                <Panel
+                  title="Subagents"
+                  open={unfolded('working')}
+                  onToggle={toggle('working')}
+                  badge={String(working.length)}
+                >
+                  <WorkingBody working={working} />
+                </Panel>
+              </div>
+            )}
+            {shown.length === 0 || versionsOnScreen ? null : (
+              <Panel
+                title="Latest"
+                open={unfolded('latest')}
+                onToggle={toggle('latest')}
+                // Unfolded, the panel names what it shows itself, under the player.
+                badge={unfolded('latest') ? undefined : (shown[0]?.label ?? undefined)}
+              >
+                <LatestBody versions={shown} onShow={showInConversation} />
+              </Panel>
+            )}
+            <div ref={libraryRef}>
+              <Panel
+                title="Library"
+                open={unfolded('library')}
+                onToggle={toggle('library')}
+                badge={data.library === null ? undefined : String(data.library.assets.length)}
+              >
+                <LibraryBody
+                  data={data}
+                  openAssetId={openAssetId}
+                  onOpenAsset={setOpenAssetId}
+                  adding={adding}
+                  onAdding={setAdding}
+                  generation={account.health?.generation ?? null}
+                  process={process}
+                  leads={leads}
+                  onShowInConversation={showInConversation}
+                  shelf={shelf}
+                  inGame={projectGame(project) !== undefined}
+                />
+              </Panel>
+            </div>
+          </aside>
+          {viewed === undefined || viewing === null ? null : (
+            <ArtifactViewer
+              version={viewed}
+              expanded={expanded}
+              onExpand={setExpanded}
+              takeFocus={viewing.takeFocus}
+              leaving={viewing.leaving}
+              onLeave={() => {
+                setViewing((open) => (open === null ? null : { ...open, leaving: true }));
+              }}
+              onClose={() => {
+                setViewing(null);
+                setExpanded(false);
+              }}
+            />
+          )}
+        </MadeWithViews>
       </FileLinks>
     </FoldsContext>
   );

@@ -667,6 +667,12 @@ export interface Media {
    * start of a video, or a document's first page. Absent where the control plane made none.
    */
   thumb_url?: string;
+  /**
+   * The record of the model call that made it, which {@link ControlPlane.madeWith} reads: what was
+   * sent to the model, for the settings view beside its download. Absent, or `null`, for a file no
+   * recorded call made.
+   */
+  made_with?: string | null;
 }
 
 /**
@@ -697,6 +703,83 @@ export function downloadAddress(media: Media): string {
     return media.url;
   }
   return `${media.url}${media.url.includes('?') ? '&' : '?'}download=${encodeURIComponent(media.name ?? '')}`;
+}
+
+/** A value of a model call's setting or other input as the page shows it. */
+export type MadeWithValue = string | number | boolean;
+
+/**
+ * One file or address a model call was sent, in the order it was sent ({@link MadeWith}).
+ *
+ * The record keeps identities, never addresses: the control plane signs the file and its picture
+ * as it answers, and a file that is gone since carries `gone` instead.
+ */
+export interface MadeWithReference {
+  /**
+   * What the call used it as: `reference` (one of a list of references), `first_frame`,
+   * `last_frame`, `source`, `mask`, or `input` (any other file field), or a role this page does
+   * not know, which it shows as a reference.
+   */
+  role: string;
+  /** The name the model was given for it (`Image 1`, `Audio 1`), a frame's name, or the input's field. */
+  label: string;
+  /** What it is: `image`, `video`, `audio`, a file, an outside address (`url`), or data written inline (`inline`). */
+  kind: string;
+  /** The input field it was sent in, where known. */
+  field?: string;
+  /** Where it came from: `library`, `machine`, or `url`. */
+  source?: string;
+  /** The library tag it was named by, such as `@mara`, for a library entry. */
+  tag?: string;
+  /** Its name: the entry's, the machine file's path, or an outside address's file name. */
+  name?: string;
+  /** How long it plays, in seconds, for sound and video. */
+  seconds?: number;
+  /** The host of an outside address, which is shown as text and never followed. */
+  host?: string;
+  /** The size of data written inline, in bytes. */
+  bytes?: number;
+  /** Its small picture, signed now. */
+  thumb_url?: string;
+  /** The file itself, signed now, to enlarge or play inside the view and never to open. */
+  url?: string;
+  /** Whether the file is gone since the call. */
+  gone?: boolean;
+}
+
+/**
+ * What was sent to the model for one call: the answer of {@link ControlPlane.madeWith}.
+ *
+ * It is read by {@link readMadeWith}, which keeps what it can read and passes over the rest, so a
+ * field this page does not know, or one it cannot read, never hides what it can.
+ */
+export interface MadeWith {
+  /** The agent's tool that made the call, such as `generate_video`. */
+  tool?: string;
+  /** The kind of call, such as `image-to-video` or `reference-to-video`. */
+  call?: string;
+  /** The model's endpoint. */
+  endpoint?: string;
+  /** The model's name, such as "Seedance 2.5". */
+  model?: string;
+  /** The tool's model choice, where it was one of its presets. */
+  preset?: string;
+  /** The prompt as the agent wrote it. */
+  prompt?: string;
+  /** The prompt as the model received it, where it differs: tags replaced by the names the model was given. */
+  sent_prompt?: string;
+  /** Every file and address sent, in order. */
+  references: MadeWithReference[];
+  /** Which references are the first and the last frame, by index, where the call has frame slots. */
+  frames: { first?: number; last?: number };
+  /** The common settings, where sent: `aspect_ratio`, `resolution`, `duration`, `audio`, `count`, `seed`, and others. */
+  settings: Record<string, MadeWithValue>;
+  /** The remaining inputs, each a name and its value written as JSON. */
+  other: [string, string][];
+  /** The seed the model answered with, where it did. */
+  seed_out?: number;
+  /** Whether a long input was shortened to keep the record small. */
+  cut: boolean;
 }
 
 /** An entry of a project's library: a character, an environment, a prop, a product, a shot. */
@@ -2157,6 +2240,16 @@ export interface ControlPlane {
    * @throws ApiError With status 404 when the address names no file of the project.
    */
   pictureLink(projectId: string, url: string): Promise<string | null>;
+  /**
+   * Reads what was sent to the model for the call that made one of a project's files: its
+   * references, signed now, its prompt, and its settings.
+   *
+   * @param projectId The project.
+   * @param id The file's {@link Media.made_with}.
+   * @returns The record, read leniently ({@link readMadeWith}).
+   * @throws ApiError With status 404 when the project holds no such record.
+   */
+  madeWith(projectId: string, id: string): Promise<MadeWith>;
   /** Adds an asset to a project's library. */
   createAsset(projectId: string, asset: NewAsset): Promise<Asset>;
   /** Uploads a media file to an asset. */
@@ -2957,6 +3050,128 @@ export const isProjectReport: Guard<ProjectReport> = (value): value is ProjectRe
   optional(nullable(oneOf(ATTENTIONS)))(value.attention) &&
   optional(nullable(isUnrealHandover))(value.unreal_handover);
 
+/** Checks a file's {@link Media.made_with}: absent, `null`, or the record's identifier. */
+const isMadeWithId = optional(nullable(isString));
+
+/**
+ * Reads a field that is a string, or nothing.
+ *
+ * @param value The field sent.
+ * @returns The string, or `undefined` for anything else.
+ */
+function stringOf(value: unknown): string | undefined {
+  return isString(value) ? value : undefined;
+}
+
+/**
+ * Reads a field that is a finite number, or nothing.
+ *
+ * @param value The field sent.
+ * @returns The number, or `undefined` for anything else.
+ */
+function numberOf(value: unknown): number | undefined {
+  return isNumber(value) ? value : undefined;
+}
+
+/**
+ * Reads one file or address a model call was sent, leniently.
+ *
+ * A reference is shown whatever else it lacks, so one without a label or a kind takes `Input`
+ * and `file`. An address it carries is kept only where it is a web one, as every address the page
+ * shows from the control plane is.
+ *
+ * @param value The reference sent.
+ * @returns The reference, or `null` for one that is not an object.
+ */
+function readMadeWithReference(value: unknown): MadeWithReference | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const reference: MadeWithReference = {
+    role: stringOf(value.role) ?? 'reference',
+    label: stringOf(value.label) ?? stringOf(value.field) ?? 'Input',
+    kind: stringOf(value.kind) ?? 'file',
+  };
+  for (const key of ['field', 'source', 'tag', 'name', 'host'] as const) {
+    const text = stringOf(value[key]);
+    if (text !== undefined) {
+      reference[key] = text;
+    }
+  }
+  for (const key of ['seconds', 'bytes'] as const) {
+    const number = numberOf(value[key]);
+    if (number !== undefined) {
+      reference[key] = number;
+    }
+  }
+  for (const key of ['thumb_url', 'url'] as const) {
+    if (isWebUrl(value[key])) {
+      reference[key] = value[key];
+    }
+  }
+  if (value.gone === true) {
+    reference.gone = true;
+  }
+  return reference;
+}
+
+/**
+ * Reads what was sent to the model for one call, leniently.
+ *
+ * The record is only ever looked at, so the view shows what it can: a field it does not know is
+ * passed over, a reference, setting, or input it cannot read is left out, a frame index that names
+ * no reference is dropped, and a body that is no record at all reads as an empty one. A setting
+ * whose value is not a string, a number, or a boolean is shown as its JSON among the other inputs.
+ *
+ * @param value The body sent.
+ * @returns The record.
+ */
+export function readMadeWith(value: unknown): MadeWith {
+  const body = isRecord(value) ? value : {};
+  const references = Array.isArray(body.references)
+    ? body.references.map(readMadeWithReference).filter((reference) => reference !== null)
+    : [];
+  const frames: MadeWith['frames'] = {};
+  if (isRecord(body.frames)) {
+    for (const key of ['first', 'last'] as const) {
+      const index = body.frames[key];
+      if (isNumber(index) && Number.isInteger(index) && index >= 0 && index < references.length) {
+        frames[key] = index;
+      }
+    }
+  }
+  const settings: Record<string, MadeWithValue> = {};
+  const other: [string, string][] = [];
+  if (isRecord(body.settings)) {
+    for (const [name, setting] of Object.entries(body.settings)) {
+      if (isString(setting) || isNumber(setting) || isBoolean(setting)) {
+        settings[name] = setting;
+      } else if (setting !== undefined && setting !== null) {
+        other.push([name, JSON.stringify(setting)]);
+      }
+    }
+  }
+  if (Array.isArray(body.other)) {
+    for (const pair of body.other) {
+      if (Array.isArray(pair) && isString(pair[0])) {
+        other.push([pair[0], isString(pair[1]) ? pair[1] : JSON.stringify(pair[1] ?? null)]);
+      }
+    }
+  }
+  const record: MadeWith = { references, frames, settings, other, cut: body.cut === true };
+  for (const key of ['tool', 'call', 'endpoint', 'model', 'preset', 'prompt', 'sent_prompt'] as const) {
+    const text = stringOf(body[key]);
+    if (text !== undefined) {
+      record[key] = text;
+    }
+  }
+  const seed = numberOf(body.seed_out);
+  if (seed !== undefined) {
+    record.seed_out = seed;
+  }
+  return record;
+}
+
 /** Checks a value into a {@link Media}. */
 const isMedia: Guard<Media> = (value): value is Media =>
   isRecord(value) &&
@@ -2964,7 +3179,8 @@ const isMedia: Guard<Media> = (value): value is Media =>
   isWebUrl(value.url) &&
   optional(isString)(value.name) &&
   optional(isNumber)(value.size) &&
-  optional(isWebUrl)(value.thumb_url);
+  optional(isWebUrl)(value.thumb_url) &&
+  isMadeWithId(value.made_with);
 
 const isMediaList = arrayOf(isMedia);
 
@@ -3153,7 +3369,8 @@ const isPreviewItem: Guard<PreviewItemReport> = (value): value is PreviewItemRep
   optional(isNumber)(value.seconds) &&
   optional(isNumber)(value.width) &&
   optional(isNumber)(value.height) &&
-  optional(isVersionEdit)(value.edit);
+  optional(isVersionEdit)(value.edit) &&
+  isMadeWithId(value.made_with);
 
 /** Checks a value into a {@link PreviewReport}. */
 const isPreview: Guard<PreviewReport> = (value): value is PreviewReport =>
@@ -4130,6 +4347,8 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
       field(await request('POST', projectPath(projectId, '/links'), { url }), 'url', isWebUrl),
     pictureLink: async (projectId, url) =>
       field(await request('POST', projectPath(projectId, '/links/picture'), { url }), 'url', nullable(isWebUrl)),
+    madeWith: async (projectId, id) =>
+      readMadeWith(await request('GET', projectPath(projectId, `/made-with/${encodeURIComponent(id)}`))),
     createAsset: async (projectId, asset) =>
       field(await request('POST', projectPath(projectId, '/library'), asset), 'asset', isAsset),
     uploadMedia: async (projectId, assetId, file) => {

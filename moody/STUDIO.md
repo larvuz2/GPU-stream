@@ -721,6 +721,16 @@ POST   /v1/projects/{pid}/links            {url} -> {url}: a link signed now to 
 POST   /v1/projects/{pid}/links/picture    {url} -> {url | null}: a link signed now to the small picture of the
                                            file an earlier link of the project's reads, or null where it has
                                            none. 404 as above for an address that is no such link
+GET    /v1/projects/{pid}/made-with/{id}
+                                           What was sent to fal for a file whose media item carries
+                                           `made_with: id` (`made_with.shown`): {v, tool, call, endpoint, model,
+                                           preset?, prompt?, sent_prompt?, references: [{role, label, kind, field,
+                                           source?, tag?, name?, seconds?, host?, bytes?, url?, thumb_url?,
+                                           gone?}], frames?: {first?, last?}, settings, other: [[name, json]],
+                                           seed_out?, cut}. Its links are signed for this reading, each only for
+                                           a path under the project's own folder, and it is never cached. The
+                                           owner's alone: 404 for another person's project, for a record of
+                                           another project, and for none
 GET    /v1/github                          {configured, connected, login?, avatar_url?}
 POST   /v1/github/connect                  {return_to} -> {url}: the GitHub App's authorization page
 POST   /v1/github/install                  {return_to} -> {url}: the GitHub App's installation page
@@ -867,9 +877,11 @@ Event    {id, turn_id, kind, data, created_at}, kind one of
                                               agent's own `description` of it on the tools
                                               whose input says little (a shell command, an app's
                                               command, an Unreal Editor tool), else derived
-           tool_end      {call_id, ok, summary, media?: [{kind, url, thumb_url?}], cost_usd?, credits?}
+           tool_end      {call_id, ok, summary, media?: [{kind, url, thumb_url?, made_with?}], cost_usd?, credits?}
                                               `media` are the files a call made; one whose file is
-                                              gone is left out. `cost_usd` and `credits` are on a
+                                              gone is left out. `made_with` is the id of what was
+                                              sent to fal for it (`GET .../made-with/{id}`), on a
+                                              file a run on fal made since that was recorded `cost_usd` and `credits` are on a
                                               call that spent: what it cost Moody, and what it was
                                               charged the person
            ask           {question, options: [string], recommended?, decide_seconds?}
@@ -881,7 +893,7 @@ Event    {id, turn_id, kind, data, created_at}, kind one of
                                               streams ("Desktop", "Unreal"), on the Screen,
                                               or a `board` Unreal engine's Game view ("Game")
            preview       {engine_id, caption, compare, step?, items: [{kind: "image" | "audio" | "video"
-                         | "file", url, name, seconds?, width?, height?, thumb_url?}]}  work in progress the
+                         | "file", url, name, seconds?, width?, height?, thumb_url?, made_with?}]}  work in progress the
                                               agent shows: files an engine wrote, or its screen;
                                               `compare` makes two items a before and after pair;
                                               `step: true` marks a look at work in progress,
@@ -1185,6 +1197,27 @@ every step re-reads the whole session; the next turn resumes from the summary.
   `studio/references/generation.md`
   says how the agent chooses, the person's named model first, and how a
   picture made from a render keeps the design.
+- **Made with.** Every run on fal from a tool (the generation tools, `fal_run`,
+  `shot_redo`, `audio_stems`, the game tools, and `connector_call` to fal)
+  goes through `Agent.submitted`, which records what was sent: the endpoint and
+  the model's name, the preset, the agent's prompt and the prompt as sent
+  where they differ, every reference in the order sent with its role (a
+  reference, the first or last frame, a mask, a source) and the label the
+  prompt names it by, the common settings, and the rest of the input, from the
+  final arguments after every preset default (`control/made_with.py`). One
+  row a run, in `generation_inputs` (migration
+  `20261222000000_generation_inputs.sql`, row-level security with no policy),
+  and each file the call keeps or previews carries its id as `made_with`,
+  in `tool_end`, the library, and the preview. No link is stored: each URL the
+  call signed is registered with what it stands for (a library entry's file,
+  or a machine file by its path and the picture made of it before it was
+  removed), any other URL is its host and file name, and a `data:` URI its
+  size; the record is bounded to 16 KB and has the account's secrets
+  redacted. A record that cannot be made or kept is logged, and the file then
+  has none, as every file from before has none. Only the project's owner reads
+  one (`GET /v1/projects/{pid}/made-with/{id}`); the events and the library
+  carry the id alone, so the admin site, the share and play pages, and every
+  event poll see no record.
 - **Presets that are endpoints of the catalog.** `storyboard` (`generate_image`,
   Nano Banana 3, its `/edit` with references) and `cinematic`
   (`generate_video`, Happy Wan reference-to-video) run on the path any
@@ -1245,7 +1278,9 @@ every step re-reads the whole session; the next turn resumes from the summary.
   (`connector_usage`, `connector_daily`), and a thing an account made in the
   shared account (an ElevenLabs or Fish Audio voice) recorded as its own
   (`connector_resources`), so another account's requests never reach it and
-  lists leave it out. What a call cost is charged as it is answered: treg's
+  lists leave it out; the agent's `treg_call` keeps the same rules, a list of
+  ids included. A Fish Audio voice is made from recordings of a person by
+  neither: only `voice_clone` sends that request (`relay.cloning`). What a call cost is charged as it is answered: treg's
   as treg states it, fal's at its price of the endpoint times the units fal
   says it billed, once per fal request. A queued fal request is priced at the
   endpoint it was submitted to, recorded under the account as the submit is
@@ -1873,6 +1908,43 @@ project's `Game`) is shown and named as it is, and only plays no game.
   that does not come back is told, and the others are kept. What a kind does
   not take is refused before anything is paid for. A result is a `tool_end`
   with `media` of kind `audio`.
+- **The person's own voice.** For a video with a narrator, the person can
+  narrate in their own voice. The agent shows a card with three short
+  paragraphs to read and an `upload` slot for each (section "Voices"), and
+  passes the three entries' tags with the paragraphs to `voice_clone(name,
+  samples, script?, confirmed?, language?)` (`voices.py`). `samples` may also
+  be attachments, files of the project folder, or https links; any of those
+  that is not Moody's script needs `confirmed` after the person said it is
+  their own voice, and the tool's description says never anyone else's or a
+  public figure's. On the project's workspace each recording is brought in,
+  made mono at 44.1 kHz, high-passed, denoised, leveled to -18 LUFS, trimmed
+  of silence, and split or joined into clips of 10 to 45 seconds
+  (`voice_prepare.py`); one that is silent or too noisy, or less than 30
+  seconds of speech in all, is refused in one sentence saying what to send
+  instead. Where faster-whisper is on the workspace each recording is heard
+  and checked against its paragraph: a reading with slips is told to the
+  agent as a fact, and one that does not read its paragraph at all (less than
+  half its words heard) waits for `confirmed` as any other recording does. The
+  voice is then made at Fish Audio through treg,
+  through the connector relay's rules, so it is recorded as the account's own
+  (`connector_resources`, with its name and the entry it belongs to), and a
+  "Voices" library entry (`@<name>-voice`) keeps the cleaned clips, the
+  language, and the recordings' tags. The provider's id of the voice is kept
+  only in that server-side record: no answer, entry, event, page, shared
+  viewer, or public page carries it. `generate_audio` kind `speech` takes the
+  voice in `voice` by its tag in this project or by its name in any of the
+  account's projects (the project's state lists the account's voices in one
+  line), speaks through Fish's speech tool, and keeps, shows, times, and
+  charges each take as a stock voice's; `style` is not applied to it, and a
+  name that is not one of this account's voices is refused. `voice_delete`
+  ("delete my voice") deletes the voice at Fish, its entry with the clips, and
+  its record, and names the person's own recordings, which stay until they are
+  removed. Deleting a project keeps the account's voices; deleting the
+  account deletes them at Fish (a database trigger lists them in
+  `connector_orphans`, which `reconcile` drains, and until then they are no
+  account's to use). Where Fish or treg does not
+  answer, the agent is told in one sentence to narrate with a stock voice and
+  say so.
 - **Video is also edited by code.** The Cut Room engine (`cutroom`) is a
   machine with no application to click: FFmpeg, speech-to-text with word
   timings, voice mastering, captions, and the scripts that find the moments

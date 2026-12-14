@@ -41,6 +41,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { Download, MessageSquare } from 'lucide-react';
 import { shortDateTime } from '../lib/format';
 import { FileLink } from './FileLink';
+import { MadeWithButton } from './MadeWith';
 import { useLiveSource, usePoster } from './freshAddress';
 import { MediaView } from './MediaView';
 import { stamp, usePlayerClock } from './playerClock';
@@ -231,6 +232,7 @@ export function VersionsScreen({ versions, onShow }: VersionsScreenProps) {
         >
           <MessageSquare aria-hidden="true" />
         </button>
+        <MadeWithButton media={shown.media} />
         <FileLink download={shown.media} className="icon-btn icon-btn-sm" aria-label="Download" title="Download">
           <Download aria-hidden="true" />
         </FileLink>

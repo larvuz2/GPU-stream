@@ -253,6 +253,7 @@ SAMPLE: dict[str, Any] = {
             "id": "track",
             "label": "The track",
             "accept": "audio",
+            "record": True,
             "section": "Music",
             "required": True,
         },
@@ -570,6 +571,11 @@ MISTAKES = [
             "(upload).accept should be one of any, audio, image, video",
             '"sound"',
         ],
+    ),
+    (
+        "a recording asked of an upload that does not take a sound",
+        changed(["children", 6, "accept"], "image"),
+        ['(upload).record works only with accept "audio"'],
     ),
     (
         "a child that is not a component",
@@ -1033,7 +1039,7 @@ def test_the_tools_reference_is_written_from_the_catalog():
     assert "- option {value*, label, image, note}" in reference
     assert "- tile {value*, label, image, icon, audio, note}" in reference
     assert (
-        '- upload(id*, label, accept="any", section, required=false): A file the person drops or picks'
+        '- upload(id*, label, accept="any", record=false, section, required=false): A file the person drops or picks'
         in reference
     )
     for name, spec in CATALOG.adjustments.items():

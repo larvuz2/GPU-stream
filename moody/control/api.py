@@ -1062,6 +1062,15 @@ def create_app(
     def picture_link(project_id: str, body: HeldLink, who: Who) -> dict[str, str | None]:
         return {"url": service().picture_link(who, project_id, body.url)}
 
+    @app.get("/v1/projects/{project_id}/made-with/{record_id}")
+    def made_with(project_id: str, record_id: str, who: Who) -> JSONResponse:
+        """What was sent to fal for a file of the project, for its owner alone (`Sessions.made_with`); 404 for any other.
+
+        Its links are signed for this reading, so it is never stored by a
+        browser or a cache.
+        """
+        return JSONResponse(service().made_with(who, project_id, record_id), headers={"Cache-Control": "no-store"})
+
     # The library
 
     @app.get("/v1/projects/{project_id}/library")

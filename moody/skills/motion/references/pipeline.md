@@ -161,8 +161,11 @@ project style with it as its `base`.
 
 Skip to the mastering where the person brought a voice-over.
 
-1. **Choose it.** Choose one voice that suits the story (calm and plain for an explainer; warm
-   for a fable; low and slow for a mystery) and say which. In longer work, choose it by ear:
+1. **Choose it.** Where the account has a voice of its own, it is the voice: say so in a few
+   words. Where it has none, the narrator question comes first, with "Use your own voice" as its
+   first option; the `studio` skill's `references/own-voice.md` has it, the reading card, and the
+   call that makes and uses the voice. A stock voice suits the story (calm and plain for an
+   explainer; warm for a fable; low and slow for a mystery). In longer work, choose it by ear:
    hand `sound` the script's first line, to be read by three voices, and show them as tiles that
    play (the `cards` skill, "Sounds, compared by ear").
 2. **Make it in parts**, a paragraph a take, in the chosen voice with the same `style` line each
