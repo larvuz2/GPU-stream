@@ -1,6 +1,6 @@
 ---
 name: movie
-description: Make a film, an episode, a vertical show, a commercial, or the pictures of a music video with the person as director, generated shot by shot from the first idea to the cut: the story, the cast, the art style, a library of characters, places, props, and logos made through fal, animation tests, the shot list, and the shots, with no engine before assembly. Open it when the video skill's reference for the project's kind sends you here, as the work of an Animation project's short or series begins, and whenever someone wants to write, storyboard, design, generate, or test moving picture. The edit is the cutroom skill's, a timeline's work the filmcraft skill's, a story acted in long takes the cinematic skill's, and a mini film (a photoreal short with a twist, under a minute) the minifilm skill's.
+description: Make longer work with the person as director, generated shot by shot from the first idea to the cut - a film over about a minute, an episode or a series, a vertical show's episodes, a commercial with a brand library, or the pictures of a music video - the story, the cast, the art style, a library of characters, places, props, and logos made through fal, animation tests, the shot list, and the shots, with no engine before assembly. Open it when the video skill's reference for the project's kind sends longer work here, and as an Animation project's series or a film over a minute begins. A video of about a minute or less is never this skill's - it goes on its short road (the video skill's roads) - and the edit is the cutroom skill's, a timeline's work the filmcraft skill's, and a story acted in long takes the cinematic skill's.
 disciplines: media, animation
 ---
 
@@ -34,20 +34,20 @@ The detail a stage needs is in a reference. Read it before you start that stage:
 
 ## When this applies
 
-The project's discipline is Media or Animation, or the person asks in any project to write,
-storyboard, design, generate, or test moving picture: a film, an ad, an episode, a vertical show,
-a trailer, a music video.
+Longer work in a Media or Animation project, made shot by shot with the person directing: a
+film over about a minute, an episode or a series, a vertical show's episodes, a commercial built
+on a brand library (its product, logo, and people kept as entries across cuts), or the pictures
+of a music video.
 
-In a Media project the `video` skill comes first. It opens the project by its kind, with that
-kind's card, and its reference says where this skill takes over and where the kind differs from
-a film: a vertical show's episodes, a commercial's product and exact length, a music video's
-track. Start from what the person answered there, and do not ask it again.
+A video of about a minute or less never comes here, whatever its kind: an explainer, a short ad,
+a clip for a feed, a mini film, a short drama, or an animated short is made whole on its own
+road, as the `video` skill's roads table says, and the `studio` skill's "A video" holds how. In a
+Media project the `video` skill comes first and its kind's reference says where this skill takes
+over; start from what the person already said, and do not ask it again.
 
-When the person asks for the cinematic process, a short drama or mini episode, or a story
-acted in long takes with dialogue, open the `cinematic` skill and follow it instead; for a mini
-film (a photoreal short with a twist for a feed, or a short film for their app or product), the
-`minifilm` skill; for an animated short of 20 to 45 seconds for a feed, the `animated-short`
-skill. Otherwise this skill stays the film path.
+When the person asks for the cinematic process, or a story acted in long takes with dialogue,
+open the `cinematic` skill and follow it instead; for an animated short of 20 to 45 seconds for a
+feed, the `animated-short` skill. Otherwise this skill stays the path for longer work.
 
 Not here: the edit's commands (the `cutroom` skill, and the `filmcraft` skill for what the Cut
 Room does not do); music, a poster, exact vector artwork, and 3D, which are other engines' work.
@@ -139,8 +139,8 @@ When someone says "let's make a movie", your first reply asks. It generates noth
 nothing. Ask these three in this order, one question per turn, each with your recommendation, and
 skip what they already told you:
 
-1. **The story.** In a Media project the kind's opening card has asked where it comes from: go
-   on from its answer. Anywhere else, ask "What is the story?" with options such as "I have a
+1. **The story.** In a Media project the kind's reference in the `video` skill has a card for
+   where it comes from: use it, or go on from what the person already said. Anywhere else, ask "What is the story?" with options such as "I have a
    script or a treatment (I'll paste it)", "I have an idea (I'll tell you in a line or two)",
    "Pitch me three ideas", "Something else". Recommend the pitch to someone who came with
    nothing, and their own material to someone who mentioned any.
@@ -150,13 +150,14 @@ skip what they already told you:
      and ask which is the film. Their idea stays the first option and your recommendation unless
      they asked for something else.
    - Nothing yet: three loglines that differ in genre and tone, each one a film of this format;
-     for an ad or a short for a feed, three concepts in the `storytelling` skill's form.
+     for an ad, three concepts in the `storytelling` skill's form.
 2. **The main characters.** Propose the cast the story needs, two to four people: for each a
    name, an age, one sentence of how they look, and what they want. Ask "Is this the cast?" with
    "Yes, this cast", "Change someone", "Add or remove a character", "Something else", and
    recommend the cast you proposed. Each sentence becomes that character's description in the
    library, so settle it here.
-3. **The art style.** Offer to show it: "Show me three directions as pictures", "I know the
+3. **The art style.** Skip it when the turn's state names a video style or the person already
+   chose a look: that look is the style line's start. Otherwise offer to show it: "Show me three directions as pictures", "I know the
    style (I'll describe it or name references)", "You choose
    and show me one", "Something else". Recommend the pictures.
    - Pictures: hand `art-direction` the story, the cast, the audience, and the format's aspect
@@ -173,9 +174,9 @@ Then settle what the kind implies, asking only what is still open. Where a kind'
 the `video` skill gives a card for these, use it: one card whose controls open on what you
 would choose settles them in one answer.
 
-4. **The kind.** The project's format was chosen when it was made. Read its row in the table
-   below; do not ask it again. An Animation project's short is read as a short film and its
-   series as episodes; its motion graphics are the `motion` skill's, drawn in code with no
+4. **The kind.** The project's format names it, read from what the person asked. Read its row
+   in the table below; never ask it. An Animation project's short over a minute is read as a
+   short film and its series as episodes; its motion graphics are the `motion` skill's, drawn in code with no
    shots.
 5. **Length.** Offer the shortest length that tells this story, and say how many shots it is
    (the table below).

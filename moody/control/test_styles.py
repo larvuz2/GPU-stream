@@ -38,11 +38,21 @@ def test_a_style_is_found_by_the_words_a_person_would_use() -> None:
 
 def test_a_lookup_answers_at_most_three_and_a_code_film_carries_its_recipe() -> None:
     found = styles.lookup("glass")
-    assert 1 <= len(found["styles"]) <= styles.MOST
+    assert 1 <= len(found["styles"]) <= styles.USUAL
     film = next(style for style in found["styles"] if style["skill"] == "code-film")
     assert set(film["recipe"]) == set(styles.AGENT_RECIPE)
     assert set(film["recipe"]["entry"]) == {"keep", "change", "start"}
     assert all(film["recipe"][field] for field in ("signature", "form", "check", "source"))
+
+
+def test_a_longer_list_for_a_card_comes_without_recipes_and_never_past_the_most() -> None:
+    wide = styles.lookup("", {"visual": "cinematic"}, limit=styles.MOST)
+    assert styles.USUAL < len(wide["styles"]) <= styles.MOST
+    assert all("recipe" not in style for style in wide["styles"]) and "by its id" in wide["said"]
+    assert len(styles.lookup("", {"visual": "cinematic"}, limit=99)["styles"]) == len(wide["styles"])
+    assert [style["id"] for style in styles.lookup("", {"visual": "cinematic"})["styles"]] == [
+        style["id"] for style in wide["styles"][: styles.USUAL]
+    ]
 
 
 def test_a_style_is_looked_up_by_its_id_and_an_unknown_id_finds_nothing() -> None:

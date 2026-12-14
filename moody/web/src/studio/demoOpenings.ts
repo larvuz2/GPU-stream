@@ -41,6 +41,10 @@
  *   ({@link unrealStartOpening}).
  * - Any other kind is asked what it is about, in one field.
  *
+ * Beside the kinds, `?demo=style-picker` opens on a short video whose look is still open, and its
+ * agent asks it with a `style_picker` of six of the style library's samples
+ * ({@link styleStartOpening}); the style picked, or one of the person's own, is told back.
+ *
  * Each of the three video openings ends on a turn that shows a version of the piece (a `preview`
  * with a `version`), so the Latest module has something to play. That turn is a delivery, so it
  * closes as the agent's does: where it helps, a card of what was made along the way that asks
@@ -66,6 +70,7 @@ import type {
 import game from '../../../game.json' with { type: 'json' };
 import { asksKind, catalog, projectGame, type Discipline } from '../lib/catalog';
 import { SECOND, type Scheduled, type Script } from './demoKit';
+import { isOwnStyle, isPickedStyle } from './ui/values';
 import { BULB, EXTEND, HAMMER, LAYERS, PAGE, PHOTO, PIN, RULER, SHEET, SPARK, TRAY, WAVE } from './ui/gallery/icons';
 
 /** What of a project the card that asks its kind sets, which is also the id of the card's one input. */
@@ -483,6 +488,94 @@ export function unrealStartOpening(now: number): Script {
   };
 }
 
+/** What a card of the style library's styles is answered by, which is also the step its answer is told by. */
+const STYLE_STEP = 'look';
+
+/**
+ * The styles the demo's style picker offers: six of the style library's samples, whose files are
+ * kept with the site (`public/media/styles`), so they play with no storage behind the demo.
+ */
+const DEMO_STYLES: readonly string[] = ['cf-73', 'cf-165', 'cf-22', 'cf-519', 'cf-482', 'cf-380'];
+
+/** What the agent opens a short video with when its look is still open: a style picker. */
+const FIRST_STYLE: Step = {
+  says: 'Before I make anything, pick how it should look. Rest on a style to see it move.',
+  card: {
+    step: STYLE_STEP,
+    title: 'Pick a look',
+    spec: { type: 'style_picker', id: STYLE_STEP, styles: [...DEMO_STYLES] },
+    submit: null,
+  },
+};
+
+/** The project `?demo=style-picker` opens on: a short video whose look is still open. */
+export const STYLE_START_PROJECT = 'demo-video';
+
+/**
+ * The project of the `style-picker` scene, made a moment before the page opens.
+ *
+ * @param now The time the demo opens at.
+ * @returns The project.
+ */
+export function styleStartProject(now: number): Project {
+  const time = new Date(now).toISOString();
+  return {
+    id: STYLE_START_PROJECT,
+    name: 'Harbor at dawn',
+    discipline: 'media',
+    format: 'Social Media',
+    pinned: false,
+    created_at: time,
+    updated_at: time,
+    github_repo: null,
+    github_repos: [],
+    library_sections: [],
+    plan: [],
+    permissions: {},
+  };
+}
+
+/**
+ * The `style-picker` scene as it opens: the person asks for a short video, and the agent answers
+ * with a style picker.
+ *
+ * @param now The time the demo opens at.
+ * @returns The turn, already played.
+ */
+export function styleStartOpening(now: number): Script {
+  const turn = 'video-1';
+  const project = styleStartProject(now);
+  const answer = play(project, FIRST_STYLE, turn, now - 10 * SECOND);
+  return {
+    ...answer,
+    events: [
+      {
+        at: now - 10 * SECOND,
+        event: { turn_id: turn, kind: 'user_message', data: { text: 'A short video of the harbor waking up at dawn.' } },
+      },
+      ...answer.events,
+    ],
+  };
+}
+
+/**
+ * What the demo's agent says to a style picked on its card, as the control plane's agent is told
+ * it: a style of the library by its name, or one of the person's own.
+ *
+ * @param value What the card was locked with.
+ * @returns The agent's step.
+ */
+function afterStyle(value: unknown): Step {
+  const answer = answerTo(value, STYLE_STEP);
+  if (isPickedStyle(answer)) {
+    return { says: `${answer.name} it is. It is this project's style now, and I make the first shots in it next.` };
+  }
+  if (isOwnStyle(answer)) {
+    return { says: 'Your own style, then. I study what you gave me and make the first shots in it next.' };
+  }
+  return { says: 'Got it. I make the first shots next.' };
+}
+
 /** What the agent opens each kind with, by the catalog's name of the kind. */
 const FIRST: Readonly<Record<string, Step>> = {
   'Unreal Engine game': FIRST_UNREAL,
@@ -723,6 +816,7 @@ const FIRST_GAME: Step = {
 
 /** What the agent does once a card of an opening is answered, by the card's step. */
 const AFTER: Readonly<Record<string, (value: unknown) => Step>> = {
+  [STYLE_STEP]: afterStyle,
   [TEMPLATE_STEP]: (value) => {
     const picked = TEMPLATES.find((template) => template.id === answerTo(value, TEMPLATE_STEP));
     return { says: `${picked?.name ?? 'That one'} it is. I start Unreal Engine with it next.` };

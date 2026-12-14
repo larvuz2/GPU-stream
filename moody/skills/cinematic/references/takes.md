@@ -10,7 +10,16 @@ How a chunk's takes are made and picked, how the pick is made again sharper, and
 carries on from the one before, across sessions. Everything is `generate_video`, the library,
 and your `workspace`.
 
-## A chunk's takes
+## A film under a minute
+
+One take a chunk, made at 720p straight away with `resolution` left out, each chunk after the
+first from the end frame of the one before (below). Look at each with `library_look`: a wrong
+face, a crossed line, text, or a missing character is a take made again with one change
+(prompt.md, "Fixing a take"), said in a line; anything else is the person's to judge in the
+finished film, where they can ask for another take of any chunk. Save each as the chunk's final
+(`@p1-c02-final`, `status: "final"`), and go on to the cut without asking.
+
+## A chunk's takes, in longer work
 
 1. **Pre-flight** (the skill's checklist), silently.
 2. **Say it**: the chunk's beats as a timed, labeled list, one line a shot (the skill's "Time"
@@ -80,7 +89,7 @@ after the first:
   the location plate, and the voices, with the same "take this, ignore that" lines from
   `cast.md`.
 - **The same sides of frame** for the same pair, chunk after chunk.
-- **The previous final's last frame** as an image reference, in one call that costs nothing:
+- **The previous final's last frame** as an image reference, read from the take in one call:
 
   ```text
   video_frame(tag="@p1-c02-final", save_to={"section": "Frames", "name": "P1 C02 end", "tag": "@p1-c02-end"})
@@ -115,7 +124,8 @@ character whose look changed mid-story is a new entry and a new row, never a cha
 
 ## To the edit
 
-When every chunk of a piece has its final, the person says to cut it. Read the `cutroom`
+When every chunk of a piece has its final, it is cut: at once in a film under a minute, and in
+longer work when the person says to. Read the `cutroom`
 skill and follow it: the finals in chunk order by their tags, the delivery size of the film's
 frame, captions where they want them (burned in for vertical), and music laid there, since no
 take carries any. Each final has no handles beyond its own seconds; the cut between chunks is

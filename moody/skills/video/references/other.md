@@ -8,54 +8,29 @@
 
 A video none of the six kinds names: a documentary, a video essay, a wedding film, a showreel, a
 pitch, a title sequence, a loop for a screen, a recap of an event. It is never made from
-nothing: two answers say which of the six it borrows from, and then you work as that kind does.
+nothing: the ask says which of the six it borrows from, and then you work as that kind does.
 
 ## The opening card
 
-What a video is made from decides how it is made more than what it is called. One line ("Tell me
-two things and we start. First: what is it made from?"), then:
+What it is made from and what it should do are read from their words, never asked: footage or
+photos they attach or name, pictures to generate, or words and numbers; and a story, an
+explanation, a pitch, a mood, or an occasion. Take the nearest row of the table below, say it in
+a line ("A three-minute recap of the launch night, cut from your footage to one track"), and go
+on.
 
-```json
-{
-  "title": "What is it made from?",
-  "components": {"type": "pick", "id": "material", "columns": 2, "options": [
-    {"value": "footage", "label": "Footage or photos I have", "note": "Shot already, or about to be", "icon": ["111111111111", "101101101101", "111111111111", "100000000001", "100001000001", "100001100001", "100001110001", "100001100001", "100001000001", "111111111111", "101101101101", "111111111111"]},
-    {"value": "generated", "label": "Pictures we generate", "note": "Nothing exists yet", "icon": ["000001000000", "000001000000", "000011100000", "011111111100", "000011100000", "000001000000", "000001000100", "000000000100", "000000011111", "000000000100", "000000000100", "000000000000"]},
-    {"value": "words", "label": "Words and numbers", "note": "Text, data, a talk, a deck", "icon": ["000000000000", "011111111110", "010000000010", "010111111010", "010000000010", "010111111010", "010000000010", "010111100010", "010000000010", "011111111110", "000000000000", "000000000000"]},
-    {"value": "mix", "label": "A mix of these", "note": "Tell me which in a line", "icon": ["000000000000", "011111110000", "010000010000", "010000010000", "010011111111", "010010010001", "010010010001", "011110010001", "000010000001", "000010000001", "000011111111", "000000000000"]}]},
-  "instant": true,
-  "waits": true
-}
-```
-
-## The second question
-
-What it is for, with room for one line of their own. The line is optional: the choice alone is
-enough to start.
-
-```json
-{
-  "title": "What should it do?",
-  "components": {"type": "stack", "children": [
-    {"type": "pick", "id": "purpose", "columns": 3, "options": [
-      {"value": "story", "label": "Tell a story"},
-      {"value": "explain", "label": "Explain or document"},
-      {"value": "sell", "label": "Sell or pitch"},
-      {"value": "mood", "label": "Set a mood"},
-      {"value": "occasion", "label": "Mark an occasion"}]},
-    {"type": "field", "id": "what", "label": "What is it, in a line?",
-     "placeholder": "A recap of our launch night, for the team"}]},
-  "submit": "Start",
-  "waits": true
-}
-```
+Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
+is its look, material they brought, or "just make it"), there is no card: say in one line what
+you are making and start, with the words shown. Otherwise one line and the `style_picker` card
+(the `cards` skill has its fields), holding four to eight styles from `video_styles` that fit
+their subject; that is the one question. Length, frame, platform, and audience are decided from
+the ask and said, never asked.
 
 ## What it borrows from
 
 | It should | Made from footage or photos they have | Made from generated pictures |
 |---|---|---|
 | Tell a story (a documentary, a portrait of a person or a place) | Film & TV's story work, the logline and the beats, found in the footage instead of written before it; then the edit in the Cut Room. No library, no shots | Film & TV, whole |
-| Explain or document (a video essay, a case study, a talk) | Education, whole | Education's rule for the script (one idea, say only what is shown), with the pictures generated as the `movie` skill does |
+| Explain or document (a video essay, a case study, a talk) | Education, whole | Education's rule for the script (one idea, say only what is shown), drawn in code by the `motion` or `code-film` skill |
 | Sell or pitch (a pitch video, a showreel, a campaign film) | Commercials' brief (the one thing to say, the length to the second, the real logo), then the edit of their footage | Commercials, whole |
 | Set a mood (a loop, a visualizer, a title sequence, an art piece) | Music Videos, when there is a track: their pictures cut to it | Music Videos with a track; without one, Film & TV's look and shots, with no script |
 | Mark an occasion (a wedding, a birthday, a year in review) | Music Videos' order of work: the track first, then their footage and photos cut to it in the Cut Room | The same, with generated pictures only where they ask for them |
@@ -73,19 +48,14 @@ material.
 
 ## The next turn
 
-Say in two lines what you take the video to be and how you will make it ("A three-minute recap
-of the launch night, cut from your footage to one track."), and ask whether that
-is it: "Yes, like that", "Closer to something else", recommending the first. Then read the
-reference of the kind you borrowed from and go on from the step after its opening card: its
-order of what to learn, its pipeline, and its decisions are now this project's.
-
-One more thing is always open for these videos, and is asked once, when the plan is said back:
-how long it runs and what screen it is for. Offer the length and the frame you would choose.
+Read the reference of the kind you borrowed from and go on from the step after its opening: its
+order of what to learn, its pipeline, and its decisions are now this project's. How long it runs
+and what screen it is for are decided and said in the line that starts it.
 
 ## The person's decisions
 
-What the video is, which is settled by the second answer and their yes to your two lines, and
-after that the decisions of the kind it borrowed from.
+What the video is, which they can change once they have seen it, and after that the decisions
+of the kind it borrowed from.
 
 ## Time
 

@@ -66,7 +66,9 @@ queued in it to be read as it works. A message may lock in an interactive card t
 (`ui`), whose values go to the agent with it. A project made without a format,
 in a discipline whose kinds the catalog asks for, opens on a card the control
 plane writes itself (`opening_card`), and the message that locks that card
-sets the project's kind before its turn begins (`chosen_kind`, `set_kind`).
+sets the project's kind before its turn begins (`chosen_kind`, `set_kind`);
+the message that picks a style of the library on a card's style picker sets
+the project's video style the same way (`chosen_style`).
 A message may also attach files (`attachments`), which the page has made
 entries of the project's library first (`attach`): each its own entry in the
 section `ATTACHMENTS`, tagged after its file's name and unique in the project
@@ -3494,6 +3496,21 @@ class Sessions:
             raise Refused(400, f"{discipline.get('name', project['discipline'])} has no format {chosen!r}.")
         return chosen
 
+    @staticmethod
+    def chosen_style(card: dict[str, Any], value: Any) -> str | None:
+        """The library's video style a message that locks a card picks on its style picker, or nothing where it picks none.
+
+        The style is the card's answer (`genui.style_answer`) looked up in the
+        catalog (`style_of`), so only the catalog's own id is kept, as for a
+        style a project is made with; a style of the person's own sets nothing.
+
+        Raises:
+            Refused: 400 for a style the catalog does not have.
+        """
+        answer = genui.style_answer(card, value)
+        picked = answer.get("id") if answer is not None else None
+        return style_of(picked) if isinstance(picked, str) else None
+
     def set_kind(self, project: dict[str, Any], chosen: str) -> None:
         """Make a project one of its discipline's kinds, with that kind's first sections where the library is untouched."""
         discipline = self.catalog.disciplines.get(project["discipline"], {})
@@ -5741,7 +5758,9 @@ class Sessions:
         the card has to be one of the project's `ui` events, and its state is
         kept on the turn's `user_message` event as it was sent. A message
         that locks a card in may have no words of its own, and is never
-        queued: a card that waits ends its turn. `attachments` are the IDs of
+        queued: a card that waits ends its turn. A card whose style picker
+        answers with a style of the library makes it the project's video style
+        (`chosen_style`) before the turn reads the project. `attachments` are the IDs of
         entries of the project's library the message attaches (`attach` makes
         one of a file), kept on its event in the order given, whether it starts
         a turn or is queued; a message of attachments alone may have no words
@@ -5749,7 +5768,7 @@ class Sessions:
 
         Raises:
             Refused: 503 while no agent is configured or its job cannot be started, 400 for an empty
-                message, a `ui` that is not a card and its state, or a priority that is none of
+                message, a `ui` that is not a card and its state, a style the catalog does not have, or a priority that is none of
                 `turn.PRIORITIES`, 404 for a card the project never showed or an attachment that is
                 no entry of the project's library, 413 for a message over `MESSAGE_LIMIT`, a state over
                 `UI_VALUE_LIMIT_BYTES`, or more attachments than `ATTACHMENTS_PER_MESSAGE`, 409 for a
@@ -5773,6 +5792,7 @@ class Sessions:
         attached = self.attached(project, attachments or [])
         locked, card = self.locked_card(project, ui) if ui is not None else (None, {})
         kind = self.chosen_kind(project, card, locked["value"]) if locked else None
+        style = self.chosen_style(card, locked["value"]) if locked else None
         sent = self.store.rpc(
             "moody_send_message",
             p_project=project["id"],
@@ -5790,6 +5810,9 @@ class Sessions:
         if kind is not None:
             # After the turn is the project's and before its job reads the project: the turn begins knowing its kind
             self.set_kind(project, kind)
+        if style is not None:
+            # As for the kind: the turn the pick starts reads the project with its style
+            self.store.update("projects", {"video_style": style, "updated_at": now()}, id=f"eq.{project['id']}")
         self.run_turn(project["id"], turn_id)
         self.name_soon(project, text)
         return {"turn_id": turn_id, "queued": False}

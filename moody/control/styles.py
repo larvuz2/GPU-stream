@@ -6,7 +6,7 @@
 The catalog is one list of every video style Moody can make, each with an
 example film: the code films of cpp-3d-styles (MIT, petergpt and
 contributors; ids `cf-<number>`, made by the `code-film` skill) and Moody's
-own styles (`mo-*` by the `motion` skill, `mf-*` by `minifilm`, `as-*` by
+own styles (`mo-*` by the `motion` skill, `mf-*` by `cinematic`, `as-*` by
 `animated-short`). `styles_build.py` writes it from its sources: the page's
 grid (`moody/web/src/styles/catalog.json`) and, beside this module, the
 agent's copy (`video_styles.json`), which adds each code film's recipe and
@@ -14,7 +14,8 @@ the words a style is found by. Hidden styles are in neither.
 
 **The lookup** (`lookup`, behind the agent's tool `video_styles`) reads the
 bundled copy, so it answers on a deployment whose database was never
-published to and costs no request: a style by its id, or up to `MOST` styles
+published to and costs no request: a style by its id, or `USUAL` styles (as
+many as `MOST` where more are asked for, to offer on a `style_picker` card)
 found by words and narrowed by filters. Words are matched as a style's name,
 the words it is found by (upstream's aliases, terms, and tags), its filter
 labels, its line, and its recipe's signature and mechanism, weighted in that
@@ -56,8 +57,10 @@ DATA = Path(__file__).with_name("video_styles.json")
 BUCKET = "styles"
 TABLE = "video_styles"
 GROUPS = ("visual", "subject", "mood", "color")
-# The most styles one lookup answers
-MOST = 3
+# The styles one lookup answers where no number is asked for, each with its recipe
+USUAL = 3
+# The most styles one lookup answers: what a `style_picker` card offers
+MOST = 8
 QUERY_CHARACTERS = 200
 # The recipe fields a code film's answer carries, which the code-film skill builds from
 AGENT_RECIPE = ("number", "signature", "form", "surface", "optics", "timing", "check", "entry", "source")
@@ -181,7 +184,7 @@ def score(style_id: str, terms: list[str]) -> float:
     return total
 
 
-def search(query: str = "", filters: dict[str, Any] | None = None, limit: int = MOST) -> list[dict[str, Any]]:
+def search(query: str = "", filters: dict[str, Any] | None = None, limit: int = USUAL) -> list[dict[str, Any]]:
     """The bundled styles that best match words and filters, best first, at most `limit` (up to `MOST`).
 
     With no words, the filtered styles in the catalog's order. A style whose
@@ -208,8 +211,12 @@ def search(query: str = "", filters: dict[str, Any] | None = None, limit: int = 
     return [style for _, _, style in ranked[:limit]]
 
 
-def answer(style: dict[str, Any]) -> dict[str, Any]:
-    """A style as the agent is told of it: what it is, the skill that makes it, and, for a code film, its recipe's fields."""
+def answer(style: dict[str, Any], recipe: bool = True) -> dict[str, Any]:
+    """A style as the agent is told of it: what it is, the skill that makes it, and, for a code film, its recipe's fields.
+
+    `recipe` false leaves the recipe out, for the longer list a card is
+    filled from: the agent reads the chosen style by its id afterwards.
+    """
     told: dict[str, Any] = {
         "id": style["id"],
         "name": style["name"],
@@ -221,18 +228,23 @@ def answer(style: dict[str, Any]) -> dict[str, Any]:
     }
     if style.get("style"):
         told["ready_made_style"] = style["style"]
-    recipe = style.get("recipe")
-    if recipe:
-        told["recipe"] = {field: recipe.get(field) for field in AGENT_RECIPE}
+    fields = style.get("recipe") if recipe else None
+    if fields:
+        told["recipe"] = {field: fields.get(field) for field in AGENT_RECIPE}
     return told
 
 
-def lookup(query: str | None = None, filters: dict[str, Any] | None = None, id: str | None = None) -> dict[str, Any]:
-    """What the agent's `video_styles` answers: one style by its id, or up to `MOST` found by words and filters.
+def lookup(
+    query: str | None = None, filters: dict[str, Any] | None = None, id: str | None = None, limit: int = USUAL
+) -> dict[str, Any]:
+    """What the agent's `video_styles` answers: one style by its id, or up to `limit` found by words and filters.
 
     The answer is `{said, styles}`: `said` is a sentence for the agent, and
     `styles` the matches (`answer`). An unknown id, or nothing found, is an
-    answer with no styles that says so.
+    answer with no styles that says so. More than `USUAL` matches come
+    without their recipes, which would crowd out the list itself: such a
+    list is for a `style_picker` card, and the style the person picks is
+    read by its id.
 
     Raises:
         ValueError: as `narrowed` does, for a filter that names nothing.
@@ -242,13 +254,15 @@ def lookup(query: str | None = None, filters: dict[str, Any] | None = None, id: 
         if style is None:
             return {"said": f"No video style has the id {id!r}; look it up by words instead.", "styles": []}
         return {"said": f"{style['name']} ({style['id']}), made with the {style['skill']} skill.", "styles": [answer(style)]}
-    found = search(query or "", filters)
+    found = search(query or "", filters, limit)
     asked = f" for {query!r}" if query and query.strip() else ""
     if not found:
         return {"said": f"No video style matches{asked}; try other words or fewer filters.", "styles": []}
+    full = len(found) <= USUAL
+    read = "" if full else " Read the one that is chosen by its id for its recipe."
     return {
-        "said": f"{len(found)} video style{'s' if len(found) > 1 else ''}{asked}, best first. Make one with the skill each names.",
-        "styles": [answer(style) for style in found],
+        "said": f"{len(found)} video style{'s' if len(found) > 1 else ''}{asked}, best first. Make one with the skill each names.{read}",
+        "styles": [answer(style, recipe=full) for style in found],
     }
 
 

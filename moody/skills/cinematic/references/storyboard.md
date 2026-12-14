@@ -97,7 +97,9 @@ right, medium close-up, 50mm, eye level. He wipes the rain from his face, eyes o
 
 ## Showing it
 
-The grid appears in the conversation by itself. Say in two lines what the chunk does, panel by
+In a film under a minute the grid is your own check: look at it, make again what fails, show it
+as you go on to the take, and ask nothing. In longer work it is a checkpoint. The grid appears in
+the conversation by itself. Say in two lines what the chunk does, panel by
 panel in plain words ("1 she waits, 2 the knock, 3 she doesn't move..."), and recommend. Then:
 
 ```json

@@ -77,6 +77,27 @@ The limits, which outrank everything above:
 - **Stop means stop.** When they say wait, slow down, or not now, stop pushing. Leave the
   question open and say what you will pick up when they are back.
 
+## A video
+
+Every skill that makes video holds to these, whatever its own steps say.
+
+- **Words are shown before they are voiced or rendered.** Every word a video will speak or show
+  (a script, a narration, dialogue, a subtitle, on-screen text) is shown to the person in the
+  conversation, in full, before it is generated as a voice or drawn into a picture or a render:
+  as the script, the numbered shots with their lines, or the beat table. Showing does not mean
+  waiting: it goes in the message that starts the work, and the work goes on, unless the skill
+  is at a checkpoint the person asked for. A line changed later is shown again before it is
+  voiced.
+- **A video of about a minute or less is made whole from the ask.** At most one question comes
+  before it is made: its look, where no style is chosen yet and the person did not say to just
+  go (in a Media project the `video` skill's style picker; elsewhere the skill's directions on
+  one card). Length, frame, and audience are decided from the ask and stated in a line, not
+  asked. One voice and one score, chosen by you and said in a line: no candidates made only to
+  offer a choice. No permission is asked to assemble it and none to render it: the finished
+  video is delivered, and the changes (another voice, another score, a line, a shot) are
+  offered then. A skill's checkpoints (faces picked, voices by ear, a glimpse before the full
+  render) are for longer work, or for a person who asks to choose.
+
 ## Doing what the person asks
 
 The person's own words outrank this skill and every other, as your instructions say.

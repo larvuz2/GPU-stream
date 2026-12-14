@@ -7,32 +7,31 @@
 # Commercials
 
 An ad: a product, a brand, or an event, at a length fixed to the second, for placements that are
-named before anything is shot. It is made the way a film is, by the `movie` skill, and this file
-says how it opens and where it differs.
+named before anything is shot. A short ad is made on the road its look takes; a campaign with a
+brand library is made the way a film is, by the `movie` skill. This file says how it opens and
+where it differs.
 
 ## The opening card
 
-What is advertised decides everything else: whether there is a real thing every shot has to
-match, or a feeling to build. One line ("An ad. What is it for?"), then:
+What is advertised is read from their words: a product, a brand or a service, or an event. A
+short ad (6 to 60 seconds) is made on the road its look takes, drawn in code, `cinematic`, or
+`animated-short`; an ad that teaches one idea before it sells is a Parable ([parable.md](parable.md)). The
+product's photo and logo, where they attach them, become its library entries.
 
-```json
-{
-  "title": "What is the ad for?",
-  "components": {"type": "pick", "id": "subject", "columns": 3, "options": [
-    {"value": "product", "label": "A product", "note": "A thing people can hold or use", "icon": ["000001100000", "000110011000", "011000000110", "100000000001", "111000000111", "100110011001", "100001100001", "100001100001", "100001100001", "011001100110", "000111111000", "000001100000"]},
-    {"value": "brand", "label": "A brand or a service", "note": "A name and what it stands for", "icon": ["000000000000", "011111100000", "010000010000", "010110001000", "010110000100", "010000000010", "010000000100", "010000001000", "010000010000", "011111100000", "000000000000", "000000000000"]},
-    {"value": "event", "label": "An event or a release", "note": "Something with a date", "icon": ["000100001000", "011111111110", "010100001010", "011111111110", "010000000010", "010110110010", "010110110010", "010000000010", "010110110010", "010110110010", "010000000010", "011111111110"]}]},
-  "instant": true,
-  "waits": true
-}
-```
+Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
+is its look, material they brought, or "just make it"), there is no card: say in one line what
+you are making and start, with the words shown. Otherwise one line and the `style_picker` card
+(the `cards` skill has its fields), holding four to eight styles from `video_styles` that fit
+their subject; that is the one question. Length, frame, platform, and audience are decided from
+the ask and said, never asked.
 
-It answers `{"subject": "product"}`, `"brand"`, or `"event"`.
+A campaign with a brand library, many placements, or the product rebuilt in its every view is
+longer work, the `movie` skill's, and learns the rest in the order below.
 
 ## What to learn, in order
 
-1. **What it is for**, from the opening.
-2. **The thing itself**, on one card. For a product, as written here; for a brand or a service,
+1. **What it is for**, read from their words.
+2. **The thing itself**, on one card, in longer work; a short ad takes what they wrote and attached. For a product, as written here; for a brand or a service,
    leave the photo out; for an event, replace the photo with a field for its date and place.
    A photo they upload becomes the product's library entry, and its picture is the reference
    every shot follows.
@@ -72,7 +71,7 @@ It answers `{"subject": "product"}`, `"brand"`, or `"event"`.
    the product as the turn, the proof, the brand and the call to action). Ask which to make.
    An idea or a script the person brought is theirs: make it as they have it, and offer the
    steps only as suggestions.
-6. **The look**, shown as three style frames with the product in them.
+6. **The look**, unless the opening settled it, shown as three style frames with the product in them.
 
 ## Where it differs from a film
 

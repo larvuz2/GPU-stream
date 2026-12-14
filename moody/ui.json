@@ -401,6 +401,18 @@
         "section": { "kind": "string", "doc": "The library section the file goes into; the library's own choice where left out." },
         "required": { "kind": "boolean", "default": false }
       }
+    },
+    "style_picker": {
+      "group": "input",
+      "doc": "Video styles of Moody's style library as tiles, each its poster with its example playing under the pointer; then More styles, the whole library with its filters, and, with own, a tile for a style of the person's own, a picture or a line. For a video whose look is still open.",
+      "input": "{id, name}: the library's style picked; or {own: true, line}: a style of their own, in their words, with any picture they add attached to the same message",
+      "instant": true,
+      "props": {
+        "id": { "kind": "id", "required": true },
+        "styles": { "kind": "styles", "required": true, "max_items": 8, "doc": "The ids video_styles gave, best first, four to eight of them." },
+        "own": { "kind": "boolean", "default": true, "doc": "Whether a tile offers a style of the person's own." },
+        "required": { "kind": "boolean", "default": true }
+      }
     }
   }
 }

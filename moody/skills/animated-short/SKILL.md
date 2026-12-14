@@ -1,6 +1,6 @@
 ---
 name: animated-short
-description: Make an animated short of 20 to 45 seconds for a feed, or one shot of it, from generated pictures and video - a painted 2D story, a 3D character short, a cutaway or x-ray explainer, a one-take motion piece, a physics or action moment, or an animated ad - by locking the look in stills the person approves (a hero keyframe with exact colors, subjects cut out from their backgrounds, turnarounds), drafting the motion at low resolution, then making the final. Open it when the person asks for an animated short, a living x-ray or cutaway shot, a painted or 3D animated story, or one continuous animated take. Motion graphics drawn in code are the motion skill's, an acted photoreal drama the cinematic skill's, a photoreal mini film the minifilm skill's, and a film or series built shot by shot the movie skill's.
+description: Make an animated short of 20 to 45 seconds for a feed, or one shot of it, from generated pictures and video - a painted 2D story, a 3D character short, a cutaway or x-ray explainer, a one-take motion piece, a physics or action moment, or an animated ad - by locking the look in stills (a hero keyframe with exact colors, subjects cut out from their backgrounds, turnarounds), drafting the motion at low resolution, then making the final. Open it when the person asks for an animated short, a living x-ray or cutaway shot, a painted or 3D animated story, or one continuous animated take. Motion graphics drawn in code are the motion skill's, a photoreal short (a mini film or an acted drama) the cinematic skill's, and a film or series built shot by shot the movie skill's.
 disciplines: media, animation
 ---
 
@@ -22,7 +22,7 @@ The detail a step needs is in a reference. Read it before that step:
 
 | Reference | Read it before |
 |---|---|
-| [references/sheet.md](references/sheet.md) | the hero keyframe, cutouts, turnarounds, and the reference sheet the person approves |
+| [references/sheet.md](references/sheet.md) | the hero keyframe, cutouts, turnarounds, and the reference sheet the takes are made from |
 | [references/prompts.md](references/prompts.md) | the first video call, a draft, a final, and fixing a take |
 | [references/painted.md](references/painted.md) | a painted, inked, watercolor, or picture-book 2D story |
 | [references/character.md](references/character.md) | a 3D character short: a creature, a toy, a small hero with a big feeling |
@@ -36,25 +36,24 @@ The detail a step needs is in a reference. Read it before that step:
 A Media or Animation project where the person wants a short animated piece for a feed, 20 to 45
 seconds, or one shot of one: "a living x-ray of a frog", "a painted story about a lighthouse
 keeper's cat", "a 3D short of a cactus that wants a hug", "one take that flies through a
-seed into a forest". In a Media project the `video` skill's opening card comes first; go on
-from what it learned and do not ask it again.
+seed into a forest". In a Media project the `video` skill's opening comes first; go on from
+what it settled and do not ask it again.
 
 Not here: motion graphics drawn in code (maps, kinetic words, charts, paper theater) are the
-`motion` skill's; an acted photoreal drama with dialogue the `cinematic` skill's; a photoreal
-mini film with a twist the `minifilm` skill's; a film, an episode, or a series built shot by
+`motion` skill's; a photoreal short, a mini film with a twist or an acted drama with dialogue,
+the `cinematic` skill's; a film, an episode, or a series built shot by
 shot with a shot list the `movie` skill's. The story's craft is the `storytelling` skill's,
 the edit of several takes the `cutroom` skill's, and how any project runs the `studio` skill's.
 
 ## The collaboration loop
 
-- **One question at a time, in plain words, with your recommendation and its reason** in the
-  same sentence: "I would make it 30 seconds and vertical, since it is for a feed. Good?" Never
-  ask in film words; decide the lens and the move, and say what the person will see.
-- **Show, then ask.** A look is chosen from pictures, a motion from a draft. Make something
-  between questions (the `studio` skill's "Keeping the project moving").
-- **Cards only where continuity rests on the answer**: the reference sheet of a piece with a
-  recurring character, and a change to one after takes exist. Those go to `ask_user` with your
-  `recommended`; everything else is a sentence.
+- **Decide and say it in plain words, with the reason** in the same sentence: "I made it 30
+  seconds and vertical, since it is for a feed." Never talk in film words; decide the lens and
+  the move, and say what the person will see.
+- **Show what you make.** A look is chosen from pictures; the sheet and the draft are shown as
+  they come, and the work goes on (the `studio` skill's "Keeping the project moving").
+- **A card only where continuity rests on the answer**: a change to the reference sheet after
+  takes exist goes to `ask_user` with your `recommended`; everything else is a sentence.
 - **Never talk about spending or money**, and never ask about it: the person sees their own
   account.
 - **Pictures and videos are shown without a caption** unless the person asks (a `preview`,
@@ -64,20 +63,30 @@ the edit of several takes the `cutroom` skill's, and how any project runs the `s
 - **Their story is theirs** (the `storytelling` skill): what happens, and the ending, stay as
   they told it.
 
-### Always ask before
+### What is asked
 
-1. The look: the hero keyframe, from two or three directions.
-2. The reference sheet, before any video: nothing moves until the person says yes.
-3. The final, after they have seen the draft's motion.
+A short is made whole from the ask, as the `studio` skill's "A video" says: at most one question,
+the look, and none when the turn's state names a video style or the person said to just go.
+Show the story in a line and its beats with seconds in the message that starts the work, then
+make it through to the final without waiting.
 
-## The questions to ask first
+- **The look** is the one question: two or three hero keyframes in one pick, your recommendation
+  first. With a style already chosen, make one hero keyframe in it and go on.
+- **The reference sheet and the draft** are your own checks: look at them (`look: true`), fix
+  what is wrong, and go on to the final. Nothing moves before the sheet holds.
+- **After delivery** the person asks for changes: a new look, one take again, another length.
 
-Only what the person did not already say, one a turn, each with your pick:
+Where the person says they want to direct each step, ask before each of these instead: the look,
+the reference sheet before any video, and the final after they have seen the draft's motion.
 
-| Question | Recommend |
+## What is decided, and said
+
+What the person did not already say is decided by you and stated in a line, never asked:
+
+| What | You decide |
 |---|---|
-| What happens, in a line, and how it ends | Write theirs back sharper, or offer three of your own |
-| How it looks | Show two or three hero keyframes instead of asking; the family references say which |
+| What happens, in a line, and how it ends | Theirs written back sharper, or your own where they gave only a subject |
+| How it looks | The one question, or the chosen style; the family references say which |
 | The shape and the length | Vertical 9:16 for a feed; 20 to 30 seconds for a story, 6 to 15 for one explainer shot |
 | Sound | The video's own sound (ambience and effects), no music in the take; music or a voice laid after, only where they want one |
 
@@ -87,13 +96,13 @@ length.
 
 ## The order of work
 
-| Step | You do | The person sees and decides | Stored |
+| Step | You do | The person sees | Stored |
 |---|---|---|---|
-| 1. The idea | The story in a line and its beats with seconds | The line; the beats | Plan items |
-| 2. The look | Two or three hero keyframes | Which one, or one change | `@hero` in Look |
-| 3. The sheet | Cutouts, turnarounds, a clean plate, as the piece needs | The sheet: yes, or one change | Look entries |
-| 4. The draft | Each take at 480p, from the approved stills | Whether the motion is right | Drafts |
-| 5. The final | The same takes at 720p (1080p when asked) | The finished piece | Finals |
+| 1. The idea | The story in a line and its beats with seconds | The line and the beats, as the work starts | Plan items |
+| 2. The look | Two or three hero keyframes, or one in the chosen style | The pick, the one question | `@hero` in Look |
+| 3. The sheet | Cutouts, turnarounds, a clean plate, as the piece needs; you look at it | The sheet | Look entries |
+| 4. The draft | Each take at 480p, from the approved stills; you look at the motion | The draft | Drafts |
+| 5. The final | The same takes at 720p (1080p when asked) | The finished piece; changes after | Finals |
 | 6. Finishing | Callouts, a voice, music, the cut of several takes | The delivery | The piece |
 
 Keep `update_plan(items)` current with these steps, and mark `active` the one the person's
@@ -113,7 +122,7 @@ reference has the look in words.
 From the hero keyframe, as the piece needs them: each recurring subject cut out on a
 transparent background, so it never melts into the scene when it moves; a turnaround on flat
 neutral gray for a character seen from more than one side; the place again with nobody in it.
-Show the sheet together, ask once, and make no video before the yes. A single shot made from
+Show the sheet together, look at it, and make no video before it holds. A single shot made from
 its first frame needs only the hero keyframe. [references/sheet.md](references/sheet.md) has
 each recipe.
 
@@ -134,9 +143,9 @@ settings.
 
 ## Step 5: draft, then final
 
-Draft every take at 480p first, so the person sees the motion in a few minutes rather than
-waiting for the full picture. Look at it (`look: true`), show it, and say in a line what to
-watch for. Change one thing a retake. Once the motion is right, make the final at 720p with
+Draft every take at 480p first, so the motion is seen in a few minutes rather than after the
+full picture. Look at it (`look: true`), show it, and say in a line what it shows. Change one
+thing a retake. Once the motion is right, make the final at 720p with
 the same prompt and stills; 1080p only when they ask. The final is a new generation, so its
 motion can differ from the draft's: look at it before you show it.
 

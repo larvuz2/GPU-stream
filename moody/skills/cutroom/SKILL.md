@@ -75,7 +75,8 @@ Answer what it can do from here, without starting an engine; the sections below 
   voice, and effects. Each note is one command, and takes under a second. Videos and pictures of
   any size, frame rate, or color standard sit together in one edit.
 - **Shows a glimpse first**: every cut is made small and quick, shown, and made in full only when
-  the person says it is right.
+  the person says it is right, except a video of about a minute or less made whole from the ask,
+  which is rendered in full and delivered.
 - **Draws motion-graphics videos** with no footage, in a style made for the video, every piece
   landing on the word of the voice that names it (`cutroom motion`): the `motion` skill has the recipe.
 - **Where:** a machine on `cpu`. Your workspace
@@ -127,6 +128,11 @@ HyperFrames' (`hyperframes`), where the person has switched it on.
 Checkpoints, always asked first: any generated voice, music, or picture, every cut made in full (the person has seen its glimpse and
 heard its minutes), replacing a version the person approved, and anything that leaves the
 studio. Nothing is posted unless the person asks for a post (`social_post`).
+
+A video of about a minute or less made whole from the ask (the `studio` skill's "A video") skips
+these, all but the last two: its one voice and one score are chosen, not asked, its glimpse is
+your own check, and it is rendered in full and delivered without "Assemble?" or "Render it in
+full?"; the person asks for changes after.
 
 ## A glimpse before the cut
 

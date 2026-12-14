@@ -41,6 +41,7 @@ const STILL_CARD: Card = {
   frozen: true,
   instant: false,
   upload: null,
+  attachments: null,
   hold: () => undefined,
   sounds: new Set(),
   words: () => '',

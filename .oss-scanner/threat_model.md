@@ -183,14 +183,17 @@
   Moody's beyond the studio page's own origin, as with any model the generators return.
 - Moody's catalog of video styles (`moody/control/styles.py`, its bundled copy `video_styles.json`; the migration
   `20261221000000_video_styles.sql`; the agent's `video_styles`; the `style` field of `POST /v1/projects` and of
-  `POST /v1/guest/replies`): every style Moody can make, each with an example film, partly third-party (the code
+  `POST /v1/guest/replies`; a `style_picker` card's answer on `POST /v1/projects/{id}/messages`): every style Moody can make, each with an example film, partly third-party (the code
   films of cpp-3d-styles, MIT). The agent's lookup reads only the copy carried on the image and only reads: its
   words are matched in memory (at most 200 characters), and a filter naming a group or a value the catalog has not
   is a 400. A `style` sent to either route is looked up in that copy (`styles.by_id`) and refused with a 400 unless
   it is a style there, before anything is made or a model is asked; only the catalog's own id is stored
   (`projects.video_style`, `guest_replies.video_style`, both also held to the catalog's id form by a check), and it
   reaches a model only as the catalog's own sentence for that style (`styles.first_turn`), never as the caller's
-  text. A claimed guest reply hands its style to the project that claims it, under the claim's own rules. The table
+  text. A message that locks a `style_picker` card sets the style of the caller's own project the same way: the
+  picked id is looked up (`Sessions.chosen_style`) and a style the catalog lacks is a 400, while a style of the
+  person's own stores nothing. A claimed guest reply hands its style to the project that claims it, under the
+  claim's own rules. The table
   `video_styles` has row-level security on with no policy, and its functions (`moody_video_styles_search`,
   `moody_video_style_words`) and the guest admission that takes the style (`moody_guest_admit`) are executable by
   the service role alone, so a browser's keys reach none of them. The Storage bucket `styles` is public, so anyone

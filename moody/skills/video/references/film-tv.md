@@ -6,17 +6,33 @@
 
 # Film & TV
 
-A story told in scenes: a short film, a pilot or an episode, a trailer, a proof of concept. It is
-generated shot by shot from a library of characters and places, and cut in the Cut Room. The
-production itself is the `movie` skill, unchanged; this file is how such a project opens and
-what you learn before that skill takes over. A mini film (a photoreal short of under a minute
-with a twist, for a feed or for the person's app) is the `minifilm` skill's from its first
-story: open it in place of this file's steps.
+A story told in scenes. Under about a minute it is made whole on its own road: a mini film or a
+short drama by the `cinematic` skill, an animated story by the `animated-short` skill. Longer
+work (a short film of minutes, a pilot or an episode, a trailer, a proof of concept) is
+generated shot by shot from a library of characters and places by the `movie` skill, unchanged,
+and cut in the Cut Room; this file is how it opens and what you learn before that skill takes
+over.
 
 ## The opening card
 
-The first thing that decides the work is where the story comes from. Say one line ("Let's make
-it. First, where does the story come from?") and show:
+A short story, under about a minute, is made on its road with no card: a mini film or a short
+drama is the `cinematic` skill's (the look is photoreal), an animated story the
+`animated-short` skill's.
+
+Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
+is its look, material they brought, or "just make it"), there is no card: say in one line what
+you are making and start, with the words shown. Otherwise one line and the `style_picker` card
+(the `cards` skill has its fields), holding four to eight styles from `video_styles` that fit
+their subject; that is the one question. Length, frame, platform, and audience are decided from
+the ask and said, never asked.
+
+A longer film (a short film of minutes, a pilot, an episode, a trailer) goes to the `movie`
+skill after the style: its first question is where the story comes from, below.
+
+## Longer work: where the story comes from
+
+A film of more than about a minute asks this first, where their words do not already say it,
+with one line ("Let's make it. First, where does the story come from?"):
 
 ```json
 {
@@ -43,11 +59,11 @@ are the idea: go on from them.
 
 Each is one turn, and each is easy to answer. Skip what they already said.
 
-1. **The story**, from the opening: a logline they chose.
+1. **The story**, from its first question: a logline they chose.
 2. **The main characters.** Propose the cast the story needs, two to four people, each with a
    name, an age, one sentence of how they look, and what they want. Ask "Is this the cast?"
    with "Yes, this cast", "Change someone", "Add or remove a character", and recommend yours.
-3. **The art style**, shown. Hand `art-direction` the story, the cast, and the aspect ratio, and
+3. **The art style**, unless the opening settled it, shown. Hand `art-direction` the story, the cast, and the aspect ratio, and
    show its three style frames on a card to pick from. A style they describe in words is
    confirmed with one frame. The `movie` skill has both.
 4. **The size of the film**, on one card whose controls open on what you would choose for this

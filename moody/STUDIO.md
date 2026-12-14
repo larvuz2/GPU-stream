@@ -47,9 +47,11 @@ by its kind").
 A project is of one of twelve disciplines (`catalog.json`,
 `disciplines`), the first being **Media**, which is video of every kind: film
 and television, social media, vertical shows, commercials, music videos, and
-education. A video opens on the card that asks which kind it is, and the agent
-opens the conversation as that kind does: for a film, a script to bring or one
-to write together ("Contract: starting a project by its kind").
+education. A video asks no kind: the kind is read from the first message
+("Contract: starting a project by its kind"), and the agent opens with at most
+one question, the look, on a card of video styles, skipped where the project
+was started in a style or the person said to just go (`moody/skills/studio`,
+"A video").
 
 ## The film workflow (the first one built)
 
@@ -70,9 +72,13 @@ to write together ("Contract: starting a project by its kind").
    blocking a scene opens Blender. Engines of one project share its folder.
 
 The agent's craft knowledge is in skills. `moody/skills/video` is how a video
-starts by its kind: the card each kind opens with, what the agent has to learn
-before it makes anything, and the workflow each kind starts from, the one above
-for a story and footage edited by code for social and educational video.
+starts and which road it takes: a short video drawn in code in a look from the
+style catalog (`moody/skills/code-film`, `moody/skills/motion`; an explainer's
+default), generated and acted (`moody/skills/cinematic`), animated from
+generated pictures (`moody/skills/animated-short`), or footage edited by code;
+longer work, the workflow above, is `moody/skills/movie`'s. Its kind references
+hold what each kind decides, and its `references/parable.md` is the script
+format of an ad that teaches one idea before it sells.
 `moody/skills/architecture` is how a design starts by its kind and the order
 its work goes in: the brief, the idea as generated pictures before any engine,
 the sizes in numbers, then the drawing (`moody/skills/cadcraft`), the model,
@@ -87,16 +93,17 @@ scores; a story the person brings stays theirs.
 `moody/skills/movie` is the production
 before the edit: the opening questions (the story, the main characters, the art
 style), the library, prompting with references, animation tests, and the shots,
-all of it generated with no engine running. `moody/skills/cinematic` is the
-other way to the same film: a story acted in chunks, each one generation as
-long as its beat needs, with the cast, the places, and the voices kept in the
-library and named in every prompt, and a realistic storyboard grid approved
-before a take is made. `moody/skills/cutroom` is the
+all of it generated with no engine running, for work over about a minute.
+`moody/skills/cinematic` is a generated, photoreal, acted film in two ways:
+short shots with subtitles, a still a shot and a clip from every still, cut by
+`cutroom minifilm`; and long takes, a story acted in chunks with dialogue, each
+one generation as long as its beat needs, with the cast, the places, and the
+voices kept in the library and named in every prompt. `moody/skills/cutroom` is the
 edit, by the Cut Room's commands, and the point at which the first engine
 starts; `moody/skills/filmcraft` is what a timeline adds to it, mapped to
 FilmCraft's commands. `moody/skills/motion` is a motion-graphics video drawn
 in code on the Cut Room from an idea, a script, or a voice-over, in a style
-made for the video or one of seven ready-made ones, with the plan the person approves before anything is drawn. How a production runs across engines and subagents is a
+made for the video or one of seven ready-made ones, with the plan settled before anything is drawn. How a production runs across engines and subagents is a
 skill of its own, offered to every project (`moody/skills/studio`), as is how
 to answer with an interactive card (`moody/skills/cards`). Beside them are
 skills taken from Anthropic's skills repository, vendored unmodified under
@@ -814,7 +821,8 @@ Project  {id, name, discipline, format, pinned, created_at, updated_at,
           unreal_handover: UnrealHandover | null: the Unreal project's last switch of machines
           (20261220000000_unreal_handover.sql), null on a database before that migration,
           style: string, the id of the video style it was started in (`projects.video_style`,
-          20261221000000_video_styles.sql), or "" for none
+          20261221000000_video_styles.sql), or "" for none; a `style_picker` card's library pick
+          also sets it (`service.chosen_style`), and a style of the person's own does not
 UnrealHandover  {state: "saving" | "stopping" | "starting" | "opening" | "done" | "failed",
           to: "stream" | "board", from_engine_id, engine_id: string | null, tier, started,
           ended: string | null, error: string | null}: `to` is the picture the switch is toward,
@@ -1754,9 +1762,10 @@ for Media, in this order, Film & TV, Social Media, Vertical Shows,
 Commercials, Music Videos, Education, and Other; for Games, Three.js game,
 Unreal Engine game, World, and Game assets; for Architecture, Building,
 Interior, and Product. The kind decides how the
-agent opens and which default workflow it follows, so it is asked first, by
-the conversation itself. A discipline asks where the catalog gives it an
-`opening`, and the skill its `opening_skill` names (`video`, `games`,
+agent opens and which default workflow it follows. A discipline asks it first,
+by the conversation itself, where the catalog gives it an `opening` (Games and
+Architecture; Media asks none, so its kind is read from the first message by
+the naming below), and the skill its `opening_skill` names (`video`, `games`,
 `architecture`) opens each kind with a card of its own. A project keeps the
 format it was made with: one the catalog no longer lists (an older Games
 project's `Game`) is shown and named as it is, and only plays no game.
@@ -1812,11 +1821,12 @@ project's `Game`) is shown and named as it is, and only plays no game.
   its own. A file of any type goes into the library; the agent copies it to the engine that
   reads it (`engine_import`) and works on a copy, so what the person gave stays as it was.
 - **The agent opens each kind with a card of its own**, written by the
-  discipline's opening skill for that kind (`video`, `architecture`): where
-  the story comes from for Film & TV, the track for a music video, the
-  platform and the goal for social media, where the design starts for a
-  building, what there is of the room for an interior, how the thing is made
-  for a product. It
+  discipline's opening skill for that kind (`games`, `architecture`): where
+  the design starts for a building, what there is of the room for an
+  interior, how the thing is made for a product. A video's opening is one
+  card at most, the same for every kind: the look, as a pick of video styles,
+  skipped where a style is already chosen or the person said to just go; the
+  `video` skill's kind references write it under the same heading. It
   gathers what the work needs in as few, as easy answers as it can, and keeps
   the project moving: every turn ends on a next step it has already prepared
   or on one decision made easy.
@@ -2372,11 +2382,12 @@ names such an app; no kind's name is written in the page's code.
   is the page's check and picture, as `game_world`'s is, and says the piece
   is ready-made. Neither charges anything. The `games` skill looks on the
   shelf before it builds a model with `game_prop`.
-- **`video_styles {query?, filters?, id?}`** looks up Moody's catalog of video
-  styles (`styles.lookup`) in the copy carried on the image: up to three
+- **`video_styles {query?, filters?, id?, limit?}`** looks up Moody's catalog of
+  video styles (`styles.lookup`) in the copy carried on the image: up to three
   matches by words and filters (`visual`, `subject`, `mood`, `color`,
   `simple`), or one by its id, each with its name, line, the skill that makes
-  it, and a code film's recipe. A filter that names nothing is a 400. It only
+  it, and a code film's recipe. `limit` asks for as many as eight, to fill a
+  `style_picker` card; more than three come without their recipes. A filter that names nothing is a 400. It only
   reads. A project started from a style (`style` on `POST /v1/projects`, or
   the guest reply it claims) has the style's sentence on its first turn in
   place of the kind's opening card (`styles.first_turn`), and every turn's

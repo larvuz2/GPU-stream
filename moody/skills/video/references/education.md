@@ -41,45 +41,34 @@ and subtitled. This is a starting point, and the person's own rules replace any 
 
 ## The opening card
 
-What they have to show decides how the video is built. One line ("An explainer. What do we have
-to show?"), then one card that asks and, where they have a recording, takes it:
+An explainer with nothing to show is drawn in code, the default: motion graphics (the `motion`
+skill: a whiteboard sketch, a chart story, a map story, bold words) or a 3D film drawn in code
+(the `code-film` skill). A recording they attached or named is cut to the narration by code, as
+below.
 
-```json
-{
-  "title": "What do we have to show?",
-  "components": {"type": "stack", "children": [
-    {"type": "pick", "id": "material", "columns": 3, "options": [
-      {"value": "recording", "label": "I have a recording", "note": "A screen, a game, or the real thing", "icon": ["111111111111", "100000000001", "100010000001", "100011000001", "100011100001", "100011000001", "100010000001", "100000000001", "111111111111", "000001100000", "000111111000", "000000000000"]},
-      {"value": "notes", "label": "I have notes", "note": "A script, or what each part shows", "icon": ["000000000000", "011111111110", "010000000010", "010111111010", "010000000010", "010111111010", "010000000010", "010111100010", "010000000010", "011111111110", "000000000000", "000000000000"]},
-      {"value": "topic", "label": "Just the topic", "note": "We find the pictures together", "icon": ["000011110000", "000100001000", "001000000100", "001000000100", "001000000100", "000100001000", "000010010000", "000010010000", "000011110000", "000000000000", "000011110000", "000001100000"]}]},
-    {"type": "upload", "id": "footage", "label": "Drop the recording here", "accept": "video", "section": "Footage",
-     "when": {"material": "recording"}},
-    {"type": "field", "id": "link", "label": "Or paste a link to it", "when": {"material": "recording"}}]},
-  "submit": "Start",
-  "waits": true
-}
-```
+Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
+is its look, material they brought, or "just make it"), there is no card: say in one line what
+you are making and start, with the words shown. Otherwise one line and the `style_picker` card
+(the `cards` skill has its fields), holding four to eight styles from `video_styles` that fit
+their subject; that is the one question. Length, frame, platform, and audience are decided from
+the ask and said, never asked.
 
-It answers with `material`, and for a recording with `footage` (the library entry the file
-became, `{"tag", "name", "kind"}`, or null) and `link` (their words, or empty).
+The script is written from the topic, their notes, or the recording, and shown in the message
+that starts the work: one idea, a sentence a part, its first sentence the question the video
+answers.
 
-| The answer | Your next turn |
-|---|---|
-| `recording` | Go on with the file or the link. A link is fetched by the engine where its skill says it can; where it cannot, ask for the file. Ask in the same turn for a note of what each part shows, if they have one: a sentence a clip is enough, and the script is written from it. |
-| `notes` | Ask them to paste the notes, then ask whether there is footage to go with them. |
-| `topic` | Ask for it in one line, and offer three videos it could be, each one idea with a title. The pictures are then recorded by them, or generated (the `movie` skill), or drawn as an animated explainer with no footage (the `motion` skill: a whiteboard sketch, a chart story, a map story). |
+## What to decide, in order
 
-## What to learn, in order
+Each is yours, said in a line, and the person changes any of them once they see the video.
 
-1. **The material**, from the opening.
-2. **The one idea.** From the recording and the notes, offer three videos it could be, each a
-   title that says what changed or how it works ("How you pick your next map", "We reworked how
-   chests open"). One idea a video: a second idea is a second video.
-3. **Who it talks to, and where it posts.** Decide both from what they said (developer to
-   developer on a forum, a teacher to beginners on a video site) and say so. Ask only when it
-   is open.
-4. **The voice**, by ear: the script's first line in three voices on a card whose tiles play
-   (the `sound` subagent makes them), or their own recorded narration, uploaded.
+1. **The material**, from their words and what they attached.
+2. **The one idea**: from the topic, the recording, and the notes, the strongest video it could
+   be, with a title that says what changed or how it works ("How you pick your next map", "We
+   reworked how chests open"). One idea a video: a second idea is a second video.
+3. **Who it talks to, and where it posts**, from what they said (developer to developer on a
+   forum, a teacher to beginners on a video site).
+4. **The voice**: one, chosen by you, calm and plain; or their own recorded narration, uploaded.
+   Another voice is offered with the finished video.
 5. **The opening and the close**, once, for a series: how every video starts and ends, so the
    series is recognized in its first seconds.
 
@@ -115,17 +104,17 @@ with the `motion` skill keeps that skill's rules instead: vertical, and as long 
 |---|---|---|---|
 | 1. Bring it in | Start the engine the state names, the first engine of the project, when there is a recording to map. `engine_import` copies it in | You | Nothing |
 | 2. Map it | A frame for every second with its time, the cuts, and whether anyone speaks | The engine's operator | Nothing |
-| 3. Outline | The idea as four to eight parts: what is shown (which seconds of the recording, at what speed) and the one sentence said over it | You | The outline |
-| 4. Script and voice | The narration written, generated, and mastered before the cut, because the voice sets the video's length and the footage is fitted to it | You write; `sound` generates; the operator masters | The voice, by ear |
+| 3. Outline | The idea as four to eight parts: what is shown (which seconds of the recording, at what speed) and the one sentence said over it, shown in full before it is voiced | You | Nothing; they change it after if they want |
+| 4. Script and voice | The narration written, generated, and mastered before the cut, because the voice sets the video's length and the footage is fitted to it | You write and choose the voice; `sound` generates; the operator masters | Nothing |
 | 5. Cut | The parts at their speeds under the voice; a subtitle a sentence, clear of anything the recording shows at the bottom; the headline thrown on screen word by word as it is said; quiet music | The operator | Nothing |
 | 6. Check | Every sentence is on screen with the picture it names; text can be read; no swear word is heard or shown; the levels | The operator, then you with `preview` and `look: true` | Nothing |
-| 7. Show | `preview` with a `version`, the words to post beside it, and what to judge by ear | You | Approval of the horizontal cut, and what to change |
+| 7. Show | `preview` with a `version`, the words to post beside it, and what to judge by ear | You | What to change |
 | 8. Vertical | The approved cut reframed to 9:16 | The operator | Approval |
 
 The engine's own skill (`cutroom` or `hyperframes`, whichever the state names) has the commands
-of steps 2 and 4 to 8. In the Cut Room, step 5 is made twice: as a glimpse, small and quick,
-which the person sees first, and in full with its check once they say the glimpse is right (the
-`cutroom` skill's "A glimpse before the cut").
+of steps 2 and 4 to 8. A video under a minute is cut in full and checked at once, and delivered;
+a longer one is glimpsed first, small and quick, and made in full once the person says the
+glimpse is right (the `cutroom` skill's "A glimpse before the cut").
 
 ### The outline and the script
 
@@ -183,8 +172,8 @@ the video ends with. Write it in the language of the place it posts.
 
 ## The person's decisions
 
-The idea, the outline, the voice, the opening of a series, the horizontal cut by ear, the
-vertical version after it, cloning a voice, and every post.
+What to change once they have seen it (the idea, a line, the voice), the opening of a series,
+the vertical version after the horizontal one, cloning a voice, and every post.
 
 ## Time
 

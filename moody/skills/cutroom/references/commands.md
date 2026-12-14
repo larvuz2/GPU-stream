@@ -587,7 +587,8 @@ A mini film is a vertical short, 1080 by 1920 at 24 fps and 10 to 90 s long, cut
 generated clips, each made from its still, with short spoken lines as subtitles. `RUN` is its
 folder: `plan.json`, `refs/cast.png`, `shots/sNN.png`, `clips/sNN.mp4` for every shot that is
 not a still, `vo/sNN.wav` for every shot with a line, and the score the plan names. Nothing here
-generates or spends; the `minifilm` skill makes the pictures, takes, and score first.
+generates or spends; the `cinematic` skill's short shots make the pictures, takes, and score
+first.
 
 | Subcommand | Meaning |
 |---|---|

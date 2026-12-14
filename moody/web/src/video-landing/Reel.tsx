@@ -25,7 +25,8 @@
  */
 import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from 'react';
 import { Pause, Play, Volume2, VolumeX, WandSparkles } from 'lucide-react';
-import { mayAutoplay, playOnly, REEL_ATTRIBUTE } from './playback';
+import { mayAutoplay } from '../lib/autoplay';
+import { playOnly, REEL_ATTRIBUTE } from './playback';
 import { clock, findStyle, posterSrc, videoSrc, type ExampleVideo } from './page';
 
 /** What a video element is doing, as its button shows it. */

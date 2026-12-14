@@ -1,0 +1,133 @@
+<!--
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+
+# The story
+
+How a film's story is found and written down: as shots and lines for short shots, as a premise
+and chunks for long takes. The `storytelling` skill's rules hold in both (the question opened
+at once and answered at the end, setups paid off), and a story the person brings stays theirs:
+what happens and their lines stay as they wrote them, sharpened only where they left a gap.
+
+Write one film, not a menu: from their ask, find a few stories in your head that differ in place
+and feeling, and write the strongest one out. The person sees the film itself, shown in the
+message that starts the work, and changes it, or asks for another story, after it is made (or,
+in longer work, at the story's checkpoint).
+
+## Short shots
+
+### The shape
+
+Five parts, in this order, in the shots the length allows:
+
+| They ask for | Shots | Lines |
+|---|---|---|
+| About 15 seconds | 5 or 6, one a part, the last line on the last shot | 1 or 2 |
+| About 30 seconds | 9 to 11, one fewer in each of the open, the meeting, and the answer | 2 to 4 |
+| A minute, or no length | 12 to 16, as below | 4 to 8 |
+
+1. **The cold open** (2 or 3 shots, no words). Someone small inside a big moment, shown before
+   the viewer knows who they are: a hand counting change, a face in a rain-streaked window. The
+   viewer should want to know who this is within two seconds. No title, no intro.
+2. **The meeting** (3 or 4 shots, a line or two). Two people and one plain act of kindness or
+   one plain conflict.
+3. **The object** (a close-up, early). One thing the film hangs on: a coat, a key, a slice of
+   pie, a folded drawing. It comes back at the end, so show it clearly the first time.
+4. **The turn of time or place** (1 or 2 shots). An empty chair, a wall of photographs older
+   each time, or a small italic time card ("thirty years later"). The same place, older faces:
+   that is what the cast sheet's two ages are for.
+5. **The answer** (4 or 5 shots, then the last line). The first moment again with the roles
+   reversed: the same object, often the same words. The last line is a callback or a single
+   word that changes everything, then a held picture while the score ends. No moral, nothing
+   explained.
+
+A film without a jump in time keeps the same parts: the turn is a reveal instead (what was in
+the box, who the stranger is), and the answer is what the first person does once they know.
+
+Stories of this kind, as examples to take the shape from, never beat for beat: a lighthouse
+keeper lends a stranded swimmer his only coat, and forty years on a coast guard officer in that
+coat brings the old keeper in from a storm; a watchmaker refuses to fix a cheap watch a nervous
+young man brings in, and at the end we learn it was his own, sold when he was that young man.
+
+### Rules
+
+- **Lines are few and short**, each under eight words, in plain speech.
+- **A line never sits on its speaker's mouth.** Write it on a shot of the listener's face, of
+  hands, of the object, or of a wide view where the mouth is small: `"line": {"who": "cook",
+  "text": "..."}` on that shot.
+- **Children act; adults speak.** A child has no lines; a hand held out, or a look, says it.
+- **One place, or two at most; two to four people.** Rain, night, low sun, and lamplight look
+  rich on screen.
+- **Every shot is one picture you can say in two sentences, and one thing that moves in it**:
+  who, where, the light, the framing (close on a face, hands only, from behind, a wide view, in
+  a mirror), and its one small motion. A shot with nobody in it moves through what is in it:
+  rain on the glass, a page lifting, steam, a curtain, the light of a passing car. Only the
+  last picture may be a still (`"still": true`, with a `move`).
+- **Every jump in time has a card.** A flashback opens on a small italic card ("forty years
+  earlier") and the return on another ("now"), a jump forward on one ("twenty years later").
+  The film never opens on a card: a film that starts in the past marks only its return.
+- **Two ages of one person share the same marks**, written the same way in both descriptions.
+- **Length**: shots of 2 to 4 seconds; a shot with a line runs as long as the line plus a
+  breath; the last picture holds 3 to 6 seconds, the shorter in a shorter film.
+
+### A worked film, as the person sees it
+
+THE EXTRA SLICE. 14 shots, about 48 seconds.
+
+```text
+1  Rain on a diner window at night; behind it a girl, about 15, bent over a textbook at the counter. Rain runs down the glass.
+2  Close on her hand counting coins next to an empty plate. Not enough; her fingers stop.
+3  The cook, a big man in his fifties with a burn scar on his left wrist, sets down a slice of pie.
+   Line, over her face: COOK "Kitchen made too much."
+4  She looks at the pie, then at him. A small smile.
+5  Close on a napkin: she draws the diner in pencil and leaves it under the plate.
+6  The wall above the grill, napkin drawings pinned in rows, one stirring in the fan's draft.
+7  Card: "twenty years later". The same wall, the drawings yellowed, half the stools stacked on the counter; dust turns in the lamplight.
+8  The cook, now in his seventies, the same scar, wipes the empty counter.
+9  The bell over the door; a woman in a gray coat steps out of the rain.
+10 Close on his face as he recognizes her.
+   Line, over his face: WOMAN "Still open?"
+11 Her hands set a folded paper and a pencil drawing on the counter.
+12 Close on the cook's scarred hand unfolding the paper.
+   Line, over his hands: WOMAN "Kitchen made too much again."
+13 His eyes fill. She sits down at the counter where she used to sit.
+14 The window, the rain, the two of them inside in the warm light; he pours her coffee. Title.
+```
+
+The film never says the diner was for sale: the stacked stools and the last line tell it. Show
+the film like this, with its running time, in the message that starts the cast, and go on.
+Asked for about 15 seconds, the same story is six shots: 2, 3, 7, 10, 12, and 14.
+
+### A film for the person's app or product
+
+The film is a story, not an ad. Find the human moment the app makes possible (a message that
+finally gets through, a habit kept for a year), and tell it with people and an object, in the
+shape above. The app's screen never appears. Its name goes in the post's words and, if the
+person wants it, as the small `mark` at the bottom of every frame. Only their own name or
+brand.
+
+### The title
+
+Short and quiet, a phrase from inside the film: THE EXTRA SLICE, THE SPARE COAT, STILL OPEN.
+It goes in the post's words, and `"title": true` on the last shot sets it on screen.
+
+## Long takes
+
+1. **The shape**, decided from the ask and said in a line: vertical (a short drama for a phone,
+   9:16) or horizontal (a cinematic sequence, 16:9, or 21:9 for a wide scope look). Vertical
+   for a drama meant for a feed. Only in longer work is it a `pick` card with `instant`.
+2. **The premise in a line.** Their idea, written back sharper, or one of your own. A vertical
+   drama's premise names the hook (what the first three seconds show) and the last image. In
+   longer work, their idea with two sharper variations, or three premises, on one `pick` card.
+3. **The chunks.** Break the story into chunks, each with a beginning, a turn, and an end that
+   pulls into the next one. Write the list plainly, one line a chunk: where, who, what changes,
+   how many seconds, and its lines of dialogue. Give each chunk the length its beat needs: never
+   pad one toward 45 seconds, never squeeze a beat to fit. Where a scene holds, one long chunk
+   usually beats several short ones stitched. prompt.md ("Timing a chunk") has the timing.
+4. **Show it.** Under a minute, the chunk list and every line go in the message that starts the
+   cast. In longer work it is the first checkpoint: `ask_user` "Go with this plan", "Make it
+   shorter", "Change the story".
+
+Start `cast.md` (casting.md, "The cast list") with the premise, the shape, and the chunk list.

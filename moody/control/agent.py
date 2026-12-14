@@ -890,9 +890,9 @@ def system_prompt(
     opening = discipline.get("opening_skill")
     first_turn = (
         f"""
-- A project begins with its kind, which its state names. On its first turn the state holds that kind's opening
-  card: answer at once, yourself, with a line and that card in place of questions in words. The `{opening}`
-  skill holds what follows; open it when the work goes past the card."""
+- Where a project's state names its kind, the first turn's state holds that kind's opening: answer at once,
+  yourself, as it says, with a line and its card in place of questions in words, or with the work itself where it
+  asks nothing. The `{opening}` skill holds what follows; open it when the work goes past the opening."""
         if opening and opening in skills
         else ""
     )
@@ -1291,6 +1291,36 @@ ARTIFACT_MARK = "artifact"
 ARTIFACT_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 ARTIFACT_NAME_CHARACTERS = TAG_CHARACTERS
 ARTIFACT_BYTES = MEGABYTE
+
+
+def picked_style_line(title: str, answer: dict[str, Any] | None) -> str | None:
+    """The line a turn's words gain for a card's style picker answered (`genui.style_answer`), or nothing for none.
+
+    A style of the library is named from the catalog (`styles.by_id`), with
+    the skill that makes it, and is by then the project's video style
+    (`Sessions.chosen_style`), so the agent can go straight to work in it. A
+    style of the person's own is their line, with the pictures they attached,
+    which the message lists after it. `title` is the card's title as JSON.
+    """
+    if answer is None:
+        return None
+    if answer.get("own") is True:
+        said = answer.get("line")
+        words = " ".join(said.split())[:300] if isinstance(said, str) else ""
+        described = f", described as {json.dumps(words)}" if words else ""
+        return (
+            f"[The person chose a style of their own on the card {title} rather than one of the style library's{described}. "
+            "Any picture attached to this message shows it: look at it before you decide how to make the video]"
+        )
+    style = styles.by_id(answer.get("id") or "")
+    if style is None:
+        return None
+    ready = f", its ready-made style `{style['style']}`" if style.get("style") else ""
+    return (
+        f"[The person picked the video style {json.dumps(style['name'])} ({style['id']}) on the card {title}; it is now "
+        f"the project's video style. It is made with the `{style['skill']}` skill{ready}; video_styles with id "
+        f"{style['id']} gives its details]"
+    )
 
 
 def artifact_description(catalog: genui.UiCatalog) -> str:
@@ -1816,7 +1846,8 @@ TOOLS = [
         "mini film, the 3D cutaway short, and 600+ films drawn in 3D by C++ code (the code-film skill). Returns up to "
         "three matches, or one by its id, each with its name, its line, the skill that makes it, and for a code film "
         "its recipe. Search in a few words of the look or the subject (\"rain at night\", \"map of a voyage\"), narrow "
-        "with filters, then open the skill it names.",
+        "with filters, then open the skill it names. To let the person choose, ask for up to 8 with `limit` and show "
+        "their ids on a `style_picker` card (show_ui); more than three come without their recipes.",
         {
             "query": {"type": "string", "description": "A few words of the look or the subject, like rain at night or glass."},
             "filters": {
@@ -1833,6 +1864,12 @@ TOOLS = [
                 },
             },
             "id": {"type": "string", "description": "A style's id, like cf-503 or mo-map, to read that style alone."},
+            "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": styles.MOST,
+                "description": "How many matches to answer, 3 unless given; up to 8 to fill a `style_picker` card.",
+            },
         },
         [],
         activity="searching", reads=True,
@@ -4127,7 +4164,9 @@ class Agent:
         Where the message locks in an interactive card, a line after the
         person's words says which card and with which values; a pick on the
         card of Unreal templates (`tool_unreal_templates`) is said as the
-        template's id with the call it asks for. Where it attaches files, they are listed after that, and the pictures of the
+        template's id with the call it asks for, and the answer of a style
+        picker as the style picked or the person's own (`picked_style_line`).
+        Where it attaches files, they are listed after that, and the pictures of the
         first few images follow before the state (`attached`). A session that
         begins now, in a project whose log already has turns, is first told
         what was said in them (`recap`); a project's first turn is handed,
@@ -4149,6 +4188,8 @@ class Agent:
                 line = f"[The person chose this project's kind on the card {title}: {turn.project['format']}]"
             elif card.get("kind") == UNREAL_TEMPLATES_KIND and isinstance(picked, str):
                 line = f"[The person picked the template {json.dumps(picked)} on the card {title}: call unreal_new with it now]"
+            elif (styled := picked_style_line(title, genui.style_answer(card, value))) is not None:
+                line = styled
             else:
                 line = f"[The person locked in the card {title} (ui_id {locked['ui_id']}) with these values: {json.dumps(locked.get('value'))}]"
             words = "\n\n".join(filter(None, (words, line)))
@@ -4167,10 +4208,11 @@ class Agent:
         return [*blocks, {"type": "text", "text": f"<project_state>\n{state}\n</project_state>"}]
 
     def opening(self, turn: Turn) -> str:
-        """What a project's first turn is handed of its kind's opening: that kind's card, as its reference writes it.
+        """What a project's first turn is handed of its kind's opening: that kind's section, as its reference writes it.
 
-        The first answer to a project opened by its kind is a line and that
-        kind's card. Sending the agent to open the discipline's opening skill
+        The first answer to a project opened by its kind is what that section
+        says: a line and the kind's card, or, for a kind that asks nothing
+        (a short video whose look is settled), the work itself. Sending the agent to open the discipline's opening skill
         and then the kind's reference for it would put two to four requests
         of the model, each with its thinking, before the person sees a word,
         so the state carries the card's section (`definitions.opening_card`)
@@ -4189,8 +4231,9 @@ class Agent:
         if not card:
             return ""
         return (
-            f"The opening card of this kind, from the `{skill.name}` skill's references/{kind_reference(project['format'])}. "
-            "Your first reply is one line and this card, fitted to their words, unless their message already answers it:\n"
+            f"The opening of this kind, from the `{skill.name}` skill's references/{kind_reference(project['format'])}. "
+            "Your first reply follows it, fitted to their words: one line and its card, or the work itself where it asks "
+            "nothing or their message already answers it:\n"
             f"{card}"
         )
 
@@ -6601,9 +6644,9 @@ class Agent:
         )
 
     def tool_video_styles(
-        self, turn: Turn, query: str = "", filters: dict[str, Any] | None = None, id: str = ""
+        self, turn: Turn, query: str = "", filters: dict[str, Any] | None = None, id: str = "", limit: int = styles.USUAL
     ) -> Result:
-        """Moody's catalog of video styles looked up (`styles.lookup`): one style by its id, or up to three by words and filters.
+        """Moody's catalog of video styles looked up (`styles.lookup`): one style by its id, or up to `limit` by words and filters.
 
         The lookup reads the catalog bundled beside this module, so it asks
         nothing of the database and answers on any deployment.
@@ -6612,7 +6655,7 @@ class Agent:
             Refused: 400 for a filter that names a group or a value the catalog has not.
         """
         try:
-            found = styles.lookup(query, filters, id)
+            found = styles.lookup(query, filters, id, limit)
         except ValueError as error:
             raise Refused(400, str(error)) from None
         names = ", ".join(style["name"] for style in found["styles"]) or "none"

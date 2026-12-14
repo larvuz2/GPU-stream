@@ -656,8 +656,16 @@ export function Workspace(props: WorkspaceProps) {
             onChoose={data.send}
             onApprove={data.approve}
             onLimits={props.onLimits}
-            onLock={async (ui, value) => {
-              await data.send(describeAnswer(ui, value), { ui_id: ui.ui_id, value });
+            onLock={async (ui, value, attached) => {
+              // An answer that carries the files being attached sends those in the library, as the composer does.
+              const carried = attached === true ? attaching.items.filter((item) => item.asset !== null) : [];
+              await data.send(
+                describeAnswer(ui, value),
+                { ui_id: ui.ui_id, value },
+                undefined,
+                carried.flatMap((item) => (item.asset === null ? [] : [item.asset.id])),
+              );
+              attaching.clear(carried.map((item) => item.key));
               if (ui.sets !== undefined) {
                 // The answer changed the project itself (its kind), which the header and the sidebar show.
                 client
@@ -669,6 +677,7 @@ export function Workspace(props: WorkspaceProps) {
               }
             }}
             onUpload={upload}
+            attachments={attaching}
             onSuggest={setDraft}
             onPlay={
               game === null

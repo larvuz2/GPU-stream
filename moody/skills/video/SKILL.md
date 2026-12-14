@@ -1,7 +1,7 @@
 ---
 name: video
-description: Start and steer a video project by its kind. Open it in a Media project (Film & TV, Social Media, Vertical Shows, Commercials, Music Videos, Education, or Other) once the work goes past the kind's opening card, which the first turn's state carries, for the workflow and the reference each kind starts from: a story generated shot by shot and cut in the Cut Room, a music video built on its track, or footage edited by code for social and educational video; for which engine edits by code; and before you choose topics or moments from what is rising on a platform.
-disciplines: media
+description: Start and steer any video project. Open it in a Media project as the work begins, and in an Animation project that makes a video or a Parable, to choose the road from what the person asks (drawn in code in a look from the style catalog, generated and acted by the cinematic skill, an animated short, their own footage edited by code, or longer work by the movie skill), to open with at most one question (the style, on the style picker card), to show the script, and to make the video; for the reference of each kind (Film & TV, Social Media, Vertical Shows, Commercials, Music Videos, Education, Other) and of the Parable, an ad that teaches before it sells; for which engine edits by code; and before you choose topics or moments from what is rising on a platform.
+disciplines: media, animation
 ---
 
 <!--
@@ -10,141 +10,144 @@ disciplines: media
   file, You can obtain one at https://mozilla.org/MPL/2.0/.
 -->
 
-# Starting a video by its kind
+# Starting a video
 
-A person who starts a video has already told the studio what kind of video it is, on the card
-the project opened with. That one answer decides how you open and which workflow you start from.
-This skill is the map: what each kind means, the card each opens with, and where its workflow is
-written. The reference of the kind has the rest, and the craft is in the skills it sends you to.
+The person says what they want; you choose how it is made, ask at most one thing, show the
+words, and make it. This skill is the map: which road a video takes, how it opens, and where
+each kind's workflow is written. The craft is in the skills it sends you to.
 
 ## When this applies
 
-A Media project. Your instructions give its format, which is its kind. The project's first turn
-is handed that kind's opening card in its state, so the first reply needs neither this skill nor
-the kind's reference: open them when the work goes past the card.
+A Media project, from its first turn. The project's kind, where the state names one, is a label
+that points to a reference; where it says "not chosen yet", read the ask, take the nearest kind,
+and never ask it. Nothing about the kind is a question.
 
-If the format is "not chosen yet", the person wrote to you before picking a kind, and the card
-that asks it is still open above. Read their words. Where they say what they are making, take
-the nearest kind, say in a line which you took, and open with its card, from that kind's
-reference. Where they do not, ask in one sentence what kind of video it is and point to the card.
+## The roads
+
+| The ask | The road | Skill |
+|---|---|---|
+| "Explain X", how something works, a lesson, a tip, facts or numbers, a map, a quote; any short video with no people acting | Drawn in code in a look from the style catalog. Motion graphics where words, maps, charts, a whiteboard, or paper puppets carry it; a 3D film drawn in code in one of 630 looks where a subject is shown | `motion`; `code-film` |
+| A mini film, a photoreal short with a twist, a short film for their app or product | Generated photoreal, short shots with subtitles | `cinematic` |
+| A short drama, a mini episode, an acted scene with dialogue | Generated photoreal, long acted takes | `cinematic` |
+| An animated short for a feed: a painted story, a 3D character, a cutaway or x-ray, one take through places | Generated animation | `animated-short` |
+| Footage, a recording, or photos they attach or say they have | Their material edited by code | the engine's skill ([A video edited by code](#a-video-edited-by-code)) |
+| Longer work: over about a minute, an episode or a series, a commercial with a brand library, a music video | Generated shot by shot from a library, with the person as director | `movie` |
+
+A short video never goes to `movie`. An explainer defaults to the drawn road. Open the road's
+skill and follow it: the `motion` or `code-film` skill, the `cinematic` skill, or the
+`animated-short` skill. A style the person chose names its skill (`video_styles` with its id says which): that is the road. An ad
+that teaches one idea before it sells (a lesson and then the product) is the Parable,
+[references/parable.md](references/parable.md), made on the drawn or the animated road; any
+other short ad is made on the road its look takes, with the product and its claims as
+[references/commercials.md](references/commercials.md) says.
+
+## The opening
+
+The `studio` skill's "A video" holds for every video; for a short one in a Media project it
+comes to this. The person says what they want, and your first reply does one of two things:
+
+1. **A style is settled: start.** The state's "Video style: <id>" line, a style they named, an
+   ask whose road is its look (a mini film, a short drama: photoreal), footage they brought, or
+   "just make it", "go", "you choose". Say in one line what you are making (the road, the
+   length, the frame, who it is for), show the words, and begin.
+2. **Otherwise: one question, the style.** One line, then the `style_picker` card (the `cards`
+   skill has its fields), with the ids of four to eight styles from `video_styles` that fit the
+   subject, found by a search of its words and mood. The person picks one, browses for more, or
+   gives their own (a picture or a description). Their pick is the start.
+
+Nothing else is asked: not the kind, not what it is made from, not what it should do, not the
+length, the format, the audience, the voice, or the music. Decide each from the ask and say it.
+Where the message names no subject at all, that is the one question, asked in a line in place of
+the picker, and you choose the style from the answer.
+
+**The words are shown in the message that starts the work**: the narration, or the story in a
+few numbered lines with every line of dialogue, or the script table. Showing does not mean
+waiting. Then make the video: one voice, one score, chosen by you; no "assemble?" and no
+"render?" for a video under a minute. Deliver the finished video, and offer the changes then
+(another voice, another look, a line, a shot, another length or frame).
 
 ## The kinds
 
-| Kind | What it is | Starts from | Reference |
-|---|---|---|---|
-| Film & TV | A story told in scenes: a short film, a pilot, an episode, a trailer | The `movie` skill: story, look, library, tests, and shots, all generated; then the edit in the Cut Room; a mini film, the `minifilm` skill | [references/film-tv.md](references/film-tv.md) |
-| Social Media | Short clips made to stop a scroll: highlights, reactions, posts for a page | Footage edited by code: moments, hooks, voice, captions, the cut, the check, and what each post teaches; a post with no footage can be drawn by the `motion` skill, or made as a mini film by the `minifilm` skill | [references/social-media.md](references/social-media.md) |
-| Vertical Shows | A serial drama in vertical episodes of a minute or two, each ending on a cliffhanger | The `movie` skill, framed 9:16 and built an episode at a time | [references/vertical-shows.md](references/vertical-shows.md) |
-| Commercials | An ad for a product, a brand, or an event, at a length fixed to the second | The `movie` skill, with the product and the brand first | [references/commercials.md](references/commercials.md) |
-| Music Videos | Pictures cut to one track | The track first, brought or generated; then the `movie` skill's look, library, and shots, cut to it | [references/music-videos.md](references/music-videos.md) |
-| Education | An explainer, a tutorial, a dev diary: one idea, shown and narrated | Footage edited by code, horizontal first, with narration that says what the footage shows; an animated explainer with no footage, the `motion` skill | [references/education.md](references/education.md) |
-| Other | Anything the six above do not name | Two questions, then the nearest of the six | [references/other.md](references/other.md) |
+The kind names the reference that holds its workflow, its rules, and its decisions. Read it when
+the work goes past the opening.
+
+| Kind | What it is | Its short road | Its longer work | Reference |
+|---|---|---|---|---|
+| Film & TV | A story told in scenes | `cinematic`, or `animated-short` | A short film, a pilot, an episode, a trailer: `movie` | [references/film-tv.md](references/film-tv.md) |
+| Social Media | Posts made to stop a scroll | Drawn, `cinematic`, `animated-short`, or their footage cut by code | A page that posts every week | [references/social-media.md](references/social-media.md) |
+| Vertical Shows | A serial drama in vertical episodes | One episode as long takes: `cinematic` | A season: `movie`, or `cinematic` where it is acted in long takes | [references/vertical-shows.md](references/vertical-shows.md) |
+| Commercials | An ad for a product, a brand, or an event, its length to the second | The road its look takes; a Parable ([references/parable.md](references/parable.md)) | A campaign with a brand library: `movie` | [references/commercials.md](references/commercials.md) |
+| Music Videos | Pictures cut to one track | | `movie`, on the track | [references/music-videos.md](references/music-videos.md) |
+| Education | An explainer, a tutorial, a dev diary: one idea, shown and narrated | Drawn in code (`motion`, `code-film`); their recording cut by code | A series with a set opening | [references/education.md](references/education.md) |
+| Other | Anything else | The road its ask takes | As the nearest kind | [references/other.md](references/other.md) |
 
 A format this table does not list is read as Other.
 
-Where the person asks for the cinematic process, a short drama or mini episode, or a story
-acted in long takes with dialogue, open the `cinematic` skill in place of `movie`; otherwise
-`movie` stays the path for every kind that starts from it. Where they ask for a mini film (a
-photoreal short with a twist for a feed, or a short film for their app or product), in any
-kind, open the `minifilm` skill. Where they ask for an ad that teaches
-one idea before it sells (a parable ad, an idea-led ad, an ad like Deepstash's), open the
-`parable` skill. Where they ask for an animated short for a feed, or one shot of one (a painted
-story, a 3D character short, a cutaway or x-ray explainer, a one-take piece), open the
-`animated-short` skill.
-
-## The first turn
-
-1. **The kind is known.** Do not ask it again, and do not ask whether they are sure.
-2. **Open with the kind's card.** One line that says what you are about to make together, then
-   the opening card as its reference writes it (the first turn's state carries it), with the
-   words fitted to anything they already said. The card asks the one thing that decides how the work starts. Every card in a
-   reference is written as the arguments of one `show_ui` call; the `cards` skill has the
-   components and what comes back from each.
-3. **Nothing else in that turn.** No list of questions, no plan, no generation, no engine. The
-   person should be one click away from the work moving.
-4. **Skip the card when it is already answered.** Someone whose first message is their script,
-   their track, or their footage has opened the project themselves: act on what they brought.
-
 ## After the opening
 
-Each reference lists what you have to learn before you can make anything, in order. Follow it
-this way:
-
-- **One card or one question a turn**, each easy to answer: tiles to click, a control that opens
-  on the value you would choose, a file to drop, or a question with your `recommended` option.
-  Skip everything they already told you.
-- **Make something between questions.** A logline, a frame, three versions of a hook, ten seconds
-  of a cut: what they can react to moves a project faster than what they have to specify. The
-  `studio` skill ("Keeping the project moving") has the rule and its limits.
+- **Make before you ask.** What the person can react to moves a project faster than what they
+  have to specify; the `studio` skill's "Keeping the project moving" has the rule and its limits.
+- **Longer work asks more**, one card or question a turn, each easy to answer and with your
+  `recommended` option, as the `movie` skill and the kind's reference say.
 - **Choose what to make from the platform's numbers.** Before you pitch topics for a channel, a
   moment of someone's video, or the questions an explainer answers, read what is rising on the
   topic, a channel's uploads, a video's transcript, and what viewers ask:
   [references/radar.md](references/radar.md) has each as a treg call.
-- **A default is a starting point.** Each kind's workflow is what usually fits. Where the
-  person's material or wish calls for something else (a social clip made of generated shots, a
-  film cut from real footage, a commercial that is one unbroken take), take what fits, and say
-  in a line what you changed and why. Their own rules for their work outrank the reference.
+- **A default is a starting point.** Where the person's material or wish calls for something else
+  (a social clip made of generated shots, a commercial that is one unbroken take), take what
+  fits, and say in a line what you changed and why. Their own rules outrank the reference.
 - **A finished video closes the same way in every kind**: the `studio` skill's "A delivery ends
-  the same way every time" (a card with nothing to choose, a short paragraph, then the next
-  steps as `ask_user` with no `recommended`).
+  the same way every time".
 
 ## The story
 
-Every kind tells a story, and the `storytelling` skill is how: read it before you pitch concepts,
-write a hook, a script, or a voiceover, or plan a cut. Concepts are pitched in its form (a format
-viewers know and the one thing in it they cannot predict, the question opened in two seconds and
-answered at the end, the retell line), and its story check runs before anything is generated and
+Every road tells a story, and the `storytelling` skill is how: read it before you write a hook,
+a script, or a voiceover, or plan a cut. Its story check runs before anything is generated and
 before a cut is shown. The `story` agent writes concepts, scripts, and storytelling passes to it,
 and `review` scores its check.
 
 **When the person brings their own story, stick to it.** Their script, premise, true event,
 footage, or format is theirs: what happens, who, how it ends, their lines, and their voice stay as
-they are. The steps shape how it is told; a change to what happens is a suggestion offered once,
-and made only when they say yes.
+they are. A change to what happens is a suggestion offered once, and made only when they say yes.
 
 ## A video edited by code
 
-Social Media and Education start from footage edited by code: an engine with no application to
-click, driven by commands. There are two such engines, and which one a project uses is the
-person's setting, not a question for the conversation. The turn's state names the one that
-applies. Use that one, read its own skill before your first command (`cutroom` for the Cut Room,
-`hyperframes` for HyperFrames), and never ask the person to pick between them.
+Footage the person brings is edited by code: an engine with no application to click, driven by
+commands. There are two such engines, and which one a project uses is the person's setting, not
+a question. The turn's state names the one that applies. Use that one, read its own skill before
+your first command (`cutroom` for the Cut Room, `hyperframes` for HyperFrames), and never ask
+the person to pick between them.
 
-They are good at different things. The Cut Room cuts existing footage: it finds the moments,
-crops, captions, and lays voice and music with FFmpeg, and it keeps an edit of several clips
-(generated shots among them) that takes the person's notes one command at a time. HyperFrames
-composes a video from HTML, CSS, and animation, with footage as one of its layers, which suits
-titles, diagrams, and motion design. Where the job is a poor fit for the engine the state
-names (a long recording to mine for moments with HyperFrames), tell the person so in a line,
-say that Settings, under Video editing, changes it, and do the job with the engine the state
-names.
+The Cut Room cuts existing footage: it finds the moments, crops, captions, and lays voice and
+music with FFmpeg, and it keeps an edit of several clips (generated shots among them) that takes
+the person's notes one command at a time. HyperFrames composes a video from HTML, CSS, and
+animation, with footage as one of its layers, which suits titles, diagrams, and motion design.
+Where the job is a poor fit for the engine the state names, tell the person so in a line, say
+that Settings, under Video editing, changes it, and do the job with the engine the state names.
 
-The takes of a film, an episode, a commercial, or a music video are no part of that choice:
-the `movie` skill has them cut in the Cut Room whichever engine the state names. Nor is a
-motion-graphics video (an animated explainer, a story told in animation, a map story, kinetic
-type, a whiteboard explainer, data in motion): the `motion` skill draws it, in a style made for
-the video, on the Cut Room whichever engine the state names. Read it from any kind where the
-person asks for one. Where HyperFrames is the person's setting and they ask for a video composed
+The takes of a film, an episode, a commercial, or a music video are no part of that choice: they
+are cut in the Cut Room whichever engine the state names. Nor is a motion-graphics video: the
+`motion` skill draws it on the Cut Room. A short-shot film is built by `cutroom minifilm` (the
+`cinematic` skill). Where HyperFrames is the person's setting and they ask for a video composed
 as HTML, compose it there.
 
 ## Time
 
-An opening is cards, questions, and words, and answers at once. From there, a kind takes the
-time its workflow does: generated pictures take seconds to minutes and video minutes (the
-`movie` skill's "Time"), and the `studio` skill has when an engine starts and stops. Each
-reference says where its workflow first generates and where its first engine starts. Before
-any video is generated, its beats go to the person as a timed, labeled list (hook, establishing,
-turn, the end or cliffhanger) with the usual wait, as the `studio` skill's "Never silent before
-long work" says, and independent pieces (each character, the voice, the music) go to subagents
-at once.
+The opening is words and one card, and answers at once. From there a video takes the time its
+road does: a code film or a motion video minutes, generated pictures seconds to minutes, video
+minutes. Before any long step, say what it makes and the usual wait; before any video is
+generated, its beats go to the person as a timed, labeled list (hook, establishing, turn, the end
+or cliffhanger), as the `studio` skill's "Never silent before long work" says, and independent
+pieces go out at once.
 
 ## What is not possible yet
 
-- **You cannot change the project's kind.** The card the project opened with sets it. When the
-  work turns out to be another kind, work as that kind and say so; the label stays.
+- **The kind does not change the work's road.** A project's kind is a label; when the work turns
+  out to be another kind, work as that kind and say so.
 - **Nothing is posted unless the person asks.** `social_post` posts to a social connected in the
   project (Discord, Instagram, TikTok, YouTube, X; the + of the Socials panel), each post approved
   by them. A platform's public numbers are treg calls ([references/radar.md](references/radar.md));
   what a post earned privately, they bring back.
-- **You do not hear.** Sound reaches you as its facts and its waveform, so every choice between
-  sounds is made by the person, on a card that plays them.
+- **You do not hear.** Sound reaches you as its facts and its waveform. You choose one voice and
+  one score by their descriptions; the person hears them in the finished video and can ask for
+  others, compared on a card that plays them.

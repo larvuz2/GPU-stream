@@ -156,7 +156,7 @@ MOODY_STYLES: list[dict[str, Any]] = [
      "made_with": "Motion graphics drawn in code", "seconds": 18,
      "line": "Silhouette puppets against a glowing evening sky tell of a dog who waited every day for his owner.",
      "visual": ["puppets-models"], "subject": ["animals"], "mood": ["tender"], "color": ["blue"], "simple": False},
-    {"id": "mf-photoreal", "name": "Photoreal mini film", "skill": "minifilm", "style": "", "film": "/media/minifilm/the-brass-token",
+    {"id": "mf-photoreal", "name": "Photoreal mini film", "skill": "cinematic", "style": "", "film": "/media/minifilm/the-brass-token",
      "made_with": "Generated photoreal film", "seconds": 42,
      "line": "A photoreal vertical short in one place, where a brass token turns the story in its last line.",
      "visual": ["cinematic"], "subject": ["people", "objects"], "mood": ["quiet"], "color": ["gold"], "simple": False},

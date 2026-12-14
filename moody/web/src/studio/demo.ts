@@ -114,7 +114,9 @@
  * a pasted webhook alone. `sign-in-unfinished` is the film where nobody finishes a hosted network's
  * sign-in page, so a return from one connects nothing, and `reconnect` the film with an Instagram
  * account its network stopped taking posts from. `unreal-templates` opens on a new Unreal game whose
- * agent offers its six templates on one card, a press from a game to play (`demoOpenings.ts`).
+ * agent offers its six templates on one card, a press from a game to play (`demoOpenings.ts`), and
+ * `style-picker` on a new short video whose agent offers six of the style library's sample styles on
+ * a `style_picker` card, with the whole library and a style of the person's own a press away.
  * `catalog` opens on a new Three.js game with an empty library and a ready-made shelf of two dozen
  * pieces in three packs, drawn in code (`demoShelf.ts`); every other scene's shelf is empty, so it
  * offers none. A piece added there goes to the library alone: the demo's game has no world to place it in.
@@ -269,6 +271,9 @@ import {
 import { demoBilling, demoRate, demoRates, demoTurnCredits } from './demoBilling';
 import { demoSecrets } from './demoSecrets';
 import {
+  STYLE_START_PROJECT,
+  styleStartOpening,
+  styleStartProject,
   UNREAL_START_PROJECT,
   asksWorld,
   chosenKind,
@@ -2644,12 +2649,14 @@ export function createDemoControlPlane(
   const filmRunning = scene === 'time-limit' ? opened - MACHINE_LIMIT + 9 * MINUTE + 30 * SECOND : opened - 11 * MINUTE;
   const fresh = scene === 'empty' || scene === 'guest' || scene === 'guest-refused';
   const unrealStart = scene === 'unreal-templates';
+  const styleStart = scene === 'style-picker';
   const shelf = scene === 'catalog';
   let projects = fresh
     ? []
     : [
         ...(movie ? [movieProject(opened)] : []),
         ...(unrealStart ? [unrealStartProject(opened)] : []),
+        ...(styleStart ? [styleStartProject(opened)] : []),
         ...(shelf ? [shelfProject(opened)] : []),
         ...demoProjects(opened),
       ];
@@ -3404,6 +3411,9 @@ export function createDemoControlPlane(
   }
   if (unrealStart) {
     play(UNREAL_START_PROJECT, unrealStartOpening(opened));
+  }
+  if (styleStart) {
+    play(STYLE_START_PROJECT, styleStartOpening(opened));
   }
 
   /**

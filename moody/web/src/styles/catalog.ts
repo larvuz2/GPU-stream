@@ -262,7 +262,7 @@ const SKILL_KINDS: Readonly<Record<string, StyleKind>> = {
   'code-film': { discipline: 'animation', format: 'Short' },
   'animated-short': { discipline: 'animation', format: 'Short' },
   motion: { discipline: 'animation', format: 'Motion graphics' },
-  minifilm: { discipline: 'media', format: 'Film & TV' },
+  cinematic: { discipline: 'media', format: 'Film & TV' },
 };
 
 /** The kind of a style whose skill {@link SKILL_KINDS} does not name. */
@@ -310,4 +310,14 @@ export function styleTint(entry: StyleEntry): readonly [string, string] {
     hash = (hash * 31 + (character.codePointAt(0) ?? 0)) % 360;
   }
   return [`hsl(${hash} 55% 55%)`, `hsl(${(hash + 40) % 360} 45% 28%)`];
+}
+
+/**
+ * How many styles there are, in words.
+ *
+ * @param count The number.
+ * @returns "1 style", "312 styles".
+ */
+export function styleCount(count: number): string {
+  return `${count.toLocaleString('en-US')} ${count === 1 ? 'style' : 'styles'}`;
 }

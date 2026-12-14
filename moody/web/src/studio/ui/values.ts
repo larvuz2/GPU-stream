@@ -11,7 +11,7 @@
  * A card's answer is `{id: value}`, and the shape of a value is its component's: a number for a
  * slider, an option's value for a select, a list for checkboxes, an order for a reorderable
  * list, a view for a 3D model, each layer's visibility and opacity for a composite, the library
- * entry a file the person gave became. This module
+ * entry a file the person gave became, the video style picked or the person's own. This module
  * is the one place that knows those shapes. The functions are taken by component in
  * `registry.ts`, beside the renderers, so a component's start, its words, and its drawing are
  * registered together.
@@ -52,6 +52,24 @@ export interface UploadedFile {
   name: string;
   /** What the file is: `image`, `video`, `audio`, or `file`. */
   kind: string;
+}
+
+/** A style of the style library picked on a `style_picker`: its id, which the agent acts on, and its name. */
+export interface PickedStyle {
+  /** The style's identifier, such as `cf-503`. */
+  id: string;
+  /** Its name, as the person read it. */
+  name: string;
+}
+
+/**
+ * A style of the person's own given on a `style_picker` in place of one of the library's: their
+ * line, empty where a picture attached to the same message says it all.
+ */
+export interface OwnStyle {
+  own: true;
+  /** How they put it in words. */
+  line: string;
 }
 
 /** One layer of a composite, as the card defines it. */
@@ -118,6 +136,44 @@ export function isLayersValue(value: unknown): value is LayersValue {
  */
 export function isUploadedFile(value: unknown): value is UploadedFile {
   return isRecord(value) && isString(value.tag) && isString(value.name) && isString(value.kind);
+}
+
+/**
+ * Whether a value is a style of the library picked on a style picker.
+ *
+ * @param value The value to check.
+ * @returns `true` for an identifier and a name.
+ */
+export function isPickedStyle(value: unknown): value is PickedStyle {
+  return isRecord(value) && isString(value.id) && isString(value.name);
+}
+
+/**
+ * Whether a value is a style of the person's own given on a style picker.
+ *
+ * @param value The value to check.
+ * @returns `true` for `own` and a line.
+ */
+export function isOwnStyle(value: unknown): value is OwnStyle {
+  return isRecord(value) && value.own === true && isString(value.line);
+}
+
+/**
+ * A style picker's answer in words, as the message that locks it says it: the style's name, or
+ * the person's own style with their line.
+ *
+ * @param value The answer.
+ * @returns "Rain lenses", "My own style: “grainy, like a home video”".
+ */
+export function styleWords(value: unknown): string {
+  if (isPickedStyle(value)) {
+    return value.name;
+  }
+  if (isOwnStyle(value)) {
+    const line = value.line.trim();
+    return line === '' ? 'My own style' : `My own style: “${line}”`;
+  }
+  return show(value);
 }
 
 /**
@@ -262,6 +318,7 @@ export const STARTS = {
     zoom: 1,
   }),
   upload: (): null => null,
+  style_picker: (): null => null,
   layers: (node: UiNode): LayersValue => {
     const layers = layerSpecs(node);
     return {
@@ -318,6 +375,7 @@ export const WORDS = {
     return tab === undefined ? show(value) : (text(tab, 'label') ?? show(value));
   },
   upload: (_node: UiNode, value: unknown): string => (isUploadedFile(value) ? value.name : show(value)),
+  style_picker: (_node: UiNode, value: unknown): string => styleWords(value),
   model: (_node: UiNode, value: unknown): string =>
     isModelView(value)
       ? `${Math.round(value.azimuth)}° around, ${Math.round(value.elevation)}° up, ${show(value.zoom)}× zoom`
