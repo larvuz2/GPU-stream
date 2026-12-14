@@ -20,6 +20,7 @@ const TOOL_WORDS: Readonly<Record<string, string>> = {
   game_prop: 'Make a 3D object',
   social_post: 'Post to your socials',
   ads: 'Change your ads',
+  brand_kit: 'Read your brand from your website',
 };
 
 /**

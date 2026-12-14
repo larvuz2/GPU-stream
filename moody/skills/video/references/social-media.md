@@ -61,6 +61,14 @@ the ask and said, never asked.
 The platform is the one they named, or vertical for every feed; the goal is read from their
 words, as the table below says, and stated.
 
+A post of their own work or for their page (`own`, `page`) is built in their brand, never a clip
+of someone else's content, whose brand is not the person's. Where `brand_kit` is among your tools
+and the turn's state carries no brand kit, a website in their words is read with `brand_kit` in
+that turn, before any concept or hook, the kit is confirmed with the person on one card, and the
+post is built with it: the `brand` skill has the card and how the colors, logo, and fonts go into
+the captions, the end card, and the look. Where the state already carries a kit, it is used
+without asking again.
+
 | The goal | What it changes |
 |---|---|
 | `own` | Their own game, product, film, or work. No credit is needed. Their footage is their story: the clips show what happened, cut to tell it well, and never claim what it does not show. |

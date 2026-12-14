@@ -750,6 +750,20 @@ check("a switch is in one of its six states, toward a stream or a board, and an 
   && /check/.test(await refused("update projects set unreal_handover=$1 where id=$2", [{ state: "saving" }, pa.id]) ?? "")
   && /check/.test(await refused("update projects set unreal_handover=$1 where id=$2", [{ to: "stream" }, pa.id]) ?? ""));
 await db.exec(`update projects set unreal_handover=null where id='${pa.id}'`);
+// A project's brand kit: none until the agent reads one, an object with its site and name, and bounded in size.
+const kit = { domain: "acme.com", title: "Acme", tag: "@brand", colors: [{ hex: "#533afd", name: "Violet", role: "accent", source: "site" }],
+  fonts: { headings: { family: "Inter", weight: 700 } }, mode: "light", logos: [{ file: "logo-light.svg", kind: "logo", mode: "light", width: 60, height: 25 }],
+  backdrops: [], fetched_at: "2026-12-14T10:00:00+00:00" };
+check("a project starts with no brand kit", (await one("select brand from projects where id=$1", [pa.id])).brand === null);
+check("a brand kit is kept as it is written, and cleared",
+  (await refused("update projects set brand=$1 where id=$2", [kit, pa.id])) === null
+  && (await one("select brand->>'domain' domain from projects where id=$1", [pa.id])).domain === "acme.com"
+  && (await refused("update projects set brand=null where id=$1", [pa.id])) === null);
+check("a brand kit is an object with its site and name, within its size",
+  /check/.test(await refused("update projects set brand='[]' where id=$1", [pa.id]) ?? "")
+  && /check/.test(await refused("update projects set brand=$1 where id=$2", [{ title: "Acme" }, pa.id]) ?? "")
+  && /check/.test(await refused("update projects set brand=$1 where id=$2", [{ ...kit, domain: 7 }, pa.id]) ?? "")
+  && /check/.test(await refused("update projects set brand=$1 where id=$2", [{ ...kit, title: "x".repeat(40000) }, pa.id]) ?? ""));
 check("one Epic connection per user", /duplicate key/.test(await refused(`insert into epic_connections (user_id,login,token_encrypted) values ('${A}','x','y')`) ?? ""));
 const pc = await one("insert into projects (user_id,name,discipline) values ($1,'Gone','media') returning *", [A]);
 const ec = await one("select * from moody_request_session($1,'blender','cpu','auto',1,5,$2)", [A, pc.id]);

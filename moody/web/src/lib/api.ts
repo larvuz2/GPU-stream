@@ -539,6 +539,72 @@ export interface Project {
    * plane) for none.
    */
   unreal_handover?: UnrealHandover | null;
+  /**
+   * The brand kit the agent read from the person's website ({@link BrandKit}), or `null` (or absent,
+   * from an older control plane) for none.
+   */
+  brand?: BrandKit | null;
+}
+
+/** One color of a {@link BrandKit}'s palette. */
+export interface BrandColor {
+  /** The color, as `#rrggbb` or `#rrggbbaa`. */
+  hex: string;
+  /** The provider's name for it, or the empty string. */
+  name: string;
+  /** What the site uses it for, where its style guide says: `accent`, `background`, or `text`. */
+  role?: string;
+  /** Where it was seen: `logo` or `site`. */
+  source?: string;
+}
+
+/** A font of a {@link BrandKit}: its family, and its weight where given. */
+export interface BrandFont {
+  /** The family's name, such as `Inter`. */
+  family: string;
+  /** Its weight, such as `700`. */
+  weight?: number;
+}
+
+/** One file of a {@link BrandKit}, kept in its library entry. */
+export interface BrandFile {
+  /** Its name in the kit's library entry, such as `logo-light.svg`. */
+  file: string;
+  /** Where `engine_import` puts it in the project's folder, such as `library/brand/01-logo-light.svg`. */
+  imported_as?: string;
+  /** `logo` or `icon`; absent for a backdrop. */
+  kind?: string;
+  /** `light` or `dark`, or the empty string where the provider did not say. */
+  mode?: string;
+  /** Its width in pixels, or `null` where not known. */
+  width: number | null;
+  /** Its height in pixels, or `null` where not known. */
+  height: number | null;
+}
+
+/**
+ * A brand's public identity read from its website (`projects.brand`, `brand_kit`): its name,
+ * palette, fonts, and the logos and backdrops kept in the library entry `tag`.
+ */
+export interface BrandKit {
+  /** The website's bare hostname, such as `acme.com`. */
+  domain: string;
+  /** The brand's name. */
+  title: string;
+  /** The library entry holding its files, or `null` where none were kept. */
+  tag: string | null;
+  /** Its palette. */
+  colors: BrandColor[];
+  /** The fonts of its headings and body, where its site says. */
+  fonts: { headings?: BrandFont; body?: BrandFont };
+  /** `light` or `dark`, or the empty string where not known. */
+  mode: string;
+  /** Its logos and icons. */
+  logos: BrandFile[];
+  /** Its backdrops. */
+  backdrops: BrandFile[];
+  /** When it was read, as an ISO 8601 timestamp. */
+  fetched_at: string;
 }
 
 /**
@@ -3014,19 +3080,77 @@ const isAnswers: Guard<Record<string, string>> = (value): value is Record<string
  * A project as it is sent, before a format that is absent or `null` is read as none, and before a
  * list of repositories that is absent, from a control plane that links one, is read from that one.
  */
-type ProjectReport = Omit<Project, 'format' | 'github_repos'> & { format?: string | null; github_repos?: string[] };
+type ProjectReport = Omit<Project, 'format' | 'github_repos' | 'brand'> & {
+  format?: string | null;
+  github_repos?: string[];
+  brand?: unknown;
+};
 
 /**
  * Reads a project as it is sent.
  *
  * @param report The project as sent.
- * @returns The project, its format the empty string where it has none yet, and its repositories listed.
+ * @returns The project, its format the empty string where it has none yet, its repositories listed,
+ *   and its brand kit read as {@link toBrandKit} reads it.
  */
 export function toProject(report: ProjectReport): Project {
   return {
     ...report,
     format: report.format ?? '',
     github_repos: report.github_repos ?? (report.github_repo === null ? [] : [report.github_repo]),
+    brand: toBrandKit(report.brand),
+  };
+}
+
+/** Checks a value into a {@link BrandColor}. */
+const isBrandColor: Guard<BrandColor> = (value): value is BrandColor =>
+  isRecord(value) &&
+  isString(value.hex) &&
+  isString(value.name) &&
+  optional(isString)(value.role) &&
+  optional(isString)(value.source);
+
+/** Checks a value into a {@link BrandFont}. */
+const isBrandFont: Guard<BrandFont> = (value): value is BrandFont =>
+  isRecord(value) && isString(value.family) && optional(isNumber)(value.weight);
+
+/** Checks a value into a {@link BrandFile}. */
+const isBrandFile: Guard<BrandFile> = (value): value is BrandFile =>
+  isRecord(value) &&
+  isString(value.file) &&
+  optional(isString)(value.imported_as) &&
+  optional(isString)(value.kind) &&
+  optional(isString)(value.mode) &&
+  nullable(isNumber)(value.width) &&
+  nullable(isNumber)(value.height);
+
+/**
+ * Reads a project's brand kit tolerantly: a kit without its domain and title is none, and of the
+ * rest, what is not of its shape is left out (a color, a font, or a file each on its own), so a
+ * kit a newer control plane writes differently still shows what this page can read of it.
+ *
+ * @param value The kit as sent.
+ * @returns The kit, or `null` for none.
+ */
+export function toBrandKit(value: unknown): BrandKit | null {
+  if (!isRecord(value) || !isString(value.domain) || !isString(value.title)) {
+    return null;
+  }
+  const listed = <T>(items: unknown, guard: Guard<T>): T[] => (Array.isArray(items) ? items.filter(guard) : []);
+  const fonts = isRecord(value.fonts) ? value.fonts : {};
+  return {
+    domain: value.domain,
+    title: value.title,
+    tag: isString(value.tag) ? value.tag : null,
+    colors: listed(value.colors, isBrandColor),
+    fonts: {
+      ...(isBrandFont(fonts.headings) ? { headings: fonts.headings } : {}),
+      ...(isBrandFont(fonts.body) ? { body: fonts.body } : {}),
+    },
+    mode: isString(value.mode) ? value.mode : '',
+    logos: listed(value.logos, isBrandFile),
+    backdrops: listed(value.backdrops, isBrandFile),
+    fetched_at: isString(value.fetched_at) ? value.fetched_at : '',
   };
 }
 

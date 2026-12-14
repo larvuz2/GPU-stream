@@ -515,6 +515,9 @@ PROJECT_FIELDS = (
     # An Unreal project's hand-over between its machine without a picture and its machine with the editor's, or null
     # (`Sessions.open_unreal_editor`); a database from before its migration has no such column, and reads as null
     "unreal_handover",
+    # The brand kit the agent read from the person's website (`Agent.tool_brand_kit`), or null; read as null on a
+    # database from before its migration, as `unreal_handover` is
+    "brand",
 )
 # What of a project the card that asks its kind sets, which is also the id of that card's one input
 KIND_FIELD = "format"
@@ -5409,6 +5412,40 @@ class Sessions:
             self.store.remove(LIBRARY_BUCKET, paths)
         self.store.delete("assets", id=f"eq.{row['id']}", project_id=f"eq.{project['id']}")
         self.touch(project["id"])
+
+    def clear_media(self, project: dict[str, Any], row: dict[str, Any]) -> dict[str, Any]:
+        """Take every file out of an entry, and out of the bucket with their pictures, keeping the entry; returns it.
+
+        A brand kit read again replaces its entry's files this way
+        (`Agent.tool_brand_kit`), so the entry holds the kit's files alone.
+        The files are read under the entry's lock, as `store_media` writes
+        them, and removed from the bucket once the entry no longer names them.
+        """
+        with self.library_lock(f"entry:{row['id']}"):
+            current = self.store.rows("assets", id=f"eq.{row['id']}")
+            media = (current[0] if current else row)["media"]
+            changed = self.store.update("assets", {"media": [], "updated_at": now()}, id=f"eq.{row['id']}")
+        paths = [item["path"] for item in media]
+        paths += [thumbs.path_of(path) for path, item in zip(paths, media) if thumbs.source_of(item)]
+        if paths:
+            self.store.remove(LIBRARY_BUCKET, paths)
+        self.touch(project["id"])
+        return changed[0] if changed else {**row, "media": []}
+
+    def save_brand(self, project: dict[str, Any], kit: dict[str, Any]) -> bool:
+        """Keep a brand kit on the project (`projects.brand`), in the row given too; whether the database kept it.
+
+        A database from before the column's migration refuses the write, which
+        is logged and answered `False`: the kit's files are in the library
+        all the same, and the agent says the kit lasts this turn alone.
+        """
+        try:
+            self.store.update("projects", {"brand": kit}, id=f"eq.{project['id']}")
+        except httpx.HTTPStatusError:
+            log.warning("the brand kit of project %s could not be saved", project["id"], exc_info=True)
+            return False
+        project["brand"] = kit
+        return True
 
     def add_media(
         self, user: User, project_id: str, asset_id: str, filename: str, content_type: str, data: bytes

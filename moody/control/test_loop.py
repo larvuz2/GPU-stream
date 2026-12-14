@@ -375,7 +375,7 @@ def test_a_turn_runs_moodys_tools_and_the_model_is_offered_none_of_the_programs_
 
     first, second = model.asked(AGENT)
     offered = [tool["name"] for tool in first["tools"]]
-    assert offered == [*KEPT, *sorted(f"{PREFIX}{name}" for name in TOOL_NAMES if name != "ads")], (
+    assert offered == [*KEPT, *sorted(f"{PREFIX}{name}" for name in TOOL_NAMES if name not in ("ads", "brand_kit"))], (
         "Moody's tools but those the deployment is not configured for, and of the program's own only these"
     )
     assert not {"Bash", "Write", "Edit", "Glob", "Grep", "NotebookEdit"} & set(offered)

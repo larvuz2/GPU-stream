@@ -504,7 +504,9 @@ the machine and prints it.
 tags)` copies each entry's media to `library/<tag>/NN-<name>` and answers with the paths.
 Generated speech and music are `generate_audio`'s (`save_to` a library section, then import by
 tag); a sign or a logo for an overlay is `generate_image`'s, asked for on a flat pure green
-background, or magenta when the art is green, and cut out here with `cutroom key`. From another
+background, or magenta when the art is green, and cut out here with `cutroom key`. The person's
+real logo is never generated: it is their upload or a file of their brand kit's `@brand` entry
+(the `brand` skill), laid as it is. From another
 running engine, `engine_send(from_engine_id, path, engine_id)` carries a file across; from a
 folder of the project that an earlier engine wrote, it is simply there.
 

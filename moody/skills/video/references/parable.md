@@ -39,7 +39,10 @@ stand behind.
 - **The product** is what the person's words or files say: its name, what it does, its photo and
   logo where they attach them. The facts the ad may state about it beyond what it does (users,
   ratings, awards, who made it) are only those the person gave; with none, the ad says what the
-  product does and nothing about its makers or its numbers.
+  product does and nothing about its makers or its numbers. Where the person gives their website
+  and `brand_kit` is among your tools, it is read before the ideas and confirmed on one card, and
+  where the turn's state carries a brand kit it is used without asking again: its colors may tint
+  the storybook palette, and its logo file is the end card, never drawn (the `brand` skill).
 - **Length and frame** are decided and stated: vertical 9:16, every placement this format has run
   in; 60 seconds, or 25 where they ask for short; for paid placement, offer the 25 cut from the 60
   after delivery.

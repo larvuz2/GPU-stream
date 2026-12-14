@@ -575,6 +575,27 @@
   account, the tool, every figure of money in the arguments with the account's currency, and the arguments. Spend is
   billed by Meta or Google to the person's own ad account; Moody holds no payment method for it and charges no
   credits for these calls.
+- Moody's brand kit from a website (`moody/control/brand.py`, `Agent.tool_brand_kit`, `Sessions.save_brand`; the
+  column `projects.brand`, `20261223000000_project_brand.sql`): a person pastes their site's address, and the agent's
+  `brand_kit` reads the brand behind it. The address is the person's (or the model's, steered by what it reads), so it
+  is reduced to a bare hostname before anything else (`brand.domain_of`: an `http` or `https` address or a bare name,
+  lowercased, IDNA's ASCII form, labels of letters, digits, and hyphens), refusing an IP address, `localhost`, a name
+  of one label or under a suffix that is never public, a name over 253 characters, and an address with a user or
+  password. That hostname is the only thing that leaves the control plane, as the `domain` query parameter of two
+  calls to treg's constant host (`branddev.brand.retrieve-simplified`, `branddev.brand.styleguide`), each capped by
+  `max_usd` and charged as any `treg_call` (`Agent.treg_paid`). The control plane never opens the address the person
+  gave, nor any host the answer names but the provider's media host: a file is fetched only over HTTPS from
+  `media.brand.dev` (`brand.MEDIA_HOSTS`), every redirect held to the same host and to public addresses
+  (`Treg.download` with `hosts`), at most 5 MB each, 6 logos and 3 backdrops; any other address is skipped
+  unfetched. A file is kept only as what its bytes are, a PNG, JPEG, GIF, WebP, or AVIF by its signature, or an SVG
+  holding no script, event handler, foreign object, link, animation, document type, or external reference
+  (`brand.svg_is_inert`), since the library's signed links can be opened as a page of their own; it lands in the
+  project's own library entry (`@brand`) through `Sessions.store_media`. What the answers say is outside content:
+  every string is cut short and stripped of control characters, colors must be hex, and the kit is handed to the
+  model as data with a line saying so, and to the project's state each turn, as `treg_call`'s answers are; a site can
+  still put words in its name or a color's name that steer a model reading them, which is the account's own power
+  over its own project, as with any page the agent reads. The kit is bounded by the database (an object with its
+  site and name, at most 32 KiB) and written by the service role alone.
 - Local input: other accounts on the same host, through sockets and directories under `/tmp` and
   `$XDG_RUNTIME_DIR` (interposers, CUPS, X11, Wayland, PulseAudio, D-Bus), and through a file-manager directory they
   can write (planted names, FIFOs, set-ID files). `selkies session` keeps the session bus and the system bus it
@@ -695,7 +716,9 @@ project carries (a `numpy.py`) is never imported in place of a library.
   catalog or video styles publish that uploads a file from outside its staging folder; a project or guest reply
   storing a video style the catalog does not have; one Moody account or project reading or changing
   another's ad accounts, or reaching Pipeboard as another project's user; a campaign, budget, or bid change, or any
-  spend, made through `ads` without the person's approval of that call.
+  spend, made through `ads` without the person's approval of that call; the control plane opening an address a person
+  or the model chose through `brand_kit` (any request to a host but treg's and the provider's media host), or keeping
+  a brand file that runs script where its link is opened.
 - Medium: another local account reaching the session through shared sockets or directories; a `headless_*` tool of
   Moody's Unreal plugin reading a file outside the session's workspace or writing a package outside `/Game/`, or a
   `.glb` that makes its reader crash, hang, or read out of bounds; resource exhaustion
