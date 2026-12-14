@@ -43,7 +43,8 @@
  * capitalized, and its account starts on the credits that row names,
  * that a call to a connected service is counted against its machine and its
  * account's day and refused past either, and that a thing an account made
- * there has that account as its owner, whoever records it later,
+ * there has that account as its owner, whoever records it later, that a voice an account made is named once in it,
+ * outlives its project and its entry, and is left to be deleted at its service when the account is deleted,
  * that a project links at most eight repositories, none twice in any letter
  * case, the first kept as its one repository whichever column a writer sets,
  * that a shared game's link is one id of its shape that no two projects hold,
@@ -390,6 +391,32 @@ check("the first account to record a thing made keeps it", (await one("select mo
 const owners = (await db.query<Row>("select * from moody_connector_owners('elevenlabs', array['v-1','premade'])")).rows;
 check("only the things an account made have an owner", owners.length === 1 && owners[0]?.resource_id === "v-1" && owners[0]?.user_id === A, owners);
 
+// A person's own voice: named once per account, kept past its project and its entry, and orphaned with its account.
+const V = "00000000-0000-0000-0000-0000000000f5";
+await db.exec(`insert into auth.users values ('${V}','v@x.test')`);
+await one("select * from moody_ensure_profile($1,$2,$3)", [V, "v@x.test", 0]);
+const pv = await one("insert into projects (user_id,name,discipline) values ($1,'Narrated','media') returning *", [V]);
+const voiceEntry = await one("insert into assets (project_id,section,name,tag) values ($1,'Voices','Vee','@vee-voice') returning *", [pv.id]);
+await one("select moody_connector_own('treg','fish-v',$1,$2,'voice') o", [V, pv.id]);
+await db.exec(`update connector_resources set name = 'Vee', asset_id = '${voiceEntry.id}' where resource_id = 'fish-v'`);
+await one("select moody_connector_own('treg','fish-w',$1,$2,'voice') o", [V, pv.id]);
+check("an account names one voice by a name, whatever its case",
+  /duplicate key/.test(await refused("update connector_resources set name = 'VEE' where resource_id = 'fish-w'") ?? ""));
+check("another account may give its voice the same name",
+  (await refused("update connector_resources set name = 'Vee' where connector = 'elevenlabs' and resource_id = 'v-1'")) === null);
+await db.query("delete from projects where id = $1", [pv.id]);
+const keptVoice = await one("select project_id, asset_id, name from connector_resources where resource_id = 'fish-v'");
+check("deleting the project keeps the voice and its name, without its entry",
+  keptVoice.project_id === null && keptVoice.asset_id === null && keptVoice.name === "Vee", keptVoice);
+await db.exec(`delete from auth.users where id = '${V}'`);
+const orphans = (await db.query<Row>("select connector, resource_id, kind from connector_orphans order by resource_id")).rows;
+check("deleting the account leaves its voices to be deleted at their service, and nothing else",
+  orphans.length === 2 && orphans[0]?.resource_id === "fish-v" && orphans[1]?.resource_id === "fish-w" && orphans[0]?.connector === "treg"
+  && (await one("select count(*)::int n from connector_resources where user_id = $1", [V])).n === 0, orphans);
+const orphanOwners = (await db.query<Row>("select * from moody_connector_owners('treg', array['fish-v'])")).rows;
+check("a voice waiting to be deleted at its service is no account's to use, rather than anyone's",
+  orphanOwners.length === 1 && orphanOwners[0]?.user_id === "00000000-0000-0000-0000-000000000000", orphanOwners);
+
 // One agent turn at a time per project.
 /**
  * The events of one turn, in order.
@@ -592,6 +619,33 @@ check("the turn unread messages start keeps their files, each once, in the order
   carried.text === "and these\n\nand this\n\nwords alone" && JSON.stringify(carried.attachments) === '["a-2","a-1","a-3"]', carried);
 await read(t10, (await messageIds(t10))[0]);
 check("and ends with none after it once read", (await one("select moody_next_turn($1,$2) t", [pa.id, t10])).t === null);
+
+// Where on an edit's timeline the person was looking: kept on the message, and carried by the turn it starts.
+/**
+ * Sends the person's message to the first project with where its Screen's playhead stood.
+ * @param text The message.
+ * @param screen The edit, the playhead in seconds, and the shot under it.
+ * @returns What the function answered: the turn, and whether the message was queued under it.
+ */
+const sendLooking = async (text: string, screen: Row): Promise<Row> =>
+  (await one("select moody_send_message($1,$2,$3,120,null,'next',null,$4) s", [pa.id, A, text, screen])).s as Row;
+// In the order jsonb keeps an object's keys (shortest first), so a screen read back compares as written
+const at43 = { at: 43.2, shot: "c7", timeline: "movie" }, at50 = { at: 50, shot: null, timeline: "movie" };
+const t11 = (await sendLooking("replace this one", at43)).turn_id;
+check("a message that starts a turn keeps where the person was looking",
+  JSON.stringify(((await turnEvents(t11))[0] ?? {}).data) === JSON.stringify({ text: "replace this one", screen: at43 }),
+  ((await turnEvents(t11))[0] ?? {}).data);
+await sendLooking("and this", at43);
+await sendLooking("no, here", at50);
+await send("words alone");
+const queuedScreens = (await turnEvents(t11)).slice(1).map((e) => (e.data as Row).screen ?? null);
+check("a queued message keeps it too, and one without keeps none",
+  JSON.stringify(queuedScreens) === JSON.stringify([at43, at50, null]), queuedScreens);
+const t12 = (await one("select moody_next_turn($1,$2) t", [pa.id, t11])).t;
+const looked = ((await turnEvents(t12))[0] ?? {}).data as Row;
+check("the turn unread messages start keeps where the person was looking last", JSON.stringify(looked.screen) === JSON.stringify(at50), looked);
+await read(t12, (await messageIds(t12))[0]);
+await one("select moody_next_turn($1,$2) t", [pa.id, t12]);
 
 // The agent's transcript: entries in the order written, a batch sent twice kept once.
 /**
@@ -849,6 +903,23 @@ check("a project's ad accounts and Pipeboard user go with it, and no other proje
   && (await one("select count(*)::int n from ad_profiles where project_id = $1", [pa3.id])).n === 0
   && (await one("select count(*)::int n from ad_accounts where project_id = $1", [pa.id])).n === 1);
 
+// What was sent to fal for a generated file: one record per run, an object of bounded size, going with its project.
+const pa4 = await one("insert into projects (user_id,name,discipline) values ($1,'Made with','media') returning *", [A]);
+const inputs = "insert into generation_inputs (project_id, call_id, record) values ($1,$2,$3::jsonb) returning *";
+const record = await one(inputs, [pa4.id, "toolu_1", JSON.stringify({ v: 1, tool: "generate_image", prompt: "A lamp" })]);
+check("a run's record is kept under its project and call, with an id of its own", typeof record.id === "string" && record.call_id === "toolu_1");
+check("a record is an object", /check constraint/.test(await refused(inputs, [pa4.id, "toolu_2", "[]"]) ?? ""));
+check("a record is at most 32 KB", /check constraint/.test(await refused(inputs, [pa4.id, "toolu_3", JSON.stringify({ v: 1, other: "x".repeat(40000) })]) ?? ""));
+check("a record names its call and its project", /check constraint/.test(await refused(inputs, [pa4.id, "", "{}"]) ?? "")
+  && /null value|not-null/.test(await refused(inputs, [null, "toolu_4", "{}"]) ?? ""));
+check("no policy opens a record to anyone, so only the control plane reads it",
+  (await one("select relrowsecurity guarded from pg_class where relname = 'generation_inputs'")).guarded === true
+  && (await one("select count(*)::int n from pg_policies where schemaname = 'public' and tablename = 'generation_inputs'")).n === 0);
+await db.query("delete from projects where id = $1", [pa4.id]);
+check("a project's records go with it", (await one("select count(*)::int n from generation_inputs where project_id = $1", [pa4.id])).n === 0);
+// Kept, so the browsers' keys below are shown to read no row where there is one
+await db.query(inputs, [pa.id, "toolu_5", JSON.stringify({ v: 1, prompt: "A boat" })]);
+
 // A signed-out visitor's first reply: admitted under the caps, claimed once into its account's project.
 const admit = "select * from moody_guest_admit($1,'h-secret',$2,'media','',$3,$4,$5,$6)";
 const g1 = await one(admit, ["net-1", "a lighthouse", 2, 3, 1, 0.3]);
@@ -986,8 +1057,8 @@ for (const role of ["anon", "authenticated"]) {
   check(`${role} sees no session rows`, (await one("select count(*)::int n from sessions")).n === 0);
   check(`${role} sees no api key rows`, (await one("select count(*)::int n from api_keys")).n === 0);
   for (const table of ["projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections", "invites",
-    "connector_usage", "connector_daily", "connector_resources", "margins", "credit_ledger", "fal_prices", "social_accounts",
-    "ad_profiles", "ad_accounts", "guest_replies", "guest_admissions", "signup_grants", "license_acceptances"]) {
+    "connector_usage", "connector_daily", "connector_resources", "connector_orphans", "margins", "credit_ledger", "fal_prices", "social_accounts",
+    "ad_profiles", "ad_accounts", "generation_inputs", "guest_replies", "guest_admissions", "signup_grants", "license_acceptances"]) {
     check(`${role} sees no ${table} rows`, (await one(`select count(*)::int n from ${table}`)).n === 0);
   }
   check(`${role} cannot start a turn`, /permission denied/.test(await refused("select moody_begin_turn($1,$2,'x',120)", [pa.id, A]) ?? "")

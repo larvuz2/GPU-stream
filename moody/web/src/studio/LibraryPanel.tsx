@@ -76,6 +76,7 @@ import { cx } from '../lib/cx';
 import { clock, shortDateTime, tagText } from '../lib/format';
 import { AssetThumb, MediaThumb } from './AssetThumb';
 import { FileLink } from './FileLink';
+import { MadeWithButton } from './MadeWith';
 import { useLiveSource } from './freshAddress';
 import { entryCover, entrySound, filePicture } from './kinds';
 import { MediaView } from './MediaView';
@@ -1173,9 +1174,12 @@ function MediaDialogBody({ viewing, titleId, onShow, onDetails, onStale }: Media
           </button>
         )}
         {media === undefined ? null : (
-          <FileLink download={media} className="icon-btn icon-btn-sm" aria-label="Download" title="Download">
-            <Download aria-hidden="true" />
-          </FileLink>
+          <>
+            <MadeWithButton media={media} />
+            <FileLink download={media} className="icon-btn icon-btn-sm" aria-label="Download" title="Download">
+              <Download aria-hidden="true" />
+            </FileLink>
+          </>
         )}
       </div>
     </div>

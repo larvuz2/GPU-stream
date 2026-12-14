@@ -14,23 +14,24 @@ purpose: a model given a vague minute invents one.
 
 ```text
 generate_video(model="cinematic", prompt="<the prompt below>",
-  references=["@mara", "@mara-face", "@jonas", "@locket", "@kitchen-night", "@p1-c01-end",
-              "@p1-c02-board-1", "@p1-c02-board-3", "@mara-voice", "@jonas-voice"],
-  duration_seconds=45, aspect_ratio="9:16", resolution="480p",
-  save_to={"section": "Takes", "name": "P1 C02 take A", "tag": "@p1-c02-a"})
+  references=["@mara", "@mara-face", "@jonas", "@locket", "@kitchen-night", "@p1-c02-key",
+              "@mara-voice", "@jonas-voice"],
+  duration_seconds=45, aspect_ratio="9:16",
+  save_to={"section": "Chunks", "name": "P1 C02", "tag": "@p1-c02"})
 ```
 
 Write each reference's tag in the prompt where it is named, and list `references` in the order
 the tags first appear. The control plane sends each tag's newest image, video, or sound and
 writes it into the prompt in the form the model reads; you write tags, never positions. The
-chunk before's end frame (`@p1-c01-end`) is its final's last lit frame, taken with
-`video_frame` before this call (takes.md, "From one chunk to the next"). Video
+key frame (`@p1-c02-key`) is the chunk's first shot as a still (movie.md); a chunk that
+continues an action from the one before also takes that chunk's last lit frame
+(`@p1-c01-end`, taken with `video_frame`). Video
 references are 2 to 45 seconds each and 45 in all; all voices together are at most 45 seconds. `duration_seconds` is the chunk's length, which the SHOTS add up to: always give it,
 since left out the take is 5 seconds. Leave `audio` out (on): the take's own sound carries the
 dialogue and the room. Before the call, the person reads the chunk's beats, not this prompt: one
 line a shot of SHOTS, its seconds and a label (hook, establishing, turn, cliffhanger), in plain
-words (the skill's "Time"). `resolution` left out is 720p, so give `"480p"` for every take before
-the final.
+words (the skill's "Time"). `resolution` left out is 720p, the movie's; `"1080p"` only when the
+person asks.
 
 ## The template
 
@@ -42,8 +43,9 @@ REFERENCES
 @[character]-face - [Name]'s face. Facial features only, for the close shots. Ignore the light and background.
 @[prop] - [Prop]. Shape and material only.
 @[location] - [Place, light]. Environment, layout, and light only; never copy its framing.
-@[piece]-[chunk-before]-end - The last frame of the chunk before. Continue from it: the same positions, light, and costume.
-@[board]-[n] - Storyboard panel [n]. The framing and staging of shot [n] only; ignore its number and edges.
+@[piece]-[chunk]-key - The first frame of this chunk: its framing, positions, and light.
+@[piece]-[chunk-before]-end - Only where an action runs on from the chunk before: its last frame. Continue from it: the same positions, light, and costume.
+@[board]-[n] - Only where the chunk has a grid: storyboard panel [n]. The framing and staging of shot [n] only; ignore its number and edges.
 @[character]-voice - [Name]'s voice. Voice, pitch, and manner only; ignore its words.
 
 STAGING
@@ -263,8 +265,7 @@ You choose each chunk's length from its beat; 45 seconds is only the most one ge
 - **Pacing.** Wide and long early, closer and shorter toward the turn, then one held shot after
   it. A line of dialogue gets a shot long enough to say it and see it land.
 - **The end pulls.** The last shot ends on an unanswered thing: a look toward a door, a line
-  cut off, a hand about to open something. That last image is the next chunk's first
-  reference.
+  cut off, a hand about to open something. The next chunk's key frame answers it.
 - **One long chunk or several short ones.** Where a scene holds, one longer chunk is usually
   better than several short ones stitched: fewer joins to hide and a performance that carries
   through. Use a short chunk where the beat is short; never pad a chunk to fill seconds, and
@@ -273,8 +274,8 @@ You choose each chunk's length from its beat; 45 seconds is only the most one ge
 ## Example: a vertical drama chunk, 45 seconds, two characters, dialogue
 
 References for the call, in this order: `@mara`, `@mara-face`, `@jonas`, `@locket`,
-`@kitchen-night`, `@p1-c01-end`, `@p1-c02-board-1`, `@p1-c02-board-5`, `@mara-voice`,
-`@jonas-voice`; `duration_seconds=45`, `aspect_ratio="9:16"`.
+`@kitchen-night`, `@p1-c02-key`, `@mara-voice`, `@jonas-voice`; `duration_seconds=45`,
+`aspect_ratio="9:16"`. Its plan line is `0,4,10,17,24,31,38`, the starts of its SHOTS.
 
 ```text
 [THE KEY - P1 C02 - INT. MARA'S KITCHEN, NIGHT, AMBER PENDANT AND BLUE WINDOW - THE ASK - 45s - 7 SHOTS, CRANE, OTS
@@ -286,9 +287,7 @@ REFERENCES
 @jonas - Jonas. Face, build, and costume only. Ignore the gray background and the pose.
 @locket - The locket. Shape and material only.
 @kitchen-night - Mara's kitchen at night. Environment, layout, and light only; never copy its framing.
-@p1-c01-end - The last frame of the chunk before. Continue from it: Mara at the counter, the back door closed.
-@p1-c02-board-1 - Storyboard panel 1. The framing and staging of shot 1 only; ignore its number and edges.
-@p1-c02-board-5 - Storyboard panel 5. The framing and staging of shot 5 only; ignore its number and edges.
+@p1-c02-key - The first frame of this chunk: its framing, positions, and light.
 @mara-voice - Mara's voice. Voice, pitch, and manner only; ignore its words.
 @jonas-voice - Jonas's voice. Voice, pitch, and manner only; ignore its words.
 
@@ -359,7 +358,8 @@ for the next chunk.
 ## Example: a horizontal sequence chunk, 38 seconds, no dialogue
 
 References: `@nora`, `@nora-face`, `@flare`, `@salt-flat-dawn`, `@p2-c04-board-1`,
-`@p2-c04-board-4`; `duration_seconds=38`, `aspect_ratio="21:9"`. No voice: no one speaks.
+`@p2-c04-board-4`, from the chunk's grid, since a run across a salt flat is hard to stage in
+words; `duration_seconds=38`, `aspect_ratio="21:9"`. No voice: no one speaks.
 
 ```text
 [SALT - P2 C04 - EXT. SALT FLAT, DAWN, LOW SUN BEHIND THE TRACKS - THE SIGNAL - 38s - 5 SHOTS, CRANE, TRACK,
@@ -438,8 +438,8 @@ Change one thing per retake, and say which, so the person learns with you what m
 | What went wrong | Change |
 |---|---|
 | A face drifts from the sheet | Add the face entry as a reference; repeat its line in REFERENCES; a closer size in the shot |
-| Characters swap sides | Say the sides in STAGING and CONSTRAINTS, and attach the panel that shows them |
-| A shot skipped or out of order | Fewer shots in the chunk; the shot's own panel attached; its action shorter |
+| Characters swap sides | Say the sides in STAGING and CONSTRAINTS, and attach a key frame or panel that shows them |
+| A shot skipped or out of order | Fewer shots in the chunk; a grid, with the shot's own panel attached; its action shorter |
 | The wrong person speaks a line | The speaker's name and voice tag at the start of the line, and the other one silent in that shot |
 | Lip sync is off | A shorter line, a closer shot, the speaker facing the camera |
 | Music appears | It cannot be removed: a new take, with NO MUSIC first in SOUND |

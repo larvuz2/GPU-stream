@@ -6,7 +6,11 @@
 
 # From an idea to the finished video
 
-Every step on the Cut Room, as the commands you run. Each line is one
+Every step on the Cut Room, as the commands you run. A video of about a minute or less runs
+straight through, as the `studio` skill's "A video" says: the script is shown as the work starts,
+and the voice, the plan, the stills, and the glimpse are yours to settle and look at, not
+questions. Where a step below waits on the person, that is for longer work, or for a person who
+said they want to direct each step. Each line is one
 `engine_exec(engine_id, "...")`; `cutroom` commands run in the project folder, so every path is
 relative to it. `cutroom motion --help` prints the command's own manual on the machine, which is
 the truth where this file and the machine differ. NAME is the video's short name, letters,
@@ -32,8 +36,8 @@ What the person brought decides where you start.
 wants, and who it is for. One short sentence a beat, said the way one person tells another; the first sentence is
 the hook (the `storytelling` skill). Where the video shows facts, hand `research` every date,
 number, place, and name with the sentence it is in, and use only what comes back with a source;
-keep the sources, since a chart shows them. Show the script and get a
-yes before any voice is made.
+keep the sources, since a chart shows them. Show the script before any voice is made, in the
+message that starts the work; in longer work, wait for their yes.
 
 **A script.** Use it as it is. Offer a change to what it says once, as a suggestion.
 
@@ -157,9 +161,13 @@ project style with it as its `base`.
 
 Skip to the mastering where the person brought a voice-over.
 
-1. **Choose it by ear.** Hand `sound` the script's first line, to be read by three voices that
-   suit the story (calm and plain for an explainer; warm for a fable; low and slow for a
-   mystery), and show them as tiles that play (the `cards` skill, "Sounds, compared by ear").
+1. **Choose it.** Where the account has a voice of its own, it is the voice: say so in a few
+   words. Where it has none, the narrator question comes first, with "Use your own voice" as its
+   first option; the `studio` skill's `references/own-voice.md` has it, the reading card, and the
+   call that makes and uses the voice. A stock voice suits the story (calm and plain for an
+   explainer; warm for a fable; low and slow for a mystery). In longer work, choose it by ear:
+   hand `sound` the script's first line, to be read by three voices, and show them as tiles that
+   play (the `cards` skill, "Sounds, compared by ear").
 2. **Make it in parts**, a paragraph a take, in the chosen voice with the same `style` line each
    time, so a part said wrong is made again on its own:
    `generate_audio(prompt=<the paragraph>, kind="speech", voice=..., style=..., save_to={"section": "Voice", "name": "NAME part 1", "tag": "@NAME-vo-1"})`.
@@ -195,12 +203,13 @@ Writes `motion/NAME/timing.json`: every word of the script with the frame it is 
 by the speech model and matched to the script, so a misheard word still has its frame. The
 video's length is the voice's, plus a short tail: say it to the person now.
 
-## 6. The plan, for one OK
+## 6. The plan
 
 Read the style's guide (a ready-made style's reference, or the base's where a project style has
 one), then plan the beats against the timing: what each sentence shows,
-the word each piece lands on, and where the camera is. Show it in one card and wait for the yes.
-The table is the plan; the person reads it, not the scene file.
+the word each piece lands on, and where the camera is. The table is the plan; the person reads
+it, not the scene file. In a short video it is yours: check it against the script and go on. In
+longer work, show it in one card and wait for the yes:
 
 ```json
 {
@@ -271,12 +280,12 @@ preview(engine_id, path="motion/NAME/NAME-glimpse.mp4", caption="A glimpse of th
 
 Half size, quick, with the voice and the sound. `render` runs `check` first and, while it
 finds a problem, prints them as `check` does and stops before writing anything. Show it with
-`preview` and no `version`, say in a line that it is a glimpse, small and quick, and ask: "Do
-you like it? Shall I render it in full? It takes about N minutes", N being what `render`
-printed on its `the full render: about N min` line. On a note, change the scene, check, and
-glimpse again.
+`preview` and no `version`, say in a line that it is a glimpse, small and quick, and go on to the
+full render, saying its N minutes, N being what `render` printed on its `the full render: about
+N min` line. In longer work, ask instead: "Do you like it? Shall I render it in full? It takes
+about N minutes"; on a note, change the scene, check, and glimpse again.
 
-On their yes, the full render. `render` prints its estimated minutes first, with as many
+Then the full render. `render` prints its estimated minutes first, with as many
 workers as the machine's CPUs and free memory allow; anything over three minutes runs as a job:
 
 ```text
@@ -321,7 +330,7 @@ in with `engine_import`, and copy it into `motion/NAME/`.
 
 Drawing in code is the default: it is quick and exact. A picture can still join a scene: one
 the person brings, or a texture, a backdrop, or a cut-out character generated for the look.
-Generate one only after saying what it is for and hearing yes:
+Say what it is for before you generate one; in longer work, wait for their yes:
 
 ```text
 generate_image(prompt="<the texture or the character, in the style's words>", aspect_ratio="9:16", save_to={"section": "Pictures", "name": "NAME sky", "tag": "@NAME-sky"})

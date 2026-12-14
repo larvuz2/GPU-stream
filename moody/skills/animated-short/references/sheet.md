@@ -6,7 +6,7 @@
 
 # The reference sheet
 
-Every still a piece's video is made from, approved by the person before anything moves. The
+Every still a piece's video is made from, checked before anything moves. The
 hero keyframe sets the look; the rest keeps it: cutouts so a subject stays itself when it moves
 across a background, turnarounds so it stays itself from another side, a clean plate so the
 place stays itself with nobody in it.
@@ -92,16 +92,17 @@ Colors: backdrop #06283D to #020B14, skeleton #F4F8FF, liver #F2A541, heart #E04
 ## Showing the sheet
 
 Show the hero, the cutouts, the turnarounds, and the plate together on one card with nothing
-to choose (the `cards` skill's `gallery`), then ask once. For a piece with a recurring
-character, that question is an `ask_user` card, since every later take rests on it:
+to choose (the `cards` skill's `gallery`), look at them yourself (`look: true`), and go on to the
+draft: a short is made whole from the ask (the `studio` skill's "A video"). Where the person
+said they want to direct each step, ask once, with an `ask_user` card for a piece with a
+recurring character, since every later take rests on it:
 
 ```text
 ask_user(question="Make the video from this sheet?",
   options=["Yes, make the draft", "Change one thing"], recommended="Yes, make the draft")
 ```
 
-For one shot made from its first frame, the sheet is the hero keyframe alone, and the question
-is a sentence in your reply.
+For one shot made from its first frame, the sheet is the hero keyframe alone.
 
 ## What a sheet needs, by piece
 

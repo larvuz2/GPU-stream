@@ -410,6 +410,7 @@ sentences do not match the clip's.
 cutroom edit                                   the edits this project has
 cutroom edit NAME [show]                       the edit as a table
 cutroom edit NAME add FILE... [--in S] [--out S] [--at N] [--note TEXT]
+cutroom edit NAME add CHUNK --shots [--expect 0,4,9.5] [--chunk LABEL] [--scene 0.3]
 cutroom edit NAME trim N [--head S] [--tail S]
 cutroom edit NAME extend N [--head S] [--tail S]
 cutroom edit NAME roll N S
@@ -417,7 +418,9 @@ cutroom edit NAME slip N S
 cutroom edit NAME split N AT
 cutroom edit NAME move N TO
 cutroom edit NAME remove WHICH
-cutroom edit NAME replace N FILE [--in S] [--out S]
+cutroom edit NAME replace N FILE [--in S] [--out S] [--note TEXT] [--keep-dialogue] [--dialogue FILE]
+    [--effects FILE] [--music FILE]
+cutroom edit NAME take N K
 cutroom edit NAME set WHICH [--speed X] [--reverse|--forward] [--flip h|v|hv|none] [--fit|--fill]
     [--zoom Z] [--x X] [--y Y] [--brightness B] [--contrast C] [--saturation S] [--warmth W]
     [--volume V] [--hold-head S] [--hold-tail S] [--dissolve S]
@@ -425,13 +428,19 @@ cutroom edit NAME set WHICH [--speed X] [--reverse|--forward] [--flip h|v|hv|non
 cutroom edit NAME sound FILE --as music|voice|sfx [--clip N] [--offset S] [--from S] [--volume V]
     [--fade-in S] [--fade-out S]
 cutroom edit NAME sound LETTER [--remove] [the same options]
+cutroom edit NAME stems WHICH|--chunk LABEL [--dialogue FILE] [--effects FILE] [--music FILE] [--offset S]
+    [--dialogue-volume V] [--effects-volume V] [--music-volume V] [--remove dialogue|effects|music|all]
+cutroom edit NAME lane footage|dialogue|effects|music [--volume V] [--mute|--unmute]
 cutroom edit NAME fade [--in S] [--out S]
-cutroom edit NAME size WxH
+cutroom edit NAME size WxH|9:16|16:9|21:9|1:1|4:5
 cutroom edit NAME undo
 cutroom edit NAME glimpse [--clips A-B]
 cutroom edit NAME sheet
 cutroom edit NAME still N [--at S] [--last]
 cutroom edit NAME render
+cutroom edit NAME at TIME
+cutroom edit NAME shot N [--pad S]
+cutroom edit NAME show --json
 ```
 
 `N` is a clip's number as `show` prints it. `WHICH` is a number, a range `2-5`, or `all`. Every
@@ -441,7 +450,7 @@ any kind FFmpeg reads (PNG, JPEG, WebP, BMP, TIFF, TGA), or the word `black`.
 
 | Verb | What it does |
 |---|---|
-| `add` | appends clips, or inserts them before clip `--at`. `--in` and `--out` go with one file. A video is used whole, a picture for 3 s, and `black` for 1 s unless `--out` says. The first clip makes the edit and sets its size, and the first video its frame rate (30 until there is one); where that video's frame rate varies, as a phone's or a screen recording's does, the edit takes the standard rate at or above its average (24, 25, 30, 50, or 60) |
+| `add` | appends clips, or inserts them before clip `--at`. With `--shots`, one chunk of a generated movie as one clip a shot, labeled `s01`… and the chunk `c01`… unless `--chunk` names it; `--expect` gives the planned shot starts, each snapped to a cut found within 0.4 s or kept unconfirmed; its JSON line lists every boundary (`at`, `frame`, `planned`, `detected`, `confirmed`), `unplanned`, `edges`, and `flashes`. `--in` and `--out` go with one file. A video is used whole, a picture for 3 s, and `black` for 1 s unless `--out` says. The first clip makes the edit and sets its size, and the first video its frame rate (30 until there is one); where that video's frame rate varies, as a phone's or a screen recording's does, the edit takes the standard rate at or above its average (24, 25, 30, 50, or 60) |
 | `trim` | takes seconds off the head or the tail, a hold first |
 | `extend` | adds seconds at the head or the tail from the source's handles |
 | `roll` | moves the cut after clip N later by S, earlier when S is negative; one clip grows, the next shrinks, and the edit keeps its length |
@@ -449,11 +458,16 @@ any kind FFmpeg reads (PNG, JPEG, WebP, BMP, TIFF, TGA), or the word `black`.
 | `split` | cuts clip N in two, AT seconds into it. A sound laid on the clip goes with the part it starts in |
 | `move` | clip N becomes clip TO |
 | `remove` | takes clips out. A sound laid on one stays where it sounds |
-| `replace` | another source in the same place for the same length, from the source's start unless `--in` says. Keeps the dissolve, the text, the note, the volume, and the sounds laid on the clip; drops what was chosen for the old picture (speed, direction, flip, framing, color, holds) and names what it dropped. A new source shorter than the place is used whole, and the sentence says how much shorter the clip is |
+| `replace` | another source in the same place for the same length, from the source's start unless `--in` says, the old take kept (`take`). Keeps the dissolve, the text, the note, the volume, and the sounds laid on the clip; drops what was chosen for the old picture (speed, direction, flip, framing, color, holds) and names what it dropped. A new source shorter than the place is used whole, and the sentence says how much shorter the clip is |
+| `take` | makes take K of clip N the one it plays, in the same slot; take 0 is the first |
+| `stems` | separated sound in place of the clips' own, cut with the picture, wav or mp3 at any rate; `--chunk` gives it to every shot of a chunk |
+| `lane` | levels or mutes a lane (footage, dialogue, effects, music) for the whole edit; footage is a clip's own sound where it has no stems |
+| `at` | the shot at a time (`43`, `0:43.2`, `1:02:10`) as JSON: its entry, its `seconds`, its stems, its neighbors; a time on a cut belongs to the later shot |
+| `shot` | cuts a shot out for regeneration, exact to the frame: `edits/NAME/shots/<id>/` with `clip.mp4`, `first.png`, `last.png`, `previous.png`, `next.png`, and `dialogue.wav` where it has a dialogue stem; `--pad` adds source either side where there is some |
 | `set` | sets what the options name on every clip `WHICH` names |
-| `sound` | lays a sound file over the edit (26 at most, `A` to `Z`), or with a letter changes or removes one laid before |
+| `sound` | lays a sound file over the edit (26 at most, `A` to `Z`; stems spend none of them), or with a letter changes or removes one laid before |
 | `fade` | fades the whole edit in from black and out to black, picture and sound; each fade is at most as long as its clip, the first or the last, plays alone: its length less a dissolve beside it |
-| `size` | the edit's size; every clip is framed to it again |
+| `size` | the edit's size, `WxH` or `9:16` (1080x1920), `16:9` (1920x1080), `21:9` (1920x822), `1:1`, `4:5`; every clip is framed to it again |
 | `undo` | takes back the last change; run again, the one before it |
 | `glimpse` | the small quick render and the time the full one would take; `--clips 3-5` for a stretch of the edit |
 | `sheet` | one picture of every clip's first and last frame, taken from the glimpse, which it first makes current for the whole edit |
@@ -570,6 +584,8 @@ edits/<name>/history/        its earlier states, for undo
 edits/<name>/pieces/         the rendered pieces
 edits/<name>/frames.jpg      the sheet
 edits/<name>/stills/         the frames taken out
+edits/<name>/shots/<id>/     a shot cut out by `shot`
+edits/<name>/timeline.json   the timeline the page draws, written after every verb
 edits/<name>-glimpse.mp4     the glimpse
 edits/<name>.mp4             the full render
 ```
@@ -587,7 +603,8 @@ A mini film is a vertical short, 1080 by 1920 at 24 fps and 10 to 90 s long, cut
 generated clips, each made from its still, with short spoken lines as subtitles. `RUN` is its
 folder: `plan.json`, `refs/cast.png`, `shots/sNN.png`, `clips/sNN.mp4` for every shot that is
 not a still, `vo/sNN.wav` for every shot with a line, and the score the plan names. Nothing here
-generates or spends; the `minifilm` skill makes the pictures, takes, and score first.
+generates or spends; the `cinematic` skill's short shots make the pictures, takes, and score
+first.
 
 | Subcommand | Meaning |
 |---|---|

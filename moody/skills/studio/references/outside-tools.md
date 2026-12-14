@@ -111,6 +111,8 @@ though `generate_*` and `fal_run` stay the way to generate with it.
   key finds a placeholder set for it.
 - **Each account has a daily allowance on each service**, and a refusal at it says when it
   renews.
+- **The person's own voice as a narrator** is made and used as
+  [own-voice.md](own-voice.md) says, never by these calls.
 - **What an account makes is its own.** A voice cloned through Moody is this account's: another
   account's never shows in a list or answers a request, and only a voice this account made can be
   changed or deleted. The account's settings, usage, history, and keys are never reachable.

@@ -51,7 +51,9 @@
  * Where the project keeps the versions of a video with their edits, the Screen shows them while
  * no engine is on it (`VersionsScreen.tsx`): the newest version playing over its tracks, drawn by
  * the page from the log, which costs no engine at all. An engine put on screen takes their place,
- * and a switch in the header brings the versions back over it. While they are shown over a
+ * and a switch in the header brings the versions back over it. Where the conversation has shown
+ * the render of a movie with its timeline, the movie takes the versions' place, under the name
+ * Movie (`MovieScreen.tsx`), and the versions stay in the Latest panel. While they are shown over a
  * running engine the stream is not loaded, so the engine encodes no picture nobody watches; going
  * back to it connects again. The engine itself runs on, which the stage says.
  *
@@ -125,7 +127,9 @@ import { useNow } from './hooks';
 import { MachineNotice } from './MachineNotice';
 import { describeEndReason, describeError, endedAtTimeLimit } from './messages';
 import { GPU_STARTING, GPU_STARTING_TIME, openMintedTab, startingOnGpu } from './present';
-import type { Version } from './transcript';
+import { MovieScreen } from './MovieScreen';
+import type { PointerStore } from './pointing';
+import type { MovieShown, Version } from './transcript';
 import type { LocalEngine } from './useBrowserEngine';
 import type { GameView } from './useGameEngine';
 import { VersionsScreen } from './VersionsScreen';
@@ -178,8 +182,12 @@ interface StageProps {
   versionsShown: boolean;
   /** Puts the versions on screen over the engine, or gives the screen back to it. */
   onVersions: (shown: boolean) => void;
-  /** Leads to where a version was shown in the conversation. */
-  onShowVersion: (version: Version) => void;
+  /** Leads to where a version or the movie was shown in the conversation. */
+  onShowVersion: (shown: { itemKey: string }) => void;
+  /** The newest render of a movie with its timeline, which the Screen shows in the versions' place; `null` for none. */
+  movie: MovieShown | null;
+  /** Where the person is on that movie, for the message box. */
+  pointer: PointerStore;
   /** The project's engines that run in this tab, open or not. */
   locals: readonly LocalEngine[];
   /** Reads when a running engine's machine stops for want of use or restarts at its limit. */
@@ -239,6 +247,8 @@ export function Stage({
   versionsShown,
   onVersions,
   onShowVersion,
+  movie,
+  pointer,
   locals,
   readClock,
   keepEngine,
@@ -252,6 +262,9 @@ export function Stage({
   openTiers,
 }: StageProps) {
   const [opening, setOpening] = useState(false);
+  // What the log draws on the Screen in an engine's place: the movie where there is one, else the versions.
+  const drawn = movie !== null || versions.length > 0;
+  const drawnName = movie !== null ? 'Movie' : 'Versions';
   const [tabError, setTabError] = useState<string | null>(null);
   const [blockedLink, setBlockedLink] = useState<string | null>(null);
   // A look at the empty screen while nothing is on it, which no reload keeps.
@@ -377,9 +390,9 @@ export function Stage({
           <>
             {engine === null || !isActive(engine) ? (
               versionsShown ? (
-                <span className="min-w-0 truncate text-xs text-muted">Versions</span>
+                <span className="min-w-0 truncate text-xs text-muted">{drawnName}</span>
               ) : null
-            ) : versions.length > 0 ? (
+            ) : drawn ? (
               <div className="segmented min-w-0 flex-none" role="group" aria-label="On screen">
                 <button
                   type="button"
@@ -390,7 +403,7 @@ export function Stage({
                   }}
                 >
                   <Layers aria-hidden="true" />
-                  Versions
+                  {drawnName}
                 </button>
                 <button
                   type="button"
@@ -420,7 +433,7 @@ export function Stage({
                   </option>
                 ))}
               </select>
-            ) : versions.length > 0 || (pictureNames.length > 0 && !focus) ? null : (
+            ) : drawn || (pictureNames.length > 0 && !focus) ? null : (
               <span className="flex min-w-0 items-center gap-1.5 truncate text-xs text-muted">
                 <span className={cx('dot', engineDot(engine))} aria-hidden="true" />
                 <span className="truncate">{appName}</span>
@@ -532,11 +545,22 @@ export function Stage({
         >
           {versionsShown ? (
             <>
-              <VersionsScreen versions={versions} onShow={onShowVersion} />
+              {movie === null ? (
+                <VersionsScreen versions={versions} onShow={onShowVersion} />
+              ) : (
+                <MovieScreen
+                  movie={movie}
+                  pointer={pointer}
+                  onShow={() => {
+                    onShowVersion(movie);
+                  }}
+                />
+              )}
               <p className="mt-2 text-[0.6875rem] text-faint">
                 {engine !== null && isActive(engine) ? (
                   <>
-                    Drawn from the project’s saved versions. {appName} is {running ? 'still running' : 'starting'}.{' '}
+                    {movie === null ? 'Drawn from the project’s saved versions. ' : ''}
+                    {appName} is {running ? 'still running' : 'starting'}.{' '}
                     <button
                       type="button"
                       className="link"
@@ -547,9 +571,9 @@ export function Stage({
                       Show {appName}
                     </button>
                   </>
-                ) : (
+                ) : movie === null ? (
                   'Drawn from the project’s saved versions. No engine is running for this.'
-                )}
+                ) : null}
               </p>
             </>
           ) : null}

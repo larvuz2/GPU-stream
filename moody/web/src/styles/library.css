@@ -1,0 +1,290 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+/*
+ * The style library's look wherever it is shown: the AI video maker page's explorer
+ * (`video-landing/StyleExplorer.tsx`) and the studio's style picker card
+ * (`studio/ui/components/StylePicker.tsx`) draw the same filters, tiles, and frames
+ * (`StyleBrowser.tsx`, `StyleTile.tsx`, `StyleFrame.tsx`), on top of the site's tokens and
+ * components (`src/styles.css`). Every rule sits in the components layer the site's stylesheet
+ * declares, so a Tailwind utility in the markup still wins over it. Motion (a tile's lift, the
+ * clip's fade) is left out for a visitor who asked for less of it.
+ */
+
+@layer components {
+  /*
+   * The filters (`StyleBrowser.tsx`): a row of chips per filter group, the bar with the Simple
+   * switch, the number shown, and Clear, then the grid. On a phone a group's chips scroll sideways
+   * in one row under its name (`.chip-row`); from 1024px the name sits beside them.
+   */
+  .sx-filters {
+    display: grid;
+    gap: 1.1rem;
+    margin-top: 2.25rem;
+  }
+
+  .sx-group {
+    min-width: 0;
+  }
+
+  .sx-legend {
+    margin-bottom: 0.45rem;
+    color: var(--color-faint);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  @media (min-width: 1024px) {
+    .sx-group {
+      display: grid;
+      grid-template-columns: 8.5rem minmax(0, 1fr);
+      align-items: start;
+      gap: 1rem;
+    }
+
+    .sx-legend {
+      margin-bottom: 0;
+      padding-top: 0.5rem;
+    }
+  }
+
+  .sx-count {
+    color: var(--color-faint);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chip:has(input:checked) .sx-count {
+    color: var(--color-soft);
+  }
+
+  /* A choice that would show no style: there, but quiet, and not a target. */
+  .chip:has(input:disabled) {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .chip:has(input:disabled):hover {
+    border-color: var(--color-line-strong);
+    color: var(--color-muted);
+  }
+
+  .sx-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-top: 1.5rem;
+    padding-block: 0.85rem;
+    border-block: 1px solid var(--color-line);
+  }
+
+  .sx-shown {
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sx-bar .btn[aria-disabled='true'] {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .sx-empty {
+    margin-top: 2rem;
+    color: var(--color-muted);
+  }
+
+  .sx-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 0.75rem;
+    margin-top: 1.5rem;
+  }
+
+  @media (min-width: 640px) {
+    .sx-grid {
+      grid-template-columns: repeat(auto-fill, minmax(14.5rem, 1fr));
+      gap: 1.75rem 1.1rem;
+    }
+  }
+
+  .sx-tile {
+    position: relative;
+    min-width: 0;
+  }
+
+  .sx-open {
+    display: block;
+    border-radius: 0.6rem;
+    outline: none;
+  }
+
+  /*
+   * A style's picture: a soft sun over a gradient in the style's colors, which is what shows until
+   * the poster arrives, or for good where it is missing; the poster, then the clip, cover it.
+   */
+  .sx-frame {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: 0.6rem;
+    background:
+      radial-gradient(circle at 72% 34%, color-mix(in srgb, var(--sx-a) 80%, #fff) 0 9%, transparent 9.5%),
+      linear-gradient(to top, color-mix(in srgb, var(--sx-b) 85%, #000) 0 30%, transparent 30.5%),
+      linear-gradient(165deg, color-mix(in srgb, var(--sx-a) 60%, #181818), var(--sx-b));
+    transition:
+      transform 0.15s ease,
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  .sx-frame img,
+  .sx-frame video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Once the poster is in, the colors behind it are done with. */
+  .sx-frame[data-loaded] {
+    background: var(--sx-b);
+  }
+
+  /*
+   * A tall picture in a wide frame is shown whole, its clip too, over the same poster scaled to
+   * cover the frame, blurred and dimmed, so the frame reads as one picture rather than a strip
+   * between bars.
+   */
+  .sx-frame[data-tall] img,
+  .sx-frame[data-tall] video {
+    object-fit: contain;
+  }
+
+  .sx-frame[data-tall]::before {
+    position: absolute;
+    inset: -12%;
+    content: '';
+    filter: blur(16px) brightness(0.55) saturate(1.15);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+
+  /* Painted only once the poster is in, so the backdrop reads the image cached rather than fetching ahead of a lazy poster. */
+  .sx-frame[data-tall][data-loaded]::before {
+    background: var(--sx-poster) center / cover no-repeat;
+    opacity: 1;
+  }
+
+  .sx-frame video {
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .sx-frame video.sx-video-on {
+    opacity: 1;
+  }
+
+  .sx-open:hover .sx-frame {
+    transform: translate(-2px, -2px);
+    border-color: var(--color-line-strong);
+    box-shadow: 4px 4px 0 var(--color-line);
+  }
+
+  .sx-open:focus-visible .sx-frame {
+    outline: 2px solid var(--color-lime);
+    outline-offset: 2px;
+  }
+
+  /* A tile that picks its style rather than opening it (`StyleTile.tsx`): a button laid out as the link is. */
+  button.sx-open {
+    width: 100%;
+    text-align: inherit;
+  }
+
+  button.sx-open:disabled {
+    cursor: default;
+  }
+
+  button.sx-open:disabled:hover .sx-frame {
+    transform: none;
+    border-color: var(--color-line);
+    box-shadow: none;
+  }
+
+  /* The style picked is the person's: framed in lime, the one lime thing on the tile. */
+  .sx-open[aria-pressed='true'] .sx-frame {
+    border-color: var(--color-lime);
+    box-shadow: 0 0 0 1px var(--color-lime);
+  }
+
+  .sx-name {
+    display: block;
+    margin-top: 0.6rem;
+    overflow: hidden;
+    color: var(--color-fg);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sx-meta {
+    display: block;
+    margin-top: 0.1rem;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+  }
+
+  /* The clip's own button, for a screen with no mouse to rest on a tile; a mouse plays it by hovering. */
+  .sx-preview {
+    position: absolute;
+    top: 0.4rem;
+    right: 0.4rem;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid rgb(255 255 255 / 0.25);
+    border-radius: 999px;
+    background: rgb(8 8 8 / 0.7);
+    color: var(--color-white);
+  }
+
+  .sx-preview:focus-visible {
+    outline: 2px solid var(--color-lime);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .sx-preview {
+      display: none;
+    }
+  }
+
+  .sx-frame-large {
+    aspect-ratio: var(--sx-ratio);
+    border-radius: 0.75rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sx-frame,
+    .sx-frame::before,
+    .sx-frame video {
+      transition: none;
+    }
+
+    .sx-open:hover .sx-frame {
+      transform: none;
+    }
+  }
+}

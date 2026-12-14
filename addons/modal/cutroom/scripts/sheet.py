@@ -16,8 +16,12 @@ An agent cannot watch a video, so this turns one into what it can read.
   labeled, on one picture (`frames.jpg`): the way to look at a title's
   timing or a finished cut's first frame.
 - **Scene cuts.** The seconds at which the picture changes by more than
-  `--scene` (0.3), as FFmpeg's scene score measures it. A cut made on one of
-  these is never in the middle of a shot.
+  `--scene` (0.3), as FFmpeg's scene score measures it (`scene_cuts`, which
+  `cutroom edit add --shots` splits a generated chunk by as well). A cut made
+  on one of these is never in the middle of a shot. A flash (lightning, a
+  muzzle, one white frame a video model leaves) scores as two cuts a few
+  frames apart, into it and out of it; those are kept out of `scene_cuts`
+  and listed under `flashes` (`settled`).
 - **Black.** Stretches of black longer than 0.2 s: fades to skip.
 - **Level.** The sound's mean and peak volume and its integrated loudness.
   A recording with no voice reads low and flat, and a speech model invents
@@ -50,10 +54,21 @@ import signal
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, NamedTuple, Sequence
 
 from check import integrated_lufs
 from common import font_file, run, save_json, tool
+
+FLASH = 0.3
+SAME = 12
+SIDE = 0.1
+
+
+class Cuts(NamedTuple):
+    """A video's scene cuts in seconds, and the runs of cuts too close together to be shots, each as the seconds it held."""
+
+    cuts: list[float]
+    flashes: list[list[float]]
 
 
 def parse_tile(value: str) -> tuple[int, int]:
@@ -90,6 +105,89 @@ def sheet_count(seconds: float, every: float, columns: int, rows: int) -> int:
 def scene_times(log: str) -> list[float]:
     """The seconds `showinfo` printed for the frames a scene filter let through."""
     return [round(float(t), 3) for t in re.findall(r"pts_time:\s*(\d+(?:\.\d+)?)", log)]
+
+
+def scene_cuts(
+    video: str, threshold: float = 0.3, start: float = 0.0, end: float | None = None
+) -> Cuts:
+    """The seconds a video's picture changes by more than `threshold` between `start` and `end`, flashes kept apart (`settled`).
+
+    Each second is that of the first frame of the new picture, as
+    `showinfo` prints it for the frames `select='gt(scene,T)'` lets
+    through; `showinfo` prints six significant digits, so a caller that
+    needs a frame rounds the second to the frame grid of the video.
+    """
+    log = ffmpeg_log(
+        [
+            *window(start, end),
+            "-i",
+            video,
+            "-an",
+            "-vf",
+            f"select='gt(scene,{threshold:g})',showinfo",
+        ],
+        f"cutroom sheet: finding the scene cuts of {video} failed",
+    )
+    return settled(video, [round(t + start, 3) for t in scene_times(log)])
+
+
+def settled(video: str, found: list[float]) -> Cuts:
+    """Scene cuts with flashes taken out, and each run of cuts under `FLASH` seconds apart made one.
+
+    FFmpeg's scene score is how much more a frame differs from the one
+    before than that one did from its own, so one white frame scores as a
+    cut into it and not out of it, and a flash of a few frames as two cuts
+    a few frames apart; a cut whose first frames are still settling scores
+    the same way. Taken as they are, any of these makes a shot a few frames
+    long, or cuts a shot that goes on. So every cut, or run of cuts, is
+    looked at from `SIDE` seconds before it to `FLASH` seconds after it:
+    where the picture there is alike (`alike`), it was a flash and the shot
+    goes on through it; otherwise it is one cut at the run's first second,
+    where the picture first changes. A flash, and a run of more than one
+    cut, is listed in `flashes`, so whoever cuts on these can look at it.
+    """
+    runs: list[list[float]] = []
+    for at in found:
+        if runs and at - runs[-1][-1] < FLASH:
+            runs[-1].append(at)
+        else:
+            runs.append([at])
+    cuts, flashes = [], []
+    for run_ in runs:
+        flash = alike(video, max(0.0, run_[0] - SIDE), run_[-1] + FLASH)
+        if not flash:
+            cuts.append(run_[0])
+        if flash or len(run_) > 1:
+            flashes.append(run_)
+    return Cuts(cuts, flashes)
+
+
+def alike(video: str, before: float, after: float) -> bool:
+    """Whether a video's frames at two seconds show the same picture: under `SAME` levels of 255 apart on average, as 32 by 18 grays.
+
+    Two sides of a flash in one shot differ by the motion of a fraction of
+    a second, two shots by their whole picture. A cut that changes only
+    the color and keeps the brightness scores low on FFmpeg's scene score
+    as well, and is not found at all.
+    """
+    done = subprocess.run(
+        [tool("ffmpeg"), "-v", "error"]
+        + ["-ss", f"{before:.3f}", "-i", video, "-ss", f"{after:.3f}", "-i", video]
+        + ["-filter_complex", f"{small('0', 'a')};{small('1', 'b')};[a][b]vstack[v]"]
+        + ["-map", "[v]", "-frames:v", "1", "-f", "rawvideo", "-"],
+        capture_output=True,
+        check=False,
+    )
+    pixels = done.stdout
+    if done.returncode != 0 or len(pixels) != 2 * 32 * 18:
+        return False
+    half = 32 * 18
+    return sum(abs(a - b) for a, b in zip(pixels[:half], pixels[half:])) / half < SAME
+
+
+def small(slot: str, name: str) -> str:
+    """The chain that makes input `slot`'s first frame the 32 by 18 gray `alike` compares, as `[name]`."""
+    return f"[{slot}:v]trim=end_frame=1,scale=32:18,format=gray[{name}]"
 
 
 def black_spans(log: str) -> list[tuple[float, float]]:
@@ -339,18 +437,7 @@ def main() -> None:
     )
     found["every"] = a.every
     span = window(a.start, a.end)
-    picture = ffmpeg_log(
-        [
-            *span,
-            "-i",
-            a.video,
-            "-an",
-            "-vf",
-            f"select='gt(scene,{a.scene:g})',showinfo",
-        ],
-        f"cutroom sheet: finding the scene cuts of {a.video} failed",
-    )
-    found["scene_cuts"] = [round(t + a.start, 3) for t in scene_times(picture)]
+    found["scene_cuts"], found["flashes"] = scene_cuts(a.video, a.scene, a.start, a.end)
     black = ffmpeg_log(
         [*span, "-i", a.video, "-an", "-vf", "blackdetect=d=0.2:pix_th=0.10"],
         f"cutroom sheet: finding the black of {a.video} failed",

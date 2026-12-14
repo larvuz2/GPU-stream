@@ -117,9 +117,12 @@ REPO = HERE.parent.parent
 DEFINITIONS = ("skills", "skills-upstream", "agents")
 MODULES = (
     "service.py",
+    "made_with.py",
     "account_secrets.py",
     "socials.py",
     "uploadpost.py",
+    "voices.py",
+    "voice_prepare.py",
     "pipeboard.py",
     "billing.py",
     "api.py",
@@ -145,6 +148,8 @@ MODULES = (
     "shader_inputs.py",
     "reading.py",
     "edits.py",
+    "timeline.py",
+    "movie.py",
     "browser.py",
     "game.py",
     "catalog.py",

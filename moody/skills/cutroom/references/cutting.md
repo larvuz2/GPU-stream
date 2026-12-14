@@ -128,7 +128,8 @@ screen, never a narrator selling it.
 - The footage's own sound stays under the voices at `--bed-gain 0.3`.
 
 **One narrator**, for an explainer: calm, one sentence a part, saying only what the footage
-shows.
+shows. Its voice is chosen as the `studio` skill's `references/own-voice.md` says: the person's
+own where they have one.
 
 - Master the laid track before the cut: `vo_master ... --preset studio_warm`. Use the mastered
   file as `--voice`.

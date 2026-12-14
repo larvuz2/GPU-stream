@@ -221,14 +221,16 @@ VIDEO_MODELS = {
     "fast": "bytedance/seedance-2.5/flash/reference-to-video",
     "draft": "bytedance/seedance-2.5/reference-to-video",
 }
-VIDEO_RESOLUTIONS = {"standard": ("480p", "720p", "1080p"), "fast": ("480p", "720p"), "draft": ("480p",)}
+VIDEO_RESOLUTIONS = {"standard": ("480p", "720p", "1080p", "4k"), "fast": ("480p", "720p"), "draft": ("480p",)}
 # The shortest and the longest clip each video model makes, in seconds (its schema on fal lists 4 up to this)
 VIDEO_SHORTEST = 4
-VIDEO_LONGEST = {"standard": 14, "fast": 30, "draft": 14}
+VIDEO_LONGEST = {"standard": 30, "fast": 30, "draft": 30}
 # The resolutions the best image model makes, and the one it makes where none is asked for
 IMAGE_RESOLUTIONS = ("1K", "2K", "4K")
 IMAGE_RESOLUTION = "2K"
 VIDEO_REFERENCES = 30
+# The short side of a resolution not named by it, in lines
+VIDEO_SHORT_SIDES = {"4k": 2160}
 # Seedance bills a video by tokens, computed at this frame rate whatever the output's
 VIDEO_TOKEN_FPS = 24
 IMAGE_ASPECT_RATIOS = ("auto", "21:9", "16:9", "3:2", "4:3", "5:4", "1:1", "4:5", "3:4", "2:3", "9:16")
@@ -838,7 +840,7 @@ def video_kilotokens(resolution: str, aspect_ratio: str, seconds: float) -> floa
     its long one; `auto` is costed as 16:9, the widest frame Seedance picks.
     At 720p and 16:9 a second is 21,600 tokens.
     """
-    short = int(resolution.rstrip("p"))
+    short = VIDEO_SHORT_SIDES.get(resolution) or int(resolution.rstrip("p"))
     wide, tall = (16, 9) if aspect_ratio == "auto" else (int(side) for side in aspect_ratio.split(":"))
     pixels = short * short * max(wide, tall) / min(wide, tall)
     return pixels * VIDEO_TOKEN_FPS * seconds / 1024 / 1000

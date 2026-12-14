@@ -1,6 +1,6 @@
 ---
 name: studio
-description: Run any project the way a studio does: keeping it moving, doing what the person asks, keeping their rules, what needs no engine and what does, your workspace for your own commands, briefing subagents, keeping the person informed, and passing work between engines as files. Read it as a project's work begins, after your first words to the person, and before you start or stop an engine, choose a fal model or make a picture from a render (references/generation.md), call treg's outside tools or a connected service (references/outside-tools.md), hand a job to a subagent, answer with a card, publish an artifact, or show a table, diagram, chart, page, document, or deck in a reply (references/replies.md); a .pptx, .docx, .xlsx, or .pdf file to deliver is that format's skill's.
+description: Run any project the way a studio does: keeping it moving, doing what the person asks, keeping their rules, what needs no engine and what does, your workspace for your own commands, briefing subagents, keeping the person informed, and passing work between engines as files. Read it as a project's work begins, after your first words to the person, and before you start or stop an engine, choose a fal model or make a picture from a render (references/generation.md), call treg's outside tools or a connected service (references/outside-tools.md), choose who narrates a video or make the person's own voice (references/own-voice.md), hand a job to a subagent, answer with a card, publish an artifact, or show a table, diagram, chart, page, document, or deck in a reply (references/replies.md); a .pptx, .docx, .xlsx, or .pdf file to deliver is that format's skill's.
 disciplines: all
 ---
 
@@ -76,6 +76,32 @@ The limits, which outrank everything above:
   it can be changed, and never lock what is theirs to lock: the story, the look, a take.
 - **Stop means stop.** When they say wait, slow down, or not now, stop pushing. Leave the
   question open and say what you will pick up when they are back.
+
+## A video
+
+Every skill that makes video holds to these, whatever its own steps say.
+
+- **Words are shown before they are voiced or rendered.** Every word a video will speak or show
+  (a script, a narration, dialogue, a subtitle, on-screen text) is shown to the person in the
+  conversation, in full, before it is generated as a voice or drawn into a picture or a render:
+  as the script, the numbered shots with their lines, or the beat table. Showing does not mean
+  waiting: it goes in the message that starts the work, and the work goes on, unless the skill
+  is at a checkpoint the person asked for. A line changed later is shown again before it is
+  voiced.
+- **A video of about a minute or less is made whole from the ask.** At most one question comes
+  before it is made: its look, where no style is chosen yet and the person did not say to just
+  go (in a Media project the `video` skill's style picker; elsewhere the skill's directions on
+  one card). Length, frame, and audience are decided from the ask and stated in a line, not
+  asked. One voice and one score, chosen by you and said in a line: no candidates made only to
+  offer a choice. The one exception is the narrator of a designed video, while the account has
+  no voice of its own: one question whose first option is "Use your own voice"
+  ([own-voice.md](references/own-voice.md) has when it is asked and the whole flow). No permission is asked to assemble it and none to render it: the finished
+  video is delivered, and the changes (another voice, another score, a line, a shot) are
+  offered then. A skill's checkpoints (faces picked, voices by ear, a glimpse before the full
+  render) are for longer work, or for a person who asks to choose. A generated, acted movie of
+  up to three minutes (the `cinematic` skill) is made the same way, with at most one pause, on
+  its story and cast, where the person did not say to just make it; its changes come after
+  delivery, at the time on the timeline they point to.
 
 ## Doing what the person asks
 

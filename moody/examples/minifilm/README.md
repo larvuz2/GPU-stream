@@ -1,6 +1,6 @@
 # Mini film examples
 
-A photoreal vertical short made with the mini film skill (`moody/skills/minifilm`) and cut by the
+A photoreal vertical short made with the `cinematic` skill's short shots (`moody/skills/cinematic`) and cut by the
 Cut Room's `cutroom minifilm build`. The rendered video is in `moody/web/public/media/minifilm/`, at
 720x1280 for the web, with a poster (`NAME-poster.webp`); this folder keeps what it was made from:
 

@@ -755,27 +755,27 @@ def test_a_project_asked_its_kind_begins_its_first_turn_knowing_it(studio):
     made = client.post(
         "/v1/projects",
         headers=auth("alice-token"),
-        json={"name": "Reel", "discipline": "media"},
+        json={"name": "Loft", "discipline": "architecture"},
     ).json()["project"]
     (card,) = [e["data"] for e in events(client, made["id"])["events"]]
     assert (card["instant"], card["sets"]) == (True, "format") and model.requests == []
-    model.script(AGENT, reply(say("A social video. What is it about?")))
+    model.script(AGENT, reply(say("A building. Where does it stand?")))
     locked = client.post(
         f"/v1/projects/{made['id']}/messages",
         headers=auth("alice-token"),
         json={
             "text": "",
-            "ui": {"ui_id": card["ui_id"], "value": {"format": "Social Media"}},
+            "ui": {"ui_id": card["ui_id"], "value": {"format": "Building"}},
         },
     )
     assert locked.status_code == 202
     body = model.asked(AGENT)[0]
     assert messages(body) == [
-        '[The person chose this project\'s kind on the card "What kind of video are you making?": Social Media]'
+        '[The person chose this project\'s kind on the card "What are we designing?": Building]'
     ], "a message that is only the choice reaches the model as the line that says it"
-    assert "Kind: Social Media" in spoken(
+    assert "Kind: Building" in spoken(
         body
-    ) and "Its kinds: Film & TV" in system_text(body)
+    ) and "Its kinds: Building" in system_text(body)
     assert kinds(client, made["id"]) == [
         "ui",
         "user_message",
@@ -785,7 +785,7 @@ def test_a_project_asked_its_kind_begins_its_first_turn_knowing_it(studio):
     ]
 
 
-def test_a_first_turn_shows_its_kinds_card_in_one_request_with_the_skills_listed_and_none_of_their_text(
+def test_a_first_video_turn_asks_its_look_in_one_request_with_the_skills_listed_and_none_of_their_text(
     tmp_path,
 ):
     api = ScriptedAPI()
@@ -796,42 +796,44 @@ def test_a_first_turn_shows_its_kinds_card_in_one_request_with_the_skills_listed
         project = client.post(
             "/v1/projects",
             headers=auth("alice-token"),
-            json={"name": "Reel", "discipline": "media"},
+            json={"name": "Reel", "discipline": "media", "format": "Social Media"},
         ).json()["project"]
-        (kind_card,) = [e["data"] for e in events(client, project["id"])["events"]]
+        assert events(client, project["id"])["events"] == [], "a video is not asked its kind"
 
         def from_state(body: dict[str, Any]) -> Reply:
-            # The card the state hands over is shown as written: one call of show_ui, beside the first line
+            # The section the state hands over names the one question, the look, on the style picker
             state = next(
                 block["text"]
                 for block in body["messages"][0]["content"]
                 if block["text"].startswith("<project_state>")
             )
-            written = re.search(r"```json\n(.*?)\n```", state, re.S)
-            if written is None:
+            if "`style_picker`" not in state:
                 return reply(say("What are we making?"))
             return reply(
-                say("Let's make something for the feed."),
-                use("show_ui", **json.loads(written.group(1))),
+                say("A clip about tide pools for the feed. How should it look?"),
+                use(
+                    "show_ui",
+                    title="Pick a look",
+                    components={"type": "style_picker", "id": "look", "styles": ["cf-73", "cf-165", "cf-22", "cf-519"]},
+                    instant=True,
+                    waits=True,
+                ),
             )
 
-        api.script(AGENT, from_state, reply(say("TikTok it is. Send the footage.")))
+        api.script(AGENT, from_state, reply(say("Rain lenses it is. Here is the script.")))
         client.post(
             f"/v1/projects/{project['id']}/messages",
             headers=auth("alice-token"),
-            json={
-                "text": "",
-                "ui": {"ui_id": kind_card["ui_id"], "value": {"format": "Social Media"}},
-            },
+            json={"text": "A clip about tide pools"},
         )
         (first,) = api.asked(AGENT)
         told = spoken(first) + system_text(first)
         assert (
-            "The opening card of this kind, from the `video` skill's references/social-media.md"
+            "The opening of this kind, from the `video` skill's references/social-media.md"
             in told
         )
         video = next(s for s in read_skills(skills_directory()) if s.name == "video")
-        assert "- video: Start and steer a video project by its kind." in told, (
+        assert "- video: Start and steer any video project." in told, (
             "the skills are listed by name and a line"
         )
         assert video.body.strip()[:200] not in told.replace("\\n", "\n"), (
@@ -842,15 +844,15 @@ def test_a_first_turn_shows_its_kinds_card_in_one_request_with_the_skills_listed
         )
         log = events(client, project["id"])["events"]
         assert [e["kind"] for e in log] == [
-            "ui", "user_message", "text", "tool_start", "ui", "tool_end", "usage", "turn_end",
-        ], "a line, then the card, with no skill opened before them"
-        (_, card) = [e["data"] for e in log if e["kind"] == "ui"]
-        assert card["title"] == "A video for the feed" and card["waits"]
+            "user_message", "text", "tool_start", "ui", "tool_end", "usage", "turn_end",
+        ], "a line, then the one card, with no skill opened before them"
+        (card,) = [e["data"] for e in log if e["kind"] == "ui"]
+        assert card["title"] == "Pick a look" and card["waits"]
 
         client.post(
             f"/v1/projects/{project['id']}/messages",
             headers=auth("alice-token"),
-            json={"text": "", "ui": {"ui_id": card["ui_id"], "value": {"platform": "TikTok"}}},
+            json={"text": "", "ui": {"ui_id": card["ui_id"], "value": {"id": "cf-73", "name": "Rain lenses"}}},
         )
         states = [
             block["text"]
@@ -859,7 +861,7 @@ def test_a_first_turn_shows_its_kinds_card_in_one_request_with_the_skills_listed
             for block in message["content"]
             if block.get("type") == "text" and block["text"].startswith("<project_state>")
         ]
-        assert len(states) == 2 and "The opening card of this kind" not in states[-1], (
+        assert len(states) == 2 and "The opening of this kind" not in states[-1], (
             "a later turn's state carries no opening card"
         )
     api.close()

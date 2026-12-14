@@ -667,6 +667,12 @@ export interface Media {
    * start of a video, or a document's first page. Absent where the control plane made none.
    */
   thumb_url?: string;
+  /**
+   * The record of the model call that made it, which {@link ControlPlane.madeWith} reads: what was
+   * sent to the model, for the settings view beside its download. Absent, or `null`, for a file no
+   * recorded call made.
+   */
+  made_with?: string | null;
 }
 
 /**
@@ -697,6 +703,83 @@ export function downloadAddress(media: Media): string {
     return media.url;
   }
   return `${media.url}${media.url.includes('?') ? '&' : '?'}download=${encodeURIComponent(media.name ?? '')}`;
+}
+
+/** A value of a model call's setting or other input as the page shows it. */
+export type MadeWithValue = string | number | boolean;
+
+/**
+ * One file or address a model call was sent, in the order it was sent ({@link MadeWith}).
+ *
+ * The record keeps identities, never addresses: the control plane signs the file and its picture
+ * as it answers, and a file that is gone since carries `gone` instead.
+ */
+export interface MadeWithReference {
+  /**
+   * What the call used it as: `reference` (one of a list of references), `first_frame`,
+   * `last_frame`, `source`, `mask`, or `input` (any other file field), or a role this page does
+   * not know, which it shows as a reference.
+   */
+  role: string;
+  /** The name the model was given for it (`Image 1`, `Audio 1`), a frame's name, or the input's field. */
+  label: string;
+  /** What it is: `image`, `video`, `audio`, a file, an outside address (`url`), or data written inline (`inline`). */
+  kind: string;
+  /** The input field it was sent in, where known. */
+  field?: string;
+  /** Where it came from: `library`, `machine`, or `url`. */
+  source?: string;
+  /** The library tag it was named by, such as `@mara`, for a library entry. */
+  tag?: string;
+  /** Its name: the entry's, the machine file's path, or an outside address's file name. */
+  name?: string;
+  /** How long it plays, in seconds, for sound and video. */
+  seconds?: number;
+  /** The host of an outside address, which is shown as text and never followed. */
+  host?: string;
+  /** The size of data written inline, in bytes. */
+  bytes?: number;
+  /** Its small picture, signed now. */
+  thumb_url?: string;
+  /** The file itself, signed now, to enlarge or play inside the view and never to open. */
+  url?: string;
+  /** Whether the file is gone since the call. */
+  gone?: boolean;
+}
+
+/**
+ * What was sent to the model for one call: the answer of {@link ControlPlane.madeWith}.
+ *
+ * It is read by {@link readMadeWith}, which keeps what it can read and passes over the rest, so a
+ * field this page does not know, or one it cannot read, never hides what it can.
+ */
+export interface MadeWith {
+  /** The agent's tool that made the call, such as `generate_video`. */
+  tool?: string;
+  /** The kind of call, such as `image-to-video` or `reference-to-video`. */
+  call?: string;
+  /** The model's endpoint. */
+  endpoint?: string;
+  /** The model's name, such as "Seedance 2.5". */
+  model?: string;
+  /** The tool's model choice, where it was one of its presets. */
+  preset?: string;
+  /** The prompt as the agent wrote it. */
+  prompt?: string;
+  /** The prompt as the model received it, where it differs: tags replaced by the names the model was given. */
+  sent_prompt?: string;
+  /** Every file and address sent, in order. */
+  references: MadeWithReference[];
+  /** Which references are the first and the last frame, by index, where the call has frame slots. */
+  frames: { first?: number; last?: number };
+  /** The common settings, where sent: `aspect_ratio`, `resolution`, `duration`, `audio`, `count`, `seed`, and others. */
+  settings: Record<string, MadeWithValue>;
+  /** The remaining inputs, each a name and its value written as JSON. */
+  other: [string, string][];
+  /** The seed the model answered with, where it did. */
+  seed_out?: number;
+  /** Whether a long input was shortened to keep the record small. */
+  cut: boolean;
 }
 
 /** An entry of a project's library: a character, an environment, a prop, a product, a shot. */
@@ -1307,6 +1390,105 @@ export interface PreviewItem extends Media {
   height?: number;
   /** The edit it is the render of, for the file of a version whose history holds one. */
   edit?: VersionEdit;
+  /** The movie it is the render of, shot by shot, for the render of a movie's edit ({@link readTimeline}). */
+  timeline?: MovieTimeline;
+}
+
+/** One take of a shot: the shot as first made, or as made again. */
+export interface MovieTake {
+  /** Its number among the shot's takes, from 0 for the first. */
+  k: number;
+  /** What was asked for it, such as "redo: she smiles"; empty for none. */
+  note: string;
+}
+
+/** One shot of a movie, at its place in the movie's frames. */
+export interface MovieShot {
+  /** Its identifier, which a message names it by. */
+  id: string;
+  /** Its number in the movie, from 1. */
+  n: number;
+  /** Its short name, such as `s07`; empty for none. */
+  label: string;
+  /** The generated chunk it was cut from, or `null` where none is named. */
+  chunk: string | null;
+  /** Its first frame in the movie. */
+  start: number;
+  /** How many frames it runs; more than 0. */
+  frames: number;
+  /** How many frames it dissolves in from the shot before; 0 for a cut. */
+  dissolve: number;
+  /** The words over it; empty for none. */
+  text: string;
+  /** A note on it; empty for none. */
+  note: string;
+  /** Its takes, the first made first. */
+  takes: MovieTake[];
+  /** The take in the movie, by its `k`. */
+  active: number;
+}
+
+/** A stretch of sound on one of a movie's lanes. */
+export interface MovieSound {
+  /** The lane it is on, such as `dialogue`, `effects`, or `music`. */
+  lane: string;
+  /** Its first frame in the movie. */
+  start: number;
+  /** How many frames it runs. */
+  frames: number;
+  /** The shot it belongs to, or `null` for a sound under the whole movie or many shots. */
+  shot: string | null;
+  /** Its level, 1 as recorded. */
+  volume: number;
+}
+
+/** How a lane of a movie's sound is mixed. */
+export interface MovieMix {
+  /** Its level, 1 as recorded. */
+  volume: number;
+  /** Whether it is silenced. */
+  muted: boolean;
+}
+
+/**
+ * A movie's edit as the render it comes with was made from it: its shots in order on the
+ * movie's frames, the sound under them by lane, and how each lane is mixed. The page draws it on
+ * the Screen as the movie's timeline (`MovieScreen.tsx`).
+ */
+export interface MovieTimeline {
+  /** The edit's name, which a message points into it by. */
+  edit: string;
+  /** How many frames the movie shows a second; more than 0. */
+  fps: number;
+  /** Its width over its height, or `null` where neither its shape nor its size is given. */
+  aspect: number | null;
+  /** How long it runs, in seconds; more than 0. */
+  seconds: number;
+  /** How many frames it runs. */
+  frames: number;
+  /** Whether the render is of the edit as it stands, rather than of one before its latest change. */
+  current: boolean;
+  /** Its shots, in the order they play. */
+  shots: MovieShot[];
+  /** Its sound, lane by lane. */
+  audio: MovieSound[];
+  /** How each lane of sound is mixed, by lane. */
+  lanes: Readonly<Record<string, MovieMix>>;
+  /** The bars of the file's sound, from 0 to 100, as a version's `edit.sound`; `null` where none were sent. */
+  sound: number[] | null;
+}
+
+/**
+ * Where in a movie on the Screen the person is as they send a message, for the agent to read
+ * "this shot" and "here" by: the edit, the time of the playhead, and the shot under it or chosen.
+ */
+export interface ScreenPointer {
+  /** The edit's name ({@link MovieTimeline.edit}). */
+  timeline: string;
+  /** The playhead's time, in seconds, to a tenth. */
+  at: number;
+  /** The shot's identifier, or `null` where no shot is there. */
+  shot: string | null;
 }
 
 /** The agent showed work in progress: files an engine wrote, or its screen. */
@@ -1999,7 +2181,8 @@ export interface ControlPlane {
    * Sends the person's message, which starts a turn, or, while one runs, is queued under it to be
    * read as `priority` says. With `ui`, the message locks in an interactive card with its state,
    * which is refused with 409 while a turn runs; with `attachments`, it attaches those entries of
-   * the library, which {@link ControlPlane.attach} made of the person's files, queued or not.
+   * the library, which {@link ControlPlane.attach} made of the person's files, queued or not; with
+   * `screen`, it says where in the movie on the Screen the person is as they send it.
    */
   sendMessage(
     projectId: string,
@@ -2007,6 +2190,7 @@ export interface ControlPlane {
     ui?: UiLock,
     priority?: MessagePriority,
     attachments?: readonly string[],
+    screen?: ScreenPointer,
   ): Promise<SentMessage>;
   /**
    * Keeps a file the person attaches to a message as a library entry of its own, under Attachments.
@@ -2056,6 +2240,16 @@ export interface ControlPlane {
    * @throws ApiError With status 404 when the address names no file of the project.
    */
   pictureLink(projectId: string, url: string): Promise<string | null>;
+  /**
+   * Reads what was sent to the model for the call that made one of a project's files: its
+   * references, signed now, its prompt, and its settings.
+   *
+   * @param projectId The project.
+   * @param id The file's {@link Media.made_with}.
+   * @returns The record, read leniently ({@link readMadeWith}).
+   * @throws ApiError With status 404 when the project holds no such record.
+   */
+  madeWith(projectId: string, id: string): Promise<MadeWith>;
   /** Adds an asset to a project's library. */
   createAsset(projectId: string, asset: NewAsset): Promise<Asset>;
   /** Uploads a media file to an asset. */
@@ -2856,6 +3050,128 @@ export const isProjectReport: Guard<ProjectReport> = (value): value is ProjectRe
   optional(nullable(oneOf(ATTENTIONS)))(value.attention) &&
   optional(nullable(isUnrealHandover))(value.unreal_handover);
 
+/** Checks a file's {@link Media.made_with}: absent, `null`, or the record's identifier. */
+const isMadeWithId = optional(nullable(isString));
+
+/**
+ * Reads a field that is a string, or nothing.
+ *
+ * @param value The field sent.
+ * @returns The string, or `undefined` for anything else.
+ */
+function stringOf(value: unknown): string | undefined {
+  return isString(value) ? value : undefined;
+}
+
+/**
+ * Reads a field that is a finite number, or nothing.
+ *
+ * @param value The field sent.
+ * @returns The number, or `undefined` for anything else.
+ */
+function numberOf(value: unknown): number | undefined {
+  return isNumber(value) ? value : undefined;
+}
+
+/**
+ * Reads one file or address a model call was sent, leniently.
+ *
+ * A reference is shown whatever else it lacks, so one without a label or a kind takes `Input`
+ * and `file`. An address it carries is kept only where it is a web one, as every address the page
+ * shows from the control plane is.
+ *
+ * @param value The reference sent.
+ * @returns The reference, or `null` for one that is not an object.
+ */
+function readMadeWithReference(value: unknown): MadeWithReference | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const reference: MadeWithReference = {
+    role: stringOf(value.role) ?? 'reference',
+    label: stringOf(value.label) ?? stringOf(value.field) ?? 'Input',
+    kind: stringOf(value.kind) ?? 'file',
+  };
+  for (const key of ['field', 'source', 'tag', 'name', 'host'] as const) {
+    const text = stringOf(value[key]);
+    if (text !== undefined) {
+      reference[key] = text;
+    }
+  }
+  for (const key of ['seconds', 'bytes'] as const) {
+    const number = numberOf(value[key]);
+    if (number !== undefined) {
+      reference[key] = number;
+    }
+  }
+  for (const key of ['thumb_url', 'url'] as const) {
+    if (isWebUrl(value[key])) {
+      reference[key] = value[key];
+    }
+  }
+  if (value.gone === true) {
+    reference.gone = true;
+  }
+  return reference;
+}
+
+/**
+ * Reads what was sent to the model for one call, leniently.
+ *
+ * The record is only ever looked at, so the view shows what it can: a field it does not know is
+ * passed over, a reference, setting, or input it cannot read is left out, a frame index that names
+ * no reference is dropped, and a body that is no record at all reads as an empty one. A setting
+ * whose value is not a string, a number, or a boolean is shown as its JSON among the other inputs.
+ *
+ * @param value The body sent.
+ * @returns The record.
+ */
+export function readMadeWith(value: unknown): MadeWith {
+  const body = isRecord(value) ? value : {};
+  const references = Array.isArray(body.references)
+    ? body.references.map(readMadeWithReference).filter((reference) => reference !== null)
+    : [];
+  const frames: MadeWith['frames'] = {};
+  if (isRecord(body.frames)) {
+    for (const key of ['first', 'last'] as const) {
+      const index = body.frames[key];
+      if (isNumber(index) && Number.isInteger(index) && index >= 0 && index < references.length) {
+        frames[key] = index;
+      }
+    }
+  }
+  const settings: Record<string, MadeWithValue> = {};
+  const other: [string, string][] = [];
+  if (isRecord(body.settings)) {
+    for (const [name, setting] of Object.entries(body.settings)) {
+      if (isString(setting) || isNumber(setting) || isBoolean(setting)) {
+        settings[name] = setting;
+      } else if (setting !== undefined && setting !== null) {
+        other.push([name, JSON.stringify(setting)]);
+      }
+    }
+  }
+  if (Array.isArray(body.other)) {
+    for (const pair of body.other) {
+      if (Array.isArray(pair) && isString(pair[0])) {
+        other.push([pair[0], isString(pair[1]) ? pair[1] : JSON.stringify(pair[1] ?? null)]);
+      }
+    }
+  }
+  const record: MadeWith = { references, frames, settings, other, cut: body.cut === true };
+  for (const key of ['tool', 'call', 'endpoint', 'model', 'preset', 'prompt', 'sent_prompt'] as const) {
+    const text = stringOf(body[key]);
+    if (text !== undefined) {
+      record[key] = text;
+    }
+  }
+  const seed = numberOf(body.seed_out);
+  if (seed !== undefined) {
+    record.seed_out = seed;
+  }
+  return record;
+}
+
 /** Checks a value into a {@link Media}. */
 const isMedia: Guard<Media> = (value): value is Media =>
   isRecord(value) &&
@@ -2863,7 +3179,8 @@ const isMedia: Guard<Media> = (value): value is Media =>
   isWebUrl(value.url) &&
   optional(isString)(value.name) &&
   optional(isNumber)(value.size) &&
-  optional(isWebUrl)(value.thumb_url);
+  optional(isWebUrl)(value.thumb_url) &&
+  isMadeWithId(value.made_with);
 
 const isMediaList = arrayOf(isMedia);
 
@@ -2887,8 +3204,164 @@ const isVersionEdit: Guard<VersionEdit> = (value): value is VersionEdit =>
   optional(isString)(value.saved_at) &&
   optional(arrayOf(isNumber))(value.sound);
 
-/** Checks a value into a {@link PreviewItem}. */
-const isPreviewItem: Guard<PreviewItem> = (value): value is PreviewItem =>
+/**
+ * Reads a movie's frames a second as the control plane writes them: a number, or text such as
+ * `24`, `23.976`, or `24000/1001`.
+ *
+ * @param value The value sent.
+ * @returns The frames a second, or `null` for anything that is not more than 0.
+ */
+function readFps(value: unknown): number | null {
+  let fps = isNumber(value) ? value : NaN;
+  if (isString(value)) {
+    const [over, under = '1'] = value.split('/');
+    fps = Number(over) / Number(under);
+  }
+  return Number.isFinite(fps) && fps > 0 ? fps : null;
+}
+
+/**
+ * Reads a movie's shape: its `aspect` as text such as `9:16`, else its `size` in pixels.
+ *
+ * @param aspect The `aspect` sent.
+ * @param size The `size` sent.
+ * @returns Its width over its height, or `null` where neither reads as one.
+ */
+function readAspect(aspect: unknown, size: unknown): number | null {
+  const sides: readonly unknown[] = isString(aspect) ? aspect.split(':').map(Number) : Array.isArray(size) ? size : [];
+  const [width, height] = sides;
+  return isNumber(width) && isNumber(height) && width > 0 && height > 0 ? width / height : null;
+}
+
+/**
+ * Reads one take of a shot.
+ *
+ * @param value The take sent.
+ * @returns The take, or `null` for one without its number.
+ */
+function readTake(value: unknown): MovieTake | null {
+  return isRecord(value) && isNumber(value.k) ? { k: value.k, note: isString(value.note) ? value.note : '' } : null;
+}
+
+/**
+ * Reads one shot of a movie.
+ *
+ * @param value The shot sent.
+ * @param index Its place in the movie, which numbers it where it carries no number.
+ * @returns The shot, or `null` for one without its identifier, its first frame, or a length.
+ */
+function readShot(value: unknown, index: number): MovieShot | null {
+  if (!isRecord(value) || !isString(value.id) || !isNumber(value.start) || !isNumber(value.frames) || value.frames <= 0) {
+    return null;
+  }
+  return {
+    id: value.id,
+    n: isNumber(value.n) ? value.n : index + 1,
+    label: isString(value.label) ? value.label : '',
+    chunk: isString(value.chunk) ? value.chunk : null,
+    start: value.start,
+    frames: value.frames,
+    dissolve: isNumber(value.dissolve) && value.dissolve > 0 ? value.dissolve : 0,
+    text: isString(value.text) ? value.text : '',
+    note: isString(value.note) ? value.note : '',
+    takes: Array.isArray(value.takes)
+      ? value.takes.map(readTake).filter((take): take is MovieTake => take !== null)
+      : [],
+    active: isNumber(value.active) ? value.active : 0,
+  };
+}
+
+/**
+ * Reads one stretch of a movie's sound.
+ *
+ * @param value The stretch sent.
+ * @returns The stretch, or `null` for one without its lane, its first frame, or a length.
+ */
+function readSound(value: unknown): MovieSound | null {
+  if (!isRecord(value) || !isString(value.lane) || !isNumber(value.start) || !isNumber(value.frames) || value.frames <= 0) {
+    return null;
+  }
+  return {
+    lane: value.lane,
+    start: value.start,
+    frames: value.frames,
+    shot: isString(value.shot) ? value.shot : null,
+    volume: isNumber(value.volume) ? value.volume : 1,
+  };
+}
+
+/**
+ * Reads how each lane of a movie's sound is mixed, leaving out a lane sent in a shape it does not know.
+ *
+ * @param value The lanes sent.
+ * @returns The mix of each lane, by lane.
+ */
+function readMix(value: unknown): Record<string, MovieMix> {
+  const mix: Record<string, MovieMix> = {};
+  if (isRecord(value)) {
+    for (const [lane, one] of Object.entries(value)) {
+      if (isRecord(one)) {
+        mix[lane] = { volume: isNumber(one.volume) ? one.volume : 1, muted: one.muted === true };
+      }
+    }
+  }
+  return mix;
+}
+
+/**
+ * Reads the timeline a movie's render carries (`timeline` on its file), leniently.
+ *
+ * The timeline is drawn on the Screen and never needed to show the render itself, so a field it
+ * does not know is passed over, a stretch of sound it cannot read is left out, and anything that
+ * would misplace the movie's shots (a shot it cannot read, frames a second that are none, a schema
+ * other than the first) makes it no timeline at all: the render still plays as any file does,
+ * with nothing drawn under it.
+ *
+ * @param value The timeline sent.
+ * @returns The timeline, or `null` where there is none to draw.
+ */
+export function readTimeline(value: unknown): MovieTimeline | null {
+  if (!isRecord(value) || (value.schema !== undefined && value.schema !== 1) || !isString(value.edit)) {
+    return null;
+  }
+  const fps = readFps(value.fps);
+  if (fps === null || !Array.isArray(value.shots)) {
+    return null;
+  }
+  const shots = value.shots.map(readShot);
+  if (!shots.every((shot): shot is MovieShot => shot !== null)) {
+    return null;
+  }
+  const end = Math.max(0, ...shots.map((shot) => shot.start + shot.frames));
+  const frames = isNumber(value.frames) && value.frames > 0 ? value.frames : end;
+  const seconds = isNumber(value.seconds) && value.seconds > 0 ? value.seconds : frames / fps;
+  if (seconds <= 0) {
+    return null;
+  }
+  return {
+    edit: value.edit,
+    fps,
+    aspect: readAspect(value.aspect, value.size),
+    seconds,
+    frames,
+    current: value.current !== false,
+    shots: [...shots].sort((a, b) => a.start - b.start),
+    audio: Array.isArray(value.audio)
+      ? value.audio.map(readSound).filter((sound): sound is MovieSound => sound !== null)
+      : [],
+    lanes: readMix(value.lanes),
+    sound: arrayOf(isNumber)(value.sound) ? value.sound : null,
+  };
+}
+
+/** A {@link PreviewItem} as it is sent, before its timeline is read. */
+type PreviewItemReport = Omit<PreviewItem, 'timeline'> & { timeline?: unknown };
+
+/** A {@link PreviewData} as it is sent, before its files' timelines are read. */
+type PreviewReport = Omit<PreviewData, 'items'> & { items: PreviewItemReport[] };
+
+/** Checks a value into a {@link PreviewItemReport}; its timeline is read apart, by {@link readTimeline}. */
+const isPreviewItem: Guard<PreviewItemReport> = (value): value is PreviewItemReport =>
   isRecord(value) &&
   oneOf(MEDIA_KINDS)(value.kind) &&
   isWebUrl(value.url) &&
@@ -2896,10 +3369,11 @@ const isPreviewItem: Guard<PreviewItem> = (value): value is PreviewItem =>
   optional(isNumber)(value.seconds) &&
   optional(isNumber)(value.width) &&
   optional(isNumber)(value.height) &&
-  optional(isVersionEdit)(value.edit);
+  optional(isVersionEdit)(value.edit) &&
+  isMadeWithId(value.made_with);
 
-/** Checks a value into a {@link PreviewData}. */
-const isPreview: Guard<PreviewData> = (value): value is PreviewData =>
+/** Checks a value into a {@link PreviewReport}. */
+const isPreview: Guard<PreviewReport> = (value): value is PreviewReport =>
   isRecord(value) &&
   isString(value.engine_id) &&
   isString(value.caption) &&
@@ -2908,6 +3382,22 @@ const isPreview: Guard<PreviewData> = (value): value is PreviewData =>
   optional(isString)(value.version) &&
   optional(isBoolean)(value.step) &&
   optional(oneOf(BOARD_PICTURES))(value.board);
+
+/**
+ * Reads a preview as it is sent: each file's timeline read, and left out where it is none.
+ *
+ * @param report The preview as sent.
+ * @returns The preview.
+ */
+function toPreview(report: PreviewReport): PreviewData {
+  return {
+    ...report,
+    items: report.items.map(({ timeline, ...item }) => {
+      const read = timeline === undefined ? null : readTimeline(timeline);
+      return read === null ? item : { ...item, timeline: read };
+    }),
+  };
+}
 
 /** Checks a value into an {@link Asset}. */
 const isAsset: Guard<Asset> = (value): value is Asset =>
@@ -3201,7 +3691,7 @@ export function parseEvent(value: unknown): StudioEvent | null {
     case 'screen':
       return isScreen(data) ? { ...envelope, kind: 'screen', data } : null;
     case 'preview':
-      return isPreview(data) ? { ...envelope, kind: 'preview', data } : null;
+      return isPreview(data) ? { ...envelope, kind: 'preview', data: toPreview(data) } : null;
     case 'unreal_handover':
       return isUnrealHandover(data) ? { ...envelope, kind: 'unreal_handover', data } : null;
     case 'browser_request':
@@ -3823,13 +4313,14 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
       parseEventPage(
         await request('GET', projectPath(projectId, before === null ? '/events?tail=true' : `/events?before=${before}`)),
       ),
-    sendMessage: async (projectId, text, ui, priority, attachments) =>
+    sendMessage: async (projectId, text, ui, priority, attachments, screen) =>
       expect(
         await request('POST', projectPath(projectId, '/messages'), {
           text,
           ...(ui === undefined ? {} : { ui }),
           ...(priority === undefined ? {} : { priority }),
           ...(attachments === undefined || attachments.length === 0 ? {} : { attachments }),
+          ...(screen === undefined ? {} : { screen }),
         }),
         isSentMessage,
       ),
@@ -3856,6 +4347,8 @@ export function createControlPlane(baseUrl: string, accessToken: () => Promise<s
       field(await request('POST', projectPath(projectId, '/links'), { url }), 'url', isWebUrl),
     pictureLink: async (projectId, url) =>
       field(await request('POST', projectPath(projectId, '/links/picture'), { url }), 'url', nullable(isWebUrl)),
+    madeWith: async (projectId, id) =>
+      readMadeWith(await request('GET', projectPath(projectId, `/made-with/${encodeURIComponent(id)}`))),
     createAsset: async (projectId, asset) =>
       field(await request('POST', projectPath(projectId, '/library'), asset), 'asset', isAsset),
     uploadMedia: async (projectId, assetId, file) => {

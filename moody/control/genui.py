@@ -28,11 +28,19 @@ renderers cannot drift apart:
   `when`) has to name one that exists. The rules that span properties are
   written against the properties, never against a component's name (a
   starting value lies between `min` and `max`, a chosen option is one of
-  `options`, a row has a cell per column), so a new component is an entry in
+  `options`, a row has a cell per column, a property whose `with` names
+  other properties' values is given only alongside them), so a new component is an entry in
   the catalog and nothing here.
 - `limits` bounds a card: its nodes and depth, the size of its tree and of an
   `html` document, the files it carries. A limit is catalog data, changed
   there.
+
+One component reaches past the card: a `style_picker` names video styles of
+Moody's style library by their ids, which the check looks up where the
+agent's `video_styles` does (`styles.by_id`), never in a copy of its own, so
+an id the agent was not given is refused by name. What it answers is read
+back by `style_answer`, which the control plane follows to record the
+project's style and to tell the agent which style was picked.
 
 A problem is a sentence the model can act on: where it is in the tree, which
 component and property, what was expected, and the nearest name where one was
@@ -89,7 +97,9 @@ import re
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path, PurePosixPath
-from typing import Any
+from typing import Any, Iterator
+
+import styles
 
 HERE = Path(__file__).resolve().parent
 KINDS = ("components", "html")
@@ -171,6 +181,8 @@ ARTIFACT_SOURCES = {"script-src": "scripts", "style-src": "styles", "font-src": 
 BRIDGE_CALLS = ("moody.setState", "moody.submit")
 # The longest value of an option or a cell
 VALUE_CHARS = 200
+# The component that offers video styles of Moody's style library, whose answer can set a project's style
+STYLE_PICKER = "style_picker"
 SCALARS = (str, int, float, bool)
 
 
@@ -340,6 +352,11 @@ class Invalid(Exception):
 def article(noun: str) -> str:
     """A noun with its indefinite article."""
     return f"{'an' if noun[0] in 'aeiou' else 'a'} {noun}"
+
+
+def alternatives(names: list[str]) -> str:
+    """Names as one choice among them: "a or b", "a, b, or c"."""
+    return " or ".join(names) if len(names) < 3 else f"{', '.join(names[:-1])}, or {names[-1]}"
 
 
 def nearest(name: Any, known: list[str]) -> str:
@@ -633,6 +650,42 @@ class Check:
             else:
                 self.prop(of, item, f"{where}[{index}]")
 
+    def kind_styles(self, spec: dict[str, Any], value: Any, where: str) -> None:
+        """Check a list of video styles: ids of Moody's style library as `styles.by_id` reads it, each once.
+
+        The library is the one `video_styles` looks up, so an id the agent
+        was given passes and nothing else does. Every id the library lacks is
+        named in one problem, with the id of a style whose name was given in
+        its place, and the right spelling of one written in other letters.
+        """
+        least, most = (
+            spec.get("min_items", 1),
+            spec.get("max_items", self.catalog.limits["list_items"]),
+        )
+        if not isinstance(value, list) or not all(isinstance(one, str) for one in value):
+            self.wrong(where, 'a list of video style ids from video_styles, such as ["cf-503", "mo-paper-theater"]', value)
+            return
+        if not least <= len(value) <= most:
+            self.problem(f"{where} should have from {least} to {most} styles; it has {len(value)}.")
+            return
+        found = {one: styles.by_id(one) for one in value}
+        unknown = [one for one, style in found.items() if style is None or style["id"] != one]
+        if not unknown:
+            self.distinct(value, where, "style ids")
+            return
+        named = {style["name"].lower(): style["id"] for style in styles.styles()}
+        hints = []
+        for one in unknown:
+            style = found[one]
+            if style is not None:
+                hints.append(f' Write "{one}" as {style["id"]}.')
+            elif one.strip().lower() in named:
+                hints.append(f' "{one}" is the name of {named[one.strip().lower()]}.')
+        self.problem(
+            f"{where} names {'a style' if len(unknown) == 1 else 'styles'} the style library does not have: "
+            f"{', '.join(json.dumps(one) for one in unknown)}.{''.join(hints)} Give the ids video_styles answers with."
+        )
+
     def shape(self, name: str, value: Any, where: str) -> None:
         """Check one item of a list against its shape; a bare value stands for the shape's `short` property."""
         shape = self.catalog.shapes[name]
@@ -751,6 +804,9 @@ class Check:
             )
         if step is not None and step <= 0:
             self.problem(f"{here}: step should be above 0; it is {step}.")
+        for prop, spec in properties.items():
+            if value.get(prop) not in (None, False) and "with" in spec:
+                self.alongside(prop, spec["with"], properties, value, here)
         allowed: list[Any] | None = None
         if isinstance(value.get("options"), list):
             options = [
@@ -808,6 +864,29 @@ class Check:
                 "tab values",
             )
 
+    def alongside(
+        self,
+        prop: str,
+        needs: dict[str, Any],
+        properties: dict[str, dict[str, Any]],
+        value: dict[str, Any],
+        here: str,
+    ) -> None:
+        """Refuse a property given without the values of others it only works with (its `with`), each read with its default.
+
+        An enumerated value that is none of its values was refused already,
+        and the one mistake is not reported twice.
+        """
+        for other, wanted in needs.items():
+            spec = properties.get(other, {})
+            given = value.get(other, spec.get("default"))
+            if spec.get("kind") == "enum" and given not in self.catalog.values(spec):
+                continue
+            if given != wanted:
+                self.problem(
+                    f"{here}.{prop} works only with {other} {json.dumps(wanted)}; add that, or leave {prop} out."
+                )
+
     def distinct(self, values: list[Any], where: str, what: str) -> None:
         """Refuse values that repeat where each has to tell one choice from another."""
         keys = [key(value) for value in values]
@@ -822,7 +901,7 @@ class Check:
     def single_choice(self) -> str | None:
         """Why the card cannot be instant, or `None` where its one input is a single choice."""
         allowed = instant_inputs(self.catalog)
-        kinds = " or ".join(allowed)
+        kinds = alternatives(allowed)
         if len(self.inputs) != 1:
             has = (
                 f"{len(self.inputs)} inputs: {', '.join(self.inputs)}"
@@ -971,6 +1050,33 @@ def media_requests(catalog: UiCatalog, items: Any) -> list[MediaRequest]:
             problems[: limits["problems"]], max(0, len(problems) - limits["problems"])
         )
     return requests
+
+
+def nodes_of(spec: Any) -> Iterator[dict[str, Any]]:
+    """Every component of a card's tree, the root first, as the card wrote it."""
+    if isinstance(spec, dict):
+        yield spec
+        children = spec.get("children")
+        for child in children if isinstance(children, list) else []:
+            yield from nodes_of(child)
+
+
+def style_answer(data: dict[str, Any], value: Any) -> dict[str, Any] | None:
+    """What a locked card's style picker (`STYLE_PICKER`) answered, or nothing for a card without one.
+
+    The answer is `{id, name}` for a style of the library, which may be any
+    of it (the person can browse past the styles the card offered), or
+    `{own: true, line}` for a style of their own. The id is as the page sent
+    it, so whatever acts on it looks it up first (`styles.by_id`); an answer
+    of any other shape is nothing here and reaches the agent as values alone.
+    """
+    if data.get("kind") != KINDS[0] or not isinstance(value, dict):
+        return None
+    for node in nodes_of(data.get("spec")):
+        answer = value.get(node.get("id")) if node.get("type") == STYLE_PICKER else None
+        if isinstance(answer, dict) and (isinstance(answer.get("id"), str) or answer.get("own") is True):
+            return answer
+    return None
 
 
 def sendable_as_shown(catalog: UiCatalog, data: dict[str, Any]) -> bool:
@@ -1136,7 +1242,9 @@ DESCRIPTION = (
     "catalog cannot express). With `submit`, the card has a lock-in button of that label, and pressing it sends the "
     "card's values back to you as the person's next message; `waits: true` also ends your turn until they do. For "
     "one choice among a few, `instant: true` in place of `submit` makes the choice itself lock the card: one click "
-    "and it is sent. A card that is not valid is not shown, and the result says what to fix. Starting values are your "
+    "and it is sent. To let the person choose how a video looks, show a `style_picker` of the ids video_styles gave: "
+    "each style plays its example, the whole library is a press away, and they may bring a style of their own. A card "
+    "that is not valid is not shown, and the result says what to fix. Starting values are your "
     "recommendation: a card whose lock-in would send as it stands locks in with them after a minute unless the person "
     "touches it, so start every input on the value you would choose. A card that shows a delivery (the finished work "
     "and what was made for it) has no input and no `submit`: it is to look at and play, never to ask what next."
@@ -1179,7 +1287,7 @@ def properties(catalog: UiCatalog) -> dict[str, Any]:
         "instant": {
             "type": "boolean",
             "description": "Lock the card as soon as the person chooses, with no lock-in button. Only for a components card "
-            f"whose one input is a single choice ({' or '.join(instant_inputs(catalog))}, not many). Leave submit out.",
+            f"whose one input is a single choice ({alternatives(instant_inputs(catalog))}, not many). Leave submit out.",
         },
         "waits": {
             "type": "boolean",

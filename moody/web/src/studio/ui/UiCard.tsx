@@ -32,6 +32,10 @@
  * A card that names a game's templates (`unreal_templates`) is drawn as the one instant pick it
  * reads as (`unrealTemplates.ts`), and keeps its own kind on the frame for the stylesheet.
  *
+ * An input may set an answer that carries the files the person is attaching to their next message
+ * (`attachments`, the composer's own): a style of their own on a style picker is their line, sent
+ * with the picture they attached, so the picture reaches the agent as any attachment does.
+ *
  * An input may hold the card open while it is at work (`Card.hold`): a file on its way to the
  * library is not yet the input's value, so until it is in the card says so in place of locking
  * in an answer without it.
@@ -55,6 +59,7 @@ import { useCallback, useId, useMemo, useState } from 'react';
 import { isRecord } from '../../lib/narrow';
 import { Countdown, type DecideClock } from '../Countdown';
 import { asksAnything, changed, inputsOf, missing, startState, summarize, wordsOf } from './answer';
+import type { Attaching } from '../useAttachments';
 import { CardContext, type Card, type UploadFile } from './context';
 import { useSending } from './hooks';
 import { HtmlCard } from './HtmlCard';
@@ -72,8 +77,14 @@ export interface UiCardProps {
   locked: { value: unknown } | null;
   /** Whether the card can be answered now. */
   live: boolean;
-  /** Locks the card in with its value. */
-  onSubmit: (value: unknown) => void;
+  /**
+   * Locks the card in with its value.
+   *
+   * @param value The card's value.
+   * @param attached Whether the message that locks it carries the files the person is attaching
+   *   to it (`attachments`), as a style of their own does its picture.
+   */
+  onSubmit: (value: unknown, attached?: boolean) => void;
   /**
    * What the person had already changed on a `components` card, by input id, where whoever draws
    * the card kept it: the card shows these in place of the values it opens with, and still knows
@@ -85,6 +96,11 @@ export interface UiCardProps {
    * passes none cannot take files, and such an input says so.
    */
   onUpload?: UploadFile;
+  /**
+   * The files the person is attaching to their next message, which an input may add to and send
+   * with its answer (a style of their own, its picture). A page that passes none offers no file there.
+   */
+  attachments?: Attaching;
   /**
    * What the conversation says of counting down to the card's default, for a card with
    * `decide_seconds`; a page that passes none never counts (the gallery).
@@ -98,7 +114,7 @@ export interface UiCardProps {
  * @param props The component's props.
  * @returns The card.
  */
-export function UiCard({ ui: given, locked, live, onSubmit, draft, onUpload, decide }: UiCardProps) {
+export function UiCard({ ui: given, locked, live, onSubmit, draft, onUpload, attachments, decide }: UiCardProps) {
   const ui = cardOf(given);
   const title = useId();
   const [touches, setTouches] = useState(0);
@@ -137,6 +153,7 @@ export function UiCard({ ui: given, locked, live, onSubmit, draft, onUpload, dec
           onSubmit={onSubmit}
           draft={draft}
           onUpload={onUpload}
+          attachments={attachments}
           decide={decide === undefined ? undefined : { ...decide, touches: decide.touches + touches }}
         />
       )}
@@ -150,7 +167,7 @@ export function UiCard({ ui: given, locked, live, onSubmit, draft, onUpload, dec
  * @param props The component's props.
  * @returns The components and the lock-in bar.
  */
-function ComponentsCard({ ui, locked, live, onSubmit, draft, onUpload, decide }: UiCardProps) {
+function ComponentsCard({ ui, locked, live, onSubmit, draft, onUpload, attachments, decide }: UiCardProps) {
   const uid = useId();
   const root = useMemo(() => readTree(ui.spec), [ui.spec]);
   const inputs = useMemo(() => (root === null ? new Map<string, never>() : inputsOf(root)), [root]);
@@ -160,6 +177,8 @@ function ComponentsCard({ ui, locked, live, onSubmit, draft, onUpload, decide }:
   const [sounds] = useState(() => new Set<HTMLAudioElement>());
   const [holds, setHolds] = useState<Readonly<Record<string, string>>>({});
   const [sending, send] = useSending();
+  // Whether the answer as last set carries the files being attached to the next message.
+  const [carries, setCarries] = useState(false);
   // One function for the card's life, so an input can release its hold as it leaves the card.
   const hold = useCallback((key: string, why: string | null) => {
     setHolds((current) => {
@@ -181,14 +200,15 @@ function ComponentsCard({ ui, locked, live, onSubmit, draft, onUpload, decide }:
   const card = useMemo(
     (): Card => ({
       state,
-      set: (id, value) => {
+      set: (id, value, attached = false) => {
         if (frozen || (instant && (!live || sending))) {
           return;
         }
         setChanges((current) => ({ ...current, [id]: value }));
+        setCarries(attached);
         if (instant) {
           send();
-          onSubmit({ ...state, [id]: value });
+          onSubmit({ ...state, [id]: value }, attached);
         }
       },
       media: (name) => (typeof name === 'string' ? (files.get(name) ?? null) : null),
@@ -196,6 +216,7 @@ function ComponentsCard({ ui, locked, live, onSubmit, draft, onUpload, decide }:
       frozen: frozen || (instant && (!live || sending)),
       instant,
       upload: onUpload ?? null,
+      attachments: attachments ?? null,
       hold,
       sounds,
       words: (id) => {
@@ -204,7 +225,7 @@ function ComponentsCard({ ui, locked, live, onSubmit, draft, onUpload, decide }:
       },
       uid,
     }),
-    [state, frozen, instant, live, sending, send, onSubmit, onUpload, hold, sounds, files, inputs, uid],
+    [state, frozen, instant, live, sending, send, onSubmit, onUpload, attachments, hold, sounds, files, inputs, uid],
   );
 
   if (root === null) {
@@ -230,9 +251,10 @@ function ComponentsCard({ ui, locked, live, onSubmit, draft, onUpload, decide }:
         changed={!frozen && !instant && changed(inputs, state, start)}
         onDefault={() => {
           setChanges({});
+          setCarries(false);
         }}
         onLock={() => {
-          onSubmit(state);
+          onSubmit(state, carries);
         }}
         countdown={
           decide === undefined ? null : (

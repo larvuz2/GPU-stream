@@ -16,6 +16,20 @@ then ask them to listen wherever a film's skill would have you look.
 
 ## The opening card
 
+A music video is longer work, the `movie` skill's, and its track comes first. A track they
+attached is the start: no card.
+
+Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
+is its look, material they brought, or "just make it"), there is no card: say in one line what
+you are making and start, with the words shown. Otherwise one line and the `style_picker` card
+(the `cards` skill has its fields), holding four to eight styles from `video_styles` that fit
+their subject; that is the one question. Length, frame, platform, and audience are decided from
+the ask and said, never asked.
+
+After the style, with no track yet, its one card is the track, below.
+
+## The track
+
 One line ("A music video starts with the track. Do you have it?"), then one card that asks and,
 where they have it, takes it:
 
@@ -130,7 +144,7 @@ three voices.
    ```
 
    Then pitch that idea in three lines of your own and ask whether it is the video.
-2. **The look**, shown as three style frames (`art-direction`), as for a film.
+2. **The look**, unless the opening settled it, shown as three style frames (`art-direction`), as for a film.
 3. **The part to film first.** Do not plan the whole song before anything exists. Ask which 20
    to 30 seconds matter most (the chorus, usually), make that part end to end, and let it set
    the look and the pace of the rest. For a track they brought, ask where that part

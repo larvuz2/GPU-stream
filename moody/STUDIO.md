@@ -47,9 +47,11 @@ by its kind").
 A project is of one of twelve disciplines (`catalog.json`,
 `disciplines`), the first being **Media**, which is video of every kind: film
 and television, social media, vertical shows, commercials, music videos, and
-education. A video opens on the card that asks which kind it is, and the agent
-opens the conversation as that kind does: for a film, a script to bring or one
-to write together ("Contract: starting a project by its kind").
+education. A video asks no kind: the kind is read from the first message
+("Contract: starting a project by its kind"), and the agent opens with at most
+one question, the look, on a card of video styles, skipped where the project
+was started in a style or the person said to just go (`moody/skills/studio`,
+"A video").
 
 ## The film workflow (the first one built)
 
@@ -70,9 +72,13 @@ to write together ("Contract: starting a project by its kind").
    blocking a scene opens Blender. Engines of one project share its folder.
 
 The agent's craft knowledge is in skills. `moody/skills/video` is how a video
-starts by its kind: the card each kind opens with, what the agent has to learn
-before it makes anything, and the workflow each kind starts from, the one above
-for a story and footage edited by code for social and educational video.
+starts and which road it takes: a short video drawn in code in a look from the
+style catalog (`moody/skills/code-film`, `moody/skills/motion`; an explainer's
+default), generated and acted (`moody/skills/cinematic`), animated from
+generated pictures (`moody/skills/animated-short`), or footage edited by code;
+longer work, the workflow above, is `moody/skills/movie`'s. Its kind references
+hold what each kind decides, and its `references/parable.md` is the script
+format of an ad that teaches one idea before it sells.
 `moody/skills/architecture` is how a design starts by its kind and the order
 its work goes in: the brief, the idea as generated pictures before any engine,
 the sizes in numbers, then the drawing (`moody/skills/cadcraft`), the model,
@@ -87,16 +93,17 @@ scores; a story the person brings stays theirs.
 `moody/skills/movie` is the production
 before the edit: the opening questions (the story, the main characters, the art
 style), the library, prompting with references, animation tests, and the shots,
-all of it generated with no engine running. `moody/skills/cinematic` is the
-other way to the same film: a story acted in chunks, each one generation as
-long as its beat needs, with the cast, the places, and the voices kept in the
-library and named in every prompt, and a realistic storyboard grid approved
-before a take is made. `moody/skills/cutroom` is the
+all of it generated with no engine running, for work over about a minute.
+`moody/skills/cinematic` is a generated, photoreal, acted film in two ways:
+short shots with subtitles, a still a shot and a clip from every still, cut by
+`cutroom minifilm`; and long takes, a story acted in chunks with dialogue, each
+one generation as long as its beat needs, with the cast, the places, and the
+voices kept in the library and named in every prompt. `moody/skills/cutroom` is the
 edit, by the Cut Room's commands, and the point at which the first engine
 starts; `moody/skills/filmcraft` is what a timeline adds to it, mapped to
 FilmCraft's commands. `moody/skills/motion` is a motion-graphics video drawn
 in code on the Cut Room from an idea, a script, or a voice-over, in a style
-made for the video or one of seven ready-made ones, with the plan the person approves before anything is drawn. How a production runs across engines and subagents is a
+made for the video or one of seven ready-made ones, with the plan settled before anything is drawn. How a production runs across engines and subagents is a
 skill of its own, offered to every project (`moody/skills/studio`), as is how
 to answer with an interactive card (`moody/skills/cards`). Beside them are
 skills taken from Anthropic's skills repository, vendored unmodified under
@@ -614,12 +621,14 @@ GET    /v1/projects/{pid}/events?before=N  {events, running}: up to 500 events b
                                            fills in behind the end with, toward the start; empty at the start
 POST   /v1/projects/{pid}/seen             {project}: clears `attention`, as the page does while the person looks
                                            at the session (open, tab in view); leaves `updated_at` as it was
-POST   /v1/projects/{pid}/messages         {text, priority?, attachments?: [asset id]} -> 202 {turn_id, queued}:
-                                           starts a turn, or, while one runs, is queued in it (`queued: true`,
-                                           the running turn's id). `attachments` are entries of this project's
-                                           library, each once, at most 20; 404 for one that is not (another
-                                           project's, another person's), 413 for more. `text` may be empty with
-                                           attachments
+POST   /v1/projects/{pid}/messages         {text, priority?, attachments?: [asset id], screen?} -> 202 {turn_id,
+                                           queued}: starts a turn, or, while one runs, is queued in it (`queued:
+                                           true`, the running turn's id). `attachments` are entries of this
+                                           project's library, each once, at most 20; 404 for one that is not
+                                           (another project's, another person's), 413 for more. `text` may be
+                                           empty with attachments. `screen` is where on an edit's timeline the
+                                           person was looking as they wrote (a movie on the Cut Room, below);
+                                           400 for one that is not one
 POST   /v1/projects/{pid}/warm             202 {warming}: a message is coming (the session is opened, the person
                                            starts to type), so a worker for the agent's turn starts now and the
                                            message waits on no machine's start. `warming` is whether one was
@@ -712,6 +721,16 @@ POST   /v1/projects/{pid}/links            {url} -> {url}: a link signed now to 
 POST   /v1/projects/{pid}/links/picture    {url} -> {url | null}: a link signed now to the small picture of the
                                            file an earlier link of the project's reads, or null where it has
                                            none. 404 as above for an address that is no such link
+GET    /v1/projects/{pid}/made-with/{id}
+                                           What was sent to fal for a file whose media item carries
+                                           `made_with: id` (`made_with.shown`): {v, tool, call, endpoint, model,
+                                           preset?, prompt?, sent_prompt?, references: [{role, label, kind, field,
+                                           source?, tag?, name?, seconds?, host?, bytes?, url?, thumb_url?,
+                                           gone?}], frames?: {first?, last?}, settings, other: [[name, json]],
+                                           seed_out?, cut}. Its links are signed for this reading, each only for
+                                           a path under the project's own folder, and it is never cached. The
+                                           owner's alone: 404 for another person's project, for a record of
+                                           another project, and for none
 GET    /v1/github                          {configured, connected, login?, avatar_url?}
 POST   /v1/github/connect                  {return_to} -> {url}: the GitHub App's authorization page
 POST   /v1/github/install                  {return_to} -> {url}: the GitHub App's installation page
@@ -814,7 +833,8 @@ Project  {id, name, discipline, format, pinned, created_at, updated_at,
           unreal_handover: UnrealHandover | null: the Unreal project's last switch of machines
           (20261220000000_unreal_handover.sql), null on a database before that migration,
           style: string, the id of the video style it was started in (`projects.video_style`,
-          20261221000000_video_styles.sql), or "" for none
+          20261221000000_video_styles.sql), or "" for none; a `style_picker` card's library pick
+          also sets it (`service.chosen_style`), and a style of the person's own does not
 UnrealHandover  {state: "saving" | "stopping" | "starting" | "opening" | "done" | "failed",
           to: "stream" | "board", from_engine_id, engine_id: string | null, tier, started,
           ended: string | null, error: string | null}: `to` is the picture the switch is toward,
@@ -845,8 +865,9 @@ Asset    {id, section, name, tag, description, metadata, created_at, updated_at,
           first page; absent where none was made. `thumbnail_url` is the `thumb_url` of the
           first file that has one, else the first image's `url`, else null
 Event    {id, turn_id, kind, data, created_at}, kind one of
-           user_message  {text, queued?, priority?, messages?, attachments?: [asset id]}  `attachments` are the
-                                              entries the message attaches, in order
+           user_message  {text, queued?, priority?, messages?, attachments?: [asset id], screen?}  `attachments`
+                                              are the entries the message attaches, in order;
+                                              `screen` is the message's, as it was sent
            message_read  {event_id}     the agent was handed a queued message
            text          {text, reply_to?}  a piece of the agent's reply, in order; with `reply_to`, the
                                               line that tells the person the queued message of that event
@@ -856,9 +877,11 @@ Event    {id, turn_id, kind, data, created_at}, kind one of
                                               agent's own `description` of it on the tools
                                               whose input says little (a shell command, an app's
                                               command, an Unreal Editor tool), else derived
-           tool_end      {call_id, ok, summary, media?: [{kind, url, thumb_url?}], cost_usd?, credits?}
+           tool_end      {call_id, ok, summary, media?: [{kind, url, thumb_url?, made_with?}], cost_usd?, credits?}
                                               `media` are the files a call made; one whose file is
-                                              gone is left out. `cost_usd` and `credits` are on a
+                                              gone is left out. `made_with` is the id of what was
+                                              sent to fal for it (`GET .../made-with/{id}`), on a
+                                              file a run on fal made since that was recorded `cost_usd` and `credits` are on a
                                               call that spent: what it cost Moody, and what it was
                                               charged the person
            ask           {question, options: [string], recommended?, decide_seconds?}
@@ -870,13 +893,16 @@ Event    {id, turn_id, kind, data, created_at}, kind one of
                                               streams ("Desktop", "Unreal"), on the Screen,
                                               or a `board` Unreal engine's Game view ("Game")
            preview       {engine_id, caption, compare, step?, items: [{kind: "image" | "audio" | "video"
-                         | "file", url, name, seconds?, width?, height?, thumb_url?}]}  work in progress the
+                         | "file", url, name, seconds?, width?, height?, thumb_url?, made_with?}]}  work in progress the
                                               agent shows: files an engine wrote, or its screen;
                                               `compare` makes two items a before and after pair;
                                               `step: true` marks a look at work in progress,
                                               drawn small, never a version.
                                               `board: "asset" | "overview"` marks a picture
                                               `unreal_preview` made, which the Game view shows.
+                                              A video item that is a Cut Room edit's render or
+                                              glimpse carries its `timeline` (a movie on the
+                                              Cut Room, below).
                                               Each `url` is signed for the reading of the log
                                               that returned it, and an item whose file is gone
                                               is left out
@@ -1171,6 +1197,27 @@ every step re-reads the whole session; the next turn resumes from the summary.
   `studio/references/generation.md`
   says how the agent chooses, the person's named model first, and how a
   picture made from a render keeps the design.
+- **Made with.** Every run on fal from a tool (the generation tools, `fal_run`,
+  `shot_redo`, `audio_stems`, the game tools, and `connector_call` to fal)
+  goes through `Agent.submitted`, which records what was sent: the endpoint and
+  the model's name, the preset, the agent's prompt and the prompt as sent
+  where they differ, every reference in the order sent with its role (a
+  reference, the first or last frame, a mask, a source) and the label the
+  prompt names it by, the common settings, and the rest of the input, from the
+  final arguments after every preset default (`control/made_with.py`). One
+  row a run, in `generation_inputs` (migration
+  `20261222000000_generation_inputs.sql`, row-level security with no policy),
+  and each file the call keeps or previews carries its id as `made_with`,
+  in `tool_end`, the library, and the preview. No link is stored: each URL the
+  call signed is registered with what it stands for (a library entry's file,
+  or a machine file by its path and the picture made of it before it was
+  removed), any other URL is its host and file name, and a `data:` URI its
+  size; the record is bounded to 16 KB and has the account's secrets
+  redacted. A record that cannot be made or kept is logged, and the file then
+  has none, as every file from before has none. Only the project's owner reads
+  one (`GET /v1/projects/{pid}/made-with/{id}`); the events and the library
+  carry the id alone, so the admin site, the share and play pages, and every
+  event poll see no record.
 - **Presets that are endpoints of the catalog.** `storyboard` (`generate_image`,
   Nano Banana 3, its `/edit` with references) and `cinematic`
   (`generate_video`, Happy Wan reference-to-video) run on the path any
@@ -1231,7 +1278,9 @@ every step re-reads the whole session; the next turn resumes from the summary.
   (`connector_usage`, `connector_daily`), and a thing an account made in the
   shared account (an ElevenLabs or Fish Audio voice) recorded as its own
   (`connector_resources`), so another account's requests never reach it and
-  lists leave it out. What a call cost is charged as it is answered: treg's
+  lists leave it out; the agent's `treg_call` keeps the same rules, a list of
+  ids included. A Fish Audio voice is made from recordings of a person by
+  neither: only `voice_clone` sends that request (`relay.cloning`). What a call cost is charged as it is answered: treg's
   as treg states it, fal's at its price of the endpoint times the units fal
   says it billed, once per fal request. A queued fal request is priced at the
   endpoint it was submitted to, recorded under the account as the submit is
@@ -1440,10 +1489,13 @@ every step re-reads the whole session; the next turn resumes from the summary.
   `agent` when it ends, once, under the reference `turn:<turn id>` with its
   project, and its `usage` carries the `credits` charged. Each call that
   spends (`generate_image`, `generate_video`, `generate_audio`, `fal_run`,
-  `treg_call`, `connector_call`) is charged as it answers, under what it made
-  (images, videos, or sound, else connectors) and the reference
-  `tool:<turn id>:<call id>`, and its `tool_end` carries its `cost_usd` and
-  `credits`; a treg task that fails is given back what it was charged. At no
+  `audio_stems`, `shot_redo`, `treg_call`, `connector_call`) is charged as it
+  answers, under what it made (images, videos, or sound, else connectors) and
+  the reference `tool:<turn id>:<call id>`, and its `tool_end` carries its
+  `cost_usd` and `credits`; a call that runs several fal calls charges each as
+  it answers, the first under that reference and each later one under it with
+  a part of its own after a colon (`:stems`), and its `tool_end` carries the
+  sum; a treg task that fails is given back what it was charged. At no
   credits a message on Moody's key is refused (402, "You are out of credits.
   Choose a plan to keep going.", or "Top up to keep going." with a plan), and
   a call that spends reaches no provider and tells the model why. A charge
@@ -1758,9 +1810,10 @@ for Media, in this order, Film & TV, Social Media, Vertical Shows,
 Commercials, Music Videos, Education, and Other; for Games, Three.js game,
 Unreal Engine game, World, and Game assets; for Architecture, Building,
 Interior, and Product. The kind decides how the
-agent opens and which default workflow it follows, so it is asked first, by
-the conversation itself. A discipline asks where the catalog gives it an
-`opening`, and the skill its `opening_skill` names (`video`, `games`,
+agent opens and which default workflow it follows. A discipline asks it first,
+by the conversation itself, where the catalog gives it an `opening` (Games and
+Architecture; Media asks none, so its kind is read from the first message by
+the naming below), and the skill its `opening_skill` names (`video`, `games`,
 `architecture`) opens each kind with a card of its own. A project keeps the
 format it was made with: one the catalog no longer lists (an older Games
 project's `Game`) is shown and named as it is, and only plays no game.
@@ -1816,11 +1869,12 @@ project's `Game`) is shown and named as it is, and only plays no game.
   its own. A file of any type goes into the library; the agent copies it to the engine that
   reads it (`engine_import`) and works on a copy, so what the person gave stays as it was.
 - **The agent opens each kind with a card of its own**, written by the
-  discipline's opening skill for that kind (`video`, `architecture`): where
-  the story comes from for Film & TV, the track for a music video, the
-  platform and the goal for social media, where the design starts for a
-  building, what there is of the room for an interior, how the thing is made
-  for a product. It
+  discipline's opening skill for that kind (`games`, `architecture`): where
+  the design starts for a building, what there is of the room for an
+  interior, how the thing is made for a product. A video's opening is one
+  card at most, the same for every kind: the look, as a pick of video styles,
+  skipped where a style is already chosen or the person said to just go; the
+  `video` skill's kind references write it under the same heading. It
   gathers what the work needs in as few, as easy answers as it can, and keeps
   the project moving: every turn ends on a next step it has already prepared
   or on one decision made easy.
@@ -1854,6 +1908,43 @@ project's `Game`) is shown and named as it is, and only plays no game.
   that does not come back is told, and the others are kept. What a kind does
   not take is refused before anything is paid for. A result is a `tool_end`
   with `media` of kind `audio`.
+- **The person's own voice.** For a video with a narrator, the person can
+  narrate in their own voice. The agent shows a card with three short
+  paragraphs to read and an `upload` slot for each (section "Voices"), and
+  passes the three entries' tags with the paragraphs to `voice_clone(name,
+  samples, script?, confirmed?, language?)` (`voices.py`). `samples` may also
+  be attachments, files of the project folder, or https links; any of those
+  that is not Moody's script needs `confirmed` after the person said it is
+  their own voice, and the tool's description says never anyone else's or a
+  public figure's. On the project's workspace each recording is brought in,
+  made mono at 44.1 kHz, high-passed, denoised, leveled to -18 LUFS, trimmed
+  of silence, and split or joined into clips of 10 to 45 seconds
+  (`voice_prepare.py`); one that is silent or too noisy, or less than 30
+  seconds of speech in all, is refused in one sentence saying what to send
+  instead. Where faster-whisper is on the workspace each recording is heard
+  and checked against its paragraph: a reading with slips is told to the
+  agent as a fact, and one that does not read its paragraph at all (less than
+  half its words heard) waits for `confirmed` as any other recording does. The
+  voice is then made at Fish Audio through treg,
+  through the connector relay's rules, so it is recorded as the account's own
+  (`connector_resources`, with its name and the entry it belongs to), and a
+  "Voices" library entry (`@<name>-voice`) keeps the cleaned clips, the
+  language, and the recordings' tags. The provider's id of the voice is kept
+  only in that server-side record: no answer, entry, event, page, shared
+  viewer, or public page carries it. `generate_audio` kind `speech` takes the
+  voice in `voice` by its tag in this project or by its name in any of the
+  account's projects (the project's state lists the account's voices in one
+  line), speaks through Fish's speech tool, and keeps, shows, times, and
+  charges each take as a stock voice's; `style` is not applied to it, and a
+  name that is not one of this account's voices is refused. `voice_delete`
+  ("delete my voice") deletes the voice at Fish, its entry with the clips, and
+  its record, and names the person's own recordings, which stay until they are
+  removed. Deleting a project keeps the account's voices; deleting the
+  account deletes them at Fish (a database trigger lists them in
+  `connector_orphans`, which `reconcile` drains, and until then they are no
+  account's to use). Where Fish or treg does not
+  answer, the agent is told in one sentence to narrate with a stock voice and
+  say so.
 - **Video is also edited by code.** The Cut Room engine (`cutroom`) is a
   machine with no application to click: FFmpeg, speech-to-text with word
   timings, voice mastering, captions, and the scripts that find the moments
@@ -2256,6 +2347,73 @@ app's /files/ table>, asset: <the library entry's id>}]}`. It is what
 stranger's file: a name that is not a plain file name is dropped, and an
 entry whose `asset` the library no longer has is reported as not brought.
 
+## Contract: a movie on the Cut Room
+
+A movie of up to three minutes is made in chunks of up to 45 seconds, each
+several shots with dialogue and effects, cut in the Cut Room's editor (`cutroom
+edit`, `addons/modal/cutroom/scripts/edit.py`) on the agent's workspace or an
+engine, and its shots are made again one at a time where the person points.
+The editor writes `edits/NAME/timeline.json` beside each edit after every verb.
+
+- **The timeline reaches the page.** A `preview` item that is an edit's render
+  (`edits/NAME.mp4`) or glimpse (`edits/NAME-glimpse.mp4`) carries the edit's
+  timeline, read from the machine at preview time (at most 1 MiB), checked, and
+  bounded (`timeline.py`): a timeline that is missing, malformed, or names
+  another file gives the item none, and the preview shows all the same. No
+  path of the machine (a shot's or a take's `source`) reaches the page.
+
+  ```text
+  timeline  {schema: 1, edit, shown: "render" | "glimpse", current, fps, size: [w, h], aspect, seconds,
+            frames, fade: [in, out], shots: [Shot] (500 at most), audio: [Audio] (2000 at most),
+            lanes: {footage | dialogue | effects | music: {volume, muted}}, history, sound?: [bar]}
+  Shot      {id, n, label, chunk, start, frames, in, out, handles: [head | null, tail | null], dissolve,
+            text, note, takes: [{k, note, when?}] (50 at most), active, stems: {dialogue, effects, music}}
+  Audio     {lane, start, frames, shot | null, volume, sound?}
+  ```
+
+  `start`, `frames`, and `dissolve` are frames of the shown file; `in`, `out`,
+  and `handles` seconds of the shot's source; `current` whether the shown file
+  was made from the edit as it stands; `sound` the bars of its sound, as a
+  version's render has them.
+- **Where the person looked.** A message may carry `screen: {timeline, at,
+  shot}`: the edit's name (lowercase letters, digits, and dashes, at most 64),
+  the playhead in seconds (0 to 86400), and the shot under it (letters,
+  digits, `_` and `-`, at most 32) or null; no other key, else 400. It is kept
+  on the `user_message` (migration `20261221000000_screen.sql`, which adds
+  `p_screen` to `moody_send_message` and carries the newest waiting message's
+  to the turn that opens with it) and given to the agent after the person's
+  words as one line: `[On the Screen as they wrote: the movie "movie",
+  playhead 0:43.2, shot c7]`.
+- **`audio_stems {path | tag, music?, engine_id?}`** separates the sound of a
+  file of the project's folder, or of a library entry's newest video or sound,
+  into `stems/<name>-dialogue.wav`, `stems/<name>-effects.wav`, and with
+  `music`, `stems/<name>-music.wav`, on the workspace unless an engine is
+  named. The machine takes the sound out (48 kHz stereo PCM), only that goes
+  to fal, through the project's `sent/` folder of the library bucket for the
+  length of the call, and the machine fetches the stems from fal's hosts.
+  Seed Audio's stem separation does it; SAM Audio's separation where Seed
+  Audio is not in the catalog, refuses the sound's length or size, or fails.
+  It answers the files written, the lanes nothing was found for, the model,
+  why it fell back, and the credits.
+- **`shot_redo {edit, at | shot, how, prompt, seconds?, references?,
+  keep_dialogue?, engine_id?}`** makes one shot again on Happy Wan and swaps
+  it in with the editor's `replace`, keeping the old take: `change` edits the
+  shot's clip, `new` makes it from the prompt with the cast's references and
+  the shot's and its neighbors' frames, `extend` adds `seconds` after it, and
+  `between` runs from the shot before's last frame to the shot after's first.
+  A take is made at the resolution tier of the shot's own source and the
+  edit's shape, at least as long as
+  its slot, and cut to it exactly (only `extend` changes a shot's length);
+  its stems are separated as `audio_stems` does, and with `keep_dialogue` the
+  old dialogue stays and the take brings its effects. Nothing in the edit
+  changes before the swap, and a step that fails says which and what to do;
+  one that fails after fal was paid names the take on the machine and the
+  editor's line that swaps it in. Then the glimpse is made and shown as a
+  `preview`, which carries the timeline. The answer is the shot's timeline
+  entry, the take, its file and stems, the model, and the credits. Each fal
+  call is charged as it answers (above). Two calls may redo different shots
+  of one edit at once; the same shot twice at once is refused.
+
 ## Contract: a Three.js game
 
 A kind may play an app in the project's own page (`kinds.<format>.app` in the
@@ -2376,11 +2534,12 @@ names such an app; no kind's name is written in the page's code.
   is the page's check and picture, as `game_world`'s is, and says the piece
   is ready-made. Neither charges anything. The `games` skill looks on the
   shelf before it builds a model with `game_prop`.
-- **`video_styles {query?, filters?, id?}`** looks up Moody's catalog of video
-  styles (`styles.lookup`) in the copy carried on the image: up to three
+- **`video_styles {query?, filters?, id?, limit?}`** looks up Moody's catalog of
+  video styles (`styles.lookup`) in the copy carried on the image: up to three
   matches by words and filters (`visual`, `subject`, `mood`, `color`,
   `simple`), or one by its id, each with its name, line, the skill that makes
-  it, and a code film's recipe. A filter that names nothing is a 400. It only
+  it, and a code film's recipe. `limit` asks for as many as eight, to fill a
+  `style_picker` card; more than three come without their recipes. A filter that names nothing is a 400. It only
   reads. A project started from a style (`style` on `POST /v1/projects`, or
   the guest reply it claims) has the style's sentence on its first turn in
   place of the kind's opening card (`styles.first_turn`), and every turn's

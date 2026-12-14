@@ -392,14 +392,27 @@
     },
     "upload": {
       "group": "input",
-      "doc": "A file the person drops or picks from their device. It goes into the project's library, and the card shows it once it is in.",
+      "doc": "A file the person drops or picks from their device, or with record a sound they record right there. It goes into the project's library, and the card shows it once it is in.",
       "input": "{tag, name, kind}: the library entry the file became, or null while there is none",
       "props": {
         "id": { "kind": "id", "required": true },
         "label": { "kind": "string" },
         "accept": { "kind": "enum", "values": ["any", "audio", "image", "video"], "default": "any", "doc": "The kind of file it takes." },
+        "record": { "kind": "boolean", "default": false, "with": { "accept": "audio" }, "doc": "A Record button beside the file picker, for a sound recorded on the device's microphone; needs accept audio. Where there is no microphone, a file is still taken." },
         "section": { "kind": "string", "doc": "The library section the file goes into; the library's own choice where left out." },
         "required": { "kind": "boolean", "default": false }
+      }
+    },
+    "style_picker": {
+      "group": "input",
+      "doc": "Video styles of Moody's style library as tiles, each its poster with its example playing under the pointer; then More styles, the whole library with its filters, and, with own, a tile for a style of the person's own, a picture or a line. For a video whose look is still open.",
+      "input": "{id, name}: the library's style picked; or {own: true, line}: a style of their own, in their words, with any picture they add attached to the same message",
+      "instant": true,
+      "props": {
+        "id": { "kind": "id", "required": true },
+        "styles": { "kind": "styles", "required": true, "max_items": 8, "doc": "The ids video_styles gave, best first, four to eight of them." },
+        "own": { "kind": "boolean", "default": true, "doc": "Whether a tile offers a style of the person's own." },
+        "required": { "kind": "boolean", "default": true }
       }
     }
   }

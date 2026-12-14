@@ -6,10 +6,11 @@
 
 # Judging and making again
 
-What to look for in each still and clip before the person sees it, and what to change when one
-fails. You look with `library_look` or `preview(..., look=true)`; the person listens. Make a
-failed piece again with one thing changed, under the same tag (it becomes the entry's newest
-media), and copy it over the old file in the run folder under the same name.
+What to look for in each still and clip of a short-shot film before the person sees it, and
+what to change when one fails; a long take's fixes are prompt.md's "Fixing a take". You look
+with `library_look` or `preview(..., look=true)`; the person listens. Make a failed piece again
+with one thing changed, under the same tag (it becomes the entry's newest media), and copy it
+over the old file in the run folder under the same name.
 
 ## A still is made again when
 
@@ -59,4 +60,4 @@ ear. The words of the line never change without their yes.
 - **Night needs a light in it.** A still near black has no picture to stand for its clip, and
   reads as an error in the feed: light the faces with a lamp, a window, or a screen's glow.
 - **Never fix a face by describing it differently.** The picture from the cast sheet is the
-  face; if it is wrong, the sheet is chosen again, before any still is made.
+  face; if it is wrong, the sheet is made again, before any still is made.

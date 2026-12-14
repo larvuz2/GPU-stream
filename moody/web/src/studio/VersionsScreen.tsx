@@ -37,23 +37,20 @@
  * and shows its own poster until it plays (`usePoster`), as the first does.
  * @module
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Download, MessageSquare } from 'lucide-react';
 import { shortDateTime } from '../lib/format';
 import { FileLink } from './FileLink';
+import { MadeWithButton } from './MadeWith';
 import { useLiveSource, usePoster } from './freshAddress';
 import { MediaView } from './MediaView';
+import { stamp, usePlayerClock } from './playerClock';
+import { Ruler, Waveform } from './TimelineParts';
 import { tracksEnd, tracksOf, type Block, type Lane, type LaneId, type Tracked } from './tracks';
 import type { Version } from './transcript';
 
 /** The lanes whose blocks draw the file's sound inside them. */
 const SOUND_LANES: readonly LaneId[] = ['voice', 'music', 'sfx'];
-
-/** The steps a ruler may count in, in seconds, the smallest that leaves it readable winning. */
-const TICK_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600];
-
-/** The most labels a ruler carries. */
-const TICKS = 6;
 
 /** How far the keys move the playhead, in seconds: an arrow, and a page key. */
 const KEY_STEP = 1;
@@ -61,87 +58,6 @@ const PAGE_STEP = 10;
 
 /** How far the second player of a comparison may drift from the first before it is set again, in seconds. */
 const DRIFT = 0.25;
-
-/** The events of a player after which its clock is read again. */
-const CLOCK_EVENTS = [
-  'timeupdate',
-  'seeking',
-  'seeked',
-  'loadedmetadata',
-  'durationchange',
-  'ratechange',
-  'play',
-  'pause',
-  'ended',
-] as const;
-
-/**
- * Writes a time in a video.
- *
- * @param seconds The time; a negative one reads as zero.
- * @returns Text such as `0:03.4`, with the tenth only where there is one.
- */
-function stamp(seconds: number): string {
-  const tenths = Math.max(0, Math.round(seconds * 10));
-  const minutes = Math.floor(tenths / 600);
-  const rest = tenths - minutes * 600;
-  const whole = `${minutes}:${String(Math.floor(rest / 10)).padStart(2, '0')}`;
-  return rest % 10 === 0 ? whole : `${whole}.${rest % 10}`;
-}
-
-/** A reading of a player's clock. */
-interface Clock {
-  /** Where the player is, in seconds. */
-  time: number;
-  /** How long its file runs, in seconds; 0 until the file says. */
-  length: number;
-  /** Whether it is playing. */
-  playing: boolean;
-  /** How fast it plays, as a share of the file's own speed. */
-  rate: number;
-}
-
-/** The clock of a player that has reported nothing yet. */
-const AT_REST: Clock = { time: 0, length: 0, playing: false, rate: 1 };
-
-/**
- * Follows a player's clock.
- *
- * The clock is read when the player reports that it moved, started, or stopped
- * ({@link CLOCK_EVENTS}), a few times a second while it plays, and never in between: a reading
- * taken at every render would differ from the last one whenever the file is playing and so
- * render again without end. A reading belongs to the player it was taken from, so a new player
- * is at rest until it reports.
- *
- * @param player The element that plays, or `null` before there is one.
- * @returns The player's last reading.
- */
-function usePlayerClock(player: HTMLMediaElement | null): Clock {
-  const [read, setRead] = useState<(Clock & { of: HTMLMediaElement }) | null>(null);
-  useEffect(() => {
-    if (player === null) {
-      return;
-    }
-    const changed = (): void => {
-      setRead({
-        of: player,
-        time: player.currentTime,
-        length: Number.isFinite(player.duration) ? player.duration : 0,
-        playing: !player.paused && !player.ended,
-        rate: player.playbackRate,
-      });
-    };
-    for (const name of CLOCK_EVENTS) {
-      player.addEventListener(name, changed);
-    }
-    return () => {
-      for (const name of CLOCK_EVENTS) {
-        player.removeEventListener(name, changed);
-      }
-    };
-  }, [player]);
-  return read !== null && read.of === player ? read : AT_REST;
-}
 
 /**
  * What a version is called on the Screen.
@@ -316,6 +232,7 @@ export function VersionsScreen({ versions, onShow }: VersionsScreenProps) {
         >
           <MessageSquare aria-hidden="true" />
         </button>
+        <MadeWithButton media={shown.media} />
         <FileLink download={shown.media} className="icon-btn icon-btn-sm" aria-label="Download" title="Download">
           <Download aria-hidden="true" />
         </FileLink>
@@ -433,16 +350,6 @@ interface TracksProps {
  * @returns The timeline.
  */
 function Tracks({ lanes, sound, seconds, time, at, playing, onSeek, onStep, shownLabel, carried }: TracksProps) {
-  const step = TICK_STEPS.find((size) => seconds / size <= TICKS) ?? seconds;
-  const ticks = Array.from({ length: Math.floor(seconds / step) + 1 }, (_, index) => index * step);
-
-  /** Moves the player to where the pointer is on the ruler. */
-  const point = (event: PointerEvent<HTMLDivElement>): void => {
-    const box = event.currentTarget.getBoundingClientRect();
-    if (box.width > 0) {
-      onSeek(((event.clientX - box.left) / box.width) * seconds);
-    }
-  };
   /** Moves the player by the keys a slider answers to. */
   const key = (event: KeyboardEvent<HTMLDivElement>): void => {
     const steps: Readonly<Record<string, number>> = {
@@ -467,32 +374,7 @@ function Tracks({ lanes, sound, seconds, time, at, playing, onSeek, onStep, show
     <div>
       <div className="tracks" data-playing={playing}>
         <span className="tracks-name" aria-hidden="true" />
-        <div
-          className="tracks-ruler"
-          role="slider"
-          tabIndex={0}
-          aria-label="Position in the version"
-          aria-valuemin={0}
-          aria-valuemax={Math.round(seconds)}
-          aria-valuenow={Math.round(time)}
-          aria-valuetext={`${stamp(time)} of ${stamp(seconds)}`}
-          onPointerDown={(event) => {
-            event.currentTarget.setPointerCapture(event.pointerId);
-            point(event);
-          }}
-          onPointerMove={(event) => {
-            if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-              point(event);
-            }
-          }}
-          onKeyDown={key}
-        >
-          {ticks.map((tick) => (
-            <span key={tick} className="tracks-tick" style={{ left: `${(tick / seconds) * 100}%` }}>
-              {stamp(tick)}
-            </span>
-          ))}
-        </div>
+        <Ruler seconds={seconds} time={time} label="Position in the version" onSeek={onSeek} onKeyDown={key} />
         {lanes.map((lane) => (
           <LaneRow key={lane.id} lane={lane} sound={sound} seconds={seconds} onSeek={onSeek} shownLabel={shownLabel} />
         ))}
@@ -603,46 +485,4 @@ function describe(block: Block, lane: string, shownLabel: string): string {
   const type = block.type === null ? '' : `, ${block.type}`;
   const by = block.by === shownLabel ? '' : `, from ${block.by}`;
   return `${lane}, ${where}${removed}${type}: ${block.text}${by}`;
-}
-
-/** Props of {@link Waveform}. */
-interface WaveformProps {
-  /** The bars of the whole file's sound, from 0 to 100. */
-  bars: readonly number[];
-  /** Where the part to draw starts, as a share of the file from 0 to 1. */
-  from: number;
-  /** Where it ends. */
-  to: number;
-}
-
-/**
- * Renders a part of the file's sound as a waveform that fills its box.
- *
- * @param props The component's props.
- * @returns The drawing, or nothing for a part too short to hold a bar.
- */
-function Waveform({ bars, from, to }: WaveformProps) {
-  const first = Math.floor(from * bars.length);
-  const part = bars.slice(first, Math.max(first + 1, Math.ceil(to * bars.length)));
-  if (part.length === 0) {
-    return null;
-  }
-  // Each bar is a line through the middle, as tall as its level; a silent one keeps a hair so the track reads as one.
-  const path = part
-    .map((level, index) => {
-      const half = Math.max(1, level / 2);
-      return `M${index + 0.5} ${50 - half}V${50 + half}`;
-    })
-    .join('');
-  return (
-    <svg
-      className="tracks-wave"
-      viewBox={`0 0 ${part.length} 100`}
-      preserveAspectRatio="none"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d={path} vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
 }
