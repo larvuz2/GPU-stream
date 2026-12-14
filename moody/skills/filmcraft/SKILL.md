@@ -40,7 +40,7 @@ Cut Room (the `movie` skill's edit, by the `cutroom` skill), so before you start
 check that the work is here:
 
 - **Nothing to cut yet** (no selected takes, no footage): the work is still the `movie` skill's,
-  and no engine is needed for it.
+  or the short road's (the `video` skill's roads), and no engine is needed for it.
 - **Takes are selected and the person said to assemble:** that is the Cut Room's, unless the
   film needs its shots apart on a timeline (the last case below) or the person asked for one.
 - **The person asked for the editor**, to look around or to cut by hand: start it and show it,

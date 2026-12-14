@@ -39,13 +39,22 @@
  * While the agent's open question recommends an answer (`agree`), Enter in the empty field sends
  * that answer: agreeing with the agent is then as short as saying yes, and the field's placeholder
  * says so. Anything typed is sent as it is, as ever.
+ *
+ * While a movie is on the Screen (`MovieScreen.tsx`), one small chip in the box's lower row says
+ * where the person is on it, the playhead's time and the shot there ("0:43 · Shot 7"), and a
+ * message carries that place as its `screen`, so "replace this shot" means the shot in view. The
+ * place is read from the player as the message is sent (`pointing.ts`), never from the chip's
+ * last reading. The chip's cross leaves the place out of the next message, and a press brings it
+ * back; it never takes the focus from the field or stands in the way of typing.
  * @module
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
-import { ArrowUp, Plus, Square } from 'lucide-react';
-import type { MessagePriority } from '../lib/api';
+import { ArrowUp, Crosshair, Plus, Square, X } from 'lucide-react';
+import type { MessagePriority, ScreenPointer } from '../lib/api';
 import { AttachmentChips } from './Attachments';
 import { ErrorNotice, Notice } from './Notice';
+import { stamp } from './playerClock';
+import { usePointing, type PointerStore } from './pointing';
 import type { Attaching } from './useAttachments';
 import { turnRunningText } from './useProject';
 
@@ -68,7 +77,12 @@ interface ComposerProps {
    * Sends the text with the entries of the files attached to it; while a turn runs, to be read as
    * `priority` says.
    */
-  onSend: (text: string, attachments: readonly string[], priority?: MessagePriority) => Promise<void>;
+  onSend: (
+    text: string,
+    attachments: readonly string[],
+    priority?: MessagePriority,
+    screen?: ScreenPointer,
+  ) => Promise<void>;
   /** Stops the running turn. */
   onStop: () => Promise<void>;
   /** The files attached to the message. */
@@ -81,6 +95,8 @@ interface ComposerProps {
   autoFocus?: boolean;
   /** What the empty message box says, where not what it says in a conversation under way. */
   placeholder?: string;
+  /** Where the person is on the movie on the Screen, which a message carries; `null` where the page keeps none. */
+  pointer?: PointerStore | null;
 }
 
 /**
@@ -102,12 +118,16 @@ export function Composer({
   onSubagents,
   autoFocus = false,
   placeholder,
+  pointer = null,
 }: ComposerProps) {
   const fieldId = useId();
   const field = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  // Whether the place on the movie is left out of the next message.
+  const [unpointed, setUnpointed] = useState(false);
+  const pointing = usePointing(pointer);
   const text = value.trim();
   // The field as it stands, for words handed back after a send that was refused.
   const current = useRef(value);
@@ -150,14 +170,16 @@ export function Composer({
     }
     const sent = canSend ? attachments.items.map((item) => item.key) : [];
     const written = canSend ? value : '';
+    const screen = pointer === null || unpointed ? null : pointer.read();
     setBusy(true);
     setError(null);
     if (written !== '') {
       onChange('');
     }
     try {
-      await onSend(message, canSend ? attachments.ids : [], running ? priority : undefined);
+      await onSend(message, canSend ? attachments.ids : [], running ? priority : undefined, screen ?? undefined);
       attachments.clear(sent);
+      setUnpointed(false);
     } catch (failure) {
       if (written !== '') {
         onChange(current.current.trim() === '' ? written : `${written}\n\n${current.current}`);
@@ -285,6 +307,37 @@ export function Composer({
           >
             <Plus aria-hidden="true" />
           </button>
+          {pointing === null ? null : unpointed ? (
+            <button
+              type="button"
+              className="screen-chip-off flex items-center gap-1 rounded-full px-1.5 py-1 hover:text-fg"
+              title="Send where you are on the movie with your message"
+              onClick={() => {
+                setUnpointed(false);
+              }}
+            >
+              <Crosshair className="size-3.5" aria-hidden="true" />
+              <span className="sr-only">Send where you are on the movie</span>
+            </button>
+          ) : (
+            <span className="screen-chip" title="Sent with your message, so the agent knows where you are">
+              <Crosshair className="size-3 flex-none text-faint" aria-hidden="true" />
+              <span className="sr-only">On the movie at </span>
+              {stamp(pointing.at)}
+              {pointing.shot === null ? null : <span className="text-faint">·</span>}
+              {pointing.shot === null ? null : `Shot ${String(pointing.shot)}`}
+              <button
+                type="button"
+                aria-label="Leave out where you are on the movie"
+                title="Leave it out of this message"
+                onClick={() => {
+                  setUnpointed(true);
+                }}
+              >
+                <X className="size-3" aria-hidden="true" />
+              </button>
+            </span>
+          )}
           {attachments.uploading || attachments.failed ? (
             <p className="min-w-0 text-[0.6875rem] text-faint" role="status">
               {attachments.uploading ? 'Uploading the files…' : 'Remove the file that was refused to send.'}

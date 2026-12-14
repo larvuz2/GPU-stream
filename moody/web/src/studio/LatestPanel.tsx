@@ -41,6 +41,7 @@ import {
 } from 'lucide-react';
 import type { Media } from '../lib/api';
 import { FileLink } from './FileLink';
+import { MadeWithButton } from './MadeWith';
 import { MediaView } from './MediaView';
 import { Menu } from './Menu';
 import { Prose } from './Prose';
@@ -176,6 +177,7 @@ export function LatestBody({ versions, onShow }: LatestBodyProps) {
         >
           <MessageSquare aria-hidden="true" />
         </button>
+        <MadeWithButton media={playing.media} />
         <FileLink download={playing.media} className="icon-btn icon-btn-sm" aria-label="Download" title="Download">
           <Download aria-hidden="true" />
         </FileLink>

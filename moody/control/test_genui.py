@@ -38,7 +38,8 @@ from agent import (
 )
 from api import create_app
 from definitions import read_skills, skills_directory
-from genui import ID, Check, Invalid, MediaRequest, card, catalog, media_requests, sendable_as_shown
+import styles
+from genui import ID, Check, Invalid, MediaRequest, card, catalog, media_requests, sendable_as_shown, style_answer
 from service import Refused, Sessions
 from test_api import (
     ALICE,
@@ -50,11 +51,20 @@ from test_api import (
     auth,
     config,
     events,
+    message,
     new_project,
     probe,
+    reply,
+    said,
+    say,
     start_engine,
+    studio,
+    use,
 )
 from test_api import CATALOG as PRODUCTS
+
+# The fixtures this module takes from the API's tests
+__all__ = ["studio"]
 
 CATALOG = catalog()
 # The files the sample card carries, by name, each with its kind
@@ -243,6 +253,7 @@ SAMPLE: dict[str, Any] = {
             "id": "track",
             "label": "The track",
             "accept": "audio",
+            "record": True,
             "section": "Music",
             "required": True,
         },
@@ -254,6 +265,7 @@ SAMPLE: dict[str, Any] = {
                 {"name": "Mara", "src": "mara", "opacity": 80, "blend": "screen"},
             ],
         },
+        {"type": "style_picker", "id": "look", "styles": ["cf-503", "mo-theater"], "own": False},
     ],
 }
 
@@ -355,6 +367,7 @@ def test_a_card_that_uses_every_component_passes_and_its_inputs_are_its_ids():
         "finish": "select",
         "track": "upload",
         "comp": "layers",
+        "look": "style_picker",
     }
     assert all(ID.fullmatch(given) for given in check.inputs)
 
@@ -560,6 +573,11 @@ MISTAKES = [
         ],
     ),
     (
+        "a recording asked of an upload that does not take a sound",
+        changed(["children", 6, "accept"], "image"),
+        ['(upload).record works only with accept "audio"'],
+    ),
+    (
         "a child that is not a component",
         changed(["children", 0], "Shot 3"),
         ['components.children[0] should be a component: an object with a "type"'],
@@ -667,7 +685,7 @@ def test_a_components_card_becomes_an_event_with_its_tree_and_its_inputs():
         "waits": True,
         "spec": SAMPLE,
     }
-    assert inputs["warmth"] == "slider" and len(inputs) == 17
+    assert inputs["warmth"] == "slider" and len(inputs) == 18
     assert "instant" not in data, "only an instant card says so"
     plain, none = shown(components={"type": "image", "src": "shot"})
     assert plain["submit"] is None and plain["waits"] is False and none == {}
@@ -889,14 +907,14 @@ def test_an_instant_card_is_one_single_choice_and_has_no_lock_in_button():
         "children": [kinds_card(), {"type": "field", "id": "note"}],
     }
     assert (
-        "instant is for a card whose one input is a single choice (segmented or pick); this card has 2 inputs: "
+        "instant is for a card whose one input is a single choice (segmented, pick, or style_picker); this card has 2 inputs: "
         "kind, note. Give submit instead, or ask for the one choice alone."
     ) in refusal(components=several, instant=True)
     assert "this card has none" in refusal(
         components={"type": "text", "text": "Hello"}, instant=True
     )
     assert (
-        'instant needs the card\'s one input to be a single choice (segmented or pick); "grain" is a slider'
+        'instant needs the card\'s one input to be a single choice (segmented, pick, or style_picker); "grain" is a slider'
         in refusal(components={"type": "slider", "id": "grain"}, instant=True)
     )
     assert 'instant needs a single choice, but "kind" takes many' in refusal(
@@ -1021,7 +1039,7 @@ def test_the_tools_reference_is_written_from_the_catalog():
     assert "- option {value*, label, image, note}" in reference
     assert "- tile {value*, label, image, icon, audio, note}" in reference
     assert (
-        '- upload(id*, label, accept="any", section, required=false): A file the person drops or picks'
+        '- upload(id*, label, accept="any", record=false, section, required=false): A file the person drops or picks'
         in reference
     )
     for name, spec in CATALOG.adjustments.items():
@@ -1117,7 +1135,7 @@ def test_show_ui_is_a_tool_whose_definition_carries_the_catalog():
         "public",
     }
     assert (
-        "segmented or pick, not many" in schema["properties"]["instant"]["description"]
+        "segmented, pick, or style_picker, not many" in schema["properties"]["instant"]["description"]
     )
     assert schema["properties"]["components"]["description"] == CATALOG.reference()
     assert "moody.setState" in schema["properties"]["html"]["description"]
@@ -1396,6 +1414,92 @@ def test_an_instant_card_is_shown_and_its_choice_comes_back_as_any_lock_does(sta
     assert len(cards(stage, film["id"])) == 2
 
 
+# The style picker
+
+
+def picker(**given: Any) -> dict[str, Any]:
+    """A style picker of four styles of the library, with whatever is given in place."""
+    return {"type": "style_picker", "id": "look", "styles": ["cf-503", "cf-73", "mo-theater", "mf-photoreal"], **given}
+
+
+def test_a_style_picker_of_library_ids_is_one_choice_whose_answer_is_a_style_or_the_persons_own():
+    data, inputs = shown(title="Pick a look", components=picker(), instant=True, waits=True)
+    assert inputs == {"look": "style_picker"} and data["instant"] is True and data["spec"] == picker()
+    assert not sendable_as_shown(CATALOG, shown(components=picker(), submit="Use this look", waits=True)[0]), (
+        "nothing is picked until the person picks, so a card with a button never goes ahead by itself"
+    )
+    picked = {"id": "cf-73", "name": "Rain lenses"}
+    assert style_answer(data, {"look": picked}) == picked
+    assert style_answer(data, {"look": {"own": True, "line": "Grainy, like a home video"}})["line"] == "Grainy, like a home video"
+    assert style_answer(data, {"look": "cf-73"}) is None, "an answer of another shape is no style"
+    tucked, _ = shown(components={"type": "stack", "children": [{"type": "text", "text": "Looks"}, picker()]}, instant=True)
+    assert style_answer(tucked, {"look": picked}) == picked, "a picker inside a layout answers the same"
+    assert style_answer({"kind": "html", "html": "<p></p>"}, {"look": picked}) is None
+
+
+def test_a_style_picker_refuses_ids_the_style_library_does_not_have_naming_every_one():
+    refused = refusal(components=picker(styles=["cf-503", "cf-99999", "Rain lenses", "CF-73"]), instant=True)
+    assert 'names styles the style library does not have: "cf-99999", "Rain lenses", "CF-73".' in refused
+    assert '"Rain lenses" is the name of cf-73.' in refused and 'Write "CF-73" as cf-73.' in refused
+    assert refused.count("\n- ") == 1, "one problem names them all"
+    assert all(styles.by_id(one) is not None for one in picker()["styles"]), "the library is the one video_styles reads"
+
+
+def test_a_style_picker_offers_from_one_to_eight_styles_each_once():
+    many = [style["id"] for style in styles.styles()[:9]]
+    assert "should have from 1 to 8 styles; it has 9." in refusal(components=picker(styles=many), instant=True)
+    assert "should have from 1 to 8 styles; it has 0." in refusal(components=picker(styles=[]), instant=True)
+    assert 'style ids should each be different; "cf-503"' in refusal(components=picker(styles=["cf-503", "cf-503"]), instant=True)
+    assert "should be a list of video style ids" in refusal(components=picker(styles="cf-503"), instant=True)
+    assert 'is missing "styles"' in refusal(components={"type": "style_picker", "id": "look"}, instant=True)
+    assert shown(components=picker(styles=many[:8]), instant=True)[1] == {"look": "style_picker"}
+
+
+def test_a_style_picked_on_the_card_becomes_the_projects_style_and_the_agent_is_told_which(studio):
+    client, model, store = studio.client, studio.model, studio.store
+    film = new_project(client)
+    shows = use("show_ui", title="Pick a look", components=picker(), instant=True, waits=True)
+    model.script(reply(say("A few looks that fit a bakery."), shows))
+    message(client, film["id"], "A short video about my bakery")
+    card_shown = next(e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "ui")
+
+    def lock(answer: dict[str, Any], text: str) -> Any:
+        return client.post(
+            f"/v1/projects/{film['id']}/messages",
+            headers=auth("alice-token"),
+            json={"text": text, "ui": {"ui_id": card_shown["ui_id"], "value": {"look": answer}}},
+        )
+
+    refused = lock({"id": "cf-99999", "name": "Nothing"}, "Nothing.")
+    assert refused.status_code == 400 and refused.json()["detail"] == "Unknown video style."
+    assert store.tables["projects"][film["id"]]["video_style"] is None, "a refused pick sets nothing"
+
+    model.script(reply(say("Rain lenses it is.")))
+    assert lock({"id": "cf-73", "name": "Rain lenses"}, "Rain lenses.").status_code == 202
+    assert store.tables["projects"][film["id"]]["video_style"] == "cf-73"
+    words, state = said(model.requests[-1])
+    assert words.startswith(
+        'Rain lenses.\n\n[The person picked the video style "Rain lenses" (cf-73) on the card "Pick a look"; '
+        "it is now the project's video style."
+    )
+    assert "video_styles with id cf-73 gives its details]" in words
+    assert "Video style: cf-73 (video_styles with this id)" in state, "the turn the pick starts reads the style"
+
+    model.script(reply(say("Show me yours."), use("show_ui", title="Another look", components=picker(), instant=True, waits=True)))
+    message(client, film["id"], "Something else")
+    again = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "ui"][-1]
+    model.script(reply(say("Grainy it is.")))
+    own = client.post(
+        f"/v1/projects/{film['id']}/messages",
+        headers=auth("alice-token"),
+        json={"text": "My own style: grainy.", "ui": {"ui_id": again["ui_id"], "value": {"look": {"own": True, "line": "grainy  home video"}}}},
+    )
+    assert own.status_code == 202
+    words, _ = said(model.requests[-1])
+    assert '[The person chose a style of their own on the card "Another look" rather than one of the style library\'s, described as "grainy home video".' in words
+    assert store.tables["projects"][film["id"]]["video_style"] == "cf-73", "a style of their own leaves the library's as it was"
+
+
 def test_a_card_is_titled_for_the_page_by_what_it_shows(stage):
     film = new_project(stage.client)
     turn = turn_of(stage, film["id"])
@@ -1492,8 +1596,8 @@ def test_the_cards_skill_is_read_for_every_project_and_names_only_what_exists():
 
 def test_every_card_the_cards_skill_writes_out_passes_the_check():
     examples = skill_examples()
-    assert len(examples) == 7 and sum("html" in example for example in examples) == 1
-    assert sum(example.get("instant", False) for example in examples) == 1
+    assert len(examples) == 8 and sum("html" in example for example in examples) == 1
+    assert sum(example.get("instant", False) for example in examples) == 2
     shows = [checked(example) for example in examples]
     delivered = [(data, inputs) for data, inputs in shows if data["kind"] == "components" and not inputs]
     assert len(delivered) == 1, "one card only shows: the delivery"
@@ -1521,7 +1625,8 @@ def test_every_card_any_skill_writes_out_passes_the_check():
                 raise AssertionError(
                     f"{path.name}, {example['title']!r}: {refused.problems}"
                 ) from refused
-    # Each kind of a discipline that asks its kind opens on a card of its own, which waits for its answer
+    # Each kind of a discipline with an opening skill opens on a card of its own, which waits for its answer; a video's
+    # kinds open on the one look question, the `style_picker` the cards skill writes out, so they write no card here
     asking = [
         discipline
         for discipline in PRODUCTS.disciplines.values()
@@ -1536,6 +1641,9 @@ def test_every_card_any_skill_writes_out_passes_the_check():
         references = skills_directory() / discipline["opening_skill"] / "references"
         for kind in discipline["formats"]:
             name = re.sub(r"[^a-z]+", "-", kind.lower()).strip("-")
+            if discipline["id"] == "media":
+                assert "`style_picker`" in (references / f"{name}.md").read_text(), kind
+                continue
             examples = written.get(references / f"{name}.md")
             assert examples, f"{kind} has no reference that writes out its opening card"
             assert examples[0].get("waits") is True, kind

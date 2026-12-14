@@ -158,6 +158,20 @@
   the link's path must lie under `<owner>/<project>/` with no empty, `.`, or `..` part before anything is signed; an
   address the agent wrote in a reply reaches the picture route as text from the page, and anything outside that
   folder is a 404 whatever it names.
+- Moody's record of what was sent to fal (`moody/control/made_with.py`, `Agent.submitted`, `Sessions.made_with`; the
+  migration `20261222000000_generation_inputs.sql`; the route `GET /v1/projects/{id}/made-with/{record}`): one row of
+  `generation_inputs` per run on fal from a tool, holding the prompt, the settings, and each reference by its library
+  entry and path in the bucket or a machine file's name and the path of its picture; a generated file's media item
+  carries the row's id (`made_with`) and nothing else of it. The table has row-level security on with no policy. A
+  record must never hold a credential: every URL the call signed is replaced by what it stands for, every other URL is
+  reduced to its host and file name (its query and path can carry another service's signature, and a last segment
+  that does not end as a file's name is dropped, since a hook's address ends in its secret), a `data:` URI to its
+  size, and the account's secrets are redacted (`Turn.redact`) before it is stored. Its principal is the project's
+  owner alone: the row is read by its id and its project together, any mismatch, another person's project, or no
+  row is a 404, and the links in the answer are signed at read time only for paths under `<owner>/<project>/` with no
+  empty, `.`, or `..` part, as `held_path` holds a link, so a record cannot name a path that reaches another account's
+  files. The events, the library, the admin site's reads of `tool_end`, and the share and play pages carry the id
+  alone, never the record.
 - Moody's ready-made catalog (`moody/control/catalog.py`; the migration `20261220000000_catalog.sql`; the routes
   `GET /v1/catalog` and `POST /v1/projects/{id}/catalog`, and the agent's `catalog_search` and `catalog_add`, which
   call the same `catalog.search` and `catalog.add`): third-party CC0 model packs, kept in the tables `catalog_packs`
@@ -183,14 +197,17 @@
   Moody's beyond the studio page's own origin, as with any model the generators return.
 - Moody's catalog of video styles (`moody/control/styles.py`, its bundled copy `video_styles.json`; the migration
   `20261221000000_video_styles.sql`; the agent's `video_styles`; the `style` field of `POST /v1/projects` and of
-  `POST /v1/guest/replies`): every style Moody can make, each with an example film, partly third-party (the code
+  `POST /v1/guest/replies`; a `style_picker` card's answer on `POST /v1/projects/{id}/messages`): every style Moody can make, each with an example film, partly third-party (the code
   films of cpp-3d-styles, MIT). The agent's lookup reads only the copy carried on the image and only reads: its
   words are matched in memory (at most 200 characters), and a filter naming a group or a value the catalog has not
   is a 400. A `style` sent to either route is looked up in that copy (`styles.by_id`) and refused with a 400 unless
   it is a style there, before anything is made or a model is asked; only the catalog's own id is stored
   (`projects.video_style`, `guest_replies.video_style`, both also held to the catalog's id form by a check), and it
   reaches a model only as the catalog's own sentence for that style (`styles.first_turn`), never as the caller's
-  text. A claimed guest reply hands its style to the project that claims it, under the claim's own rules. The table
+  text. A message that locks a `style_picker` card sets the style of the caller's own project the same way: the
+  picked id is looked up (`Sessions.chosen_style`) and a style the catalog lacks is a 400, while a style of the
+  person's own stores nothing. A claimed guest reply hands its style to the project that claims it, under the
+  claim's own rules. The table
   `video_styles` has row-level security on with no policy, and its functions (`moody_video_styles_search`,
   `moody_video_style_words`) and the guest admission that takes the style (`moody_guest_admit`) are executable by
   the service role alone, so a browser's keys reach none of them. The Storage bucket `styles` is public, so anyone
@@ -216,6 +233,16 @@
   into their shape. A click on the drawn post lands on a link of the studio's own laid over the frame, which opens
   the post's address in a new tab without an opener. The site's CSP already allows any HTTPS frame (`netlify.toml`,
   for the engines' screens), so this adds no origin to it.
+- Moody's microphone (`moody/web/src/studio/ui/record.ts`, a card's `upload` input with `record`): the site's
+  Permissions-Policy (`netlify.toml`) gives the microphone to the site's own origin (`microphone=(self)`) and to no
+  other: the engine stream's frame of another origin keeps nothing for its `allow="microphone"`, and the camera,
+  location, payment, and USB stay refused. The page asks for it only when the person presses Record on a card the
+  project's owner was shown, so the browser's own prompt decides, once; its tracks stop when the recording stops.
+  The recording is a file the person gave, sent by the same path as a file they attach in the slot (a private
+  library entry of the project, owner-only), and where the microphone is refused or missing the slot takes a file
+  instead. The CSP needs no change for it: the recording plays from a `blob:` address (`media-src` has `blob:`), and
+  the upload goes to the control plane over `connect-src https:`. A page of the site's own origin under
+  `/engines/` could ask for the microphone too, behind the same prompt; it is the site's own code.
 - Moody's warm route (`POST /v1/projects/{id}/warm`, `Sessions.warm_agent`): the project's owner says a message is
   coming, and the control plane starts a worker for the agent's turns (`TurnWorker` in `app.py`), which reads nothing
   of the project and runs nothing until a turn is handed to it. Its principal is the project's owner alone (404 for
@@ -257,6 +284,31 @@
   shows it to itself and to the person's own log, never to another account. An agent steered by what it reads
   (a page, a repository, an answer) acts with the account's secrets as the account would: that is the account's
   power, not a crossing. Shared games, the play site, published pages, and the admin site read none of them.
+- Moody's own voices (`moody/control/voices.py`, `voice_prepare.py`, the agent's `voice_clone`, `voice_delete`, and
+  `generate_audio` kind `speech` with a voice that is not a stock one; the relay's ownership rules in `relay.py` and
+  `Sessions.connector_names_owned` and `connector_answer_owned`; `Sessions.forget_orphans` in `reconcile`; the
+  `connector_orphans` table and the `profiles_orphan_voices` trigger): a voice cloned at Fish Audio, through treg, from
+  recordings of the person. Its principal is the account that made it, in every project of that account and in no
+  other: Fish holds every account's voices in Moody's one shared account, so its id is the capability, and every path
+  that names one (the connector relay, `connector_call`, and the agent's `treg_call`) refuses an id another account
+  made (`connector_resources`) or a deleted account made (`connector_orphans`, owned by no account until Fish has
+  deleted it), whether in the query or the body, a list of ids or a JSON key given twice included, refuses any change
+  to one the account did not make, and records the ids a call makes. A voice is made from recordings only by
+  `voice_clone` (`relay.cloning`): the relay and `treg_call` refuse Fish's `voices.create` from anywhere else, so the
+  checks below cannot be stepped around. ElevenLabs' clone routes (`v1/voices/add`, `v1/voices/pvc`) are not held to it yet: a machine or
+  `connector_call` can still clone there from any recording, which is an open gap in this rule. The id is
+  kept only in that table (row-level security, no policy): no answer to the model, library entry, event, page, shared
+  viewer, published page, or log line carries it, and a voice is named to the agent by its tag or its name. The
+  recordings and the cleaned clips are library entries of the project, private as every entry is; a shared viewer
+  sees neither, nor the voice. Only the account's own agent uses or deletes a voice; `voice_delete` deletes it at Fish
+  at any balance; deleting a project keeps it; deleting the account lists it in `connector_orphans` before the rows
+  go, and the control plane deletes it at Fish. Recordings are fetched on the account's own workspace (files of its
+  folder, its library entries signed for it, or an https link through the workspace's own downloader) and decoded
+  there by FFmpeg, at most five minutes of each and every FFmpeg run bounded, never on the control plane. The tool's
+  description holds the agent to the person's own voice: a recording that is not Moody's script needs the person's
+  word (`confirmed`), and so does one passed with the script that does not read it where the workspace can
+  transcribe; never another person's or a public figure's. Whether the person's word is true is a rule the model is
+  given, not one the code can check.
 - Moody's approvals and credits (`moody/control/agent.py`, `Agent.approved` and `Agent.run_tool`): the person
   approves only what other people see done in their name, a pull request opened or merged (`github_pr`,
   `github_merge`), a post to a social (`social_post`), and an `http_request` that is not a read, and a change to
@@ -328,6 +380,28 @@
   one clip): they are given no Secret and no Volume, and receive only the checked shader, its files' bytes and the
   sound's analysis, and return the encoded parts through Modal's own call, with their network blocked, so code a model wrote runs there
   with nothing to reach.
+- Moody's movie tools and the timeline on the page (`moody/control/movie.py`, `timeline.py`; `Agent.tool_audio_stems`,
+  `Agent.tool_shot_redo`, `Agent.edit_timeline`; the `screen` of `POST /v1/projects/{id}/messages`; the migration
+  `20261221000000_screen.sql`). The timeline a preview carries is a file of a machine anyone with the project can run
+  commands on: it is read by `head -c` (1 MiB) from `edits/<name>/timeline.json` of the project's folder, `<name>`
+  being one `timeline.shown_edit` took from the previewed path (lowercase letters, digits, and dashes, never a path
+  part), and only where it names that very file as its render or glimpse; every field is held to its type and range
+  (500 shots, 50 takes each, 2000 stretches of sound, texts of 300 characters, ids of `[A-Za-z0-9_-]`), sources and
+  other paths are dropped, and anything malformed gives no timeline, never a failed preview; the page draws it as
+  text. A message's `screen` is held to `{timeline, at, shot}` of those shapes (else 400) before it is kept, and the
+  agent reads it as one line of fixed words around those values, so it carries nothing the person's text could not.
+  The tools run only on the turn's own project's workspace or engine (`engine_sandbox`), in its folder: a path is
+  held to it (`folder_path`), an edit's name to the editor's slug, a shot id to the pattern above before it is a path
+  part, and every command line is built with `shlex` in one module (`movie.py`). A file of the machine reaches fal
+  only by being read whole (up to the library's file limit), stored under `<user>/<project>/sent/` of the library
+  bucket, signed for an hour, and removed once fal answered (deleting the project removes any left); only the
+  sound is sent for stems, and only the shot's cut-out clip and frames for a shot. What fal answers is fetched by
+  the machine itself with `curl` from a URL `fal_url` holds to fal's own hosts, into the project's folder; the
+  control plane never downloads it. Each fal call is priced first (no price, no call), reserved against the
+  balance, and charged once as it answers, the later calls of one tool under references of their own, so a tool's
+  calls cannot be charged twice or left unpaid. `shot_redo` needs a plan, as video does. Every step before the
+  editor's `replace` leaves the edit as it was; the editor's own per-edit lock serializes its changing verbs, and the
+  same shot made again twice at once is refused within a worker.
 - Moody's project naming (`moody/control/naming.py`, `Sessions.name_soon`, the Modal function `name_job`):
   `POST /v1/projects` takes an empty body, and a project made so carries the catalog's placeholder name and no
   discipline until its first message. That message's text (its first 4000 characters) then goes, beside the first

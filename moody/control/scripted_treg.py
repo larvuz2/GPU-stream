@@ -9,7 +9,8 @@ own reading of treg's answers, through the requests it makes. The catalog
 (`ENDPOINTS`) holds a creator's profile (a `GET` with a query parameter), a
 picture model whose call is a task (a `POST` answered 201 with an
 `X-Treg-Async` descriptor and its reserve), the task's status tool, a voice
-model whose answer is the sound itself, and a routed page reader; each
+model whose answer is the sound itself, Fish Audio's voices made, spoken
+with, and deleted, and a routed page reader; each
 shaped as treg's catalog serves it, with what a call of it answers.
 
 The search ranks an entry by how many of the query's words are in its id,
@@ -38,6 +39,8 @@ VOICE = "elevenlabs.text-to-speech"
 READER = "treg.web.extract"
 CLONE = "fishaudio.voices.create"
 SPEAK = "fishaudio.tts.s2-1-pro"
+FORGET = "fishaudio.voices.delete"
+TRANSCRIBE = "fishaudio.asr"
 FILES = "https://replicate.delivery/out"
 AVATAR = "https://p16.tiktokcdn.example/avatar.jpeg"
 PUBLIC_ADDRESS = "93.184.216.34"
@@ -92,6 +95,18 @@ ENDPOINTS: dict[str, dict[str, Any]] = {
         "cost": {"usd": 0.015, "type": "per_call", "unit": "call", "note": "Send the header model: s2.1-pro."}, "async": False,
         "input": {"body": {"text": {"type": "string", "required": True}, "reference_id": {"type": "string"}}},
     },
+    FORGET: {
+        "id": FORGET, "name": "Delete a voice", "summary": "Delete one of the team's voices by its id.",
+        "kind": "account", "method": "DELETE", "path": "/model/{id}", "platform": "voice-gen",
+        "cost": {"usd": 0.0, "type": "free", "unit": "call"}, "async": False,
+        "input": {"queryParams": {"id": {"type": "string", "required": True}}},
+    },
+    TRANSCRIBE: {
+        "id": TRANSCRIBE, "name": "Speech to text", "summary": "The words spoken in recordings, with a hint for each.",
+        "kind": "data", "method": "POST", "path": "/v1/asr", "platform": "voice-gen",
+        "cost": {"usd": 0.001, "type": "per_call", "unit": "call"}, "async": False,
+        "input": {"body": {"audio": {"type": "file", "required": True}, "hints": {"type": "array"}}, "bodyType": "multipart"},
+    },
     READER: {
         "id": READER, "name": "Read a web page", "summary": "A web page's text and links, rendered, from the cheapest reader that answers.",
         "kind": "routed", "method": "POST", "path": "/treg/web/extract", "platform": "treg",
@@ -105,7 +120,7 @@ ANSWERS: dict[str, Any] = {
     READER: {"output": {"title": "A page", "text": "The page's words.", "links": []},
              "raw": {"provider": "firecrawl", "everything": "x" * 50}, "_treg": {"served_by": "firecrawl.scrape", "charged_micro": 1000}},
 }
-COSTS = {PROFILE: 2000, PICTURE: 3000, STATUS: 0, VOICE: 30000, READER: 1000, CLONE: 0, SPEAK: 15000}
+COSTS = {PROFILE: 2000, PICTURE: 3000, STATUS: 0, VOICE: 30000, READER: 1000, CLONE: 0, SPEAK: 15000, FORGET: 0, TRANSCRIBE: 1000}
 VOICE_BYTES = b"ID3 a voice line"
 SPEECH_BYTES = b"RIFF a line in Bob's voice WAVE"
 PICTURE_BYTES = b"RIFF a picture WEBP"
@@ -195,6 +210,12 @@ class ScriptedTreg:
             if request.headers.get("model") != "s2.1-pro":
                 return httpx.Response(400, json={"message": "The model header is required: s2.1-pro."})
             return httpx.Response(200, content=SPEECH_BYTES, headers={**headers, "content-type": "audio/wav"})
+        if tool == TRANSCRIBE:
+            if not request.headers.get("content-type", "").startswith("multipart/form-data") or b'name="audio"; filename=' not in request.content:
+                return httpx.Response(422, json={"detail": "audio: a file is required"})
+            return httpx.Response(200, json={"text": "Hey everyone."}, headers={**headers, "x-treg-served-by": TRANSCRIBE})
+        if tool == FORGET:
+            return httpx.Response(200, json={"deleted": request.url.params.get("id")}, headers=headers)
         if tool == READER:
             return httpx.Response(200, json=ANSWERS[READER], headers={**headers, "x-treg-served-by": "firecrawl.scrape"})
         return httpx.Response(200, json=ANSWERS[tool], headers={**headers, "x-treg-served-by": tool})

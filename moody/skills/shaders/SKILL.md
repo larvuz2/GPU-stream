@@ -188,7 +188,9 @@ clip as long as the transition. Between two shaders of your own, use `scenes` in
 (where in its own time it starts), and `transition` (`fade`, the default, or `cut`). The clip is as
 long as its scenes together, 60 seconds at most; `transition_seconds: 0.6` sets the crossfades (0.5 by default, at most 2, and at most half
 the shorter scene). `track` is the library sound under the whole clip; a scene that reacts to a
-sound hears it when its `sound` is the same tag. `loop` is for one shader only.
+sound hears it when its `sound` is the same tag. `loop` is for one shader only. A `track` that is
+a narration takes its voice as the `studio` skill's `references/own-voice.md` says: the person's
+own where they have one, else one question whose first option is "Use your own voice".
 
 ```text
 {"scenes": [{"source": "<tunnel>", "sound": "@beat", "seconds": 3},

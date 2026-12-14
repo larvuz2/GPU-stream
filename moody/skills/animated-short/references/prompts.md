@@ -17,7 +17,7 @@ its first frame takes no other references, and a take made from references has n
 | From its first and last frames | `fal_run`, `endpoint="bytedance/seedance-2.5/image-to-video"` | `references={"image_url": ["@a"], "end_image_url": ["@b"]}` | `input.duration` `"4"` to `"30"`, a string | the stills set it | `input.resolution` as above | `input.generate_audio` |
 | From references | `generate_video`, `model="cinematic"` | up to 50 stills, 10 clips (2 to 45 seconds each, 45 in all), 10 sounds | `duration_seconds` 2 to 45; always give it, since left out it is 5 | `aspect_ratio="9:16"` | `"480p"` to draft; left out it is 720p | on unless `audio: false` |
 
-Both makers write their own sound with the picture. A take of up to 14 seconds from references
+Both makers write their own sound with the picture. A take of up to 30 seconds from references
 can also be made on the `standard` preset (up to 30 references); `cinematic` is the one that
 runs to 45 seconds and keeps a cast steady across cuts, so it is the default for this skill.
 

@@ -88,6 +88,7 @@ from urllib.parse import urlsplit
 import anyio
 from anyio.abc import TaskGroup
 
+import timeline
 from replying import REPLY_SECONDS
 
 if TYPE_CHECKING:
@@ -282,13 +283,16 @@ class Job:
 class Queued:
     """A message the person sent while the turn works: its event, its words, how soon it is read, and its files.
 
-    `attachments` are the library entries it attaches, by ID.
+    `attachments` are the library entries it attaches, by ID, and `screen` the
+    line that says where on an edit's timeline the person was looking as they
+    wrote (`timeline.screen_line`), or nothing.
     """
 
     event_id: int
     text: str
     priority: str
     attachments: tuple[str, ...] = ()
+    screen: str = ""
 
 
 class Outcome(Protocol):
@@ -850,6 +854,7 @@ class BaseTurn:
                     row["data"].get("text", ""),
                     row["data"].get("priority", PRIORITIES[0]),
                     tuple(row["data"].get("attachments") or ()),
+                    timeline.screen_line(row["data"].get("screen")),
                 )
                 for row in rows
                 if row["id"] > self.looked_through
@@ -902,11 +907,14 @@ class BaseTurn:
 
         A message that attaches files is made by the agent, as the turn's
         first message is (`Host.message_blocks`), on a thread, since it reads
-        the library and makes pictures; one of words alone is its words.
+        the library and makes pictures; one of words alone is its words. Where
+        the person was looking on an edit's timeline follows the words, as it
+        does in the turn's first message (`Queued.screen`).
         """
+        words = "\n\n".join(filter(None, (queued.text, queued.screen)))
         if not queued.attachments:
-            return [{"type": "text", "text": queued.text}]
-        return await anyio.to_thread.run_sync(self.host.message_blocks, self.turn, queued.text, list(queued.attachments))
+            return [{"type": "text", "text": words}]
+        return await anyio.to_thread.run_sync(self.host.message_blocks, self.turn, words, list(queued.attachments))
 
     async def record_read(self, queued: Queued) -> None:
         """Record that a queued message was handed to the model: a `message_read` naming its event.

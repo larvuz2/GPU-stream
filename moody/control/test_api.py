@@ -121,7 +121,7 @@ from scripted_fal import (
     TEXT_TO_IMAGE, TRAINER, VIDEO, ScriptedFal,
 )
 from scripted_stripe import KEY as STRIPE_KEY, WEBHOOK_SECRET, ScriptedStripe
-from scripted_treg import CLONE, PICTURE, PROFILE, READER, SPEAK, SPEECH_BYTES, STATUS, VOICE, ScriptedTreg
+from scripted_treg import CLONE, PICTURE, PROFILE, READER, SPEAK, SPEECH_BYTES, STATUS, TRANSCRIBE, VOICE, ScriptedTreg
 import treg as treg_module
 from treg import Treg
 import agent as agent_module
@@ -227,6 +227,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "license_acceptances": {},
     "catalog_packs": {"theme": "", "source_url": "", "author": "", "fetched": None},
     "catalog_assets": {"tags": [], "triangles": None, "size": None},
+    "generation_inputs": {"turn_id": None},
 }
 
 
@@ -298,7 +299,7 @@ class FakeStore:
                 for table in (
                     "projects", "assets", "project_events", "agent_transcripts", "github_connections", "epic_connections",
                     "credit_ledger", "margins", "fal_prices", "social_accounts", "ad_profiles", "ad_accounts", "account_secrets", "guest_replies",
-                    "license_acceptances", "catalog_packs", "catalog_assets",
+                    "license_acceptances", "catalog_packs", "catalog_assets", "generation_inputs",
                 )
             },
         }
@@ -515,6 +516,10 @@ class FakeStore:
         return [
             {"resource_id": one, "user_id": self.connector_resources[(p_connector, one)]["user_id"]}
             for one in p_resources if (p_connector, one) in self.connector_resources
+        ] + [
+            # A thing of a deleted account, waiting to be deleted at its service, is the nil id's: no account's
+            {"resource_id": one, "user_id": "00000000-0000-0000-0000-000000000000"}
+            for one in p_resources if (p_connector, one) in self.tables.get("connector_orphans", {})
         ]
 
     def moody_end_session(self, p_session: str, p_reason: str, p_failed: bool) -> dict[str, Any]:
@@ -594,7 +599,7 @@ class FakeStore:
 
     def moody_send_message(
         self, p_project: str, p_user: str, p_text: str, p_stale_seconds: int, p_ui: dict[str, Any] | None = None,
-        p_priority: str = "next", p_attachments: list[str] | None = None,
+        p_priority: str = "next", p_attachments: list[str] | None = None, p_screen: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         project = self.tables["projects"].get(p_project)
         if project is None or project["user_id"] != p_user:
@@ -604,9 +609,15 @@ class FakeStore:
             said = {"text": p_text, "queued": True, "priority": p_priority, **({"after_stop": True} if project["stop_requested"] else {})}
             if p_attachments:
                 said["attachments"] = list(p_attachments)
+            if p_screen is not None:
+                said["screen"] = p_screen
             self.insert("project_events", {"project_id": p_project, "turn_id": project["turn_id"], "kind": "user_message", "data": said})
             return {"turn_id": project["turn_id"], "queued": True}
-        return {"turn_id": self.moody_begin_turn(p_project, p_user, p_text, p_stale_seconds, p_ui, p_attachments), "queued": False}
+        turn = self.moody_begin_turn(p_project, p_user, p_text, p_stale_seconds, p_ui, p_attachments)
+        if p_screen is not None:
+            (opening,) = [row for row in self.tables["project_events"].values() if row["turn_id"] == turn and row["kind"] == "user_message"]
+            opening["data"] = {**opening["data"], "screen": p_screen}
+        return {"turn_id": turn, "queued": False}
 
     def moody_next_turn(self, p_project: str, p_turn: str) -> str | None:
         project = self.tables["projects"].get(p_project)
@@ -628,6 +639,9 @@ class FakeStore:
         attached = list(dict.fromkeys(entry for e in waiting for entry in e["data"].get("attachments", [])))
         if attached:
             opening["attachments"] = attached
+        looked = [e["data"]["screen"] for e in waiting if e["data"].get("screen") is not None]
+        if looked:
+            opening["screen"] = looked[-1]
         self.insert("project_events", {"project_id": p_project, "turn_id": turn, "kind": "user_message", "data": opening})
         return turn
 
@@ -864,7 +878,7 @@ class FakeStore:
             key = next(key for key, stored in self.tables[table].items() if stored is row)
             del self.tables[table][key]
             if table == "projects":
-                for owned in ("assets", "project_events", "agent_transcripts"):
+                for owned in ("assets", "project_events", "agent_transcripts", "generation_inputs"):
                     self.tables[owned] = {k: r for k, r in self.tables[owned].items() if r["project_id"] != row["id"]}
                 for session in self.sessions.values():
                     if session.get("project_id") == row["id"]:
@@ -2103,7 +2117,7 @@ def test_sessions_past_capacity_queue_and_start_when_there_is_room(world):
     queued = client.post("/v1/sessions", headers=auth("bob-token"), json={"app": "blender", "tier": "cpu"}).json()["session"]
     assert queued["status"] == "queued" and queued["queue_position"] == 1 and len(launcher.started) == 1
     launcher.exits["sb-1"] = 0
-    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 0, "started": 1, "restarted": 0, "guest_purged": 0}
+    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 0, "started": 1, "restarted": 0, "guest_purged": 0, "orphans_forgotten": 0}
     statuses = {s["id"]: s["status"] for u in ("alice-token", "bob-token") for s in client.get("/v1/sessions", headers=auth(u)).json()["sessions"]}
     assert statuses == {first["id"]: "ended", queued["id"]: "running"}
 
@@ -2113,7 +2127,7 @@ def test_the_reconciler_names_how_a_sandbox_ended(world):
     client.post("/v1/sessions", headers=auth("alice-token"), json={"app": "blender", "tier": "cpu"})
     client.post("/v1/sessions", headers=auth("bob-token"), json={"app": "blender", "tier": "cpu"})
     launcher.exits.update({"sb-1": 143, "sb-2": 137})
-    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 1, "started": 0, "restarted": 0, "guest_purged": 0}
+    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 1, "started": 0, "restarted": 0, "guest_purged": 0, "orphans_forgotten": 0}
     reasons = sorted(s["end_reason"] for s in store.sessions.values())
     assert reasons == ["crashed (exit 137)", "stopped"]
 
@@ -2186,7 +2200,7 @@ def test_an_engine_at_its_time_limit_ends_as_such_and_starts_again_in_its_projec
     client, sessions, store, launcher = world
     project, engine = project_engine(client, app="blender", tier="t4")
     launcher.exits["sb-1"] = status
-    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 0, "started": 0, "restarted": 1, "guest_purged": 0}
+    assert sessions.reconcile() == {"ended": 1, "out_of_credits": 0, "failed": 0, "started": 0, "restarted": 1, "guest_purged": 0, "orphans_forgotten": 0}
     assert store.sessions[engine["id"]]["status"] == "ended" and store.sessions[engine["id"]]["end_reason"] == "time limit"
     engines = client.get(f"/v1/projects/{project['id']}/engines", headers=auth("alice-token")).json()["engines"]
     successor = next(listed for listed in engines if listed["id"] != engine["id"])
@@ -2791,35 +2805,36 @@ def test_another_users_project_does_not_exist_for_this_one(studio):
 def test_a_project_made_without_its_kind_opens_on_the_card_that_asks_it_and_locking_the_card_sets_it(studio, monkeypatch):
     client, model, store = studio.client, studio.model, studio.store
     make = lambda **body: client.post("/v1/projects", headers=auth("alice-token"), json={"name": "Reel", **body})
-    made = make(discipline="media")
+    made = make(discipline="architecture")
     assert made.status_code == 200
     reel = made.json()["project"]
-    assert reel["format"] == "" and reel["library_sections"] == ["Characters", "Environments", "Props"]
+    assert reel["format"] == "" and reel["library_sections"] == ["Concepts", "Materials", "Views"]
     log = events(client, reel["id"])
     assert log["running"] is False and [e["kind"] for e in log["events"]] == ["ui"], "the card is the project's first event"
     assert log["events"][0]["turn_id"] is None and model.requests == [], "written with no turn and no model"
     card = log["events"][0]["data"]
     assert (card["title"], card["kind"], card["instant"], card["sets"], card["submit"], card["waits"], card["media"]) == (
-        "What kind of video are you making?", "components", True, "format", None, True, [])
+        "What are we designing?", "components", True, "format", None, True, [])
     pick = card["spec"]
     assert (pick["type"], pick["id"]) == ("pick", "format") and set(pick) == {"type", "id", "options"}
-    assert [option["value"] for option in pick["options"]] == [
-        "Film & TV", "Social Media", "Vertical Shows", "Commercials", "Music Videos", "Education", "Other"], "the kinds, in the catalog's order"
+    assert [option["value"] for option in pick["options"]] == ["Building", "Interior", "Product"], "the kinds, in the catalog's order"
     assert all(option["label"] == option["value"] and option["note"] and len(option["note"]) < 70 for option in pick["options"])
     assert [e["kind"] for e in events(client, new_project(client)["id"])["events"]] == [], "a project made with its kind is not asked it"
     song = make(discipline="music").json()["project"]
     assert [e["kind"] for e in events(client, song["id"])["events"]] == [] and song["library_sections"] == [], (
         "nor is one of a discipline the catalog gives no opening, which starts with the sections the catalog gives it: none"
     )
+    video = make(discipline="media").json()["project"]
+    assert [e["kind"] for e in events(client, video["id"])["events"]] == [], "nor is a video, whose kind is read from its ask"
 
     # An icon is the registry's rows where the registry has the kind's icon, and the card is checked as any other is
-    tiles = lambda: studio.sessions.opening_card(CATALOG.disciplines["media"])["spec"]["options"]
+    tiles = lambda: studio.sessions.opening_card(CATALOG.disciplines["architecture"])["spec"]["options"]
     monkeypatch.setitem(CATALOG.data, "icons", {})
     assert not any("icon" in option for option in tiles())
-    film_icon, social_icon = ["00111100"] * 8, ["11110000"] * 4 + ["00001111"] * 4
-    monkeypatch.setitem(CATALOG.data, "icons", {"film": film_icon, "social": social_icon})
-    assert [option.get("icon") for option in tiles()] == [film_icon, social_icon, None, None, None, None, None]
-    monkeypatch.setitem(CATALOG.data, "icons", {"film": ["01", "10"]})
+    building_icon, interior_icon = ["00111100"] * 8, ["11110000"] * 4 + ["00001111"] * 4
+    monkeypatch.setitem(CATALOG.data, "icons", {"building": building_icon, "interior": interior_icon})
+    assert [option.get("icon") for option in tiles()] == [building_icon, interior_icon, None]
+    monkeypatch.setitem(CATALOG.data, "icons", {"building": ["01", "10"]})
     with pytest.raises(genui.Invalid, match="pixel icon"):
         tiles()
     monkeypatch.undo()
@@ -2827,45 +2842,45 @@ def test_a_project_made_without_its_kind_opens_on_the_card_that_asks_it_and_lock
     # The message that locks the card sets the kind, or is refused and starts nothing
     lock = lambda value: client.post(f"/v1/projects/{reel['id']}/messages", headers=auth("alice-token"),
                                      json={"text": "", "ui": {"ui_id": card["ui_id"], "value": value}})
-    for refused in ({"format": "Movie"}, {"format": 3}, {}, "Social Media", None):
+    for refused in ({"format": "Movie"}, {"format": 3}, {}, "Interior", None):
         answer = lock(refused)
-        assert answer.status_code == 400 and "Media has no format" in answer.json()["detail"], refused
+        assert answer.status_code == 400 and "Architecture has no format" in answer.json()["detail"], refused
     assert store.tables["projects"][reel["id"]]["format"] == "" and kinds(client, reel["id"]) == ["ui"] and model.requests == []
-    model.script(reply(say("A commercial. What does it sell?")))
-    assert lock({"format": "Commercials"}).status_code == 202
+    model.script(reply(say("A building. Where does it stand?")))
+    assert lock({"format": "Building"}).status_code == 202
     chosen = client.get(f"/v1/projects/{reel['id']}", headers=auth("alice-token")).json()["project"]
-    assert chosen["format"] == "Commercials" and chosen["library_sections"] == ["Products", "Shots"], "with that kind's first sections"
+    assert chosen["format"] == "Building" and chosen["library_sections"] == ["Site", "Concepts", "Materials", "Views"], "with that kind's first sections"
     words, state = said(model.requests[-1])
-    assert words == '[The person chose this project\'s kind on the card "What kind of video are you making?": Commercials]'
-    assert "Kind: Commercials" in state and "Library sections: Products, Shots" in state, "the first turn already knows the kind"
+    assert words == '[The person chose this project\'s kind on the card "What are we designing?": Building]'
+    assert "Kind: Building" in state and "Library sections: Site, Concepts, Materials, Views" in state, "the first turn already knows the kind"
     opening = next(e["data"] for e in events(client, reel["id"])["events"] if e["kind"] == "user_message")
-    assert opening == {"text": "", "ui": {"ui_id": card["ui_id"], "value": {"format": "Commercials"}}}
+    assert opening == {"text": "", "ui": {"ui_id": card["ui_id"], "value": {"format": "Building"}}}
 
     # A project the person wrote to first has no kind until they choose, and keeps the library they arranged
-    plain = make(discipline="media").json()["project"]
-    model.script(reply(say("Hello.")), reply(say("Education it is.")))
+    plain = make(discipline="architecture").json()["project"]
+    model.script(reply(say("Hello.")), reply(say("An interior it is.")))
     message(client, plain["id"], "Hello")
     assert "Kind: not chosen yet" in said(model.requests[-1])[1]
-    client.patch(f"/v1/projects/{plain['id']}", headers=auth("alice-token"), json={"library_sections": ["Lessons"]})
+    client.patch(f"/v1/projects/{plain['id']}", headers=auth("alice-token"), json={"library_sections": ["Rooms"]})
     asked = next(e["data"] for e in events(client, plain["id"])["events"] if e["kind"] == "ui")
     locked = client.post(f"/v1/projects/{plain['id']}/messages", headers=auth("alice-token"),
-                         json={"text": "A lesson on tides", "ui": {"ui_id": asked["ui_id"], "value": {"format": "Education"}}})
+                         json={"text": "A loft for two", "ui": {"ui_id": asked["ui_id"], "value": {"format": "Interior"}}})
     assert locked.status_code == 202
     words, state = said(model.requests[-1])
-    assert words.startswith("A lesson on tides\n\n[The person chose this project's kind") and "Kind: Education" in state
-    assert "Library sections: Lessons" in state
-    assert "opening card" not in model.requests[-1]["system"][0]["text"], "this project has no skill that holds its kinds' cards"
-    monkeypatch.setitem(CATALOG.disciplines["media"], "opening_skill", "filmcraft")
+    assert words.startswith("A loft for two\n\n[The person chose this project's kind") and "Kind: Interior" in state
+    assert "Library sections: Rooms" in state
+    assert "holds that kind's opening" not in model.requests[-1]["system"][0]["text"], "this project has no skill that holds its kinds' cards"
+    monkeypatch.setitem(CATALOG.disciplines["architecture"], "opening_skill", "studio-basics")
     model.script(reply(say("Hello.")))
     message(client, plain["id"], "And now?")
-    assert "The `filmcraft` skill holds what follows" in " ".join(model.requests[-1]["system"][0]["text"].split()), (
+    assert "The `studio-basics` skill holds what follows" in " ".join(model.requests[-1]["system"][0]["text"].split()), (
         "a turn's prompt names the skill where the project is offered it"
     )
 
 
 def test_every_discipline_that_asks_its_kind_has_a_card_the_page_renders_and_a_line_for_each_kind():
     asking = [discipline for discipline in CATALOG.disciplines.values() if discipline.get("opening")]
-    assert [discipline["id"] for discipline in asking] == ["media", "games", "architecture"]
+    assert [discipline["id"] for discipline in asking] == ["games", "architecture"], "a video's kind is read from its ask"
     sessions = Sessions(config(), CATALOG, FakeStore(), FakeLauncher(), InlineJobs())
     for discipline in asking:
         card = sessions.opening_card(discipline)
@@ -3224,13 +3239,13 @@ def test_a_clip_longer_than_its_model_makes_is_refused_before_fal_is_asked(studi
     client, fal, model = studio.client, studio.fal, studio.model
     film = new_project(client)
     model.script(
-        reply(use("generate_video", prompt="A wide coast at dusk.", duration_seconds=20, resolution="720p")),
+        reply(use("generate_video", prompt="A wide coast at dusk.", duration_seconds=40, resolution="720p")),
         reply(use("generate_video", prompt="A wide coast at dusk.", duration_seconds=20, resolution="720p", model="fast")),
         reply(say("Done.")),
     )
     assert message(client, film["id"], "Make the long shot").status_code == 202
     ends = [e["data"] for e in events(client, film["id"])["events"] if e["kind"] == "tool_end"]
-    assert not ends[0]["ok"] and "at most 14 seconds" in ends[0]["summary"], "the standard model stops at 14 s"
+    assert not ends[0]["ok"] and "at most 30 seconds" in ends[0]["summary"], "the standard model stops at 30 s"
     assert ends[1]["ok"], "the fast model makes 30 s"
     assert [called for called, _ in fal.calls] == ["bytedance/seedance-2.5/flash/reference-to-video"]
 
@@ -3277,10 +3292,10 @@ def test_the_agent_works_through_its_tools_and_its_conversation_is_one_session_i
 
     # Every file the conversation shows is kept by where it is and signed for each reading of the log
     signed = "https://storage.example.test/"
-    assert all(set(item) == {"kind", "url"} and item["url"].startswith(signed) for end in ends[2:5] for item in end["media"])
+    assert all(set(item) == {"kind", "url", "made_with"} and item["url"].startswith(signed) for end in ends[2:5] for item in end["media"])
     entries = [e["data"]["asset"] for e in log["events"] if e["kind"] == "library" and "asset" in e["data"]]
     assert [len(entry["media"]) for entry in entries] == [0, 2, 1], "an entry as each event left it"
-    assert all(set(item) == {"kind", "url", "name", "size"} and item["url"].startswith(signed) for entry in entries for item in entry["media"])
+    assert all(set(item) == {"kind", "url", "name", "size", "made_with"} and item["url"].startswith(signed) for entry in entries for item in entry["media"])
     assert entries[1]["thumbnail_url"] == entries[1]["media"][0]["url"] and entries[0]["thumbnail_url"] is None
     kept = [row["data"] for row in store.tables["project_events"].values() if row["kind"] in ("tool_end", "library")]
     files = [item for data in kept for item in [*data.get("media", []), *data.get("asset", {}).get("media", [])]]
@@ -5972,8 +5987,8 @@ def test_every_tool_says_how_it_looks_whether_it_only_reads_and_whether_the_pers
         "unreal_assets", "unreal_projects", "fal_models", "fal_model", "catalog_search", "video_styles", "treg_search", "treg_tool",
         "connectors"}
     assert [name for name, definition in SPECS.items() if definition["main_only"]] == [
-        "ask_user", "game_character", "game_set", "game_world", "game_prop", "catalog_add", "game_script", "brand_kit", "show_ui", "artifact", "shader_check",
-        "github_pr", "github_merge", "social_post", "ads", "unreal_templates"]
+        "ask_user", "voice_clone", "voice_delete", "game_character", "game_set", "game_world", "game_prop", "catalog_add", "game_script",
+        "brand_kit", "show_ui", "artifact", "shader_check", "github_pr", "github_merge", "social_post", "ads", "unreal_templates"]
     fewer = tmp_path / "catalog.json"
     fewer.write_text(json.dumps({**CATALOG.data, "activities": [a for a in CATALOG.data["activities"] if a["id"] != "creating"]}))
     with pytest.raises(ValueError, match="generate_image"):
@@ -7484,15 +7499,16 @@ def test_the_system_prompt_carries_no_skill_and_says_how_the_agent_works_with_en
 
     # A project's first turn answers with its kind's card from its state at once, and opens the skill the catalog names
     # only past it, where the project has that skill; no skill is opened before a turn's first words
-    assert CATALOG.disciplines["media"]["opening_skill"] == "video" and "opening card" not in flat
+    assert CATALOG.disciplines["media"]["opening_skill"] == "video" and "holds that kind's opening" not in flat
     opened = " ".join(system_prompt(CATALOG, project, frozenset({"cpu"}), ["studio", "video"]).split())
-    assert opened.count("the state holds that kind's opening card: answer at once, yourself, with a line and that card in place "
-                        "of questions in words. The `video` skill holds what follows; open it when the work goes past the card") == 1
+    assert opened.count("the first turn's state holds that kind's opening: answer at once, yourself, with a line and its card in "
+                        "place of questions, or with the work where it asks nothing. The `video` skill holds what follows; open it "
+                        "when the work goes past the opening") == 1
     assert flat.count("write a turn's first words before it, in the same step") == 1
-    assert "opening card" not in system_prompt(CATALOG, {**project, "discipline": "music"}, frozenset({"cpu"}), ["studio", "video"])
+    assert "holds that kind's opening" not in system_prompt(CATALOG, {**project, "discipline": "music"}, frozenset({"cpu"}), ["studio", "video"])
     building = {**project, "discipline": "architecture", "format": "Building"}
     designed = " ".join(system_prompt(CATALOG, building, frozenset({"cpu"}), ["studio", "architecture"]).split())
-    assert designed.count("The `architecture` skill holds what follows; open it when the work goes past the card") == 1
+    assert designed.count("The `architecture` skill holds what follows; open it when the work goes past the opening") == 1
     assert "Its kinds: Building, Interior, Product" in designed
 
     # What an app does in a tab is told for the discipline's own engines; any other app says it when it starts there
@@ -7511,7 +7527,11 @@ def test_every_kind_hands_its_first_turn_an_opening_card_and_no_skill_asks_to_be
         for kind in discipline["formats"]:
             card = opening_card(skill, kind)
             whole = (skill.directory / "references" / kind_reference(kind)).read_text()
-            assert card.count("```json") >= 1 and '"waits": true' in card, kind
+            if skill.name == "video":
+                # A video asks one thing at most, its look, on the style picker whose fields the cards skill holds
+                assert "`style_picker`" in card and "```json" not in card, kind
+            else:
+                assert card.count("```json") >= 1 and '"waits": true' in card, kind
             assert len(card) < len(whole) // 2 or len(whole) < 2000, (kind, "the card's section, not the whole reference")
             assert not re.search(r"^## ", card, re.M), (kind, "one section")
     assert opening_card(named["video"], "Opera") == "", "a kind with no reference hands nothing"
@@ -8305,45 +8325,49 @@ def test_the_motion_skill_is_read_beside_the_cut_room_links_every_style_and_name
 
 
 def test_the_cinematic_skill_is_read_where_video_is_made_links_every_reference_and_names_only_tools_the_agent_has():
+    """A generated, acted film is read where video is made, in both its ways, beside the Cut Room that cuts it."""
     skills = read_skills(skills_directory())
     chosen = {discipline: {skill.name for skill in skills_for(skills, CATALOG, discipline)} for discipline in CATALOG.disciplines}
     assert [discipline for discipline, names in chosen.items() if "cinematic" in names] == ["media", "animation"]
-    assert all("cutroom" in chosen[discipline] for discipline in ("media", "animation")), "the picked takes are cut in the Cut Room"
+    assert all({"cutroom", "storytelling", "cards", "studio"} <= chosen[discipline] for discipline in ("media", "animation"))
     cinematic = next(skill for skill in skills if skill.name == "cinematic")
     linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", cinematic.body))
     references = sorted((cinematic.directory / "references").glob("*.md"))
-    assert {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
+    assert linked and {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
     text = "\n".join([cinematic.body, *(path.read_text() for path in references)])
-    named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal)_[a-z_]+|ask_user|update_plan|show_ui|preview)[`(]", text))
-    assert {"generate_video", "generate_image", "generate_audio"} <= named
+    named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal|fal)_[a-z_]+|ask_user|update_plan|show_ui|preview|workspace|audio_stems|shot_redo)[`(]", text))
+    assert {"generate_video", "generate_image", "generate_audio", "library_keep", "engine_import", "workspace", "update_plan"} <= named
+    assert {"audio_stems", "shot_redo"} <= named, "a movie's sound is separated and its shots made again by the movie tools"
     assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
     assert 'model="cinematic"' in text and 'model="storyboard"' in text, "its takes and its grids are made on the presets the tools hold"
-    routed = {name: next(skill for skill in skills if skill.name == name).body for name in ("video", "movie")}
-    assert all("`cinematic` skill" in body for body in routed.values()), "the video and movie skills send an acted story here"
+    assert "cutroom minifilm build" in text, "its short shots are cut by the Cut Room's command"
+    assert all(part in text for part in ("--shots", "--expect", "9:16", "16:9", "21:9")), "a movie is cut into its planned shots, in any of its three frames"
+    assert not {"minifilm", "parable"} & {skill.name for skill in skills}, "one skill for a generated film; a Parable is a script form"
+    routed = {name: next(skill for skill in skills if skill.name == name) for name in ("video", "movie", "animated-short")}
+    assert all("`cinematic` skill" in skill.body for skill in routed.values()), "each sends a photoreal or acted film here"
+    assert all("cinematic skill" in skill.description for skill in routed.values() if skill.name != "video"), \
+        "the other film skills' descriptions say a photoreal film is not theirs"
 
 
-def test_the_parable_skill_is_read_where_video_is_made_links_every_reference_and_names_only_tools_the_agent_has():
-    """A Parable is read where video is made, beside every skill whose recipes it rides on.
+def test_a_parable_is_a_script_form_the_video_skill_links_and_it_names_only_tools_the_agent_has():
+    """An ad that teaches one idea before it sells is a reference of the video skill, made on the short road.
 
-    It adds no command of its own: its pictures are the movie skill's calls, its cut and
-    captions the Cut Room's, its story the storytelling skill's, and a Parable drawn in code
-    the motion skill's, so each of those has to be offered wherever it is.
+    It adds no command of its own: its pictures are drawn by the motion skill or generated as the cinematic skill's
+    shots, its cut and captions the Cut Room's, and its story the storytelling skill's.
     """
     skills = read_skills(skills_directory())
-    chosen = {discipline: {skill.name for skill in skills_for(skills, CATALOG, discipline)} for discipline in CATALOG.disciplines}
-    assert [discipline for discipline, names in chosen.items() if "parable" in names] == ["media", "animation"]
-    ridden = {"movie", "motion", "cutroom", "storytelling", "cards", "studio"}
-    assert all(ridden <= chosen[discipline] for discipline in ("media", "animation")), "the skills it sends the agent to"
-    parable = next(skill for skill in skills if skill.name == "parable")
-    linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", parable.body))
-    assert linked == {"references/ideas.md", "references/script.md", "references/look.md", "references/variants.md"}
-    references = sorted((parable.directory / "references").glob("*.md"))
-    assert {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
-    text = "\n".join([parable.body, *(path.read_text() for path in references)])
-    named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal)_[a-z_]+|ask_user|update_plan|show_ui|preview)[`(]", text))
-    assert {"generate_video", "generate_audio", "ask_user", "update_plan"} <= named
-    assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
-    assert "`parable` skill" in next(skill for skill in skills if skill.name == "video").body, "the video skill sends an ad that teaches here"
+    video = next(skill for skill in skills if skill.name == "video")
+    assert "[references/parable.md](references/parable.md)" in video.body, "the video skill links it"
+    text = (video.directory / "references" / "parable.md").read_text()
+    named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal|fal)_[a-z_]+|ask_user|update_plan|show_ui|preview|workspace)[`(]", text))
+    assert named <= set(TOOL_NAMES), f"the reference names tools the agent does not have: {named - set(TOOL_NAMES)}"
+    for skill in ("motion", "cinematic", "cutroom", "storytelling"):
+        assert f"`{skill}`" in text, skill
+    assert {"motion", "cinematic", "cutroom", "storytelling"} <= {skill.name for skill in skills_for(skills, CATALOG, "media")}
+    assert "`movie` skill" not in text, "a Parable is short, and a short video never goes to the movie skill"
+    for part in ("check", "words", "TikTok"):
+        assert part in text, part
+    assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
 
 
 def test_the_walkable_worlds_skill_is_read_under_its_disciplines_links_every_reference_names_only_tools_the_agent_has_and_says_no_price():
@@ -8370,41 +8394,118 @@ def test_the_walkable_worlds_skill_is_read_under_its_disciplines_links_every_ref
     assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
 
 
-def test_the_minifilm_skill_is_read_where_video_is_made_links_every_reference_and_names_only_tools_the_agent_has():
-    """A mini film is read where video is made, beside the Cut Room that edits it and the skills it sends the agent to."""
-    skills = read_skills(skills_directory())
-    chosen = {discipline: {skill.name for skill in skills_for(skills, CATALOG, discipline)} for discipline in CATALOG.disciplines}
-    assert [discipline for discipline, names in chosen.items() if "minifilm" in names] == ["media", "animation"]
-    assert all({"cutroom", "storytelling", "cards", "studio"} <= chosen[discipline] for discipline in ("media", "animation"))
-    minifilm = next(skill for skill in skills if skill.name == "minifilm")
-    linked = set(re.findall(r"\]\((references/[a-z-]+\.md)\)", minifilm.body))
-    references = sorted((minifilm.directory / "references").glob("*.md"))
-    assert linked and {f"references/{path.name}" for path in references} == linked, "every link is a file, and every file is linked"
-    text = "\n".join([minifilm.body, *(path.read_text() for path in references)])
-    named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|github|unreal|fal)_[a-z_]+|ask_user|update_plan|show_ui|preview|workspace)[`(]", text))
-    assert {"generate_image", "generate_video", "generate_audio", "library_keep", "engine_import", "workspace", "update_plan"} <= named
-    assert named <= set(TOOL_NAMES), f"the skill names tools the agent does not have: {named - set(TOOL_NAMES)}"
-    assert "cutroom minifilm build" in text, "its edit is the Cut Room's command"
-    routed = {name: next(skill for skill in skills if skill.name == name) for name in ("video", "movie", "cinematic")}
-    assert "`minifilm` skill" in routed["video"].body and "`minifilm` skill" in routed["movie"].body, "a mini film is sent here"
-    assert all("minifilm skill" in skill.description for skill in routed.values() if skill.name != "video"), \
-        "the film skills' descriptions say a mini film is not theirs"
+def test_the_cinematic_skill_makes_every_shot_move_asks_nothing_of_a_short_film_sends_each_step_at_once_and_never_talks_spending():
+    """A short film is moving pictures made in few waits: the skill gives no leave to skip motion or to ask before it.
 
-
-def test_the_minifilm_skill_makes_every_shot_move_asks_one_question_sends_each_step_at_once_and_never_talks_spending():
-    """A mini film is moving pictures made in few waits: the skill gives no leave to skip motion or to ask more than once.
-
-    A real run read the old wording as leave to build a slideshow of stills, asked before every step, and made its
-    stills one at a time; the skill now says the opposite of each, and `cutroom minifilm` refuses a film of stills.
+    A real run read old wording as leave to build a slideshow of stills, asked before every step, and made its stills
+    one at a time; the skill says the opposite of each, and `cutroom minifilm` refuses a film of stills. A film under
+    a minute asks nothing past its look, which the video skill's opening settles, so no question is left in its
+    short-shot steps; the pick cards it keeps are for longer work.
     """
-    minifilm = next(skill for skill in read_skills(skills_directory()) if skill.name == "minifilm")
-    text = " ".join("\n".join([minifilm.body, *(path.read_text() for path in (minifilm.directory / "references").glob("*.md"))]).split())
+    cinematic = next(skill for skill in read_skills(skills_directory()) if skill.name == "cinematic")
+    files = [cinematic.body, *(path.read_text() for path in sorted((cinematic.directory / "references").glob("*.md")))]
+    text = " ".join("\n".join(files).split())
+    short = " ".join("\n".join([cinematic.body, *((cinematic.directory / "references" / name).read_text() for name in ("shots.md", "story.md"))]).split())
     assert "Every shot moves." in text and '"asked_for_stills": true' in text, "motion is the film, and stills only on the person's ask"
     assert not re.search(r"stay(s)? (a )?stills?\b|better as stills|becomes a still with", text), "nothing reads as leave to skip motion"
-    assert "Bring them to life?" not in text and '"waits": true' not in text, "no question before motion, and no pick card"
-    assert "Make this film?" in text and "no further question" in text, "one question, then the finished film"
+    assert "Bring them to life?" not in text and "Make this film?" not in text, "no question before motion, and none before the film"
+    assert '"waits": true' not in short, "no pick card in the short-shot steps"
     assert "one message, as parallel tool calls" in text and "Never send one still, wait for it, and send the next" in text
-    assert "About 15 seconds | 5 or 6" in text, "a shorter ask makes a shorter film"
+    assert "A named length is kept to about a second." in text, "a shorter ask makes a shorter film"
+    assert "About 15 seconds | 5 or 6" in text, "and has fewer shots"
+    assert "A failed check is run again, never reported as seen." in text and "Nothing is claimed that was not seen" in text
+    assert "no chunk is approved, no take is picked" in text, "a movie pauses at most once, and never per chunk"
+    assert not re.search(r"which performance\?|Use this performance|before its chunk's takes|a checkpoint", text), "no chunk waits on a card"
+    assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
+
+
+def test_a_short_video_is_made_whole_from_its_ask_and_its_words_are_shown_first_in_the_skill_every_project_reads():
+    """The rule every video skill holds to is written once, in the studio skill, and the video skills defer to it.
+
+    A real run asked eight things before a 30-second explainer, voiced a script nobody had seen, offered three voices
+    and two scores, and asked leave to assemble and then to render; each is refused here in words the agent reads.
+    """
+    skills = {skill.name: skill for skill in read_skills(skills_directory())}
+    studio_text = " ".join(skills["studio"].body.split())
+    assert "**Words are shown before they are voiced or rendered.**" in studio_text and "Showing does not mean waiting" in studio_text
+    assert "**A video of about a minute or less is made whole from the ask.**" in studio_text
+    assert "One voice and one score" in studio_text and "No permission is asked to assemble it and none to render it" in studio_text
+    for name in ("video", "cinematic", "motion", "animated-short", "cutroom"):
+        assert '"A video"' in skills[name].body, f"{name} defers to the studio skill's rule"
+    video = " ".join(skills["video"].body.split())
+    assert "`style_picker`" in video and "Nothing else is asked" in video, "the one question is the look"
+    assert "A short video never goes to `movie`." in video and "An explainer defaults to the drawn road." in video
+    movie = " ".join(skills["movie"].description.split())
+    assert "longer work" in movie and "never this skill's" in movie, "the movie skill says a short video is not its"
+    assert "over three minutes" in movie and "up to three minutes" in " ".join(skills["video"].description.split()), \
+        "an acted film of up to three minutes is the cinematic skill's, and the movie skill's line is three minutes"
+
+
+OWN_VOICE = "references/own-voice.md"
+
+
+def own_voice_reference() -> str:
+    """The studio skill's reference that holds the narrator question and the own-voice flow, whitespace folded."""
+    studio_skill = next(skill for skill in read_skills(skills_directory()) if skill.name == "studio")
+    return " ".join((studio_skill.directory / OWN_VOICE).read_text().split())
+
+
+def test_the_own_voice_flow_is_written_once_every_designed_video_skill_points_to_it_and_no_acted_film_offers_it():
+    """Who narrates a designed video is one question, written in one reference of the skill every project reads.
+
+    The skills that narrate (and the video and studio rules they share) point to it rather than telling the agent to
+    choose the voice itself without asking; the films with actors cast their own voices and never offer it.
+    """
+    skills = {skill.name: skill for skill in read_skills(skills_directory())}
+    studio_skill = skills["studio"]
+    assert f"]({OWN_VOICE})" in studio_skill.body and "own-voice.md" in studio_skill.description, "the studio skill links it"
+    assert "studio" in {skill.name for skill in skills_for(list(skills.values()), CATALOG, "media")}
+    pointing = {
+        "video": skills["video"].body,
+        "motion": skills["motion"].body + (skills["motion"].directory / "references" / "pipeline.md").read_text(),
+        "code-film": skills["code-film"].body,
+        "hyperframes": skills["hyperframes"].body,
+        "shaders": skills["shaders"].body,
+    }
+    for name, text in pointing.items():
+        flat = " ".join(text.split())
+        assert "`studio` skill's `references/own-voice.md`" in flat, f"{name} points to the one reference"
+        assert '"Use your own voice"' in flat, f"{name} says what the question's first option is"
+    assert "One voice and one score" in " ".join(studio_skill.body.split()) and "The one exception is the narrator" in " ".join(studio_skill.body.split())
+    assert "The one exception is the narrator" in " ".join(skills["video"].body.split()), "the opening's no-questions rule names its exception"
+    for name in ("cinematic", "movie", "animated-short"):
+        skill = skills[name]
+        text = "\n".join([skill.body, *(path.read_text() for path in sorted((skill.directory / "references").glob("*.md")))])
+        assert "own-voice" not in text and "Use your own voice" not in text and "voice_clone" not in text, name
+
+
+def test_the_own_voice_reference_asks_first_never_recommends_it_and_names_only_tools_fields_and_a_card_that_exist():
+    """The flow's key lines are there, and every tool, argument, and card it writes out is one the agent really has."""
+    text = own_voice_reference()
+    named = set(re.findall(r"(?:`|\b)((?:engine|library|generate|fal|treg|voice)_[a-z_]+|ask_user|show_ui)[`(]", text))
+    assert {"ask_user", "show_ui", "voice_clone", "voice_delete", "generate_audio"} <= named
+    assert named <= set(TOOL_NAMES), f"the reference names tools the agent does not have: {named - set(TOOL_NAMES)}"
+    for call in re.findall(r"\b(voice_clone|voice_delete|generate_audio|ask_user)\(([^`]*?)\)\s*(?:`|$)", text):
+        given = set(re.findall(r"\b([a-z_]+)=", call[1]))
+        assert given <= set(SPECS[call[0]]["input_schema"]["properties"]), (call[0], given)
+    asked = re.search(r"ask_user\(question=\"Who should narrate it\?\", options=\[(.*?)\], recommended=\"(.*?)\"\)", text)
+    assert asked, "the narrator question is written out"
+    options = re.findall(r'"([^"]+)"', asked.group(1))
+    assert options[0] == "Use your own voice" and 3 <= len(options) <= 4, "their own voice first, then two or three stock voices"
+    assert asked.group(2) in options[1:], "a stock voice is recommended, never their own"
+    assert 'ask_user(question="Is this your voice?", options=["Yes, it\'s me", "No"])' in text, "a recording that is not the script asks, and waits"
+    for line in ("Your voice is ready.", "Narrated in your voice.", "Delete my voice", "Never another provider", "Never a public figure's"):
+        assert line in text, line
+    card = json.loads(re.search(r"show_ui\((\{.*?\})\)\s*```", text).group(1))
+    spec, inputs = genui.card(genui.catalog(), "reading", card["title"], card["components"], None, card["submit"], card["waits"], None, {})
+    uploads = [node for node in genui.nodes_of(card["components"]) if node["type"] == "upload"]
+    assert len(uploads) == 3 and all(node["record"] and node["accept"] == "audio" for node in uploads), "each paragraph has a slot that records"
+    assert not genui.sendable_as_shown(genui.catalog(), spec), "the card never counts down: its slots open empty"
+    raw = (skills_directory() / "studio" / OWN_VOICE).read_text()
+    quoted = re.findall(r"(?:^> .*\n)+", raw, re.M)
+    paragraphs = [" ".join(line[2:] for line in block.splitlines()) for block in quoted]
+    assert len(paragraphs) == 3 and all(55 <= len(paragraph.split()) <= 75 for paragraph in paragraphs), \
+        [len(paragraph.split()) for paragraph in paragraphs]
     assert not re.search(r"\b(price|prices|cost|costs|credit|credits|budget|budgets|spending money)\b", text, re.I), "no price talk"
 
 
@@ -9744,8 +9845,9 @@ def test_treg_refusals_reach_the_model_as_failed_calls_and_a_deployment_without_
     assert "Outside tools (treg): not configured on this deployment" in said(model.requests[-2])[1]
 
 
-def test_a_voice_is_cloned_on_treg_from_recordings_in_the_library_and_on_an_engine_and_its_line_needs_the_header_it_was_given(studio, treg_catalog):
+def test_a_treg_call_sends_files_from_the_library_and_an_engine_a_line_needs_the_header_it_was_given_and_a_clone_waits_for_voice_clone(studio, treg_catalog):
     client, model, launcher = studio.client, studio.model, studio.launcher
+    studio.store.moody_connector_own("treg", "voice-bob", ALICE.id, None, "voice")
     film = new_project(client, name="Capy MKT")
     engine = start_engine(studio, film["id"], app="cutroom")
     folder = f"/home/ubuntu/workspace/projects/{film['id']}"
@@ -9757,12 +9859,13 @@ def test_a_voice_is_cloned_on_treg_from_recordings_in_the_library_and_on_an_engi
             save_to={"section": "Voices", "name": f"Bob ref 0{n}", "tag": f"@bob-ref-0{n}"})
         for n in (1, 2)
     ]
-    clone = use(
-        "treg_call", tool=CLONE,
-        input={"type": "tts", "title": "Bob - Capyverse dev diary", "train_mode": "fast", "visibility": "private",
-               "texts": ["Hey everyone.", "Okay, but this part is my favorite!", "Now, here's a question for you."]},
-        files=[{"field": "voices", "tag": "@bob-ref-01"}, {"field": "voices", "tag": "@bob-ref-02", "name": "ref_02.wav"},
-               {"field": "voices", "engine_id": engine["id"], "path": f"{folder}/voice_bob/ref_03.wav"}],
+    clone = use("treg_call", tool=CLONE, input={"type": "tts", "title": "Bob - Capyverse dev diary"},
+                files=[{"field": "voices", "tag": "@bob-ref-01"}])
+    heard = use(
+        "treg_call", tool=TRANSCRIBE,
+        input={"hints": ["Hey everyone.", "Okay, but this part is my favorite!", "Now, here's a question for you."]},
+        files=[{"field": "audio", "tag": "@bob-ref-01"}, {"field": "audio", "tag": "@bob-ref-02", "name": "ref_02.wav"},
+               {"field": "audio", "engine_id": engine["id"], "path": f"{folder}/voice_bob/ref_03.wav"}],
     )
     line = use(
         "treg_call", tool=SPEAK, input={"text": "(excited) Hey! This is Bob!", "reference_id": "voice-bob", "format": "wav"},
@@ -9770,18 +9873,22 @@ def test_a_voice_is_cloned_on_treg_from_recordings_in_the_library_and_on_an_engi
         save_to={"section": "Voices", "name": "Bob test line", "tag": "@bob-test"},
     )
     unheaded = use("treg_call", tool=SPEAK, input={"text": "Hey!", "reference_id": "voice-bob"})
-    model.script(reply(*keeps), reply(clone), reply(line), reply(unheaded), reply(say("Bob's voice is voice-bob.")))
+    model.script(reply(*keeps), reply(clone, heard), reply(line), reply(unheaded), reply(say("Bob's voice is voice-bob.")))
     message(client, film["id"], "Clone Bob's voice on treg from the three recordings, then test it")
 
-    made = json.loads(tool_results(model.requests[2])[clone["id"]]["content"])
-    assert made["answer"] == {"_id": "voice-bob", "state": "trained"}
-    assert made["sent_files"] == [{"field": "voices", "name": f"ref_0{n}.wav", "size": "1 KB"} for n in (1, 2, 3)]
-    _, request = next(call for call in treg_catalog.calls if call[0] == CLONE)
+    results = tool_results(model.requests[2])
+    refused = results[clone["id"]]
+    assert refused["is_error"] and "voice_clone" in refused["content"], "a voice is cloned only by voice_clone"
+    assert not any(tool == CLONE for tool, _ in treg_catalog.calls), "and the clone never reached treg"
+    sent_up = json.loads(results[heard["id"]]["content"])
+    assert sent_up["answer"] == {"text": "Hey everyone."}
+    assert sent_up["sent_files"] == [{"field": "audio", "name": f"ref_0{n}.wav", "size": "1 KB"} for n in (1, 2, 3)]
+    _, request = next(call for call in treg_catalog.calls if call[0] == TRANSCRIBE)
     assert request.headers["content-type"].startswith("multipart/form-data")
     for n in (1, 2, 3):
-        assert f'name="voices"; filename="ref_0{n}.wav"'.encode() in request.content
+        assert f'name="audio"; filename="ref_0{n}.wav"'.encode() in request.content
         assert f"RIFF Bob reading part {n}".encode() in request.content, "the library's copies and the engine's file, byte for byte"
-    assert request.content.count(b'name="texts"') == 3, "one transcript part per recording, in order"
+    assert request.content.count(b'name="hints"') == 3, "one part per item of a list, in order"
 
     spoken = json.loads(tool_results(model.requests[3])[line["id"]]["content"])
     assert spoken["kept"] == ["audio"] and spoken["saved_to"] == "@bob-test"
@@ -10797,19 +10904,19 @@ def test_workspace_resolves_in_library_keep_preview_and_treg_call_files(studio, 
     made = use("workspace", command="ffmpeg -i in.m4a voice/ref.wav", description="Converting the recording")
     keep = use("library_keep", engine_id="workspace", path="voice/ref.wav", save_to={"section": "Voices", "name": "Bob", "tag": "@bob"})
     shown = use("preview", engine_id="workspace", path="previews/frame.png", caption="The frame")
-    clone = use("treg_call", tool=CLONE, input={"type": "tts", "title": "Bob"}, files=[{"field": "voices", "engine_id": "workspace", "path": "voice/ref.wav"}])
+    heard = use("treg_call", tool=TRANSCRIBE, input={}, files=[{"field": "audio", "engine_id": "workspace", "path": "voice/ref.wav"}])
     sent = use("engine_send", from_engine_id="workspace", path="voice/ref.wav", to_engine_id=engine["id"])
-    model.script(reply(made), reply(keep, shown), reply(clone), reply(sent), reply(say("Done.")))
-    message(client, film["id"], "Make Bob's voice from the recording")
+    model.script(reply(made), reply(keep, shown), reply(heard), reply(sent), reply(say("Done.")))
+    message(client, film["id"], "Write down what Bob says in the recording")
 
-    for step, call in ((2, keep), (2, shown), (3, clone), (4, sent)):
+    for step, call in ((2, keep), (2, shown), (3, heard), (4, sent)):
         result = tool_results(model.requests[step])[call["id"]]
         assert not result.get("is_error"), result
     (machine,) = workspace_rows(store)
     workspace_sandbox = machine["sandbox_id"]
     read = [path for sandbox, path in launcher.reads if sandbox == workspace_sandbox]
     assert sorted(read) == [f"{folder}/previews/frame.png", f"{folder}/voice/ref.wav", f"{folder}/voice/ref.wav"]
-    _, request = next(call for call in treg_catalog.calls if call[0] == CLONE)
+    _, request = next(call for call in treg_catalog.calls if call[0] == TRANSCRIBE)
     assert b"RIFF a line of Bob" in request.content, "treg is sent the workspace's file"
     assert launcher.sent == [(workspace_sandbox, f"{folder}/voice/ref.wav", engine_sandbox(store, engine), f"{folder}/voice/ref.wav")]
     preview = previews(client, film["id"])[0]
@@ -10962,7 +11069,7 @@ def test_a_cinematic_take_past_its_endpoints_limits_is_refused_in_a_sentence_bef
          f"{HAPPY_WAN} takes at most 10 video references, and 11 were given: leave some out."),
         (use("generate_video", prompt="p", duration_seconds=46, model="cinematic"), "46 is greater than the maximum of 45"),
         (use("generate_video", prompt="p", duration_seconds=2), "The standard model makes clips of at least 4 seconds; cinematic makes them from 2."),
-        (use("generate_video", prompt="p", duration_seconds=40, model="fast"), "use fast for up to 30, or cinematic for up to 45."),
+        (use("generate_video", prompt="p", duration_seconds=40, model="fast"), "at most 30 seconds; cinematic makes them up to 45."),
     ]
     model.script(*(reply(call) for call, _ in refusals), reply(say("Nothing ran.")))
     message(client, film["id"], "Try them all")
@@ -11043,7 +11150,7 @@ def test_video_styles_is_listed_read_only_and_answers_a_lookup_by_words_and_by_i
     results = tool_results(model.requests[1])
 
     found = json.loads(results[rainy["id"]]["content"])["styles"]
-    assert 1 <= len(found) <= styles.MOST and found[0]["id"] == "cf-503"
+    assert 1 <= len(found) <= styles.USUAL and found[0]["id"] == "cf-503"
     assert found[0]["skill"] == "code-film" and found[0]["recipe"]["signature"], "a code film carries the recipe its skill builds from"
     assert [style["id"] for style in json.loads(results[map_style["id"]]["content"])["styles"]] == ["mo-map"]
     assert results[wrong["id"]]["is_error"] and "filter by visual" in results[wrong["id"]]["content"]
@@ -11073,7 +11180,7 @@ def test_the_first_turn_of_a_project_with_a_style_carries_its_sentence_and_later
     first = said(model.requests[-1])[1]
     sentence = styles.first_turn("cf-503")[1]
     assert sentence in first and "Video style: cf-503 (video_styles with this id)" in first
-    assert "The opening card of this kind" not in first, "the chosen style stands in for the kind's card"
+    assert "The opening of this kind" not in first, "the chosen style stands in for the kind's card"
     message(client, film["id"], "Slower")
     later = said(model.requests[-1])[1]
     assert "Video style: cf-503 (video_styles with this id)" in later and sentence not in later
@@ -11084,5 +11191,5 @@ def test_the_first_turn_of_a_project_with_a_style_carries_its_sentence_and_later
     model.script(reply(say("Hello.")))
     message(client, plain["id"], "A tram at night")
     plain_first = said(model.requests[-1])[1]
-    assert "Video style:" not in plain_first and "The opening card of this kind" in plain_first, "without a style, the kind's card"
+    assert "Video style:" not in plain_first and "The opening of this kind" in plain_first, "without a style, the kind's card"
 

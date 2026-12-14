@@ -9,7 +9,8 @@
  * one without loading every style.
  *
  * An identifier is a two-letter prefix that names the skill (`cf-` a code film, `mo-` a motion
- * style, `as-` an animated short, `mf-` a minifilm), a hyphen, and lowercase letters, digits, and
+ * style, `as-` an animated short, `mf-` a photoreal film of the
+ * `cinematic` skill), a hyphen, and lowercase letters, digits, and
  * hyphens (`cf-503`, `mo-paper-theater`). A link carries one as the visitor's choice, so anything
  * else in its place is dropped rather than passed on.
  * @module

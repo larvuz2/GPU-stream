@@ -7,12 +7,30 @@
 # Vertical Shows
 
 A serial drama made for a phone held upright: episodes of one to two minutes, each opening on a
-hook and ending on a cliffhanger, watched one after another. It is made the way a film is, by
-the `movie` skill, and this file says how it opens and where it differs.
+hook and ending on a cliffhanger, watched one after another. A season is made the way a film is, by
+the `movie` skill, and this file says how it opens and where it differs; one episode on its
+own is a short drama, the `cinematic` skill's.
 
 ## The opening card
 
-One line ("A show it is. Where does it come from?"), then:
+One episode or a short drama of up to three minutes is the `cinematic` skill's movie, with no
+card: the look is photoreal, the story is shown as its chunks and lines, and the episode is made
+whole.
+
+Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
+is its look, material they brought, or "just make it"), there is no card: say in one line what
+you are making and start, with the words shown. Otherwise one line and the `style_picker` card
+(the `cards` skill has its fields), holding four to eight styles from `video_styles` that fit
+their subject; that is the one question. Length, frame, platform, and audience are decided from
+the ask and said, never asked.
+
+A season is longer work, made by the `movie` skill, or by the `cinematic` skill where it is acted
+in long takes; after the style its first question is where the show comes from, below.
+
+## Longer work: where the show comes from
+
+A season asks this first, where their words do not already say it, with one line ("A show it
+is. Where does it come from?"):
 
 ```json
 {
@@ -34,7 +52,7 @@ One line ("A show it is. Where does it come from?"), then:
 
 ## What to learn, in order
 
-1. **The premise**, from the opening: who it is about, what they want, and the reversal the
+1. **The premise**, from its first question: who it is about, what they want, and the reversal the
    season turns on.
 2. **Episode one's hook and cliffhanger.** Propose three pairs: what the first three seconds
    show, and the face, threat, or question the episode ends on. The hook opens the episode's
@@ -43,7 +61,7 @@ One line ("A show it is. Where does it come from?"), then:
    settled before the cast.
 3. **The leads**, two or three people: the one we follow, the one who stands in their way, and
    the one they want or fear. One sentence of look each, as for a film.
-4. **The art style**, shown as three style frames at 9:16.
+4. **The art style**, unless the opening settled it, shown as three style frames at 9:16.
 5. **The size of the season**, on one card that opens on what you would choose. Start small: a
    pilot of three episodes proves the show before a season is made.
 

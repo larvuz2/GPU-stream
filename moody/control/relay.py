@@ -144,7 +144,14 @@ class Owned:
 
     `made` are the paths whose answer names a new one at `id_field`; `names`
     where a request names one; `lists` the paths whose answer lists them, by
-    the dotted path of the list, each item named by `id_field`.
+    the dotted path of the list, each item named by `id_field`. `forget` is
+    the request that deletes one at the service, by its id, as its method,
+    path segments, and query: what Moody sends when its maker asks for it
+    gone, and when the account that made it is deleted
+    (`Sessions.forget_orphans`), since nothing at the service knows whose it
+    was. `clones` are the paths among `made` that make one from recordings of
+    a person (a voice cloned): only the agent's `voice_clone`, which holds the
+    recordings to the person's own voice, may call them (`cloning`).
     """
 
     kind: str
@@ -152,6 +159,8 @@ class Owned:
     made: tuple[re.Pattern[str], ...]
     names: tuple[Names, ...] = ()
     lists: tuple[tuple[re.Pattern[str], str], ...] = ()
+    forget: Callable[[str], tuple[str, list[str], list[tuple[str, str]]]] | None = None
+    clones: tuple[re.Pattern[str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -294,11 +303,13 @@ FISH_VOICES = Owned(
     id_field="_id",
     made=(re.compile(r"call/fishaudio\.voices\.create"),),
     names=(
-        Names(EVERY, re.compile(r"call/fishaudio\.tts(?:\.[a-z0-9_-]+)*"), body="reference_id"),
-        Names(EVERY, re.compile(r"call/fishaudio\.voices\.get"), query="id"),
-        Names(EVERY, re.compile(r"call/fishaudio\.voices\.(?:delete|update)"), query="id", own_only=True),
+        Names(EVERY, re.compile(r"call/fishaudio\.tts(?:\.[a-z0-9_-]+)*"), query="reference_id", body="reference_id"),
+        Names(EVERY, re.compile(r"call/fishaudio\.voices\.get"), query="id", body="id"),
+        Names(EVERY, re.compile(r"call/fishaudio\.voices\.(?:delete|update)"), query="id", body="id", own_only=True),
     ),
     lists=((re.compile(r"call/fishaudio\.voices\.list"), "items"),),
+    forget=lambda one: ("DELETE", ["call", "fishaudio.voices.delete"], [("id", one)]),
+    clones=(re.compile(r"call/fishaudio\.voices\.create"),),
 )
 ELEVENLABS_VOICES = Owned(
     kind="voice",
@@ -317,6 +328,7 @@ ELEVENLABS_VOICES = Owned(
         Names(EVERY, re.compile(r"v1/voices/pvc/(?P<id>[^/]+)(?:/.*)?"), own_only=True),
     ),
     lists=((re.compile(r"v[12]/voices"), "voices"),),
+    forget=lambda one: ("DELETE", ["v1", "voices", one], []),
 )
 
 CONNECTORS: dict[str, Connector] = {
@@ -540,12 +552,35 @@ def dig(value: Any, path: str) -> Any:
     return value
 
 
-def body_value(body: bytes, headers: dict[str, str], name: str) -> str | None:
-    """The value a request's body gives a field, whether it is JSON, a form, or a multipart form.
+class RepeatedKey(ValueError):
+    """A JSON object that gives one key twice (`unique_keys`)."""
 
-    A body in another form (msgpack) that does not hold the field's name at
-    all names nothing, so it passes; one that does, or one compressed, is
-    one the relay cannot read.
+
+def unique_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """A JSON object whose keys are each given once (`json.loads`'s `object_pairs_hook`).
+
+    A key given twice is read as the last by Python and as the first by some
+    parsers, so a body could name one thing to the relay and another to the
+    service; such a body is one the relay cannot read (`body_values`).
+
+    Raises:
+        RepeatedKey: a key given twice, however it is spelled with escapes.
+    """
+    found = dict(pairs)
+    if len(found) != len(pairs):
+        raise RepeatedKey("a key is given twice")
+    return found
+
+
+def body_values(body: bytes, headers: dict[str, str], name: str) -> list[str]:
+    """The values a request's body gives a field, whether it is JSON, a form, or a multipart form.
+
+    A field may name several made things at once: a JSON list of strings (a
+    speech line in a blend of voices, Fish Audio's `reference_id`), or the
+    field repeated in a form, and each of them is a value. A body in another
+    form (msgpack) that does not hold the field's name at all names nothing,
+    so it passes; one that does, or one compressed, is one the relay cannot
+    read.
 
     Raises:
         ValueError: a body that may name the field in a form the relay cannot read.
@@ -556,20 +591,29 @@ def body_value(body: bytes, headers: dict[str, str], name: str) -> str | None:
     if lowered.get("content-encoding", "identity").lower() != "identity":
         raise unreadable
     if kind == "application/x-www-form-urlencoded":
-        return next((value for key, value in parse_qsl(body.decode("utf-8", "replace")) if key == name), None)
+        return [value for key, value in parse_qsl(body.decode("utf-8", "replace")) if key == name and value]
     if kind == "multipart/form-data":
         message = BytesParser(policy=email_policy).parsebytes(b"Content-Type: " + lowered["content-type"].encode() + b"\r\n\r\n" + body)
-        for part in message.iter_parts():
-            if part.get_param("name", header="content-disposition") == name and not part.get_filename():
-                return str(part.get_content()).strip()
-        return None
+        return [
+            str(part.get_content()).strip()
+            for part in message.iter_parts()
+            if part.get_param("name", header="content-disposition") == name and not part.get_filename()
+        ]
     try:
-        value = dig(json.loads(body), name)
+        value = dig(json.loads(body, object_pairs_hook=unique_keys), name)
+    except RepeatedKey:
+        raise unreadable from None
     except ValueError:
         if name.encode() in body:
             raise unreadable from None
-        return None
-    return value if isinstance(value, str) else None
+        return []
+    if isinstance(value, list):
+        if not all(isinstance(one, str) for one in value):
+            raise unreadable
+        return [one for one in value if one]
+    if value is not None and not isinstance(value, str):
+        raise unreadable
+    return [value] if value else []
 
 
 def named(
@@ -578,7 +622,7 @@ def named(
     """The made things a request names: each one's kind, its id, and whether only its maker may do this.
 
     Raises:
-        ValueError: a request that may name one in a body the relay cannot read (`body_value`).
+        ValueError: a request that may name one in a body the relay cannot read (`body_values`).
     """
     found: list[tuple[Owned, str, bool]] = []
     for owned in connector.owned:
@@ -592,11 +636,14 @@ def named(
             if names.query:
                 ids += [value for key, value in query if key == names.query and value]
             if names.body and body:
-                value = body_value(body, headers, names.body)
-                if value:
-                    ids.append(value)
+                ids += body_values(body, headers, names.body)
             found += [(owned, one, names.own_only) for one in ids]
     return found
+
+
+def cloning(connector: Connector, method: str, path: str) -> bool:
+    """Whether a request makes a voice from recordings of a person (`Owned.clones`), which only `voice_clone` may send."""
+    return method not in READS and any(pattern.fullmatch(path) for owned in connector.owned for pattern in owned.clones)
 
 
 def made(connector: Connector, method: str, path: str) -> Owned | None:

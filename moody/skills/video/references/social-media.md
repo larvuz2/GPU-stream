@@ -46,72 +46,55 @@ hook. Read it before you pick a moment or write a hook.
 
 ## The opening card
 
-One line ("Let's make something for the feed."), then one card with the three things that decide
-how the work starts, which also takes the footage where they have it. Fit the platforms to what
-they said; these are a start.
+A post with footage they attached or named is cut from it: no card, and the moments come next.
+A post with nothing to start from is made on the road its ask takes (drawn in code, `cinematic`,
+or `animated-short`), in the `storytelling` skill's concept form: a format viewers know, the one
+thing in it they cannot predict, the question it opens, its retell line.
 
-```json
-{
-  "title": "A video for the feed",
-  "components": {"type": "stack", "children": [
-    {"type": "pick", "id": "platform", "label": "Where does it post first?", "columns": 3, "options": [
-      "TikTok", "Instagram Reels", "YouTube Shorts", "X", "Reddit", "Several of these"]},
-    {"type": "segmented", "id": "goal", "label": "What is it for?", "options": [
-      {"value": "own", "label": "Show my work"}, {"value": "page", "label": "Grow a page"},
-      {"value": "clips", "label": "Clip someone's content"}]},
-    {"type": "segmented", "id": "source", "label": "What do we start from?", "options": [
-      {"value": "footage", "label": "Footage"}, {"value": "nothing", "label": "Nothing yet"}]},
-    {"type": "upload", "id": "footage", "label": "Drop the video here", "accept": "video", "section": "Footage",
-     "when": {"source": "footage"}},
-    {"type": "field", "id": "link", "label": "Or paste a link to it", "when": {"source": "footage"}},
-    {"type": "field", "id": "website", "label": "Your website (optional)", "placeholder": "acme.com",
-     "when": {"goal": ["own", "page"]}},
-    {"type": "text", "tone": "muted", "text": "Moody reads your logo, colors, and fonts from it.",
-     "when": {"goal": ["own", "page"]}}]},
-  "submit": "Start",
-  "waits": true
-}
-```
+Where a style is settled (the state's "Video style" line, a style they named, an ask whose road
+is its look, material they brought, or "just make it"), there is no card: say in one line what
+you are making and start, with the words shown. Otherwise one line and the `style_picker` card
+(the `cards` skill has its fields), holding four to eight styles from `video_styles` that fit
+their subject; that is the one question. Length, frame, platform, and audience are decided from
+the ask and said, never asked.
 
-It answers with `platform`, `goal`, and `source`, for footage with `footage` (the library
-entry the file became, `{"tag", "name", "kind"}`, or null) and `link` (their words, or empty),
-and for their own work or page with `website` (an address, or empty).
+The platform is the one they named, or vertical for every feed; the goal is read from their
+words, as the table below says, and stated.
 
-The website field and the line under it are there only where `brand_kit` is among your tools;
-leave both out otherwise, and where the turn's state already carries a brand kit, which the post
-then uses without asking again. They are not offered for clips of someone else's content, whose
-brand is not the person's. A `website` in the answer is read with `brand_kit` in your next turn,
-before any concept or hook, the kit is confirmed with the person on one card, and the post is
-built with it: the `brand` skill has the card and how the colors, logo, and fonts go into the
-captions, the end card, and the look.
+A post of their own work or for their page (`own`, `page`) is built in their brand, never a clip
+of someone else's content, whose brand is not the person's. Where `brand_kit` is among your tools
+and the turn's state carries no brand kit, a website in their words is read with `brand_kit` in
+that turn, before any concept or hook, the kit is confirmed with the person on one card, and the
+post is built with it: the `brand` skill has the card and how the colors, logo, and fonts go into
+the captions, the end card, and the look. Where the state already carries a kit, it is used
+without asking again.
 
-| `source` | Your next turn |
-|---|---|
-| `footage`, with a file | Go on: the footage is in the library under the tag the card gave. |
-| `footage`, with a link | Whether the engine can fetch a link, and from where, is in its skill; where it cannot, ask for the file. A file the upload refuses as too large comes as a link. |
-| `footage`, with neither | Ask for the file or the link, in one line. |
-| `nothing` | Ask what the post should show, with three concepts of your own to react to, in the `storytelling` skill's concept form: a format viewers know, the one thing in it they cannot predict, the question it opens, its retell line. Then the material is made first: generated shots (the `movie` skill, at 9:16 and a few seconds each), or a recording they make and bring; or, with no material at all, a motion-graphics video drawn in code (the `motion` skill). A photoreal short with a twist is a mini film: the `minifilm` skill. |
-
-| `goal` | What it changes |
+| The goal | What it changes |
 |---|---|
 | `own` | Their own game, product, film, or work. No credit is needed. Their footage is their story: the clips show what happened, cut to tell it well, and never claim what it does not show. |
 | `page` | A page that posts often. Every post is logged and read back ([What each post teaches](#what-each-post-teaches)), and the mix of posts is planned by the week. |
 | `clips` | Someone else's footage. Ask whose it is and whether they may post it: clip a creator only inside their own clipping program or with their permission, credit them in the post, and add something of your own to every clip. Crediting someone is not their permission. |
 
-## What to learn, in order
+A link to footage is fetched where the engine's skill says it can; where it cannot, ask for the
+file. A file the upload refuses as too large comes as a link.
 
-1. **Platform, purpose, and material**, from the opening.
-2. **The language of the audience.** Decide it from the platform and the person's own language,
-   say which you chose, and write hooks, lines, and captions in it.
-3. **The moments**, once the footage is mapped: show the best three to five as frames on a card,
-   each with one line of why it was picked, and ask which to cut first.
-4. **The format and the question** of each clip, decided by you and said in a line: which
-   format viewers know the moment already is (a reaction, a test, a reveal; the `storytelling`
-   skill's formats), the question its first two seconds open, the answer it ends on, and its
-   one-sentence retell.
-5. **The hook** of each clip: three options, your pick recommended. Never the product.
-6. **The voice**: the footage's own sound, friends reacting, or one narrator. Ask by ear, on a
-   card whose tiles play the clip's first line in each voice (the `sound` subagent makes them).
+## What to decide, in order
+
+Each is yours, said in a line as you make it; the person changes any of them after they see the
+clip. Only a page that posts every week (`page`) is asked which moments to cut first.
+
+1. **Platform, purpose, and material**, from their words.
+2. **The language of the audience**, from the platform and the person's own language; hooks,
+   lines, and captions are written in it.
+3. **The moments**, once the footage is mapped: the best one for a single post; for a page, the
+   best three to five as frames on a card, each with one line of why it was picked.
+4. **The format and the question** of each clip: which format viewers know the moment already
+   is (a reaction, a test, a reveal; the `storytelling` skill's formats), the question its first
+   two seconds open, the answer it ends on, and its one-sentence retell.
+5. **The hook** of each clip, the strongest of three you write, shown before it is cut. Never the
+   product.
+6. **The voice**: the footage's own sound, friends reacting, or one narrator, chosen by you; its
+   lines shown before they are voiced. Another voice is offered with the finished clip.
 
 Decide yourself, and report: the crop, the caption style, the music level, file names, and the
 order of clips. When the person asks why you chose a moment, or how a clip was made, answer
@@ -137,9 +120,9 @@ from them, and replace any of them with the rule your person gives.
 |---|---|---|---|
 | 1. Bring it in | Start the engine the state names, the first engine of the project, when there is footage to map. `engine_import` copies the uploaded footage in | You | Nothing |
 | 2. Map it | A frame for every second with its time, the scene cuts, and whether anyone speaks (a transcript with word times) | The engine's operator | Nothing |
-| 3. Find the moments | Candidates, each with why it scored | The operator; you choose among them by the rules below | Which to cut |
-| 4. Hook | Three options a clip | You | The hook |
-| 5. Voice | The lines written and generated before the cut, because the voice sets the clip's length and the footage is fitted to it | You write; `sound` generates | The voice, by ear |
+| 3. Find the moments | Candidates, each with why it scored | The operator; you choose among them by the rules below | For a page, which to cut first |
+| 4. Hook | Three written, the strongest kept and shown | You | Nothing |
+| 5. Voice | The lines written and generated before the cut, because the voice sets the clip's length and the footage is fitted to it | You write and choose the voice; `sound` generates | Nothing |
 | 6. Cut | 1080 by 1920: the kept parts joined with jump cuts and fitted to the voice, the hook on screen, captions word by word, voice over the bed | The operator | Nothing |
 | 7. Check | The engine's check, then your own look at frame 1 and a sheet of frames | The operator, then you | Nothing |
 | 8. Show | `preview` with a `version`, the words to post beside it, and what they have to judge by ear | You | Whether it posts, and what to change |
@@ -149,9 +132,9 @@ from them, and replace any of them with the rule your person gives.
 The engine's own skill (`cutroom` or `hyperframes`, whichever the state names) has every
 command of steps 2, 3, 6, and 7. Hand them to the engine's operator as one job per clip, or one
 job for a batch of clips from one source, with the choices already made: the moment's times,
-the hook, the lines, the language. In the Cut Room, step 6 is made twice: as a glimpse, small
-and quick, which the person sees first, and in full with its check once they say the glimpse is
-right (the `cutroom` skill's "A glimpse before the cut").
+the hook, the lines, the language. A clip under a minute is cut in full, checked,
+and delivered with no glimpse to approve; the person's notes on it are then glimpsed first (the
+`cutroom` skill's "A glimpse before the cut").
 
 ### Picking moments
 
@@ -301,7 +284,7 @@ not five versions to one.
 
 ## The person's decisions
 
-Which moments, each hook, the voice, every clip by ear before it posts, whether the clean
+What to change once they have seen a clip (the moment, the hook, the voice), every clip by ear before it posts, whether the clean
 language rule stays, using someone else's footage, cloning a voice, and every post: they
 publish, never you.
 

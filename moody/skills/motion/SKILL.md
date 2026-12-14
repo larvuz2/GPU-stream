@@ -23,10 +23,11 @@ timing, so the voice comes first and the drawing is fitted to it.
 The person wants an animated explainer, a story told in animation, a map story, words that move
 with a voice, a whiteboard explainer, numbers that build into charts, a mystery laid out on a
 board, or a look of their own, from an idea, a script, or a voice-over they recorded. In a Media
-project the `video` skill sends you here from the kind; in an Animation project whose format is
-Motion graphics you start here.
+project the `video` skill sends you here as the drawn road, the default for an explainer, or the
+turn's state names a motion style (`mo-*`); in an Animation project whose format is Motion
+graphics you start here.
 
-Not here: a film or a show made of generated shots is the `movie` skill's, and a short animated
+Not here: longer work made of generated shots is the `movie` skill's, and a short animated
 from generated pictures (a painted story, a 3D cutaway) the `animated-short` skill's; footage that is cut,
 captioned, and narrated is the `cutroom` skill's; a video composed as HTML and animation is
 `hyperframes`' where the person turned it on. The story's craft (the hook, the beats, the end)
@@ -45,7 +46,7 @@ Each video gets a style designed for it, from one of three places:
   and type exactly, and its logo file is placed as given.
 - **Your proposal**, from what the story is made of and who it is for.
 
-**Show it, do not ask it in words.** Draw two or three directions as a few frames of the
+**Show it, do not ask it in words.** Where no style is chosen yet, draw two or three directions as a few frames of the
 person's own opening beat (`cutroom motion directions`, no voice needed) and show them on one
 `pick` card, each option its sheet. Say in the message beside the card which you recommend and
 why. Where they gave a reference, one direction follows it closely and its note says so; the
@@ -123,25 +124,35 @@ Say what each is for and get a yes before you make it; the pipeline's
 
 ## The loop
 
-1. **The idea**, in one turn: what the video says in a line, vertical unless they asked
-   otherwise, and an invitation to share any picture of a look they like.
-2. **The script**, one short sentence a beat, its first sentence the hook. Show it; they approve
-   or change it. Skip this where they brought a script or a voice-over.
-3. **The style**: two or three directions of the opening beat on one card, your recommendation
-   beside it; one round of changes on the one they choose.
-4. **The voice**: three voices reading the first line, on a card whose tiles play; or their own
-   recording.
-5. **The plan, in one card**: the beat table (what is said, what is shown, where the camera
-   is), one OK. Nothing is drawn in full before it.
-6. **Stills**, then a **glimpse**, then the **full render** on their yes, each shown.
-7. **The finished video**: checked, shown with a `version`, and its contact sheet beside it.
+A video of about a minute or less is made whole from the ask, as the `studio` skill's "A video"
+says: one question at most, and only the style, besides the narrator question of step 3.
+
+1. **The script**, one short sentence a beat, its first sentence the hook, shown in the message
+   that starts the work, vertical unless they asked otherwise; their own script or voice-over is
+   used as it is. The work goes on without waiting; a change they send is taken in.
+2. **The style**: where the turn's state names a motion style or the person said to just go,
+   draw it in that style, or in your own pick, and go on. Otherwise the one question: two or
+   three directions of the opening beat on one `pick` card, your recommendation beside it,
+   drawn while the voice is made.
+3. **The voice**: their own voice where the account has one, the voice-over they recorded, or one
+   you choose for the script and the audience. While they have no voice of their own, the one
+   narrator question (first option "Use your own voice") goes with the script, as the `studio`
+   skill's `references/own-voice.md` says.
+4. **The plan**: the beat table (what is said, what is shown, where the camera is), yours to
+   settle and check before anything is drawn in full.
+5. **Stills**, then a **glimpse**, as your own checks: look at each, fix what is wrong.
+6. **The full render**, made without asking.
+7. **The finished video**: checked, shown with a `version`, and its contact sheet beside it;
+   then the person asks for changes.
 
 [references/pipeline.md](references/pipeline.md) has every step as commands. Read it before your
 first command.
 
-Checkpoints, always asked first: the style direction, the script, the voice, any generated
-picture, the plan, the full render (they have seen the glimpse and heard
-its minutes), and any change to a version they approved.
+Longer work, or a person who says they want to direct each step, is asked first at each of
+these: the style direction, the script, the voice (three voices reading the first line on a
+card whose tiles play), any generated picture, the plan, the full render (they have seen the
+glimpse and heard its minutes), and any change to a version they approved. The narrator
+question still comes first there, so their own voice is the first choice before any are compared.
 
 ## Time
 

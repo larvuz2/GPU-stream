@@ -66,7 +66,9 @@ queued in it to be read as it works. A message may lock in an interactive card t
 (`ui`), whose values go to the agent with it. A project made without a format,
 in a discipline whose kinds the catalog asks for, opens on a card the control
 plane writes itself (`opening_card`), and the message that locks that card
-sets the project's kind before its turn begins (`chosen_kind`, `set_kind`).
+sets the project's kind before its turn begins (`chosen_kind`, `set_kind`);
+the message that picks a style of the library on a card's style picker sets
+the project's video style the same way (`chosen_style`).
 A message may also attach files (`attachments`), which the page has made
 entries of the project's library first (`attach`): each its own entry in the
 section `ATTACHMENTS`, tagged after its file's name and unique in the project
@@ -215,11 +217,13 @@ import httpx
 import account_secrets
 import billing
 import genui
+import made_with
 import reading
 import relay
 import socials
 import styles
 import thumbs
+import timeline
 from guest import inbox_key, network_key, secret_hash
 from generation import MADE_GROUPS, CatalogUnreachable, Fal, Generator, Price, billed_units, is_endpoint, top_models
 from github_client import EPIC_FLOW, EPIC_SCOPE, GitHub, GitHubError, Grant, agent_branch, read_state, seal, sign_state, unseal
@@ -255,6 +259,10 @@ SPENDING_WORDS = (
     ("videos", frozenset({"video", "videos", "seedance", "veo", "kling"})),
     ("images", frozenset({"image", "images", "picture", "photo", "img"})),
     ("sound", frozenset({"audio", "sound", "speech", "tts", "voice", "music", "song", "elevenlabs", "sfx"})),
+)
+# Why a voice is not made from recordings by a plain call to its service
+CLONING_ELSEWHERE = (
+    "A voice is made from recordings only with the agent's voice_clone, which holds them to the person's own voice."
 )
 # What the agent is told of a call refused at a balance of nothing, and of one that needs a plan the account does not
 # have: the page shows the person the notice and the way on (`agent.Agent.run_tool`), so the agent says once, plainly,
@@ -392,6 +400,9 @@ LIBRARY_LOCKS = 64
 SIGNED_URL_SECONDS = 3600
 MEGABYTE = 1024 * 1024
 MEDIA_LIMIT_BYTES = 200 * MEGABYTE
+# How many things of deleted accounts one round of upkeep deletes at their service, and the most one such call spends
+ORPHANS_A_ROUND = 50
+FORGET_USD = 0.01
 # The folder of a project's files in the bucket that holds the agent's previews, which are not library entries
 PREVIEWS = "previews"
 # The events that carry files, by kind, and the field of each that lists them by their paths in the bucket
@@ -1758,6 +1769,11 @@ def thumb_link(item: dict[str, Any], links: dict[str, str]) -> dict[str, str]:
     """The `thumb_url` a media item is shown with, from the links signed for a reading, or nothing where it has no picture."""
     thumb = picture_path(item)
     return {"thumb_url": links[thumb]} if thumb and thumb in links else {}
+
+
+def made_with_of(item: dict[str, Any]) -> dict[str, str]:
+    """The `made_with` a media item is shown with: the id of the record of what was sent to fal for it, or nothing where it has none."""
+    return {"made_with": item["made_with"]} if isinstance(item.get("made_with"), str) else {}
 
 
 def wants_picture(item: dict[str, Any]) -> bool:
@@ -3497,6 +3513,21 @@ class Sessions:
             raise Refused(400, f"{discipline.get('name', project['discipline'])} has no format {chosen!r}.")
         return chosen
 
+    @staticmethod
+    def chosen_style(card: dict[str, Any], value: Any) -> str | None:
+        """The library's video style a message that locks a card picks on its style picker, or nothing where it picks none.
+
+        The style is the card's answer (`genui.style_answer`) looked up in the
+        catalog (`style_of`), so only the catalog's own id is kept, as for a
+        style a project is made with; a style of the person's own sets nothing.
+
+        Raises:
+            Refused: 400 for a style the catalog does not have.
+        """
+        answer = genui.style_answer(card, value)
+        picked = answer.get("id") if answer is not None else None
+        return style_of(picked) if isinstance(picked, str) else None
+
     def set_kind(self, project: dict[str, Any], chosen: str) -> None:
         """Make a project one of its discipline's kinds, with that kind's first sections where the library is untouched."""
         discipline = self.catalog.disciplines.get(project["discipline"], {})
@@ -4939,6 +4970,47 @@ class Sessions:
             raise Refused(404, "No such file.")
         return path
 
+    # What was sent to fal for each generated file (`made_with`)
+
+    def keep_made_with(self, project_id: str, turn_id: str | None, call_id: str, record: dict[str, Any]) -> str:
+        """Store the record of one run on fal (`made_with.record`) and return its id, which the files it made carry as `made_with`."""
+        row = self.store.insert(
+            "generation_inputs", {"project_id": project_id, "turn_id": turn_id, "call_id": call_id, "record": record}
+        )
+        return str(row["id"])
+
+    def made_with(self, user: User, project_id: str, record_id: str) -> dict[str, Any]:
+        """What was sent to fal for a file of the user's project: its record as the page reads it (`made_with.shown`).
+
+        The record is read by its id and its project together, so an id of
+        another project's record, or of none, is the same refusal as a
+        project that is not the user's. Its references are signed for this
+        reading in one call, each path only where it lies under the
+        project's own folder of the bucket, as `held_path` holds a link to:
+        Storage signs any path for this service, so the check is what keeps a
+        record from reaching another account's files.
+
+        Raises:
+            Refused: 404 for a project that is not the user's, and for a record that is not that project's.
+        """
+        project = self.owned_project(user, project_id)
+        rows = (
+            self.store.rows("generation_inputs", id=f"eq.{record_id}", project_id=f"eq.{project['id']}")
+            if is_id(record_id)
+            else []
+        )
+        if not rows or not isinstance(rows[0].get("record"), dict):
+            raise Refused(404, "No such record.")
+        record = rows[0]["record"]
+        folder = [project["user_id"], project["id"]]
+        paths = [
+            path
+            for path in made_with.paths_of(record)
+            if path.split("/")[:2] == folder and path.split("/")[2:] and not any(part in ("", ".", "..") for part in path.split("/"))
+        ]
+        links = self.store.sign(LIBRARY_BUCKET, paths, SIGNED_URL_SECONDS) if paths else {}
+        return made_with.shown(record, links)
+
     # The library
 
     def public_asset(self, row: dict[str, Any], links: dict[str, str]) -> dict[str, Any]:
@@ -4952,6 +5024,7 @@ class Sessions:
         asset["media"] = [
             {"kind": item["kind"], "url": links.get(item["path"]), "name": item["name"]}
             | ({"size": item["size"]} if "size" in item else {})
+            | made_with_of(item)
             | thumb_link(item, links)
             for item in row["media"]
         ]
@@ -5665,7 +5738,7 @@ class Sessions:
                     event["data"]["url"] = links[data["path"]]
             elif row["kind"] == "tool_end" and "media" in data:
                 media = [
-                    {"kind": item["kind"], "url": links[item["path"]]} | thumb_link(item, links)
+                    {"kind": item["kind"], "url": links[item["path"]]} | made_with_of(item) | thumb_link(item, links)
                     for item in data["media"]
                     if item["path"] in links
                 ]
@@ -5763,6 +5836,7 @@ class Sessions:
         ui: dict[str, Any] | None = None,
         priority: str = PRIORITIES[0],
         attachments: list[str] | None = None,
+        screen: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Give the agent of the user's project this message, and return `{turn_id, queued}`.
 
@@ -5778,17 +5852,22 @@ class Sessions:
         the card has to be one of the project's `ui` events, and its state is
         kept on the turn's `user_message` event as it was sent. A message
         that locks a card in may have no words of its own, and is never
-        queued: a card that waits ends its turn. `attachments` are the IDs of
+        queued: a card that waits ends its turn. A card whose style picker
+        answers with a style of the library makes it the project's video style
+        (`chosen_style`) before the turn reads the project. `attachments` are the IDs of
         entries of the project's library the message attaches (`attach` makes
         one of a file), kept on its event in the order given, whether it starts
         a turn or is queued; a message of attachments alone may have no words
-        either.
+        either. `screen` is where on a Cut Room edit's timeline the person was
+        looking as they wrote (`timeline.screen_of`), kept on the event the same
+        way, which the agent reads as one line beside their words
+        (`timeline.screen_line`).
 
         Raises:
             Refused: 503 while no agent is configured or its job cannot be started, 400 for an empty
-                message, a `ui` that is not a card and its state, or a priority that is none of
+                message, a `ui` that is not a card and its state, a style the catalog does not have, or a priority that is none of
                 `turn.PRIORITIES`, 404 for a card the project never showed or an attachment that is
-                no entry of the project's library, 413 for a message over `MESSAGE_LIMIT`, a state over
+                no entry of the project's library or a `screen` that is not one, 413 for a message over `MESSAGE_LIMIT`, a state over
                 `UI_VALUE_LIMIT_BYTES`, or more attachments than `ATTACHMENTS_PER_MESSAGE`, 409 for a
                 card locked in while another turn runs, and 402 at a balance of nothing for a turn that would run
                 on Moody's key (`out_of_credits`); a turn on the person's own key (`runs_on_own_key`) runs at any
@@ -5803,6 +5882,10 @@ class Sessions:
             raise Refused(413, "That message is too long.")
         if priority not in PRIORITIES:
             raise Refused(400, f"A message is read {' or '.join(PRIORITIES)}.")
+        try:
+            looking = timeline.screen_of(screen) if screen is not None else None
+        except ValueError as wrong:
+            raise Refused(400, str(wrong)) from None
         project = self.owned_project(user, project_id)
         profile = self.profile(user)
         if float(profile["credits"]) <= 0 and not self.runs_on_own_key(profile):
@@ -5810,6 +5893,7 @@ class Sessions:
         attached = self.attached(project, attachments or [])
         locked, card = self.locked_card(project, ui) if ui is not None else (None, {})
         kind = self.chosen_kind(project, card, locked["value"]) if locked else None
+        style = self.chosen_style(card, locked["value"]) if locked else None
         sent = self.store.rpc(
             "moody_send_message",
             p_project=project["id"],
@@ -5819,6 +5903,8 @@ class Sessions:
             p_ui=locked,
             p_priority=priority,
             p_attachments=attached or None,
+            # Left out where none was given, so a message without one is sent on a database before `p_screen` too
+            **({} if looking is None else {"p_screen": looking}),
         )
         if sent["queued"]:
             self.name_soon(project, text)
@@ -5827,6 +5913,9 @@ class Sessions:
         if kind is not None:
             # After the turn is the project's and before its job reads the project: the turn begins knowing its kind
             self.set_kind(project, kind)
+        if style is not None:
+            # As for the kind: the turn the pick starts reads the project with its style
+            self.store.update("projects", {"video_style": style, "updated_at": now()}, id=f"eq.{project['id']}")
         self.run_turn(project["id"], turn_id)
         self.name_soon(project, text)
         return {"turn_id": turn_id, "queued": False}
@@ -7587,6 +7676,7 @@ class Sessions:
         body: bytes,
         asked_usd: str | float | None = None,
         most_usd: float = relay.CALL_USD,
+        cloning: bool = False,
     ) -> Admitted:
         """Check one request to a connected service against the relay's rules, count it, and make what goes out.
 
@@ -7595,15 +7685,17 @@ class Sessions:
         host is one of its own, the path is one it passes, the body is within
         its limit, a made thing the request names is the account's to use, and
         the call fits the machine's limits and the account's daily ones, which
-        `moody_connector_reserve` counts it against. A service that takes a
+        `moody_connector_reserve` counts it against. A request that makes a
+        voice from recordings of a person (`relay.cloning`) passes only from
+        `voice_clone` (`cloning`), which holds them to the person's own voice. A service that takes a
         ceiling is sent the least of what was asked, `most_usd` (what one
         call from a machine may spend, or the most the agent's own call
         says), and what the limits leave. treg's `home` is answered here.
 
         Raises:
             Refused: 404 for a connector this deployment does not have, or a made thing another account owns; 403 for
-                a host, a path, or a query parameter (`Connector.refused_query`) it does not pass, or a change to a
-                made thing this account did not make; 400 for a
+                a host, a path, or a query parameter (`Connector.refused_query`) it does not pass, a voice made from
+                recordings anywhere but `voice_clone`, or a change to a made thing this account did not make; 400 for a
                 body the relay must read and cannot; 413 for a body over its limit; 402 once the limits are reached, and
                 for a call on Moody's credential at a balance of nothing (`OUT_OF_CREDITS_CALL`).
         """
@@ -7629,21 +7721,9 @@ class Sessions:
             return admitted
         if len(body) > relay.BODY_MOST_BYTES:
             raise Refused(413, f"A relayed request carries at most {relay.BODY_MOST_BYTES // (1024 * 1024)} MB.")
-        try:
-            names = relay.named(target, method, joined, query, headers, body)
-        except ValueError as unreadable:
-            raise Refused(400, str(unreadable)) from unreadable
-        if names:
-            owners = {
-                row["resource_id"]: row["user_id"]
-                for row in self.store.rpc("moody_connector_owners", p_connector=connector, p_resources=sorted({one for _, one, _ in names})) or []
-            }
-            for owned, one, own_only in names:
-                owner = owners.get(one)
-                if owner is not None and owner != user_id:
-                    raise Refused(404, f"{target.title} has no {owned.kind} {one} for this account.")
-                if own_only and owner != user_id:
-                    raise Refused(403, f"Only a {owned.kind} this account made through Moody can be changed or deleted.")
+        if relay.cloning(target, method, joined) and not cloning:
+            raise Refused(403, CLONING_ELSEWHERE)
+        self.connector_names_owned(target, user_id, method, joined, query, headers, body)
         if not which.credential:
             # Read without Moody's credential (treg's catalog), so it costs Moody nothing and counts against no limit
             admitted.outgoing = relay.Outgoing(
@@ -7687,6 +7767,73 @@ class Sessions:
         admitted.makes = relay.made(target, method, joined)
         admitted.lists = relay.listing(target, method, joined)
         return admitted
+
+    def connector_names_owned(
+        self,
+        target: relay.Connector,
+        user_id: str,
+        method: str,
+        path: str,
+        query: list[tuple[str, str]],
+        headers: dict[str, str],
+        body: bytes,
+    ) -> None:
+        """Refuse a request that names a made thing another account owns, or changes one this account did not make.
+
+        This is the relay's rule of what people make (`relay.Owned`), held
+        wherever a request to a service is made: a machine's and the agent's
+        own through the relay (`connector_admit`), and the agent's `treg_call`,
+        which reaches treg with its own client (`Agent.tool_treg_call`).
+
+        Raises:
+            Refused: 400 for a body the relay must read and cannot; 404 for a made thing another account owns, told
+                as if it did not exist; 403 for a change to a made thing this account did not make.
+        """
+        try:
+            names = relay.named(target, method, path, query, headers, body)
+        except ValueError as unreadable:
+            raise Refused(400, str(unreadable)) from unreadable
+        if not names:
+            return
+        owners = {
+            row["resource_id"]: row["user_id"]
+            for row in self.store.rpc("moody_connector_owners", p_connector=target.name, p_resources=sorted({one for _, one, _ in names})) or []
+        }
+        for owned, one, own_only in names:
+            owner = owners.get(one)
+            if owner is not None and owner != user_id:
+                raise Refused(404, f"{target.title} has no {owned.kind} {one} for this account.")
+            if own_only and owner != user_id:
+                raise Refused(403, f"Only a {owned.kind} this account made through Moody can be changed or deleted.")
+
+    def connector_answer_owned(
+        self, target: relay.Connector, method: str, path: str, answer: Any, user_id: str, project_id: str | None
+    ) -> Any:
+        """Record what an answer made under the account that asked, and leave other accounts' things out of a list.
+
+        The other half of `connector_names_owned`: a request that makes a
+        durable thing (`relay.made`) has the id its answer names recorded as
+        this account's (`moody_connector_own`), and one that lists them
+        (`relay.listing`) comes back without the ones other accounts made.
+        `answer` is the answer's JSON, given back as the caller gets it.
+        """
+        makes = relay.made(target, method, path)
+        if makes is not None:
+            one = relay.dig(answer, makes.id_field)
+            if isinstance(one, str) and one:
+                self.store.rpc(
+                    "moody_connector_own", p_connector=target.name, p_resource=one, p_user=user_id, p_project=project_id,
+                    p_kind=makes.kind,
+                )
+        lists = relay.listing(target, method, path)
+        if lists is None:
+            return answer
+        owned, where = lists
+        items = relay.dig(answer, where)
+        ids = sorted({str(item.get(owned.id_field)) for item in items if isinstance(item, dict)}) if isinstance(items, list) else []
+        rows = self.store.rpc("moody_connector_owners", p_connector=target.name, p_resources=ids) if ids else []
+        others = {row["resource_id"] for row in rows or [] if row["user_id"] != user_id}
+        return relay.without(answer, where, owned.id_field, others) if others else answer
 
     @staticmethod
     def connector_limit_said(target: relay.Connector, session_id: str | None, totals: dict[str, Any]) -> str:
@@ -7752,21 +7899,9 @@ class Sessions:
             answer = json.loads(content)
         except ValueError:
             return status, kept, content
-        if admitted.makes is not None:
-            one = relay.dig(answer, admitted.makes.id_field)
-            if isinstance(one, str) and one:
-                self.store.rpc(
-                    "moody_connector_own", p_connector=target.name, p_resource=one, p_user=admitted.user_id,
-                    p_project=admitted.project_id, p_kind=admitted.makes.kind,
-                )
+        settled = self.connector_answer_owned(target, admitted.method, admitted.path, answer, admitted.user_id, admitted.project_id)
         if admitted.lists is not None:
-            owned, where = admitted.lists
-            items = relay.dig(answer, where)
-            ids = sorted({str(item.get(owned.id_field)) for item in items if isinstance(item, dict)}) if isinstance(items, list) else []
-            rows = self.store.rpc("moody_connector_owners", p_connector=target.name, p_resources=ids) if ids else []
-            others = {row["resource_id"] for row in rows or [] if row["user_id"] != admitted.user_id}
-            if others:
-                content = json.dumps(relay.without(answer, where, owned.id_field, others)).encode()
+            content = json.dumps(settled).encode()
         return status, kept, content
 
     def relayed_cost(self, admitted: Admitted, lowered: dict[str, str]) -> tuple[float, str, str] | None:
@@ -7906,7 +8041,8 @@ class Sessions:
         among them. Each pool's queue fills its own free places
         (`moody_claim_queued`). Guest replies past their hour, and their
         admissions past the day they count in, are deleted (`moody_guest_purge`,
-        `guest.py`).
+        `guest.py`). The voices of accounts deleted since are deleted at their
+        service (`forget_orphans`).
         """
         did = {"ended": 0, "out_of_credits": 0, "failed": 0, "started": 0, "restarted": 0}
         for session in self.store.rows("sessions", status="eq.running"):
@@ -7935,4 +8071,75 @@ class Sessions:
             self.jobs.start(session["id"])
             did["started"] += 1
         did["guest_purged"] = int(self.store.rpc("moody_guest_purge") or 0)
+        did["orphans_forgotten"] = self.forget_orphans()
         return did
+
+    def forget_orphans(self) -> int:
+        """Delete at its service each made thing whose account was deleted, and its record once it is gone; returns how many.
+
+        Deleting an account cascades its ownership records away
+        (`connector_resources`), which would leave a voice it cloned at the
+        service, in Moody's shared account and owned by nobody, so usable by
+        anyone who has its id. The database copies the voices of a profile
+        to `connector_orphans` as it goes (migration
+        `20261223000000_voices.sql`), whatever deleted the account, where
+        they are no account's to use (`moody_connector_owners` names them the
+        nil id's), and each round of upkeep deletes them at their service
+        (`connector_forget`).
+        One the service no longer has is gone all the same; one it refuses,
+        or a service that does not answer, is logged at WARNING and asked
+        again next round, as is everything of a connector this deployment
+        has no key for now. A table that cannot be read (the migration not
+        applied yet) is logged and is nothing to do.
+        """
+        connectors = self.relay_connectors()
+        if not connectors:
+            return 0
+        try:
+            rows = self.store.rows("connector_orphans", order="orphaned_at.asc", limit=str(ORPHANS_A_ROUND))
+        except Exception:
+            log.warning("the made things of deleted accounts could not be read", exc_info=True)
+            return 0
+        forgotten = 0
+        for row in rows:
+            target = connectors.get(row["connector"])
+            owned = next((one for one in target.owned if one.kind == row["kind"]), None) if target else None
+            if target is None or owned is None:
+                continue
+            try:
+                status = self.connector_forget(target, owned, row["resource_id"])
+            except httpx.HTTPError:
+                log.warning("deleting the %s %s %s did not reach the service", row["connector"], row["kind"], row["resource_id"], exc_info=True)
+                continue
+            if status >= 300 and status != 404:
+                log.warning("deleting the %s %s %s was refused (%s)", row["connector"], row["kind"], row["resource_id"], status)
+                continue
+            self.store.delete("connector_orphans", connector=f"eq.{row['connector']}", resource_id=f"eq.{row['resource_id']}")
+            forgotten += 1
+        return forgotten
+
+    def connector_forget(self, target: relay.Connector, owned: relay.Owned, resource_id: str) -> int:
+        """Delete one made thing at its service with Moody's credential, and return the status the service answered.
+
+        The request is the one its kind names (`relay.Owned.forget`). It is
+        not admitted as a call (`connector_admit`) because the caller has
+        held the rules already: only its maker deletes one, and that holds
+        at any balance and counts against no limit, since deleting a
+        person's voice is never something their credits decide; and an
+        account deleted has no one to admit.
+
+        Raises:
+            httpx.HTTPError: the service did not answer.
+            ValueError: a kind the connector has no way of deleting.
+        """
+        if owned.forget is None:
+            raise ValueError(f"{target.title} has no way of deleting a {owned.kind}")
+        method, parts, query = owned.forget(resource_id)
+        credential = self.connector_relay().credentials.get(target.name, "")
+        headers = relay.outgoing_headers({}, target, credential, FORGET_USD if target.cap_header else None, "feature=moody")
+        response = self.connector_relay().send(relay.Outgoing(method, relay.target(target.hosts[0], parts), query, headers))
+        try:
+            response.read()
+        finally:
+            response.close()
+        return response.status_code

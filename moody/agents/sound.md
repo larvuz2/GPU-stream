@@ -94,7 +94,8 @@ nothing else: direction goes in `style`, and it is not spoken.
 - Never set `approved`, and never mark a version chosen: the person chooses.
 - A real person's voice is never imitated, and no voice is made from recordings of someone. If
   the brief asks for either, do not do it: report that the agent has to ask the person about
-  the right to that voice first.
+  the right to that voice first. The person's own voice, made for them, is no imitation: where
+  the brief names it as the voice (its tag or its name), make the lines in it.
 - Make no more than the brief allows. Generate again only a call that failed.
 
 ## Your report

@@ -14,6 +14,7 @@
  * @module
  */
 import { createContext, useContext } from 'react';
+import type { Attaching } from '../useAttachments';
 import type { UiMedia, UiState } from './tree';
 
 /** A file the person gave, as the project's library holds it: its entry, and where the page reads it. */
@@ -41,8 +42,15 @@ export type UploadFile = (file: File, into: { section: string | null }) => Promi
 export interface Card {
   /** The card's values, by input id. */
   state: UiState;
-  /** Sets one input's value. A locked card ignores it. */
-  set: (id: string, value: unknown) => void;
+  /**
+   * Sets one input's value. A locked card ignores it.
+   *
+   * @param id The input's id.
+   * @param value Its value.
+   * @param attached Whether the answer carries the files the person is attaching to their next
+   *   message ({@link Card.attachments}), as a style of their own carries its picture.
+   */
+  set: (id: string, value: unknown, attached?: boolean) => void;
   /** Finds one of the card's files by the name a component gave. */
   media: (name: unknown) => UiMedia | null;
   /** Whether the card is locked in: its inputs show what was chosen and no longer change. */
@@ -54,6 +62,11 @@ export interface Card {
   instant: boolean;
   /** Takes a file from the person, or `null` where the page showing the card has no way to. */
   upload: UploadFile | null;
+  /**
+   * The files the person is attaching to their next message, the composer's own (`useAttachments.ts`),
+   * which an answer set with `attached` is sent with; `null` where the page showing the card has none.
+   */
+  attachments: Attaching | null;
   /**
    * Keeps the card from being locked in while an input is at work on something its value depends
    * on, such as a file on its way to the library, and releases it again.

@@ -59,7 +59,7 @@ The detail is in three references. Read the one a step needs before you run it:
 |---|---|
 | [references/commands.md](references/commands.md) | your first command, and whenever you need a script's parameters, what it prints, or what its failures mean |
 | [references/cutting.md](references/cutting.md) | choosing what to keep, where a clip starts, how to frame it, and how to lay voices, for a vertical clip or an explainer |
-| [references/editing.md](references/editing.md) | assembling several clips into an edit, and every note the person gives on one: handles, a second more or less, a flip, a swap, a shot replaced or made again, sound |
+| [references/editing.md](references/editing.md) | assembling several clips into an edit, and every note the person gives on one: handles, a second more or less, a flip, a swap, a shot replaced or made again, sound, and a movie cut from its chunks |
 
 ## What it can do
 
@@ -75,7 +75,8 @@ Answer what it can do from here, without starting an engine; the sections below 
   voice, and effects. Each note is one command, and takes under a second. Videos and pictures of
   any size, frame rate, or color standard sit together in one edit.
 - **Shows a glimpse first**: every cut is made small and quick, shown, and made in full only when
-  the person says it is right.
+  the person says it is right, except a video of about a minute or less made whole from the ask,
+  or a `cinematic` movie, which is rendered in full and delivered.
 - **Draws motion-graphics videos** with no footage, in a style made for the video, every piece
   landing on the word of the voice that names it (`cutroom motion`): the `motion` skill has the recipe.
 - **Where:** a machine on `cpu`. Your workspace
@@ -92,7 +93,9 @@ notes on (generated shots, takes, pictures), and no need of a timeline. It is th
 Social Media or an Education video is made. It is also where the selected takes of a film, an
 episode, a commercial, or a music video are cut together, whichever engine the state names:
 the `movie` skill's edit, which starts at
-[recipe 7](#7-an-edit-of-several-clips-taken-note-by-note). An edit that is one step of other
+[recipe 7](#7-an-edit-of-several-clips-taken-note-by-note). A `cinematic` movie's chunks are cut
+into their shots, with their dialogue and effects apart, as editing.md's "A movie from chunks"
+says. An edit that is one step of other
 work (a dev diary's cut, a narration laid for another film) runs the same commands on your
 workspace, with no engine started.
 
@@ -127,6 +130,11 @@ HyperFrames' (`hyperframes`), where the person has switched it on.
 Checkpoints, always asked first: any generated voice, music, or picture, every cut made in full (the person has seen its glimpse and
 heard its minutes), replacing a version the person approved, and anything that leaves the
 studio. Nothing is posted unless the person asks for a post (`social_post`).
+
+A video of about a minute or less made whole from the ask, or a `cinematic` movie of up to
+three minutes (the `studio` skill's "A video"), skips these, all but the last two: its one voice and one score are chosen, not asked, its glimpse is
+your own check, and it is rendered in full and delivered without "Assemble?" or "Render it in
+full?"; the person asks for changes after.
 
 ## A glimpse before the cut
 

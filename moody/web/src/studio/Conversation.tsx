@@ -140,6 +140,7 @@ import { StretchRow, ToolCard } from './ToolCard';
 import { useUnrealGate } from './unrealGate';
 import { useChosenStyle } from './useChosenStyle';
 import type { UploadFile } from './ui/context';
+import type { Attaching } from './useAttachments';
 import { UiCard } from './ui/UiCard';
 import {
   agentActivity,
@@ -417,14 +418,25 @@ interface ConversationProps {
   onApprove: (approvalId: string, decision: ApprovalDecision) => Promise<void>;
   /** Opens Settings on the Agent tab, at the limit a turn reached, or `null` where there are none to set. */
   onLimits: ((reached: TurnLimit) => void) | null;
-  /** Locks an interactive card in with its state, as the person's next message. */
-  onLock: (ui: UiData, value: unknown) => Promise<void>;
+  /**
+   * Locks an interactive card in with its state, as the person's next message.
+   *
+   * @param ui The card.
+   * @param value Its state.
+   * @param attached Whether the message carries the files the person is attaching ({@link attachments}).
+   */
+  onLock: (ui: UiData, value: unknown, attached?: boolean) => Promise<void>;
   /**
    * Takes a file a card's upload input was given into the project's library, in the section the
    * card names, and answers with the entry it made. Rejects with the reason in words the person
    * can read, which the card shows as they are.
    */
   onUpload: UploadFile;
+  /**
+   * The files the person is attaching to their next message, the composer's, which a card's answer
+   * may add to and be sent with (a style of their own on a style picker, with its picture).
+   */
+  attachments: Attaching;
   /** Puts a suggestion in the composer. */
   onSuggest: (text: string) => void;
   /** Puts the project's game on screen to play, for a project that has one; else `null`. */
@@ -738,7 +750,13 @@ export function Conversation(props: ConversationProps) {
                   pending
                 />
               ) : (
-                <LockLine text={data.pending.text} pending />
+                <LockLine
+                  text={data.pending.text}
+                  attachments={data.pending.attachments ?? []}
+                  assets={data.library?.assets ?? null}
+                  onOpen={props.onOpenAsset}
+                  pending
+                />
               )}
               {activity === null ? null : <ActivityLine activity={activity} />}
             </ol>
@@ -872,19 +890,27 @@ export function UserMessage({ text, queue, attachments, assets, onOpen, pending 
 interface LockLineProps {
   /** The message: what was locked in, as the card worded it (`ui/answer.ts`, `describeAnswer`). */
   text: string;
+  /** The library entries it attaches, by identifier, in order: the picture of a style of their own. */
+  attachments: readonly string[];
+  /** The library's entries, which its attachments are found among; `null` while it loads. */
+  assets: readonly Asset[] | null;
+  /** Opens an entry in the Library panel. */
+  onOpen: (id: string) => void;
   /** Whether the message is sent but not in the log yet. */
   pending?: boolean;
 }
 
 /**
- * Renders the person's message that locked an interactive card in, as one compact line.
+ * Renders the person's message that locked an interactive card in, as one compact line, under the
+ * files it attaches where it carries any.
  *
  * @param props The component's props.
  * @returns The list item.
  */
-function LockLine({ text, pending = false }: LockLineProps) {
+function LockLine({ text, attachments, assets, onOpen, pending = false }: LockLineProps) {
   return (
     <li className="mt-5 first:mt-0">
+      <MessageAttachments ids={attachments} assets={assets} onOpen={onOpen} pending={pending} />
       <div className="lock-line" data-pending={pending ? true : undefined} title={text}>
         <Lock className="size-3.5 flex-none text-lime" aria-hidden="true" />
         <span className="min-w-0 truncate">{text}</span>
@@ -902,9 +928,11 @@ interface UiEntryProps {
   /** Whether the card can be answered now. */
   live: boolean;
   /** Locks the card in. */
-  onLock: (ui: UiData, value: unknown) => Promise<void>;
+  onLock: ConversationProps['onLock'];
   /** Takes a file the card's upload input was given into the library. */
   onUpload: ConversationProps['onUpload'];
+  /** The files the person is attaching to their next message. */
+  attachments: Attaching;
   /** What the card is told about counting down to its default, where it has `decide_seconds`. */
   decide: DecideClock;
 }
@@ -915,7 +943,7 @@ interface UiEntryProps {
  * @param props The component's props.
  * @returns The card.
  */
-function UiEntry({ ui, locked, live, onLock, onUpload, decide }: UiEntryProps) {
+function UiEntry({ ui, locked, live, onLock, onUpload, attachments, decide }: UiEntryProps) {
   const [error, setError] = useState<unknown>(null);
   return (
     <>
@@ -923,13 +951,14 @@ function UiEntry({ ui, locked, live, onLock, onUpload, decide }: UiEntryProps) {
         ui={ui}
         locked={locked}
         live={live}
-        onSubmit={(value) => {
+        onSubmit={(value, attached) => {
           setError(null);
-          onLock(ui, value).catch((failure: unknown) => {
+          onLock(ui, value, attached).catch((failure: unknown) => {
             setError(failure);
           });
         }}
         onUpload={onUpload}
+        attachments={attachments}
         decide={decide}
       />
       {error === null ? null : (
@@ -1103,13 +1132,19 @@ function Entry({
   onLimits,
   onLock,
   onUpload,
+  attachments,
   reveal,
   agent,
 }: EntryProps) {
   switch (item.type) {
     case 'user':
       return item.lock ? (
-        <LockLine text={item.text} />
+        <LockLine
+          text={item.text}
+          attachments={item.attachments}
+          assets={data.library?.assets ?? null}
+          onOpen={onOpenAsset}
+        />
       ) : (
         <UserMessage
           text={item.text}
@@ -1157,6 +1192,7 @@ function Entry({
             live={live}
             onLock={onLock}
             onUpload={onUpload}
+            attachments={attachments}
             decide={{ at: item.at, armed: deciding && live && data.pending === null, touches: typed, confirm: data.readFresh }}
           />
         </AgentRow>

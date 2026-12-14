@@ -41,6 +41,7 @@ import type { PreviewItem } from '../lib/api';
 import { cx } from '../lib/cx';
 import type { Picture } from './calls';
 import { FileLink, SaveLink } from './FileLink';
+import { MadeWithButton } from './MadeWith';
 import { LiveAudio } from './LiveAudio';
 import { PictureDialog } from './PictureDialog';
 import { VideoPlayer } from './VideoPlayer';
@@ -297,7 +298,12 @@ function PreviewFile({ file, save = false }: PreviewFileProps) {
             <span className="min-w-0 flex-1 truncate">{file.name}</span>
             <span className="text-xs text-faint">Open</span>
           </FileLink>
-          {save ? <SaveLink media={file} /> : null}
+          {save ? (
+            <>
+              <MadeWithButton media={file} quiet />
+              <SaveLink media={file} />
+            </>
+          ) : null}
         </div>
       );
   }
@@ -342,6 +348,7 @@ function PreviewPicture({ file, save }: PreviewFileProps) {
       </button>
       {save ? (
         <div className="mt-2 flex justify-end">
+          <MadeWithButton media={file} quiet />
           <SaveLink media={file} />
         </div>
       ) : null}
@@ -376,7 +383,12 @@ function PreviewSound({ file, save }: PreviewFileProps) {
         <Music className="size-4 flex-none text-lavender" aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate">{file.name}</span>
         {file.seconds === undefined ? null : <span className="mono text-xs text-faint">{clock(file.seconds)}</span>}
-        {save ? <SaveLink media={file} /> : null}
+        {save ? (
+          <>
+            <MadeWithButton media={file} quiet />
+            <SaveLink media={file} />
+          </>
+        ) : null}
       </span>
       <LiveAudio
         src={near ? file.url : undefined}
@@ -423,6 +435,7 @@ function PreviewVideo({ file, save }: PreviewFileProps) {
       </div>
       {save ? (
         <div className="mt-2 flex justify-end">
+          <MadeWithButton media={file} quiet />
           <SaveLink media={file} />
         </div>
       ) : null}
@@ -486,8 +499,14 @@ function ComparePictures({ before, after }: ComparePicturesProps) {
         />
       </div>
       <div className="mt-2 flex justify-between">
-        <SaveLink media={before} />
-        <SaveLink media={after} />
+        <span className="flex">
+          <MadeWithButton media={before} quiet />
+          <SaveLink media={before} />
+        </span>
+        <span className="flex">
+          <MadeWithButton media={after} quiet />
+          <SaveLink media={after} />
+        </span>
       </div>
     </>
   );

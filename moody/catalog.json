@@ -63,7 +63,6 @@
         "Education",
         "Other"
       ],
-      "opening": "What kind of video are you making?",
       "opening_skill": "video",
       "kinds": {
         "Film & TV": {

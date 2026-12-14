@@ -12,7 +12,7 @@ from agent import system_prompt
 from naming import NAME_CHARACTERS, name_project, naming_prompt, read_answer
 from scripted_provider import ScriptedProvider, failing
 from scripted_provider import reply as scripted
-from test_api import CATALOG, auth, message, new_project, studio
+from test_api import CATALOG, auth, events, message, new_project, studio
 
 # The backend a test runs on, which pytest finds by name in this module
 __all__ = ["studio"]
@@ -69,20 +69,31 @@ def test_a_project_made_without_a_name_is_named_and_given_its_kind_from_its_firs
 def test_naming_keeps_a_rename_the_person_made_and_leaves_the_kind_to_the_card_that_asks_it(studio):
     naming = naming_inline(studio)
     client = naming.client
-    reel = client.post("/v1/projects", headers=auth("alice-token"), json={"discipline": "media"}).json()["project"]
-    assert reel["name"] == CATALOG.untitled
-    answering(naming.provider, name="Night Market", discipline="media", format="Commercials")
-    client.patch(f"/v1/projects/{reel['id']}", headers=auth("alice-token"), json={"name": "Mine"})
-    name_project(naming.sessions, lambda model, key: naming.provider, reel["id"], "an ad for a night market")
+    loft = client.post("/v1/projects", headers=auth("alice-token"), json={"discipline": "architecture"}).json()["project"]
+    assert loft["name"] == CATALOG.untitled
+    answering(naming.provider, name="Loft For Two", discipline="architecture", format="Interior")
+    client.patch(f"/v1/projects/{loft['id']}", headers=auth("alice-token"), json={"name": "Mine"})
+    name_project(naming.sessions, lambda model, key: naming.provider, loft["id"], "a loft for two")
     assert naming.provider.asked() == [], "a project with its name and a card to ask its kind needs no naming"
 
-    reel = client.post("/v1/projects", headers=auth("alice-token"), json={"discipline": "media"}).json()["project"]
-    answering(naming.provider, name="Night Market", discipline="music", format="Song")
-    assert message(client, reel["id"], "an ad for a night market").status_code == 202
-    named = project(naming, reel["id"])
-    assert (named["name"], named["discipline"], named["format"]) == ("Night Market", "media", ""), (
+    loft = client.post("/v1/projects", headers=auth("alice-token"), json={"discipline": "architecture"}).json()["project"]
+    answering(naming.provider, name="Loft For Two", discipline="music", format="Song")
+    assert message(client, loft["id"], "a loft for two").status_code == 202
+    named = project(naming, loft["id"])
+    assert (named["name"], named["discipline"], named["format"]) == ("Loft For Two", "architecture", ""), (
         "the card that asks the kind is the person's to answer"
     )
+
+
+def test_a_video_asks_no_kind_and_is_given_it_from_the_first_message(studio):
+    naming = naming_inline(studio)
+    client = naming.client
+    reel = client.post("/v1/projects", headers=auth("alice-token"), json={"discipline": "media"}).json()["project"]
+    assert events(client, reel["id"])["events"] == [], "no card asks a video's kind"
+    answering(naming.provider, name="Night Market", discipline="media", format="Commercials")
+    assert message(client, reel["id"], "an ad for a night market").status_code == 202
+    named = project(naming, reel["id"])
+    assert (named["name"], named["discipline"], named["format"]) == ("Night Market", "media", "Commercials")
 
 
 def test_a_kind_picked_without_a_format_is_given_its_format_from_the_first_message(studio):

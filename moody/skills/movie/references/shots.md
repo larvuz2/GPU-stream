@@ -25,8 +25,8 @@ generate_video(prompt="...", references=["@mara", "@kitchen-night"], duration_se
   cannot plan around.
 - The shortest clip, the longest for each `model` choice, and the resolutions each makes are in
   the tool's parameters. A call outside them is refused with the way out, such as "The standard
-  model makes clips of at most 14 seconds; use fast for longer." or "The fast model makes 480p
-  or 720p; use standard for 1080p."
+  model makes clips of at most 30 seconds; cinematic makes them up to 45." or "The fast model
+  makes 480p or 720p; use standard for 1080p."
 - An entry given as a reference sends its newest image; a take, which has no image, sends its
   video.
 - Without `save_to` the clip is shown and not kept. Keep every test and every take.

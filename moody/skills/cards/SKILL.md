@@ -1,6 +1,6 @@
 ---
 name: cards
-description: Answer with an interactive card in the conversation (show_ui) when the person should see, try, and decide rather than read and reply: a look tuned by sliders over the frame, a lead picked from portraits, a style chosen from boards, takes compared by ear, a storyboard put in order, a poster taken apart into layers, a 3D model turned to its angle, a file to upload, or a delivery to look at. Open it before the first card you write yourself, for the components, custom HTML cards, and what comes back at lock-in. A page or an app to open beside the chat is an artifact, not a card.
+description: Answer with an interactive card in the conversation (show_ui) when the person should see, try, and decide rather than read and reply: a look tuned by sliders over the frame, a lead picked from portraits, a style chosen from boards, a video's look picked from the style library, takes compared by ear, a storyboard put in order, a poster taken apart into layers, a 3D model turned to its angle, a file to upload, or a delivery to look at. Open it before the first card you write yourself, for the components, custom HTML cards, and what comes back at lock-in. A page or an app to open beside the chat is an artifact, not a card.
 disciplines: all
 ---
 
@@ -28,6 +28,7 @@ Use the lightest thing that settles the matter:
 | A decision of theirs that steers substantial work, among a few answers that need no picture | `ask_user` |
 | Work in progress to look at, nothing to decide | `preview` |
 | One choice that sets where the work goes next: a kind, a way in, a platform | `show_ui` with `instant` |
+| How a video looks, while no style is chosen yet | `show_ui` with a `style_picker` |
 | A decision made by looking, hearing, comparing, ordering, or tuning | `show_ui` with `submit` |
 | Something the person has and you need: a track, a script, a logo, footage | `show_ui` with an `upload` |
 | Something to explore that sends nothing back: a model to turn, a chart to read | `show_ui` without `submit` |
@@ -76,7 +77,8 @@ The person's next message carries the card's answer.
   in the person's order; tabs with an id, the open tab's `value`; a table with an id, the first
   cell of each picked row; a model with an id, `{"azimuth", "elevation", "zoom"}`; layers with an
   id, `{"selected", "layers": {name: {"visible", "opacity"}}}`; an upload, `{"tag", "name",
-  "kind"}` for the file the person gave, or null where they gave none.
+  "kind"}` for the file the person gave, or null where they gave none; a style picker,
+  `{"id", "name"}` for a style of the library, or `{"own": true, "line"}` for one of their own.
 - A file from an `upload` is in the project's library by the time the answer arrives: name it by
   its `tag` wherever a tool takes one, as you would any other entry.
 - An `html` card answers with whatever its document last passed to `moody.setState`, or to
@@ -189,6 +191,30 @@ that follow it.
 }
 ```
 
+### A video's look, from the style library
+
+Whenever a video's look is still open and no style has been chosen, let the person see the styles
+rather than read their names. Find four to eight with `video_styles` (its `limit`, with the brief's words or the
+filters it offers), best first, and put their ids in a `style_picker`, the card's only component. Each
+tile shows the style's poster and plays its example under the pointer or the person's finger;
+More styles opens the whole library with its filters, and a last tile, Your own style, takes a
+picture or a line of theirs (`"own": false` leaves it out). A press is the answer, so the card is
+`instant`. An id the library does not have is refused, by name.
+
+```json
+{
+  "title": "Pick a look",
+  "components": {"type": "style_picker", "id": "look", "styles": ["cf-73", "cf-165", "cf-22", "cf-519"]},
+  "instant": true,
+  "waits": true
+}
+```
+
+A style of the library comes back as `{"id": "cf-73", "name": "Rain lenses"}` and is the project's
+video style from then on, so the next turn's state names it; take its details from `video_styles`
+with that id. A style of their own comes back as `{"own": true, "line": "..."}`, with any picture
+they gave attached to the same message: look at it before you decide how the video is made.
+
 ### Sounds, compared by ear
 
 When you have two or three takes of a sound (an effect, a voice, a cue), do not describe them:
@@ -211,6 +237,12 @@ one stops the other, so the person hears them back to back and picks. Keep the l
             {"name": "knock", "engine_id": "ENGINE", "path": "audio/chime-knock.wav"}]
 }
 ```
+
+### A voice, read aloud
+
+The card that records the person reading three paragraphs, so their own voice can narrate, is an
+`upload` with `record: true` under each paragraph. It and the flow around it are in the `studio`
+skill's `references/own-voice.md`, the one place they are written.
 
 ### A delivery, to look at and play
 

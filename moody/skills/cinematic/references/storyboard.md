@@ -6,9 +6,11 @@
 
 # The storyboard grid
 
-Before any video, each chunk is seen as one picture: a grid of its shots as real frames of the
-film, with the real cast in the real location. It is quick to make, the person can judge it in
-a glance, and once approved it is both the plan of the take and a reference the take follows.
+Where a chunk's staging is hard to say in words (many people, a fight, a chase), it is seen
+first as one picture: a grid of its shots as real frames of the film, with the real cast in the
+real location. It is quick to make, it shows in a glance what the take would get wrong, and once
+it holds it is both the plan of the take and a reference the take follows. Its first panel is
+the chunk's key frame (movie.md).
 
 ## Why a grid of photographs, not drawings
 
@@ -50,9 +52,9 @@ generate_image(model="storyboard", prompt="<the grid prompt>",
 ```
 
 - References: the sheets of every character in the chunk in the costume they wear in it, a face
-  entry for anyone in close-up, the props that matter, and the location plate. From the second
-  chunk on, add the previous chunk's end frame (`@p1-c01-end`, taken with `video_frame` as
-  takes.md shows) so the first panel picks up where it left off.
+  entry for anyone in close-up, the props that matter, and the location plate. Where the chunk
+  continues an action from the one before, add that chunk's end frame (`@p1-c01-end`, taken
+  with `video_frame` as movie.md shows) so the first panel picks up where it left off.
 - References are pictures only; the tool names each for the model, and you write tags.
 - `look: true`: check the panel count, the order, the faces against the sheets, and that no
   text but the numbers appeared, before you show it. Compare each panel's shot size with the
@@ -97,30 +99,15 @@ right, medium close-up, 50mm, eye level. He wipes the rain from his face, eyes o
 
 ## Showing it
 
-The grid appears in the conversation by itself. Say in two lines what the chunk does, panel by
-panel in plain words ("1 she waits, 2 the knock, 3 she doesn't move..."), and recommend. Then:
-
-```json
-{
-  "title": "Chunk 2, as a storyboard",
-  "components": {"type": "stack", "children": [
-    {"type": "image", "src": "board"},
-    {"type": "segmented", "id": "board", "options": [
-      {"value": "use", "label": "Use it"}, {"value": "change", "label": "Change something"}], "value": "use"},
-    {"type": "field", "id": "change", "label": "What should change?", "lines": 2, "when": {"board": "change"}}]},
-  "submit": "Go on",
-  "waits": true,
-  "media": [{"name": "board", "tag": "@p1-c02-board"}]
-}
-```
-
-A change is made by generating the grid again into the same entry with the change written into
-the one panel or rule it touches; the newest grid is the one used. A change to how a character
-looks is a change to their cast entry first (casting.md), then the grid.
+The grid is your own check: look at it, make again what fails, and go on to the take. It
+appears in the conversation by itself, and nothing is asked. A grid is made again into the same
+entry with the change written into the one panel or rule it touches; the newest grid is the one
+used. A change to how a character looks is a change to their cast entry first (casting.md),
+then the grid.
 
 ## The grid as a reference for the take
 
-An approved grid is cut into its panels, one entry each: a panel per shot steers that shot's
+A grid that holds is cut into its panels, one entry each: a panel per shot steers that shot's
 timing and framing more closely than the whole grid does. The whole grid as one reference also
 works, and does not make a split-screen video. On your `workspace`:
 

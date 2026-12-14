@@ -5,7 +5,7 @@
  */
 
 /**
- * One video playing at a time on the AI video maker page, and when the hero's may play by itself.
+ * One video playing at a time on the AI video maker page.
  *
  * Every video of the page carries {@link REEL_ATTRIBUTE}, and starting one through
  * {@link playOnly} pauses the rest, so two voices never talk over each other. The videos find one
@@ -34,24 +34,4 @@ export function playOnly(video: HTMLVideoElement): void {
   video.play().catch(() => {
     // Refused: the video stays paused and its button says so.
   });
-}
-
-/**
- * Whether a video may start by itself: not where the visitor asked for less motion or to save data.
- *
- * @returns `true` where autoplay is welcome.
- */
-export function mayAutoplay(): boolean {
-  const saveData = 'connection' in navigator && isSaveData(navigator.connection);
-  return !saveData && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-/**
- * Reads the Network Information API's data-saver flag, which not every browser has.
- *
- * @param connection The value of `navigator.connection`.
- * @returns `true` where the visitor turned on a data saver.
- */
-function isSaveData(connection: unknown): boolean {
-  return typeof connection === 'object' && connection !== null && 'saveData' in connection && connection.saveData === true;
 }

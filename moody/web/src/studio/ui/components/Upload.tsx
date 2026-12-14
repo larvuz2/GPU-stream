@@ -21,7 +21,8 @@
  * - **Refused**: what the page said went wrong, in its own words, with the place to drop
  *   another.
  * - **In the library**: the file itself (a player for a sound, the picture, the video) with its
- *   name and the tag the library gave it, and a button to give another in its place.
+ *   name and the tag the library gave it, and a button to give another in its place. A slot that
+ *   records shows its sound's player alone, since the slot already says what the sound is.
  *
  * The input's value is the entry the file became, `{tag, name, kind}`, which is what the agent
  * reads; the address the page plays the file from is kept here, for as long as the card is on
@@ -30,6 +31,13 @@
  * While a file is on its way the input holds the card open (`Card.hold`), so an answer is never
  * locked in a moment before the file it was meant to carry. An input that left the card
  * meanwhile (its condition stopped holding) takes no value from a file that arrives after.
+ *
+ * An input that takes a sound may also record one (`record`): a Record button leads its empty
+ * state, the picker beside it is Attach a file, and a recording goes to the library by the same
+ * way an attached file does (`Recorder.tsx`, `record.ts`). Where the page cannot record (the
+ * microphone refused, missing, or never there), the button goes and one plain line says to attach
+ * a file, which is all the input then takes. What the recording does is said in a live region
+ * that stays on the page through every state.
  * @module
  */
 import { useEffect, useRef, useState, type DragEvent } from 'react';
@@ -37,11 +45,13 @@ import { FileIcon, Upload as UploadIcon } from 'lucide-react';
 import { tagText } from '../../../lib/format';
 import { CATALOG } from '../catalog';
 import { useCard } from '../context';
-import { text } from '../tree';
+import { flag, idOf, text } from '../tree';
 import { isUploadedFile } from '../values';
 import { VideoPlayer } from '../../VideoPlayer';
 import { useInput, type ViewProps } from '../view';
+import { useMicrophone } from '../record';
 import { Sound } from './Audio';
+import { Recorder } from './Recorder';
 
 /** What each kind of file an input takes is called, where the input asks for one. */
 const WANTS: Readonly<Record<string, string>> = {
@@ -105,6 +115,10 @@ export function Upload({ node }: ViewProps) {
   const given = text(node, 'accept') ?? 'any';
   const accept = given in WANTS ? given : 'any';
   const wanted = WANTS[accept] ?? 'a file';
+  const records = accept === 'audio' && flag(node, 'record');
+  const microphone = useMicrophone();
+  // What the recording did, for assistive technology.
+  const [said, setSaid] = useState('');
   const value = isUploadedFile(input.value) ? input.value : null;
   const upload = card.upload;
   const hold = card.hold;
@@ -174,9 +188,15 @@ export function Upload({ node }: ViewProps) {
   }
   const url = value !== null && shown?.tag === value.tag ? shown.url : null;
   const sending = phase.name === 'sending';
+  const attachWords = records ? 'Attach a file' : value === null ? `Choose ${wanted}` : 'Choose another';
   return (
     <div className="ui-input" role="group" aria-label={input.label}>
       {heading}
+      {records ? (
+        <p className="sr-only" aria-live="polite">
+          {said}
+        </p>
+      ) : null}
       <input
         ref={picker}
         type="file"
@@ -194,18 +214,21 @@ export function Upload({ node }: ViewProps) {
       {value === null ? null : (
         <div className="ui-upload-file">
           {url !== null && value.kind === 'audio' ? (
-            <Sound url={url} name={value.name} />
+            // In a slot that records, the player alone is the file: the slot names it already.
+            <Sound url={url} name={records ? `your recording for ${input.label}` : value.name} titled={!records} />
           ) : url !== null && value.kind === 'image' ? (
             <img src={url} alt={value.name} className="ui-upload-picture" />
           ) : url !== null && value.kind === 'video' ? (
             <VideoPlayer src={url} label={value.name} className="ui-upload-video" pictureClassName="ui-upload-picture" />
           ) : null}
-          <p className="ui-upload-line">
-            <FileIcon className="size-3.5 flex-none" aria-hidden="true" />
-            {/* A sound's player already carries its name. */}
-            {url !== null && value.kind === 'audio' ? null : <span className="ui-upload-name">{value.name}</span>}
-            <span className="ui-upload-tag">In the library as {tagText(value.tag)}</span>
-          </p>
+          {records && url !== null ? null : (
+            <p className="ui-upload-line">
+              <FileIcon className="size-3.5 flex-none" aria-hidden="true" />
+              {/* A sound's player already carries its name. */}
+              {url !== null && value.kind === 'audio' ? null : <span className="ui-upload-name">{value.name}</span>}
+              <span className="ui-upload-tag">In the library as {tagText(value.tag)}</span>
+            </p>
+          )}
         </div>
       )}
       {sending ? (
@@ -235,7 +258,18 @@ export function Upload({ node }: ViewProps) {
           }}
           onDrop={onDrop}
         >
-          {value === null ? (
+          {records && microphone === 'unknown' ? (
+            <Recorder
+              label={input.label}
+              stem={(idOf(node) ?? 'recording').replaceAll('_', '-')}
+              again={value !== null}
+              focusKey={key}
+              onRecorded={(file) => {
+                void take(file);
+              }}
+              onSay={setSaid}
+            />
+          ) : value === null && !records ? (
             <>
               <UploadIcon className="size-5 flex-none" aria-hidden="true" />
               <span>Drop {wanted} here, or</span>
@@ -245,13 +279,16 @@ export function Upload({ node }: ViewProps) {
             type="button"
             className="ui-drop-button"
             // The name carries the words in view and says what the file is for.
-            aria-label={`${value === null ? `Choose ${wanted}` : 'Choose another'} for ${input.label}`}
+            aria-label={`${attachWords} for ${input.label}`}
             onClick={() => {
               picker.current?.click();
             }}
           >
-            {value === null ? `Choose ${wanted}` : 'Choose another'}
+            {attachWords}
           </button>
+          {records && microphone === 'unavailable' && value === null ? (
+            <p className="ui-record-note">Recording isn't available here. Attach a file instead.</p>
+          ) : null}
         </div>
       )}
       {phase.name === 'refused' ? (
