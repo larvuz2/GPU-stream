@@ -252,7 +252,9 @@ label, in plain words rather than the prompt, then the cast it uses and the usua
 - **Writing drawn in a picture is unreliable.** Titles, time cards, captions, and a mark are set
   in the edit.
 - **No real person's likeness or voice without their consent**, and no brand or logo that is not
-  the person's own. Ask whose a photograph or a recording is before it becomes a reference.
+  the person's own. Ask whose a photograph or a recording is before it becomes a reference. A
+  film for their own product uses the brand kit the turn's state carries, where there is one: its
+  colors in the look and its logo file laid in the edit as the mark (the `brand` skill).
 - **You do not hear, and you see four frames of a clip, not its motion.** You choose voices and
   the score by their descriptions; the person hears them in the film and can ask for others.
 

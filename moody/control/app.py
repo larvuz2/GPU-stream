@@ -160,6 +160,7 @@ MODULES = (
     "upstream_skills.py",
     "generation.py",
     "treg.py",
+    "brand.py",
     "relay.py",
     "github_client.py",
     "unreal.py",

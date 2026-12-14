@@ -834,7 +834,17 @@ Project  {id, name, discipline, format, pinned, created_at, updated_at,
           (20261220000000_unreal_handover.sql), null on a database before that migration,
           style: string, the id of the video style it was started in (`projects.video_style`,
           20261221000000_video_styles.sql), or "" for none; a `style_picker` card's library pick
-          also sets it (`service.chosen_style`), and a style of the person's own does not
+          also sets it (`service.chosen_style`), and a style of the person's own does not,
+          brand: BrandKit | null: the brand kit the agent read from the person's website
+          (`projects.brand`, 20261223000000_project_brand.sql), null for none and on a database
+          before that migration
+BrandKit  {domain, title, tag: string | null, colors: [{hex, name, role?: "accent" | "background" |
+          "text", source?: "logo" | "site"}], fonts: {headings?: {family, weight?}, body?: {family,
+          weight?}}, mode: "light" | "dark" | "", logos: [{file, imported_as, kind: "logo" | "icon",
+          mode: "light" | "dark" | "", width: int | null, height: int | null}], backdrops: [{file,
+          imported_as, width, height}], fetched_at}: `tag` is the library entry holding the files,
+          `file` each one's name in it, `imported_as` where `engine_import` puts it in the project's
+          folder (`library/brand/01-logo-light.svg`)
 UnrealHandover  {state: "saving" | "stopping" | "starting" | "opening" | "done" | "failed",
           to: "stream" | "board", from_engine_id, engine_id: string | null, tier, started,
           ended: string | null, error: string | null}: `to` is the picture the switch is toward,
@@ -1261,6 +1271,35 @@ every step re-reads the whole session; the next turn resumes from the summary.
   lists treg and fal as one connector, Moody's own tools (`moody`), whose
   groups `GET /v1/health` gives (`moody`) beside `outside_tools`; the page
   names neither service, nor does a tool call's title or summary.
+- **A brand from a website.** Where treg is configured (and only there: the
+  tool is withheld otherwise), the agent's `brand_kit {url, refresh?}` reads
+  the brand behind an address the person gives (`brand.py`). The address is
+  reduced to a bare hostname (lowercase, no scheme, `www.`, port, or path,
+  IDNA's ASCII form); an IP address, `localhost`, a name of one label or
+  under a private suffix (`.local`, `.internal`, `.test`, ...), a name over 253
+  characters, and an address with a user or password are refused before
+  anything is asked. Only that hostname leaves the control plane, as the
+  `domain` of two treg calls, `branddev.brand.retrieve-simplified` and
+  `branddev.brand.styleguide` (each `max_usd` 0.1, about $0.025), paid as
+  `treg_call` is (`Agent.treg_paid`: the same item and plan rule, the
+  style guide charged under the call's reference with `:styleguide`, both in
+  the call's `tool_end`); the control plane never fetches the site. The style
+  guide is best effort: without it the kit has no fonts and no color roles.
+  Logos and icons (at most 6) and backdrops (at most 3) are downloaded only
+  over HTTPS from `media.brand.dev`, no redirect off it, at most 5 MB each,
+  and kept only as what their bytes are: PNG, JPEG, GIF, WebP, AVIF, or an
+  SVG with nothing that runs, loads, or links (anything else is skipped and
+  named). They are the files of one library entry, section Brand, tagged
+  `@brand` (`@brand-2` where the tag is taken), each named by its label
+  (`logo-light.svg`, `icon-dark.png`, `backdrop.jpg`). The kit (`BrandKit`)
+  is saved as `projects.brand`, named in every turn's state (site, name,
+  colors with roles, fonts, logo files), and given back free for the same
+  site unless `refresh` reads it again, which replaces the entry's files. The
+  result is `{about, kit, saved_on_project, reused, credits, not_kept?}` as
+  JSON, then a line saying to show it with `show_ui` (a `swatches` of its
+  colors, the logos as card media `{"tag": "@brand", "file": "logo-light.svg"}`
+  or, after `engine_import`, `{"engine_id": "workspace", "path": imported_as}`)
+  and to have the person confirm or correct it.
 - **Connected services, from the agent and from machines.** Moody holds one
   account with each connected service, the deployment's key in its secret:
   treg (`TREG_TOKEN`), fal (`FAL_KEY`), and ElevenLabs (`ELEVENLABS_API_KEY`,

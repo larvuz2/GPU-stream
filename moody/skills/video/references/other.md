@@ -25,6 +25,12 @@ you are making and start, with the words shown. Otherwise one line and the `styl
 their subject; that is the one question. Length, frame, platform, and audience are decided from
 the ask and said, never asked.
 
+A video that sells, pitches, explains, or documents the person's own business (a campaign film,
+a case study) is built in their brand. Where `brand_kit` is among your tools and the turn's state
+carries no brand kit, a website in their words is read with `brand_kit` before you say what you
+are making, the kit is confirmed with the person on one card, and the video is built with it (the
+`brand` skill). Where the state already carries a kit, it is used without asking again.
+
 ## What it borrows from
 
 | It should | Made from footage or photos they have | Made from generated pictures |
